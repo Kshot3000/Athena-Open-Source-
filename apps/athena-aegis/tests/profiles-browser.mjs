@@ -50,8 +50,9 @@ await Promise.all([page.waitForEvent("load"), page.click("#profiles .who-person:
 // Mia's Athena.
 for (const id of ["nav-now", "nav-world", "nav-sites", "nav-files", "nav-privacy", "nav-backup", "nav-model", "attach-document", "attach-photo"]) assert.equal(await shown(id), false, id);
 for (const id of ["nav-chess", "nav-sky", "nav-lessons", "nav-profiles"]) assert.equal(await shown(id), true, id);
+assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".oly-tab[data-group]")].filter(tab => !tab.checkVisibility()).map(tab => tab.dataset.group)), ["files", "day"], "no empty pages");
 assert.ok(!(await page.evaluate(() => document.body.textContent)).includes("surprise"), "nobody else's notes are in the page");
-for (const text of ["what's going on in the world?", "look at my screen", "take meeting notes", "make a backup", "open wikipedia", "look up volcanoes on wikipedia", "open the map", "draw a picture of a dragon"]) { await say(text); assert.equal(await page.evaluate(() => document.querySelector("dialog[open]")?.id ?? null), null, text); }
+for (const text of ["what's going on in the world?", "look at my screen", "take meeting notes", "make a backup", "open wikipedia", "look up volcanoes on wikipedia", "open the map", "use Glimmer", "download a bigger brain", "draw a picture of a dragon"]) { await say(text); assert.equal(await page.evaluate(() => document.querySelector("dialog[open]")?.id ?? null), null, text); }
 assert.match(await page.evaluate(() => localStorage.getItem("profile.0123456789ab.athena.conversations.v1") ?? document.body.textContent), /grown-ups/);
 await page.evaluate(() => document.getElementById("privacy").showModal()); assert.equal(await page.evaluate(() => document.getElementById("privacy").open), false);
 const quiet = await page.evaluate(() => window.asked.filter(n => /memory_share|app_update|pack_|site_|world|now_|online/.test(n))); console.log("a child's window still asked for:", quiet.join(", ") || "nothing closed");
@@ -67,7 +68,9 @@ assert.equal(await shown("nav-world"), true); assert.ok((await page.evaluate(() 
 // Closed and opened again: the door comes before anything is read.
 await page.evaluate(() => { const b = JSON.parse(sessionStorage.getItem("book")); b.locked = true; sessionStorage.setItem("book", JSON.stringify(b)); });
 await page.reload(); await page.waitForSelector(".who-door[open]");
-await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); assert.ok(await page.isVisible(".who-door"));
+await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+// Chrome shuts it on the second Escape; it stands there again at once, and nothing else was drawn meanwhile.
+await page.waitForSelector(".who-door[open]", { timeout: 2000 }); assert.equal(await page.locator("dialog[open]").count(), 1);
 assert.ok(!(await page.evaluate(() => document.body.textContent)).includes("surprise"));
 await page.click(".who-door .who-person:nth-child(1) button"); await picture("door");
 await page.fill(".who-door input", "2468"); await page.keyboard.press("Enter"); await page.waitForSelector(".who-door", { state: "detached" }); await page.waitForTimeout(500);

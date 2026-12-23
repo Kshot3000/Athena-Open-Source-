@@ -8,6 +8,9 @@ export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-sk
 const CHILD_WINDOWS = Object.freeze(["mic-confirm", "about-dialog"]);
 export const CHILD_ANSWER = "I leave that to grown-ups. Shall we look at the stars, play chess or make a story instead?";
 
+/** Another brain or a download. The list of them is not even loaded for a child. */
+export const BRAIN_ASKED = /^(?:(?:hey |ok(?:ay)? )?athena,? )?(?:please |can you |could you )?(?:use|switch to|change to|turn on|load|start|get|download|install|remove|delete)\b.*\b(?:glimmer|qwen|(?:big(?:ger)?|other|small(?:er)?|new|different|better) (?:brain|model)|(?:brain|model)s?)\b/i;
+
 export function closeForChild(root, notify) {
   for (const button of root.querySelectorAll(".ability[id],#find-conversations,#new-chat")) if (!CHILD_SCREENS.includes(button.id)) { button.hidden = true; button.disabled = true; }
   for (const id of ["attach-document", "attach-photo", "document-open", "attach-file", "attach-photo-file"]) { const node = root.getElementById(id); if (node) { node.hidden = true; node.disabled = true; } }

@@ -7,6 +7,8 @@
  * what the microphone hears is dropped, so she never translates herself.
  */
 import { LANGUAGES, LIMITS, loadPair, packSound, readTranslation, sameFigures, savePair, settlePair, speechParts, talkWork, translatePrompt } from "./translate-source.mjs";
+import { ORB, createOrb } from "./light-orb.mjs";
+import { CORE_LOOKS, blendLook } from "./olympus-state.mjs";
 import { makeFile } from "./studio-files.mjs";
 import { fileName } from "./studio-source.mjs";
 
@@ -112,19 +114,45 @@ export function createTranslator(root, host) {
   }
 
   // Light runs from the one who spoke to the one who listens.
-  let frame = 0, sparks = [];
+  let frame = 0, sparks = [], dots, orb, look = CORE_LOOKS.standby, seconds = 0, heat = 0;
+  // The same orb as on the first screen listens, thinks and speaks between them.
+  // On a phone there is no room for it, and a soft light stands there.
+  const between = () => { const [a, b] = sides.map(side => side.root.getBoundingClientRect()); return Math.max(24, a.right <= b.left ? b.left - a.right : b.right <= a.left ? a.left - b.right : Math.max(b.top - a.bottom, a.top - b.bottom)); };
+  function drawOrb(dt, loud) {
+    const state = doing === "speaking" ? "speaking" : doing ? "thinking" : ear ? "listening" : "standby";
+    look = blendLook(look, CORE_LOOKS[state], 1 - Math.exp(-dt / 260));
+    if (host.motion()) { seconds += dt / 1000 * (1 + look.swirl * .8); heat += dt / 1000 * look.churn; }
+    orb.draw({ ...look, size: ui.orb.clientWidth, seconds, heat, sound: loud, level: Math.min(1, look.level + loud * look.voice * .4) });
+  }
+  // Words go into her as blue light, narrowing toward the orb, and come out of
+  // it as gold light that opens toward the one who listens.
+  const dot = tone => { const c = root.ownerDocument.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d"), light = g.createRadialGradient(16, 16, 0, 16, 16, 16); light.addColorStop(0, "#fff"); light.addColorStop(.16, `rgba(${tone},.9)`); light.addColorStop(.45, `rgba(${tone},.22)`); light.addColorStop(1, `rgba(${tone},0)`); g.fillStyle = light; g.fillRect(0, 0, 32, 32); return c; };
+  function drawSparks(g, cx, cy, upright, half, ball) {
+    if (!sparks.length) return;
+    dots ??= [dot("98,229,255"), dot("243,206,128")];
+    for (const s of sparks) for (let k = 0; k < 6; k++) {
+      const t = s.t - k * .014; if (t <= 0 || t >= 1) continue;
+      const way = t * 2 - 1, far = Math.abs(way), along = way * half * s.sign, aside = s.off * half * (.22 + 1.5 * far ** 1.7);
+      const shown = Math.min(1, (1 - far) * 7) * (ball ? Math.min(1, Math.max(0, (Math.hypot(along, aside) - ball * .8) / (ball * .25))) : 1);
+      if (shown <= 0) continue;
+      const size = (13 - k * 1.5) * (.7 + .3 * (1 - far)), x = cx + (upright ? aside : along), y = cy + (upright ? along : aside);
+      g.globalAlpha = shown * (1 - k / 6) ** 1.6; g.drawImage(dots[way < 0 ? 0 : 1], x - size / 2, y - size / 2, size, size);
+    }
+    g.globalAlpha = 1;
+  }
   function tick() {
     window.cancelAnimationFrame(frame); let last = 0;
     const go = now => {
-      if (!root.open || !ear && !doing && !sparks.length) { ui.light.getContext("2d").clearRect(0, 0, 9999, 9999); return; }
+      const wide = root.open && ui.orb.clientWidth > 0 && (orb ??= createOrb(ui.orb)) && !orb.lost;
+      if (!root.open || !wide && !ear && !doing && !sparks.length) { ui.light.getContext("2d").clearRect(0, 0, 9999, 9999); return; }
       frame = window.requestAnimationFrame(go); if (now - last < (host.motion() ? 30 : 400)) return; const dt = Math.min(60, now - last); last = now;
       const canvas = ui.light, ratio = Math.min(2, window.devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
       const g = canvas.getContext("2d"), upright = h > w; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter";
-      const loud = ear && doing !== "speaking" ? Math.min(1, ear.level * 9) : doing === "speaking" ? .3 + host.voiceLevel() : 0, cx = w / 2, cy = h / 2, r = 20 + loud * 30, glow = g.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
-      const gold = doing === "speaking" ? "243,210,140" : "98,229,255"; glow.addColorStop(0, `rgba(255,255,255,${.5 + loud * .5})`); glow.addColorStop(.25, `rgba(${gold},.55)`); glow.addColorStop(1, `rgba(${gold},0)`); g.fillStyle = glow; g.fillRect(cx - r * 3, cy - r * 3, r * 6, r * 6);
-      if (flow && host.motion() && sparks.length < 90) for (let k = 0; k < 3; k++) sparks.push({ t: 0, sign: pair.indexOf(flow.from) === (upright ? 1 : 0) ? 1 : -1, off: (Math.random() - .5) * 2, v: .5 + Math.random() * .6 });
-      sparks = sparks.filter(s => (s.t += s.v * dt / 1100) < 1);
-      for (const s of sparks) { const long = (upright ? h : w) * .46, along = (s.t * 2 - 1) * long * s.sign, wide = Math.sin(s.t * Math.PI) * -26 * s.off + s.off * 34 * Math.abs(s.t * 2 - 1), x = cx + (upright ? wide : along), y = cy + (upright ? along : wide), a = Math.sin(s.t * Math.PI); g.fillStyle = `rgba(${gold},${a * .85})`; g.beginPath(); g.arc(x, y, 1.5 + a * 1.3, 0, 7); g.fill(); }
+      const loud = ear && doing !== "speaking" ? Math.min(1, ear.level * 9) : doing === "speaking" ? .3 + host.voiceLevel() : 0, cx = w / 2, cy = h / 2, r = Math.min(20 + loud * 30, between() / 4.8), glow = g.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
+      const gold = doing === "speaking" ? "243,210,140" : "98,229,255"; glow.addColorStop(0, `rgba(255,255,255,${.5 + loud * .5})`); glow.addColorStop(.25, `rgba(${gold},.55)`); glow.addColorStop(1, `rgba(${gold},0)`); if (wide) drawOrb(dt, loud); else { g.fillStyle = glow; g.fillRect(cx - r * 3, cy - r * 3, r * 6, r * 6); }
+      if (flow && host.motion() && sparks.length < 90) for (let k = 0; k < 2; k++) sparks.push({ t: 0, sign: pair.indexOf(flow.from) === (upright ? 1 : 0) ? 1 : -1, off: Math.random() * 2 - 1, v: .5 + Math.random() * .6 });
+      sparks = sparks.filter(s => (s.t += s.v * dt / 1300) < 1.1);
+      drawSparks(g, cx, cy, upright, between() / 2, wide ? ui.orb.clientWidth * ORB.share / 2 : 0);
       g.globalCompositeOperation = "source-over";
     };
     frame = window.requestAnimationFrame(go);
@@ -138,7 +166,7 @@ export function createTranslator(root, host) {
   async function refresh() { try { can = await host.languages(); } catch { can = { ready: false, hears: [], speaks: [], reason: "Live translation works in the Athena app." }; } ui.get.hidden = can.ready || !/Downloads/.test(can.reason); if (!can.ready) say(can.reason); else if (ui.status.textContent === can.reason) say(""); renderState(); draw(); }
   function open(request = null) {
     if (request) { const wanted = settlePair(request.pair, pair); if (wanted.join() !== pair.join()) { stop(); pair = wanted; turns = []; savePair(pair, host.storage()); } }
-    if (!root.open) root.showModal(); renderPair(); renderState(); renderFoot(); draw(); ui.title.focus(); void refresh(); tick();
+    if (!root.open) root.showModal(); renderPair(); renderState(); renderFoot(); draw(); tick(); ui.title.focus(); void refresh(); tick();
     return pair.map(code => LANGUAGES[code].name);
   }
 

@@ -254,7 +254,7 @@ export const READY_TOOLS = Object.freeze([
   {
     "name": "Tool permissions",
     "description": "Review Aegis permission settings",
-    "target": "tool-permissions"
+    "target": "nav-permissions"
   },
   {
     "name": "US weather",

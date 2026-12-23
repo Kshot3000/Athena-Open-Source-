@@ -96,6 +96,8 @@ async function run(label, options) {
   await press("Start");
   await page.waitForFunction(() => rig.asked.at(-1).includes("Question: What do good"));
   await shot("working");
+  // The helpers take turns at the search engine, so the third is a moment behind.
+  await page.waitForFunction(() => /ThaliaWaiting to write/.test(document.querySelector("#jobs").textContent), null, { timeout: 12000 });
   assert.match(await page.textContent(".jobs-parts"), /ClioDone.*UraniaWriting.*ThaliaWaiting to write/s);
   await press("Back to chat");
   assert.equal(await page.locator('.oly-orb[data-group="day"]').getAttribute("data-working"), "true", "My day lights up while her helpers work");
