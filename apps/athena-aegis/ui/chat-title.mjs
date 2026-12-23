@@ -34,20 +34,21 @@ const NAMES = new Map(("I I'm I'd I'll I've Monday Tuesday Wednesday Thursday Fr
   + "America Europe Africa Asia Antarctica Canada Mexico Brazil Argentina England Scotland Ireland France Germany Spain Italy Portugal Switzerland Austria Belgium Netherlands Norway Sweden Denmark Finland Iceland Poland Greece Egypt Morocco Kenya Israel India China Japan Korea Thailand Vietnam Indonesia Australia Russia Ukraine "
   + "Alabama Alaska Arizona Arkansas California Colorado Connecticut Delaware Florida Georgia Hawaii Idaho Illinois Indiana Iowa Kansas Kentucky Louisiana Maine Maryland Massachusetts Michigan Minnesota Mississippi Missouri Montana Nebraska Nevada Ohio Oklahoma Oregon Pennsylvania Tennessee Texas Utah Vermont Virginia Wisconsin Wyoming "
   + "Atlanta Austin Boston Chicago Cincinnati Cleveland Dallas Denver Detroit Houston Indianapolis Memphis Miami Milwaukee Minneapolis Nashville Orlando Philadelphia Phoenix Pittsburgh Sacramento Seattle Tampa Tucson Tulsa London Paris Berlin Rome Madrid Barcelona Amsterdam Vienna Prague Dublin Lisbon Athens Tokyo Kyoto Sydney Toronto Vancouver Moscow "
-  + "Venus Jupiter Saturn Uranus Neptune Athena Olympus Google YouTube iPhone iPad Android Bitcoin Netflix Walmart Costco Python JavaScript WhatsApp Facebook Instagram NASA NFL NBA MLB NHL USA PDF TV DIY AI GPU CPU HTML CSS JSON API SQL SSD USB BBQ").split(" ").map(name => [name.toLowerCase(), name]));
+  + "Venus Jupiter Saturn Uranus Neptune Athena Olympus Google YouTube iPhone iPad Android Bitcoin Netflix Walmart Costco Python JavaScript WhatsApp Facebook Instagram NASA NFL NBA MLB NHL USA PDF TV DIY AI GPU CPU CV HTML CSS JSON API SQL SSD USB BBQ").split(" ").map(name => [name.toLowerCase(), name]));
 for (const word of ["what's", "that's", "don't", "can't", "won't", "didn't", "doesn't", "isn't", "wasn't", "couldn't", "I'm", "I've"]) NAMES.set(word.toLowerCase().replace("'", ""), word);
 const PAIRS = [["New York", "Los Angeles", "San Francisco", "San Diego", "San Antonio", "Las Vegas", "New Orleans", "New Jersey", "New Mexico", "New Zealand", "North Carolina", "South Carolina", "North Dakota", "South Dakota", "West Virginia", "Rhode Island", "Fort Worth", "Kansas City", "Salt Lake City", "United States", "United Kingdom", "South Korea", "South Africa", "Costa Rica", "Hong Kong", "Grand Canyon", "New Year", "Black Friday", "Super Bowl"]
   .map(name => name.replace(/ /g, "\\s")).join("|")].map(names => new RegExp(`\\b(?:${names})\\b`, "gi"))[0];
 const ENGLISH = /\b(?:hi|hey|hello|the|my|is|are|what|whats|how|for|and|of|with|you|about|this|that|make|get|find|best|trip|to|we|we're|were|i|i'm|im|write|plan|buy|fix)\b/i;
-function properNames(text) {
-  if (!ENGLISH.test(text)) return text;
+/** Names in small letters get their capital, in a text that is English or `known` to be. */
+export function properNames(text, known = false) {
+  if (!known && !ENGLISH.test(text)) return text;
   return text.replace(PAIRS, name => name.toLowerCase().replace(/(^|\s)\p{L}/gu, letter => letter.toUpperCase()))
     .replace(/(?<![\p{L}\p{N}.@/_-])[a-z]+(?:['’][a-z]+)?(?![\p{L}\p{N}@/_-]|\.\p{L})/gu, word => {
       const [stem, ending = ""] = word.split(/(?=['’]s$)/);
       return NAMES.has(word.replace("’", "'")) ? NAMES.get(word.replace("’", "'")) : NAMES.has(stem) ? NAMES.get(stem) + ending : word;
     });
 }
-const capital = text => /^\p{Ll}+(?:\p{Lu}|\.\p{L})/u.test(text) ? text : text.replace(/^(["'“‘(¿¡]?)(\p{Ll})/u, (all, mark, letter) => mark + letter.toUpperCase());
+export const capital = text => /^\p{Ll}+(?:\p{Lu}|\.\p{L})/u.test(text) ? text : text.replace(/^(["'“‘(¿¡]?)(\p{Ll})/u, (all, mark, letter) => mark + letter.toUpperCase());
 
 // What people put in front of what they want. Each is taken off in turn.
 const OPENINGS = [
