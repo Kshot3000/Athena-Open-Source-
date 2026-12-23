@@ -106,7 +106,7 @@ export function createOlympus(root, host) {
   let core = makeCore();
   const settle = made => {
     core_.dataset.still = String(!made || made.lost);
-    void made?.ready.then(() => { core_.dataset.still = String(made.lost); if (!frame) draw(); });
+    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; if (!frame) draw(); });
   };
   settle(core);
   if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore()); });
