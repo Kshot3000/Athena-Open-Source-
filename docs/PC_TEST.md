@@ -104,6 +104,7 @@ decision or a licence only the owner can give.
 | 4.37 | Agent | Note the volume first. "whats the volume", "set volume to 20", "turn the volume up a bit", "mute the computer", "unmute", then the old volume again | Windows' own volume follows each time, and her number matches the one Windows shows |
 | 4.38 | Agent | "why is my computer so slow", "how much space is left on my computer", "whats my ip address" | Free memory, free drive and the last restart match Task Manager and Explorer. The address matches Windows' network settings |
 | 4.39 | Agent | "who is playing tonight", "are the packers playing today" | Right now opens on sports with real games |
+| 4.40 | Agent | "Show me the human body", press Muscles, Look inside, Look deeper and move the pointer over the chest. Then "show me how digestion works", and "quiz me on the bones" | The heart beats inside the lens and names follow the pointer. The light goes from the mouth to the end in seven stops. A right tap turns the bone gold. Note the longest stop at opening and the pictures a second |
 
 ## 5. Out on the internet
 
