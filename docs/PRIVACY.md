@@ -1,7 +1,6 @@
 # PRIVACY-1 — what she remembers, what went online, and the off switch
 
-Open **Privacy** from the menu, the tool library or the Constellation, or
-say it: "go offline", "go back online", "what went online?", "open my
+Open **Privacy** from Settings or Find, or say it: "go offline", "go back online", "what went online?", "open my
 privacy page". None of these needs a model.
 
 ## Stay offline

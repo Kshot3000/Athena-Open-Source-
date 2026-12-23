@@ -18,7 +18,7 @@
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) ::placeholder{color:var(--a-ink-3)}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) option{background:var(--a-panel);color:var(--a-ink)}
 /* Buttons: quiet pills, and one gold one where there is a next step. */
-:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) button:not([role=switch],.tool-library-item,.oly-button){min-height:var(--a-tap);padding:.35em 1.2em;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink);font:600 var(--a-type)/1.25 var(--a-face);letter-spacing:0;text-shadow:none;text-transform:none;transform:none;cursor:pointer;transition:background var(--a-quick),border-color var(--a-quick)}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) button:not([role=switch],.oly-button){min-height:var(--a-tap);padding:.35em 1.2em;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink);font:600 var(--a-type)/1.25 var(--a-face);letter-spacing:0;text-shadow:none;text-transform:none;transform:none;cursor:pointer;transition:background var(--a-quick),border-color var(--a-quick)}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) button:not(:disabled,[role=switch]):hover{background:#ffffff14;border-color:var(--a-light)}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) button:disabled{opacity:.5;cursor:default}
 :root:not([data-contrast=more]) :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) button:is(.dialog-done,.primary,#manual-approve,#photo-add):not(:disabled){border-color:transparent;background:var(--a-gold);color:var(--a-gold-ink)}
@@ -30,9 +30,6 @@
 .about-details span{font-size:var(--a-type-small);letter-spacing:0;text-transform:none;color:var(--a-ink-3)}
 .about-details strong{font-size:var(--a-type)}
 .about-warning{border-radius:var(--a-round-s);background:var(--a-card);border-color:var(--a-line-strong)}
-.tool-library-item{border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink);font:inherit}
-.tool-library-item:is(:hover,:focus-visible){border-color:var(--a-line-strong);background:#12274f}
-.tool-library-item strong{color:var(--a-ink);font-size:var(--a-type)}
 /* The Settings page below the cards. */
 .oly-pref{padding:var(--a-gap-4) var(--a-gap-5);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);scroll-margin-top:var(--a-gap-4);outline:none}
 .oly-pref :is(.reasoning-row,.tool-permission){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,calc(var(--a-u)*16));align-items:center;gap:var(--a-gap-1) var(--a-gap-4);margin:var(--a-gap-3) 0 0;padding:0;border:0;background:none}
@@ -84,3 +81,20 @@
 :is(.memory-dialog .memory-keep,.update-dialog .update-auto,.access-dialog .backup-show) input[type=checkbox]:checked,.access-dialog button[role=switch][aria-checked=true] i{border-color:var(--a-gold);background:radial-gradient(circle at calc(100% - var(--a-u)*.76) 50%,var(--a-gold-ink) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-gold)}
 :is(.memory-keep,.update-auto) input:disabled{opacity:.5}
 .memory-dialog .memory-hint{margin:0;color:var(--a-ink-3)!important;font-size:var(--a-type-small)!important}
+
+/* Add text: one box, one button. Lines and counts are there for those who look for them. */
+.text-dialog{width:min(calc(var(--a-u)*44),calc(100% - 28px))}
+.text-dialog textarea{min-height:calc(var(--a-u)*10);resize:vertical}
+.text-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-3);margin-top:var(--a-gap-3)}
+.text-row :is(label,input,select,button){margin:0!important}
+.text-row label{color:var(--a-ink-2);font-weight:400!important}
+.text-row input[type=file]{width:8.2em;color:transparent}
+.text-row input[type=number]{width:6em}
+#document-note{margin-left:auto;color:var(--a-ink-3);font-size:var(--a-type-small)}
+.text-more{margin-top:var(--a-gap-4);padding-top:var(--a-gap-3);border-top:1px solid var(--a-line)}
+.text-more summary{min-height:var(--a-tap);display:flex;align-items:center;color:var(--a-ink-2);cursor:pointer}
+.text-more summary::before{content:"";width:.5em;height:.5em;margin:0 .8em 0 .2em;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:-45deg;transition:rotate var(--a-quick)}
+.text-more[open] summary::before{rotate:45deg}
+#document-result pre{margin:var(--a-gap-3) 0 0;padding:var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-panel)}
+#document-result pre:empty{display:none}
+.text-dialog>.dialog-done{margin-top:var(--a-gap-4)}

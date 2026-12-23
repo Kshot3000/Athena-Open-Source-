@@ -1,7 +1,6 @@
 # ACCESS-1 — using Athena without a mouse, with large text or without sound
 
-Open **Accessibility** with F1, from the menu, the tool library or the
-Constellation, or say it: "make the text bigger", "turn on captions", "turn on
+Open **Accessibility** with F1, from Settings or Find, or say it: "make the text bigger", "turn on captions", "turn on
 high contrast", "show me the keyboard shortcuts". None of these needs a model.
 
 - **Text size**, 100% to 200%, enlarges the whole window (Ctrl and plus, minus
