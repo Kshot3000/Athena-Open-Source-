@@ -1217,7 +1217,21 @@ quick | can he eat pesto, hes allergic to peanuts
 quick | are chicken nuggets ok for a kid allergic to eggs
 quick | is mayonnaise ok, my son has an egg allergy
 quick | can she eat rice, she is allergic to eggs
-chat | dinner ideas, allergic to eggs and strawberries
+# ALLERGY-MEALS-2, WITHOUT-EGGS-2 (round 7 on a real PC): a fruit beside the nine keeps the fixed dishes, and meatballs are not a cake.
+quick | dinner ideas, allergic to eggs and strawberries
+quick | dinner ideas, my son is allergic to eggs and strawberries
+quick | dinner ideas, allergic to eggs, strawberries and kiwi
+quick | lunch ideas for school, allergic to peanuts and kiwi
+quick | is pasta ok, my son is allergic to eggs and strawberries
+quick | recipe for meatballs, my son is allergic to eggs
+quick | egg free meatball recipe
+quick | how do i make meatloaf without eggs
+quick | eggless turkey burgers
+chat | dinner ideas, allergic to eggs and corn
+chat | breakfast ideas, my son is allergic to eggs and strawberries
+chat | recipe for meatballs, allergic to eggs and peanuts
+chat | egg free pasta recipe
+chat | are meatballs egg free
 chat | gluten free dinner ideas
 chat | dinner ideas for a birthday party, my son is allergic to peanuts
 chat | can he have a flu shot with an egg allergy

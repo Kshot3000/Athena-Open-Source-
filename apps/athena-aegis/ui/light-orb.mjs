@@ -51,7 +51,7 @@ void main(){
  float breath=1.+.10*sin(time*.9)+energy*.7+sound*abs(ripple)*.8;
  float glow=exp(-d*48.)*.80+exp(-d*13.)*.34*breath+exp(-d*5.2)*.17*breath;
  c+=mix(SKY,tint,.35)*glow*edge*far*(1.-.65*fault);
- c+=tint*ward*exp(-pow((r-R-.05)*60.,2.))*(.75+.25*sin(angle*3.-time*1.4));
+ c+=tint*ward*exp(-((r-R-.05)*60.)*((r-R-.05)*60.))*(.75+.25*sin(angle*3.-time*1.4));
  // Break the light up a little, or a wide dark glow shows its steps.
  c+=(hash(gl_FragCoord.xy)-.5)/255.*step(.002,c.b);c=max(c,0.);
  a=max(a,clamp(max(c.r,max(c.g,c.b)),0.,1.));

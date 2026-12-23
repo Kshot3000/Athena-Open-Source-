@@ -70,6 +70,8 @@ const OPENINGS = [
   /^show (?:me|us) (?=(?:how|what|where|the|an?|some)\b)/i,
   /^(?:write|draft|create|make|compose|come up with|put together|plan|get)(?: me| us)? (?=(?:an?|some|\d+)\b)/i,
   /^do you know (?=\S)/i,
+  // How long the answer should be is not what the chat is about ("In one sentence, why do cats purr?").
+  /^(?:in (?:one|two|three|four|five|a few|a couple of|\d+) (?:short |brief |simple |plain )?(?:sentences?|words?|lines?|paragraphs?)(?: or (?:less|fewer|so))?[,:]?|(?:briefly|in short|in brief|in simple (?:words|terms)|in plain (?:words|english))[,:]) (?=\S)/i,
   /^(?:we(?:'|’)?re|we are|i(?:'|’)?m|i am) (?=\p{L}{2,}ing\b)/iu,
   /^having (?=(?:trouble|problems|issues)\b)/i,
   // The other five languages she speaks.

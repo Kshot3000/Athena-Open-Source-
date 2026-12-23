@@ -43,7 +43,10 @@ export const STORE_LIMITS = Object.freeze({
   // Months of everyday chats. A webview's store holds 5 million characters, and
   // the lists, notes and Studio works need the other half of it.
   maxThreads: 500,
-  maxMessagesPerThread: 200,
+  // KEEP-WHOLE-1: someone who never starts a new chat has months in one. At 200
+  // the start of such a chat was gone after the next launch, without a word. A
+  // chat of 2,000 messages still opens in two seconds; the bytes are the real bound.
+  maxMessagesPerThread: 2_000,
   maxBytes: 2_500_000,
   maxTitleChars: 80,
   maxDraftChars: 12_000,
@@ -67,6 +70,9 @@ function cleanMessage(m) {
   // The text from another program it was about, and a changed text that is shown as it is.
   if (typeof m.about?.text === "string" && m.about.text.trim() && m.role === "user") out.about = { text: m.about.text.slice(0, STORE_LIMITS.maxDraftChars), change: m.about.change === true, ...(m.about.reply === true ? { reply: true } : {}) };
   if (m.plain === true && m.role === "assistant") out.plain = true;
+  // An answer that ended before its end (Stop, or the length of one answer) says so
+  // after a restart too, and can still be gone on with (KEEP-WHOLE-1).
+  if (m.cut === true && m.role === "assistant") { out.cut = true; if (m.stopped === true) out.stopped = true; }
   // The way of working it was answered in.
   if (typeof m.skill === "string" && m.skill.trim()) out.skill = m.skill.slice(0, 80);
   // Which list it was about, so "and eggs" still works tomorrow.
@@ -87,9 +93,14 @@ function cleanDraft(d) {
   return wholeCharacters(d.slice(0, STORE_LIMITS.maxDraftChars));
 }
 
-function cleanThread(t) {
+/** `note.cut`: how many of its oldest messages are not kept (KEEP-WHOLE-1). */
+function cleanThread(t, note = {}) {
   if (!t || typeof t.id !== "string" || !t.id || t.id.length > 64 || !Array.isArray(t.messages)) return null;
-  const messages = t.messages.map(cleanMessage).filter(Boolean).slice(-STORE_LIMITS.maxMessagesPerThread);
+  const all = t.messages.map(cleanMessage).filter(Boolean);
+  let messages = all.slice(-STORE_LIMITS.maxMessagesPerThread);
+  // What is left begins with a question, not with the answer to one that is gone.
+  if (messages.length < all.length) { const first = messages.findIndex(m => m.role === "user"); if (first > 0) messages = messages.slice(first); }
+  note.cut = all.length - messages.length;
   const draft = cleanDraft(t.draft);
   // A thread is kept for its finished messages, or — since
   // COMPOSER-DRAFT-PERSIST-1 — for a draft alone, so a half-written
@@ -105,14 +116,14 @@ function cleanThread(t) {
 // were the last time. A chat is written out again only when something that is
 // kept of it has changed.
 const written = new WeakMap();
-const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection", "web", "takes"];
+const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection", "web", "takes", "cut", "stopped"];
 const same = (before, t) => before.id === t.id && before.title === t.title && before.draft === t.draft && before.pinned === t.pinned && before.told.length === t.messages.length
   && before.told.every((told, i) => KEPT.every((field, k) => told[k] === t.messages[i]?.[field]));
 /** { id, json, size } of one chat as it is stored, or null when nothing of it is kept. */
 function encoded(t) {
   const before = t && Array.isArray(t.messages) && written.get(t);
   if (before && same(before, t)) return before.entry;
-  const clean = cleanThread(t);
+  const note = {}, clean = cleanThread(t, note);
   let entry = null;
   if (clean) {
     const wire = { ...clean, messages: clean.messages.map(m => ({ ...m, ts: m.ts.toISOString() })) };
@@ -120,7 +131,7 @@ function encoded(t) {
     // drafts keeps the exact shape it had before drafts persisted.
     if (!wire.draft) delete wire.draft;
     const json = JSON.stringify(wire);
-    entry = { id: clean.id, json, size: utf8.encode(json).length + 1 };
+    entry = { id: clean.id, json, size: utf8.encode(json).length + 1, cut: note.cut };
   }
   if (t && Array.isArray(t.messages)) written.set(t, { id: t.id, title: t.title, draft: t.draft, pinned: t.pinned, told: t.messages.map(m => KEPT.map(field => m?.[field])), entry });
   return entry;
@@ -131,7 +142,7 @@ function encoded(t) {
  * caps. `memoryOnlyIds` are the owner's session-only exclusions: those
  * threads are left out of the encoding entirely and the exclusion
  * itself is never stored. Returns {json, kept, omitted, oversized,
- * oversizedIds}: an oversized thread exceeds the whole budget by
+ * oversizedIds, shortenedIds}: an oversized thread exceeds the whole budget by
  * itself, wherever it sits — including behind an ordinary byte stop,
  * where the prefix alone would never see it — so no snapshot
  * containing it can ever be written and `json` must not be committed.
@@ -142,10 +153,10 @@ export function encodeConversations(threads, now = Date.now(), memoryOnlyIds = [
   const oversizedIds = entries
     .filter(entry => 64 + entry.size > STORE_LIMITS.maxBytes)
     .map(entry => entry.id);
-  const kept = [];
+  const kept = [], shortenedIds = [];
   let omitted = 0;
   let bytes = 64;
-  for (const { json, size } of entries) {
+  for (const { id, json, size, cut } of entries) {
     if (kept.length >= STORE_LIMITS.maxThreads) { omitted++; continue; }
     if (bytes + size > STORE_LIMITS.maxBytes) {
       // Newest-first prefix: this thread and every older one are left
@@ -156,6 +167,7 @@ export function encodeConversations(threads, now = Date.now(), memoryOnlyIds = [
     }
     kept.push(json);
     bytes += size;
+    if (cut) shortenedIds.push(id);
   }
   return {
     json: `{"v":${CONVERSATION_VERSION},"savedAt":${JSON.stringify(new Date(now).toISOString())},"threads":[${kept.join(",")}]}`,
@@ -163,6 +175,8 @@ export function encodeConversations(threads, now = Date.now(), memoryOnlyIds = [
     omitted,
     oversized: oversizedIds.length > 0,
     oversizedIds,
+    // Chats that are kept without their oldest messages, so the app can say so.
+    shortenedIds,
   };
 }
 
@@ -256,6 +270,6 @@ export function saveConversations(threads, storage = deviceStorage(), now = Date
   if (plan.oversized) {
     return { saved: false, kept: 0, omitted: plan.omitted, oversizedIds: plan.oversizedIds, problem: "oversized" };
   }
-  try { storage.setItem(CONVERSATION_STORAGE_KEY, plan.json); lastWritten = plan.json; return { saved: true, kept: plan.kept, omitted: plan.omitted, oversizedIds: [] }; }
+  try { storage.setItem(CONVERSATION_STORAGE_KEY, plan.json); lastWritten = plan.json; return { saved: true, kept: plan.kept, omitted: plan.omitted, oversizedIds: [], shortenedIds: plan.shortenedIds }; }
   catch { return { saved: false, kept: 0, omitted: plan.kept + plan.omitted, oversizedIds: [] }; }
 }

@@ -6,7 +6,7 @@ import { PHOTO_TOKENS, photoBlind, photoFrom, readPhoto, withPhoto } from "./pho
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -39,7 +39,7 @@ import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
-import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
+import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations } from "./conversation-store.mjs";
@@ -173,6 +173,7 @@ import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
 import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
+import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, storyInParts, tellInParts, withWriteHint } from "./write-it.mjs";
@@ -481,15 +482,22 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false},kitchen=null,stay={hidden:false,resting:false,quiet:false,gone:null,wake(){},up(){},tell(){}};
+// What the line under the Ask bar says now, as it was written here. In another
+// language the page shows its translation, so the line itself cannot be asked.
+let hintNow = "";
 const info = message => {
-  $("composer-hint").textContent = message; syncOlympus();
+  hintNow = message; $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
-  if (/A file window is already open/.test(message)) setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 6000);
+  if (/A file window is already open/.test(message)) setTimeout(() => { if (hintNow === message) info(""); }, 6000);
 };
 watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
-const infoBriefly = message => { info(message); setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 8000); };
+const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow === message) info(""); }, 8000); };
+// The line that names the Replay button belongs to the chat it was said in: it
+// goes when that chat leaves the screen, where no such button is (REPLAY-LINE-2).
+let replayLine = "";
+const leftChat = () => { if (replayLine && hintNow === replayLine) { replayLine = ""; info(""); } };
 // CHAT-READ-1: an answer is read from its first line. The view follows it only
 // until the question reaches the top; from there the owner scrolls.
 const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
@@ -2159,9 +2167,10 @@ function dropEarly(e,gently=false){
 // speaking once playback has stopped.
 function interruptSpeech(event){
   const m=state.speechMessage;
-  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0,
-    // What a view or the home screen said has no answer in the chat to press Replay under.
-    canReplay:event==="barge_in"&&$("olympus").dataset.view==="chat"&&!!current()?.messages.includes(m)});
+  // What a view or the home screen said has no answer in the chat to press Replay under.
+  const canReplay=event==="barge_in"&&$("olympus").dataset.view==="chat"&&!!current()?.messages.includes(m);
+  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0,canReplay});
+  replayLine=canReplay?decision.reason:"";
   neuralPlayer?.stop();
   state.speaking=null;state.speechPlan=null;state.speechIndex=0;
   state.speechStream=speechStreamTransition(state.speechStream,event);
@@ -2590,6 +2599,8 @@ function scheduleDraftSave(){
   if(draftSaveTimer)clearTimeout(draftSaveTimer);
   draftSaveTimer=setTimeout(()=>{draftSaveTimer=null;persistConversations();},500);
 }
+/** Chats whose owner has been told that their oldest messages are no longer saved (KEEP-WHOLE-1). */
+const toldShortened=new Set();
 function persistConversations(completed=false){
   // A background/close event may fire during a turn or edit. Keep the last
   // committed history until the reply passes the output gate.
@@ -2608,9 +2619,12 @@ function persistConversations(completed=false){
     :result.problem?"Saving paused to protect saved chats that could not be read."
     :!result.saved?"This device would not save the conversation. It lasts until the app closes."
     :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
+    // KEEP-WHOLE-1: the chat on screen is kept without its oldest messages. Said once for each chat.
+    :(result.shortenedIds||[]).includes(state.selectedId)&&!toldShortened.has(state.selectedId)?"This chat is too long to keep whole. Its oldest messages stay on screen until Athena closes, and are not saved after that."
     :null;
   // Once is enough: it is not news after every answer.
   if(result.omitted&&result.saved)state.toldOmitted=true;
+  if((result.shortenedIds||[]).includes(state.selectedId))toldShortened.add(state.selectedId);
   if(notice)info(notice);
   return notice;
 }
@@ -3161,7 +3175,11 @@ function handlePulseRequest(topic,content,t,options={}){
 let jobThinking=null;
 const storedJobs=loadJobs();
 // SEARCH-REFUSED-1: one gate, so a refused search is not asked again elsewhere.
-const searchGate=createSearchGate();
+// SEARCH-KEY-1: with a key of the owner's own the search goes to that service first (ui/search-key.mjs).
+const searchGate=createSearchGate(undefined,words=>searchKeyCall("search",{query:words}));
+const searchKeyBox=createSearchKey($("search-key-settings"),{call:searchKeyCall,gate:searchGate});
+if(nativeAvailable())void searchKeyBox.start();else searchKeyBox.render();
+new MutationObserver(()=>{if(!$("settings-permissions").hidden)void searchKeyBox.opened();}).observe($("settings-permissions"),{attributes:true,attributeFilter:["hidden"]});
 const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",args));
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
@@ -4618,6 +4636,7 @@ function closeMenu(restoreFocus=false){
 function selectConversation(thread){
   stopSpeech();
   if(state.editing)cancelEdit(false);
+  leftChat();
   const previous=current();
   if(previous){
     previous.draft=el.prompt.value;
@@ -4714,12 +4733,15 @@ async function startModel(){
 }
 // QUICK-REPLY-1: once per loaded brain, get the small model and both
 // sets of instructions ready, so the first answer does not wait for them.
+// NOTES-STEADY-1, EARLIER-STEADY-1: the notes and earlier-chat lines that went with her last request. While a
+// question needs no other, the same go again, so her model reads only what is new (ui/athena-memory.mjs).
+let sentNotes=null,sentEarlier=[];
 function prepareModel(){
   if(state.model.state!=="ready"){state.preparedFor="";return;}
   if(platform==="android"||!nativeAvailable()||state.busy||state.preparedFor===state.model.model)return;
   const brain=state.preparedFor=state.model.model;
   const {webTools,views,openTools}=toolOffers();
-  const continuity={memory:memoryPromptNotes(state.memory),moment:momentLabel(new Date())};
+  const continuity={memory:sentNotes=memoryPromptNotes(state.memory,{keep:sentNotes}),moment:momentLabel(new Date())};
   prepareQwen(state.mode,state.reasoning.level,{tools:state.shared.length>0||state.writeShared.length>0||webTools||views||openTools,webTools,views,openTools,continuity,quick:state.quickReplies})
     .then(helper=>{if(state.preparedFor===brain){state.quickHelper=helper;renderQuickReplies();}})
     .catch(()=>{/* she still answers; the first answer is just slower */});
@@ -5094,7 +5116,7 @@ async function sendMessage(options={}){
     state.busy=true;
     try{score=await meaning.ask(question);}finally{state.busy=false;}
   }
-  const recalled=state.earlier.on&&!about&&mode==="athena"?pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}):[];
+  const recalled=state.earlier.on&&!about&&mode==="athena"?sentEarlier=steadyEarlier(pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}),sentEarlier,state.statements,{threadId:t.id,notes:state.memory}):[];
   // DOCS-READ-1: the parts of an attached document that fit this question go
   // to the model only. The owner's message stays as they wrote it.
   const attached=!task&&!about&&t.document,documents=[],skill=!task&&!about&&t.skill,way=skill?skillForModel(skill):"";
@@ -5123,7 +5145,7 @@ async function sendMessage(options={}){
   // Nothing to think over when she says her own answer another way.
   const reasoning=reshape?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
-  const continuity={memory:about?[]:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
+  const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
   catch(error){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
@@ -5974,7 +5996,7 @@ tour=createTour($("tour"),{
 });
 $("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
-syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();};
+syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();if(replayLine&&$("olympus").dataset.view!=="chat")leftChat();};
 // ANYWHERE-1: one key opens a small bar over whatever program is in front, and
 // what is typed there is asked here. Off in a child's profile.
 // Her two small windows stay loaded, so they are told how the owner wants to read.

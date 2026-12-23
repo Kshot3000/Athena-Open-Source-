@@ -46,24 +46,31 @@ const DIET = /\b(?:gluten|c(?:o)?eliac|lactose|intoleran\w*|fructose|histamine|f
 /** Which of the nine somebody here is allergic to, and whether something else was named beside them. */
 export function allergies(said) {
   const words = said.replace(/-/g, " ").replace(/\btree nut(s?)\b/g, "treenut$1").replace(/\bpeanut butter\b/g, "peanuts").replace(/\bsesame seeds?\b/g, "sesame").replace(/\b(?:cows? milk|milk products?|dairy products?)\b/g, "milk")
-    .replace(/\bshell fish\b/g, "shellfish").replace(/\bsea food\b/g, "seafood").replace(/\begg (?:whites?|yolks?)\b/g, "eggs").replace(/[,.:?!]/g, " ").split(/\s+/).filter(Boolean);
-  const kinds = new Set(); let unknown = false;
+    .replace(/\bshell fish\b/g, "shellfish").replace(/\bsea food\b/g, "seafood").replace(/\begg (?:whites?|yolks?)\b/g, "eggs").replace(/[.:?!]/g, " ").replace(/,/g, " , ").split(/\s+/).filter(Boolean);
+  const kinds = new Set(), others = new Set(); let unknown = false;
   const take = word => TOKEN[word] ? (TOKEN[word].split(" ").forEach(kind => kinds.add(kind)), true) : false;
   const forward = (from, strict) => {
     let joined = false, any = false;
     for (let i = from; i < words.length; i += 1) {
       if (take(words[i])) { joined = false; any = true; continue; }
-      if (JOIN.test(words[i])) { joined = any; continue; }
-      if (strict && !any || joined && !CLAUSE.test(words[i])) unknown = true;
-      return;
+      // A comma joins like "and": "eggs, strawberries and kiwi" names three foods.
+      if (words[i] === "," || JOIN.test(words[i])) { joined = any; continue; }
+      if (!(strict && !any || joined && !CLAUSE.test(words[i]))) return;
+      // A food that is none of the nine. Its name runs to the next "and", comma or clause, and the list may go on after it.
+      unknown = true;
+      const name = [];
+      while (i < words.length && name.length < 3 && words[i] !== "," && !JOIN.test(words[i]) && !CLAUSE.test(words[i]) && !TOKEN[words[i]]) { name.push(words[i]); i += 1; }
+      if (!name.length) return;
+      others.add(name.join(" ")); i -= 1; joined = false; any = true;
     }
   };
   const backward = (from, strict) => {
     let joined = false, any = false;
     for (let i = from; i >= 0; i -= 1) {
+      if (words[i] === ",") return;
       if (take(words[i])) { joined = false; any = true; continue; }
       if (any && JOIN.test(words[i])) { joined = true; continue; }
-      if (strict && !any && !NO_FOOD.test(words[i]) || joined && !CLAUSE.test(words[i]) && !NO_FOOD.test(words[i])) unknown = true;
+      if (strict && !any && !NO_FOOD.test(words[i]) || joined && !CLAUSE.test(words[i]) && !NO_FOOD.test(words[i])) { unknown = true; others.add(words[i]); }
       return;
     }
   };
@@ -74,8 +81,18 @@ export function allergies(said) {
     const before = words[i - 1] ?? "", cant = /^(?:cant|cannot|shouldnt|mustnt)$/.test(before) || before === "to" && words[i - 2] === "allowed" && /^(?:not|isnt|arent)$/.test(words[i - 3] ?? "");
     if (/^(?:have|eat|tolerate|do)$/.test(word) && cant || /^(?:eat|eats|tolerate|tolerates)$/.test(word) && /^(?:doesnt|dont)$/.test(before)) forward(words[i + 1] === "any" ? i + 2 : i + 1, false);
   });
-  return { kinds: Object.keys(NAMES).filter(kind => kinds.has(kind)), unknown };
+  return { kinds: Object.keys(NAMES).filter(kind => kinds.has(kind)), unknown, others: [...others] };
 }
+// ALLERGY-MEALS-2 (round 7 on a real PC): "allergic to eggs and strawberries" went to her model, which offered pasta
+// and said nothing of the egg in it. A fruit beside the nine is no reason to guess about the nine. Fruit is easy to
+// see on a plate, so the dishes stay fixed: none that names a fruit or could hold one, and a line that says plainly
+// that nothing was checked for it. Any other food beside the nine (corn, beef, garlic) sits unseen in too many
+// dishes, and stays with her model and its hint.
+const FRUIT = /^(?:fruits?|berr(?:y|ies)|(?:straw|blue|rasp|black|cran)berr(?:y|ies)|kiwis?(?: fruits?)?|bananas?|apples?|pears?|peach(?:es)?|plums?|apricots?|nectarines?|mango(?:e?s)?|pineapples?|papayas?|melons?|watermelons?|cantaloupes?|cherr(?:y|ies)|grapes?|oranges?|citrus(?: fruits?)?|lemons?|limes?|grapefruits?|tangerines?|clementines?|avocados?|figs?|pomegranates?)$/;
+const FRUITY = /fruit|berr|smoothie|\bjam\b|jelly|juice|granola|salsa|guacamole|banana|apple|avocado|lemon|lime|orange|raisin|salad|sauce|dessert/i;
+const listed = names => names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+/** The fruit named beside the nine, or null when something else was named that cannot be seen in a dish. */
+const fruitBeside = ({ unknown, others }) => !unknown ? [] : others.length && others.every(name => FRUIT.test(name)) ? others : null;
 
 // [the dish, the allergens in it as written, true when it is beans, lentils or soy]
 const MEALS = {
@@ -130,6 +147,7 @@ const HIDES = {
   sesame: "tahini, which is the paste in hummus, sesame oil, the seeds on buns, bagels and crackers, and halvah.",
 };
 const LABEL = "**Read every label, every time.** In the US a packaged food must name milk, egg, fish, shellfish such as shrimp, tree nuts, peanuts, wheat, soy and sesame in plain words. A line such as “may contain” is up to the maker, so a label without one promises nothing, and recipes change without warning.";
+const aboutFruit = (fruit, then) => `**About ${listed(fruit)}:** I can only vouch for the nine foods a US label must name in plain words, and ${fruit.length > 1 || /s$/.test(fruit[0]) ? "these are" : "this is"} not among them. ${then}`;
 const none = kinds => { const each = kinds.map(kind => `no ${NAMES[kind]}`); return each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each.at(-1)}` : each[0]; };
 const hides = kinds => dots(kinds.map(kind => `**${NAMES[kind][0].toUpperCase()}${NAMES[kind].slice(1)}** hides in ${HIDES[kind]}`));
 
@@ -150,16 +168,17 @@ const NOT_A_MEAL = /\b(?:dogs?|cats?|pupp\w+|kittens?|restaurants?|order\w*|take
 export function allergyMeals(text) {
   const said = plain(text); if (!said || said.length > 220 || !A_MEAL.test(said) || AFTER.test(said) || NOT_A_MEAL.test(said) || NONE_LEFT.test(said) || DIET.test(said)) return null;
   const week = WEEK.test(said); if (!week && !IDEAS.test(said)) return null;
-  const { kinds, unknown } = allergies(said); if (unknown || !kinds.length) return null;
+  const named = allergies(said), { kinds } = named, fruit = fruitBeside(named); if (!fruit || !kinds.length) return null;
   const meal = /\b(?:breakfasts?|brunch)\b/.test(said) ? "breakfast" : /\blunch/.test(said) ? "lunch" : "dinner"; if (week && meal !== "dinner") return null;
-  const fits = MEALS[meal].filter(([, has]) => !kinds.some(kind => has.split(" ").includes(kind)));
+  const fits = MEALS[meal].filter(([dish, has]) => !kinds.some(kind => has.split(" ").includes(kind)) && !(fruit.length && FRUITY.test(dish)));
   // Beans, lentils, chickpeas and soy are no peanuts, but they are of its family, so with a peanut or soy allergy they come last.
   const careful = kinds.includes("peanut") || kinds.includes("soy"), order = careful ? [...fits.filter(dish => !dish[2]), ...fits.filter(dish => dish[2])] : fits;
   const seen = new Set(), picked = order.filter(([dish]) => { const name = /^\*\*(.+?)\*\*/.exec(dish)[1]; return seen.has(name) ? false : !!seen.add(name); }).slice(0, week ? 7 : 6);
   if (picked.length < (week ? 7 : 4)) return null;
   const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], plural = { dinner: "Dinners", lunch: "Lunches", breakfast: "Breakfasts" }[meal];
   const list = week ? dots(picked.map(([dish], i) => dish.replace(/^\*\*/, `**${DAYS[i]}: `))) : dots(picked.map(([dish]) => dish));
-  return `**${week ? "A week of dinners" : plural} with ${none(kinds)} in them**, made at home from plain things:\n\n${list}\n\n**Where it hides:**\n\n${hides(kinds)}\n\n${LABEL.replace("every time.**", "every time**, also on what you buy for these: seasoning, broth, tortillas, salsa and sauces.")}`;
+  const beside = fruit.length ? `\n\n${aboutFruit(fruit, `No dish above names a fruit, a salad or a sauce, but look at each one, and at every label, for ${listed(fruit)} yourself.`)}` : "";
+  return `**${week ? "A week of dinners" : plural} with ${none(kinds)} in them**, made at home from plain things:\n\n${list}${beside}\n\n**Where it hides:**\n\n${hides(kinds)}\n\n${LABEL.replace("every time.**", "every time**, also on what you buy for these: seasoning, broth, tortillas, salsa and sauces.")}`;
 }
 
 const yes = text => ({ is: true, text }), may = text => ({ is: false, text });
@@ -210,13 +229,14 @@ const NOT_A_FOOD = /\b(?:dogs?|cats?|pupp\w+|kittens?|restaurants?|order\w*|take
  */
 export function allergyFood(text) {
   const said = plain(text); if (!said || said.length > 200 || !SHAPE.test(said) || !ABOUT.test(said) || AFTER.test(said) || NOT_A_FOOD.test(said) || DIET.test(said)) return null;
-  const { kinds, unknown } = allergies(said); if (unknown || !kinds.length) return null;
+  const named = allergies(said), { kinds } = named, fruit = fruitBeside(named); if (!fruit || !kinds.length) return null;
+  const beside = fruit.length ? `\n\n${aboutFruit(fruit, `What stands above is about ${listed(kinds.map(kind => NAMES[kind]))} only. Read the list of ingredients for ${listed(fruit)} yourself.`)}` : "";
   const found = FOODS.filter(([food]) => food.test(said)).map(([, known]) => known), lines = kinds.flatMap(kind => found.map(known => known[kind]).filter(Boolean).slice(0, 1).map(known => [kind, known]));
   const title = kind => `**${NAMES[kind][0].toUpperCase()}${NAMES[kind].slice(1)}:**`;
   if (lines.length) {
     const rest = kinds.filter(kind => !lines.some(([named]) => named === kind));
-    return `**${lines.some(([, known]) => known.is) ? "No." : "Not without reading the label."}**\n\n${dots([...lines.map(([kind, known]) => `${title(kind)} ${known.text}`), ...rest.map(kind => `${title(kind)} I know no rule for this food. It hides in ${HIDES[kind]}`)])}\n\n${LABEL}`;
+    return `**${lines.some(([, known]) => known.is) ? "No." : "Not without reading the label."}**\n\n${dots([...lines.map(([kind, known]) => `${title(kind)} ${known.text}`), ...rest.map(kind => `${title(kind)} I know no rule for this food. It hides in ${HIDES[kind]}`)])}${beside}\n\n${LABEL}`;
   }
   if (found.length || !EATS.test(said)) return null;
-  return `**I can't promise that for any food. This is how to tell.**\n\nPlain, single foods have ${none(kinds)} in them by nature: fresh fruit and vegetables, plain meat, rice and potatoes. Whatever is mixed, breaded, baked or bought ready can.\n\n${hides(kinds)}\n\n${LABEL}`;
+  return `**I can't promise that for any food. This is how to tell.**\n\nPlain, single foods have ${none(kinds)} in them by nature: fresh fruit and vegetables, plain meat, rice and potatoes. Whatever is mixed, breaded, baked or bought ready can.\n\n${hides(kinds)}${beside}\n\n${LABEL}`;
 }

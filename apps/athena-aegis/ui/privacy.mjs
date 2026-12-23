@@ -77,7 +77,7 @@ export function finishForgetting(storage, session) {
 
 // Who answers at each address, in words. An unknown one is a page she read.
 const SITES = Object.freeze({ __proto__: null,
-  "html.duckduckgo.com": ["DuckDuckGo", "Web search"], "www.google.com": ["Google", "Web search"], "news.google.com": ["Google News", "Headlines"],
+  "html.duckduckgo.com": ["DuckDuckGo", "Web search"], "api.tavily.com": ["Tavily", "Web search with your own key"], "www.google.com": ["Google", "Web search"], "news.google.com": ["Google News", "Headlines"],
   "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"],
   "api.weather.gov": ["US National Weather Service", "Weather"], "api.open-meteo.com": ["Open-Meteo", "Weather"], "geocoding-api.open-meteo.com": ["Open-Meteo", "Finding a place"],
   "site.api.espn.com": ["ESPN", "Scores"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices and exchange rates"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices and exchange rates"],

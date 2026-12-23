@@ -302,6 +302,8 @@ export function identityName(text) {
 
 // What a shared word adds to closeness in meaning, at most.
 const WORD_BONUS = 0.15;
+/** NOTES-STEADY-1: this close in meaning, a note still takes the place of one that went last time. */
+const ALMOST = NEAR - 0.05;
 
 /** A note's relevance as separate counts: words shared with the message, and with recent turns only. */
 export function recallScores(noteText, queryTerms, contextTerms = new Set()) {
@@ -342,8 +344,20 @@ export function recallScore(noteText, queryTerms, contextTerms = new Set()) {
  * Slots left over go to the closest notes rather than the newest.
  * Without it (no model file, or too slow) the word order above stands.
  * `reserveBytes` is what earlier chats already take of the budget.
+ *
+ * NOTES-STEADY-1: `keep` is what went with the last request. Her small
+ * model reads its instructions once and afterwards only what is new, as
+ * long as a request begins the same; one note swapped for another made
+ * it read everything again (48 s against 3 s on a PC without a graphics
+ * card, docs/MEMORY.md). So with more notes than fit, a note that went
+ * last time goes again, ahead of the ones that only recent turns match
+ * or that are merely closest; a note this message matches still comes
+ * first, and then the set changes, as it must. So does one that is almost
+ * close enough (ALMOST): four of the 46 right notes in
+ * eval/memory-meaning.json stand between 0.27 and 0.30 and reached her
+ * only through the left-over slots.
  */
-export function memoryPromptSelection(notes, { query = "", context = [], meaning = null, reserveBytes = 0 } = {}) {
+export function memoryPromptSelection(notes, { query = "", context = [], meaning = null, reserveBytes = 0, keep = null } = {}) {
   const queryTerms = recallTerms(query);
   const contextTerms = recallTerms((Array.isArray(context) ? context : [context]).join(" "));
   let newestIdentity = -1;
@@ -356,6 +370,7 @@ export function memoryPromptSelection(notes, { query = "", context = [], meaning
   const noteTerms = notes.map(note => recallTerms(flatten(note?.text)));
   const docFreq = new Map();
   for (const terms of noteTerms) for (const t of terms) docFreq.set(t, (docFreq.get(t) ?? 0) + 1);
+  const went = new Set((keep ?? []).map(text => text.toLowerCase()));
   const ranked = notes.map((note, index) => {
     const text = flatten(note?.text);
     let q = 0, c = 0, qw = 0;
@@ -366,9 +381,9 @@ export function memoryPromptSelection(notes, { query = "", context = [], meaning
     const near = meaning ? meaning(text) : 0;
     const tier = index === newestIdentity ? 3 : q > 0 || near >= NEAR ? 2 : c > 0 ? 1 : 0;
     const closeness = meaning ? near + Math.min(qw, 1) * WORD_BONUS : 0;
-    return { index, text, tier, q, c, qw, closeness };
+    return { index, text, tier, q, c, qw, closeness, rank: tier >= 2 ? tier : near >= ALMOST ? 1.75 : went.has(text.toLowerCase()) ? 1.5 : tier };
   }).filter(n => n.text);
-  ranked.sort((a, b) => b.tier - a.tier || b.closeness - a.closeness || b.qw - a.qw || b.q - a.q || b.c - a.c || b.index - a.index);
+  ranked.sort((a, b) => b.rank - a.rank || b.closeness - a.closeness || b.qw - a.qw || b.q - a.q || b.c - a.c || b.index - a.index);
   const picked = [];
   const dropped = [];
   const seen = new Set();

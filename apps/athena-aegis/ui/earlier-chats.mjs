@@ -109,6 +109,33 @@ export function pickEarlier(statements, score, { threadId, notes = [] } = {}) {
 }
 
 /**
+ * EARLIER-STEADY-1: the lines that go with this question, given the ones that
+ * went with the last (`last`). Her small model reads again everything after the
+ * first thing that changed in a request, the whole chat included, so lines that
+ * came and went with every question cost most of a minute each time on a PC
+ * without a graphics card. While this question needs nothing new, the same lines
+ * go again in the same order. A new one comes first, and the old ones stay as
+ * far as there is room. A line that was forgotten, set aside, written down as a
+ * note or said in the chat that is open now never goes again.
+ */
+export function steadyEarlier(fresh, last, statements, { threadId, notes = [] } = {}) {
+  const same = a => b => a.threadId === b.threadId && +a.ts === +b.ts && a.text === b.text;
+  const held = new Set(notes.map(n => flatten(n.text).toLowerCase().replace(/[.!]+$/, "")));
+  const still = last.filter(s => s.threadId !== threadId && statements.some(same(s)) && !held.has(s.text.toLowerCase().replace(/[.!]+$/, "")));
+  if (still.length === last.length && fresh.every(s => last.some(same(s)))) return last;
+  const out = [...fresh];
+  let used = fresh.reduce((sum, s) => sum + promptBytes(s), 0);
+  for (const s of still) {
+    if (out.length >= EARLIER_LIMITS.prompt) break;
+    const price = promptBytes(s);
+    if (out.some(same(s)) || used + price > EARLIER_LIMITS.promptBytes) continue;
+    out.push(s);
+    used += price;
+  }
+  return out;
+}
+
+/**
  * Those her answer really leans on. They stand under it as "From your earlier
  * chats", and a birthday party stood there under an answer about an umbrella.
  * Something of the statement has to come back in the answer that was not in

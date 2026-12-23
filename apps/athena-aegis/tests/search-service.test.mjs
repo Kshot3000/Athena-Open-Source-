@@ -58,8 +58,14 @@ test("in the chat a refused search is answered from Wikipedia, and says so", asy
 test("with nothing to go on she is told to say so and not to guess", async () => {
   const { out } = await chat("{}");
   assert.equal(out.ok, false);
-  assert.match(out.text, /did not go through/);
   assert.match(out.text, /Do not guess/);
+  // Round 6 on a real PC: she said the search "requires your approval", and the opened step showed her this note.
+  // Told only that no setting is missing, her real model still blamed the settings 3 times of 9. Given the sentence, 9 of 9 said it.
+  assert.match(out.text, /lets no programs in just now\. Web access is allowed here, and nothing is wrong on this PC or in its settings\. The fault is with the search service alone\./);
+  assert.match(out.text, /Say this to the owner and nothing else, in the language they wrote in: "The web search service turned me away just now, so I could not look this up\. It may work again in half an hour\."/);
+  assert.doesNotMatch(out.text, /wants to see a person/);
+  assert.equal(out.seen, "The web search service turned this search away. It can be asked again in half an hour.");
+  assert.doesNotMatch(out.seen, /Tell the owner|Do not/);
 });
 // SEARCH-NEWS-1: on a real PC the search service refused 10 of 11 searches, and an encyclopedia has nothing of this year.
 const article = id => `https://news.google.com/rss/articles/CBMi${id.repeat(24)}?oc=5`;
@@ -91,14 +97,24 @@ test("in the chat a refused search about this year is answered with news headlin
   assert.deepEqual(asked, ["https://html.duckduckgo.com/html/?q=best+board+games+of+2026", wikipediaSearchUrl("best board games of 2026"), newsSearchUrl("best board games of 2026")]);
   assert.equal(out.ok, true);
   assert.match(out.summary, /news headlines/);
-  assert.match(out.text, /refused this search[^]*nobody opened the articles[^]*Do not say what the articles contain, and do not guess an answer[^]*\nGame Informer, December 22, 2026: The Best Board Games of 2026\nGameSpot, December 19, 2026: Top 10 New Board Games Of 2026 & why$/);
+  assert.match(out.text, /turned this search away[^]*nobody opened the articles[^]*Do not say what the articles contain, and do not guess an answer[^]*\nGame Informer, December 22, 2026: The Best Board Games of 2026\nGameSpot, December 19, 2026: Top 10 New Board Games Of 2026 & why$/);
+  // Round 7 on a real PC: five headlines stood in one sentence. And her real model once blamed the settings and listed none.
+  // So she is told that web access is allowed, and given her answer in three parts. 12 of 13 real answers then came out that way.
+  assert.match(out.text, /Web access is allowed here, and nothing is wrong on this PC or in its settings\./);
+  assert.match(out.text, /First this sentence: "The web search service turned me away just now, but a news search gave these headlines:" Second the headlines as they stand, every one of them, one to a line, each line beginning with "- "/);
+  assert.match(out.text, /Third this sentence, and nothing after it: "I have not read these articles, so I can't say what is in them\. The buttons under this answer open them\."/);
   assert.doesNotMatch(out.text, /Chess club|Elsewhere|No Day|Wikipedia|tabletop/);
   assert.deepEqual(out.web, [{ url: article("a"), title: "Game Informer: The Best Board Games of 2026", kind: "found" }, { url: article("c"), title: "GameSpot: Top 10 New Board Games Of 2026 & why", kind: "found" }]);
+  // An answer shows four sources, so she is given four headlines: every one has its button.
+  const many = `<rss><channel>${["e", "f", "g", "h", "i", "j"].map((id, n) => item(`Best board games of 2026, list ${n + 1}`, `Site ${n + 1}`, "Tue, 22 Dec 2026 18:00:00 GMT", article(id))).join("")}</channel></rss>`;
+  const full = (await shop(many)).out;
+  assert.equal(full.web.length, 4);
+  assert.equal(full.text.match(/^Site \d, December 22, 2026: /gm).length, 4);
   // No headline fits, or the feed is no feed: the plain truth, as before.
   for (const feed of ["<rss><channel></channel></rss>", "<html>Before you continue</html>", FEED.replace(/[Bb]oard [Gg]ames/g, "puzzles")]) {
     const { out } = await shop(feed);
     assert.equal(out.ok, false);
-    assert.match(out.text, /did not go through[^]*Do not guess/);
+    assert.match(out.text, /turned me away just now[^]*Do not guess/);
   }
 });
 // NO-INTERNET-1

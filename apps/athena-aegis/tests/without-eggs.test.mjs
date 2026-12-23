@@ -77,3 +77,25 @@ test("Another allergy beside it, a week, one dish or a question about one food s
     "my dog is allergic to eggs, dinner ideas", "dinner ideas for a birthday party, my son is allergic to eggs", "my son is allergic to eggs", "can he eat mayonnaise, he is allergic to eggs", "how do i make scrambled eggs for dinner",
     "write a poem about dinner without eggs", "what should we order for dinner, she is allergic to eggs", "dinner ideas for my 9 month old baby, allergic to eggs"]) assert.equal(mealsWithoutEggs(text), null, text);
 });
+
+test("Meatballs, meatloaf and burgers without egg are not a cake", () => {
+  // Round 7 on a real PC: "recipe for meatballs, my son is allergic to eggs" got the chocolate cake.
+  const meatballs = withoutEggs("recipe for meatballs, my son is allergic to eggs");
+  assert.match(meatballs, /^\*\*Meatballs hold together without egg\.\*\* The egg in the mix is only there to bind/);
+  assert.match(meatballs, /\*\*1 tablespoon of ground flaxseed\*\* stirred into 3 tablespoons of water\n- \*\*2 tablespoons of pureed vegetable\*\*\n- \*\*a bought egg replacer\*\*, used the way its box says/);
+  assert.match(meatballs, /Bread crumbs often have egg in them\. Read the bag\.[^]*the pasta or noodles served with them[^]*“egg substitute” are made from egg white[^]*Read every label, every time/);
+  assert.doesNotMatch(meatballs, /cake|cocoa|banana|\bsafe\b/i);
+  for (const [text, starts] of [["egg free meatball recipe", "Meatballs hold"], ["how do i make meatloaf without eggs", "Meatloaf holds"], ["my daughter cant have eggs, can i make meatloaf", "Meatloaf holds"], ["eggless turkey burgers", "Burgers hold"],
+    ["swedish meatballs without eggs", "Meatballs hold"], ["egg free meatloaf recipe for dinner", "Meatloaf holds"]]) {
+    assert.ok(withoutEggs(text)?.startsWith(`**${starts} together without egg.**`), text);
+    assert.match(withoutEggs(text), /Where egg still hides in this dish/, text);
+  }
+  // No eggs in the house is a kitchen question: what binds, and nothing about labels.
+  for (const text of ["im out of eggs can i still make meatballs", "what can i use instead of egg in burgers"]) { assert.match(withoutEggs(text), /hold together without egg/, text); assert.doesNotMatch(withoutEggs(text), /label|hides/, text); }
+  // What is in a bought one, another allergy beside it, a dog, and how long: not this answer.
+  for (const text of ["are meatballs egg free", "can my son eat meatballs, he is allergic to eggs", "do meatballs have eggs", "where can i buy egg free meatballs", "meatballs without eggs or milk", "recipe for meatballs, allergic to eggs and peanuts",
+    "recipe for meatballs, allergic to eggs and strawberries", "meatballs for my dog without eggs", "how long do i cook meatballs without eggs", "meatballs", "recipe for meatballs", "frozen egg free burgers"]) assert.equal(withoutEggs(text), null, text);
+  // A recipe is the cake only when nothing else is named with it.
+  for (const text of ["egg free recipes", "recipes without eggs", "recipe for my son who is allergic to eggs", "recipe ideas, my son Max is allergic to eggs", "egg free cake recipe"]) assert.match(withoutEggs(text), /^\*\*A chocolate cake with no egg in it at all\*\*/, text);
+  for (const text of ["egg free pasta recipe", "recipe for fried rice without eggs", "eggless lasagna recipe", "recipe for chicken soup, my son is allergic to eggs", "egg free stuffing recipe"]) assert.equal(withoutEggs(text), null, text);
+});

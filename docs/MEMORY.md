@@ -82,6 +82,135 @@ text takes about 13 ms on two cores of the test machine.
 To repeat it, see the top of `eval/memory-meaning.mjs`. The screen proof is
 `tests/meaning-browser.mjs`.
 
+## A chat that goes on for months (KEEP-WHOLE-1, 2026-12-23)
+
+Many people never start a new chat. With "Keep conversations" on, one chat is
+now kept up to 2,000 messages, a thousand questions and their answers
+(`maxMessagesPerThread` in `ui/conversation-store.mjs`). The bound was 200:
+after the hundredth question the oldest messages were still on screen, and the
+line under the Ask bar said "All of it is still here", but they were no longer
+saved, and after the next start the chat began in its middle. Nothing said so.
+
+A chat of 2,000 messages opens in two seconds on four slow cores and types
+without lag (1.5 s for 1,000; 0.7 s for 200). All kept chats together still
+have 2.5 million bytes, and the oldest chats go first when that is full.
+
+Past 2,000 messages the oldest are dropped when the chat is saved, what is
+left begins with a question, and she says so once in that chat: "This chat is
+too long to keep whole. Its oldest messages stay on screen until Athena
+closes, and are not saved after that."
+
+Her model is sent the newest part of a long chat, twelve to fifteen questions
+and answers, and her own short recap of what came before
+(`ui/conversation-recap.mjs`). The recap is written after an answer and is not
+saved, so the first answer after a start works from the newest part alone, and
+the line under the Ask bar says which of the two it was. With the real small
+model: a sister, her city and her dog were named in the first turn; after 23
+other questions she gave all three from her recap, and again after the app was
+closed and opened.
+
+**Her window stands still for four questions (LONG-CHAT-FAST-1).** Her model
+keeps what it has read only as long as a request begins the way the last one
+did. A window that dropped its oldest exchange with every question began
+differently each time, and her recap in front of it changed after every
+answer, so from the 17th question of a chat her model read the whole chat
+again before each answer. In the real app with the small model on four cores,
+a one-sentence answer came after 31 s on average in turns 9 to 16 and after
+83 s in turns 17 to 25.
+
+Now the window begins at every fourth question of the chat
+(`prepareRecentMessages` in `ui/model-bridge.js`): it holds 12 to 15 exchanges,
+stands for four questions and then jumps by four. Her recap is written at the
+jump, once in four turns. Where few exchanges fit because the answers are
+long, the step is two, or one. The same chat always gives the same window:
+where it begins depends only on how many questions came before it. Measured
+the same way after the change: 98 s at a jump, then 30, 22 and 26 s.
+
+After a start the recap is written again in two or three turns; until it is,
+the line under the Ask bar says that her recap does not have everything yet.
+
+An answer that was stopped, or that reached the length of one answer, keeps
+that mark when the chat is saved. After a start it still says "You stopped her
+here." and still offers Go on; before, it stood there ending in the middle of
+a sentence, as if that were all of it.
+
+Proof: `tests/long-chat-browser.mjs` (a hundred kept questions, one more, a
+restart, four more: 210 messages, the first one still "Question 1"; the window
+begins at question 89 for four turns and then at 93; and a stopped answer
+offers Go on after the restart).
+
+## What she reads again before an answer (NOTES-STEADY-1, 2026-12-23)
+
+Her small model, Qwen3.5 4B, keeps what it has read of a request and reads
+only what is new, as long as the request begins the way the last one did. It
+is a model that cannot step back to any place in what it has read: its engine
+saves its state where a request ends and at the start of the newest question,
+and a request that differs before those places is read again from its first
+word. Measured with the real model on three of four slow cores, with no
+graphics card:
+
+| Request | She reads | Before her first word |
+| --- | --- | --- |
+| The first one after she wakes, nothing read ahead | 2,165 tokens | 50.6 s |
+| The next question, everything before it the same | 28 tokens | 1.6 s |
+| The same, one of her notes swapped for another | 2,211 tokens | 47.3 s |
+| Each question of a six-question chat | 104 tokens | 2.6 s |
+| A new chat after nineteen questions | 516 tokens | 12.6 s |
+| An older question changed | 220 tokens | 6.2 s |
+
+Her notes stand in her instructions, before her tools and the whole chat.
+Eight fit in one request. With more, the left-over places went to the notes
+closest in meaning to each question, so they were different notes with nearly
+every question, and what was read ahead when she woke was read for nothing.
+Counted with the real meaning model and the app's own ranking, over everyday
+questions with every fifth one about something she was told
+(`eval/memory-meaning.json`):
+
+| Notes | Requests that changed her notes, before | Now | Right note sent |
+| --- | --- | --- | --- |
+| 8 or fewer | none | none | every time |
+| 12 | 50 of 50 | 9 of 50 | 10 of 10, as before |
+| 20 | 70 of 70 | 20 of 70 | 14 of 14, as before |
+| 60 | 230 of 230 | 153 of 230 | 47 of 47, as before |
+
+Now a note that went with the last request goes with the next one too
+(`keep` in `memoryPromptSelection`, `sentNotes` in `ui/app.js`). A note the
+question matches by a word or by meaning still comes first and takes a place,
+and so does one that is almost close enough (0.25, where 0.3 counts as a
+match): four of the 46 right notes in the evaluation stand between 0.27 and
+0.30. What is read ahead when she wakes is that same set, so the first
+question finds it.
+
+Lines from earlier chats came and went with every question in the same way
+(21 of 40 requests changed them, now 13 of 40; the right line was sent 6 times
+of 8 both ways). While a question needs no other line, the lines of the last
+request go again in the same order; a new one comes first and the old ones
+stay as far as the three places and their bytes allow (`steadyEarlier` in
+`ui/earlier-chats.mjs`). A line that was forgotten, set aside, written down as
+a note, or said in the chat that is open now never goes again, and switching
+earlier chats off ends it at once. The line "From your earlier chats" under an
+answer still names only what her answer leans on.
+
+What still makes her read everything again, each time once: a note or a line
+that a question needs and that did not go last time; her recap when the window
+of a long chat jumps; a question for which the app holds her tools back (a
+recipe, a shopping list, a Word file, a photo) and the question after it; and
+the part of the day changing. With many notes that is still often (the last
+row of the table). The way to end it would be to send what one question needs
+together with that question, after the chat, instead of in her instructions;
+that changes how her small model sees her notes and needs its own evaluation
+with the real model first.
+
+For new work: anything that differs from question to question belongs at the
+end of a request, with the question. Whatever stands in her instructions has
+to stay word for word the same between questions, or every answer on a PC
+without a graphics card starts most of a minute late.
+
+Proof: `tests/notes-steady-browser.mjs` (fourteen notes: the read-ahead and
+four everyday questions send the same eight; a question about an old note
+brings it in and seven stay; a line from an earlier chat stays for the next
+question and for a new chat, and goes when earlier chats are switched off).
+
 ## Limits
 
 - English only.
