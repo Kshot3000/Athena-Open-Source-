@@ -16,7 +16,7 @@ const VERTEX = `#version 300 es
 in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}`;
 const fragment = inside => `#version 300 es
 precision highp float;
-in vec2 q;out vec4 paint;uniform sampler2D grain;uniform float time,energy,heat,sound,ward,ripple,swirl,fault;uniform vec3 tint;
+in vec2 q;out vec4 paint;uniform sampler2D grain;uniform float time,energy,heat,sound,stir,ward,ripple,swirl,fault;uniform vec3 tint;
 const float R=${ORB.share.toFixed(2)};
 const vec3 DEEP_=vec3(.006,.045,.20),BLUE=vec3(.05,.36,1.),SKY=vec3(.30,.78,1.),PALE=vec3(.90,.97,1.),GOLD=vec3(1.,.70,.25);
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -61,8 +61,9 @@ void main(){
 const INSIDE = `
   // Seen through a ball, so it swells in the middle and closes at the edge.
   vec2 u=e*(.62+.38*(1.-z))/(.42+.58*z)*.62;
-  // Listening draws everything inward; her voice pushes it out in time.
-  u*=1.+in_*(.16+.22*sound)-out_*sound*.13*(1.-d);
+  // Listening draws everything inward; her voice pushes it out in time. Only this
+  // follows each sound (stir). Light takes the slow measure, or the orb flickers.
+  u*=1.+in_*(.16+.22*stir)-out_*stir*.13*(1.-d);
   float turn=t*.045+swirl*(1.-d)*1.1*sin(time*.6);u=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*u;
   // The waves: water folded over itself again and again, so nothing in it is ever sharp or still.
   vec2 s=u*2.5+vec2(1.7,-.6),m=u*2.1+vec2(-3.1,4.2);
@@ -135,7 +136,7 @@ export function createOrb(canvas) {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const learn = program => {
     const at = name => gl.getUniformLocation(program, name);
-    return { program, scalars: ["sound", "ward", "ripple", "swirl", "fault", "heat"].map(name => [name, at(name)]), time: at("time"), energy: at("energy"), tint: at("tint") };
+    return { program, scalars: ["sound", "stir", "ward", "ripple", "swirl", "fault", "heat"].map(name => [name, at(name)]), time: at("time"), energy: at("energy"), tint: at("tint") };
   };
   const ready = burning(gl, [program]).then(() => { tell = learn(program); }).catch(() => { lost = true; canvas.hidden = true; });
   return {
@@ -152,7 +153,7 @@ export function createOrb(canvas) {
       gl.useProgram(tell.program);
       gl.uniform1f(tell.time, seconds);
       gl.uniform1f(tell.energy, level);
-      for (const [name, slot] of tell.scalars) gl.uniform1f(slot, values[name]);
+      for (const [name, slot] of tell.scalars) gl.uniform1f(slot, values[name] ?? (name === "stir" ? values.sound : 0));
       gl.uniform3fv(tell.tint, color);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

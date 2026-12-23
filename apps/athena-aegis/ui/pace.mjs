@@ -43,6 +43,16 @@ export function frameDue(now, last, fps) {
 // second to under 1. When frames keep arriving late while she is
 // answering, everything is drawn SLOW_FPS times a second until she is done.
 export const SLOW_FPS = 8;
+// EASED-1: a PC WITH a graphics chip also ran late for a moment when an answer
+// began, was then held to those 8 pictures for every answer, and her orb and
+// lips moved in jerks (seen on the owner's PC, 2026-12-23). Drawing there does
+// not take the processor from her brain, so such a PC only draws a little less.
+export const EASED_FPS = 30;
+/** Whether a browser draws without a graphics chip, by the name it gives its card. */
+export const softwareCard = (name = "") => !name || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(name));
+let chip = false;
+/** Her main screen tells here what the browser calls its graphics card. */
+export const meetCard = name => { chip = !softwareCard(name); };
 export function createPace() {
   let last = -Infinity, late = 0, strained = false;
   return {
@@ -50,7 +60,7 @@ export function createPace() {
     /** Whether to draw at `now`. `fps` is the normal cap, 0 for none. */
     due(now, fps, busy) {
       const slow = busy && strained;
-      if (!frameDue(now, last, slow ? SLOW_FPS : fps)) return false;
+      if (!frameDue(now, last, slow ? chip ? Math.min(fps || EASED_FPS, EASED_FPS) : SLOW_FPS : fps)) return false;
       const gap = now - last;
       last = now;
       // A pause or a hidden window is not a slow machine.

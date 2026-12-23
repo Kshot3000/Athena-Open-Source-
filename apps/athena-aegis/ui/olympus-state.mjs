@@ -29,6 +29,9 @@ export const CORE_LOOKS = Object.freeze({
   error: look({ color: STEEL, level: -.25, churn: 0, fault: 1 }),
 });
 export const CORE_STATES = Object.freeze(Object.keys(CORE_LOOKS));
+// With her brain switched off she rests: dimmer, paler and slower, her eyes
+// closed. Awake and asleep once looked the same but for one small word.
+const ASLEEP = look({ color: CYAN, level: -.3, churn: .006, fault: .6 });
 
 const PRESENCE = Object.freeze({ speaking: "speaking", listening: "listening", thinking: "thinking" });
 const result = (state, label, detail = "", actions = [], more = {}) =>
@@ -78,12 +81,12 @@ export function olympusState(s = {}) {
   if (model.state === "ready" && words(s.team)) return result("standby", "Her team is working", [words(s.team), waking].filter(Boolean).join(" "));
   if (model.state === "ready") return result("standby", "Standing by", waking);
   if (model.state === "disconnected" || model.state === "not_installed")
-    return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her brain isn't loaded.", ["retry-model"]);
+    return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her brain isn't loaded.", ["retry-model"], { asleep: true });
   return result("standby", "Standing by", description);
 }
 
 /** How a mood looks. Her light comes with her brain: `light` is the share that is here. */
-export const lookOf = ({ state, light }) => light === undefined ? CORE_LOOKS[state] : blendLook(CORE_LOOKS.error, CORE_LOOKS.standby, light);
+export const lookOf = ({ state, light, asleep }) => asleep ? ASLEEP : light === undefined ? CORE_LOOKS[state] : blendLook(CORE_LOOKS.error, CORE_LOOKS.standby, light);
 
 /** Move the drawn look toward its target; `share` is 0 to 1. */
 export function blendLook(from, to, share) {
