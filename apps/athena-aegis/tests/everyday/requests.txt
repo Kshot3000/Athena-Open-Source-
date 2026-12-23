@@ -527,6 +527,10 @@ anywhere | how do I ask about text I selected in Word
 anywhere | can you rewrite text in another program
 dictate | how do I dictate in Word
 dictate | can you type what i say in my email
+stay | stay ready when i close you
+stay | can you start when my computer starts
+stay | stop running in the background
+stay | do you start with windows
 howto | what's the shortcut for screenshot
 chat/web/site | order me a pizza online
 page | open Spotify

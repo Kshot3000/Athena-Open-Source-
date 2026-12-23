@@ -182,14 +182,21 @@ pub mod signed {
     extern "system" { fn GetSystemMetrics(index: i32) -> i32; }
     const SM_SHUTTINGDOWN: i32 = 0x2000;
 
-    pub fn install_on_close(app: &AppHandle) {
+    /// One is downloaded, and goes in when Athena closes.
+    pub fn waits(app: &AppHandle) -> bool { app.try_state::<ReadyUpdate>().is_some_and(|ready| ready.version().is_some()) }
+
+    /// `comes_back`: she stays by the clock, so the installer starts her again
+    /// (STAY-READY-1), and so does she herself when it did not go in.
+    pub fn install_on_close(app: &AppHandle, comes_back: bool) {
         let Some(ready) = app.try_state::<ReadyUpdate>() else { return };
         // SAFETY: a documented call that takes a number and returns one.
         let shutting_down = unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0;
         if !super::may_install_on_close(ready.version().is_some(), shutting_down) { return; }
         let Some((update, bytes)) = ready.take() else { return };
         stop_model(app);
-        let _ = update.restart_after_install(false).install(bytes);
+        if update.restart_after_install(comes_back).install(bytes).is_err() && comes_back {
+            if let Ok(own) = std::env::current_exe() { let _ = std::process::Command::new(own).spawn(); }
+        }
     }
 }
 
