@@ -504,3 +504,16 @@ reminder | what's the weather today and remind me to take an umbrella at 5pm
 memory | remember that my dog is called Rex and remind me to walk him at 6
 reminder | remind me to call mom at 5 and tell me the weather
 reminder | set a timer for 10 minutes and tell me a joke
+
+# REMIND-WORDS-1: everyday times, and timers she can cancel.
+reminder | remind me to call mom on 28 December at 5pm
+reminder | remind me in an hour and a half to check the oven
+reminder | set a timer for an hour and a half
+reminder | set a pasta timer for 10 minutes
+reminder | cancel my timer
+reminder | stop the timer
+reminder | turn off my alarm
+reminder | remove the dentist reminder
+reminder | how much time is left on my timer
+reminder | what alarms do I have
+reminder | clear my reminders
