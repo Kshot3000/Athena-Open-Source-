@@ -2,6 +2,7 @@
 // week was July 4 1976", "how many hours between 9am and 5:30pm", ages. Pure
 // logic; anything it can't pin down returns null and goes to Athena.
 import { nextDate } from "./named-days.mjs";
+import { looseDay } from "./calendar-asks.mjs";
 import { CLOCK_WORDS, SPAN, parseClock, spanMs } from "./reminder-times.mjs";
 
 const MINUTE = 60_000, DAY = 86_400_000;
@@ -32,6 +33,9 @@ export function dayOf(phrase, now, past = false) {
   if (/^(?:now|today)$/.test(said)) return today;
   if (/^(?:the )?day (?:after tomorrow|before yesterday)$/.test(said)) return moved(today, /tomorrow/.test(said) ? 2 : -2, "day");
   if (said === "tomorrow" || said === "yesterday") return moved(today, said === "tomorrow" ? 1 : -1, "day");
+  // "Next Friday", "the 15th".
+  const loose = looseDay(said, now, past);
+  if (loose) return loose.date;
   const inYear = /^(.+?),? (?:in |of )?(\d{4})$/.exec(said);
   if (inYear) {
     const year = Number(inYear[2]), date = year < 1583 || WEEKDAY.test(inYear[1]) ? null : nextDate(inYear[1], new Date(year, 0, 1));
