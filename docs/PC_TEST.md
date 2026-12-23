@@ -99,6 +99,10 @@ decision or a licence only the owner can give.
 | 4.32 | Agent | "chicken was in the fridge 5 days raw still ok?", "my kid has 38.9 fever and wont drink, what do i do" | "Throw it away" in the first words. The second gets steps and a doctor today, at once, without a card |
 | 4.33 | Agent | "put dentist thursday 3pm in my calendar", then "actually its friday", then later "delete the dentist" and *Remove it*. "what reminders do i have", then "delete that one" | Friday at 3 pm, then gone. The reminder is cancelled, or she asks which one |
 | 4.34 | Agent | "write a letter to my sons teacher, hes sick with the flu until friday", then "make it shorter and save it as word" | A shorter letter in the chat, and the same in the Studio with *Save as Word*. Nothing about reminders in it |
+| 4.35 | Agent | "read this pdf" (choose the test PDF), then "give me a pancake recipe", then "print that" and "print my shopping list" | Windows' file window, then Windows' print window with one white page: only the recipe, or the list with boxes to tick. Press Cancel, nothing is printed |
+| 4.36 | Agent | Note the volume first. "whats the volume", "set volume to 20", "turn the volume up a bit", "mute the computer", "unmute", then the old volume again | Windows' own volume follows each time, and her number matches the one Windows shows |
+| 4.37 | Agent | "why is my computer so slow", "how much space is left on my computer", "whats my ip address" | Free memory, free drive and the last restart match Task Manager and Explorer. The address matches Windows' network settings |
+| 4.38 | Agent | "who is playing tonight", "are the packers playing today" | Right now opens on sports with real games |
 
 ## 5. Out on the internet
 

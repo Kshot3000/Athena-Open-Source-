@@ -45,3 +45,14 @@ files), the `pc_*` commands in `lib.rs`, `ui/pc-work.mjs` (plain words, cards, r
 Not proven yet: a real Windows PC (the native question, the Start menu list, OneDrive
 folders), and how often the real model picks the right tool. Words inside PDFs are not
 searched; a PDF is found by its name, folder and date.
+
+## Asking about the computer itself (THIS-PC-1)
+
+Heard by the app, never by the model (`ui/this-pc.mjs`, `src-tauri/src/this_pc.rs`):
+
+- "read this pdf" opens the file window of *Ask about a document*.
+- "print this" and "print my shopping list" lay her last answer, or the list, alone on a white page and open Windows' print window (`ui/print-sheet.mjs`, `ui/print.css`). Nothing prints until the owner presses Print there.
+- "set the volume to 50", "turn the volume down", "mute the computer" change the sound Windows plays through now. While her own music is on, "turn the volume down" means the music.
+- "why is my computer so slow", "how much space is left", "how much battery is left", "what is my IP address": free memory, the drive Windows is on, the time since the last restart, the battery and the address on the home network. They are measured when asked, shown, and sent nowhere. The address websites see is the router's, so she says that she does not know it.
+
+A child's profile gets none of this.
