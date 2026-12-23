@@ -268,6 +268,20 @@ four times as wide when it has loaded.
 To see a view as a strong graphics card draws it, run a browser proof with
 `ATHENA_SHARP=1`. Without a graphics chip the views otherwise lower their own sharpness.
 
+### What can be done with an answer
+
+Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,
+**Try again** (`ui/answer-keep.mjs`, ANSWER-KEEP-1). Under older answers they come up when
+one is pointed at or reached with the keyboard.
+
+- **Copy** puts the answer on the clipboard twice: as clean words without `**` or `|`, and
+  as formatted text, so Word and an email get real headings and tables.
+- **Save or send** opens one small list with only the ways that work for this answer on this
+  device: Word document, Excel sheet (when there is a table), Print or save as PDF (on a PC)
+  and Email (not in a child's profile). None of them writes, prints or sends by itself. The
+  Studio, the print window and the letter each ask in their own place.
+- An answer of a few words, and the app's own "I set your timer", have no such button.
+
 ### Small things that keep it calm
 
 - **A chat's name** (`ui/chat-title.mjs`, CHAT-TITLE-1) is made by rules from what the
