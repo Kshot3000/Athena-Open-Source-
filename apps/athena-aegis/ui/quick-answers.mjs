@@ -12,6 +12,7 @@ import { petFood } from "./pet-foods.mjs";
 import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
 import { bodyFacts } from "./body-facts.mjs";
 import { emergencyAnswer } from "./emergencies.mjs";
+import { mishapAnswer } from "./mishaps.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
 import { everydaySum } from "./everyday-sums.mjs";
 import { holidayAnswer } from "./holidays.mjs";
@@ -225,7 +226,7 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = []) {
   const chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? bodyFacts(text, earlier) ?? safeHome(text);
+  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? bodyFacts(text, earlier) ?? safeHome(text);
   if (safe) return { answer: safe, source: "" };
   const dose = doseAnswer(text, earlier) ?? coldAnswer(text);
   if (dose) return { answer: dose, source: "" };

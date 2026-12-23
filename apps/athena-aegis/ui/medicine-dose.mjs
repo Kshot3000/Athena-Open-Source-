@@ -11,8 +11,9 @@
  * kids medicine for coughs and colds?", and healthychildren.org, "Coughs and Colds".
  */
 import { heavyBefore, numbersFor } from "./care.mjs";
+import { mendDanger } from "./danger-words.mjs";
 
-const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/½/g, ".5").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
+const plain = text => mendDanger(text).toLowerCase().replace(/['’]/g, "").replace(/½/g, ".5").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
 const ACET = /\b(?:tylenol|tylenal|tylonol|acetaminophen|acetominophen|paracetamol|calpol|panadol)\b/, IBU = /\b(?:ibuprofen|ibuprofin|advil|motrin|nurofen)\b/;
 const ASKS = /\bhow (?:much|many|often|long between)\b|\b(?:dose|doses|dosage|dosing)\b|\b(?:can|should|may|could|do) (?:i|we|he|she|they|my \w+) (?:\w+ )?(?:give|take|have|get|use)\b|\bis (?:it|\w+) (?:ok|okay|safe|alright)\b|\bmost\b.{0,20}\b(?:take|give)\b/;
 const NOT = /\b(?:dogs?|cats?|puppy|kitten|pet|horse|rabbit|pregnant|breast ?feeding|nursing|alcohol|drink(?:ing)?|wine|beer|with (?!water|food)|together|before surgery|liver|kidneys?|warfarin|blood thinners?|cost|price|buy|store|expired?|molecule|formula|invented|work(?:s|ing)?|difference|vs|versus|better|instead)\b/;
