@@ -7,7 +7,9 @@ through the plan between your chats and tells you when the report is done.
 
 - **What leaves the device:** the searches you approved, to DuckDuckGo, or to
   Wikipedia when that does not answer, and requests for pages those searches
-  returned, or that you gave her yourself. Neither a page nor the model can add
+  returned, or that you gave her yourself. With a search key of your own in
+  Settings ([PRIVACY.md](PRIVACY.md)) the searches go to Tavily first, and the
+  line under the plan says so. Neither a page nor the model can add
   a search or an address.
 - **When the search service says no:** DuckDuckGo shows programs that search a
   lot a check for a person. She never answers it or looks for a way around it.

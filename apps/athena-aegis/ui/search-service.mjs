@@ -12,15 +12,63 @@ const SEARCH = /^https:\/\/html\.duckduckgo\.com\/html\/?\?/;
 /** The answer is the check for a person and not a list of results. */
 export const turnedAway = html => /class="anomaly-modal|bots use duckduckgo too|confirm this search was made by a human/i.test(String(html ?? "")) && !/class="[^"]*\bresult__a\b/.test(String(html));
 
-/** One gate for every search she makes, in the chat and in long jobs. */
-export function createSearchGate(now = () => Date.now()) {
-  let until = -Infinity;
+// SEARCH-KEY-1: on a real PC the service turned her away 10 of 11 times in
+// two test rounds, so the owner chose a field for a key of their own
+// (src-tauri/src/search_key.rs). With a key, a search goes to Tavily, a search
+// service made for programs. When that says no, she searches as before.
+export const KEY_SERVICE = "Tavily", KEY_HOST = "api.tavily.com";
+export const KEYED_SUMMARY = "Searched the web with your own key";
+const KEYED = "athena-search-with-key\n";
+let ownKey = false;
+/** Whether the owner's own key is in use. Every text that says where a search goes asks here. */
+export const searchKey = Object.freeze({ get linked() { return ownKey; }, set(value) { ownKey = value === true; } });
+/** Where a search goes, in the owner's words, for the texts that tell them. */
+export const searchGoesTo = () => ownKey ? `${KEY_SERVICE}, the search service of your own key, or to DuckDuckGo and Wikipedia if it does not answer` : "DuckDuckGo, or to Wikipedia if it does not answer";
+/** The results of a search with the owner's key, as the text of one answer. */
+export const keyedText = hits => KEYED + JSON.stringify(hits);
+/** The results in such a text, checked once more: {url, title, snippet}. null when it is any other page. */
+export function keyedHits(raw, most = 5) {
+  if (typeof raw !== "string" || !raw.startsWith(KEYED)) return null;
+  const hits = [], line = text => typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "";
+  try {
+    for (const each of JSON.parse(raw.slice(KEYED.length))) {
+      let url; try { url = new URL(each?.url); } catch { continue; }
+      const title = line(each.title);
+      if (url.protocol !== "https:" || url.username || url.password || url.href.length > 500 || !title || hits.some(hit => hit.url === url.href)) continue;
+      hits.push({ url: url.href, title: title.slice(0, 110), snippet: line(each.snippet).slice(0, 300) });
+      if (hits.length === most) break;
+    }
+  } catch { return []; }
+  return hits;
+}
+
+/** One gate for every search she makes, in the chat and in long jobs.
+ * @param keyed async words => hits, the search with the owner's key. It throws "NO_KEY" when none is kept. */
+export function createSearchGate(now = () => Date.now(), keyed = null) {
+  let until = -Infinity, keyRests = -Infinity, trouble = "";
   return Object.freeze({
     get resting() { return now() < until; },
     /** When the service may be asked again, in milliseconds, or 0. */
     get until() { return now() < until ? until : 0; },
+    /** Why the owner's key did not work the last time, or "". */
+    get keyTrouble() { return trouble; },
+    /** A new key, or none: nothing of the old one counts. */
+    keyChanged() { keyRests = -Infinity; trouble = ""; },
     async fetch(address, ask) {
       if (!SEARCH.test(address)) return ask();
+      if (keyed && ownKey && now() >= keyRests) {
+        try {
+          const hits = await keyed(new URL(address).searchParams.get("q") ?? "");
+          trouble = "";
+          return { text: keyedText(hits), summary: KEYED_SUMMARY, target: KEY_HOST };
+        } catch (error) {
+          // The way she searched before. When the service itself said no (a wrong
+          // key, a used-up month), it is not asked again for half an hour.
+          const said = String(error?.message ?? error).replace(/^Error: /, "");
+          if (said === "NO_KEY") ownKey = false;
+          else if (/\bTavily\b|\bkey\b/.test(said)) { trouble = said.slice(0, 200); keyRests = now() + REST; }
+        }
+      }
       if (now() < until) throw new Error(REFUSED);
       const got = await ask();
       if (turnedAway(got?.text)) { until = now() + REST; throw new Error(REFUSED); }

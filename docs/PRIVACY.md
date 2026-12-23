@@ -31,12 +31,32 @@ Honest limits:
   servers. The list shows the address Athena asked for.
 - The list shows requests that were about to leave, answered or not.
 
+## A search key of your own
+
+Her web search needs no key. Because the free service behind it often turns
+programs away, Settings has a field for a key of your own from Tavily, a search
+service made for programs (`src-tauri/src/search_key.rs`, `ui/search-key.mjs`).
+
+- Without a key nothing changes, and no request goes to Tavily.
+- With a key, the words of a search go to `api.tavily.com` together with the
+  key. Each one is on the list above as "Tavily, Web search with your own key".
+  If Tavily does not answer, or the key's month is used up, she searches the
+  way she did before.
+- Opening that Settings page asks Tavily how many searches the key has used,
+  at most every ten minutes. That request is on the list too.
+- The key is kept in a file only your account can open (on Windows it is
+  encrypted by Windows for the signed-in user). The window hands it over once
+  and never gets it back. Her model, the chat, backups and the other device
+  never see it.
+- A child's profile cannot see, change or use the key.
+- **Remove key** deletes the file. So does **Delete everything**.
+
 ## What she remembers
 
 Each kind of thing the app stores has a line with its count, its own screen
 and a delete button that asks twice. **Delete everything** also clears the
-list, the note of the last tidied folder and kept map data, then reloads the
-window. Settings, downloads and files you saved yourself stay.
+list, the note of the last tidied folder, a search key and kept map data, then
+reloads the window. Settings, downloads and files you saved yourself stay.
 
 ## Adding something new
 
