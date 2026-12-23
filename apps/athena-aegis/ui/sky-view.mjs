@@ -14,6 +14,7 @@ import { createSkyScene, starColor } from "./sky-scene.mjs";
 import { STARS } from "./vendor/sky/sky-data.mjs";
 import { FIRST_DAY, LAST_DAY } from "./solar-source.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { beside } from "./view-frame.mjs";
 
 export const SKY_PLACE_KEY = "athena.sky.place.v1";
 const MINUTE = 60000, SPAN = 1440, WEEK = 6 * 24 * 60 * MINUTE;
@@ -104,7 +105,7 @@ export function createSky(root, host) {
   /** Tells the scene what the buttons and cards cover. */
   function panels() {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar");
-    const left = side.offsetWidth + 18, right = selected ? ui.detail.offsetWidth + 18 : 0; root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
+    const left = side.offsetWidth + 18, right = selected ? beside(root, ui.detail) + 18 : 0; root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
     // Her words stand in the free part too, and the scene keeps clear of them.
     const low = ui.caption.hidden ? foot : ui.caption; scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: 0 });
   }

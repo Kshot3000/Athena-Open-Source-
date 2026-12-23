@@ -11,6 +11,27 @@ export const WORDS = "Back to chat";
 /** From this width on there is room for the tabs and a view. Also in view-frame.css. */
 export const BESIDE = "(min-width: 1100px)";
 export const VIEWS = "dialog.pulse, dialog.world";
+/** FULL-VIEW-1: the views that are a picture with panels beside it. They have a button that clears the panels. */
+export const PICTURES = new Set(["graphs", "molecules", "body-view", "solar", "sky", "places", "chess", "physics", "pulse"]);
+const CORNERS = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="view-out" d="M7.5 3H3v4.5M12.5 3H17v4.5M7.5 17H3v-4.5M12.5 17H17v-4.5"/><path class="view-in" d="M3 7.5h4.5V3M17 7.5h-4.5V3M3 12.5h4.5V17M17 12.5h-4.5V17"/></svg>`;
+/** The width a panel takes from the picture beside it: none in the full view, where only the name of what is seen is left. */
+export const beside = (view, panel) => !panel || "full" in view.dataset && !("quiz" in view.dataset) ? 0 : panel.offsetWidth;
+
+/** One press leaves the picture, a second one or Escape brings the panels back. Closing the view does too. */
+function fullView(view, bar) {
+  const document = view.ownerDocument, window = document.defaultView, button = document.createElement("button");
+  const set = on => {
+    if (on) view.dataset.full = ""; else delete view.dataset.full;
+    button.setAttribute("aria-pressed", String(on)); button.title = on ? "Show the panels again" : "Show only the picture";
+    // The views measure their panels when the window changes its size. This is the same question.
+    window.dispatchEvent(new window.Event("resize"));
+  };
+  button.type = "button"; button.className = "view-full"; button.innerHTML = `${CORNERS}<span>Full view</span>`; button.title = "Show only the picture"; button.setAttribute("aria-pressed", "false");
+  button.addEventListener("click", () => set(!("full" in view.dataset)));
+  view.addEventListener("cancel", event => { if (!("full" in view.dataset)) return; event.preventDefault(); event.stopImmediatePropagation(); set(false); }, { capture: true });
+  view.addEventListener("close", () => { if ("full" in view.dataset) set(false); });
+  bar.append(button);
+}
 
 /** Give one view the common frame. */
 export function frameView(view) {
@@ -26,6 +47,7 @@ export function frameView(view) {
     if (first) { if (/^H/.test(first.tagName)) first.tabIndex = -1; first.setAttribute("autofocus", ""); }
   }
   bar.prepend(close);
+  if (PICTURES.has(view.id)) fullView(view, bar);
   return true;
 }
 
