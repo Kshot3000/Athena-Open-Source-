@@ -6,6 +6,7 @@
  * and reads what comes back. Reading only ever keeps or trims the model's
  * own words. A piece it cannot read is reported as failed, never filled in.
  */
+import { sheetShape } from "./sheet-shapes.mjs";
 import { PICTURE_LIMITS, SHAPES, parsePictureRequest } from "./picture-source.mjs";
 
 export const KINDS = Object.freeze({
@@ -102,6 +103,13 @@ Write section ${index + 1}, ${quote(piece.heading)}. It covers: ${piece.covers |
 Write two to four short paragraphs, under 220 words in all. Use a short bulleted list only if it helps. Do not write the heading, and do not write the other sections. ${honest(source)}${from(source)}`;
 }
 export function sheetPrompt({ brief, change = "", before = "", source = "" }) {
+  const shape = change || before || source ? null : sheetShape(brief);
+  if (shape) return `Fill in a spreadsheet for this request: ${quote(brief)}
+Reply with a title line and one table, in exactly this layout:
+Title: under 6 words
+| ${shape.columns.join(" | ")} |
+|${"---|".repeat(shape.columns.length)}
+Keep these ${shape.columns.length} columns. Write 8 to 14 rows, and every row is ${shape.about}.${shape.blank.length ? ` Leave ${new Intl.ListFormat("en").format(shape.blank)} empty, because the owner fills ${shape.blank.length > 1 ? "those" : "that"} in, unless the request gives it.` : ""}${shape.formula ? ` Leave ${shape.columns.at(-1)} empty too, because it is worked out.` : ""} Write numbers as plain digits. No total row and no remarks. Stop after the table.`;
   return `Design a spreadsheet for this request: ${quote(brief)}${change ? `\nThe table so far:\n${before}\nChange it this way: ${quote(change)}` : ""}
 Reply with a title line, then one single table, and after it a Formula line only if a column is worked out from two others. This is how a sheet for a party looked:
 Title: Party shopping

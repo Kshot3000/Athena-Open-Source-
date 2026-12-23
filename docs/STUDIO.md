@@ -16,6 +16,8 @@ device: the local model writes, the app draws and saves.
   slide or section. Slides have four looks and five layouts.
 - **Present** fills the window. **Athena presents** reads the speaker's words
   in her own voice and moves on by herself.
+- Packing lists, shopping lists, budgets, workouts, chores, meal plans and a few
+  more get columns the app knows (`ui/sheet-shapes.mjs`); she writes the rows.
 - In a spreadsheet, columns worked out from others and the totals are real
   formulas. Figures nobody gave her are left empty for you.
 - The last 12 are kept on this device until you delete them.
