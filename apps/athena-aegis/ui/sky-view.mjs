@@ -8,9 +8,11 @@
  * city of the device's time zone and says so.
  */
 import { deviceStorage } from "./device-storage.mjs";
-import { PLACE_NAMES, admitPlace, bestTime, comingUp, eventText, facts, findPlace, findTarget, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
+import { PLACE_NAMES, admitPlace, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
-import { PLANET_COLORS, createSkyScene } from "./sky-scene.mjs";
+import { createSkyScene, starColor } from "./sky-scene.mjs";
+import { STARS } from "./vendor/sky/sky-data.mjs";
+import { FIRST_DAY, LAST_DAY } from "./solar-source.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 
 export const SKY_PLACE_KEY = "athena.sky.place.v1";
@@ -31,8 +33,10 @@ export function reminderDraft(what, due, now) {
   const day = days === 0 ? "today" : days === 1 ? "tomorrow" : `on ${due.toLocaleDateString("en-US", { weekday: "long" })}`;
   return `Remind me ${day} at ${due.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, " ").toLowerCase()} to ${what}`;
 }
+/** The night after local noon of a day the owner named (given as noon UTC). */
+const nightOf = (day, place) => ({ ...bestTime(new Date(day.getTime() - place.lon / 15 * 3600000), place), why: "picked" });
 export function skyAnswer(request, place, now) {
-  const best = bestTime(now, place), next = comingUp(now, place);
+  const best = request.day ? nightOf(request.day, place) : bestTime(now, place), next = comingUp(now, place);
   if (request.coming) {
     const event = next.find(e => request.coming === "eclipse" ? e.kind === "eclipse" : request.coming === "lunar" ? e.title.endsWith("Moon") && e.kind === "eclipse" : request.coming === "solar" ? e.title.endsWith("Sun") : e.kind === request.coming);
     return { best, event, text: event ? `Seen from ${place.name}: ${eventText(event, place, now)}` : `I found none you can see from ${place.name} in the next few years.` };
@@ -45,17 +49,42 @@ export function skyAnswer(request, place, now) {
     const { rise } = riseSet(target, date, place), later = rise && new Date(rise.getTime() + 60 * MINUTE);
     if (later && sunAltitude(later, place) < -6 && skyAt(later, place).at(target).alt > 0) { date = later; sky = skyAt(date, place); }
   }
-  const at = whenLabel(date, place, now);
-  return { best: { date, why: date === best.date ? best.why : "later" }, target, text: `From ${place.name} at ${at}: ${tell(target, sky, now)}${LORE[target.code] ? ` ${LORE[target.code].find}` : ""}` };
+  const at = whenLabel(date, place, now), look = request.near && sky.at(target).alt > 0 ? lookWords(sky, target.name) : "";
+  return { near: Boolean(look), best: { date, why: date === best.date ? best.why : "later" }, target, text: `From ${place.name} at ${at}: ${tell(target, sky, now)}${LORE[target.code] ? ` ${LORE[target.code].find}` : ""}${look ? ` ${look}` : ""}` };
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+function drawing(parts) {
+  const node = document.createElementNS(SVG, "svg"); node.setAttribute("viewBox", "-18 -18 36 36"); node.setAttribute("aria-hidden", "true"); node.classList.add("sky-icon");
+  for (const [tag, all] of parts) { const part = document.createElementNS(SVG, tag); for (const [name, value] of Object.entries(all)) part.setAttribute(name, value); node.append(part); }
+  return node;
+}
+/** A constellation's own lines, north up, east on the left as in the sky. */
+export function figurePaths({ lines, vector: [x, y, z] }) {
+  const flat = Math.hypot(x, y) || 1, east = [-y / flat, x / flat, 0], north = [-z * x / flat, -z * y / flat, flat];
+  const paths = lines.map(line => Array.from({ length: line.length / 2 }, (_, i) => { const v = catalogueVector(line[i * 2], line[i * 2 + 1]); return [-v[0] * east[0] - v[1] * east[1], -v[0] * north[0] - v[1] * north[1] - v[2] * north[2]]; })), all = paths.flat();
+  const [left, top] = [0, 1].map(k => Math.min(...all.map(p => p[k]))), [right, low] = [0, 1].map(k => Math.max(...all.map(p => p[k]))), scale = 30 / Math.max(right - left, low - top, 0.01);
+  return paths.map(path => path.map(([a, b]) => [(a - (left + right) / 2) * scale, (b - (top + low) / 2) * scale]));
+}
+/** The lit part of the Moon: half a circle, and the curved edge of the light. */
+export function phasePath(degrees, radius = 13) {
+  const turn = ((degrees % 360) + 360) % 360, waxing = turn < 180, bulge = Math.cos(turn * Math.PI / 180) * radius;
+  return `M0 ${-radius}A${radius} ${radius} 0 0 ${waxing ? 1 : 0} 0 ${radius}A${Math.abs(bulge).toFixed(2)} ${radius} 0 0 ${(bulge > 0) === waxing ? 0 : 1} 0 ${-radius}Z`;
+}
+function iconOf(target, sky) {
+  if (target.kind === "constellation") return drawing(figurePaths(target).flatMap(path => [["polyline", { points: path.map(p => p.map(n => n.toFixed(1)).join(",")).join(" "), class: "sky-lines" }], ...path.map(([cx, cy]) => ["circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 1.3, class: "sky-dots" }])]));
+  if (target.kind === "moon") { const icon = drawing([["circle", { r: 13, class: "sky-dark" }], ["path", { d: phasePath(sky.moonPhase), class: "sky-lit" }]]); if (sky.place.lat < 0) icon.style.transform = "rotate(180deg)"; return icon; }
+  if (target.kind === "star") { const [r, g, b] = starColor(STARS[Number(target.id.slice(5)) * 4 + 3]).map(n => Math.round(255 * n ** 0.6)), icon = drawing([["circle", { r: 9, fill: `rgb(${r} ${g} ${b} / .16)` }], ["circle", { r: 3.6, fill: `rgb(${r} ${g} ${b})` }]]); return icon; }
+  const disc = document.createElement("i"), id = target.name.toLowerCase(); disc.className = "solar-disc"; disc.dataset.id = id; if (id !== "venus") disc.style.setProperty("--world", `url("./vendor/planets/${id}.webp")`); return disc;
 }
 
 export function createSky(root, host) {
   const $ = name => root.querySelector(`[data-sky="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries(["canvas", "labels", "form", "find", "names", "status", "place", "placeform", "city", "cities", "list", "events", "detail", "caption", "line", "time", "track", "stamp", "now", "play", "figures", "tour", "back", "close", "facing"].map(name => [name, $(name)]));
+  const ui = Object.fromEntries(["canvas", "labels", "form", "find", "names", "status", "place", "placeform", "city", "cities", "list", "events", "detail", "caption", "line", "time", "track", "stamp", "date", "light", "up", "soon", "now", "play", "figures", "tour", "back", "close", "facing"].map(name => [name, $(name)]));
   const now = host.now ?? (() => new Date());
-  let place = null, date = null, why = "now", sky = null, selected = null, start = null, scene = null, pending = null, touring = false, tour = 0, playing = 0, figures = true, following = false, timer = 0, settle = 0;
+  let place = null, date = null, why = "now", sky = null, selected = null, start = null, scene = null, pending = null, touring = false, tour = 0, near = false, playing = 0, figures = true, following = false, timer = 0, settle = 0;
 
   ui.names.replaceChildren(...["Moon", "Venus", "Mars", "Jupiter", "Saturn", "Orion", "Ursa Major", "Cassiopeia", "Scorpius", "Lyra", "Cygnus", "Sirius", "Vega", "Polaris"].map(name => { const o = make("option"); o.value = name; return o; }));
   ui.cities.replaceChildren(...PLACE_NAMES.map(name => { const o = make("option"); o.value = name; return o; }));
@@ -67,9 +96,15 @@ export function createSky(root, host) {
   }
   function openScene() {
     pending ??= takeBack(ui.canvas).then(() => createSkyScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: target => { select(target, { byOwner: true }); }, onLook: ({ facing }) => { if (ui.facing.textContent !== `Facing ${facing}`) ui.facing.textContent = `Facing ${facing}`; } }))
-      .then(made => { scene = made; scene.setFigures(figures); if (sky) { scene.setSky(sky); if (selected) scene.focus(selected, { instant: true }); else scene.lookAt(place.lat < 0 ? 0 : 180); } wake(); return made; })
+      .then(made => { scene = made; panels(); scene.setFigures(figures); if (sky) { scene.setSky(sky); if (selected) scene.focus(selected, { instant: true, near }); else aim({ instant: true }); } wake(); return made; })
       .catch(() => { root.dataset.scene = "off"; });
     return pending;
+  }
+  function aim(options) { const { az, alt } = openingAim(sky); scene?.lookAt(az, alt, options); }
+  /** Tells the scene what the buttons and cards cover. */
+  function panels() {
+    const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar");
+    scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: selected ? ui.detail.offsetWidth + 18 : 0, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - foot.offsetTop } : { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: 0 });
   }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel, step }); }
 
@@ -108,40 +143,41 @@ export function createSky(root, host) {
 
   // --- Words
   function renderPlace() {
-    ui.place.textContent = place.guess ? `${place.name}, from your time zone` : place.name;
+    ui.place.replaceChildren(make("strong", "", place.name)); if (place.guess) ui.place.append(make("small", "", "From your time zone"));
     ui.city.value = place.guess ? "" : place.name;
   }
   function renderWords() {
-    const alt = sky.sunAlt, moment = whenLabel(date, place, now());
-    ui.status.textContent = `${following ? "Right now" : moment}. ${alt > 0 ? "The Sun is up, so the stars are hidden." : alt > -6 ? "Twilight. Only the brightest show." : alt > -12 ? "Nearly dark." : sky.bodies.Moon.alt > 5 && sky.bodies.Moon.lit > 0.6 ? "Dark, with a bright Moon." : "Dark."}`;
+    const alt = sky.sunAlt;
+    ui.light.textContent = alt > 0 ? "Daylight hides the stars." : alt > -6 ? "Twilight. Only the brightest show." : alt > -12 ? "Nearly dark." : sky.bodies.Moon.alt > 5 && sky.bodies.Moon.lit > 0.6 ? "Dark, with a bright Moon." : "Dark.";
     const rows = upNow(sky);
     ui.list.replaceChildren(...rows.map(target => {
       const row = make("li"), pick = button("", () => select(target, { byOwner: true })); pick.className = "pulse-story"; pick.dataset.target = target.id;
-      pick.style.setProperty("--source", PLANET_COLORS[target.name] ?? (target.kind === "sun" ? "#ffd27a" : target.kind === "moon" ? "#f2efe6" : target.kind === "star" ? "#ffffff" : "#62e5ff"));
       pick.setAttribute("aria-pressed", String(selected?.id === target.id));
       const where = whereText(sky.at(target));
-      pick.append(make("strong", "", target.name), make("small", "", `${where[0].toUpperCase()}${where.slice(1)}`)); row.append(pick); return row;
+      const words = make("span"); words.append(make("strong", "", target.name), make("small", "", `${where[0].toUpperCase()}${where.slice(1)}`)); pick.append(iconOf(target, sky), words); row.append(pick); return row;
     }));
     renderDetail(); renderBar();
   }
   function renderEvents() {
     ui.events.replaceChildren(...comingUp(now(), place).slice(0, 5).map(event => {
-      const row = make("li"), pick = button("", () => showEvent(event)); pick.className = "pulse-story"; pick.style.setProperty("--source", "#f3d08a");
-      pick.append(make("strong", "", event.title), make("small", "", whenLabel(event.date, place, now()))); row.append(pick); return row;
+      const row = make("li"), pick = button("", () => showEvent(event)); pick.className = "pulse-story";
+      const words = make("span"); words.append(make("strong", "", event.title), make("small", "", whenLabel(event.date, place, now()))); pick.append(words); row.append(pick); return row;
     }));
   }
   let event = null;
   function renderDetail() {
     ui.detail.hidden = !selected; ui.back.hidden = !selected;
-    if (!selected) return;
+    panels(); if (!selected) return;
     const target = selected, { at, rise, lines } = facts(target, sky, now()), lore = LORE[target.code], parts = [make("h3", "", event ? event.title : target.name)];
     if (event) parts.push(make("p", "", eventText(event, place, now())));
     const where = at.alt < 0 ? "Below the horizon at this time" : `${whereText(at)}`;
     parts.push(make("p", "sky-where", `${where[0].toUpperCase()}${where.slice(1)}`));
+    if (near) parts.push(make("p", "sky-lore", lookWords(sky, target.name)));
     if (target.kind === "constellation" && !event) { if (target.en !== target.name && !lore) parts.push(make("p", "sky-en", target.en)); if (lore) parts.push(make("p", "sky-lore", lore.line), make("p", "sky-find", lore.find)); }
     const table = make("dl", "sky-facts"); for (const [name, value] of lines) table.append(make("dt", "", name), make("dd", "", value)); parts.push(table);
     if (target.kind === "sun") parts.push(make("p", "sky-warning", "Never look straight at the Sun. It can blind you."));
     const actions = make("div", "pulse-actions");
+    if (target.id.startsWith("body:") && at.alt > 0) { const look = button(near ? "Step back" : "Look closer", () => { endTour(); closer(!near); ui.detail.querySelector("[data-look]")?.focus({ preventScroll: true }); }); look.dataset.look = ""; actions.append(look); }
     if (at.alt < 0 && rise) actions.append(button("Go to when it's up", () => { following = false; setDate(new Date(rise.getTime() + 60 * MINUTE)); scene?.focus(target); }));
     const what = event ? `look for the ${event.title}` : `look for ${target.kind === "moon" ? "the Moon" : target.name}`, due = event ? event.date : at.alt < 0 ? rise : date;
     const draft = due ? reminderDraft(what, due, now()) : "";
@@ -156,10 +192,12 @@ export function createSky(root, host) {
   }
   const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; };
 
-  function select(target, { byOwner = false, for: shown = null } = {}) {
+  /** The look through a telescope, or back out of it. */
+  function closer(on) { near = on; scene?.focus(selected, { instant: !host.motion(), near }); renderDetail(); }
+  function select(target, { byOwner = false, for: shown = null, near: close = false } = {}) {
     if (byOwner) endTour();
-    selected = target; event = shown;
-    if (target && sky.at(target).alt < 0) scene?.lookAt(sky.at(target).az, 12); else scene?.focus(target, { instant: !host.motion() });
+    selected = target; event = shown; near = close && Boolean(target?.id.startsWith("body:")) && sky.at(target).alt > 0; panels(); root.removeAttribute("data-lost");
+    if (target && sky.at(target).alt < 0) scene?.lookAt(sky.at(target).az, 28); else scene?.focus(target, { instant: !host.motion(), near });
     for (const node of ui.list.querySelectorAll("button")) { const on = node.dataset.target === target?.id; node.setAttribute("aria-pressed", String(on)); if (on) node.scrollIntoView({ block: "nearest" }); }
     renderDetail();
   }
@@ -167,7 +205,7 @@ export function createSky(root, host) {
     endTour(); stopPlaying(); following = false;
     // Meteors are best once their radiant is up, so look at the dark hours.
     setDate(next.kind === "meteors" ? new Date(barStart(next.date, place).getTime() + 14 * 60 * MINUTE) : next.date);
-    select(targetById(next.target), { for: next });
+    select(targetById(next.target), { for: next, near: next.kind === "eclipse" });
   }
 
   function endTour() { if (!touring) return; tour++; touring = false; host.hush(); caption(""); renderBar(); }
@@ -183,6 +221,13 @@ export function createSky(root, host) {
       if (mine !== tour) return;
       if (spoken === "stopped") break;
       if (spoken === "silent") { speaking = false; await host.wait(readingTime(stop.text)); }
+      if (mine !== tour) return;
+      if (!stop.look) continue;
+      // Then in close, for what the eye alone cannot see.
+      closer(true); caption(stop.look); const again = speaking ? await host.speak(stop.look) : "silent";
+      if (mine !== tour) return;
+      if (again === "stopped") break;
+      if (again === "silent") await host.wait(readingTime(stop.look));
     }
     if (mine !== tour) return;
     touring = false; caption(""); select(null); renderBar();
@@ -200,10 +245,10 @@ export function createSky(root, host) {
     endTour(); playing = 0;
     if (!place) usePlace(loadPlace(), { save: false }); else renderEvents();
     const answer = skyAnswer(request, place, now());
-    why = answer.best.why; following = why === "now"; selected = null; event = null;
+    why = answer.best.why; following = why === "now"; selected = null; event = null; near = false; listing(false);
     setDate(answer.best.date); openScene(); wake(); tick();
     if (answer.event) showEvent(answer.event);
-    else if (answer.target) select(answer.target); else scene?.lookAt(place.lat < 0 ? 0 : 180);
+    else if (answer.target) select(answer.target, { near: answer.near }); else aim();
     if (talk) {
       if (request.coming || answer.target) { const mine = ++tour; touring = true; renderBar(); caption(answer.text);
         void (async () => { const spoken = aloud ? await host.speak(answer.text) : "silent"; if (spoken === "silent" && mine === tour) await host.wait(readingTime(answer.text)); if (mine === tour) { touring = false; caption(""); renderBar(); } })(); }
@@ -215,15 +260,22 @@ export function createSky(root, host) {
 
   ui.form.addEventListener("submit", e => {
     e.preventDefault(); const target = findTarget(ui.find.value);
-    if (!target) { ui.status.textContent = `I do not know "${ui.find.value.slice(0, 40)}". Try a planet, a bright star or a constellation.`; return; }
+    if (!target) { root.dataset.lost = ""; ui.status.textContent = `I do not know "${ui.find.value.slice(0, 40)}". Try a planet, a bright star or a constellation.`; return; }
     ui.find.value = ""; ui.find.blur(); select(target, { byOwner: true });
   });
   ui.placeform.addEventListener("submit", e => {
     e.preventDefault(); const next = findPlace(ui.city.value, zone());
-    if (!next) { ui.status.textContent = "Type a large city near you, or coordinates like 41.9, -87.6."; return; }
+    if (!next) { root.dataset.lost = ""; ui.status.textContent = "Type a large city near you, or coordinates like 41.9, -87.6."; return; }
     endTour(); usePlace(next); ui.placeform.closest("details").open = false;
-    const best = bestTime(now(), place); why = best.why; following = why === "now"; setDate(best.date); select(null);
+    const best = bestTime(now(), place); why = best.why; following = why === "now"; setDate(best.date); select(null); aim();
   });
+  function listing(soon) { ui.up.setAttribute("aria-pressed", String(!soon)); ui.soon.setAttribute("aria-pressed", String(soon)); ui.list.hidden = soon; ui.events.hidden = !soon; }
+  ui.up.addEventListener("click", () => listing(false)); ui.soon.addEventListener("click", () => listing(true));
+  // Another day, at the same time of day.
+  const dayOf = when => new Intl.DateTimeFormat("en-CA", { timeZone: place.zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(when);
+  ui.date.min = new Date(FIRST_DAY).toISOString().slice(0, 10); ui.date.max = new Date(LAST_DAY - 1).toISOString().slice(0, 10);
+  ui.stamp.addEventListener("click", () => { ui.date.value = dayOf(date); try { ui.date.showPicker(); } catch { ui.date.focus(); } });
+  ui.date.addEventListener("change", () => { const days = Math.round((Date.parse(ui.date.value) - Date.parse(dayOf(date))) / 86400000), next = new Date(date.getTime() + days * 86400000); if (!days || !(next >= FIRST_DAY && next < LAST_DAY)) return; endTour(); stopPlaying(); following = false; why = "picked"; setDate(next); });
   ui.time.max = String(SPAN - 1);
   ui.time.addEventListener("input", () => { endTour(); stopPlaying(); following = false; why = "picked"; setDate(new Date(start.getTime() + Number(ui.time.value) * MINUTE), { quick: true }); });
   ui.now.addEventListener("click", () => { endTour(); stopPlaying(); following = true; why = "now"; setDate(now()); });
@@ -231,8 +283,9 @@ export function createSky(root, host) {
   ui.figures.addEventListener("click", () => { figures = !figures; scene?.setFigures(figures); renderBar(); });
   ui.tour.addEventListener("click", () => touring ? endTour() : void startTour({ aloud: true }));
   ui.back.addEventListener("click", () => select(null, { byOwner: true }));
+  addEventListener("resize", panels);
   ui.close.addEventListener("click", close);
-  root.addEventListener("cancel", e => { if (selected || touring) { e.preventDefault(); select(null, { byOwner: true }); } });
+  root.addEventListener("cancel", e => { if (near) { e.preventDefault(); endTour(); closer(false); } else if (selected || touring) { e.preventDefault(); select(null, { byOwner: true }); } });
   root.addEventListener("keydown", e => {
     const by = { ArrowLeft: -12, ArrowRight: 12 }[e.key];
     if (by && !/^(?:INPUT|TEXTAREA)$/.test(e.target.tagName)) { scene?.turnBy(by); e.preventDefault(); }

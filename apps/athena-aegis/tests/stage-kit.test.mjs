@@ -19,7 +19,7 @@ test("every sharp planet picture is there, is small enough and has a small one t
 test("every part of three.js that a view asks for is in the bundle", () => {
   const names = new Set([...read("ui/vendor/three/three-pulse.min.js").match(/export\{[^}]*\}[^}]*$/)[0].matchAll(/(?:as |[{,])([A-Za-z]\w+)(?=[,}])/g)].map(m => m[1]));
   for (const file of readdirSync(at("ui/")).filter(name => /\.mjs$/.test(name))) {
-    const code = read(`ui/${file}`); if (!code.includes("three-pulse.min.js") && file !== "stage-kit.mjs" && file !== "planet-maps.mjs") continue;
+    const code = read(`ui/${file}`); if (!code.includes("three-pulse.min.js") && !["stage-kit.mjs", "planet-maps.mjs", "sky-land.mjs", "sky-glass.mjs"].includes(file)) continue;
     for (const [, name] of code.matchAll(/(?<![\w.])T\.([A-Z]\w+)/g)) assert.ok(names.has(name), `${file} asks for ${name}`);
   }
 });

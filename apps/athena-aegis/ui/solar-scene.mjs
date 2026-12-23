@@ -191,7 +191,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
     for (const o of all.slice().sort((a, c) => rank(a.b) - rank(c.b) || c.p.r - a.p.r)) {
       const { b, p } = o, w = b.name.length * 8 + 14, r = Math.min(p.r, 4000), under = r * (b.id === "saturn" && sizes ? 1.35 : 1); let at = null;
       if (shown(o)) { const ways = [[0, under + 9], [0, -under - 29], [r + 7 + w / 2, -10], [-r - 7 - w / 2, -10]]; const kept = sizes ? 0 : b.way; if (kept) ways.unshift(ways.splice(kept, 1)[0]); const order = kept ? [kept, ...[0, 1, 2, 3].filter(k => k !== kept)] : [0, 1, 2, 3];
-        for (const [k, [dx, dy]] of ways.entries()) { const x = p.x + dx, y = p.y + dy; if (x < panel.left + w / 2 || x > frameWide - panel.right - w / 2 || y < 66 || y > frameTall - Math.max(24, panel.bottom - 6) || !clear(x, y, w, b)) continue; at = { x, y, w }; b.way = order[k]; break; } }
+        for (const [k, [dx, dy]] of ways.entries()) { const x = p.x + dx, y = p.y + dy; if (x < panel.left + w / 2 || x > frameWide - panel.right - w / 2 || y < 66 || y > frameTall - Math.max(24, panel.bottom + 22) || !clear(x, y, w, b)) continue; at = { x, y, w }; b.way = order[k]; break; } }
       b.tag.hidden = !at; if (at) { taken.push(at); b.tag.toggleAttribute("data-on", b.id === focus); b.tag.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) translate(-50%,0)`; }
     }
   }
