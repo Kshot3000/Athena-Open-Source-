@@ -107,12 +107,13 @@ export function createOlympus(root, host) {
   // ── The orb ─────────────────────────────────────────────────
   const makeCore = () => createOrb(core_.querySelector("canvas"));
   let core = makeCore();
-  const settle = made => {
-    core_.dataset.still = String(!made || made.lost);
-    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; if (!frame) draw(); });
+  const settle = (made, back = false) => {
+    // Back from a drop, its picture stays until the orb can be drawn again: Windows can take a second over that.
+    core_.dataset.still = String(back || !made || made.lost);
+    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; draw(); });
   };
   settle(core);
-  if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore()); });
+  if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore(), true); });
   // BASE-BACK-1: the graphics chip can drop a drawing at any moment, when a big
   // brain takes its memory or a driver restarts. The still form stands in at
   // once; without it the middle of the screen was empty until the chip came back.
