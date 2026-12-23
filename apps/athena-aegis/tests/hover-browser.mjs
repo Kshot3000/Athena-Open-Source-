@@ -15,7 +15,7 @@ const ui = fileURLToPath(new URL("../ui/", import.meta.url));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const views = ["", ...[...(await readFile(join(ui, "index.html"), "utf8")).matchAll(/id="([\w-]+)" class="ability" aria-haspopup="dialog"/g)].map(m => m[1])];
 const BUTTONS = "button:not(:disabled),a[href],summary";
-const browser = await chromium.launch(), faint = new Map();
+const browser = await chromium.launch(), faint = new Map(), broken = [];
 
 // Runs in the page: the contrast of the words on every button, as it looks now.
 function readable(selector) {
@@ -43,6 +43,7 @@ function readable(selector) {
 
 async function look(contrast) {
   const page = await browser.newPage({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" });
+  page.on("pageerror", error => broken.push(String(error)));
   await page.route("**/*", async route => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname);
     try { await route.fulfill({ body: await readFile(join(ui, path === "/" ? "index.html" : path)), contentType: TYPES[extname(path) || ".html"] }); } catch { await route.fulfill({ status: 404, body: "" }); }
@@ -73,5 +74,6 @@ async function look(contrast) {
 }
 await Promise.all([look(false), look(true)]);
 await browser.close();
+assert.deepEqual(broken, [], "the app itself did not run");
 assert.deepEqual([...faint].map(([name, contrast]) => `${contrast.toFixed(2)} ${name}`), [], "hard to read while pointed at");
 console.log("Hover proof passed.");

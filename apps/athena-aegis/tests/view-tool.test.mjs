@@ -97,7 +97,7 @@ test("the owner's settings and Aegis hold, also when they change mid-turn", asyn
 
 test("music silences the microphone and plays only when asked to", async () => {
   assert.deepEqual((await run({ view: "music" })).r.opened, [["hush"], ["music", { play: false }]]);
-  assert.deepEqual((await run({ view: "music", subject: "play something calm" })).r.opened[1], ["music", { play: true }]);
+  assert.deepEqual((await run({ view: "music", subject: "play something calm" })).r.opened[1], ["music", { play: true, piece: "sea" }]);
 });
 
 test("an opened view is not a task she can learn", () => {

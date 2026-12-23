@@ -57,7 +57,8 @@ const ASKS = [
   say("(?:are there |is there |what )?(?:any )?(soccer|football|basketball|baseball|hockey|nba|nfl|mlb|nhl) (?:games?|matches|match)(?: (?:on|are on|is on|being played|playing))?( today| tonight| right now)?", m => `${m[1]} games${m[2] ?? ""}`),
   // Molecules, music, graphs, chess
   say("(?:what(?:'s| is)|show me) the molecule (?:that|which) (?:keeps (?:me|you|us|people) awake|wakes (?:me|you) up)(?: in coffee)?|(?:what(?:'s| is)|show me) (?:in )?coffee (?:that )?(?:keeps|wakes) .{2,30}", () => "show me the caffeine molecule"),
-  say("(?:put on|play)(?: me)? (?:something|some music|music)(?: (?:that(?:'s| is) )?(?:relaxing|calm|calming|soothing|soft|peaceful|chill|nice))?(?: (?:while|for|to) .{2,40})?|i (?:want|would like|'d like|feel like) (?:to listen|listening) to (?:some )?music|play (?:the|your|a) lyre|(?:let's |let us )?(?:listen to|have) some music", () => "play some music"),
+  say("i(?: want| would like|'d like| feel like) (?:to listen|listening) to (?:some )?((?:\\p{L}+ )?)music|(?:let's |let us )?(?:listen to|have) some ((?:\\p{L}+ )?)music", m => `play some ${m[1] ?? m[2] ?? ""}music`),
+  say("play (?:the|your|a) lyre", () => "play something calm"),
   say("(?:i(?:'d| would) like|i (?:want|wanna|feel like)|let's have|how about|(?:do )?you (?:want|up for)|up for)(?: to| playing)?(?: play)? (?:a |some )?(?:game of )?chess(?: game| match)?(?: with you| against you)?|(?:can you |could you )?beat me (?:at|in) chess|(?:i bet i can|can i|i can) beat you (?:at|in) chess|set up (?:the|a) chess ?board", () => "play chess"),
 ].map(([pattern, words]) => [new RegExp(pattern.source, "iu"), words]);
 
