@@ -34,6 +34,15 @@ const bare = text => String(text ?? "").replace(/[’]/g, "'").replace(/[\u00a0\
 const OTHERS = Object.values(TONGUES);
 // "Ich habe das für dich gespeichert: ruf mich, wenn die Pizza fertig ist." What follows the colon is the owner's matter, not hers.
 const head = sentence => sentence.split(/ ?: /)[0];
+// A growing answer is read again every tenth of a second while she speaks, so a sentence is judged once.
+const judged = new Map();
+function inOthers(sentence) {
+  if (judged.has(sentence)) return judged.get(sentence);
+  const hit = OTHERS.map(({ claims, not }) => !not.test(sentence) && claims.find(([, claim]) => claim.test(sentence))).find(Boolean) || null;
+  if (judged.size > 500) judged.clear();
+  judged.set(sentence, hit);
+  return hit;
+}
 const sentences = text => bare(text).split(/(?<=[.!?])\s+|\n+/).map(each => each.trim()).filter(Boolean);
 
 /**
@@ -46,7 +55,7 @@ export function untrueDone(answer, calls = [], writing = false) {
   if (writing || calls.some(call => call.state === "done")) return "";
   for (const sentence of sentences(answer)) {
     const hit = !NOT_CLAIM.test(sentence) && CLAIMS.find(([, claim]) => claim.test(sentence))
-      || OTHERS.map(({ claims, not }) => !not.test(head(sentence)) && claims.find(([, claim]) => claim.test(head(sentence)))).find(Boolean);
+      || inOthers(head(sentence));
     if (hit) return hit[0];
   }
   return "";

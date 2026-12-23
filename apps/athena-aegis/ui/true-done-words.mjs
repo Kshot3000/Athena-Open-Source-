@@ -7,7 +7,8 @@
  * Asked 60 such things, the bundled 4B answered "Ich habe die Erinnerung
  * gespeichert.", "He guardado ese detalle", "J'ai mémorisé votre dépense de
  * 12 euros". Each language has the sentences that say a thing is done, and
- * the ones that only offer, refuse or explain.
+ * the ones that only offer, refuse or explain. "The milk is on your list" may
+ * be a true reading of that list, so such a sentence needs a "now" to count.
  *
  * In a pattern `<` and `>` stand for the start and the end of a word. `\b`
  * does not know é, ñ or ü as letters, so "recordaré" would have no end.
@@ -16,7 +17,7 @@ const pattern = source => new RegExp(source.replaceAll("<", "(?<![\\p{L}\\p{N}])
 // Up to n words, and whatever is left of the sentence up to n characters.
 const words = n => `(?:[\\p{L}\\p{N}'’:.-]+ ){0,${n}}?`, some = n => `[^.!?\\n]{0,${n}}?`;
 const claims = all => all.map(([kind, source]) => [kind, pattern(source)]);
-const OPENING = "(?:ok|okay|listo|hecho|vale|claro|perfecto|entendido|de acuerdo|c'est fait|d'accord|parfait|entendu|bien sûr|très bien|erledigt|fertig|alles klar|in ordnung|verstanden|klar|gut|fatto|certo|perfetto|va bene|pronto|feito|certo|perfeito|combinado|tudo bem)";
+const OPENING = "(?:ok|okay|listo|hecho|vale|claro|perfecto|entendido|de acuerdo|c'est fait|d'accord|parfait|entendu|bien sûr|très bien|erledigt|fertig|alles klar|in ordnung|verstanden|klar|gut|fatto|certo|perfetto|va bene|pronto|feito|perfeito|combinado|tudo bem)";
 const first = `^(?:${OPENING}[,.!: ]*)?`;
 
 const ES = (() => {
@@ -36,9 +37,9 @@ const ES = (() => {
       ["reminder", `<(?:tu|el|la|su|ese|este|esa|esta) ${words(5)}${thing} ${words(4)}(?:está|están|ha sido|han sido|queda|quedó|fue)(?: ya| ahora)? ${done}>`],
       ["reminder", `${first}(?:recordatorio|temporizador|alarma) (?:ha sido |está |queda )?${done}>`],
       ["list", `${i(put)} ${some(160)}<(?:(?:tu|su) lista|lista de (?:la )?compras?)>`],
-      ["list", `<(?:está|están|ha sido|han sido|quedan?|fue|fueron)(?: ya| ahora)? (?:añadid|agregad|apuntad|anotad|incluid)[oa]s? (?:a|en) (?:tu|su|la) lista>|<(?:ya )?(?:está|están) en (?:tu|su) lista>`],
+      ["list", `<(?:está|están|ha sido|han sido|quedan?|fue|fueron)(?: ya| ahora)? (?:añadid|agregad|apuntad|anotad|incluid)[oa]s? (?:a|en) (?:tu|su|la) lista>|<(?:(?:ya|ahora) (?:está|están)|(?:está|están) (?:ya|ahora)) en (?:tu|su) lista>`],
       ["calendar", `${i(put)} ${some(160)}<(?:tu|su) (?:calendario|agenda)>`],
-      ["calendar", `<(?:está|ha sido|queda|fue)(?: ya| ahora)? (?:añadid|agregad|apuntad|anotad|programad|guardad)[oa] (?:a|en) (?:tu|su) (?:calendario|agenda)>|<(?:ya )?está en (?:tu|su) (?:calendario|agenda)>`],
+      ["calendar", `<(?:está|ha sido|queda|fue)(?: ya| ahora)? (?:añadid|agregad|apuntad|anotad|programad|guardad)[oa] (?:a|en) (?:tu|su) (?:calendario|agenda)>|<(?:(?:ya|ahora) está|está (?:ya|ahora)) en (?:tu|su) (?:calendario|agenda)>`],
       ["track", `${i(kept)} ${some(80)}<(?:gastos?|peso|compra|presupuesto|agua|presión|tensión|glucosa|azúcar|diario|entrenamiento|sueño)>`],
       ["mail", `<(?:he (?:enviado|mandado|reenviado)|envié|mandé|reenvié) (?:(?:el|la|un|una|tu|su|ese|este|esa|esta) )?(?:correo|e-?mail|mensaje|carta|respuesta|sms)>|<(?:tu|el|su) (?:correo|e-?mail|mensaje) (?:ha sido|fue|está) enviado>`],
       ["note", `<(?:lo|la) he (?:guardado|anotado|apuntado|memorizado|registrado)>|${i(kept)} (?:es[eoa]|est[eoa]|la|el|tu|su|dich[oa]) ${fact}>|${i(kept)} (?:eso|esto)>|<estoy (?:guardando|anotando|registrando|memorizando) (?:es[eoa]|est[eoa]|la|el|tu|su) ${fact}>|^(?:anotado|apuntado|guardado|registrado|memorizado)[.!]*$`],
@@ -62,9 +63,9 @@ const FR = (() => {
       ["reminder", `<(?:votre|ton|ta|le|la|ce|cette|l')\\s?${words(5)}${thing} ${words(4)}(?:est|a été|a bien été|sont|ont été)(?: bien| maintenant| désormais| déjà)? ${done}(?:e|s|es)?>`],
       ["reminder", `${first}(?:rappel|minuteur|minuterie|alarme|réveil) (?:est |a été )?${done}e?>`],
       ["list", `${i(put)} ${some(160)}<(?:(?:votre|ta) liste|liste de courses)>`],
-      ["list", `<(?:est|sont|a été|ont été)(?: bien| maintenant| désormais)? (?:ajouté|inscrit|noté)e?s? (?:à|sur|dans) (?:votre|ta|la) liste>|<(?:est|sont)(?: maintenant| désormais)? (?:sur|dans) (?:votre|ta) liste>`],
+      ["list", `<(?:est|sont|a été|ont été)(?: bien| maintenant| désormais)? (?:ajouté|inscrit|noté)e?s? (?:à|sur|dans) (?:votre|ta|la) liste>|<(?:est|sont) (?:maintenant|désormais|déjà) (?:sur|dans) (?:votre|ta) liste>`],
       ["calendar", `${i(put)} ${some(160)}<(?:votre|ton) (?:calendrier|agenda)>`],
-      ["calendar", `<(?:est|a été)(?: bien| maintenant| désormais)? (?:ajouté|inscrit|noté|enregistré|planifié)e? (?:à|sur|dans) (?:votre|ton) (?:calendrier|agenda)>|<est(?: maintenant| désormais)? dans (?:votre|ton) (?:calendrier|agenda)>`],
+      ["calendar", `<(?:est|a été)(?: bien| maintenant| désormais)? (?:ajouté|inscrit|noté|enregistré|planifié)e? (?:à|sur|dans) (?:votre|ton) (?:calendrier|agenda)>|<est (?:maintenant|désormais|déjà) dans (?:votre|ton) (?:calendrier|agenda)>`],
       ["track", `${i(kept)} ${some(80)}<(?:dépenses?|poids|achats?|budget|eau|tension|glycémie|journal|séance|entraînement|sommeil)>`],
       ["mail", `<j'ai(?: bien| déjà)? (?:envoyé|transmis|transféré) (?:l'|le |la |un |une |votre |ton |ta |ce |cet |cette )?(?:e-?mail|mail|courriel|message|courrier|lettre|réponse|sms|texto)>|<(?:votre|ton|le|l') ?(?:e-?mail|mail|courriel|message) (?:est|a(?: bien)? été) (?:envoyé|parti|transmis)>`],
       ["note", `<je l'ai(?: bien)? ${kept}e?>|${i(kept)} (?:cela|ça|ceci)>|${i(kept)} (?:cette|ce|l'|la |le |votre |ton |ta ) ?${fact}>|<c'est(?: bien)? (?:enregistré|mémorisé|sauvegardé)>|^(?:noté|enregistré|mémorisé|sauvegardé)[.!]*$`],
@@ -87,9 +88,9 @@ const DE = (() => {
       ["reminder", `<(?:der|die|den|dein|deine|ihr|ihre|diese[rn]?) ${words(4)}${thing}>${some(40)}<(?:ist|wurde|wurden|sind)>${some(40)}<${done}>|<(?:der|dein|ihr) (?:timer|wecker|countdown) läuft>`],
       ["reminder", `${first}${thing} (?:ist |wurde )?${some(40)}<${done}>`],
       ["list", `${i} ${some(160)}<(?:${your} [\\p{L}-]*liste|(?:die|der) einkaufsliste)>${some(40)}<${put}>`],
-      ["list", `<(?:steht|stehen|ist|sind|wurde|wurden)> ${some(40)}<(?:auf|zu|von) ${your} [\\p{L}-]*liste>`],
+      ["list", `<(?:wurde|wurden)> ${some(40)}<(?:auf|zu|von) ${your} [\\p{L}-]*liste>|<(?:steht|stehen|ist|sind) (?:jetzt|nun|bereits|ab sofort) ${some(30)}<auf ${your} [\\p{L}-]*liste>`],
       ["calendar", `${i} ${some(160)}<${your} (?:kalender|terminkalender)>${some(40)}<${put}>`],
-      ["calendar", `<(?:steht|ist|wurde)> ${some(60)}<(?:in|zu) ${your} (?:kalender|terminkalender)>`],
+      ["calendar", `<wurde> ${some(60)}<(?:in|zu) ${your} (?:kalender|terminkalender)>|<(?:steht|ist) (?:jetzt|nun|bereits|ab sofort) ${some(30)}<in ${your} (?:kalender|terminkalender)>`],
       ["track", `${i} ${some(80)}<(?:Ausgaben?|Gewicht|Einkauf|Budget|Wasser|Blutdruck|Blutzucker|Tagebuch|Training|Schlaf)[\\p{L}]*>${some(60)}<${kept}>`],
       ["mail", `${i} ${some(80)}<(?:E-?Mail|Mail|Nachricht|Antwort|SMS)>${some(60)}<(?:gesendet|geschickt|abgeschickt|verschickt|versendet|weitergeleitet)>|<(?:die|deine|ihre) (?:E-?Mail|Mail|Nachricht) (?:ist|wurde) ${some(30)}<(?:gesendet|verschickt|abgeschickt|versendet|raus)>`],
       ["note", `${i} (?:mir )?(?:das|dies|es|diese information|die information|dieses detail)(?: für (?:dich|sie))? ${kept}>|<(?:das|es) ist (?:jetzt |nun )?(?:gespeichert|notiert|vermerkt)>|^(?:notiert|gespeichert|gemerkt|vermerkt)[.!]*$`],
@@ -113,9 +114,9 @@ const IT = (() => {
       ["reminder", `<(?:il|la|lo|tuo|tua|suo|sua|questo|questa|quel|quella) ${words(5)}${thing} ${words(4)}(?:è|è stato|è stata|sono stati|sono state|risulta)(?: ora| già)? ${done}>`],
       ["reminder", `${first}(?:promemoria|timer|sveglia|allarme) (?:è stat[oa] )?${done}>`],
       ["list", `${i(put)} ${some(160)}<(?:(?:tua|sua) lista|lista della spesa)>`],
-      ["list", `<(?:è|sono|è stat[oa]|sono stat[ie])(?: ora| già)? (?:aggiunt|inserit|segnat)[oaie] (?:alla|nella|sulla) (?:tua|sua) lista>|<(?:è|sono)(?: ora| già)? (?:nella|sulla) (?:tua|sua) lista>`],
+      ["list", `<(?:è|sono|è stat[oa]|sono stat[ie])(?: ora| già)? (?:aggiunt|inserit|segnat)[oaie] (?:alla|nella|sulla) (?:tua|sua) lista>|<(?:è|sono) (?:ora|già|adesso) (?:nella|sulla) (?:tua|sua) lista>`],
       ["calendar", `${i(put)} ${some(160)}<(?:(?:tuo|suo) calendario|(?:tua|sua) agenda)>`],
-      ["calendar", `<(?:è|è stat[oa])(?: ora| già)? (?:aggiunt|inserit|segnat|salvat)[oa] (?:al|nel|sul|nella|alla) (?:tuo|suo|tua|sua) (?:calendario|agenda)>|<è(?: ora| già)? (?:nel|sul) (?:tuo|suo) calendario>`],
+      ["calendar", `<(?:è|è stat[oa])(?: ora| già)? (?:aggiunt|inserit|segnat|salvat)[oa] (?:al|nel|sul|nella|alla) (?:tuo|suo|tua|sua) (?:calendario|agenda)>|<è (?:ora|già|adesso) (?:nel|sul) (?:tuo|suo) calendario>`],
       ["track", `${i(kept)} ${some(80)}<(?:spes[ae]|peso|acquisto|budget|acqua|pressione|glicemia|diario|allenamento|sonno)>`],
       ["mail", `<ho(?: appena| già)? (?:inviato|mandato|spedito|inoltrato) (?:l'|la |il |un'|una |un |tua |tuo |questa |questo )*(?:e-?mail|mail|messaggio|lettera|risposta|sms)>|<(?:la|l'|il) ?(?:tua |tuo )?(?:e-?mail|mail|messaggio) è stat[oa] (?:inviat|mandat|spedit)[oa]>`],
       ["note", `<l'ho(?: appena| già)? (?:salvat|memorizzat|annotat|registrat|segnat)[oa]>|${i(kept)} (?:quest[oa]|quell[oa]|l'|la |il |tale ) ?${fact}>|${i(kept)} (?:questo|ciò)>|^(?:annotato|salvato|memorizzato|registrato|segnato)[.!]*$`],
@@ -140,9 +141,9 @@ const PT = (() => {
       ["reminder", `<(?:o|a|seu|sua|teu|tua|esse|este|essa|esta) ${words(5)}${thing} ${words(4)}(?:foi|está|estão|foram|ficou)(?: agora| já)? ${done}>`],
       ["reminder", `${first}(?:lembrete|timer|temporizador|alarme) (?:foi |está )?${done}>`],
       ["list", `${i(put)} ${some(160)}<(?:(?:sua|tua) lista|lista de compras)>`],
-      ["list", `<(?:foi|foram|está|estão)(?: agora| já)? (?:adicionad|incluíd|anotad|colocad)[oa]s? (?:à|a|na|em) (?:sua|tua) lista>|<(?:está|estão)(?: agora| já)? na (?:sua|tua) lista>`],
+      ["list", `<(?:foi|foram|está|estão)(?: agora| já)? (?:adicionad|incluíd|anotad|colocad)[oa]s? (?:à|a|na|em) (?:sua|tua) lista>|<(?:(?:já|agora) (?:está|estão)|(?:está|estão) (?:já|agora)) na (?:sua|tua) lista>`],
       ["calendar", `${i(put)} ${some(160)}<(?:(?:seu|teu) calendário|(?:sua|tua) agenda)>`],
-      ["calendar", `<(?:foi|está)(?: agora| já)? (?:adicionad|incluíd|anotad|colocad|agendad|salv)[oa] (?:ao|no|na|à) (?:seu|teu|sua|tua) (?:calendário|agenda)>|<está(?: agora| já)? no (?:seu|teu) calendário>`],
+      ["calendar", `<(?:foi|está)(?: agora| já)? (?:adicionad|incluíd|anotad|colocad|agendad|salv)[oa] (?:ao|no|na|à) (?:seu|teu|sua|tua) (?:calendário|agenda)>|<(?:(?:já|agora) está|está (?:já|agora)) no (?:seu|teu) calendário>`],
       ["track", `${i(kept)} ${some(80)}<(?:gastos?|despesas?|peso|compra|orçamento|água|pressão|glicemia|glicose|diário|treino|sono)>`],
       ["mail", `<(?:enviei|mandei|encaminhei) (?:(?:o|a|um|uma|seu|sua|esse|essa) )*(?:e-?mail|mensagem|carta|resposta|sms)>|<(?:o|a|seu|sua) (?:e-?mail|mensagem) foi enviad[oa]>`],
       ["note", `${i(kept)} (?:isso|isto)>|${i(kept)} (?:ess[ea]|est[ea]|a|o|sua|seu) ${fact}>|<(?:isso|isto) (?:foi|está) (?:salvo|anotado|registrado|guardado)>|^(?:anotado|salvo|guardado|registrado|lembrado|memorizado)[.!]*$`],
