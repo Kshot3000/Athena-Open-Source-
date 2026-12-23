@@ -5,6 +5,7 @@
  * in a backup: the lists in privacy.mjs, minus what only fits this device.
  */
 import { MEMORY_STORAGE_KEY, newId } from "./athena-memory.mjs";
+import { restoredLists } from "./lists-share.mjs";
 import { loadForgotten } from "./memory-share.mjs";
 import { KEPT, SETTINGS, countKept } from "./privacy.mjs";
 
@@ -62,7 +63,7 @@ function asNew(storage, items) {
 
 /** All of it or none of it: a full or refusing storage puts everything back as it was. */
 export function putBack(storage, backup) {
-  const items = asNew(storage, backup);
+  const items = restoredLists(asNew(storage, backup), storage);
   const before = Object.fromEntries(Object.keys(items).map(key => [key, storage.getItem(key)]));
   const write = (key, value) => { if (value === null) storage.removeItem(key); else storage.setItem(key, value); };
   try {

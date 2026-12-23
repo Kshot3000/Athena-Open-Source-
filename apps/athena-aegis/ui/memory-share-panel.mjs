@@ -1,11 +1,12 @@
 import { deviceStorage } from "./device-storage.mjs";
 import {
-  deviceLine, loadForgotten, mergeNotice, mergeShared, readShareStatus, recordForgotten, saveForgotten, shareDocument,
+  deviceLine, loadForgotten, mergeNotice, mergeShared, readShareStatus, recordForgotten, saveForgotten, shareDocument, sharedLists,
 } from "./memory-share.mjs";
+import { listsNotice, mergeLists } from "./lists-share.mjs";
 
 // MEMORY-SHARE-1: the "Your devices" part of the Memory panel, and the
-// hand-over between the app's notes and the native link.
-export function createMemoryShare({ root, native, invoke, listen, notes, receive, screen, notify, storage = deviceStorage() }) {
+// hand-over between the app's notes and lists and the native link.
+export function createMemoryShare({ root, native, invoke, listen, notes, receive, lists, screen, notify, storage = deviceStorage() }) {
   const $ = id => root.querySelector("#" + id);
   const list = $("share-devices"), codeBox = $("share-code"), join = $("share-join"), line = $("share-status");
   const rows = new Map();
@@ -35,7 +36,7 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
     remove.type = "button"; remove.textContent = "Remove";
     remove.addEventListener("click", () => run(
       () => invoke("memory_share_remove", { id }),
-      `Stopped sharing with ${called}. Notes already on it stay there until you forget them there.`));
+      `Stopped sharing with ${called}. Notes and lists already on it stay there until you remove them there.`));
     text.append(name, when); li.append(text, remove); list.append(li);
     const row = { li, name, when, remove };
     rows.set(id, row);
@@ -84,7 +85,7 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
     if (!ready) return;
     clearTimeout(handOver);
     handOver = setTimeout(async () => {
-      try { take(await invoke("memory_share_set_notes", { document: shareDocument(notes(), forgotten) })); }
+      try { take(await invoke("memory_share_set_notes", { document: shareDocument(notes(), forgotten, lists().whole()) })); }
       catch { message = "These notes could not be shared."; render(); }
     }, delay);
   }
@@ -94,6 +95,13 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
     const result = mergeShared({ notes: notes(), forgotten }, raw, { screen });
     if (!result.ok) { message = `The notes from ${name} could not be read.`; render(); return; }
     message = mergeNotice(result, name);
+    const mine = mergeLists(lists().whole(), sharedLists(raw), { screen });
+    if (mine && !mine.ok) message = `${message} The lists from ${name} could not be read.`.trim();
+    else if (mine) {
+      message = `${message} ${listsNotice(mine, name)}`.trim();
+      // Its own change hands the new set back to the link.
+      if (mine.changed && !lists().adopt(mine.whole)) message = "Shared lists could not be saved here. They last until the app closes.";
+    }
     if (result.changed) {
       forgotten = result.forgotten;
       known = result.notes;
@@ -124,6 +132,8 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
 
   return {
     connected,
+    /** Each connected device as { name, line }. */
+    devices: () => status.devices.map(device => ({ name: device.name, line: deviceLine(device) })),
     /** Call after the owner's notes changed here. */
     notesChanged() {
       const next = recordForgotten(forgotten, known, notes());
@@ -131,6 +141,8 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
       if (next !== forgotten) { forgotten = next; saveForgotten(forgotten, storage); }
       send();
     },
+    /** Call after a list changed here. */
+    listsChanged() { send(); },
     /** A code is only good while its owner is looking at it. */
     closed() {
       message = "";

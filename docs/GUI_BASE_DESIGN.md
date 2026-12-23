@@ -85,6 +85,10 @@ words or no picture. Do not add a star or a tab without asking the owner.
 - With motion off, everything stands still. Without WebGL 2 pictures stand in.
 - Full-screen 3D views call `restWhenClosed` (`ui/rest.mjs`) and
   `createViewPace` (`ui/pace.mjs`).
+- A 3D view waits for `finishing(...).ready()` before its first picture. The
+  graphics driver then builds the programs aside, and the page never stands
+  still for them. Big pictures come from `ui/planet-maps.mjs` (`lateMap`,
+  `decoded`): unpacked away from the page and handed over one at a time.
 - **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
   with `kindle`, wait for them with `burning`, and give it back after a lost
   graphics chip with `rekindle` (all in `ui/kindle.mjs`). When a model takes all
