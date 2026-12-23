@@ -55,7 +55,7 @@ const CANCEL = new RegExp(LEAD + String.raw`(?:cancel|delete)\s+(?:the\s+|my\s+)
 const CANCEL_NAMED = new RegExp(LEAD + String.raw`(?:${STOP}|(?:turn|switch|shut) off)\s+(?:my|the|that|this)\s+(?:((?:(?!(?:about|for|from|with|on|in|files?|notes?|chats?|events?)\s)\S+\s+){0,5}?\S+)\s+)?${KIND}$`, "i");
 const CANCEL_KIND = new RegExp(LEAD + String.raw`(?:cancel|delete)\s+(?:the\s+|my\s+)?(?:timer|alarm)\s+(?:for\s+|at\s+)(?:the\s+|my\s+)?([\s\S]{1,80})$`, "i");
 // A house or smoke alarm is no reminder of hers.
-const OTHER_ALARM = /\b(?:house|home|smoke|fire|security|burglar|car|door|office)\b/i;
+export const OTHER_ALARM = /\b(?:house|home|smoke|fire|security|burglar|car|door|office)\b/i;
 
 // RELIABLE-1: the other everyday ways to ask, turned into the plain ones
 // above. The model has no reminders of its own, so whatever slips past here
@@ -159,7 +159,7 @@ function cleanText(raw) {
 }
 
 let idSeq = 0;
-const newId = now => `r${now.getTime().toString(36)}${(idSeq++).toString(36)}`;
+export const newId = now => `r${now.getTime().toString(36)}${(idSeq++).toString(36)}`;
 
 const TIME_HELP = "Tell me when, for example “remind me to call the bank at 3pm” or “remind me in 20 minutes to stretch”.";
 
@@ -198,7 +198,7 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
 /** Is this one a timer, or an alarm? Every one of them is a reminder. */
 export const isKind = (r, kind) => (kind === "timer" ? /\btimer$/i.test(r.text) : kind === "alarm" ? /\balarm$|^wake up\b/i.test(r.text) : true);
 /** Those due when the owner's words say: "5pm", "3 o'clock", "tomorrow at 9". */
-function dueThen(reminders, words, now) {
+export function dueThen(reminders, words, now) {
   const clock = parseClock(words.replace(/^at\s+/i, ""));
   if (clock) return reminders.filter(r => {
     const due = new Date(r.due), hour = due.getHours();
@@ -229,7 +229,7 @@ export function planCancelAll(reminders, kind = "") {
 }
 
 /** ", 12 minutes left", for a timer. */
-function timeLeft(r, now) {
+export function timeLeft(r, now) {
   const left = Math.max(1, Math.ceil((Date.parse(r.due) - now) / 60_000)), hours = Math.floor(left / 60), minutes = left % 60;
   const say = (n, unit) => (n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "");
   return `, ${[say(hours, "hour"), say(minutes, "minute")].filter(Boolean).join(" ")} left`;
