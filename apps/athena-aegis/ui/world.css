@@ -121,6 +121,10 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
 @media(prefers-reduced-motion:reduce){.w-reticle i{animation:none}.w-reticle i:nth-child(3){display:none}}
 /* Her words sit beside the place card, not over it. */
 @media(min-width:1000px){.world[data-card=true] .w-athena{left:calc(16*var(--a-px));right:calc(352*var(--a-px));width:auto;max-width:calc(620*var(--a-px));transform:none}}
+/* Her words stand between an open list and a card, never under them. */
+@media(min-width:1000px){.world:is([data-panel=layers],[data-panel=events]) .w-athena{left:calc(362*var(--a-px));right:calc(16*var(--a-px));width:auto;max-width:calc(620*var(--a-px));transform:none}}
+@media(min-width:1400px){.world[data-card=true]:is([data-panel=layers],[data-panel=events]) .w-athena{right:calc(352*var(--a-px))}}
+@media(min-width:1000px) and (max-width:1399px){.world[data-card=true]:is([data-panel=layers],[data-panel=events]) .w-athena{display:none}}
 @media(min-width:701px) and (max-width:999px){.world[data-place=true] .w-card{max-height:calc(100% - calc(370*var(--a-px)))}}
 @media(max-width:700px){
  .w-bar{flex-wrap:wrap;padding:calc(10*var(--a-px)) calc(12*var(--a-px));gap:calc(8*var(--a-px))}
