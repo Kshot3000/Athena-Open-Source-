@@ -27,6 +27,10 @@ import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer } from "./medicine-dose.mjs";
 import { safeHome } from "./safe-home.mjs";
+import { kitchenHelp } from "./kitchen-help.mjs";
+import { holidayTrouble } from "./holiday-trouble.mjs";
+import { familyPeace } from "./family-peace.mjs";
+import { familyEvening } from "./family-evening.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
@@ -256,7 +260,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   }
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? rawDough(text) ?? bakedKeeps(text) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
+  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? rawDough(text) ?? bakedKeeps(text) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };
