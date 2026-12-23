@@ -17,6 +17,9 @@ import { beside } from "./view-frame.mjs";
 /** Reading time for a caption nobody is speaking. */
 export const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
 
+/** A date or a count that a line break never cuts in two. */
+const inOnePiece = text => text.replaceAll(" ", "\u00a0");
+
 /** Decide a search before anything leaves the device. */
 export function planPulse(topic, { permission, native }) {
   const words = plainTopic(topic);
@@ -70,7 +73,7 @@ export function pulseSummary(topic, stories, statuses) {
   const safe = text => text.replace(/([\\`*_[\]<>|~])/g, "\\$1");
   const lines = stories.slice(0, 8).map((story, index) => {
     const lead = story.items[0];
-    const facts = [pulseSource(lead.source).label, lead.live ? "live market" : dateText(lead.date), engagementText(lead)].filter(Boolean).join(", ");
+    const facts = [pulseSource(lead.source).label, lead.maker && safe(lead.maker), lead.live ? "live market" : dateText(lead.date), engagementText(lead)].filter(Boolean).join(", ");
     return `${index + 1}. ${safe(lead.title)} (${facts})`;
   });
   const total = stories.reduce((n, story) => n + story.items.length, 0);
@@ -142,7 +145,7 @@ export function createPulse(root, host) {
       button.type = "button"; button.dataset.story = String(story.id);
       button.setAttribute("aria-pressed", String(selected === story.id));
       button.style.setProperty("--source", pulseSource(lead.source).color);
-      const facts = [pulseSource(lead.source).label, lead.live ? "Live" : dateText(lead.date), engagementText(lead)];
+      const facts = [pulseSource(lead.source).label, lead.maker, lead.live ? "Live" : inOnePiece(dateText(lead.date)), inOnePiece(engagementText(lead))];
       if (story.items.length > 1) facts.push(`${story.items.length} posts`);
       button.append(make("strong", "", lead.title), make("small", "", facts.filter(Boolean).join(" · ")));
       button.addEventListener("click", () => select(story.id, { byOwner: true }));
@@ -187,13 +190,16 @@ export function createPulse(root, host) {
     const posts = make("ul", "pulse-posts");
     for (const item of story.items) {
       const row = make("li"); row.style.setProperty("--source", pulseSource(item.source).color);
-      row.append(make("small", "", [pulseSource(item.source).label, item.live ? "Live now" : dateText(item.date), engagementText(item)].filter(Boolean).join(" · ")));
+      row.append(make("small", "", [pulseSource(item.source).label, item.maker, item.live ? "Live now" : inOnePiece(dateText(item.date)), inOnePiece(engagementText(item))].filter(Boolean).join(" · ")));
       if (item !== lead) row.append(make("p", "", item.title));
       if (item.text) row.append(make("p", "pulse-text", item.text));
       row.append(make("code", "", new URL(item.url).host));
       posts.append(row);
     }
-    ui.detail.replaceChildren(make("h3", "", story.title), posts, actions, make("p", "pulse-note", "Public post, not verified."));
+    const project = lead.source === "github", note = make("p", "pulse-note", project
+      ? "A new project that nobody has checked. Look at who made it before you download anything." : "Public post, not verified.");
+    // Before a project's page is opened, the warning is what comes first.
+    ui.detail.replaceChildren(make("h3", "", story.title), posts, ...project ? [note, actions] : [actions, note]);
   }
   function renderRead() {
     ui.read.replaceChildren(make("h3", "", "Athena's read"));

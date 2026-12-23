@@ -84,7 +84,7 @@ try {
   // With a story open, the gold bar is that story's own day, not the day the eye stands at in front of it.
   for (const nth of [2, 7, 12]) {
     const story = page.locator("#pulse .pulse-story", { hasNotText: " · Live" }).nth(nth); if (!await story.count()) continue;
-    const day = /· ([A-Z][a-z]{2} \d{1,2})\b/.exec(await story.locator("small").textContent())?.[1]; assert.ok(day, "the story says its day");
+    const day = /· ([A-Z][a-z]{2} \d{1,2})\b/.exec((await story.locator("small").textContent()).replaceAll("\u00a0", " "))?.[1]; assert.ok(day, "the story says its day");
     await story.click(); await page.waitForTimeout(1600);
     assert.equal(await page.locator("#pulse .pulse-day[data-here]").count(), 1); const tip = await page.locator("#pulse .pulse-day[data-here]").getAttribute("data-tip");
     assert.equal(tip.split(" · ")[0], day, `story ${nth} is of ${day}, the marked bar says ${tip}`);

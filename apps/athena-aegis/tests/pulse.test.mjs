@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, groundBrief, onTopic, parseBrief, parsePulseRequest, plainTopic, rankPulse, saidOnce, relevance, tourScript } from "../ui/pulse-rank.mjs";
+import { NEW_PROJECT, PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, groundBrief, onTopic, paperTitle, parseBrief, parsePulseRequest, plainTopic, projectTitle, rankPulse, saidOnce, relevance, tourScript } from "../ui/pulse-rank.mjs";
 import { collectPulse, planPulse, pulseSummary, readingTime, shownBySource } from "../ui/pulse-view.mjs";
 import { DAY_DEPTH, laneLoudness, orbSize, placeItem, seatNames } from "../ui/pulse-scene.mjs";
 
@@ -129,12 +129,52 @@ test("the tour quotes real counts and stops at real stories", () => {
   assert.ok(readingTime("one two") >= 3000);
 });
 
-test("the tour shows a range of sources and says what a repository is", () => {
-  const repos = ["alpha", "beta", "gamma"].map((name, i) => item("github", `someone/${name}`, { text: `${name} fusion energy toolkit`, engagement: { stars: 9000 - i } }));
-  const script = tourScript("fusion energy", rankPulse("fusion energy", [...repos, item("lemmy", "Fusion energy news thread")], TODAY), []);
-  assert.equal(script.filter(stop => stop.text.includes("GitHub on")).length, 2);
-  assert.match(script[1].text, /someone\/alpha\. alpha fusion energy toolkit\. It has 9,000 stars\./);
-  assert.ok(script.some(stop => stop.text.includes("Lemmy on")));
+test("the tour shows a range of sources and says what a new project is", () => {
+  const repos = [["alpha", "Watch a fusion energy plasma on your screen."], ["beta", "Prices of fusion energy companies in one table."], ["gamma", "Homework about fusion energy for schools."]].map(([name, text], i) => item("github", `someone/${name}`, { text, engagement: { stars: 9000 - i } }));
+  const script = tourScript("fusion energy", rankPulse("fusion energy", [...admitFeed("github", answer("github", repos)).items, item("lemmy", "Fusion energy news thread")], TODAY), []);
+  assert.equal(script.filter(stop => stop.text.includes("a new project on GitHub, started on")).length, 2);
+  assert.ok(script.some(stop => /a new project on GitHub, started on December 10: alpha: Watch a fusion energy plasma on your screen\. It has 9,000 stars\./.test(stop.text)));
+  assert.match(script[1].text, /from Lemmy on/, "a post people answer to can open the tour, a new project does not");
+});
+
+test("a project is named by what it does, with its maker beside it", () => {
+  assert.deepEqual(projectTitle("someone/keystone", "A free AI key for cameras. Runs at home."), { title: "keystone: A free AI key for cameras", text: "A free AI key for cameras. Runs at home.", maker: "someone" });
+  assert.deepEqual(projectTitle("someone/keystone", "A free AI key for cameras."), { title: "keystone: A free AI key for cameras", text: "", maker: "someone" }, "one sentence is not said twice");
+  assert.deepEqual(projectTitle("someone/keystone", ""), { title: "keystone", text: "", maker: "someone" });
+  const long = projectTitle("someone/x", `${"many words ".repeat(20)}`.trim()).title;
+  assert.ok(long.length < 116 && long.endsWith("words…") || long.endsWith("many…"), long);
+});
+
+test("a new project with bought stars never ranks above real talk, and one without stars is not news", () => {
+  // Modelled on what the live sources answered on December 23, 2026: a stranger's app, described in the topic's own words.
+  const copies = admitFeed("github", answer("github", [
+    item("github", "somebody/lossless", { date: TODAY, text: "Runs local AI models with CPU and GPU backends in the Windows app Lossless.", engagement: { stars: 294 } }),
+    item("github", "somebody/try", { text: "Local AI models", engagement: { stars: NEW_PROJECT.stars - 1 } }), item("github", "somebody/none", { text: "Local AI models" })])).items;
+  assert.deepEqual(copies.map(one => one.title.split(":")[0]), ["lossless"]);
+  const stories = rankPulse("local AI models", [...copies, item("googlenews", "Four small local AI models for notes and images"), item("lemmy", "Which local AI models do you run?", { engagement: { points: 19, comments: 31 } })], TODAY);
+  assert.deepEqual(stories.map(story => story.items[0].source), ["lemmy", "googlenews", "github"]);
+});
+
+test("the paper stands beside a headline, not at its end", () => {
+  for (const [headline, title, maker] of [
+    ["Record-breaking El Nino fuels extreme weather worldwide | Daily Sabah - Daily Sabah", "Record-breaking El Nino fuels extreme weather worldwide", "Daily Sabah"],
+    ["Asia’s worst extreme weather events of 2026 - Eco-Business", "Asia’s worst extreme weather events of 2026", "Eco-Business"],
+    ["The secrets of dark matter and dark energy - video - The Guardian", "The secrets of dark matter and dark energy - video", "The Guardian"],
+    ["NASA Releases First Images From the Roman Space Telescope - NASA (.gov)", "NASA Releases First Images From the Roman Space Telescope", "NASA"],
+    ["Fusion energy lab opens", "Fusion energy lab opens", undefined]]) {
+    const got = paperTitle(headline);
+    assert.deepEqual([got.title, got.maker], [title, maker]);
+  }
+  const { items } = admitFeed("googlenews", answer("googlenews", [item("googlenews", "Fusion energy lab opens in Ohio - The Guardian")]));
+  assert.match(tourScript("fusion energy", rankPulse("fusion energy", items, TODAY), [])[1].text, /from The Guardian on December 10: Fusion energy lab opens in Ohio\./);
+  assert.match(pulseSummary("fusion energy", rankPulse("fusion energy", items, TODAY), []), /Fusion energy lab opens in Ohio \(Google News, The Guardian, Dec 10\)/);
+});
+
+test("a post that only mentions the topic far down is not among the strongest", () => {
+  const stories = rankPulse("video games", [
+    item("lemmy", "New girlfriend!!!", { text: "We met over video games.", engagement: { points: 256, comments: 23 } }),
+    item("googlenews", "Metacritic reveals the worst-rated video games of the year")], TODAY);
+  assert.deepEqual(stories.map(story => story.items[0].source), ["googlenews", "lemmy"]);
 });
 
 test("the model gets numbered data, and a citation it invents is removed", () => {

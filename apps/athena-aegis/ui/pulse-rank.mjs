@@ -66,12 +66,14 @@ export function relevance(topic, text) {
 
 /** Most of the topic's own words must appear: "solar energy" is not
  * about fusion energy. A plural or a listed synonym counts. */
-export function onTopic(topic, text) {
+export function onTopic(topic, text) { return namedShare(topic, text) > 0.5; }
+/** 0..1: how many of the topic's own words the text names. */
+function namedShare(topic, text) {
   const stem = word => word.length > 3 ? word.replace(/s$/, "") : word;
   const said = new Set([...tokens(text)].map(stem));
   const words = plain(topic).split(" ").filter(word => word.length > 1 && !STOP.has(word));
   const strong = words.filter(word => !LOW_SIGNAL.has(word)), need = strong.length ? strong : words;
-  return need.filter(word => said.has(stem(word)) || SYNONYMS[word]?.every(same => said.has(stem(same)))).length * 2 > need.length || !need.length;
+  return need.length ? need.filter(word => said.has(stem(word)) || SYNONYMS[word]?.every(same => said.has(stem(same)))).length / need.length : 1;
 }
 
 /** 0..100 on one absolute scale, or null when the source reports none. */
@@ -94,6 +96,27 @@ function shape(text) {
 }
 const jaccard = (a, b) => { const n = shared(a, b); return n ? n / (a.size + b.size - n) : 0; };
 export const similarity = (a, b) => Math.max(jaccard(a.grams, b.grams), jaccard(a.words, b.words));
+
+/** GitHub is asked for projects started in these 30 days, so nobody has known one for long. Its
+ * own maker writes what is said about it, and stars can be bought: copies of well-known programs
+ * with something harmful inside look just like this. So a project counts for two thirds of what
+ * the same words count elsewhere, and one that hardly anybody starred is not news. */
+export const NEW_PROJECT = Object.freeze({ share: 2 / 3, stars: 10 });
+/** "seeARMS/keystone" says nothing to most people. The name with the maker's first sentence does. */
+export function projectTitle(name, about) {
+  const [, maker, project] = /^([^/\s]+)\/(\S+)$/.exec(name) ?? [];
+  if (!project) return { title: name, text: about };
+  const first = /^.*?[.!?](?=\s|$)/s.exec(about)?.[0].replace(/[.\s]+$/, "") ?? about;
+  const short = first.length > 110 ? `${first.slice(0, 110).replace(/[\s,;:(-]+\S*$/, "")}…` : first;
+  return { title: short ? `${project}: ${short}` : project, text: about.replace(/[.\s]+$/, "") === short ? "" : about, maker };
+}
+
+/** Google News puts the paper's name behind each headline, at times twice. It belongs beside the date. */
+export function paperTitle(headline) {
+  let title = headline, maker;
+  for (let at; (at = /^(.{12,}\S) [-–—|] (.{2,48})$/.exec(title)) && (!maker || at[2].trim().toLowerCase() === maker.toLowerCase());) [, title, maker] = [0, at[1], at[2].trim()];
+  return maker ? { title, maker: maker.replace(/\s*\(\.\w+\)$/, "") } : { title };
+}
 
 const SAFE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** A text without the title it opens with. A market's question is often the name of its event,
@@ -123,7 +146,11 @@ export function admitFeed(sourceId, result) {
       const n = raw.engagement?.[name];
       if (Number.isFinite(n) && n >= 0) engagement[name] = n;
     }
-    items.push({ source: sourceId, title: raw.title.trim(), text: saidOnce(raw.title.trim(), text), url: raw.url, date: raw.date, live: raw.live === true, engagement });
+    if (sourceId === "github" && !(engagement.stars >= NEW_PROJECT.stars)) continue;
+    const said = sourceId === "github" ? projectTitle(raw.title.trim(), text.trim())
+      : sourceId === "googlenews" ? paperTitle(raw.title.trim()) : { title: raw.title.trim() };
+    said.text ??= saidOnce(said.title, text);
+    items.push({ source: sourceId, ...said, url: raw.url, date: raw.date, live: raw.live === true, engagement });
   }
   return { items, withheld, from: result.from, to: result.to };
 }
@@ -135,7 +162,9 @@ export function rankPulse(topic, items, today) {
     if (seen.has(item.url)) continue;
     seen.add(item.url);
     const source = BY_ID.get(item.source);
-    const rel = relevance(topic, `${item.title}\n${item.text}`);
+    // "New girlfriend!!!" mentions video games far down in its text, but it is not about them:
+    // a headline that names none of the topic's words counts for six tenths.
+    const rel = relevance(topic, `${item.title}\n${item.text}`) * (0.6 + 0.4 * namedShare(topic, item.title));
     // The end of a video's or episode's description is credits and links: a
     // bison film whose voice was made with Kokoro is not about Kokoro.
     const words = LONG_WINDED.has(item.source) ? item.text.slice(0, 200) : item.text;
@@ -147,7 +176,7 @@ export function rankPulse(topic, items, today) {
     // responded to, on a source that does count, gets none.
     const heat = engagementScore(item.source, item.engagement);
     pool.push({ ...item, age, relevance: rel, heat,
-      score: 100 * (0.5 * rel + 0.15 * (fresh / 100) + 0.3 * ((heat ?? (source.ref ? 0 : 25)) / 100) + 0.05 * source.quality),
+      score: (item.source === "github" ? NEW_PROJECT.share : 1) * 100 * (0.5 * rel + 0.15 * (fresh / 100) + 0.3 * ((heat ?? (source.ref ? 0 : 25)) / 100) + 0.05 * source.quality),
       shape: shape(item.title), names: new Set([...plain(item.title).split(" ")].filter(word => word.length >= 4 && !STOP.has(word))) });
   }
   pool.sort((a, b) => b.score - a.score || b.date.localeCompare(a.date) || a.url.localeCompare(b.url));
@@ -211,11 +240,9 @@ export function tourScript(topic, stories, statuses, stops = 5) {
     const start = index === 0 ? "The strongest signal" : ["Next", "Also", "Then", "And"][(index - 1) % 4];
     const heat = engagementText(lead);
     const others = story.sources.filter(id => id !== lead.source).map(id => BY_ID.get(id).label);
-    // A repository's name says little aloud; its own description helps.
-    const about = lead.source === "github" && lead.text ? ` ${sentence(lead.text.length > 140 ? `${lead.text.slice(0, 139).trimEnd()}…` : lead.text)}` : "";
     const text = lead.live
       ? `${start}, a live market on ${label}: ${sentence(lead.title)} ${lead.text}${heat ? ` ${heat}.` : ""}`
-      : `${start}, from ${label} on ${dateText(lead.date, true)}: ${sentence(lead.title)}${about}${heat ? ` It has ${heat}.` : ""}` +
+      : `${start}, ${lead.source === "github" ? "a new project on GitHub, started" : `from ${lead.source === "googlenews" && lead.maker || label}`} on ${dateText(lead.date, true)}: ${sentence(lead.title)}${heat ? ` It has ${heat}.` : ""}` +
         (others.length ? ` It also came up on ${list(others)}.` : "");
     return { story: story.id, text };
   })];
