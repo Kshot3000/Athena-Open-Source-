@@ -6,6 +6,8 @@
  * message goes to Athena's model as usual. It never guesses: "the price of
  * milk" is not a stock and "how do I weather a storm" is not a forecast.
  */
+import { parseMoneyAbroad } from "./money-abroad.mjs";
+
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show|tell|give|get|find|read|check|look up|pull up)(?: me| us)?(?: up)? )?";
 const NOW = "(?: right now| now| today| currently| at the moment| this morning| this afternoon)?";
@@ -147,6 +149,10 @@ export function parseNowRequest(text) {
   if (/^(?:hey |ok )?(?:athena[, ]+)?(?:please )?(?:catch me up|brief me|(?:give|show) me (?:my|the|a|today's) (?:daily |morning |evening )?briefing|(?:my |today's )?(?:daily|morning|evening) briefing)(?: on (?:today|the day|everything))?(?: please)?$/i.test(ask)) return { kind: "topic", topic: "all" };
   const slash = /^\/now (.+)$/i.exec(ask);
   if (slash) return parseNowQuery(slash[1]);
+
+  // MONEY-ABROAD-1: before prices, where "EUR" would be a ticker.
+  const abroad = parseMoneyAbroad(ask);
+  if (abroad) return abroad;
 
   // "What's the weekend weather and what should I wear, we're going to the zoo".
   const wear = WEAR.exec(ask), sky = wear ? ask.slice(0, wear.index).trim() : ask;

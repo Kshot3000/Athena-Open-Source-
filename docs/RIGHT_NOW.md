@@ -11,6 +11,9 @@ it works before one is loaded.
 - **Weather:** "weather in Denver, CO", "will it rain tomorrow".
 - **Stocks and markets:** "Apple stock", "how are the markets", "price
   of gold".
+- **Money in other currencies:** "how much is 50 dollars in pesos",
+  "exchange rate for the yen", then "and in euros?", "what about 200" or
+  "the other way round".
 - **Crypto:** "bitcoin price", "crypto prices".
 - **News:** "war news", "politics news", "tech news", "latest on the
   election".
@@ -20,6 +23,12 @@ it works before one is loaded.
 Weather needs a place. The app never asks the device for a location. It
 starts from the city in the time zone, says it guessed, and remembers a
 city once one is set.
+"Pesos", "dollars", "rupees", "kroner" and "dinars" belong to several
+countries. The device's time zone decides, then the most used one; the
+answer always names the money in full and says when it had to pick. The
+sum is made by the app (`ui/money-abroad.mjs`), never by the model, and the
+app holds no rates of its own. English only.
+
 Asking for the National Weather Service by name still uses the older
 weather tool.
 
@@ -31,6 +40,7 @@ weather tool.
 | Scores, teams, schedules | ESPN | Public but undocumented, so it can change. |
 | Stocks, indexes, metals, oil | Yahoo Finance | Undocumented; prices can be delayed. |
 | Coins | CoinGecko, then Coinbase | Coinbase gives a price only. |
+| Currencies | Yahoo Finance, then Coinbase | Coinbase gives no time, so the time of the lookup is shown. |
 | Weather, places | Open-Meteo | Daily limit per internet address. |
 
 None needs an account or key. `src-tauri/src/now_feeds.rs` builds every
