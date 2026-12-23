@@ -5,8 +5,9 @@
 //! app's local data folder: an app update never downloads them again.
 //!
 //! What may be downloaded is compiled in (../packs.json): the address,
-//! the size and the SHA-256 of every file. The renderer names a pack by
-//! id and can supply nothing else. A file is written beside its final
+//! the size and the SHA-256 of every file. On a PC the owner can add other
+//! brains from Hugging Face (hub.rs), which keeps the same three for each
+//! file. The renderer names a pack by id and can supply nothing else. A file is written beside its final
 //! name as `<name>.part`, resumes after a pause, a dropped connection or
 //! a restart, and only gets its real name once its size and hash match.
 use serde::{Deserialize, Serialize};
@@ -59,7 +60,7 @@ pub fn packs() -> &'static [Pack] {
 }
 
 fn find(id: &str) -> Result<&'static Pack, String> {
-    packs().iter().find(|p| p.id == id).ok_or_else(|| "Athena has no download with that name.".into())
+    packs().iter().find(|p| p.id == id).or_else(|| crate::hub::packs().into_iter().find(|p| p.id == id)).ok_or_else(|| "Athena has no download with that name.".into())
 }
 
 /// PHONE-SMALL-1: does this app use the pack? `phone` is the kind of phone
@@ -88,7 +89,8 @@ fn used() -> Vec<&'static Pack> {
     };
     #[cfg(not(target_os = "android"))]
     let app = None;
-    packs().iter().filter(|p| offered(p, app)).collect()
+    let hers = packs().iter().filter(|p| offered(p, app));
+    hers.chain(crate::hub::packs()).collect()
 }
 
 /// Part of what a new installation needs. On a phone that is the one brain it
@@ -150,6 +152,11 @@ pub fn model_in(models_dir: &Path, model: &str) -> Option<PathBuf> {
     pack.files.iter().all(done).then(|| models_dir.join(&pack.files[0].name))
 }
 
+/// The file to open of a brain the owner added (hub.rs), or None while it is not here.
+pub fn brain_file(root: &Path, pack: &Pack) -> Option<PathBuf> {
+    if ready(root, pack) { Some(root.join(&pack.folder).join(&pack.files.first()?.name)) } else { elsewhere(pack) }
+}
+
 fn large_pack(model: &str) -> Option<&'static Pack> {
     packs().iter().find(|p| p.kind == "model" && !p.starter && !p.phone_only && p.model.as_deref() == Some(model))
 }
@@ -190,7 +197,7 @@ pub fn from_other_app(model: &str) -> Option<PathBuf> { elsewhere(large_pack(mod
 /// The finished vision file for this model with its pinned hash, or None.
 #[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
-    let pack = packs().iter().find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
+    let pack = packs().iter().chain(crate::hub::packs()).find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
     let path = if comes_with_app(app, pack) {
         app.path().resource_dir().ok()?.join(&pack.folder).join(&pack.files[0].name)
     } else { main_file(app, &pack.id).or_else(|| elsewhere(pack))? };
@@ -277,7 +284,7 @@ pub struct PackProgress { pub id: &'static str, pub phase: &'static str, pub byt
 pub struct Downloads(Mutex<Option<(String, CancellationToken)>>);
 
 impl Downloads {
-    fn active(&self) -> Option<String> { self.0.lock().ok()?.as_ref().map(|(id, _)| id.clone()) }
+    pub fn active(&self) -> Option<String> { self.0.lock().ok()?.as_ref().map(|(id, _)| id.clone()) }
 }
 
 /// Frees the slot however the download ends, a dropped future included.
@@ -289,7 +296,7 @@ impl Drop for Slot<'_> { fn drop(&mut self) {
 } }
 
 #[derive(Debug, PartialEq)]
-enum Stop {
+pub(crate) enum Stop {
     Paused,
     /// The connection failed; what arrived is kept and can resume.
     Network(String),
@@ -302,7 +309,7 @@ fn allowed_host(host: &str) -> bool {
     ["huggingface.co", "hf.co"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
-fn client() -> Result<reqwest::Client, String> {
+pub(crate) fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .https_only(true)
         .user_agent("Athena-Aegis")
@@ -391,7 +398,7 @@ pub(crate) fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
 
 const RETRIES: u32 = 6;
 
-async fn download(client: &reqwest::Client, root: &Path, pack: &'static Pack, cancel: &CancellationToken,
+pub(crate) async fn download(client: &reqwest::Client, root: &Path, pack: &'static Pack, cancel: &CancellationToken,
     mut report: impl FnMut(PackProgress)) -> Result<(), Stop> {
     let folder = root.join(&pack.folder);
     std::fs::create_dir_all(&folder).map_err(|_| Stop::Failed("Athena's data folder could not be made.".into()))?;
@@ -538,7 +545,7 @@ fn copy_checked(from: &Path, to: &Path, file: &PackFile) -> Result<(), String> {
     Ok(())
 }
 
-fn remove(root: &Path, pack: &Pack) -> Result<(), String> {
+pub fn remove(root: &Path, pack: &Pack) -> Result<(), String> {
     let folder = root.join(&pack.folder);
     for file in &pack.files {
         for path in [folder.join(&file.name), part_path(&folder, file)] {

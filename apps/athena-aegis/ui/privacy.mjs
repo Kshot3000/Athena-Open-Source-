@@ -92,7 +92,9 @@ const WORDS = ["q", "query", "name", "search", "term", "titles", "srsearch", "gs
 
 /** One line of the list: who, why, and any words of the owner's that went along. */
 export function describeVisit({ host, address, first, last, times }) {
-  const [site, why] = SITES[host] ?? (/(?:^|[.-])caldav\.|^calendar\.google\.com$|^outlook\.(?:live|office365|office)\.com$/.test(host) ? [host, "Your linked calendar"] : /^(?:imap|smtp|mail)\./.test(host) ? [host, "Your linked email"] : null) ?? [host.replace(/^www\./, ""), "A page she opened"];
+  let [site, why] = SITES[host] ?? (/(?:^|[.-])caldav\.|^calendar\.google\.com$|^outlook\.(?:live|office365|office)\.com$/.test(host) ? [host, "Your linked calendar"] : /^(?:imap|smtp|mail)\./.test(host) ? [host, "Your linked email"] : null) ?? [host.replace(/^www\./, ""), "A page she opened"];
+  // HUB-MODELS-1: the same site answers a search for another brain.
+  if (host === "huggingface.co" && /^https:\/\/huggingface\.co\/api\//.test(address)) why = "Looking for another brain";
   let words = "";
   try { const asked = new URL(address).searchParams; words = WORDS.map(key => asked.get(key)).find(Boolean) ?? ""; } catch { /* The address still shows. */ }
   return { site, why, words: words.trim().slice(0, 200), address, first, last, times };

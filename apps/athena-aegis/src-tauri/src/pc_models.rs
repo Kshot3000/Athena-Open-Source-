@@ -10,6 +10,8 @@
 //!                     more to choose from (MODEL-CHOICE-1), each a pinned
 //!                     download in packs.json.
 //!   * Your own model — any other GGUF file the owner picks.
+//!   * Whatever the owner adds from Hugging Face (HUB-MODELS-1, hub.rs).
+//!     These come after PC_MODELS, in the order they were added.
 //!
 //! A download is checked against its pinned hash when it arrives (packs.rs).
 //! A file the owner brings carries none: the app loads it only from the
@@ -20,6 +22,7 @@
 //! The choice (and any picked file paths) persist in
 //! `<app config dir>/pc-model.json`, so Athena wakes on the same brain.
 
+use super::hub;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -73,6 +76,12 @@ pub fn named(file: &Path) -> &'static PcModel {
 
 pub fn find(id: &str) -> Option<usize> {
     PC_MODELS.iter().position(|m| m.id.eq_ignore_ascii_case(id.trim()))
+        .or_else(|| hub::place(id.trim()).map(|at| PC_MODELS.len() + at))
+}
+
+/// The model with this number; the bundled one when it is not there any more.
+pub fn at(index: usize) -> &'static PcModel {
+    PC_MODELS.get(index).or_else(|| hub::nth(index.checked_sub(PC_MODELS.len())?).map(|b| &b.model)).unwrap_or(&PC_MODELS[0])
 }
 
 pub fn active() -> &'static PcModel {
@@ -82,7 +91,7 @@ pub fn active() -> &'static PcModel {
 /// PROFILE-1: a child always gets the bundled 4B, whatever the grown-ups
 /// chose. Meta says Glimmer is not meant for anyone under 18.
 fn brain_for(chosen: usize, child: bool) -> &'static PcModel {
-    &PC_MODELS[if child { 0 } else { chosen.min(PC_MODELS.len() - 1) }]
+    at(if child { 0 } else { chosen })
 }
 
 /// The last check before a message leaves for the running engine: `serving`
@@ -90,7 +99,7 @@ fn brain_for(chosen: usize, child: bool) -> &'static PcModel {
 pub fn may_answer(serving: &str, child: bool) -> bool { !child || serving == PC_MODELS[0].id || serving == "qwen3.5-2b" }
 
 pub fn set_active(index: usize) {
-    ACTIVE.store(index.min(PC_MODELS.len() - 1), Ordering::SeqCst);
+    ACTIVE.store(index, Ordering::SeqCst);
 }
 
 #[derive(Default, Serialize, Deserialize, Debug, PartialEq)]
@@ -111,7 +120,7 @@ pub fn load_choice(config_dir: &Path) -> Choice {
     std::fs::read_to_string(choice_path(config_dir)).ok()
         .and_then(|raw| serde_json::from_str::<Choice>(&raw).ok())
         .map(|mut choice| {
-            choice.files.retain(|id, _| find(id).map(|i| !PC_MODELS[i].bundled).unwrap_or(false));
+            choice.files.retain(|id, _| find(id).map(|i| !at(i).bundled).unwrap_or(false));
             choice
         })
         .unwrap_or_default()
@@ -148,6 +157,7 @@ pub fn owner_file(model: &PcModel, choice: &Choice, models_dir: &Path) -> Option
     if model.bundled { return None; }
     let picked = choice.files.get(model.id).map(PathBuf::from).filter(|p| p.is_file());
     if model.id == OWN_ID { return picked; }
+    if let Some(book) = hub::book(model.id) { return super::packs::brain_file(models_dir.parent()?, &book.brain); }
     picked.or_else(|| Some(models_dir.join(model.file_name)).filter(|p| p.is_file()))
         .or_else(|| super::packs::model_in(models_dir, model.id))
         .or_else(|| super::packs::from_other_app(model.id))
@@ -167,11 +177,14 @@ pub struct PcModelView {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     pub expected_file: &'static str,
+    /// What Hugging Face says about a brain the owner added.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hub: Option<hub::HubView>,
 }
 
 pub fn views(choice: &Choice, models_dir: &Path) -> Vec<PcModelView> {
     let current = active().id;
-    PC_MODELS.iter().map(|m| {
+    PC_MODELS.iter().chain(hub::books().into_iter().map(|b| &b.model)).map(|m| {
         let found = owner_file(m, choice, models_dir);
         PcModelView {
             id: m.id,
@@ -182,6 +195,7 @@ pub fn views(choice: &Choice, models_dir: &Path) -> Vec<PcModelView> {
             picked: choice.files.get(m.id).is_some_and(|p| found.as_deref() == Some(Path::new(p))),
             file: found.and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())),
             expected_file: m.file_name,
+            hub: hub::view(m.id),
         }
     }).collect()
 }

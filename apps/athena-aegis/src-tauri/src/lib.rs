@@ -75,6 +75,7 @@ mod window_place;
 mod this_pc;
 mod pc_open;
 mod packs;
+mod hub;
 mod went_online;
 mod speech_lexicon;
 mod speech_plain;
@@ -1058,7 +1059,8 @@ fn wire_name(brain: &str) -> &'static str {
     match brain {
         pc_models::GLIMMER_ID => "glimmer-local",
         pc_models::GPT_OSS_ID => "gpt-oss-local",
-        pc_models::OWN_ID => "own-local",
+        // Nobody knows either how one from Hugging Face thinks.
+        id if id == pc_models::OWN_ID || hub::book(id).is_some() => "own-local",
         id if small_brain(id) => SMALL_LOCAL,
         _ => "qwen-local",
     }
@@ -2901,6 +2903,7 @@ fn pc_owner_model(app: &AppHandle, model: &'static pc_models::PcModel) -> Result
 
 #[cfg(not(target_os = "android"))]
 fn pc_missing_text(model: &pc_models::PcModel, models: &Path) -> String {
+    if hub::book(model.id).is_some() { return format!("{} is not on this PC yet. Download it under Models.", model.display); }
     format!("{} is not on this PC yet. In Models, download it, choose its GGUF file, or place {} in {}.",
         model.display, model.file_name, models.display())
 }
@@ -2913,7 +2916,7 @@ fn pc_model_list(app: AppHandle) -> Result<Vec<pc_models::PcModelView>, String> 
         let now = android_bundle::brain()?;
         return Ok(android_bundle::variant()?.brains().iter().map(|brain| pc_models::PcModelView {
             id: brain.id(), model: brain.pin().model, bundled: android_bundle::packed_with(*brain), active: *brain == now,
-            source: if android_bundle::has_brain(*brain) { "bundled" } else { "missing" }, picked: false, file: None, expected_file: "",
+            source: if android_bundle::has_brain(*brain) { "bundled" } else { "missing" }, picked: false, file: None, expected_file: "", hub: None,
         }).collect());
     }
     #[cfg(not(target_os = "android"))]
@@ -2941,11 +2944,11 @@ async fn pc_select_model(app: AppHandle, state: State<'_, AppState>, model_id: S
         let index = pc_models::find(&model_id).ok_or("That model is not one of Athena's PC models")?;
         let (config, models) = pc_dirs(&app)?;
         let mut choice = pc_models::load_choice(&config);
-        if pc_models::active().id != pc_models::PC_MODELS[index].id {
+        if pc_models::active().id != pc_models::at(index).id {
             stop_engine(&state)?;
             pc_models::set_active(index);
         }
-        choice.active = pc_models::PC_MODELS[index].id.to_string();
+        choice.active = pc_models::at(index).id.to_string();
         pc_models::save_choice(&config, &choice)?;
         let model = pc_models::active();
         if local_server_mode() {
@@ -2967,7 +2970,8 @@ async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc
     #[cfg(not(target_os = "android"))]
     {
         let index = pc_models::find(&model_id).ok_or("That model is not one of Athena's PC models")?;
-        let mut model = &pc_models::PC_MODELS[index];
+        let mut model = pc_models::at(index);
+        if hub::book(model.id).is_some() { return Err("That one is a download from Hugging Face; no file is needed.".into()); }
         if model.bundled { return Err(format!("{} ships with the app; no file is needed.", model.display)); }
         let own = model.id == pc_models::OWN_ID;
         let title = if own { "Choose a GGUF model file".to_string() } else { format!("Choose the {} GGUF file", model.display) };
@@ -2998,7 +3002,7 @@ fn pc_forget_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc_model
     #[cfg(not(target_os = "android"))]
     {
         let index = pc_models::find(&model_id).ok_or("That model is not one of Athena's PC models")?;
-        let id = pc_models::PC_MODELS[index].id;
+        let id = pc_models::at(index).id;
         if pc_models::active().id == id { return Err("She is using that one. Choose another brain first.".into()); }
         let (config, models) = pc_dirs(&app)?;
         let mut choice = pc_models::load_choice(&config);
@@ -3078,6 +3082,7 @@ pub fn run() {
             // APP-PC-MODELS-1: wake on the brain the owner chose last time.
             #[cfg(not(target_os = "android"))]
             if let Ok(config) = app.path().app_config_dir() {
+                if let Ok(root) = packs::root(app.handle()) { hub::open(root); }
                 pc_models::restore(&pc_models::load_choice(&config));
             }
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
@@ -3121,7 +3126,7 @@ pub fn run() {
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_clouds, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_open::page_open, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
             set_text_size, window_attention,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
-            pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
+            pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove, hub::hub_search, hub::hub_sizes, hub::hub_add, hub::hub_remove,
             pc_model_list, pc_select_model, pc_choose_model_file, pc_forget_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak, speech_out::athena_speak_in, speech_out::athena_voice_warm,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,

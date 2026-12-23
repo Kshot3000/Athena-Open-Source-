@@ -7,7 +7,7 @@ import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
 import { mountModels } from "./models-page.mjs";
-import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, addHubModel, hubSizes, removeHubModel, searchHub, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -1288,6 +1288,8 @@ function messageActions(thread,m){
   if(brains){
     const pack=packAsk&&knownPacks.find(pack=>pack.kind==="model"&&(pack.model??pack.id)===brains.get),steps=[["Open Models",()=>void openModels()]];
     if(pack)steps.push([`Download · ${sizeText(packsFor(pack,knownPacks).reduce((sum,part)=>sum+part.total-part.done,0))}`,()=>void packAsk(`download ${shortTitle(pack)}`,{keepDraft:el.prompt.value})]);
+    // HUB-MODELS-1: her answer names the words; the search leaves this PC only when this is pressed.
+    if(brains.find!==null&&modelsPage?.hub)steps.push(["Search Hugging Face",()=>void openModels().then(()=>{modelsPage.hub.focus();if(brains.find)void modelsPage.hub.search(brains.find);})]);
     for(const [label,act] of steps){
       const go=document.createElement("button");
       go.type="button";go.className="message-action message-action-next";go.textContent=label;
@@ -2472,6 +2474,7 @@ function readBrains(){
     // What a phone app can run is fixed when the app is built.
     if(phone)ids=state.pcModels.length?state.pcModels.map(m=>m.id):catalogView(state.registry,{platform,activeModelId:activeId,statusModelName:model.model}).filter(row=>row.isActive||row.actions.select.allowed).map(row=>row.id);
   }catch{/* The shipped list cannot be read; the page still shows what is on this device. */}
+  if(!phone)ids=[...ids,...state.pcModels.filter(m=>m.hub).map(m=>m.id)];
   return {ids,phone,packs:packDesk?.packs??[],pcModels:state.pcModels,pc:state.pc,fresh:freshBrain,
     model:{id:activeId,state:model.state==="ready"?"ready":modelLoading()?"waking":"off"}};
 }
@@ -2486,14 +2489,26 @@ async function getBrain(row,ids){
   if(row.here){infoBriefly(`${row.name} can see photos now.`);return;}
   freshBrain=row.id;renderModels();infoBriefly(`${row.name} is here. Press Use to think with it.`);
 }
+/** HUB-MODELS-1: a found model goes on the list first, then comes like any other; what goes wrong there is said on its card. */
+const addedBrains=()=>state.pcModels.filter(m=>m.hub).map(m=>({id:m.id,name:m.hub.name}));
+async function getHubBrain(hit,quant,known){
+  const id=await addHubModel(hit,quant);known(id);
+  await Promise.all([readPcModels(),packDesk.refresh()]);
+  void getBrain({id,name:hit.name},[id,`vision-${id}`].filter(id=>packDesk.find(id)));
+}
+async function dropHubBrain(id){
+  try{await removeHubModel(id);if(freshBrain===id)freshBrain=null;}catch(error){info(String(error?.message||error));}
+  await Promise.all([packDesk.refresh(),readPcModels()]);
+}
 function mountModelsPage(){
   const native=nativeAvailable(),pc=platform==="windows"&&native;
-  modelsPage=mountModels($("model-catalog"),{desk:packDesk,place:platform==="android"?"phone":"PC",host:{
+  modelsPage=mountModels($("model-catalog"),{desk:packDesk,more:$("model-hub"),place:platform==="android"?"phone":"PC",host:{
     read:readBrains,get:(row,ids)=>void getBrain(row,ids),
     use:id=>void runModelActionFromUi("select",id),off:()=>void runModelActionFromUi("unload",activeModelIdFor(state.registry,state.model.model)),
     on:canWake()?()=>{const woken=startModel();renderModels();void woken.then(renderModels);}:null,
     choose:pc?()=>void readPcModels(()=>choosePcModelFile(OWN_MODEL_ID)):null,
-    forget:id=>void readPcModels(()=>forgetPcModelFile(id)),
+    forget:id=>void readPcModels(()=>forgetPcModelFile(id)),drop:id=>void dropHubBrain(id),
+    hub:pc&&packDesk?{search:searchHub,sizes:hubSizes,add:getHubBrain}:null,
   }});
   renderModels();
 }
@@ -5238,7 +5253,7 @@ async function sendMessage(options={}){
   if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(said,knownPacks)){await packAsk(content,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(said):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
-  const settingAsk=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSettingAsk(said):null;
+  const settingAsk=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSettingAsk(said,addedBrains()):null;
   if(settingAsk){const at=current();if(at&&await handleSettingAsk(settingAsk,content,at,options))return;}
   const anywhereRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAnywhereRequest(said):null;
   if(anywhereRequest){const at=current();if(at)await handleAnywhereRequest(anywhereRequest,content,at,options);return;}
@@ -6109,8 +6124,8 @@ const settingsHost={
   brain:()=>({model:state.model.state!=="ready"?"":state.model.model===OWN_MODEL_NAME?state.pcModels.find(m=>m.id===OWN_MODEL_ID)?.file||state.model.model:state.model.model,server:state.model.runtime_source==="local_server"}),
   updates:()=>$("nav-updates").click(),
   languages:()=>$("nav-language").click(),languageName:code=>LANGUAGES.find(l=>l.code===code)?.name??"",
-  /** `words` for the chat, with a button under them to the page of brains, and one that downloads the brain `get`. */
-  toModels(words,get=null){this.next={get};return words;},
+  /** `words` for the chat, with a button under them to the page of brains, one that downloads the brain `get`, and one that looks for `find` on Hugging Face. */
+  toModels(words,get=null,find=null){this.next={get,find};return words;},
   /** A brain by its name, or the big or the small one; without either she says where to choose. */
   async useBrain(to){
     const phone=platform==="android",active=state.registry&&activeModelIdFor(state.registry,state.model.model),known=id=>state.pcModels.find(m=>m.id===id),here=id=>(known(id)?.source??"missing")!=="missing";
@@ -6119,11 +6134,11 @@ const settingsHost={
     if(id&&id===active&&state.model.state==="ready")return `I think with ${state.model.model} already.`;
     let plan=null;try{plan=id&&here(id)&&planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId:active,action:"select",targetId:id});}catch{/* The page says why. */}
     if(plan?.ok&&!state.startingModel&&!jobThinking&&!state.recapping){void runModelActionFromUi("select",id);return "I am changing my brain. That takes a moment, and what you ask meanwhile waits for it.";}
-    const choose="Choose my brain under Models in Settings.";
+    const choose="Choose my brain under Models in Settings.",name=BRAINS[id]?.name??known(id)?.hub?.name;
     if(!state.pcModels.length)return this.toModels(choose);
-    if(phone&&id&&!known(id))return this.toModels(`${BRAINS[id].name} does not run in this phone app.`);
+    if(phone&&id&&!known(id))return this.toModels(`${name} does not run in this phone app.`);
     if(id===OWN_MODEL_ID&&!here(id))return this.toModels("Choose the file of your own model under Models in Settings. It has to be a GGUF file.");
-    if(id&&!here(id))return this.toModels(phone?`${BRAINS[id].name} is not on this phone yet.`:`${BRAINS[id].name} is not on this PC yet.`,id);
+    if(id&&!here(id))return this.toModels(phone?`${name} is not on this phone yet.`:`${name} is not on this PC yet.`,id);
     await lookAtPc();
     return this.toModels(state.pc?`${choose} ${BRAINS[bestBrain(state.pc)].name} suits this PC best.`:choose);
   },
@@ -6633,7 +6648,7 @@ mountModelsPage();
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

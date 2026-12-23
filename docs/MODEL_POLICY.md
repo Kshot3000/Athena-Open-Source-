@@ -219,6 +219,21 @@ to download, and one button each to download, use, switch off or delete.
   with 60 GB of memory, Qwen3.5 9B from 7.5 GB, otherwise the 4B.
 - **A model of your own:** any GGUF file, picked in a dialog. The app checks its
   header, nothing more, and says so. Nothing in it is promised to work.
+- **Any other model from Hugging Face** (HUB-MODELS-1, Kyle, 2026-12-23: "add the
+  hugging face search"), on a PC only. "Find another model" on the same page takes a
+  name, a topic or a page address. In chat, "switch to Llama 3" or "find me a coding
+  model" gets an answer with a button; nothing is asked before it is pressed.
+  - `src-tauri/src/hub.rs` asks Hugging Face and puts every address together. It shows
+    only models with a chat template, a window of 32,768 tokens and a kind her engine
+    knows (`KINDS`, to be read again with every new engine; a test says so). Pages that
+    need an account and pages for adults are counted, not shown.
+  - What this PC runs quickly comes first. Models whose safety training somebody took
+    out come last and say so, and so does one whose template knows no tools. Nobody
+    has tried any of them with Athena, and the page says that too.
+  - Of up to thirty sizes on a page it offers one of each kind, starting with the usual
+    4-bit one, or with the largest that this PC can hold.
+  - An added model is kept in `hub-models.json` beside the models. It is asked the
+    careful way, like a model file of your own, because nobody knows how it thinks.
 - The default stays `qwen3.5-4b` and the quick replies stay with it. A choice is
   the owner's, not a promotion: the scores of all of these stay `null`.
 - In a child's profile none of this is there: no page, no command, no download.

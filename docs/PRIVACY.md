@@ -31,6 +31,9 @@ Honest limits:
   servers. The list shows the address Athena asked for.
 - The list shows requests that were about to leave, answered or not.
 
+"Find another model" under Models sends the words you type there to Hugging Face, when
+you press Search. They are on the list as "Looking for another brain".
+
 ## A search key of your own
 
 Her web search needs no key. Because the free service behind it often turns
