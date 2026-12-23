@@ -13,14 +13,17 @@ const BREAD = "Bread needs four things, and none of them is hard to find in a ki
 const TIDES = "The sea rises and falls twice a day because the Moon pulls on the water. The side of the Earth that faces the Moon gets a bulge of water, and so does the far side. As the Earth turns, a coast moves through both bulges. When the Sun and the Moon pull in one line, the tides are at their highest.";
 const SHORT = "An egg takes six minutes for a soft yolk. Start the clock when the water boils again.";
 const TABLE = "Here are the two side by side.\n\n| Feature | Small car | Van |\n| :--- | :--- | :--- |\n| **Seats** | Four | Seven |\n| **Parking** | Easy in town | Needs a wide space |\n\nPick the van only if you need the seats.";
+const CRUST = "If you want bread with a crisp crust and a soft middle, bake it in a heavy pot with the lid on for the first half hour. The steam stays in the pot. Take the lid off for the last ten minutes, and let the loaf cool on a rack before you cut it.";
+const warmed = [];
 const native = command => {
   if (command === "athena_voice_status") return { available: true, reason: "Test" };
+  if (command === "athena_voice_warm") { warmed.push(Date.now()); return null; }
   throw new Error("Not in this stand-in");
 };
 const app = await launch(process.argv[2] ?? "/tmp/voice-turns", { args: ["--autoplay-policy=no-user-gesture-required"], native });
 const init = () => {
   const core = globalThis.__TAURI__.core, invoke = core.invoke;
-  const rig = globalThis.rig = { replies: [], made: [], heard: [], log: [], overlap: 0, active: 0, slow: 0 };
+  const rig = globalThis.rig = { replies: [], made: [], heard: [], log: [], overlap: 0, active: 0, slow: 0, every: 25 };
   const wait = ms => new Promise(done => setTimeout(done, ms)), note = (kind, more) => rig.log.push({ at: performance.now(), kind, ...more });
   core.invoke = async (command, args) => {
     if (command === "cancel_generation") { rig.cancelled = true; return null; }
@@ -36,8 +39,8 @@ const init = () => {
     if (command !== "qwen_chat_stream") return invoke(command, args);
     const reply = rig.replies.shift() ?? { content: "I have nothing more to say." }; rig.cancelled = false; note("asked");
     for (let at = 0, sent = 0; at < reply.content.length + 8; at += 8) {
-      await wait(25); if (rig.cancelled) throw "Generation cancelled";
-      const free = at >= reply.content.length ? reply.content.length : reply.content.lastIndexOf(" ", at - 96) + 1; if (free > sent) { args.onEvent.onmessage({ kind: "delta", text: reply.content.slice(sent, free) }); sent = free; }
+      await wait(rig.every); if (rig.cancelled) throw "Generation cancelled";
+      const free = at >= reply.content.length ? reply.content.length : reply.content.lastIndexOf(" ", at - 96) + 1; if (free > sent) { args.onEvent.onmessage({ kind: "delta", text: reply.content.slice(sent, free) }); sent = free; note("wrote", { to: sent }); }
     }
     return { ...reply };
   };
@@ -76,6 +79,9 @@ try {
   // She has written the whole answer and is in the middle of reading it.
   const midAnswer = async (words, answer) => { await type(words, answer); await speaking(true); await written(); await sounding(); await page.waitForTimeout(500); assert.equal(await stream(), "speaking"); };
   const fresh = async () => { await page.click("#new-chat"); await page.waitForTimeout(200); };
+
+  // VOICE-WARM-1: with answers read aloud, her voice is asked to load when the app starts, once.
+  await page.waitForTimeout(300); assert.equal(warmed.length, 1, "Her voice is loaded ahead of the first answer");
 
   // 1. A new question while she speaks: quiet at once, then the new answer and nothing of the old.
   await midAnswer("tell me how birds find their way", BIRDS); let at = await now();
@@ -144,6 +150,25 @@ try {
   r = await readWhole(TABLE, (await rig()).heard.length, "A table is read whole");
   assert.match(join(r.heard), /Seats\. Small car: Four\. Van: Seven\. Parking\. Small car: Easy in town\. Van: Needs a wide space\./);
 
+  // 10. SPEAK-SOONER-1: a long first sentence. She begins with its first part, before the
+  // sentence has been written to its end, and then says the rest of it and whole sentences.
+  await fresh(); await type("how do I get a crisp crust", CRUST);
+  r = await readWhole(CRUST, (await rig()).heard.length, "An answer with a long first sentence is read whole");
+  let asked = r.log.findLast(e => e.kind === "asked").at, parts = r.log.filter(e => e.kind === "sound" && e.at > asked);
+  assert.equal(parts[0].text, "If you want bread with a crisp crust and a soft middle,");
+  assert.equal(parts[1].text, "bake it in a heavy pot with the lid on for the first half hour.");
+  assert.ok(!parts.slice(2).some(part => part.text.endsWith(",")), "With more written than she has said, she takes no breath in the middle of a later sentence");
+  const sentence = r.log.find(e => e.kind === "wrote" && e.at > asked && e.to >= CRUST.indexOf(". ") + 1).at, made = r.made.find(passage => passage.text === parts[0].text);
+  assert.ok(made, "Her first part was asked of her voice"); console.log(`A long first sentence: first sound ${Math.round(parts[0].at - asked)} ms after the question; the sentence was written to its end after ${Math.round(sentence - asked)} ms`);
+
+  // 11. The writing is slower than her voice: she says each part as soon as it is there, every word once.
+  await fresh(); await page.evaluate(() => { globalThis.rig.every = 220; }); await type("and how do tides work, slowly", TIDES);
+  r = await readWhole(TIDES, (await rig()).heard.length, "With slow writing every word is still said once");
+  await page.evaluate(() => { globalThis.rig.every = 25; });
+  asked = r.log.findLast(e => e.kind === "asked").at; parts = r.log.filter(e => e.kind === "sound" && e.at > asked);
+  assert.ok(parts.some(part => part.text.endsWith(",")), `Fallen silent, she goes on with the next part of a sentence: ${parts.map(part => part.text).join(" | ")}`);
+
+  assert.equal(warmed.length, 1, "Her voice is asked to load once");
   assert.ok(r.overlap < 60, `She never speaks with two voices: ${Math.round(r.overlap)} ms of overlap`);
   assert.deepEqual(errors, []);
   console.log(`Voice turns proof passed: ${r.heard.length} passages heard, ${r.made.length} made, longest overlap ${Math.round(Math.max(0, r.overlap))} ms`);
