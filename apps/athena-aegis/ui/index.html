@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
 <link rel="stylesheet" href="./workshop.css">
+<link rel="stylesheet" href="./start-page.css">
 <link rel="stylesheet" href="./home.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./places.css">
@@ -448,6 +449,7 @@
     <button type="button" class="pulse-close" data-jobs="close" aria-label="Close long jobs">×</button>
   </header>
   <section class="pulse-panel jobs-side" aria-label="Your jobs">
+    <header class="jobs-top"><h3>Your jobs</h3><button type="button" data-jobs="new">New</button></header>
     <p data-jobs="status" role="status" aria-live="polite"></p>
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
@@ -467,6 +469,7 @@
     <button type="button" class="pulse-close" data-shop="close" aria-label="Close the workshop">×</button>
   </header>
   <section class="pulse-panel jobs-side" aria-label="What she built">
+    <header class="jobs-top"><h3>What she built</h3><button type="button" data-shop="new">New</button></header>
     <p data-shop="status" role="status" aria-live="polite"></p>
     <ol class="jobs-list" data-shop="list"></ol>
   </section>
@@ -529,6 +532,7 @@
     <button type="button" class="pulse-close" data-sites="close" aria-label="Close websites">×</button>
   </header>
   <section class="pulse-panel jobs-side" aria-label="Website tasks">
+    <header class="jobs-top"><h3>Website tasks</h3><button type="button" data-sites="new">New</button></header>
     <p data-sites="status" role="status" aria-live="polite"></p>
     <ol class="jobs-list" data-sites="list"></ol>
     <div class="sites-forget"><button type="button" data-sites="forget">Forget sign-ins and cookies</button></div>
@@ -1437,7 +1441,7 @@
   </header>
   <section class="pulse-panel mail-list" aria-label="Letters">
     <div class="mail-accounts" data-mail="accounts"></div>
-    <p data-mail="status" role="status" aria-live="polite"></p>
+    <div class="mail-head"><p data-mail="status" role="status" aria-live="polite"></p><div class="mail-filter" role="group" aria-label="Which letters"><button type="button" data-mail="all" aria-pressed="true">All</button><button type="button" data-mail="unread" aria-pressed="false">Unread</button></div></div>
     <div class="mail-scroll" tabindex="0" role="group" aria-label="The list of letters"><ol data-mail="letters"></ol><p class="mail-none" data-mail="none" hidden></p><button type="button" class="mail-more" data-mail="more" hidden>Older letters</button></div>
   </section>
   <section class="pulse-panel mail-sheet" data-mail="sheet" tabindex="0" aria-label="One letter"></section>

@@ -45,6 +45,31 @@ export function createSandbox(holder, { address = frameAddress(navigator.userAge
   });
 }
 
+/**
+ * A page while it is being written. Two frames take turns, so the next look
+ * is ready before the last one goes and nothing blinks.
+ * @param seen called when there is something to look at
+ */
+export function createPreview(holder, { address, seen = () => {}, rest = 500 } = {}) {
+  const layer = () => { const node = document.createElement("div"); node.className = "workshop-layer"; holder.append(node); return { node, box: createSandbox(node, { address }) }; };
+  let front = layer(), back = layer(), shown = "", wanted = "", busy = false, over = false;
+  const go = () => {
+    if (over || busy || wanted === shown) return;
+    busy = true; shown = wanted;
+    back.box.listen(event => {
+      if (event.is !== "loaded" || !busy || over) return;
+      busy = false;
+      if (!event.bare) { [front, back] = [back, front]; front.node.dataset.front = "true"; delete back.node.dataset.front; seen(); }
+      setTimeout(go, rest);
+    });
+    back.box.show(shown);
+  };
+  return Object.freeze({
+    show: code => { if (code) { wanted = code; go(); } },
+    close: () => { over = true; for (const { box, node } of [front, back]) { box.close(); node.remove(); } },
+  });
+}
+
 /** Runs things out of sight, to find out whether they work. */
 export function createTester({ address, wait = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
   let open = null;

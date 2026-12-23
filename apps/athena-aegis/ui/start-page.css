@@ -1,0 +1,40 @@
+/* START-1: the first page of a screen where one asks her for something. */
+.start {min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(8*var(--a-px)) calc(16*var(--a-px)) calc(28*var(--a-px));text-align:center}
+.start-art {display:block;height:min(31vh,calc(300*var(--a-px)));width:auto;max-width:86%;object-fit:contain;margin-bottom:calc(14*var(--a-px));animation:start-float 7s ease-in-out infinite;animation-play-state:var(--motion-play)}
+@keyframes start-float {50% {transform:translateY(calc(-7*var(--a-px)))}}
+.start h3 {margin:0;font:500 calc(38*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
+.start-words {margin:calc(12*var(--a-px)) 0 0;max-width:calc(620*var(--a-px));font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink-2);text-wrap:balance}
+/* The screen's own form, larger while it stands here. */
+.start-ask {width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px))}
+dialog.pulse .start-ask .pulse-form {display:flex;flex:none;width:100%;max-width:none;margin:0;gap:calc(8*var(--a-px));padding:calc(7*var(--a-px));box-sizing:border-box;border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel)}
+dialog.pulse .start-ask .pulse-form:focus-within {border-color:var(--a-light)}
+dialog.pulse .start-ask .pulse-form input {flex:1 1 0;width:auto;min-width:0;max-width:none;height:auto;min-height:calc(48*var(--a-px));border:0!important;outline:0!important;background:none;font-size:var(--a-type-lead);padding-inline:calc(14*var(--a-px))}
+dialog.pulse .start-ask .pulse-form :is(button,select) {flex:none;min-height:calc(48*var(--a-px))}
+dialog.pulse .start-ask .pulse-form button {padding-inline:calc(22*var(--a-px))}
+.start-ideas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(12*var(--a-px));width:min(calc(980*var(--a-px)),100%);margin-top:calc(24*var(--a-px))}
+.start-ideas[data-many="2"] {grid-template-columns:repeat(2,minmax(0,1fr));width:min(calc(760*var(--a-px)),100%)}
+dialog.pulse button.start-idea {display:flex;align-items:flex-start;gap:calc(12*var(--a-px));height:auto;padding:calc(15*var(--a-px)) calc(16*var(--a-px));border-radius:var(--a-round-m);text-align:left;white-space:normal}
+dialog.pulse button.start-idea:hover {background:var(--a-raised)}
+.start-glyph {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:1px;background:var(--a-light);-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.start-idea strong {display:block;font-weight:600;font-size:var(--a-type);line-height:1.35;color:var(--a-ink)}
+.start-idea :is(strong,small) {text-wrap:balance}
+.start-idea small {display:block;margin-top:calc(3*var(--a-px));font-size:var(--a-type-small);line-height:1.4;font-weight:400;color:var(--a-ink-3)}
+.start-idea em {display:block;margin-top:calc(6*var(--a-px));font-style:normal;font-size:var(--a-type-small);line-height:1.35;font-weight:400;color:var(--a-light)}
+.start>.pulse-actions {justify-content:center;margin-top:calc(20*var(--a-px))}
+dialog.pulse .start>.pulse-note {max-width:calc(760*var(--a-px));margin-top:calc(18*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
+/* What will happen: small stars on a line. */
+.start-steps {counter-reset:step;list-style:none;display:flex;justify-content:center;margin:calc(30*var(--a-px)) 0 0;padding:0;width:min(calc(980*var(--a-px)),100%);font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3)}
+.start-steps li {position:relative;flex:1 1 0;padding:calc(20*var(--a-px)) calc(10*var(--a-px)) 0;text-wrap:balance}
+.start-steps li::before {content:"";position:absolute;top:calc(2*var(--a-px));left:50%;width:calc(9*var(--a-px));height:calc(9*var(--a-px));margin-left:calc(-4.5*var(--a-px));border-radius:50%;background:var(--a-light);box-shadow:0 0 calc(12*var(--a-px)) #8fe0ffa0}
+.start-steps li:last-child::before {background:var(--a-gold);box-shadow:0 0 calc(12*var(--a-px)) #f1cc74a0}
+.start-steps li+li::after {content:"";position:absolute;top:calc(6*var(--a-px));right:calc(50% + 12*var(--a-px));left:calc(-50% + 12*var(--a-px));height:1px;background:linear-gradient(90deg,var(--a-line-strong),var(--a-line))}
+.start:has([data-many="5"],[data-many="6"]) .start-art {height:min(25vh,calc(300*var(--a-px)))}
+@media (max-height:800px) {.start .start-art {height:min(22vh,calc(220*var(--a-px)))}}
+@media (max-height:640px) {.start .start-art,.start-steps {display:none}}
+@media (max-width:760px) {
+ .start {justify-content:flex-start;padding:calc(4*var(--a-px)) 0 calc(28*var(--a-px))}
+ .start .start-art {height:calc(170*var(--a-px))}
+ .start h3 {font-size:calc(27*var(--a-px))}.start-words {font-size:var(--a-type)}
+ .start-ideas,.start-ideas[data-many="2"] {grid-template-columns:minmax(0,1fr)}
+ .start-steps {flex-direction:column;gap:calc(10*var(--a-px));text-align:left}.start-steps li {padding:0 0 0 calc(24*var(--a-px))}.start-steps li::before {left:calc(6*var(--a-px));top:calc(5*var(--a-px));margin:0}.start-steps li+li::after {display:none}
+}

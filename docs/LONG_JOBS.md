@@ -22,10 +22,19 @@ through the plan between your chats and tells you when the report is done.
 - She works while the app is open. After a restart she goes on from the last
   finished question. Reports stay on this device until you delete them.
 - Each question has its own helper, and answers are checked: docs/AGENT_TEAM.md.
+- **While they work** the screen shows it: her helpers on the left, Themis, who
+  checks every answer, in the middle, and the report filling on the right. A line
+  moves only while that helper is really writing.
+- **A finished report** can be read aloud, saved as a Word file, copied, or taken
+  into the chat. "Ask one more thing" sends one more helper after a question of
+  yours, or after what her short answer says is still open, and she then writes
+  the short answer again. The search it will send is shown and can be changed.
 - "Start without the web" writes from what the model already knows, and says so.
 
 Code: `ui/jobs.mjs` (plans, checks, report, storage), `ui/job-runner.mjs` (the
-work), `ui/jobs-view.mjs` and `jobs.css`, `src-tauri/src/page_reader.rs` (page
+work), `ui/jobs-view.mjs` and `jobs.css`, `ui/job-stage.mjs`
+(the picture of the team), `ui/start-page.mjs` (the first page, shared with
+Websites, Workshop, Connections, Add-ons and Email), `src-tauri/src/page_reader.rs` (page
 text; every redirect is checked again). Proof: `tests/jobs.test.mjs` and
 `node tests/jobs-browser.mjs <folder>`, with a scripted model and web. Not yet
 proven with the real model, a live search or on Windows.

@@ -5,6 +5,13 @@ spending", or open Workshop from the Constellation. She writes it, runs it in a
 closed box, reads what went wrong and fixes it before she calls it done. If a
 problem is left after three rounds, she says so.
 
+**While she writes** you see the code in colors and, beside it, the page as it
+takes shape. That look leaves her scripts out, since half a script does nothing,
+and it runs in the same closed box.
+
+**The finished app** can be shown as wide as a phone, a tablet or the whole page,
+or made as big as the window (Escape goes back).
+
 **What she makes.** An app is one HTML page that also opens in any browser. A
 script is Python (standard library) or plain JavaScript. A script can read text
 files you add, up to 2 MB each, and hand files back. You can ask for changes,

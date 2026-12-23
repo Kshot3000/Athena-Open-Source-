@@ -2,19 +2,33 @@
  * WORKSHOP-1: the "Workshop" view. The code appears as she writes it, then
  * the working app takes its place. Layout is jobs.css and workshop.css.
  */
-import { KINDS, WORKSHOP_LIMITS, fileNameOf } from "./workshop.mjs";
-import { createSandbox } from "./workshop-sandbox.mjs";
+import { KINDS, WORKSHOP_LIMITS, draftOf, fileNameOf } from "./workshop.mjs";
+import { createPreview, createSandbox } from "./workshop-sandbox.mjs";
+import { paintCode } from "./answer-type.mjs";
+import { seatForm, startPage } from "./start-page.mjs";
+import { inLanguage } from "./language.mjs";
 import { packAddon } from "./addons.mjs";
 
 const STATE = { queued: "Waiting", writing: "Writing it", testing: "Trying it out", fixing: "Fixing a problem", ready: "Ready", unsure: "Has a problem", failed: "Not made", stopped: "Stopped" };
-const IDEAS = ["Make a tip calculator app", "Make a memory card game", "Write a Python script that lists the first 20 prime numbers"];
+const IDEAS = [
+  { title: "A tip calculator", line: "Splits the bill between friends", icon: "list", ask: "Make a tip calculator app that splits the bill" },
+  { title: "A memory card game", line: "Flip the pairs, count the moves", icon: "chess", ask: "Make a memory card game" },
+  { title: "A workout timer", line: "Work, rest and rounds, with a sound", icon: "reminders", ask: "Make a workout timer with work, rest and rounds" },
+  { title: "A packing list", line: "Tick things off, kept for next time", icon: "lists", ask: "Make a packing list app that remembers what I ticked" },
+  { title: "A quiz about the planets", line: "Ten questions and a score", icon: "solar", ask: "Make a quiz about the planets with ten questions and a score" },
+  { title: "A Python script", line: "Lists the first 20 prime numbers", icon: "workshop", ask: "Write a Python script that lists the first 20 prime numbers", kind: "python" },
+];
+const STEPS = ["You say what you want", "She writes it in front of you", "She presses every button to test it", "You use it here or save it"];
+const SIZES = { phone: "Phone", tablet: "Tablet", full: "Full width" };
+const TRACK = { queued: 0, writing: 0, testing: 1, fixing: 1 };
 
 export function createWorkshopView(root, host) {
   const $ = name => root.querySelector(`[data-shop="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries(["form", "topic", "kind", "status", "list", "body", "close"].map(name => [name, $(name)]));
-  let selected = null, drawn = "", box = null, playing = "", showCode = false, sharing = false, wanted = "";
+  const ui = Object.fromEntries(["form", "topic", "kind", "status", "list", "body", "close", "new"].map(name => [name, $(name)]));
+  let selected = null, drawn = "", box = null, playing = "", showCode = false, sharing = false, wanted = "", bench = null, size = "full";
+  const bar = root.querySelector(".pulse-bar"), narrow = root.ownerDocument.defaultView.matchMedia("(max-width:760px)");
   const shop = () => host.shop(), picked = () => shop().find(selected);
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const save = async (name, bytes) => { try { const saved = await host.save(name, bytes); if (saved) say(`Saved ${saved}.`); } catch (error) { say(String(error?.message ?? error), "error"); } };
@@ -55,48 +69,93 @@ export function createWorkshopView(root, host) {
     form.addEventListener("submit", event => { event.preventDefault(); try { const file = packAddon(project.code, { name: values.name.value, about: values.about.value, author: values.author.value }); void save(`${/"id": "([^"]+)"/.exec(file)[1]}.html`, new TextEncoder().encode(file)); } catch (error) { problem.textContent = error.message; } });
     return form;
   }
-  function codeBox(text, label) { const pre = make("pre", "shop-code"), code = make("code", "", text); pre.tabIndex = 0; pre.setAttribute("aria-label", label); pre.append(code); return pre; }
+  const LANGUAGE = { app: "xml", python: "python", javascript: "javascript" };
+  function outputBox(text, label) { const pre = make("pre", "shop-code shop-output"); pre.tabIndex = 0; pre.setAttribute("aria-label", label); pre.append(make("code", "", text)); return pre; }
+  /** Code with its line numbers and colors. `write` may be called for every few words. */
+  function codeBox(kind, label) {
+    const pre = make("pre", "shop-code"), numbers = make("span", "shop-lines"), code = make("code"); let shown = "", painted = 0;
+    pre.tabIndex = 0; pre.setAttribute("aria-label", label); numbers.setAttribute("aria-hidden", "true"); pre.append(numbers, code);
+    return { root: pre, write(text) {
+      if (text === shown) return;
+      const low = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60, now = performance.now();
+      // Between two paintings the new words are simply put at the end.
+      if (now - painted > 350 || !text.startsWith(shown)) { code.textContent = text; paintCode(code, text, LANGUAGE[kind]); painted = performance.now(); } else code.append(text.slice(shown.length));
+      const lines = text.split("\n").length; if (numbers.dataset.last !== String(lines)) { numbers.dataset.last = String(lines); numbers.textContent = Array.from({ length: lines }, (_, i) => i + 1).join("\n"); }
+      shown = text; if (low) pre.scrollTop = pre.scrollHeight;
+    } };
+  }
+
+  /** While she works: what she writes, and beside it the page as it takes shape. */
+  function createBench(project) {
+    const app = project.kind === "app", sheet = make("section", "jobs-sheet shop-sheet"), name = make("h3"), lead = make("p", "jobs-lead shop-busy"), track = make("ol", "start-steps shop-track"), grid = make("div", "shop-build"), log = make("ol", "sites-log"), actions = make("div", "pulse-actions");
+    const code = codeBox(project.kind, "The code as she writes it"), output = outputBox("", "What it prints"), pane = make("div", "shop-shape"), stage = make("div", "shop-shape-stage");
+    lead.setAttribute("role", "status"); track.append(...["Writing", "Trying it out", "Ready"].map(step => make("li", "", step)));
+    pane.append(make("small", "", "Taking shape"), stage); stage.setAttribute("aria-hidden", "true"); stage.inert = true; pane.append(make("i", "shop-try")); pane.hidden = true;
+    actions.append(button("Stop", () => shop().stop(project.id)));
+    grid.append(code.root); if (app) grid.append(pane);
+    sheet.append(name, lead, track, grid, actions, log);
+    const preview = app ? createPreview(stage, { address: host.address, seen: () => { pane.hidden = false; grid.dataset.shape = "true"; } }) : null;
+    // A change starts from the page as it is.
+    if (app && project.code) preview.show(draftOf(project.code));
+    const own = { id: project.id, root: sheet, close: () => preview?.close(), type() {
+      if (project.state === "testing" && !app) { output.firstChild.textContent = project.output; output.scrollTop = output.scrollHeight; return; }
+      if (!project.live) return;
+      code.write(project.live); preview?.show(draftOf(project.live));
+    }, update() {
+      name.textContent = project.name; lead.textContent = project.reason || STATE[project.state]; sheet.dataset.state = project.state;
+      [...track.children].forEach((step, at) => { step.dataset.at = at < TRACK[project.state] ? "past" : at === TRACK[project.state] ? "now" : "next"; });
+      const running = project.state === "testing" && !app; code.root.hidden = !project.live && !running; if (running !== output.isConnected) { if (running) code.root.after(output); else output.remove(); }
+      log.replaceChildren(...project.log.slice(-6).map(line => make("li", "", line)));
+      own.type();
+    } };
+    own.update();
+    return own;
+  }
+
+  function tools(project) {
+    const row = make("div", "shop-tools"), sizes = make("div", "shop-sizes"), stage = () => ui.body.querySelector(".shop-stage");
+    sizes.setAttribute("role", "group"); sizes.setAttribute("aria-label", "How wide the app is");
+    for (const [key, label] of Object.entries(SIZES)) { const pick = button(label, () => { size = key; stage().dataset.size = key; for (const each of sizes.children) each.setAttribute("aria-pressed", String(each === pick)); }); pick.setAttribute("aria-pressed", String(key === size)); sizes.append(pick); }
+    const big = button("Make it bigger", () => fill(root.dataset.big !== "true"), "shop-big");
+    row.append(sizes, make("span", "shop-title", project.name), button("Start over", () => { playing = ""; play(project, true); }), big);
+    return row;
+  }
+  function fill(on) {
+    root.dataset.big = String(on); const big = ui.body.querySelector(".shop-big"); if (big) big.textContent = on ? "Back to the workshop" : "Make it bigger";
+    ui.body.scrollTop = 0; if (on) ui.body.querySelector(".workshop-frame")?.focus();
+  }
   function renderWork(project) {
-    const sheet = make("section", "jobs-sheet shop-sheet"), busy = shop().busy(project), app = project.kind === "app", head = make("div", "shop-head"), actions = make("div", "pulse-actions");
-    head.append(make("h3", "", project.name), make("p", "jobs-lead", busy ? project.reason || STATE[project.state] : project.state === "ready" ? project.reason || (app ? "Tried out and ready. It runs here, with no internet and no access to your files." : "It ran to the end.") : STATE[project.state]));
-    if (busy) head.firstChild.nextSibling.classList.add("shop-busy");
-    sheet.append(head);
-    if (["unsure", "failed"].includes(project.state) && project.reason) { const flag = make("pre", "jobs-flag shop-problem", project.reason); sheet.append(flag); }
-    if (busy) actions.append(button("Stop", () => shop().stop(project.id)));
-    else {
-      if (project.code && !app) actions.append(button("Run it again", () => { void shop().run(project.id); }, "jobs-main"));
-      if (project.state !== "ready") actions.append(button(project.code ? "Try to fix it" : "Try again", () => shop().retry(project.id), project.code ? "" : "jobs-main"));
-      if (project.code) {
-        const file = fileNameOf(project);
-        if (app) actions.append(button("Start over", () => { playing = ""; play(project, true); }));
-        actions.append(button(showCode ? "Hide the code" : "Show the code", () => { showCode = !showCode; drawn = ""; render(); }), button("Save as a file", () => save(file, new TextEncoder().encode(project.code))));
-        if (app && project.state === "ready") actions.append(button("Share as an add-on", () => { sharing = !sharing; drawn = ""; render(); }));
-        if (project.versions.length) actions.append(button("Undo the last change", () => shop().undo(project.id)));
-      }
-      actions.append(button("Delete", () => { endPlay(); shop().remove(project.id); select(null); }));
-    }
-    if (busy) {
-      if (["writing", "fixing"].includes(project.state)) sheet.append(codeBox(project.live, "The code as she writes it"));
-      else if (!app) sheet.append(codeBox(project.output, "What it prints"));
-      else if (project.state === "testing") sheet.append(make("div", "shop-try"));
-    } else if (project.code) {
-      if (app) sheet.append(make("div", "shop-stage"));
+    const sheet = make("section", "jobs-sheet shop-sheet"), app = project.kind === "app", actions = make("div", "pulse-actions"), ready = project.state === "ready";
+    sheet.append(make("h3", "", project.name), make("p", "jobs-lead", ready ? project.reason || (app ? "Tried out and ready. It runs here, with no internet and no access to your files." : "It ran to the end.") : STATE[project.state]));
+    if (["unsure", "failed"].includes(project.state) && project.reason) sheet.append(make("pre", "jobs-flag shop-problem", project.reason));
+    const again = ready ? null : button(project.code ? "Try to fix it" : "Try again", () => shop().retry(project.id), "jobs-main");
+    if (project.code) {
+      if (app) { const stage = make("div", "shop-stage"); stage.dataset.size = size; sheet.append(tools(project), stage); }
       else {
-        if (project.output.trim()) sheet.append(make("h4", "", "What it printed"), codeBox(project.output, "What it printed"));
+        if (project.output.trim()) sheet.append(make("h4", "", "What it printed"), outputBox(project.output, "What it printed"));
         if (project.made.length) { const row = make("div", "shop-files"); for (const file of project.made) row.append(button(`Save ${file.name}`, () => save(file.name, file.bytes))); sheet.append(make("h4", "", "Files it made"), row); }
         sheet.append(fileRow(project));
       }
-      const form = make("form", "sites-reply shop-change"), input = make("input"), send = make("button", "", "Change it"); send.type = "submit";
+      const form = make("form", "sites-reply shop-change"), input = make("input"), send = make("button", app && ready ? "jobs-main" : "", "Change it"); send.type = "submit";
       input.maxLength = WORKSHOP_LIMITS.ask; input.placeholder = app ? "Make the buttons bigger, add a reset…" : "Sort by date, count the totals…"; input.setAttribute("aria-label", "What to change"); input.value = wanted;
       input.addEventListener("input", () => { wanted = input.value; });
       form.append(input, send);
       form.addEventListener("submit", event => { event.preventDefault(); const refused = shop().change(project.id, input.value); if (refused) say(refused, "error"); else { wanted = ""; say(""); } });
       sheet.append(form);
-      if (showCode) sheet.append(codeBox(project.code, "The code"));
-    }
+      if (!app) actions.append(button("Run it again", () => { void shop().run(project.id); }, ready ? "jobs-main" : ""));
+      if (again) actions.prepend(again);
+      actions.append(button(showCode ? "Hide the code" : "Show the code", () => { showCode = !showCode; drawn = ""; render(); }), button("Save as a file", () => save(fileNameOf(project), new TextEncoder().encode(project.code))));
+      if (app && ready) actions.append(button("Share as an add-on", () => { sharing = !sharing; drawn = ""; render(); }));
+      if (project.versions.length) actions.append(button("Undo the last change", () => shop().undo(project.id)));
+    } else if (again) actions.append(again);
+    actions.append(button("Delete", () => { endPlay(); shop().remove(project.id); select(null); }));
     sheet.append(actions);
-    if (sharing && app && !busy && project.code) sheet.append(shareForm(project));
-    if (project.log.length) { const log = make("ol", "sites-log"); log.append(...project.log.map(line => make("li", "", line))); sheet.append(log); }
+    if (showCode && project.code) { const box = codeBox(project.kind, "The code"); box.write(project.code); sheet.append(box.root); }
+    if (sharing && app && project.code) sheet.append(shareForm(project));
+    if (project.log.length) {
+      const made = make("details", "shop-made"), log = make("ol", "sites-log"); made.open = !project.code;
+      log.append(...project.log.map(line => make("li", "", line))); made.append(make("summary", "", "How she made it"), log); sheet.append(made);
+    }
     return sheet;
   }
   /** The live app. It keeps running while the page around it is redrawn. */
@@ -114,34 +173,28 @@ export function createWorkshopView(root, host) {
   }
   function offerFix(project) { const actions = ui.body.querySelector(".pulse-actions"); if (actions && !actions.querySelector(".shop-fix")) actions.prepend(button("Try to fix it", () => shop().retry(project.id), "shop-fix")); renderList(); }
   function empty() {
-    const sheet = make("section", "jobs-sheet jobs-empty"), ideas = make("div", "pulse-actions");
-    sheet.append(make("h3", "", "Have her build something"), make("p", "jobs-lead", "Describe a small app, a game or a script. She writes it, tries it out in a closed box with no internet and no access to your files, and fixes what breaks."));
-    for (const idea of IDEAS) ideas.append(button(idea, () => { ui.topic.value = idea; if (/python/i.test(idea)) ui.kind.value = "python"; ui.topic.focus(); }));
-    sheet.append(ideas);
-    return sheet;
+    return startPage(root.ownerDocument, { picture: "workshop", title: "Have her build something", words: "A small app, a game or a script. She writes it and tries it out in a closed box, with no internet and no access to your files.",
+      ideas: IDEAS.map(({ ask, kind = "app", ...idea }) => ({ ...idea, act: () => { ui.topic.value = inLanguage(ask); ui.kind.value = kind; ui.topic.focus(); } })), steps: STEPS });
   }
-  function typed(project) {
-    if (!root.open || project.id !== selected || !shop().busy(project)) return;
-    const pre = ui.body.querySelector(".shop-code"), code = pre?.firstChild; if (!code) return;
-    const low = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60;
-    code.textContent = project.state === "testing" ? project.output : project.live;
-    if (low) pre.scrollTop = pre.scrollHeight;
-  }
+  function typed(project) { if (root.open && project.id === selected && bench?.id === project.id) bench.type(); }
+  const endBench = () => { bench?.close(); bench = null; };
   function render() {
     if (!root.open) return;
+    root.dataset.any = String(shop().projects.length > 0); ui.new.hidden = !selected;
     renderList();
-    const project = picked();
+    const project = picked(), busy = !!project && shop().busy(project);
+    if (busy && bench?.id === project.id) return bench.update();
     // A frame moved in the page starts over, so nothing is redrawn without need.
     const key = project ? JSON.stringify([project.id, project.state, project.reason, project.code.length, project.versions.length, project.log, project.files.length, project.made.length, showCode, sharing]) : "none";
     if (key === drawn) return;
     drawn = key;
     const top = ui.body.scrollTop, held = ui.body.contains(document.activeElement);
-    endPlay();
-    ui.body.replaceChildren(project ? renderWork(project) : empty());
-    if (project && project.kind === "app" && !shop().busy(project)) play(project);
-    ui.body.scrollTop = top; if (project) typed(project);
-    // Opened while she writes: start at the line she is on, and follow it.
-    const pre = project && shop().busy(project) ? ui.body.querySelector(".shop-code") : null; if (pre) pre.scrollTop = pre.scrollHeight;
+    endPlay(); endBench(); if (busy || !project) fill(false);
+    if (busy) bench = createBench(project);
+    const page = busy ? bench.root : project ? renderWork(project) : empty();
+    ui.body.replaceChildren(page); seatForm(ui.form, bar, project || narrow.matches && shop().projects.length ? null : page);
+    if (project && project.kind === "app" && !busy) play(project);
+    ui.body.scrollTop = top;
     if (held) ui.body.focus({ preventScroll: true });
   }
   function select(id) { if (id !== selected) { wanted = ""; showCode = false; sharing = false; ui.body.scrollTop = 0; } selected = id; drawn = ""; root.dataset.picked = String(!!id); render(); }
@@ -153,7 +206,10 @@ export function createWorkshopView(root, host) {
   }
   function begin(kind, ask) { const project = shop().make(kind, ask); if (project) { ui.topic.value = ""; open(project.id); } return project; }
   const close = () => { if (root.open) root.close(); };
-  root.addEventListener("close", () => { endPlay(); drawn = ""; });
+  root.addEventListener("close", () => { endPlay(); endBench(); fill(false); drawn = ""; });
+  root.addEventListener("cancel", event => { if (root.dataset.big !== "true") return; event.preventDefault(); event.stopImmediatePropagation(); fill(false); }, true);
+  narrow.addEventListener("change", () => { drawn = ""; render(); });
+  ui.new.addEventListener("click", () => { select(null); ui.topic.focus(); });
   ui.form.addEventListener("submit", event => { event.preventDefault(); try { begin(ui.kind.value, ui.topic.value); } catch (error) { say(String(error?.message ?? error), "error"); } });
   ui.close.addEventListener("click", close);
   $("back").addEventListener("click", () => select(null));
