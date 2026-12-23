@@ -1,7 +1,8 @@
 # Athena Aegis Systems — long-lived signed releases
 
-**Status:** nothing has been published yet. The first release is an early test
-build of the small Windows installer below.
+**Status:** version 0.1.0, an early test build for Windows, is public since
+2026-12-23 ([release](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.0)).
+No Android app has been published.
 
 ## The one-click installer (INSTALL-1)
 
@@ -42,8 +43,8 @@ Everything runs in `apps/athena-aegis` after `npm install`.
    ```
    It checks the signature against the key and writes `latest.json` and the
    page people see, from [docs/EARLY_TEST.md](../../../docs/EARLY_TEST.md).
-7. *The owner's go:* publish the folder as release `v<version>`. **Never tick
-   "pre-release".** The app reads `releases/latest/download/latest.json`, and
+7. *The owner's go:* publish the folder as release `v<version>`. **Under "Release label"
+   choose "None", never "Pre-release".** The app reads `releases/latest/download/latest.json`, and
    GitHub leaves pre-releases out of "latest", so copies out there would find
    nothing. Say "early test build" in the title instead. Whichever release is
    latest must carry `latest.json`, an Android-only one included.

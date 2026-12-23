@@ -1,5 +1,5 @@
 <!-- The page people see beside the download. release/prepare_release.py fills in the names in double braces and leaves this comment out. -->
-Athena is an AI companion that runs on your own PC. This is an **early test build** for people who were asked to try her. Expect rough edges, and please say what you run into.
+Athena is an AI companion that runs on your own PC. This is an **early test build** for people who want to try her. Expect rough edges, and please say what you run into.
 
 ## What you need
 
