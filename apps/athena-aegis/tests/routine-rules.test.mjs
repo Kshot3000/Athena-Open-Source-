@@ -26,6 +26,7 @@ test("what repeats is read the way people say it", () => {
     "remind me every other tuesday night to take out the trash": "every other Tuesday at 9:00 pm | take out the trash",
     "remind me to take out the trash every week on tuesday night": "every Tuesday at 9:00 pm | take out the trash",
     "remind me every 3 days to water the orchid": "every 3 days at 9:00 am | water the orchid",
+    "remind me every 3 days at 8 to water the orchid": "every 3 days at 8:00 am | water the orchid",
     "remind me every 2nd day to water the orchid": "every other day at 9:00 am | water the orchid",
     "remind me to change the air filter every 3 months": "every 3 months on the 23rd at 9:00 am | change the air filter",
     "remind me every year on march 3 to renew my passport": "every year on March 3 at 9:00 am | renew my passport",
