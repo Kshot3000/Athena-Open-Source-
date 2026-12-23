@@ -135,6 +135,12 @@ export function eventsNear(entities, point, now = Date.now(), km = 800, limit = 
   return entities.filter(e => ["quakes", "events", "disasters"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 30 * DAY)
     .map(entity => ({ entity, km: distanceKm(point, entity) })).filter(e => e.km <= km).sort((a, b) => a.km - b.km).slice(0, limit);
 }
+/** Where World opens: the Americas, Africa, India or Japan and Australia,
+ *  whichever is nearest to noon, so the Earth is in the sun. */
+export function sunnySide(now) {
+  const noon = 180 - ((now / 86_400_000) % 1) * 360, off = lon => Math.abs(((lon - noon + 540) % 360) - 180);
+  return [-85, 15, 80, 130].sort((a, b) => off(a) - off(b))[0];
+}
 const COAST_KM = 200;
 /** On a country's land, or an earthquake under the sea beside it. Most of
  *  Japan's are out there, and USGS names the country in the place. */

@@ -8,7 +8,7 @@
 import { restAfter } from "./rest.mjs";
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
-import { coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
+import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
@@ -52,7 +52,7 @@ export function createWorld(dialog, deps) {
         const { createGlobe } = await import("./world-globe.mjs");
         globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, onFrame: follow, onPick: (id, point) => { if (id) choose(id, { fly: false }); else if (point) void place(point); else choose(null); } });
         globe.onLost(() => { $("no-globe").hidden = false; });
-        globe.setTime(Date.now()); globe.home(-30);
+        globe.setTime(Date.now()); globe.home(sunnySide(Date.now()));
       } catch (error) {
         // The list, the briefing and her voice still work without 3D.
         globe = null; $("no-globe").hidden = false;
