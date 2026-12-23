@@ -85,7 +85,7 @@ export function measure({ from, to }) {
   };
 }
 /** Larger cities near the straight line, in the order they come. Her model named stops two states off the way. */
-export function citiesOnTheWay({ from, to }) {
+function stopsOnTheWay({ from, to }) {
   const whole = distanceKm(from, to), land = LANDS.find(codes => codes.includes(from.code) && codes.includes(to.code));
   if (!land || whole < 300) return [];
   const least = Math.max(90, whole / 6), seen = [];
@@ -94,8 +94,9 @@ export function citiesOnTheWay({ from, to }) {
     .map(p => { const half = (p.gone + p.left + whole) / 2; return { ...p, aside: 2 * Math.sqrt(Math.max(0, half * (half - p.gone) * (half - p.left) * (half - whole))) / whole }; })
     .filter(p => p.gone > least && p.left > least && p.gone + p.left < whole * 1.07 && p.aside < Math.min(110, Math.max(45, whole * .07))).sort((a, b) => a.aside - b.aside);
   for (const p of near) if (seen.length < 5 && seen.every(other => distanceKm(other, p) > least)) seen.push(p);
-  return seen.sort((a, b) => a.gone - b.gone).map(p => caps(p.name));
+  return seen.sort((a, b) => a.gone - b.gone);
 }
+export const citiesOnTheWay = way => stopsOnTheWay(way).map(p => caps(p.name));
 const TRAVEL = /\b(?:driv\w*|drove|road ?trip|roadtrip|car|bus|train|fly|flying|flights?|plane|travel\w*|trip|miles|kilomet(?:er|re)s|km|how far|far|distance|get to|getting to|moving)\b/;
 const ASKED = /^(?:(?:so|and|ok|okay|hey|athena|please)[, ]+)*(?:how (?:far|long|many (?:miles|km|kilomet(?:er|re)s|hours))|whats the (?:\w+ )?(?:distance|drive|drive time|flight time)|what is the (?:\w+ )?(?:distance|drive|drive time|flight time)|(?:driving |flying )?distance|(?:drive|driving|flight) time)\b/;
 const ONLY = /\b(?:so|and|ok|okay|hey|athena|please|how|far|long|many|miles|kms?|kilomet(?:er|re)s|hours?|minutes?|time|is|it|are|the|an?|away|apart|drive|driving|drives?|flight|fly|flying|flights|take|takes|does|do|would|will|did|i|we|to|from|between|by|car|plane|air|road|in|distance|about|roughly|approximately|what|whats|get|getting|there|trip|of|if|you|me|straight|line|direct|one|way|going|go|travel)\b/g;
@@ -121,6 +122,6 @@ export function withWayHint(messages, question) {
   if (last?.role !== "user" || !TRAVEL.test(plain(question))) return messages;
   const way = wayIn(question);
   if (!way) return messages;
-  const m = measure(way), on = citiesOnTheWay(way);
+  const m = measure(way), on = stopsOnTheWay(way).map(p => { const time = measure({ from: way.from, to: p }).time; return `${caps(p.name)}${time ? ` (${time} from ${way.from.name})` : ""}`; });
   return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(Measured on a map: ${way.from.name} to ${way.to.name} is about ${m.line} in a straight line${m.road ? `, roughly ${m.road} by road and ${m.time} of driving without breaks` : `, with no road all the way`}${m.flight ? `. A direct flight is ${m.flight} in the air` : ""}. ${m.road && on.length > 1 ? `Cities near that line, in order: ${on.join(", ")}. ` : ""}Use these figures, and there is no need to look them up.)` }];
 }

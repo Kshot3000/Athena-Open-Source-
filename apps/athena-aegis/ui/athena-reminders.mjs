@@ -98,6 +98,10 @@ const morning = phrase => (new RegExp(`\\b${PART}\\b|\\btonight\\b`, "i").test(p
   return !clock || clock.explicit || clock.hour > 11 ? said : `${said} in the morning`;
 }));
 
+/** "How much time is left", which means a timer only while one runs. */
+const TIME_LEFT = /^(?:how (?:much(?: more)? time|long|many (?:more )?minutes)(?: is| are| do (?:i|we) have|'?s)? ?(?:left|to go|remaining)(?: (?:on|for) (?:it|that|this))?|how much longer(?: (?:is it|do i have))?|(?:what(?:'s| is) the )?time (?:left|remaining))$/i;
+export const asksTimeLeft = (text, open) => TIME_LEFT.test(flatten(text).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |and |so )?(?:athena[,:]? )?/i, "")) && open.some(r => isKind(r, "timer"));
+
 /** Parse an owner command. Returns null for ordinary chat. */
 export function parseReminderCommand(text, now) {
   const flat = plainAsk(text);

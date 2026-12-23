@@ -186,6 +186,16 @@ function parseNew(text) {
 const join = items => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 const clock = minutes => `${Math.floor(minutes / 60) % 12 || 12}:${String(minutes % 60).padStart(2, "0")} ${minutes < 720 ? "am" : "pm"}`;
 const same = (a, b) => a.length === b.length && a.every((item, index) => item === b[index]);
+// "Make that every day", right after a reminder was set or came due.
+const REPEAT_IT = new RegExp(`^(?:(?:and|actually|no|oh|wait|then)[, ]+)*(?:(?:make|set|do|have|turn|change) (?:it|that|this|(?:the|that|my) (?:reminder|alarm))(?: (?:repeat|into|to|for|happen|an?))*|repeat (?:it|that|this|(?:the|that|my) (?:reminder|alarm))|(?:re)?remind me(?: (?:of|about) (?:it|that))?|(?:it should|it has to|i (?:need|want) (?:it|that))(?: (?:to )?(?:repeat|be|happen))?)? ?(${EVERY}|(?:every|each) week|weekly)(?:,? (${CLOCK}))?(?: (?:reminder|alarm|one|instead|too|then|please))*$`, "i");
+/** The routine those words make of the reminder she just spoke of, or null. */
+export function repeatThat(text, reminder) {
+  const m = reminder && REPEAT_IT.exec(flat(text).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, ""));
+  if (!m) return null;
+  const due = new Date(reminder.due), was = due.getHours() * 60 + due.getMinutes(), said = /week(?:ly)?$/i.test(m[1]) ? `every ${DAYS[due.getDay()]}` : m[1];
+  const timing = readWhen(said, m[2] ?? ""), part = new RegExp(`\\b${PART}\\b`, "i").exec(said)?.[0].toLowerCase(); if (!timing) return null;
+  return { action: "add", kind: "say", text: reminder.text, days: timing.days, times: m[2] || part && part !== partOf(was) ? timing.times : [was], from: reminder.id };
+}
 /** "every weekday at 7:30 am" */
 export function whenWords({ days, times }) {
   const which = same(days, ALL) ? "every day" : same(days, WEEKDAYS) ? "every weekday" : same(days, WEEKEND) ? "every Saturday and Sunday" : `every ${join(days.map(day => DAYS[day]))}`;

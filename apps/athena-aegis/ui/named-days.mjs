@@ -1,28 +1,38 @@
 // Dates people name: "Christmas", "March 3", "Friday", "Mother's Day 2028".
 // Read by the quick answers, the date sums and the reminders.
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+export const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const FIXED = Object.freeze({ __proto__: null, "christmas": [12, 25], "christmas day": [12, 25], "christmas eve": [12, 24], "xmas": [12, 25], "new year": [1, 1], "new years": [1, 1], "new year's": [1, 1], "new year's day": [1, 1], "new years day": [1, 1],
-  "new year's eve": [12, 31], "new years eve": [12, 31], "halloween": [10, 31], "valentine's day": [2, 14], "valentines day": [2, 14], "saint patrick's day": [3, 17], "st patrick's day": [3, 17], "st. patrick's day": [3, 17], "independence day": [7, 4], "the fourth of july": [7, 4], "veterans day": [11, 11] });
+  "new year's eve": [12, 31], "new years eve": [12, 31], "halloween": [10, 31], "valentine's day": [2, 14], "valentines day": [2, 14], "saint patrick's day": [3, 17], "st patrick's day": [3, 17], "st. patrick's day": [3, 17], "independence day": [7, 4], "the fourth of july": [7, 4], "veterans day": [11, 11], "juneteenth": [6, 19], "groundhog day": [2, 2], "april fools": [4, 1], "april fools' day": [4, 1], "april fools day": [4, 1], "cinco de mayo": [5, 5], "boxing day": [12, 26] });
 /** The nth weekday of a month; the last one when nth is 0. */
-function nthWeekday(year, month, weekday, nth) {
+export function nthWeekday(year, month, weekday, nth) {
   if (!nth) { const last = new Date(year, month, 0); return new Date(year, month - 1, last.getDate() - (last.getDay() - weekday + 7) % 7); }
   const first = new Date(year, month - 1, 1);
   return new Date(year, month - 1, 1 + (weekday - first.getDay() + 7) % 7 + (nth - 1) * 7);
 }
-const MOVING = Object.freeze({ __proto__: null, "thanksgiving": [11, 4, 4], "mother's day": [5, 0, 2], "mothers day": [5, 0, 2], "father's day": [6, 0, 3], "fathers day": [6, 0, 3], "labor day": [9, 1, 1], "memorial day": [5, 1, 0], "martin luther king day": [1, 1, 3] });
+const MOVING = Object.freeze({ __proto__: null, "thanksgiving": [11, 4, 4], "mother's day": [5, 0, 2], "mothers day": [5, 0, 2], "father's day": [6, 0, 3], "fathers day": [6, 0, 3], "labor day": [9, 1, 1], "memorial day": [5, 1, 0], "martin luther king day": [1, 1, 3], "mlk day": [1, 1, 3], "presidents day": [2, 1, 3], "presidents' day": [2, 1, 3], "president's day": [2, 1, 3], "columbus day": [10, 1, 2] });
+// Easter Sunday in the Western churches, by the rule of the Gregorian calendar,
+// and the days counted from it.
+function easter(year) {
+  const a = year % 19, b = Math.trunc(year / 100), c = year % 100, h = (19 * a + b - Math.trunc(b / 4) - Math.trunc((b - Math.trunc((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.trunc(c / 4) - h - c % 4) % 7, m = Math.trunc((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  return new Date(year, Math.trunc(n / 31) - 1, n % 31 + 1);
+}
+const FROM_EASTER = Object.freeze({ __proto__: null, "easter": 0, "easter sunday": 0, "good friday": -2, "easter monday": 1, "palm sunday": -7, "ash wednesday": -46, "mardi gras": -47, "fat tuesday": -47 });
 /** The next time a named day comes round, today included, or null. */
 export function nextDate(name, now) {
   // "July 4th next year", "Christmas in 2027".
   const later = /^(.{3,30}?),? (?:(next year)|(?:in |of )?(20\d\d))$/i.exec(name.trim());
-  if (later && (/\d/.test(later[1]) || /^(?:christmas|halloween|thanksgiving|easter|new year|valentine|mother|father|labor|memorial|independence)/i.test(later[1]))) {
+  if (later && (/\d/.test(later[1]) || /^(?:christmas|halloween|thanksgiving|easter|new year|valentine|mother|father|labor|memorial|independence|good friday|palm|ash|mardi|fat|mlk|president|columbus|juneteenth|black|cyber|veterans)/i.test(later[1]))) {
     const year = later[2] ? now.getFullYear() + 1 : Number(later[3]);
     return year < now.getFullYear() ? null : nextDate(later[1], new Date(year, 0, 1));
   }
-  const said = name.toLowerCase().replace(/^(?:this |next )(?=[a-z']+ (?:day|eve)$|christmas|halloween|thanksgiving)/, ""), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const said = name.toLowerCase().replace(/^(?:this |next )(?=[a-z']+ (?:day|eve)$|christmas|halloween|thanksgiving|easter|good friday)/, ""), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const coming = make => { const date = make(now.getFullYear()); return date && date < today ? make(now.getFullYear() + 1) : date; };
   if (FIXED[said]) return coming(year => new Date(year, FIXED[said][0] - 1, FIXED[said][1]));
   if (MOVING[said]) return coming(year => nthWeekday(year, ...MOVING[said]));
+  if (said in FROM_EASTER) return coming(year => { const sunday = easter(year); return new Date(year, sunday.getMonth(), sunday.getDate() + FROM_EASTER[said]); });
+  if (said === "black friday" || said === "cyber monday") return coming(year => { const thursday = nthWeekday(year, 11, 4, 4); return new Date(year, 10, thursday.getDate() + (said === "black friday" ? 1 : 4)); });
   const weekday = WEEKDAYS.indexOf(said);
   if (weekday >= 0) return new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((weekday - today.getDay() + 7) % 7 || 7));
   const hit = /^(?:the )?(?:([a-z]+) (\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)? (?:of )?([a-z]+))(?:,? (\d{4}))?$/.exec(said);

@@ -1,10 +1,11 @@
 /**
  * MONEY-1: the sums people do about money, worked out exactly: a tip, how long
  * a card takes to pay off, the monthly payment of a loan, how long to save for
- * something, what an hourly wage is a year. Only the arithmetic, no advice.
+ * something, what an hourly wage is a year, what is left of a day's pay after tax or
+ * of a month's after the bills. Only the arithmetic, no advice.
  * As with a bill, every figure in the message must have found its place.
  */
-const N = "(?:about |around |roughly )?[$€£]? ?(\\d[\\d,]*(?:\\.\\d+)?)( ?k)?(?: ?(?:dollars?|bucks|euros?|pounds?|quid))?", RATE = "(\\d{1,2}(?:\\.\\d+)?) ?(?:%|percent)(?: (?:interest|apr|apy))?(?: rate)?";
+const N = "(?:about |around |roughly )?[$€£]? ?(\\d+(?:,\\d{3})*(?:\\.\\d+)?)( ?k)?(?: ?(?:dollars?|bucks|euros?|pounds?|quid))?", RATE = "(\\d{1,2}(?:\\.\\d+)?) ?(?:%|percent)(?: (?:interest|apr|apy))?(?: rate)?";
 const PER = { day: 365.25, week: 52, fortnight: 26, month: 12, year: 1 }, UNIT = "(day|week|fortnight|month|year)";
 const value = (digits, k) => Number(digits.replaceAll(",", "")) * (k ? 1000 : 1);
 const cents = amount => Math.round(Number((amount * 100).toFixed(4))) / 100;
@@ -20,7 +21,7 @@ export function moneySum(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
   if (said.length > 240 || !/\d/.test(said)) return null;
   const sign = /[$€£]/.exec(said)?.[0] ?? "$", cash = (amount, whole = false) => sign + amount.toLocaleString("en-US", whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return tip(said, cash) ?? payoff(said, cash) ?? payment(said, cash) ?? saving(said, cash) ?? wage(said, cash) ?? null;
+  return tip(said, cash) ?? payoff(said, cash) ?? payment(said, cash) ?? saving(said, cash) ?? wage(said, cash) ?? keeps(said, cash) ?? leftOver(said, cash);
 }
 
 function tip(said, cash) {
@@ -76,4 +77,32 @@ function wage(said, cash) {
   if (!(hourly || yearly) || !read.clean() || !asked || !/\b(?:how much|what)\b/.test(said)) return null;
   const year = hourly ? value(hourly[1], hourly[2]) * week * 52 : value(yearly[1], yearly[2]), by = `${week} hours a week, all 52 weeks, before tax`;
   return hourly ? `About ${cash(year, true)} a year, ${cash(year / 12, true)} a month or ${cash(year / 52, true)} a week. That counts ${by}.` : `About ${cash(cents(year / 52 / week))} an hour, ${cash(year / 12, true)} a month or ${cash(year / 52, true)} a week. That counts ${by}.`;
+}
+
+/** "I work 7.5 hours a day at 23.50 and they take 18%, how much is left per day". */
+function keeps(said, cash) {
+  if (!/\b(?:how much|what)\b/.test(said) || /\b(?:overtime|time and a half|loan|save|interest|tip)\b/.test(said)) return null;
+  const read = reader(said), off = read.take(/\b(\d{1,2}(?:\.\d{1,2})?) ?(?:%|percent)/), hours = read.take(/\b(\d{1,2}(?:\.\d{1,2})?) ?(?:hours?|hrs?) (?:a|per|each|every) (day|week)\b/), days = read.take(/\b(\d) days? (?:a|per|each) week\b/);
+  const rate = read.take(new RegExp(`${N} ?(?:an|per|\\/|each) ?(?:hour|hr)\\b`), new RegExp(`\\b(?:at|for|get|make|earn|paid) ${N}`));
+  if (!off || !hours || !rate || !read.clean() || !/\b(?:tax\w*|takes?|taken|deduct\w*|withh\w+|goes|off|out|keep|left|after)\b/.test(said)) return null;
+  const each = Number(hours[1]), pay = value(rate[1], rate[2]), left = 1 - Number(off[1]) / 100, unit = /\b(?:a|per|each|every) (day|week|month|year)\b/.exec(read.rest())?.[1] ?? (/\bweekly\b/.test(said) ? "week" : /\bmonthly\b/.test(said) ? "month" : hours[2]);
+  if (!(each > 0 && each <= (hours[2] === "day" ? 24 : 100) && pay > 0)) return null;
+  const week = hours[2] === "week" ? each : days ? each * Number(days[1]) : unit === "day" ? null : each * 5, long = unit === "day" ? hours[2] === "day" ? each : null : week * { week: 1, month: 52 / 12, year: 52 }[unit];
+  if (!long) return null;
+  const gross = long * pay, guess = hours[2] === "day" && !days && unit !== "day" ? ", with five working days a week" : "";
+  return `**${cash(cents(gross * left))}** a ${unit}${guess}. ${unit === hours[2] ? `${each} hours at ${cash(pay)} is` : "Before that it is"} ${cash(cents(gross))}, and ${off[1]}% of it is ${cash(cents(gross) - cents(gross * left))}.`;
+}
+
+/** "I make 3200 a month, rent 1300, car 280, food 600, how much can I save". */
+function leftOver(said, cash) {
+  if (!/\bhow much (?:can|could|will|would|do|should|is|am|money)\b.{0,24}\b(?:save|left|spend|over|have)\b|\bwhat(?:'?s| is) left\b|\bhow much(?: is|'?s)? left\b/.test(said) || /%|percent|\bhow long\b|\bgoal\b/.test(said)) return null;
+  const read = reader(said), income = read.take(new RegExp(`\\b(?:i|we)(?: only)? (?:make|earn|get|bring (?:home|in)|take home|have) ${N} ?(?:(?:a|per|each|every) )?(month|week|monthly|weekly)\\b`), new RegExp(`\\b(?:my |our )?(?:income|salary|pay|paycheck)(?: is|:)? ${N} ?(?:(?:a|per|each|every) )?(month|week|monthly|weekly)\\b`));
+  if (!income) return null;
+  const unit = income[3].replace("ly", ""), rest = read.rest(); if (new RegExp(`\\b(?:a|per|each|every) (?!${unit})(?:day|week|month|year)\\b|\\bdaily\\b|\\byearly\\b`).test(rest)) return null;
+  const items = [], figure = new RegExp(`(?:^|[,.;~]|\\band\\b|\\bbut\\b) ?(?:my |the |our |i pay |we pay |i spend |a |an )*([a-z][a-z' -]{1,24}?)(?: is| are| costs?| for| of| payments?| bill| about| around|:)* ${N}(?: (?:a|per|each|every) ${unit})?(?= |,|\\.|;|$)`, "g");
+  const after = rest.replace(figure, (all, name, digits, k) => { items.push([name.trim(), value(digits, k)]); return " ~ "; }).replace(figure, (all, name, digits, k) => { items.push([name.trim(), value(digits, k)]); return " ~ "; });
+  if (!items.length || /\d/.test(after) || items.some(([name]) => /\b(?:save|left|goal|how|debt|owe)\b/.test(name))) return null;
+  const all = items.reduce((sum, [, amount]) => sum + amount, 0), have = value(income[1], income[2]), left = have - all, short = amount => cash(amount, Number.isInteger(amount));
+  const listed = items.map(([name, amount]) => `${name} ${short(amount)}`), named = listed.length > 1 ? `${listed.slice(0, -1).join(", ")} and ${listed.at(-1)} come to ${short(all)}` : `${listed[0]} goes`;
+  return `${left >= 0 ? `**${short(left)}** a ${unit} is left.` : `You are **${short(-left)}** a ${unit} short.`} ${named[0].toUpperCase()}${named.slice(1)}${listed.length > 1 ? `, out of ${short(have)}` : ` off ${short(have)}`}.`;
 }
