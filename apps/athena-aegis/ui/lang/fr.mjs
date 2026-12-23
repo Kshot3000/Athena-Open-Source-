@@ -171,6 +171,8 @@ export default {
   "Copy this answer": "Copier cette réponse",
   "Snooze 10 minutes": "Rappeler dans 10 minutes",
   "Put on shopping list": "Mettre sur la liste de courses",
+  "Put it there": "L’ajouter",
+  "Put them there": "Les ajouter",
   "Open it in Windows Settings": "Ouvrir dans les paramètres Windows",
   "Regenerate": "Régénérer",
   "Ask again for a new answer to the same message": "Demander une autre réponse au même message",

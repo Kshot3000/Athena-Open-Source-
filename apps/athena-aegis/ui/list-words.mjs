@@ -52,7 +52,9 @@ export function splitItems(text, shop = false) {
 }
 
 /** How a thing stands on its list: "some milk" is "milk", "to call mom" is "call mom". */
-export const tidyItem = (text, shop = false) => { const plain = flat(text).replace(/^["“'](.+)["”']$/, "$1").replace(shop ? /^(?:some(?: more)?|any|more|the|(?:an?|another)(?! (?:dozen|couple|few|pair|half|lot|pack)\b)) (?=\S)/i : /^to (?=\S)/i, ""); return plain || flat(text); };
+export const tidyItem = (text, shop = false) => { const plain = flat(text).replace(/^["“'](.+)["”']$/, "$1").replace(shop ? /^(?:some(?: more)?|any|more|the|(?:an?|another)(?! (?:dozen|couple|few|pair|half|lot|pack|\p{L}+ of)\b)) (?=\S)/iu : /^to (?=\S)/i, ""); return plain || flat(text); };
 export const capital = text => text.replace(/^\p{Ll}/u, letter => letter.toUpperCase());
 /** "milk, eggs and bread" */
 export const inWords = names => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+/** "Eggs are", "milk is", "a gallon of milk is", "two onions are": on a list of things to do every line is one thing. */
+export const several = (names, task = false) => names.length > 1 || !task && names.some(name => !/^(?:1|an?(?! (?:dozen|couple|few|pair)\b)|one)(?= )/i.test(flat(name)) && (/[^su]s$/i.test(noAmount(name)) && !/(?:^| )(?:molasses|hummus|swiss)$/i.test(name) || /^(?:[2-9]|\d{2,}|two|three|four|five|six|seven|eight|nine|ten|twelve) /i.test(flat(name))));
