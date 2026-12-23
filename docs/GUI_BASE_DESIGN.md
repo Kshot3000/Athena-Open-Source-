@@ -30,7 +30,12 @@ first: before adding something to the main screen, take something away.**
   checks at some 2,000 window sizes that nothing lies on anything.
 - **Right: Athena**, a small starlight hologram (`ui/statue.mjs`). Her face is
   the owner's choice ("Blue light", see-through like her body). Show him
-  pictures before changing it.
+  pictures before changing it. Her head turns on her neck, which stands still
+  and is drawn on its own (`athena-relief.webp`, made by
+  `release/part_athena_neck.py`).
+- **Explore**: search, one large picture, then every ability as a card. The
+  large one changes each time the page opens; `FIRST` in `ui/groups.mjs` names
+  them, their pictures (1600 by 520) are in `ui/assets/abilities/wide/`.
 - **Behind: Olympus at night** (`ui/night.mjs`): a still painting given depth,
   mist, water and stars. It is dim and still behind words.
 - **Below: one Ask bar** with "+" (photos, text, skills, folders). Approvals,
@@ -45,14 +50,15 @@ first: before adding something to the main screen, take something away.**
    (`<button id="nav-x" class="ability">` with one plain sentence) on the right
    page of `ui/index.html`.
 2. Its id in `GROUPS` and its everyday words in `WORDS` (`ui/groups.mjs`); words
-   to try in `TRY`. A picture of the real screen, 640 by 400 and under 30 KB, in
-   `ui/assets/abilities/x.webp` and its name in `PICTURED`. Otherwise its icon,
-   `ui/assets/olympus/app-x.svg`, is shown.
+   to try in `TRY`. A picture, 640 by 400 and under 30 KB, in
+   `ui/assets/abilities/x.webp`: the real screen when it is one worth looking
+   at, otherwise a scene added to `release/ability_pictures.mjs`, which draws
+   the others.
 3. A line in `MARKS` (`ui/olympus-entities.mjs`), and every new text in the five
    `ui/lang/*.mjs`.
 
-`tests/groups.test.mjs` fails when a tool has no card, a card no group or no
-words. Do not add a star or a tab without asking the owner.
+`tests/groups.test.mjs` fails when a tool has no card, or a card no group, no
+words or no picture. Do not add a star or a tab without asking the owner.
 
 ## Looks and sizes
 
