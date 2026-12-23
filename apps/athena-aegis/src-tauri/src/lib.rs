@@ -59,6 +59,7 @@ mod profiles;
 #[cfg(target_os = "windows")]
 mod leash;
 mod made_file;
+mod music_folder;
 mod pictures;
 mod screen_look;
 mod pc_open;
@@ -2869,6 +2870,7 @@ pub fn run() {
             speech_in::languages::athena_languages, speech_in::languages::athena_languages_warm, speech_in::languages::athena_hear_in,
             made_file::save_made_file,
             backup::backup_save, backup::backup_open, screen_look::look_at_screen,
+            music_folder::music_folder, music_folder::music_read, music_folder::music_forget,
             pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
             wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,

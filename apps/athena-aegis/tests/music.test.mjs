@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MUSIC_LIMIT, clock, createPlayer, lyreNotes, musicAnswer, parseMusicRequest, renderLyre, songName } from "../ui/music-source.mjs";
+import { MUSIC_LIMIT, clock, createPlayer, musicAnswer, parseMusicRequest, songName, songOfPiece } from "../ui/music-source.mjs";
+import { PIECES, pieceById } from "../ui/music-pieces.mjs";
+import { moodFor } from "../ui/music-view.mjs";
 import { SCENES, sceneById } from "../ui/music-scenes.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -21,18 +23,25 @@ test("asking for music opens it, naming an artist does not pretend", () => {
   for (const text of ["play some music", "Athena, play me a song please", "put on some music", "Play music"]) assert.deepEqual(parseMusicRequest(text), { play: true }, text);
   for (const text of ["open the visualizer", "show me the music visualiser", "/music", "visualize my music", "open music"]) assert.deepEqual(parseMusicRequest(text), { play: false }, text);
   for (const text of ["play Taylor Swift", "play chess", "play the news", "write some music", "show me my files", "what music do you like", ""]) assert.equal(parseMusicRequest(text), null, text);
-  assert.match(musicAnswer({ play: true }), /I make on this device/);
+  assert.match(musicAnswer({ play: true }), /This is Calm sea\. I am making it up for you now/); assert.match(musicAnswer({ play: true, piece: "prelude" }), /Prelude in C, by Johann Sebastian Bach/); assert.match(musicAnswer({ play: false }), /The music view is open/);
 });
 
-test("the lyre piece is in tune, never clips and ends", () => {
-  const { left, right, rate } = renderLyre(22050); let top = 0, end = 0;
-  for (let i = 0; i < left.length; i++) { assert.ok(Number.isFinite(left[i])); top = Math.max(top, Math.abs(left[i]), Math.abs(right[i])); if (i > left.length - 400) end = Math.max(end, Math.abs(left[i])); }
-  assert.ok(top > 0.7 && top < 0.83, String(top)); assert.ok(end < 0.02, "fades out");
-  // The first note alone is a low A, 55 Hz: find the lag where it repeats.
-  const from = Math.floor(rate * 0.2), size = Math.floor(rate * 0.3), first = lyreNotes()[0]; assert.ok(Math.abs(first.hz - 55) < 0.01);
-  let best = 0, lag = 0; for (let k = Math.floor(rate / 70); k < rate / 45; k++) { let sum = 0; for (let i = 0; i < size; i++) sum += left[from + i] * left[from + i + k]; if (sum > best) { best = sum; lag = k; } }
-  assert.ok(Math.abs(rate / lag - 55) < 0.6, `${rate / lag} Hz`);
-  assert.deepEqual(renderLyre(8000).left.slice(5000, 5010), renderLyre(8000).left.slice(5000, 5010), "the same every time");
+test("a feeling, an occasion or a name picks the piece, a style she cannot play does not", () => {
+  const cases = { "play something calm": "sea", "play some relaxing music": "sea", "put on some music while I work": "focus", "play music for sleeping": "night", "play some music to fall asleep": "night", "play me something cheerful": "morning", "play music that's calming": "sea", "play the canon in D": "canon", "play Bach's prelude": "prelude", "play Night over Olympus": "night" };
+  for (const [text, piece] of Object.entries(cases)) assert.deepEqual(parseMusicRequest(text), { play: true, piece }, text);
+  for (const text of ["play some background music", "play some music please", "play me a new song"]) assert.deepEqual(parseMusicRequest(text), { play: true }, text);
+  for (const text of ["play some jazz music", "play some music by Adele", "play rock songs", "play the prelude by Chopin", "play a sad violin concerto by Bruch"]) assert.equal(parseMusicRequest(text), null, text);
+  for (const text of ["play my music", "shuffle my songs", "play my songs on shuffle"]) assert.deepEqual(parseMusicRequest(text), { play: true, mine: true }, text);
+  for (const [hour, mood] of [[6, "morning"], [14, "sea"], [23, "night"], [3, "night"]]) assert.equal(moodFor(hour), mood);
+});
+
+test("she can be told what to do with the music, and bare words count only while it plays", () => {
+  const cases = { "pause the music": "pause", "stop the music": "stop", "turn off the music": "stop", "resume the music": "resume", "next song": "next", "skip this song": "next", "previous song": "previous", "turn the music down": "softer", "turn up the music": "louder" };
+  for (const [text, control] of Object.entries(cases)) assert.deepEqual(parseMusicRequest(text), { control }, text);
+  for (const [text, control] of [["pause", "pause"], ["skip", "next"], ["louder", "louder"], ["what song is this", "name"], ["who wrote this piece", "name"], ["what is this", "name"]]) { assert.equal(parseMusicRequest(text), null, text); assert.deepEqual(parseMusicRequest(text, { playing: true }), { control }, text); }
+  for (const text of ["stop", "next week", "pause the game", "stop the timer", "turn off the lights", "what is this file about", "continue the story"]) assert.equal(parseMusicRequest(text, { playing: true }), null, text);
+  assert.match(musicAnswer({ control: "pause" }), /No music is playing/); assert.equal(musicAnswer({ control: "name" }, songOfPiece(pieceById("canon"))), "This is Canon in D, by Johann Pachelbel."); assert.equal(musicAnswer({ control: "name" }, { name: "Holiday" }), "This is Holiday.");
+  assert.equal(musicAnswer({ songs: [{ name: "Hello", by: "Adele" }, { name: "Hello" }] }), "Here is Hello, by Adele. One more follows."); assert.match(musicAnswer({ play: true, mine: true }), /no songs of yours here yet/);
 });
 
 test("play, pause, seek and moving on keep honest time", async () => {
@@ -83,6 +92,39 @@ test("the engine is vendored whole with its licence, no eval, and nothing leaves
   assert.match(lib.slice(0, 200), /butterchurn 2\.6\.7 .*MIT License/); assert.doesNotMatch(lib, /new Function|\beval\(/);
   assert.match(read("ui/vendor/butterchurn/LICENSE"), /Jordan Berg/);
   assert.match(readFileSync(new URL("../../../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"), /## Butterchurn/);
-  const code = read("ui/music-source.mjs") + read("ui/music-view.mjs") + read("ui/music-scenes.mjs");
+  const code = ["source", "view", "scenes", "songs", "tags", "pieces", "mixer", "worker"].map(name => read(`ui/music-${name}.mjs`)).join("\n").replaceAll('"http://www.w3.org/2000/svg"', "");
   assert.doesNotMatch(code, /fetch\(|https?:|innerHTML|getUserMedia|invoke\(/);
+  // The one fetch reads the instruments' own recordings beside the page.
+  assert.equal(read("ui/music-render.mjs").match(/fetch\(/g).length, 1); assert.match(read("ui/music-render.mjs"), /load\(`\$\{FOLDER\}\$\{id\}/); assert.match(read("ui/instrument-sound.mjs"), /FOLDER = "\.\/assets\/instruments\/"/);
+});
+
+const rows = (seconds = 60) => ({ left: new Float32Array(seconds * 10), right: new Float32Array(seconds * 10), rate: 10 });
+const flush = () => new Promise(done => setTimeout(done, 5));
+
+test("her pieces are made when chosen, and the next one before this one ends", async () => {
+  const context = fakeAudio(), made = [], player = createPlayer({ makeContext: () => context, render: async notes => { made.push(notes); return rows(); }, seed: () => made.length + 1 });
+  assert.equal(await player.setSongs([songOfPiece(pieceById("sea"))]), ""); assert.equal(player.length, 60); assert.equal(player.song.by, "Athena"); assert.equal(made.length, 1);
+  player.prepare(); assert.equal(made.length, 1, "not yet"); context.currentTime = 40; player.prepare(); player.prepare(); assert.equal(made.length, 2);
+  context.started.at(-1).onended(); await flush(); assert.equal(made.length, 2, "the one that was ready"); assert.equal(player.playing, true); assert.notDeepEqual(made[0], made[1], "a new one each time");
+  const broken = createPlayer({ makeContext: fakeAudio, render: async () => { throw new Error("worker"); } }); assert.match(await broken.setSongs([songOfPiece(pieceById("sea"))]), /Calm sea could not be played/);
+});
+
+test("shuffled, every song comes once before one comes twice; repeat stays on one", async () => {
+  let n = 0; const context = fakeAudio(), player = createPlayer({ makeContext: () => context, chance: () => (n = (n * 16807 + 11) % 2147483647) / 2147483647 }), songs = Array.from({ length: 9 }, (_, i) => ({ name: `Song ${i}`, file: file(30) }));
+  await player.setSongs(songs, 4); assert.equal(player.coming.join(), "5,6,7,8,0,1,2,3"); player.mixed = true; assert.equal(player.song.name, "Song 4"); const line = player.coming, heard = [4];
+  for (let i = 0; i < 8; i++) { await player.next(1); heard.push(player.index); } assert.deepEqual(heard.slice(1), line); assert.equal(new Set(heard).size, 9); assert.notDeepEqual(line, [5, 6, 7, 8, 0, 1, 2, 3]);
+  await player.next(-1); assert.equal(player.index, heard[7]); player.once = true; const { index } = player; context.started.at(-1).onended(); await flush(); assert.equal(player.index, index); assert.equal(context.started.at(-1).offset, 0);
+});
+
+test("it falls silent while the owner talks and goes on where it was", async () => {
+  const context = fakeAudio(), player = createPlayer({ makeContext: () => context }); await player.setSongs([{ name: "One", file: file(100) }]); context.currentTime = 20; player.hold(true);
+  assert.equal(context.started[0].stopped, true); assert.equal(player.time, 20); assert.equal(player.playing, true, "it means to go on"); context.currentTime = 50; assert.equal(player.time, 20);
+  player.hold(false); assert.equal(context.started.at(-1).offset, 20); context.currentTime = 55; assert.equal(player.time, 25);
+  player.toggle(); player.hold(true); player.hold(false); assert.equal(player.playing, false, "paused by hand stays paused");
+});
+
+test("the page has what the view needs, and every piece has its picture", () => {
+  const html = read("ui/index.html"), part = html.slice(html.indexOf('<dialog id="music"'), html.indexOf("</dialog>", html.indexOf('<dialog id="music"'))), view = read("ui/music-view.mjs");
+  for (const [, name] of view.matchAll(/\bui\.([a-z]+)\b/g)) assert.match(part, new RegExp(`data-music="${name}"`), name); for (const [, name] of view.matchAll(/ui\["([a-z-]+)"\]/g)) assert.match(part, new RegExp(`data-music="${name}"`), name);
+  for (const { scene, id } of PIECES) { assert.equal(sceneById(scene).id, scene, id); assert.ok(readFileSync(new URL(`../ui/assets/music/${scene}.webp`, import.meta.url)).length > 2000); } assert.match(html, /id="music-chip"/);
 });
