@@ -112,4 +112,18 @@ test("earthquakes near a place are counted from the feed, strongest first", () =
   assert.equal(quakeScript({ title: "Tokyo", whole: null, hours: 24, found: today }, now), "USGS lists 2 earthquakes within 500 kilometres of Tokyo in the last 24 hours. The strongest was magnitude 5.5, 20 hours ago, 10 kilometres south of Testville.");
   assert.deepEqual(quakesNear(all, { point, shapes, whole: "Japan" }, 168, now).map(q => q.entity.id), ["older", "strong", "weak"]);
   assert.match(quakeScript({ title: "Tokyo", whole: null, hours: 24, found: [] }, now), /^USGS lists no earthquakes/);
+  // Real USGS places, 2026-12-22: most of Japan's earthquakes are under the sea.
+  const sea = (id, mag, place, lat, lon) => ({ ...quake(id, mag, lat, lon, 9), place });
+  const week = [sea("hokkaido", 7.1, "East of Hokkaido, Japan", 44.0264, 147.6085), sea("bonin", 5.7, "Bonin Islands, Japan region", 27.4159, 138.92), sea("land", 4.6, "15 km S of Oarai, Japan", 36.1702, 140.5808),
+    sea("unnamed", 5, "Philippine Sea", 34, 138), sea("tonga", 5.2, "Tonga region", -20, -175), sea("alaska", 6, "south of Alaska", 50, -160)];
+  const japan = quakesNear(week, { point, shapes, whole: "Japan" }, 168, now);
+  assert.deepEqual(japan.map(q => q.entity.id), ["hokkaido", "bonin", "unnamed", "land"]);
+  assert.match(quakeScript({ title: "Japan", whole: "Japan", hours: 168, found: japan }, now), /^USGS lists 4 earthquakes in and around Japan in the past seven days\. The strongest was magnitude 7\.1/);
+});
+
+test("satellite pictures are read as bytes, also when Windows hands over a list of numbers", async () => {
+  assert.equal(new Blob([new Uint8Array([255, 216, 255])]).size, 3);
+  assert.notEqual(new Blob([[255, 216, 255]]).size, 3);
+  const source = readFileSync(new URL("../ui/world-globe.mjs", import.meta.url), "utf8");
+  assert.match(source, /createImageBitmap\(new Blob\(\[new Uint8Array\(bytes\)\]/);
 });

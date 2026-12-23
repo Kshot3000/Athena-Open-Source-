@@ -5,7 +5,7 @@
 // untrusted text like every other feed. Athena's sentences are assembled from
 // those facts and name where they came from.
 import { DAY, ago, clean } from "./world-feeds.mjs";
-import { ringOf, decodeArcs, spokenCountry } from "./world-places.mjs";
+import { ringOf, countryIn, decodeArcs, spokenCountry } from "./world-places.mjs";
 import { firstSentences, spokenPlace } from "./world-brief.mjs";
 
 const finite = value => typeof value === "number" && Number.isFinite(value);
@@ -135,24 +135,36 @@ export function eventsNear(entities, point, now = Date.now(), km = 800, limit = 
   return entities.filter(e => ["quakes", "events", "disasters"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 30 * DAY)
     .map(entity => ({ entity, km: distanceKm(point, entity) })).filter(e => e.km <= km).sort((a, b) => a.km - b.km).slice(0, limit);
 }
-/** This week's heaviest events inside a country's borders. */
+const COAST_KM = 200;
+/** On a country's land, or an earthquake under the sea beside it. Most of
+ *  Japan's are out there, and USGS names the country in the place. */
+function belongs(shapes, e, country) {
+  const land = countryAt(shapes, e.lat, e.lon);
+  if (land || e.layer !== "quakes") return land === country;
+  // The Philippine Sea and the Gulf of Mexico are not in the country they name.
+  const named = countryIn(String(e.place ?? "").replace(/\bgulf of \w+|\w+ (?:sea|ocean|gulf|trench|ridge)\b/gi, ""));
+  if (named) return named === country;
+  const near = nearestCountry(shapes, e.lat, e.lon);
+  return near?.country === country && near.km <= COAST_KM;
+}
+/** This week's heaviest events in a country, and earthquakes off its coast. */
 export function eventsIn(entities, shapes, country, now = Date.now(), limit = 4) {
   return entities.filter(e => ["quakes", "events", "disasters"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 7 * DAY)
-    .sort((a, b) => b.weight - a.weight || b.time - a.time).filter(e => countryAt(shapes, e.lat, e.lon) === country).slice(0, limit).map(entity => ({ entity, km: null }));
+    .sort((a, b) => b.weight - a.weight || b.time - a.time).filter(e => belongs(shapes, e, country)).slice(0, limit).map(entity => ({ entity, km: null }));
 }
 /** What Athena says about earthquakes near a place. `found` is strongest first. */
 export function quakeScript({ title, whole, hours, found }, now = Date.now()) {
-  const where = whole ? `in ${spokenCountry(whole)}` : `within ${QUAKE_KM} kilometres of ${title}`, when = hours <= 24 ? "in the last 24 hours" : "in the past seven days";
+  const where = whole ? `in and around ${spokenCountry(whole)}` : `within ${QUAKE_KM} kilometres of ${title}`, when = hours <= 24 ? "in the last 24 hours" : "in the past seven days";
   if (!found.length) return `USGS lists no earthquakes of magnitude 2.5 or more ${where} ${when}. Outside the United States it often leaves out quakes below about 4.5.`;
   const { entity: e } = found[0], one = found.length === 1;
   return `USGS lists ${one ? "one earthquake" : `${found.length} earthquakes`} ${where} ${when}. ${one ? "It" : "The strongest"} was magnitude ${e.mag.toFixed(1)}, ${ago(e.time, now)}, ${spokenPlace(e.place)}.`;
 }
 export const QUAKE_KM = 500;
-/** Earthquakes near a point, or inside a country, strongest first. */
+/** Earthquakes near a point, or in and around a country, strongest first. */
 export function quakesNear(entities, { point, shapes, whole }, hours, now = Date.now()) {
   return entities.filter(e => e.layer === "quakes" && e.time !== null && now - e.time <= hours * 3_600_000)
     .map(entity => ({ entity, km: whole ? null : distanceKm(point, entity) }))
-    .filter(({ entity: e, km }) => (whole ? countryAt(shapes, e.lat, e.lon) === whole : km <= QUAKE_KM)).sort((a, b) => b.entity.mag - a.entity.mag);
+    .filter(({ entity: e, km }) => (whole ? belongs(shapes, e, whole) : km <= QUAKE_KM)).sort((a, b) => b.entity.mag - a.entity.mag);
 }
 export const newsFrom = (entities, country, limit = 3) => (country ? entities.filter(e => e.layer === "news" && e.country === country).sort((a, b) => b.time - a.time).slice(0, limit) : []);
 
