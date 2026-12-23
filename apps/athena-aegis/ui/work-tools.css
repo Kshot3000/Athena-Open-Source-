@@ -18,8 +18,8 @@
 .pc-dialog form>div {display:flex;flex-wrap:wrap;gap:8px}
 .pc-dialog form :is(input,select) {flex:1 1 150px;min-width:0;min-height:44px}
 .pc-actions {display:flex;flex-wrap:wrap;gap:8px}
-.found-files {list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-.found-files li {display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;border:1px solid #62e5ff33;border-radius:10px;background:#08142399}
+.found-files {list-style:none;margin:var(--a-gap-3) 0 0;padding:0;display:grid;gap:var(--a-gap-2)}
+.found-files li {display:flex;align-items:center;gap:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
 .found-files span {flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
-.found-files small {color:#9fb4c9}
-.found-files .message-action {flex:none;min-height:36px;padding-inline:14px}
+.found-files small {font-size:var(--a-type-small);color:var(--a-ink-3)}
+.found-files li .message-action.message-action {flex:none;padding-inline:var(--a-gap-4);border:1px solid var(--a-line-strong);color:var(--a-ink)}

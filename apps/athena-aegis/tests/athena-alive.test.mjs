@@ -318,7 +318,7 @@ test("app wiring: memory commands bypass Qwen, replies are labelled, storage lab
   assert.match(appJs, /const memoryCommand=!task&&parseMemoryCommand\(said\);\n\s*if\(memoryCommand\)/);
   assert.ok(appJs.indexOf("parseMemoryCommand(said)") < appJs.indexOf('if(state.model.state!=="ready"){\n    if(modelLoading()'),
     "memory works before the model has loaded");
-  assert.match(appJs, /Memory · on this device/);
+  assert.match(appJs, /of sourceNames\(m\)/);   // the names: source-names.test.mjs
   assert.match(appJs, /loadMemory\(deviceStorage\(\),screenInput\)/);
   assert.match(appJs, /\{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity\}/);
   assert.match(html, /id="about-chat-storage"/);

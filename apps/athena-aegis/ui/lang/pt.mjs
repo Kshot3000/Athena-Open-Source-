@@ -4513,4 +4513,5 @@ export default {
   "All of them": "Todos",
   "Should I remove all of them? They stay until you press All of them.": "Removo todos? Eles ficam até você tocar em Todos.",
   "It repeats. Should I remove only this one, or all of them? Nothing is gone until you press one.": "Ele se repete. Removo só este ou todos? Nada some até você tocar em um.",
+  "Open this screen": "Abrir esta tela",
 };
