@@ -263,7 +263,6 @@
 .oly-brain .model-status small{font-size:var(--a-type);color:var(--a-ink-2);line-height:1.5}
 .oly-sub{margin-top:var(--a-gap-5)!important;color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
 .oly-page-head+.oly-sub{margin-top:var(--a-gap-4)!important}
-.olympus[data-group=explore] .oly-sub{display:none}
 /* Settings: every choice on one page, one to a row, in two columns where there is room. */
 .oly-settings{columns:2 calc(var(--a-u)*23);column-gap:var(--a-gap-5);margin-top:var(--a-gap-4)}
 .oly-set{break-inside:avoid;padding-bottom:var(--a-gap-5)}
