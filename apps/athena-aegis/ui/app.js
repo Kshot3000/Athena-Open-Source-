@@ -70,7 +70,7 @@ import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.
 import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
-import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
+import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
@@ -5120,7 +5120,7 @@ async function sendMessage(options={}){
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&!about&&!reshape&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
-    const exchanges=[],steps=[],recordings=[],calls=[],pages=[];
+    const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
     let answer,ran=null,shown=null,found=[];
@@ -5176,6 +5176,8 @@ async function sendMessage(options={}){
       steps.push(entry);state.progress.steps=steps;
       let outcome;
       if(!decision.ok){outcome={ok:false,text:decision.reason};entry.state=decision.denied?"denied":"refused";entry.summary=decision.reason;}
+      // NO-INTERNET-1: the internet was just found missing. A second search is not run, and not asked about.
+      else if(offline&&needsInternet(decision)){outcome=NO_INTERNET;entry.state="skipped";entry.summary=NO_INTERNET.seen;}
       else{
         let approved=false;
         if(decision.decision==="ask"){
@@ -5195,7 +5197,8 @@ async function sendMessage(options={}){
           outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
           state.activeTool=null;
           if(id!==state.requestSeq)return;
-          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;syncOlympus();
+          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.seen??outcome.text;syncOlympus();
+          if(outcome.offline)offline=true;
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
           if(outcome.web)pages.push(...outcome.web);

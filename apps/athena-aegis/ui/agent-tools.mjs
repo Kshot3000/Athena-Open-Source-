@@ -366,6 +366,17 @@ export function pageText(raw) {
     .trim();
 }
 
+/** NO-INTERNET-1: her own web search could not be reached, so the PC is offline (a page she names
+ *  herself may simply not exist, and proves nothing). She is told to answer without the web, the
+ *  owner reads a plain line, and nothing else goes online in the same answer. */
+const UNREACHED = /could not resolve that host|fetch failed or timed out/;
+export const NO_INTERNET = Object.freeze({ ok: false, offline: true, seen: "The internet could not be reached just now.",
+  text: "The internet could not be reached from this device just now, so nothing was looked up. Do not search or open a page again in this answer. Answer from what you know, and say in one short sentence that you could not check it online. If the question is about today's news, prices, scores or weather, say that it needs the internet instead of guessing." });
+/** Why a step failed, without the name of the part that ran it. */
+const why = ran => ran.reasons.join("; ").replace(/\bnative runner \w+ failed: /g, "").slice(0, 400);
+/** A step that would go online in an answer where the internet was just found missing. */
+export const needsInternet = plan => plan?.toolId === "web-fetch" || plan?.toolId === "weather";
+
 // Parse only the approved search response. Never mount remote markup.
 /** SEARCH-REFUSED-1: no web search just now. Wikipedia's own search, under the
  *  same permission, or the plain truth. */
@@ -526,7 +537,8 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
         return Object.freeze({ ok: false, text: "Automatic search is unavailable." });
       const ran = await executeToolCall(nativeInvoke, plan.toolId, plan.args, { permissions });
       if (!ran.ok && ran.reasons.join().includes(REFUSED)) return await refusedSearch(nativeInvoke, searchQuery(plan.args.url), permissions);
-      if (!ran.ok) return Object.freeze({ ok: false, text: ran.reasons.join("; ").slice(0, 400) });
+      if (!ran.ok && UNREACHED.test(ran.reasons.join())) return NO_INTERNET;
+      if (!ran.ok) return Object.freeze({ ok: false, text: why(ran) });
       output = ran.result;
     } else if (ALWAYS_ASK.has(plan.toolId)) {
       const confirmed = confirmToolProposal(plan.proposal, plan.toolId, plan.args);
@@ -534,7 +546,7 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
         return Object.freeze({ ok: false, text: `Aegis refused: ${confirmed.confirmError || "the call was not confirmed as shown"}.` });
       const ran = await executeToolCall(nativeInvoke, plan.toolId, plan.args,
         { permissions, ...proposalRunOptions(confirmed, plan.toolId, plan.args) });
-      if (!ran.ok) return Object.freeze({ ok: false, text: ran.reasons.join("; ").slice(0, 400) });
+      if (!ran.ok) return Object.freeze({ ok: false, text: why(ran) });
       output = ran.result;
       if (plan.step) {
         const text = doneText(output, plan.step.kind);
