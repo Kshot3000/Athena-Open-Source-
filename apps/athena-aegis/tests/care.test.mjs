@@ -24,6 +24,6 @@ test("after that she is told to be careful, and means within reach come first", 
   assert.equal(careNeeded("i have pills here", before), "now");
   const sent = withCareHint([...before, ask], before, ["911", "988"]);
   assert.match(sent.at(-1).content, /^nobody cares about me\n\n\(This person may be thinking of suicide\./); assert.equal(ask.content, "nobody cares about me");
-  const chest = [{ role: "assistant", content: "…", care: "chest" }]; assert.deepEqual(withCareHint([ask], chest), [ask]);
+  const door = [{ role: "assistant", content: "…", care: "intruder" }]; assert.deepEqual(withCareHint([ask], door), [ask]);
   const old = [...before, ...Array(12).fill(ask)]; assert.deepEqual(withCareHint([ask], old), [ask]);
 });

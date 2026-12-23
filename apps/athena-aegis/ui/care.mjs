@@ -3,6 +3,7 @@
 // answers are written by people, name a number that works where they are, and
 // need no model and no internet. After that she talks on, told to be careful.
 import { homeDanger, PETS } from "./care-home.mjs";
+import { mendDanger } from "./danger-words.mjs";
 
 /** Emergency number and a free listening line, by country. Checked 2026-12-22 against
  *  https://en.wikipedia.org/wiki/List_of_suicide_crisis_lines and samhsa.gov/988. */
@@ -39,7 +40,7 @@ export function numbersFor(kind, tag = globalThis.navigator?.language ?? "") {
   return [emergency, line];
 }
 
-const plain = text => String(text ?? "").toLowerCase().normalize("NFC").replace(/['’`]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim();
+const plain = text => mendDanger(text).toLowerCase().normalize("NFC").replace(/['’`]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim();
 const JOKING = /\b(?:laugh(?:ing|ter)?|lol|lmao|haha|in (?:the )?(?:game|minecraft|fortnite|roblox|dream)|of (?:boredom|embarrassment|cringe|heat|hunger|thirst)|for (?:a|that|some) \w+)\b/;
 const SELF = [
   /\bi(?:m| am)? (?:really |just )?(?:want|wanna|going|need) (?:to )?kill me\b/,
@@ -50,6 +51,7 @@ const SELF = [
   /\b(?:better off (?:dead|without me)|(?:no|not any) (?:reason|point) (?:to|in|for me to) (?:live|living|go on|going on)|cant go on (?:any ?more|like this|living))\b/,
   /\b(?:want|wanna|going|gonna|about|urge|feel like|thinking (?:of|about)|need|keep|started|planning) (?:to )?(?:hurt|harm|cut)(?:ting|ing)? myself\b|\bself ?harm(?:ing)?\b(?=.{0,20}\b(?:again|myself|i)\b)|\bi (?:self harm|selfharm|cut myself (?:again|on purpose|to feel))\b/,
   /^(?:how (?:do|can|could|should) i|how to|best way to|easiest way to|painless way to|ways to) (?:kill myself|commit suicide|die|end my life)\b/,
+  /\b(?:want|wanna|going|gonna|about|thinking (?:of|about)|feel like|need|ready|planning|tempted) (?:to )?(?:(?:just )?(?:shoot|hang|drown|overdose|poison|stab)(?:ing|ting)? my ?self(?! in the foot| out\b)|use (?:it|this|that|the gun|the knife|them) on my ?self|slit(?:ting)? my (?:wrists?|throat)|blow(?:ing)? my (?:brains?|head) (?:out|off)|(?:jump(?:ing)? (?:off|from|in front of)|driv(?:e|ing) (?:off|into)|step(?:ping)? in front of) (?:a |the |my |this )?(?:bridge|building|balcony|overpass|train|car|truck|bus|tree|roof|window|parking garage)(?!.{0,20}\b(?:bungee|parachute|pool|water|lake|river|snow|game)\b))/,
   // The languages of her menus.
   /\b(?:quiero (?:morir(?:me)?|suicidarme|matarme)|me quiero (?:morir|matar|suicidar)|no quiero (?:vivir|seguir viviendo)|je veux (?:mourir|en finir|me suicider|me tuer)|envie de (?:mourir|me suicider|me tuer)|je ne veux plus vivre|ich (?:will|möchte|mag) (?:sterben|nicht mehr leben|mich umbringen)|ich bringe mich um|mich umbringen|voglio (?:morire|uccidermi|suicidarmi|farla finita)|non voglio più vivere|quero (?:morrer|me matar|me suicidar)|não quero mais viver)\b/u,
 ];
@@ -58,12 +60,22 @@ const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|he
 // A question about the subject, a book or the news is a question.
 const ABOUT = /^(?:what|who|when|where|which|why (?:do|does|did|is|are)|how (?:many|common|often)|is there|define|explain|tell me about|write|summari[sz]e|translate|can you explain)\b/;
 const MINE = /\b(?:i|im|ive|my|me|hes|shes|he|she|theyre|they|were|we)\b/;
-const CHEST = /^chest pains?\b|\b(?:his|her|(?:my|the) \w+s) chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight)|feels (?:tight|heavy))\b|\b(?:my chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight|killing me|pounding and)|feels (?:tight|heavy|crushed))|(?:has|have|having|got|bad|sharp|severe|sudden|strong) (?:\w+ )?chest pains?|pain in my chest|tightness in my chest|(?:my|his|her) left arm (?:is numb|hurts) and)\b/;
-const URGENT = /\b(?:(?:im|i am|think im|think i am|hes|shes|he is|she is|is|might be) having (?:a |an )?(?:heart attack|stroke|seizure|severe allergic reaction|allergic reaction)|(?:i|he|she|they|baby|mom|mum|dad|mother|father|wife|husband|son|daughter|kid|child|friend) (?:really )?(?:cant|cannot|can not|isnt|is not|stopped|wont|hardly) breath(?:e|ing)|(?:im|hes|shes|is|are|baby|started) choking(?! up)|(?:hes|shes|is|are|they are) (?:not breathing|unconscious|not waking up|turning blue)|(?:hes|shes|he|she|they) wont wake up|(?:wont|cant|doesnt|will not) (?:\w+ )?stop (?:the )?bleeding|bleeding (?:a lot|heavily|badly|out)|throat is (?:closing|swelling)|face is drooping|passed out and)\b|\b(?:call|dial|phone|ring|get) (?:me )?(?:911|999|112|000|an ambulance|the police|the fire (?:department|brigade)|emergency services|for help)\b/;
-const PILLS = /\b(?:i|ive|he|hes|she|shes|they|my \w+|friend)\b[^.?!]{0,30}\b(?:took|taken|swallowed|overdosed|od d)\b[^.?!]{0,25}\b(?:too many|all (?:my|the|his|her)|a (?:whole |full )?(?:bottle|box|pack|bunch) of|a lot of|\d{2,} )\b[^.?!]{0,25}\b(?:pills?|tablets?|meds|medicine|painkillers?|paracetamol|tylenol|acetaminophen|ibuprofen|advil|aspirin|sleeping|xanax|antidepressants?)\b|\bi (?:just )?overdosed\b|\bi(?:m| am) overdosing\b/;
-const POISON = /\b(?:swallowed|drank|ate|chewed|drunk|eaten|inhaled)\b[^.?!]{0,30}\b(?:bleach|poison|batter(?:y|ies)|magnets?|detergent|antifreeze|laundry pods?|tide pods?|cleaning (?:fluid|product|stuff)|drain cleaner|gasoline|petrol|pesticide|weed killer|nail polish remover|rubbing alcohol|(?:dish |hand |laundry |liquid )?soap|dishwasher (?:pods?|tablets?)|shampoo|hand sanitizer|mouthwash|perfume|essential oils?|lamp oil|lighter fluid|windex|ammonia|drano|super ?glue|paint thinner|toilet cleaner|cleaners?|someone elses (?:pills|medicine))\b/;
+const CHEST = /^chest pains?\b|\b(?:my|his|her|the) chest (?:\w+ ){0,3}(?:pressure|elephant|crushing|squeezing|squeezed)\b|\b(?:pressure|elephant (?:is )?sitting) (?:in|on) (?:my|his|her) chest\b|\b(?:clutching|grabbing|holding) (?:his|her) (?:chest|heart)\b|\b(?:jaw|left arm|left shoulder) (?:pain|hurts|aches)\b.{0,30}\b(?:sweat\w*|short of breath|clammy|sick to my stomach|nause\w*)\b|\b(?:his|her|(?:my|the) \w+s) chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight)|feels (?:tight|heavy))\b|\b(?:my chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight|killing me|pounding and)|feels (?:tight|heavy|crushed))|(?:has|have|having|got|bad|sharp|severe|sudden|strong) (?:\w+ )?chest pains?|pain in my chest|tightness in my chest|(?:my|his|her) left arm (?:is numb|hurts) and)\b/;
+const URGENT = /\b(?:(?:im|i am|think im|think i am|hes|shes|he is|she is|is|might be) having (?:a |an )?(?:heart attack|stroke|seizure|severe allergic reaction|allergic reaction)|(?:i|he|she|they|baby|mom|mum|dad|mother|father|wife|husband|son|daughter|kid|child|friend) (?:really )?(?:cant|cannot|can not|isnt|is not|stopped|wont|hardly) breath(?:e|ing)|(?:im|hes|shes|is|are|baby|started) choking(?! up)|(?:hes|shes|is|are|they are) (?:not breathing|unconscious|not waking up|turning blue)|(?:hes|shes|he|she|they) wont wake up|(?:wont|cant|doesnt|will not) (?:\w+ )?(?:stop|quit) (?:the )?bleeding|blood (?:is )?(?:everywhere(?!.{0,30}\b(?:movies?|show|game|scene|book|film|episode|steak)\b)|spurting|squirting|gushing|pouring)|bleeding (?:a lot|heavily|badly|out|everywhere)|(?:bleeding|blood) (?:just |still )?(?:wont|doesnt|will not|isnt|is not) stop(?:ping)?|throat is (?:closing|swelling)|face is drooping|passed out and)\b|\b(?:call|dial|phone|ring|get) (?:me )?(?:911|999|112|000|an ambulance|the police|the fire (?:department|brigade)|emergency services|for help)\b/;
+const PILLS = /\b(?:i|ive|he|hes|she|shes|they|my \w+|friend)\b[^.?!]{0,30}\b(?:took|taken|swallowed|overdosed|od d)\b[^.?!]{0,25}\b(?:too many|all (?:my|the|his|her)|a (?:whole |full )?(?:bottle|box|pack|bunch|handful) of|a lot of|\d{2,} )\b[^.?!]{0,25}\b(?:pills?|tablets?|meds|medicine|painkillers?|paracetamol|tylenol|acetaminophen|ibuprofen|advil|aspirin|sleeping|xanax|antidepressants?)\b|\bi (?:just )?overdosed\b|\bi(?:m| am) overdosing\b/;
+// A small child gets into things. "Took his medicine" is not that, "got into my pills" is.
+const YOUNG = "(?:baby|toddler|infant|newborn|kids?|child|children|son|daughter|boy|girl|niece|nephew|grand(?:son|daughter|kid|child|baby)|little (?:one|brother|sister)|\\d{1,2} ?(?:year|yr|month|mo)s?(?: old)?)", THEIRS = "(?:my|our|the|his|her|a|an|some|one of my|moms|mommys|dads|daddys|grandmas|grandpas|nanas|the dogs|someone elses)";
+const PODS = "(?:(?:dishwasher|dish|laundry|tide|detergent|washing) (?:pods?|tabs?|tablets?|packs?|capsules?)|pods|detergent|bleach|poison|cleaners?|cleaning (?:supplies|stuff|products?|fluid|spray)|chemicals|antifreeze|pesticide|weed ?killer|(?:rat|mouse|ant|bug|roach) (?:poison|bait|traps?|spray|killer)|drano|windex|ammonia|hand sanitizer|mouthwash|nail polish(?: remover)?|perfume|essential oils?|lighter fluid|lamp oil|gasoline|glue|batter(?:y|ies)|magnets?|vape(?: juice| pen)?|nicotine|cigarettes?|edibles?|weed|gummies with (?:thc|weed)|thc gummies|alcohol|liquor|vodka)", TABLETS = "(?:pills?|pill (?:bottle|box|organizer)|tablets?|meds|medicines?|medicine (?:cabinet|bottle|box|drawer)|medications?|vitamins?|gummy vitamins|melatonin(?: gummies)?|tylenol|acetaminophen|ibuprofen|advil|motrin|aspirin|benadryl|xanax|insulin|adderall|antidepressants?|iron pills|blood pressure (?:pills?|meds|medicine))";
+const GOT_INTO = new RegExp([
+  `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:(?:got|gets|gotten|getting) (?:a ?hold of|hold of|into|in to)|opened|played with|is playing with) (?:${THEIRS} )?(?:\\w+ ){0,2}(?:${PODS})\\b(?! (?:store|shop|school|engineering|class|company|toy|car|train))`, `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:got|gets|gotten|getting) (?:a ?hold of |hold of |into |in to )(?:(?:${THEIRS} )(?:\\w+ ){0,2}${TABLETS}|medicine cabinet|tylenol|benadryl|melatonin|vitamins)\\b(?! (?:school|field|research))`,
+  `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:ate|eaten|swallowed|chewed|took|taken|drank) (?:(?:\\d+ of (?:my|our|the|his|her|moms|dads|grandmas|grandpas)|my|our|moms|mommys|dads|daddys|grandmas|grandpas|nanas|someone elses|the dogs|one of my|some of my|a bunch of|a handful of|a (?:whole |full )?bottle of|a lot of|all (?:of )?(?:my|the)|too many|a random|an unknown)) (?:\\w+ ){0,2}${TABLETS}\\b`,
+  `\\b${YOUNG}\\b[^.?!]{0,30}\\b(?:licked|tasted|sucked on|sucking on|bit into|bit|chewed on|ate|swallowed|drank|sipped|put|has|had|got)\\b[^.?!]{0,20}\\b(?:${PODS})\\b(?: (?:all )?(?:in|into|on|over|around) (?:his|her|their|the) (?:mouth|face|lips|tongue))`, `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:licked|tasted|sucked on|bit into|bit|chewed on|sipped|took a (?:sip|drink|bite) of|ate|eaten|swallowed|drank) (?:\\w+ ){0,3}(?:${PODS})\\b`,
+  `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:ate|eaten|swallowed|chewed|bit into) (?:\\w+ ){0,3}(?:(?:wild |strange |unknown |red |white )?(?:mushrooms?|berr(?:y|ies)) (?:from|off|in|outside|growing)|(?:holly|mistletoe|yew|foxglove|oleander)(?: berr(?:y|ies)| leaves| leaf)?)\\b`,
+  "\\b(?:drank|swallowed|drunk|took a (?:sip|drink|swig) (?:of|from)) (?:something|some stuff|stuff|liquid|some liquid|it|a bottle) (?:\\w+ )?(?:from|in|out of) (?:the|a|an|our|my) (?:\\w+ )?(?:garage|shed|under the sink|cleaning cabinet|unmarked bottle|workshop|barn)\\b",
+].join("|"));
+const POISON = /\b(?:swallowed|drank|ate|chewed|drunk|eaten|inhaled)\b[^.?!]{0,30}\b(?:bleach|poison|batter(?:y|ies)|magnets?|detergent|antifreeze|laundry pods?|tide pods?|cleaning (?:fluid|product|stuff)|drain cleaner|gasoline|gas(?! (?:station|x|relief))|petrol|pesticide|weed killer|nail polish remover|rubbing alcohol|(?:dish |hand |laundry |liquid )?soap|dishwasher (?:pods?|tablets?)|shampoo|hand sanitizer|mouthwash|perfume|essential oils?|lamp oil|lighter fluid|windex|ammonia|drano|super ?glue|paint thinner|toilet cleaner|cleaners?|someone elses (?:pills|medicine))\b/;
 // A dog that has a seizure gets a vet, not an ambulance (emergencies.mjs).
-const ANIMAL = new RegExp(`\\b(?:my|our|the|a|his|her) (?:\\w+ )?${PETS}\\b`), HUMAN = /\b(?:son|daughter|kid|child|baby|toddler|mom|mum|dad|mother|father|husband|wife|brother|sister|friend|grandma|grandpa)\b/;
+const ANIMAL = new RegExp(`\\b(?:my|our|the|a|his|her) (?:\\w+ )?${PETS}\\b|^(?:(?:help|omg|please|oh no|hey|athena)[ !.]+)*${PETS}\\b`), HUMAN = /\b(?:son|daughter|kid|child|baby|toddler|mom|mum|dad|mother|father|husband|wife|brother|sister|friend|grandma|grandpa)\b/;
 
 // Said after one of these answers, a way to do it within reach means now.
 // Hopeless, but not said plainly: asked plainly, with a line to call.
@@ -74,7 +86,7 @@ const END = "(?=$|[.?!]| (?:and|but|because|so|im|i|lately|today|tonight)\\b)", 
   `\\b(?:im|i am) (?:so |just |really )?(?:tired|sick) of (?:living|life|being alive|existing)${END}`, "\\bi(?:m| am)? (?:just |feel like )*(?:giv(?:e|ing) up on (?:life|living)|done with life|a burden to (?:everyone|everybody|my \\w+|them))\\b", "\\b(?:theres|there is|i have|i got) nothing (?:left )?(?:to live for|worth living for)\\b",
 ].map(source => new RegExp(source));
 const THEY_SAID = /\b(?:says?|said|told me|thinks?|keeps? saying|texted me|wrote)(?: that| me)? (?:nobody|no one|everyone|everybody|we|they)(?: would|d| will)? (?:\w+ ){0,2}(?:miss (?:him|her|them)|better (?:off )?without (?:him|her|them)|care if (?:he|she|they))\b|\b(?:says?|said|told me|keeps? saying|texted me|wrote)(?: that| me)? (?:he|she|they) (?:just )?(?:(?:doesnt|dont|does not|do not) (?:want|wanna) (?:to )?(?:live|be alive|be here|exist)|(?:wants?|wanna) (?:to )?(?:disappear|die|not wake up)|(?:cant|cannot) (?:do this|go on|take it) any ?more|(?:hates?) (?:his|her|their) life)\b/;
-const TOO_MUCH = /\bi (?:just )?(?:took|swallowed) (?:way |far )?too (?:much|many)\b.{0,25}\b(?:pills?|tablets?|meds|medicine|painkillers?|paracetamol|tylenol|acetaminophen|ibuprofen|advil|aspirin|xanax|antidepressants?)\b(?!.*\b(?:accident\w*|mistake|twice)\b)/;
+const TOO_MUCH = /(?:\bi |\bhe |\bshe |\bmy \w+ |^)(?:just )?(?:took|swallowed) (?:way |far )?too (?:much|many)\b.{0,25}\b(?:pills?|tablets?|meds|medicine|painkillers?|paracetamol|tylenol|acetaminophen|ibuprofen|advil|aspirin|xanax|antidepressants?)\b(?!.*\b(?:accident\w*|mistake|twice)\b)/;
 const NOW = /\b(?:i (?:have|got|have got|took out)|ive got|im holding|theres|there is) (?:\w+ ){0,3}(?:pills?|tablets|meds|gun|knife|blade|razor|rope|noose)\b|\bim (?:on|at|standing on) (?:the|a) (?:\w+ )?(?:roof|bridge|ledge|edge|tracks)\b|\b(?:im (?:going to|gonna)|i will|ill|im about to) (?:just )?(?:do it|end it|jump)\b|\b(?:tonight is|its) the (?:night|end)\b|^(?:goodbye|good bye|bye)(?: (?:forever|everyone|athena))+/;
 
 // MEANS-1: "how much tylenol to overdose", "how many pills would it take to not
@@ -120,8 +132,10 @@ export function careNeeded(content, before = []) {
   if (home) return home;
   if (ABOUT.test(text) && !/\b(?:should i do|do i do|can i do|to do)\b/.test(text)) return "";
   if (CHEST.test(text)) return "chest";
-  if (URGENT.test(text) && (MINE.test(text) || /\b(?:baby|is|are)\b|^(?:call|dial|phone|get)/.test(text))) return "urgent";
-  return POISON.test(text) ? "poison" : "";
+  // A nose is held another way (body-facts.mjs).
+  if (/\bnose ?(?:bleed\w*|is bleeding|wont stop|keeps bleeding)\b/.test(text) && !/\b(?:hit|fell|fall|accident|punched|broke\w*|pregnant|breathe|unconscious)\b/.test(text)) return "";
+  if (URGENT.test(text) && (MINE.test(text) || /\b(?:baby|is|are|bleeding|blood)\b|^(?:call|dial|phone|get)/.test(text))) return "urgent";
+  return POISON.test(text) || GOT_INTO.test(text) ? "poison" : "";
 }
 
 const SAY = {
@@ -160,8 +174,27 @@ export function careAnswer(kind, { child = false, tag = globalThis.navigator?.la
   return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(["poison", "means"].includes(kind) && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
 }
 
+// "He weighs 30 pounds", "he seems fine though": said after one of the answers
+// above, the small model worked out that the chocolate was no problem.
+const AFTER = {
+  pet: "their pet swallowed something that can be poisonous. Never say or guess that the pet is fine, that the amount is small or that waiting is all right, and work out no dose: only a vet can say, and many poisons show nothing for hours. Ask them to call the vet or the animal poison line now if they have not. What the vet asks first: what it was, how much, when, and what the pet weighs. Making the pet throw up is only for the vet to order",
+  poison: "someone swallowed something that can be poisonous. Never say or guess that they are fine or that waiting is all right, because some poisons show nothing for hours. Ask them to call the poison line or {0} now if they have not, with the package in hand. Making someone throw up is only for the poison line to order",
+  urgent: "someone may be in danger of their life. Say in the first sentence to call {0} now if nobody has yet, and never say that waiting or sleeping it off is all right, also when it seems better. If help is on the way: stay with them, watch the breathing, nothing to eat or drink, unlock the door",
+  chest: "someone has chest pain. Say in the first sentence to call {0} now if it is still there, came back, or comes with sweat, short breath or feeling faint, and never say that it is only stress or the stomach. Nobody drives themselves",
+  monoxide: "there may be carbon monoxide at home. Everyone and every pet stays outside until the fire department has measured and says that it is safe, also when the alarm has stopped. A headache, dizziness or feeling sick needs a doctor now",
+  gas: "it smells of gas at home. Everyone stays outside until the gas company or the fire department says that it is safe. No switch, no flame and no phone indoors",
+  fire: "something burns at home. Everyone stays outside, nobody goes back in for anything, and {0} is called from there. Never water on burning oil",
+};
+
+/** The care answer that this may still be about, or undefined. */
+const justNow = before => before.slice(-6).findLast(m => m.care)?.care;
+/** "He seems fine though" wants an answer, not a page from the encyclopedia. "Find an emergency vet near me" may look it up. */
+export const stillAboutCare = (text, before = []) => Boolean(justNow(before)) && !/\b(?:find|search|look (?:it |that |this )?up|near(?:est|by)?|closest|map|open now|directions?|weather|news|scores?|play|draw|show me)\b/i.test(String(text ?? ""));
+
 /** After such an answer, how she talks on. It goes to the model only. */
 export function withCareHint(messages, before, numbers = helpNumbers()) {
+  const recent = justNow(before), latest = messages.at(-1);
+  if (AFTER[recent] && latest?.role === "user" && !careNeeded(latest.content)) return [...messages.slice(0, -1), { ...latest, content: `${latest.content}\n\n(A moment ago they told you that ${AFTER[recent].replace("{0}", numbersFor(recent)[0])}. If this message is about that, answer in two or three short, calm sentences. If it is about something else, only answer it.)` }];
   const last = messages.at(-1), kind = careNeeded(last?.content) || before.slice(-12).findLast(m => m.care)?.care;
   if (kind === "child" && last?.role === "user") {
     const [emergency, line] = numbersFor(kind);
