@@ -39,6 +39,15 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.evaluate(() => document.getElementById("nav-mail").click()); await page.waitForSelector("#mail[open]"); await wait(900); await shot(`${label}-link`);
   await click("Gmail"); await page.locator("#mail .cal-form input").nth(0).fill("kay@example.org"); await page.fill("#mail input[type=password]", "nope"); await shot(`${label}-gmail`); await click("Link it"); await wait(200); assert.match(await page.textContent("#mail .jobs-problem"), /not accepted/);
   await page.fill("#mail input[type=password]", "app-pass"); await click("Link it"); await wait(500); assert.equal(await status(), "4 unread"); assert.equal(await page.locator("#mail .mail-row").count(), 5);
+  assert.deepEqual([await page.locator("#mail .mail-day").first().textContent(), await page.locator("#mail .mail-sign").first().textContent()], ["Today", "S"]);
+  await click("Unread"); await page.waitForFunction(() => document.querySelectorAll("#mail .mail-row").length === 4); await click("All"); await page.waitForFunction(() => document.querySelectorAll("#mail .mail-row").length === 5);
+  if (label === "desktop") {
+    // What is new, in one press. The letters stay unread.
+    assert.match(await page.textContent("#mail .mail-new"), /4 new letters/); await shot(`${label}-new`); await click("Sum up what is new"); await page.waitForFunction(() => document.querySelectorAll("#mail .mail-digest li").length === 4, null, { timeout: 600_000 }); await wait(200);
+    assert.equal(seen.size, 0); assert.match(await page.textContent("#mail .mail-digest"), /Bright Power/); await shot(`${label}-digest`);
+    // Up and down go from letter to letter.
+    await page.locator("#mail .mail-row").first().focus(); await page.keyboard.press("ArrowDown"); assert.match(await page.evaluate(() => document.activeElement.textContent), /Bright Power/);
+  }
   // One letter: plain words, marked as read because it was opened.
   await page.locator("#mail .mail-row").nth(0).click(); await wait(300); assert.match(await page.textContent("#mail .mail-words"), /Are you free for dinner/); assert.ok(seen.has(5)); await click("Sum it up"); await page.waitForFunction(() => { const n = document.querySelector("#mail .mail-said"); return n && !n.hidden && !n.dataset.busy; }, null, { timeout: 600_000 }); console.log(await page.textContent("#mail .mail-said")); await shot(`${label}-letter`);
   assert.deepEqual(await tooWide(page, "#mail .mail-sheet, #mail .mail-list, #mail .pulse-bar"), []); if (label === "phone") await click("‹ Letters");

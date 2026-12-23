@@ -63,6 +63,22 @@ export function setFormula(node, tex, display) {
   if (engine.math) draw(); else later("math", node, draw);
 }
 
+// The pieces highlight.js names, as nodes made here.
+function coloured(doc, text, lang) {
+  const build = (parent, piece) => {
+    for (const child of piece.children) {
+      if (typeof child === "string") { parent.append(doc.createTextNode(child)); continue; }
+      const span = doc.createElement("span");
+      if (child.scope) span.className = "hl-" + child.scope.split(".")[0].replace(/[^\w-]/g, "");
+      build(span, child); parent.append(span);
+    }
+    return parent;
+  };
+  const box = doc.createElement("span");
+  try { return build(box, engine.code.highlight(text, { language: lang, ignoreIllegals: true })._emitter.rootNode); }
+  catch { box.textContent = text; return box; }
+}
+
 /** Colour the code in `node` and give `label` the language's full name. */
 export function colourCode(node, text, lang, label) {
   if (!lang || text.length > LIMIT.code) return;
@@ -70,20 +86,16 @@ export function colourCode(node, text, lang, label) {
     const known = engine.code.getLanguage(lang);
     if (!known) return;
     label.textContent = known.name.split(",")[0];
-    const doc = node.ownerDocument, build = (parent, piece) => {
-      for (const child of piece.children) {
-        if (typeof child === "string") { parent.append(doc.createTextNode(child)); continue; }
-        const span = doc.createElement("span");
-        if (child.scope) span.className = "hl-" + child.scope.split(".")[0].replace(/[^\w-]/g, "");
-        build(span, child); parent.append(span);
-      }
-      return parent;
-    };
-    node.replaceChildren(...remember(`${lang}\n${text}`, () => {
-      const box = doc.createElement("span");
-      try { return build(box, engine.code.highlight(text, { language: lang, ignoreIllegals: true })._emitter.rootNode); }
-      catch { box.textContent = text; return box; }
-    }).childNodes);
+    node.replaceChildren(...remember(`${lang}\n${text}`, () => coloured(node.ownerDocument, text, lang)).childNodes);
   };
+  if (engine.code) draw(); else later("code", node, draw);
+}
+
+/** Colour one long program that is still being written. Nothing is kept. */
+export function paintCode(node, text, lang) {
+  if (node.dataset) node.dataset.code = String(text.length);
+  if (text.length > LIMIT.code) return;
+  // Only the newest text is drawn once the engine is there.
+  const draw = () => { if (node.dataset?.code === String(text.length)) node.replaceChildren(...coloured(node.ownerDocument, text, lang).childNodes); };
   if (engine.code) draw(); else later("code", node, draw);
 }

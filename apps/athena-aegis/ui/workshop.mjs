@@ -80,6 +80,18 @@ export function readCode(answer, kind) {
   if (kind === "app" ? !/^<(?:!doctype|html)/i.test(bare) : !/[=(]/.test(bare)) return { code: "", cut: false };
   return { code: bare, cut: kind === "app" && !/<\/html>\s*$/i.test(bare) };
 }
+/** The code in a reply that is still coming, without the words and marks around it. */
+export function liveCode(reply) {
+  const text = String(reply ?? "").replace(/\r\n?/g, "\n"), open = /`{3,}[^\n`]*\n/.exec(text);
+  if (open) return text.slice(open.index + open[0].length).replace(/\n?[ \t]*`+[ \t]*\n?$/, "");
+  return /^\s*</.test(text) || text.length > 240 && !text.includes("```") ? text : "";
+}
+/** An unfinished page as it would look now: her scripts left out, since half a script does nothing. "" while there is nothing to see. */
+export function draftOf(code) {
+  const at = code.search(/<!doctype html|<html/i);
+  if (at < 0 || !/<body/i.test(code)) return "";
+  return code.slice(at).replace(/<script\b[\s\S]*?<\/script\s*>/gi, "").replace(/<script\b[\s\S]*$/i, "").replace(/<[^<>]*$/, "");
+}
 /** Put the rest after a reply that was cut off, without the overlap. */
 export function joinCut(before, more) {
   const head = before.split("\n"), rest = more.split("\n"), last = head.at(-1);

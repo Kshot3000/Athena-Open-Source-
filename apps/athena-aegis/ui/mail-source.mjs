@@ -92,6 +92,18 @@ export function whenWords(seconds, now) {
   if (days === 0) return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); if (days === 1) return "Yesterday"; if (days > 1 && days < 7) return d.toLocaleDateString("en-US", { weekday: "long" });
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
+/** The heading a letter stands under in the list. */
+export function dayWords(seconds, now) {
+  const d = new Date(seconds * 1000), days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86_400_000);
+  return !seconds ? "Earlier" : days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
+}
+/** The letter and the color in the round sign of a sender, always the same for one address. */
+export function signOf(person) {
+  let sum = 0; for (const c of (person?.address ?? "").toLowerCase()) sum = (sum * 31 + c.codePointAt(0)) % 997;
+  return { letter: (/[\p{L}\p{N}]/u.exec(whoWords(person))?.[0] ?? "?").toUpperCase(), color: person ? sum % 6 : 0 };
+}
+/** Letters sent by a machine want no answer. */
+export const noAnswer = address => /^(?:no-?reply|do-?not-?reply|donotreply|notifications?|mailer-daemon|bounces?)\b/i.test(address ?? "");
 const plain = text => String(text).replace(/([\\`*_[\]<>#|~])/g, "\\$1");
 export const headLine = (head, now) => `**${plain(whoWords(head.from[0]))}**: ${plain(head.subject || "No subject")} (${whenWords(head.when, now)})`;
 /** The letter without the older letters quoted under it. */

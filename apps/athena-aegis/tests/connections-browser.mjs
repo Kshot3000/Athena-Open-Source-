@@ -54,10 +54,10 @@ async function run(label, platform, options) {
   const back = () => page.evaluate(() => document.querySelector('#links [data-links="back"]').click());
 
   // 1. From the start page, a service with its own sign-in.
-  await page.evaluate(() => document.querySelector("#nav-links").click()); await page.waitForSelector("#links[open] .links-starter"); await shot("start");
-  assert.equal(await page.locator(".links-starter", { hasText: "folder" }).count(), platform === "android" ? 0 : 1);
+  await page.evaluate(() => document.querySelector("#nav-links").click()); await page.waitForSelector("#links[open] .start-idea"); await shot("start");
+  assert.equal(await page.locator(".start-idea", { hasText: "folder" }).count(), platform === "android" ? 0 : 1);
   if (platform === "android") { await page.fill("#links-topic", "https://mcp.notion.com/mcp"); await page.press("#links-topic", "Enter"); await press("Add it"); }
-  else { await page.locator(".links-starter", { hasText: "Notion" }).click(); await press("Add it"); await press("Sign in"); }
+  else { await page.locator(".start-idea", { hasText: "Notion" }).click(); await press("Add it"); await press("Sign in"); }
   await page.waitForSelector(".links-tools li"); await shot("tools");
   assert.deepEqual(await page.$$eval(".links-tools select", all => all.map(each => `${each.selectedOptions[0].textContent}/${each.options.length}`)), ["Goes ahead/3", "Asks you first/3", "Asks you first/2"]);
 

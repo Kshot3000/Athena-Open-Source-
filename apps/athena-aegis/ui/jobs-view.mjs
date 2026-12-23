@@ -3,18 +3,30 @@
  * as it happens, and the finished report with its sources. It shows what the
  * runner says is true and nothing else.
  */
-import { JOB_LIMITS, cameBackEmpty, jobProgress, jobStatus, reportDocument, reportFileName, reportMarkdown } from "./jobs.mjs";
+import { JOB_LIMITS, cameBackEmpty, jobProgress, jobStatus, reportDocument, reportFileName, reportMarkdown, searchFor, stillOpen } from "./jobs.mjs";
 import { CHECKER, helperName } from "./job-team.mjs";
+import { createJobStage } from "./job-stage.mjs";
+import { seatForm, startPage } from "./start-page.mjs";
+import { inLanguage } from "./language.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 
 const PART_WORDS = { waiting: "Waiting", searching: "Searching", reading: "Reading", ready: "Waiting to write", writing: "Writing", checking: `${CHECKER} is checking`, fixing: "Rewriting", done: "Done", failed: "Not answered" };
+const IDEAS = [
+  { title: "The best e-bikes for steep hills", line: "Tests, prices and what owners say", icon: "search" },
+  { title: "What a heat pump really costs to run", line: "Numbers from several places, side by side", icon: "graphs" },
+  { title: "Five days in Lisbon with kids", line: "What to see, where to eat, what it costs", icon: "map" },
+];
+const STEPS = ["She splits it into questions", "You approve the searches", "Her helpers read and write", "You get a report with sources"];
 
 export function createJobsView(root, host) {
   const $ = name => root.querySelector(`[data-jobs="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries(["form", "topic", "go", "status", "list", "body", "close"].map(name => [name, $(name)]));
-  let selected = null, drawn = "", rows = [], confirming = "", check = true;
+  const ui = Object.fromEntries(["form", "topic", "go", "status", "list", "body", "close", "new"].map(name => [name, $(name)]));
+  let selected = null, drawn = "", rows = [], confirming = "", check = true, wanted = { question: "", search: "", own: false }, reading = 0, shown = "";
+  const bar = root.querySelector(".pulse-bar"), narrow = root.ownerDocument.defaultView.matchMedia("(max-width:760px)");
+  const show = i => { const part = root.querySelector(`.jobs-parts [data-part="${i}"]`); part?.scrollIntoView({ block: "start", behavior: host.motion() ? "smooth" : "auto" }); part?.focus({ preventScroll: true }); };
+  const stage = createJobStage(root.ownerDocument, { go: show });
   const runner = () => host.runner();
   const job = () => runner().jobs.find(each => each.id === selected);
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
@@ -64,7 +76,7 @@ export function createJobsView(root, host) {
         }
         const drop = button("×", () => { rows.splice(i, 1); draw(Math.min(i, rows.length - 1)); }, "jobs-drop");
         drop.setAttribute("aria-label", `Remove question ${i + 1}`);
-        item.append(fields, drop);
+        item.append(make("i", "team-orb"), fields, drop);
         return item;
       }));
       add.hidden = rows.length >= JOB_LIMITS.parts;
@@ -84,47 +96,71 @@ export function createJobsView(root, host) {
     return box;
   }
 
-  function renderWork(each) {
-    const box = make("section", "jobs-sheet"), done = each.state === "done";
-    box.append(make("h3", "", each.topic));
-    const line = make("p", "jobs-lead", jobStatus(each) + (done && each.finished ? `. Finished ${host.when(new Date(each.finished))}` : "")); line.dataset.jobs = "line";
-    box.append(line);
-    if (!done && each.parts.length) { const bar = make("div", "jobs-bar"); bar.style.setProperty("--done", jobProgress(each).toFixed(3)); box.append(bar); }
-    if (each.state === "running" || each.state === "planning") box.append(make("p", "pulse-note", each.state === "planning" ? "Nothing is sent anywhere until you approve the plan."
-      : "The helpers read side by side and take turns to write, because they share her one model. Keep chatting if you like: they stop for you and pick this up again. They work while the app is open, and go on from the last finished answer next time."));
-    if (each.summary) { const short = make("div", "jobs-short"); short.append(make("h4", "", "The short answer"), written(each.summary)); box.append(short); }
-    const parts = make("ol", "jobs-parts");
-    for (const part of each.parts) {
-      const item = make("li"); item.dataset.state = part.state;
-      const head = make("h4", "", part.question), helper = make("p", "jobs-helper");
-      helper.append(make("strong", "", helperName(each.parts.indexOf(part))), make("small", "", part.state === "reading" && part.at ? `Reading ${part.at}` : PART_WORDS[part.state]));
-      item.append(helper, head);
+  /** Her short answer aloud. A second press stops her. */
+  function listenButton(each) {
+    const hear = button("Listen", async () => {
+      if (reading) { host.hush(); return; }
+      const mine = ++reading; hear.textContent = "Stop reading";
+      const how = await host.speak(`${each.topic}. ${each.summary}`.replace(/\s*\[[\d,\s]+\]/g, ""));
+      if (mine === reading) reading = 0; hear.textContent = "Listen"; if (how === "silent") say("She has no voice right now. It is in Settings, under Voice.", "error");
+    });
+    return hear;
+  }
+  function answers(each) {
+    const parts = make("ol", "jobs-parts"), running = each.state === "running";
+    each.parts.forEach((part, i) => {
+      // While they work the picture above says who is on what; here stands what is written.
+      if (running && !part.text && !part.note) return;
+      const item = make("li"), helper = make("p", "jobs-helper"); item.dataset.state = part.state; item.dataset.part = String(i); item.tabIndex = -1;
+      helper.append(make("i", "team-orb"), make("strong", "", helperName(i)), make("small", "", part.state === "done" ? "" : PART_WORDS[part.state]));
+      item.append(make("h4", "", part.question), helper);
       if (part.text) item.append(written(part.text));
       if (part.unmatched.length) item.append(make("p", "jobs-flag", `Not found in the pages she read: ${part.unmatched.join(", ")}. Check ${part.unmatched.length === 1 ? "this figure" : "these figures"}.`));
       if (part.doubts.length) item.append(make("p", "jobs-flag", `${CHECKER} found no support in the sources for: ${part.doubts.map(words => `“${words.replace(/\s*\[[\d,\s]+\]/g, "")}”`).join(" ")}`));
       else if (part.sent.length) item.append(make("p", "pulse-note", `${CHECKER} sent this back once. ${part.sent.length === 1 ? "One statement" : `${part.sent.length} statements`} had no support in the sources and ${part.sent.length === 1 ? "was" : "were"} corrected or taken out.`));
       if (part.note) item.append(make("p", "pulse-note", part.note));
       parts.append(item);
+    });
+    return parts;
+  }
+  function sources(each) {
+    const box = make("aside", "jobs-rail"), list = make("ol", "jobs-sources");
+    for (const source of each.sources) {
+      const item = make("li"); item.dataset.source = String(source.n); item.tabIndex = -1; item.value = source.n;
+      const page = button("", () => host.page(source.url)), words = make("span"); page.setAttribute("aria-label", `Open the page: ${source.title}`);
+      words.append(make("strong", "", source.title), make("small", "", `${new URL(source.url).hostname}${source.opened ? "" : ", search preview only"}`)); page.append(make("b", "", String(source.n)), words);
+      item.append(page); list.append(item);
     }
-    box.append(parts);
-    if (each.sources.length) {
-      const list = make("ol", "jobs-sources");
-      for (const source of each.sources) {
-        const item = make("li"); item.dataset.source = String(source.n); item.tabIndex = -1; item.value = source.n;
-        const page = button("Open the page", () => host.page(source.url)); page.setAttribute("aria-label", `Open the page: ${source.title}`);
-        const words = make("div"); words.append(make("strong", "", source.title), make("small", "", `${new URL(source.url).hostname}${source.opened ? "" : ", search preview only"}`));
-        item.append(words, page); list.append(item);
-      }
-      box.append(make("h4", "", "Sources"), list);
-    }
+    box.append(make("h4", "", "Sources"), list); return box;
+  }
+  /** One more question for the same report. The owner sees the search before it leaves. */
+  function askMore(each) {
+    const form = make("form", "jobs-more"), question = make("input"), search = make("input"), send = make("button", "", "Send a helper"), problem = make("p", "jobs-problem"), open = stillOpen(each); send.type = "submit"; problem.setAttribute("role", "alert");
+    question.maxLength = JOB_LIMITS.question; question.placeholder = "Something it leaves open"; question.value = wanted.question; search.maxLength = JOB_LIMITS.search; search.spellcheck = false; search.placeholder = "None: she uses what she already knows"; search.value = wanted.search;
+    const guess = () => { if (!wanted.own) search.value = wanted.search = each.web ? searchFor(each.topic, question.value) : ""; };
+    question.addEventListener("input", () => { wanted.question = question.value; problem.textContent = ""; guess(); }); search.addEventListener("input", () => { wanted.search = search.value; wanted.own = !!search.value; problem.textContent = ""; });
+    form.addEventListener("submit", event => { event.preventDefault(); const refused = runner().more(each.id, { question: question.value, search: search.value }); if (refused) problem.textContent = refused; else { wanted = { question: "", search: "", own: false }; render(); ui.body.scrollTop = 0; ui.body.focus(); } });
+    form.append(make("h4", "", "Ask one more thing"));
+    if (open) { const take = button("", () => { question.value = wanted.question = open; guess(); question.focus(); }, "jobs-open"); take.append(make("small", "", "Still open"), make("span", "", open)); form.append(take); }
+    for (const [label, node] of [["Question", question], ["Web search", search]]) { const field = make("label"); field.append(make("span", "", label), node); form.append(field); }
+    form.append(problem, send); return form;
+  }
+  function renderWork(each) {
+    const done = each.state === "done", busy = each.state === "running", box = make("section", `jobs-sheet jobs-work${done ? " jobs-report" : ""}`), main = make("div", "jobs-main-side"), head = make("header");
+    head.append(make("h3", "", each.topic));
+    const line = make("p", "jobs-lead", jobStatus(each) + (done && each.finished ? `. Finished ${host.when(new Date(each.finished))}` : "")); line.dataset.jobs = "line"; line.setAttribute("role", "status");
+    head.append(line); main.append(head);
+    if (!done && each.parts.length) { const bar = make("div", "jobs-bar"); bar.style.setProperty("--done", jobProgress(each).toFixed(3)); head.append(bar); }
+    if (each.state === "planning") main.append(make("div", "jobs-planning"), make("p", "pulse-note", "Nothing is sent anywhere until you approve the plan."));
     const actions = make("div", "pulse-actions"), failed = each.parts.some(part => part.state === "failed");
-    if (["running", "planning"].includes(each.state)) actions.append(button("Stop", () => { runner().stop(each.id); if (!job()) select(null); }));
+    if (busy || each.state === "planning") actions.append(button("Stop", () => { runner().stop(each.id); if (!job()) select(null); }));
     else {
       if (cameBackEmpty(each)) actions.append(button("Try again", () => runner().retry(each.id), "jobs-main"), button("Answer without the web", () => runner().retry(each.id, { web: false })));
       else if (done) {
-        const copy = button("Copy", () => host.copy(reportMarkdown(each), copy));
-        actions.append(button("Ask about this", () => { close(); host.attach(reportDocument(each)); }, "jobs-main"), copy,
-          button("Save as a file", async () => { const said = await host.saveFile(reportFileName(each), reportMarkdown(each)); say(said.text, said.ok ? "" : "error"); }));
+        const copy = button("Copy", () => host.copy(reportMarkdown(each), copy)), word = button("Save as Word", async () => { word.disabled = true; try { const name = await host.saveWord(reportFileName(each), reportMarkdown(each)); if (name) say(`Saved ${name}.`); } catch (error) { say(String(error?.message ?? error), "error"); } word.disabled = false; });
+        actions.append(button("Ask about this", () => { close(); host.attach(reportDocument(each)); }, "jobs-main"));
+        if (each.summary && host.canSpeak()) actions.append(listenButton(each));
+        actions.append(word, copy);
         if (failed) actions.append(button("Try the missing ones again", () => runner().retry(each.id)));
       } else actions.append(button("Continue", () => runner().resume(each.id), "jobs-main"));
       actions.append(button(confirming === each.id ? "Yes, delete it" : "Delete", () => {
@@ -132,32 +168,35 @@ export function createJobsView(root, host) {
         confirming = ""; runner().remove(each.id); select(null); say("Deleted.");
       }));
     }
-    (box.querySelector(":scope > .pulse-note") ?? line).after(actions);
+    if (!done) { if (each.parts.length) { stage.update(each); main.append(stage.root); } if (busy) main.append(make("p", "pulse-note", "The helpers read side by side and take turns to write, because they share her one model. Keep chatting if you like: they stop for you and pick this up again. They work while the app is open, and go on from the last finished answer next time.")); main.append(actions); }
+    if (each.summary) { const short = make("div", "jobs-short"); short.append(make("h4", "", "The short answer"), written(each.summary)); main.append(short); }
+    if (done) main.append(actions);
+    main.append(answers(each)); box.append(main);
+    if (done && !cameBackEmpty(each) && each.parts.length < JOB_LIMITS.parts) main.append(askMore(each));
+    if (each.sources.length && !busy) box.append(sources(each));
     return box;
   }
 
   function render() {
     if (!root.open) return;
-    renderList();
+    renderList(); root.dataset.any = String(runner().jobs.length > 0);
     const each = job();
     // Typing in the plan must survive a redraw, and so must the reader's place.
-    const key = each ? JSON.stringify([each, confirming]) : "none";
+    const key = each ? JSON.stringify([each, confirming]) : "none", work = each?.state === "running" ? `${each.id}|${each.parts.map(part => `${part.text}${part.note}${part.state === "done"}`).join("|")}|${each.reason}|${each.summary}` : "";
     if (key === drawn) return;
     drawn = key;
+    // Only the state of a helper changed: the picture is brought up to date in place, so its light runs on.
+    if (work && work === shown) { stage.update(each); const line = ui.body.querySelector("[data-jobs=line]"), how = ui.body.querySelector(".jobs-bar"); if (line) line.textContent = jobStatus(each); how?.style.setProperty("--done", jobProgress(each).toFixed(3)); return; }
+    shown = work;
     const top = ui.body.scrollTop, held = ui.body.contains(document.activeElement);
-    ui.body.replaceChildren(each ? each.state === "plan" ? renderPlan(each) : renderWork(each) : empty());
+    const page = each ? each.state === "plan" ? renderPlan(each) : renderWork(each) : empty();
+    ui.body.replaceChildren(page); seatForm(ui.form, bar, each || narrow.matches && runner().jobs.length ? null : page); stage.place();
     ui.body.scrollTop = top;
     if (held) ui.body.focus({ preventScroll: true });
   }
-  function empty() {
-    const box = make("section", "jobs-sheet jobs-empty");
-    box.append(make("h3", "", "Give her something big"), make("p", "jobs-lead", "Name a topic. She splits it between helpers, you approve the searches, and they read, write and check each other until the report is done."));
-    const ideas = make("div", "pulse-actions");
-    for (const idea of ["The best e-bikes for steep hills", "What a heat pump really costs to run", "Five days in Lisbon with kids"]) ideas.append(button(idea, () => { ui.topic.value = idea; ui.topic.focus(); }));
-    box.append(ideas);
-    return box;
-  }
-  function select(id) { if (id !== selected) { rows = []; confirming = ""; ui.body.scrollTop = 0; } selected = id; drawn = ""; root.dataset.picked = String(!!id); render(); }
+  const empty = () => startPage(root.ownerDocument, { picture: "jobs", title: "Give her something big", words: "Name a topic and go on with your day. Her helpers read the web side by side, check each other, and write you a report.", steps: STEPS,
+    ideas: IDEAS.map(idea => ({ ...idea, act: () => { ui.topic.value = inLanguage(idea.title); ui.topic.focus(); } })) });
+  function select(id) { if (id !== selected) { rows = []; confirming = ""; wanted = { question: "", search: "", own: false }; if (reading) host.hush(); ui.body.scrollTop = 0; } selected = id; drawn = ""; root.dataset.picked = String(!!id); render(); }
 
   function begin(topic) {
     const made = runner().plan(topic, { quick: !host.modelReady() });
@@ -175,6 +214,7 @@ export function createJobsView(root, host) {
 
   ui.form.addEventListener("submit", event => { event.preventDefault(); if (begin(ui.topic.value).ok) ui.body.focus(); });
   ui.close.addEventListener("click", close);
-  $("back").addEventListener("click", () => select(null));
+  $("back").addEventListener("click", () => select(null)); ui.new.addEventListener("click", () => { select(null); ui.topic.focus(); });
+  root.addEventListener("close", () => { if (reading) host.hush(); }); narrow.addEventListener("change", () => { drawn = ""; render(); });
   return Object.freeze({ open, close, begin, render, get isOpen() { return root.open; } });
 }

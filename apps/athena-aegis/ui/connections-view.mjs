@@ -6,8 +6,10 @@
 import { CONNECT_LIMITS, STARTERS, mayAlways, onlyReads, readAdded, unfilled } from "./connections.mjs";
 import { connectionReply } from "./connection-runner.mjs";
 import { renderMarkdown } from "./markdown.mjs";
+import { seatForm, startPage } from "./start-page.mjs";
 
 const STATE = { running: "Working", asking: "Needs you", stopped: "Stopped", done: "Finished" };
+const STARTER_ICONS = { Folder: "folders", Notion: "document", Linear: "list", GitHub: "workshop", "Home Assistant": "home" };
 const RULES = [["go", "Goes ahead"], ["ask", "Asks you first"], ["off", "Off"]];
 
 export function createConnectionsView(root, host) {
@@ -21,7 +23,7 @@ export function createConnectionsView(root, host) {
   const field = (label, node, note) => { const box = make("label", "sites-field"); box.append(make("span", "", label), node); if (note) box.append(make("small", "", note)); return box; };
 
   function renderList() {
-    root.dataset.empty = String(!runner().connections.length);
+    root.dataset.any = String(runner().connections.length > 0);
     ui.list.replaceChildren(...runner().connections.map(each => {
       const row = make("li"), pick = button("", () => select(each.id), "jobs-pick"), words = make("span"), state = runner().stateOf(each.id), busy = runner().current?.connection === each.id;
       pick.dataset.state = busy ? "running" : state.state === "ready" ? "done" : "plan"; pick.style.setProperty("--done", state.state === "ready" ? 1 : 0); pick.setAttribute("aria-pressed", String(each.id === selected));
@@ -72,11 +74,9 @@ export function createConnectionsView(root, host) {
     box.append(problem, actions); return box;
   }
   function renderStart() {
-    const box = make("section", "jobs-sheet"), grid = make("div", "links-starters");
-    box.append(make("h3", "", "Connect her to your other tools"), make("p", "jobs-lead", "Add a tool that speaks MCP, the common language for AI tools. She can then look things up in it and do things for you there. She stops for your yes before she changes anything."));
-    for (const each of STARTERS) { if (!host.programs() && !each.header) continue; const pick = button("", () => starter(each), "links-starter"); pick.append(make("strong", "", each.name), make("span", "", each.about)); grid.append(pick); }
-    box.append(grid, make("p", "pulse-note", `For anything else, paste what its maker gives you into the box above: a web address${host.programs() ? ", a command, or a block that starts with “mcpServers”" : ""}.`));
-    return box;
+    return startPage(root.ownerDocument, { picture: "links", title: "Connect her to your other tools", words: "She can look things up in them and do things for you there. She stops for your yes before she changes anything.",
+      ideas: STARTERS.filter(each => host.programs() || each.header).map(each => ({ title: each.name, line: each.about, icon: STARTER_ICONS[each.name] ?? "links", act: () => starter(each) })),
+      more: [make("p", "pulse-note", `Any tool that speaks MCP, the common language for AI tools, can be added. Paste what its maker gives you into the box above: a web address${host.programs() ? ", a command, or a block that starts with “mcpServers”" : ""}.`)] });
   }
 
   // ── One connection ──
@@ -143,7 +143,8 @@ export function createConnectionsView(root, host) {
     const key = JSON.stringify(draft ? ["add", draft.length, draft[0].url ?? draft[0].command] : connection ? [connection, runner().stateOf(selected), task, !!runner().current, runner().stateOf(selected).tools.map(tool => runner().ruleOf(selected, tool))] : ["start"]);
     if (key === drawn) return;
     const card = task?.card && !ui.body.querySelector(".sites-card"), held = ui.body.contains(document.activeElement), top = ui.body.scrollTop; drawn = key;
-    ui.body.replaceChildren(draft ? renderAdd() : connection ? renderConnection(connection) : renderStart());
+    const page = draft ? renderAdd() : connection ? renderConnection(connection) : renderStart();
+    ui.body.replaceChildren(page); seatForm(ui.form, root.querySelector(".pulse-bar"), page);
     ui.body.scrollTop = top;
     if (card) { const node = ui.body.querySelector(".sites-card"); node.scrollIntoView({ block: "nearest" }); (node.querySelector("input") ?? ui.body).focus({ preventScroll: true }); }
     else if (held) ui.body.focus({ preventScroll: true });
