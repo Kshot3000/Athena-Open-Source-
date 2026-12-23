@@ -4189,6 +4189,7 @@ const streets=createMap($("map"),{
   native:nativeAvailable,invoke:nativeInvoke,channel:()=>new globalThis.__TAURI__.core.Channel(),language:()=>navigator.language,
   blocked:()=>state.toolPermissions["web-fetch"]==="deny",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   ask(name){el.prompt.value=`About ${name}: `;el.prompt.focus();},
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 });
 $("nav-map").addEventListener("click",()=>{closeMenu();void streets.open();});
 async function handleMapRequest(request,content,t,options={}){

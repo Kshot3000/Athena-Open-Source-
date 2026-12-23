@@ -778,6 +778,7 @@
       <input id="map-field" data-map="field" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="A name, a street, or coffee">
       <button type="submit">Find</button>
     </form>
+    <button type="button" data-map="route" hidden>Directions</button>
     <button type="button" data-map="browse" aria-pressed="false">List</button>
     <button type="button" data-map="get" hidden>Get another area</button>
     <button type="button" class="pulse-close" data-map="close" aria-label="Close Maps">×</button>
@@ -796,13 +797,27 @@
     <button type="button" class="streets-gold" data-map="go" hidden>Download</button>
     <p class="streets-note">Looking up a town sends its name to Open-Meteo. The map comes from the public Protomaps file. Map data © OpenStreetMap contributors.</p>
   </section>
-  <section class="pulse-panel pulse-side" data-map="side" aria-label="Places and areas" hidden>
+  <section class="pulse-panel pulse-side" data-map="side" aria-label="Places, areas and directions" hidden>
+    <div class="streets-kinds" data-map="kinds" role="group" aria-label="Find around here"></div>
     <div class="streets-head"><h3 data-map="head">On this device</h3><button type="button" data-map="clear" hidden>Clear</button></div>
     <ul class="pulse-list" data-map="list" tabindex="0" aria-label="Places and areas"></ul>
+    <div class="streets-way" data-map="way" hidden>
+      <div class="streets-head"><h3>Directions</h3><button type="button" data-map="done">Done</button></div>
+      <form class="streets-ends" data-map="ends">
+        <label for="map-from">Starting point</label><input id="map-from" data-map="from" maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="A place or an address">
+        <label for="map-to">Destination</label><input id="map-to" data-map="to" maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="A place or an address">
+        <button type="button" data-map="swap" aria-label="Swap starting point and destination"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15m0 0l-4-4m4 4l4-4M16 20V5m0 0l-4 4m4-4l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="submit">Find the way</button>
+      </form>
+      <div class="streets-modes" data-map="modes" role="group" aria-label="How you travel"></div>
+      <div class="streets-sum"><p data-map="sum" role="status"></p><button type="button" data-map="listen" hidden>Read aloud</button></div>
+      <ol class="streets-steps" data-map="steps" tabindex="0" aria-label="Every turn" hidden></ol>
+    </div>
   </section>
   <section class="pulse-panel streets-card" data-map="card" aria-label="Chosen place" hidden>
-    <h3 data-map="name"></h3><p data-map="kind"></p><p><small data-map="point"></small></p>
-    <div class="pulse-tools"><button type="button" data-map="ask">Ask Athena</button><button type="button" data-map="nearby">Food nearby</button></div>
+    <h3 data-map="name"></h3><p data-map="kind"></p><p data-map="street"></p><p><small data-map="point"></small></p>
+    <div class="pulse-tools"><button type="button" data-map="toHere">Directions to here</button><button type="button" data-map="fromHere">Start here</button></div>
+    <div class="pulse-tools"><button type="button" data-map="reach" aria-pressed="false">10 minutes on foot</button><button type="button" data-map="ask">Ask Athena</button><button type="button" data-map="nearby">Food nearby</button></div>
   </section>
   <div class="streets-moves" role="group" aria-label="Move the map">
     <button type="button" data-map="in" aria-label="Closer">+</button><button type="button" data-map="out" aria-label="Farther">−</button>
