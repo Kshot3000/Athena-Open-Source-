@@ -189,7 +189,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
           if (active >= 6 || performance.now() < rest) { setTimeout(draw, 400); return undefined; }
           active++;
           return fetchTile(level, x, y).then(async bytes => {
-            const picture = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" })), canvas = document.createElement("canvas");
+            // On Windows the bytes arrive as a plain list of numbers, which a Blob would write out as text.
+            const picture = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" })), canvas = document.createElement("canvas");
             canvas.width = canvas.height = 256; canvas.getContext("2d").drawImage(picture, 0, 0, 256, 256); picture.close();
             report(""); return canvas;
           }).catch(error => { rest = performance.now() + 15_000; report(String(error?.message ?? error)); throw error; }).finally(() => { active--; draw(); });
