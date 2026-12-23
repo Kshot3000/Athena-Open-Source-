@@ -8,6 +8,7 @@
  * where the two disagree is never shown. What the owner answers decides when
  * that question comes back (`mark`).
  */
+import { parseQuiz } from "./body-source.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { plain } from "./studio-source.mjs";
 
@@ -46,7 +47,7 @@ export function parseLessonRequest(content) {
   let brief = taught[2].trim(), count = Number(taught[1]) || NUMBERS[taught[1]?.toLowerCase()] || 0;
   const steps = /,? (?:in|with) (three|four|five|six|seven|eight|nine|[3-9]) (?:short |easy |quick |small )?steps$/i.exec(brief);
   if (steps) { brief = brief.slice(0, steps.index); count = Number(steps[1]) || NUMBERS[steps[1].toLowerCase()]; }
-  if (!/[\p{L}\p{N}]{2}/u.test(brief) || NOT_A_SUBJECT.test(brief)) return null;
+  if (!/[\p{L}\p{N}]{2}/u.test(brief) || NOT_A_SUBJECT.test(brief) || parseQuiz(said.toLowerCase().replace(/^.*?(?=\b(?:quiz|test) me )/, ""))) return null; // Bones, muscles and organs are asked for on the body itself.
   return Object.freeze({ action: "teach", brief, count, pointing: POINTING.test(brief) });
 }
 

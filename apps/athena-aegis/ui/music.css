@@ -106,6 +106,8 @@ dialog.pulse.music .music-scenes button:not(#x) {position:relative;aspect-ratio:
 /* Beside the chats, while music plays and its page is closed. */
 .oly-playing {display:flex;align-items:center;gap:2px;margin:var(--a-gap-2) 0;padding:var(--a-gap-1);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
 .oly-playing[hidden] {display:none}
+/* It takes its room from the chats, so the foot of the menu stays in the window. */
+.sidebar:has(.oly-playing:not([hidden])):not(:has(.oly-keep:not([hidden]))) .oly-recent {flex-basis:84px}
 .oly-playing button {flex:none;display:grid;place-items:center;width:calc(36*var(--a-px));height:calc(40*var(--a-px));padding:0;border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink-2);cursor:pointer}
 .oly-playing button:hover {background:#ffffff14;color:#fff}
 .oly-playing [data-chip=open] {flex:1;min-width:0;display:flex;align-items:center;gap:var(--a-gap-2);text-align:left}

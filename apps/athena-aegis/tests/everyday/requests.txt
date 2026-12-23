@@ -47,6 +47,9 @@ sky | what stars can I see from my backyard tonight
 
 # The solar system
 solar | show me Saturn's rings
+solar | show me saturn
+solar | what does jupiter look like
+sky | where is saturn tonight
 solar | Show me the solar system
 solar | take me to Mars
 solar | how big is Jupiter compared to Earth
@@ -114,6 +117,9 @@ molecule | what does aspirin look like up close
 molecule | show me a DNA molecule
 molecule | what's the molecule that keeps me awake in coffee
 molecule | show me the structure of glucose
+molecule | show me hemoglobin
+molecule | what does insulin look like
+molecule | show me an antibody
 molecule | what does a water molecule look like
 molecule | let me see ibuprofen in 3d
 molecule/chat | why does chili pepper burn
@@ -448,6 +454,9 @@ lesson | I want to learn Spanish
 lesson | help me study for my biology test
 chat/lesson | explain fractions to me step by step like a teacher
 lesson | quiz me on the American Revolution
+lesson | quiz me on the bones of the hand
+body | quiz me on the bones
+body | can you test me on the muscles
 workshop | make me a little game I can play
 workshop | build an app that splits a restaurant bill
 workshop | can you write a program that counts words in a file

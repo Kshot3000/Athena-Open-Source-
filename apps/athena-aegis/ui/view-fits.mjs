@@ -4,6 +4,8 @@
  * questions. A view it picks opens only when the owner's own words have
  * something to do with that view.
  */
+import { namesMolecule } from "./molecule-source.mjs";
+
 const PLANETS = "mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|moons?|lunar|sun|solar|planets?";
 const ABOUT = {
   night_sky: new RegExp(`\\b(?:sky|skies|stars?|star(?:gaz|light)\\w*|constellations?|meteors?|shooting|eclipses?|orion|dipper|polaris|zodiac|milky way|astronom\\w*|telescope|overhead|${PLANETS})\\b|\\bbright (?:light|dot|spot|thing)\\b`, "i"),
@@ -31,7 +33,8 @@ const SHORT_YES = /^(?:(?:yes|yeah|yep|sure|ok|okay|please|do|go|show|open|that|
 export function viewFits(view, said, before = "") {
   const about = ABOUT[view], text = String(said ?? "").replace(/[’]/g, "'");
   if (!about || !text.trim()) return true;
-  if (SHORT_YES.test(text.trim())) return about.test(before);
-  if (!about.test(text)) return false;
+  const fits = words => about.test(words) || view === "molecule" && namesMolecule(words);
+  if (SHORT_YES.test(text.trim())) return fits(before);
+  if (!fits(text)) return false;
   return !WANTS_TEXT.test(text) || TO_SEE.test(text);
 }

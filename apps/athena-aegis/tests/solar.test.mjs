@@ -50,8 +50,9 @@ test("plain requests fly there, and other views keep theirs", () => {
   for (const text of ["show me the solar system", "Athena, open the solar system please", "/planets", "where are the planets right now?", "take me through the solar system"]) to(text, null);
   to("take me to Saturn", "saturn"); to("Fly to Mars!", "mars"); to("go to the moon", "moon"); to("can you take me to planet Neptune", "neptune"); to("show me Saturn’s rings", "saturn"); to("show me Jupiter up close", "jupiter"); to("/planets europa", "europa");
   to("compare the sizes of the planets", null, true); to("how big is Jupiter compared to Earth?", null, true);
-  for (const text of ["show me Saturn", "show me the planets", "take me to Paris", "take me to Mercury, Nevada", "explain the solar system", "go to sleep", "fly to Venus Beach", "write a poem about Mars", "", "take me to mars\nand back"]) assert.equal(parseSolarRequest(text), null, text);
-  for (const text of ["show me Saturn", "show me the planets"]) assert.ok(parseSkyRequest(text), text);
+  for (const text of ["show me Saturn tonight", "where is Saturn", "show me the planets tonight", "show me the Earth", "take me to Paris", "take me to Mercury, Nevada", "explain the solar system", "go to sleep", "fly to Venus Beach", "write a poem about Mars", "", "take me to mars\nand back"]) assert.equal(parseSolarRequest(text), null, text);
+  to("show me Saturn", "saturn"); to("show me the moon", "moon"); to("What does Neptune look like?", "neptune"); to("show me the planets", null);
+  for (const text of ["show me Saturn tonight", "where is Saturn", "show me Saturn in the sky", "show me the planets tonight"]) assert.ok(parseSkyRequest(text), text);
   const app = read("../ui/app.js"); assert.ok(app.indexOf("parseSolarRequest(asked)") < app.indexOf("&&parseWorldRequest(asked)"), "a planet is asked for before a town");
 });
 
