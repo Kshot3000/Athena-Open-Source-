@@ -42,7 +42,7 @@ test("conversation is left alone, and so are requests that only look alike", () 
 
 test("today's newer abilities are not set off by talk that only sounds like them", () => {
   const at = new Date(2026, 11, 22, 13);
-  for (const ask of ["I have a meeting with my boss tomorrow at 9, how should I prepare?", "I have a meeting every Monday at 9", "I have a question about my appointment at 3", "clear my browser history", "what is my day job", "how is my day going",
+  for (const ask of ["I have a meeting with my boss tomorrow at 9, how should I prepare?", "I have a question about my appointment at 3", "clear my browser history", "what is my day job", "how is my day going",
     "show me my morning routine", "I want to learn how to swim", "I want to learn to cook", "quiz me on this", "what does a hand grenade look like", "I'm anxious about my exam tomorrow", "write an invitation email to Sam", "connect to the wifi",
     "connect my printer", "how do I take notes in a meeting", "I'm in a meeting", "listen to this song", "can you see what I'm saying"]) assert.equal(routeOf(ask, at), null, ask);
   // "Take notes" once read as taking a meeting off the calendar.
@@ -54,6 +54,8 @@ test("the calendar hears a day described, and an appointment told with its time"
   const at = new Date(2026, 11, 22, 13), look = ask => parseCalendarRequest(ask, at);
   assert.equal(look("what does my day look like tomorrow").span.label, "tomorrow");
   assert.deepEqual([look("clear my afternoon").do, look("clear my schedule for tomorrow").do], ["look", "look"], "clearing shows what is there and removes nothing");
+  // CAL-TALK-2: what repeats is kept as well when it is told with its hour. One press takes it off again.
+  assert.equal(routeOf("I have a meeting every Monday at 9", at), "calendar"); assert.equal(routeOf("I have a meeting every Monday", at), null);
   const told = look("I have a dentist appointment on Monday at 2"); assert.equal(told.do, "add"); assert.equal(told.when.start.getHours(), 14);
 });
 
