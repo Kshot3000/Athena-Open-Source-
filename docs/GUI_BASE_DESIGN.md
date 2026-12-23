@@ -267,3 +267,20 @@ four times as wide when it has loaded.
 
 To see a view as a strong graphics card draws it, run a browser proof with
 `ATHENA_SHARP=1`. Without a graphics chip the views otherwise lower their own sharpness.
+
+### Small things that keep it calm
+
+- **A chat's name** (`ui/chat-title.mjs`, CHAT-TITLE-1) is made by rules from what the
+  owner asked, at once and without the model: "can you please help me plan a trip to
+  denver" becomes "Trip to Denver". A name the owner or the app gave stays. A chat that
+  began with "hi" takes the name of the first question that says more.
+- **Scroll bars** (`ui/scroll-cues.mjs`, CALM-SCROLL-1) are a faint line at rest and come
+  up while their page moves. One rule in `design.css` draws them all: never write
+  `scrollbar-width: thin` or `scrollbar-color` anywhere else, or Windows shows its wide bar
+  with arrow buttons.
+- **A page that goes on** under the Ask bar fades out there and has a small arrow. At its
+  end both are gone, and the last row stands free.
+- **What she asks to do** is one short question anyone understands, with everything that
+  would be sent below it.
+
+Proof: `tests/calm-browser.mjs`.

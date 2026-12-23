@@ -12,42 +12,42 @@ try {
   const { page, errors, shot, context } = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" });
   assert.equal(await page.isVisible("#keep-ask"), false, "nothing to keep yet");
   await ask(page, "tell me about my landlord letter"); await page.click("#new-chat"); await ask(page, "a trip to Rome"); await page.click("#new-chat"); await ask(page, "bread at home");
-  assert.deepEqual(await rows(page), ["bread at home", "a trip to Rome", "tell me about my landlord letter"]);
+  assert.deepEqual(await rows(page), ["Bread at home", "A trip to Rome", "My landlord letter"]);
 
   // Asked once, answered once, and then they are on this device.
   assert.equal(await page.isVisible("#keep-ask"), true); await shot("keep-ask"); await page.click("#keep-chats");
-  assert.equal(await page.isVisible("#keep-ask"), false); assert.deepEqual(await kept(page), ["bread at home", "a trip to Rome", "tell me about my landlord letter"]);
+  assert.equal(await page.isVisible("#keep-ask"), false); assert.deepEqual(await kept(page), ["Bread at home", "A trip to Rome", "My landlord letter"]);
 
   // Another chat, from the list: the open one stays open, and Undo brings it back.
-  const rome = page.locator("#threads .thread-row", { hasText: "a trip to Rome" });
+  const rome = page.locator("#threads .thread-row", { hasText: "A trip to Rome" });
   assert.equal(await rome.locator(".thread-delete").evaluate(node => getComputedStyle(node).opacity), "0"); await rome.hover(); await shot("pointed-at");
-  await rome.locator(".thread-delete").click(); assert.deepEqual(await rows(page), ["bread at home", "tell me about my landlord letter"]);
-  assert.deepEqual(await kept(page), ["bread at home", "tell me about my landlord letter"], "gone from the device at once"); await shot("deleted");
+  await rome.locator(".thread-delete").click(); assert.deepEqual(await rows(page), ["Bread at home", "My landlord letter"]);
+  assert.deepEqual(await kept(page), ["Bread at home", "My landlord letter"], "gone from the device at once"); await shot("deleted");
   assert.equal(await page.evaluate(() => document.activeElement.className), "thread-undo"); assert.match(await page.textContent("#messages"), /bread at home/);
-  await page.keyboard.press("Enter"); assert.deepEqual(await rows(page), ["bread at home", "a trip to Rome", "tell me about my landlord letter"]); assert.equal((await kept(page)).length, 3);
+  await page.keyboard.press("Enter"); assert.deepEqual(await rows(page), ["Bread at home", "A trip to Rome", "My landlord letter"]); assert.equal((await kept(page)).length, 3);
 
   // This chat, by asking.
   await page.fill("#prompt", "rename this chat to Sunday bread"); await page.press("#prompt", "Enter"); assert.equal((await rows(page))[0], "Sunday bread"); assert.match(await hint(page), /now called “Sunday bread”/);
   await page.fill("#prompt", "delete this chat"); await page.press("#prompt", "Enter"); await page.waitForSelector(".thread-gone");
-  assert.deepEqual(await rows(page), ["a trip to Rome", "tell me about my landlord letter"]); assert.equal(await page.locator("#messages .message").count(), 0);
+  assert.deepEqual(await rows(page), ["A trip to Rome", "My landlord letter"]); assert.equal(await page.locator("#messages .message").count(), 0);
   await page.click(".thread-undo"); assert.equal((await rows(page))[0], "Sunday bread"); assert.match(await page.textContent("#messages"), /About bread at home/, "back where it was, and open");
 
   // One found by what it was about, then all of them.
   await page.fill("#prompt", "delete the chat about the landlord"); await page.press("#prompt", "Enter"); await page.waitForSelector("#search-dialog[open]");
   assert.equal(await page.inputValue("#search-query"), "landlord"); assert.equal(await page.locator("#search-results .thread-delete").count(), 1); await shot("found");
   await page.click("#search-results .thread-delete"); assert.match(await page.textContent("#search-results"), /Chat deletedUndo/); await page.click("#search-close");
-  assert.deepEqual(await rows(page), ["Sunday bread", "a trip to Rome"]);
+  assert.deepEqual(await rows(page), ["Sunday bread", "A trip to Rome"]);
   await page.fill("#prompt", "delete all my chats"); await page.press("#prompt", "Enter"); await page.waitForSelector("#search-dialog[open]");
   await page.click("#delete-chats"); assert.equal((await rows(page)).length, 2, "one press deletes nothing"); assert.equal(await page.textContent("#delete-chats"), "Delete all for good?"); await shot("all");
   await page.click("#delete-chats"); assert.deepEqual(await rows(page), []); assert.deepEqual(await kept(page) ?? [], []); assert.equal(await page.isVisible(".thread-gone"), false);
   assert.equal(await page.isChecked("#keep-conversations"), true, "the choice to keep chats stays"); await page.click("#search-close");
-  await ask(page, "after that she still answers"); assert.deepEqual(await kept(page), ["after that she still answers"]);
-  await page.reload(); await page.waitForTimeout(1200); assert.deepEqual(await rows(page), ["after that she still answers"]);
+  await ask(page, "after that she still answers"); assert.deepEqual(await kept(page), ["After that she still answers"]);
+  await page.reload(); await page.waitForTimeout(1200); assert.deepEqual(await rows(page), ["After that she still answers"]);
 
   // The switch in Settings: off forgets them on the device, and on again before she closes saves them again.
   const keep = page.locator("#chats-kept"); await page.click('.oly-tab[data-group="settings"]'); assert.equal(await keep.getAttribute("aria-pressed"), "true"); assert.match(await keep.textContent(), /Saved on this device/);
   await keep.click(); assert.equal(await keep.getAttribute("aria-pressed"), "false"); assert.match(await keep.textContent(), /They go when Athena closes/); assert.deepEqual(await kept(page) ?? [], []);
-  await keep.click(); assert.deepEqual(await kept(page), ["after that she still answers"]);
+  await keep.click(); assert.deepEqual(await kept(page), ["After that she still answers"]);
   await keep.click(); await page.reload(); await page.waitForTimeout(1200); assert.deepEqual(await rows(page), []); assert.deepEqual(errors, []); await context.close();
 
   // "Let them go" is remembered too.
