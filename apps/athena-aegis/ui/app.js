@@ -436,6 +436,8 @@ function scrollToLatest(){
   updateLatestControl();
 }
 
+// The owner asked for a chat, so a full-screen view steps aside for it.
+const toChat=()=>olympus.open("chat");
 function renderThreads(){
   el.threads.replaceChildren();
   el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
@@ -455,7 +457,7 @@ function renderThreads(){
     button.append(symbol,label);
     button.addEventListener("click",()=>{
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
-      selectConversation(t);
+      toChat();selectConversation(t);
     });
     el.threads.append(button);
   }
@@ -464,7 +466,7 @@ function renderThreads(){
 function openSearchResult({thread,messageIndex}){
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  if(current()!==thread) selectConversation(thread);
+  toChat();if(current()!==thread) selectConversation(thread);
   olympus.showTalk();
   if(!el.searchQuery.value.trim()){
     $("conversation").focus({preventScroll:true});
@@ -3651,8 +3653,7 @@ function selectConversation(thread){
   if(wasOpen) $("conversation").focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
-  if(state.pendingSend){info("Wait for the pending message before starting a session.");return;}
-  if(state.busy){info("Stop Qwen generation before starting a new conversation.");return;}
+  if(state.pendingSend||state.busy){info("She is still answering. Press Stop first, then start a new chat.");return;}
   const t={id:identity(),title:"New conversation",messages:[],draft:""};
   state.threads.unshift(t);
   selectConversation(t);
@@ -4191,7 +4192,7 @@ function refreshRecap(t){
   })();
 }
 
-$("new-chat").addEventListener("click",()=>newConversation());
+$("new-chat").addEventListener("click",()=>{toChat();newConversation();});
 el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
@@ -4230,7 +4231,7 @@ el.find.addEventListener("click",openSearch);
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  newConversation();
+  toChat();newConversation();
 });
 $("search-close").addEventListener("click",()=>el.searchDialog.close());
 el.searchQuery.addEventListener("input",renderSearch);

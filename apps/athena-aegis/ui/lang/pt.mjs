@@ -1350,6 +1350,7 @@ export default {
   "Hearing · Stop": "Ouvindo · Parar",
   "Mic on · Stop": "Microfone ligado · Parar",
   "Microphone access is unavailable in this build.": "O microfone não está disponível nesta versão.",
+  "She is still answering. Press Stop first, then start a new chat.": "Ela ainda está respondendo. Toque em Parar e depois comece uma nova conversa.",
   "Wait for the current response before changing chats.": "Espere a resposta atual antes de trocar de conversa.",
   "Wait for the pending message first.": "Espere primeiro a mensagem pendente.",
   "Saving paused": "Salvamento pausado",

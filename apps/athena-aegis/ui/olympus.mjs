@@ -816,7 +816,8 @@ export function createOlympus(root, host) {
     if (shape.width !== root.clientWidth || shape.height !== root.clientHeight) { shape.width = root.clientWidth; shape.height = root.clientHeight; painted = false; land(); }
     draw();
   });
-  for (const box of [root, stage, consoleBox, her, greeting, seat]) fit.observe(box);
+  // The Ask box gives way when a button appears beside it, and the orb's seat moves with that.
+  for (const box of [root, stage, consoleBox, her, greeting, seat, document.getElementById("prompt")]) fit.observe(box);
 
   refresh();
   sync();

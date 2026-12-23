@@ -137,6 +137,13 @@ async function constellation(label, options, phone) {
     await page.click(`${dialog} ${close}`);
     assert.equal(await page.locator("dialog[open]").count(), 0);
   }
+  // The menu stays beside a view, and a chat asked for there comes to the front.
+  if (!phone) for (const chat of ["#threads .thread:visible", "#new-chat"]) {
+    await openAbility(page, "nav-world");
+    await page.waitForSelector("#world[open]");
+    await page.locator(chat).first().click();
+    assert.equal(await page.locator("dialog[open]").count(), 0, `${chat} closes the view in front of it`);
+  }
   if (phone) {
     await page.click("#mobile-menu");
     await page.waitForTimeout(400);
@@ -339,6 +346,11 @@ async function coreStates(label, options, phone, orb = false) {
   // The clip is short, so play it again to have something to stop.
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");
   await page.click("#messages >> text=/Listen|Replay/");
+  await page.waitForSelector("#read-aloud", { state: "visible" });
+  // The orb moves over when this button appears beside it.
+  const beside = () => page.evaluate(() => { const [orb, seat] = ["oly-core", "oly-seat"].map(id => { const { x, width } = document.getElementById(id).getBoundingClientRect(); return x + width / 2; }); return orb - seat; });
+  for (let i = 0; i < 12 && Math.abs(await beside()) > 3; i++) await page.waitForTimeout(100);
+  assert.ok(Math.abs(await beside()) <= 3, `the orb is ${await beside()} pixels away from its place beside "Stop speaking"`);
   await page.click("#read-aloud");
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");
 
