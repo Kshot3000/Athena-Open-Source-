@@ -187,11 +187,15 @@ const CANCEL = /^(?:cancel|stop|delete|remove|end|forget) (?:the |my )?(.*?)\s?r
 const RUN = /^(?:run|do|start) (?:the |my )(.*?)\s?routine(?: (?:about|for|with|at) (.+?))?(?: (?:now|again|please))*$/i;
 const NO_MORE = /^(?:stop|quit|don't) (?:reminding|remind) me (?:every .+? )?(?:to |about |that )?(.+)$/i;
 
+// "Make sure I take my pills every day at 8" is a reminder, not something for her to do.
+const SURE = /^(?:(?:make|be) sure (?:that )?(?:i|we) (?:(?:don't|do not|never) forget (?:to )?)?|(?:don't|do not|never) let me forget (?:to )?)(?=.*\b(?:every|each|daily)\b)/i;
+
 /** What a message asks of her routines, or null for everything else. */
 export function parseRoutineCommand(content, now = new Date()) {
   const whole = String(content ?? "").trim();
   if (!whole || whole.length > 400 || /[\n\r]/.test(whole)) return null;
-  const text = flat(whole).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
+  const text = flat(whole).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "")
+    .replace(SURE, "remind me to ");
   if (LIST.test(text)) return { action: "list" };
   if (CANCEL_ALL.test(text)) return { action: "cancel_all" };
   let m = CANCEL.exec(text);
