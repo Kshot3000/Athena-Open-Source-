@@ -20,10 +20,10 @@ export function routeOf(said, now = new Date()) {
   const ask = asTyped(splitAsks(said, now)?.[0] ?? said);
   const plain = plainView(ask);
   for (const [name, parse] of parsers) {
-    const hit = name === "screenname" ? parse(ask, screens) : name === "task" ? parse(ask, []) : name === "home" ? parse(ask, [], false) : ["reminder", "move", "calendar", "entry", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : name === "meeting" ? parse(ask, { live: true }) : parse(plainly.has(name) ? plain : ask);
+    const hit = name === "screenname" ? parse(ask, screens) : name === "task" ? parse(ask, []) : name === "home" ? parse(ask, [], false) : ["reminder", "move", "calendar", "entry", "change", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : name === "meeting" ? parse(ask, { live: true }) : parse(plainly.has(name) ? plain : ask);
     // Last 30 days keeps its own requests, and "open the window" goes on to
     // the model when nothing on the PC has that name.
-    if (hit && !(name === "job" && parsers.some(([other, pulse]) => other === "pulse" && pulse(ask))) && !(name === "pc" && hit.action === "open" && !hit.sure)) return name === "entry" ? "calendar" : name;
+    if (hit && !(name === "job" && parsers.some(([other, pulse]) => other === "pulse" && pulse(ask))) && !(name === "pc" && hit.action === "open" && !hit.sure)) return ["entry", "change"].includes(name) ? "calendar" : name;
   }
   return null;
 }

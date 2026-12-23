@@ -113,7 +113,7 @@ const TELL = [
   ["when", new RegExp(`^(?:when|what time|what day|which day) (?:do i|do we|am i|are we) (?:have |see |seeing |meet |meeting |having |go to |going to |visit |visiting |get |getting )?(?:to (?:see|meet|go to|be at) )?(?:an? )?${NAME}$`, "i")],
 ];
 /** The words of a name and the day said with it: "lunch with Mara tomorrow". */
-function named(text, now) {
+export function named(text, now) {
   const when = readWhen(text, now), day = when && (when.allDay || when.guessed || when.day) ? when.day ?? dayStart(when.start) : null, week = !day && /\b(?:this|next) (?:week|month)$|\bthis weekend$/i.exec(text), span = week ? readSpan(week[0], now) : null;
   return { what: flat(day ? when.rest : week ? text.slice(0, week.index) : text).replace(/^(?:an?|my|the) /i, ""), day, span };
 }

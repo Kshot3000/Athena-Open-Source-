@@ -19,9 +19,8 @@ await say("put dentist thursday 3pm in my calendar"); await told(/It is on your 
 const first = new Date((await kept("calendar")).events[0].start); assert.equal(first.getDay(), 4);
 await say("actually its friday"); await told(/Changed\. It is on your calendar: Dentist/); await shot("friday");
 const second = new Date((await kept("calendar")).events[0].start); assert.equal(second.getDay(), 5); assert.equal(second.getHours(), 15);
-await say("how do you spell necessary"); await say("delete the dentist"); await told(/Should I remove this\?/); await shot("dentist");
-await page.getByRole("button", { name: "Remove it" }).click(); await page.waitForFunction(() => !JSON.parse(Object.entries(localStorage).find(([key]) => key.includes("calendar"))[1]).events.length);
-await page.keyboard.press("Escape");
+await say("how do you spell necessary"); await say("delete the dentist"); await told(/It is off your calendar: Dentist/); await page.getByRole("button", { name: "Put it back" }).waitFor(); await shot("dentist");
+await page.waitForFunction(() => !JSON.parse(Object.entries(localStorage).find(([key]) => key.includes("calendar"))[1]).events.length);
 
 await say("remind me to call mom at 11:30 pm"); await say("what reminders do i have"); await say("delete that one"); await told(/Cancelled\./);
 assert.equal(asked.length, 0, "nothing so far needed her model");
