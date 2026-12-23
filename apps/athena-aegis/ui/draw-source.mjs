@@ -8,7 +8,8 @@ import { ABROAD } from "./draw-words.mjs";
 const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 const BOARD = "(?:the |my |your |a |our )?(?:white ?board|drawing board|sketch ?board|board)";
 
-/** { action: "open" | "sketch" | "look" | "clear", about } or null. */
+const READY = [["mind", "mind ?map"], ["week", "week(?:ly)? plan(?:ner)?|plan (?:for|of) (?:my|the) week"], ["todo", "to-?do (?:board|list)|kanban board|task board"], ["sides", "(?:list of )?pros and cons(?: list)?|for and against(?: list)?"], ["time", "time ?line"], ["family", "family tree"]];
+/** { action: "open" | "new" | "find" | "start" | "note" | "sketch" | "look" | "clear", about } or null. */
 export function parseDrawRequest(content) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 400) return null;
   const plain = raw.replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/ (?:please|for me)$/i, "").replace(/[’]/g, "'"), text = fold(plain);
@@ -16,6 +17,10 @@ export function parseDrawRequest(content) {
   if (is(`(?:open|show me|show|start|go to) ${BOARD}|/(?:draw|board|whiteboard)|(?:let's|let us|i want to) (?:draw|sketch|doodle)(?: (?:something|together))?`)) return { action: "open", about: "" };
   if (is(`(?:look at|see|read|check|explain) (?:${BOARD}|what i (?:drew|have drawn|sketched)(?: on ${BOARD})?|my (?:drawing|sketch|doodle))|what (?:did i draw|do you see on ${BOARD}|is on ${BOARD}|have i drawn)`)) return { action: "look", about: "" };
   if (is(`(?:clear|wipe|empty|erase) ${BOARD}`)) return { action: "clear", about: "" };
+  if (is(`(?:open|start|make|create|give me|get|take|use)(?: me)? (?:a )?(?:new|fresh|clean|blank|another|empty) (?:whiteboard|drawing board|sketch ?board)`)) return { action: "new", about: "" };
+  const ready = READY.find(([, words]) => is(`(?:open|start|make|create|set up|put|draw)(?: me)? (?:an? |my )?(?:empty |blank |new )?(?:${words}) (?:on|onto) ${BOARD}`)); if (ready) return { action: "start", about: ready[0] };
+  const note = part(`(?:add|put|stick|write|leave|make|pin)(?: me)? (?:an? )?(?:sticky |quick )?note (?:on|onto|to) ${BOARD}(?:,|:)? ?(?:that says |saying |which says |with |to say |that )?(.+)`) ?? part(`(?:write|note down|jot down|jot|pin) (.+?) (?:on|onto|to) ${BOARD}`); if (note) return { action: "note", about: note.replace(/^["“'](.+)["”']$/, "$1") };
+  const find = part("(?:open|show me|show|go to|find) (?:the |my )?(?:whiteboard|drawing board) (?:about|called|named|with|on|for) (.+)"); if (find) return { action: "find", about: find };
   const about = part("/(?:draw|board|whiteboard) (.+)") ?? part(`(?:draw|sketch|doodle|show|explain|put|map out) (?:me )?(.+?) (?:on|onto) ${BOARD}`) ?? part("(?:sketch|doodle)(?: me)?(?: out)? (.+)");
   // "Sketch a plan for my essay" is writing, "a sketch in Python" is code.
   return about && !/^(?:(?:a |the |an )?(?:plan|outline|draft|story|poem|letter|email|scene|code|program|script)\b|(?:something|anything|it|that|this)$)|\b(?:code|python|javascript|html)\b/i.test(about) ? { action: "sketch", about: about.replace(/^(?:how|what) /i, m => m.toLowerCase()) } : null;
@@ -33,11 +38,14 @@ export function doodleFor(name, { whole = false } = {}) {
   for (let size = Math.min(3, list.length); size > 0; size--) for (let at = list.length - size; at >= 0; at--) { const hit = single(list.slice(at, at + size).join(" ")); if (hit) return hit; }
   return "";
 }
-/** The kept drawings have few points. More along a gentle curve look like a pen. */
+/** The kept drawings have few points. More along a gentle curve look like a pen; a sharp turn stays sharp. */
 function smooth(points) {
-  if (points.length < 2) return points; const out = [points[0]];
-  for (let i = 1; i < points.length; i++) { const p0 = points[i - 2] ?? points[i - 1], p1 = points[i - 1], p2 = points[i], p3 = points[i + 1] ?? p2, steps = Math.min(24, Math.max(1, Math.round(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 9)));
-    for (let k = 1; k <= steps; k++) { const t = k / steps, on = axis => { const a = p1[axis], b = p2[axis], m0 = (b - p0[axis]) * .32, m1 = (p3[axis] - a) * .32; return (2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * m0 + (3 * t * t - 2 * t ** 3) * b + (t ** 3 - t * t) * m1; }; out.push({ x: on("x"), y: on("y") }); } }
+  if (points.length < 3) return points; const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) || 1, out = [points[0]], last = points.length - 1;
+  const lean = points.map((p, i) => { if (!i || i === last) return null; const a = points[i - 1], b = points[i + 1], u = far(a, p), v = far(p, b), one = { x: (p.x - a.x) / u, y: (p.y - a.y) / u }, two = { x: (b.x - p.x) / v, y: (b.y - p.y) / v }; return one.x * two.x + one.y * two.y < .3 ? null : { x: (one.x * v + two.x * u) / (u + v), y: (one.y * v + two.y * u) / (u + v) }; });
+  for (let i = 1; i <= last; i++) {
+    const p = points[i - 1], q = points[i], long = far(p, q), steps = Math.min(24, Math.max(1, Math.round(long / 7))), straight = { x: (q.x - p.x) / long, y: (q.y - p.y) / long }, from = lean[i - 1] ?? straight, to = lean[i] ?? straight;
+    for (let k = 1; k <= steps; k++) { const t = k / steps, on = axis => (2 * t ** 3 - 3 * t * t + 1) * p[axis] + (t ** 3 - 2 * t * t + t) * from[axis] * long + (3 * t * t - 2 * t ** 3) * q[axis] + (t ** 3 - t * t) * to[axis] * long; out.push({ x: on("x"), y: on("y") }); }
+  }
   return out;
 }
 /** A drawing as strokes of { x, y }, fitted to a box. */
