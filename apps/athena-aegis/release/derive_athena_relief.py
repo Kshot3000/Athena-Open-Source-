@@ -9,7 +9,9 @@ It is a build tool: the model is not shipped, only the two pictures it helps
 make. The painting itself is never changed.
 
 Out: ui/assets/goddess/
-  athena-depth.webp    how far forward each part stands (grey, 256 x 384)
+  athena-depth.webp    how far forward each part stands (grey, 256 x 384);
+                       part_athena_neck.py makes athena-relief.webp from it,
+                       which is what the app ships
   athena-surface.webp  red, green: which way the surface faces;
                        blue: the painted threads and gold seams light runs in
 """
