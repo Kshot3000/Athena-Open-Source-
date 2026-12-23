@@ -1,4 +1,4 @@
-// FIRST-PAGES-2 browser proof: the six tools that opened on one field or a small panel open on a
+// FIRST-PAGES-2 and -3 browser proof: the eight tools that opened on one field or a small panel open on a
 // first page with a picture, on a PC and on a phone, and what is on it works.
 // Usage: NODE_PATH=$(npm root -g) node tests/first-pages-browser.mjs [folder]
 import assert from "node:assert/strict";
@@ -8,7 +8,8 @@ const RECIPE = "# Tomato soup\nServes: 4\n\n**Ingredients**\n- 2 lb tomatoes\n- 
 const app = await launch(process.argv[2] ?? "/tmp/first-pages", { answer: () => RECIPE });
 // The picture of each, and what must be in sight without scrolling on a PC.
 const PAGES = [["nav-cook", "cook", ".cook-none .start-art", "#cook-dish"], ["nav-room", "room", ".room-ask .start-art", "[data-room=start]"], ["nav-map", "map", ".streets-get .start-art", "#map-where"],
-  ["nav-lists", "lists", ".lists-art", "#lists-quick"], ["nav-track", "track", ".track-art", "#track-quick"], ["nav-home", "home", ".home-hello .start-art", ".home-link input"]];
+  ["nav-lists", "lists", ".lists-art", "#lists-quick"], ["nav-track", "track", ".track-art", "#track-quick"], ["nav-home", "home", ".home-hello .start-art", ".home-link input"],
+  ["nav-studio", "studio", ".start-kind img", "#studio-ask"], ["nav-lessons", "lessons", ".start-art", "#lessons-field"]];
 try {
   for (const [size, options] of [["pc", { ...DESKTOP, reducedMotion: "reduce" }], ["phone", { ...PHONE, reducedMotion: "reduce" }]]) {
     const { page, errors, shot, context } = await app.open(options, {});
@@ -43,6 +44,13 @@ try {
     // Cook with me: a dish to press is written and opens as steps.
     await open("nav-cook", "cook"); await page.click("#cook .start-idea"); await page.waitForFunction(() => !document.querySelector("#cook [data-cook=go]").hidden, null, { timeout: 20000 });
     assert.equal(await page.textContent("#cook-title"), "Tomato soup"); assert.equal(await page.isVisible("#cook .cook-none"), false); await shot(`${size}-cook-begun`); await shut();
+    // Studio: a card says what it is to be and what about, and nothing is made before Make is pressed. Before anything is made there is no empty list beside the page.
+    await open("nav-studio", "studio"); assert.equal(await page.isVisible("#studio .pulse-side"), false); await page.click('#studio .start-kind[data-kind="sheet"]');
+    assert.equal(await page.inputValue("#studio-kind"), "sheet"); assert.equal(await page.inputValue("#studio-ask"), "a monthly household budget, planned and actual"); assert.equal(await page.getAttribute("#studio", "data-kind"), "none");
+    await page.click("#studio [data-studio=make]"); await page.waitForFunction(() => document.getElementById("studio").dataset.kind === "sheet"); assert.ok(await page.locator("#studio .pulse-bar #studio-ask").count(), "with work open the field stands in the bar"); await shut();
+    // Lessons: a subject begins at once, and the field goes to the bar.
+    await open("nav-lessons", "lessons"); assert.equal(await page.isVisible("#lessons .pulse-side"), false); assert.equal(await page.locator("#lessons .start-idea").count(), 6);
+    await page.click("#lessons .start-idea"); await page.waitForFunction(() => document.getElementById("lessons").dataset.page === "lesson"); assert.ok(await page.locator("#lessons .pulse-bar #lessons-field").count(), "with a lesson open the field stands in the bar"); await shut();
     assert.deepEqual(errors, [], size);
     await context.close();
     console.log(`${size}: passed`);
