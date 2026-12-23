@@ -55,6 +55,7 @@
 .pulse-posts small {font-size:var(--a-type-small);color:var(--source);font-weight:600}
 .pulse-posts code {display:block;margin-top:4px;font:var(--a-type-small) ui-monospace,Consolas,monospace;color:#8fa9ba}
 .pulse-info .pulse-text {color:#c3d5e0}
+.pulse-info .pulse-lines {white-space:pre-line}
 .pulse-info .pulse-note {font-size:var(--a-type-small);color:#a9c0cf;margin-top:calc(12*var(--a-px))}
 .pulse-actions {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));margin-top:calc(16*var(--a-px))}
 .pulse .pulse-cite {min-height:calc(24*var(--a-px));min-width:calc(24*var(--a-px));padding:0 calc(6*var(--a-px));margin:0 2px;border-radius:calc(7*var(--a-px));font-size:var(--a-type-small);vertical-align:baseline;color:var(--energy)}

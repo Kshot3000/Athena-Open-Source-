@@ -266,6 +266,8 @@ pub fn parse_feed(source: &str, body: &str, today: i64) -> Result<Vec<FeedItem>,
                 post["ap_id"].as_str().and_then(https), day(post, "published"),
                 tally(&[("points", &row["counts"]["score"]), ("comments", &row["counts"]["comments"])])));
         },
+        // With no match it leaves "events" out and only counts to nought.
+        "polymarket" if data.get("events").is_none() && data["pagination"]["totalResults"].as_i64() == Some(0) => {}
         "polymarket" => for event in rows(&data, "events")? {
             // One item per event, led by its busiest market. A market is
             // live, not something that happened on a day.
@@ -415,6 +417,8 @@ mod tests {
         assert_eq!(lemmy.len(), 1);
         assert_eq!(lemmy[0].engagement.get("points"), None);
 
+        assert!(parse_feed("polymarket", r#"{"pagination":{"hasMore":false,"totalResults":0}}"#, 20_000).unwrap().is_empty());
+        assert!(parse_feed("polymarket", r#"{"pagination":{"totalResults":3}}"#, 20_000).is_err());
         let pm = parse_feed("polymarket", r#"{"events":[{"title":"Net gain in 2027?","slug":"net-gain","volume":"66000.5","markets":[
           {"question":"Small?","volumeNum":1,"outcomes":"[\"Yes\",\"No\"]","outcomePrices":"[\"0.9\",\"0.1\"]"},
           {"question":"Big?","volumeNum":9,"outcomes":"[\"Yes\",\"No\"]","outcomePrices":"[\"0.31\",\"0.69\"]"}]},

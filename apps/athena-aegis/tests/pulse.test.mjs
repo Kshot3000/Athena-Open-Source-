@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, onTopic, parseBrief, parsePulseRequest, rankPulse, relevance, tourScript } from "../ui/pulse-rank.mjs";
+import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, groundBrief, onTopic, parseBrief, parsePulseRequest, rankPulse, relevance, tourScript } from "../ui/pulse-rank.mjs";
 import { collectPulse, planPulse, pulseSummary, readingTime, shownBySource } from "../ui/pulse-view.mjs";
 import { DAY_DEPTH, orbSize, placeItem } from "../ui/pulse-scene.mjs";
 
@@ -145,6 +145,29 @@ test("the model gets numbered data, and a citation it invents is removed", () =>
   assert.equal(brief.invented, 1);
   assert.doesNotMatch(brief.parts.map(p => p.text ?? "").join(""), /9| \./);
   assert.equal(parseBrief("No numbers.", stories).cited, false);
+});
+
+test("her read keeps only what a post says", () => {
+  // Titles and sentences as they came on a real PC, December 22, 2026.
+  const stories = rankPulse("local AI models", [
+    item("github", "someone/keystone", { text: "A free virtual AI Key for UniFi Protect cameras: plain-English descriptions from local AI models" }),
+    item("lemmy", "Running local AI models on 192 GB of VRAM"), item("github", "someone/forge-webui", { text: "Interact with local AI models through a polished web interface" }),
+  ], TODAY), id = text => stories.find(story => story.title.includes(text) || story.items[0].text.includes(text)).id;
+  const [key, vram, forge] = [id("keystone"), id("192"), id("polished")];
+  const read = groundBrief(`Keystone writes plain-English descriptions for UniFi Protect cameras with local models [${key}].
+Opinions on hardware requirements appear split between 192 GB of VRAM and a web interface [${vram}, ${forge}]. Disagreements exist over size [${vram}].
+[${forge}] Forge gives local models a polished web interface. Local AI models are growing fast. Quantum computers will replace them all [${vram}].`, "local AI models", stories);
+  assert.deepEqual(read.text.split("\n"), [`Keystone writes plain-English descriptions for UniFi Protect cameras with local models [${key}].`, `Forge gives local models a polished web interface [${forge}].`]);
+  assert.equal(read.dropped, 4);
+  assert.equal(groundBrief("Nothing stands out.", "local AI models", stories).text, "");
+  const german = groundBrief(`Keystone beschreibt Kamerabilder von UniFi Protect [${key}]. Die Meinungen gehen auseinander [${vram}].`, "local AI models", stories, { sameLanguage: false });
+  assert.equal(german.text, `Keystone beschreibt Kamerabilder von UniFi Protect [${key}].`);
+  assert.doesNotMatch(briefPrompt("local AI models", stories), /where people disagree/);
+});
+
+test("a credit at the end of a video's description is not its subject", () => {
+  const bison = item("dailymotion", "Bison Mama and her calf must cross the Yellowstone River", { text: `${"Watch the herd cross, one step at a time. ".repeat(6)}Voice: Kokoro TTS.` });
+  assert.equal(rankPulse("Kokoro TTS", [bison, item("dailymotion", "How to use it", { text: "Kokoro TTS on a small computer" })], TODAY).length, 1);
 });
 
 test("only a named topic opens the view; the world belongs to World view", () => {

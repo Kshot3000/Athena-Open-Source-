@@ -116,14 +116,14 @@ test("the reserve shrinks the history budget only when a recap is sent", () => {
   assert.ok(reserved.omittedMessages >= plain.omittedMessages);
 });
 
-test("the notice says truthfully what Qwen received", () => {
+test("the notice says truthfully what she worked from", () => {
   const t = chat(30, 600);
   const plan = prepareRecentMessages(t, "Next?", { reserveTokens: RECAP_RESERVE_TOKENS });
   assert.equal(recapNotice({ omittedMessages: 0, messages: [{}] }, null), "");
-  assert.match(recapNotice(plan, null), /^Qwen received the last \d+ completed exchanges?\. Earlier messages are still in this chat\.$/);
-  assert.match(recapNotice(plan, { covered: plan.omittedMessages }), /and her recap of the earlier ones\./);
-  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 3 }), /3 messages in between are not in the recap yet/);
-  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 1 }), /1 message in between/);
+  assert.match(recapNotice(plan, null), /^This chat is long, so she worked from its newest part\. Every message is still here\.$/);
+  assert.match(recapNotice(plan, { covered: plan.omittedMessages }), /newest part and her recap of the rest\./);
+  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 3 }), /Not in the recap yet: 3\./);
+  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 1 }), /Not in the recap yet: 1\./);
 });
 
 test("the request carries the recap and refuses a malformed one", () => {
