@@ -89,10 +89,18 @@ export function createEcho() {
 
 // Her features, in the painting's own coordinates.
 const FACE = Object.freeze({ middle: [.505, .110], reach: [.050, .046], eyes: [[.4799, .0992], [.5264, .0992]], mouth: [.5049, .1318], neck: .158 });
+// Where her neck is drawn: left, top, right and foot, on the painting. And how near the hair behind it is.
+const NECK = [.436, .118, .576, .1875], NAPE = 62 / 255;
 const at2 = pair => `vec2(${pair.map(value => value.toFixed(5)).join(",")})`;
-// Her head turns on her neck. The crown goes with it; the owl does not.
+// Her head turns on her neck in one piece. The crown and hair go with it; the
+// owl does not. Her neck is a steady column of its own, drawn behind her jaw:
+// `throat` is the part of the painting it takes, from the line of her jaw down
+// to where it meets her shoulders.
 const SKULL = `
-float skull(vec2 uv){return (1.-smoothstep(.138,.182,uv.y))*(1.-(1.-smoothstep(.405,.432,uv.x))*smoothstep(.108,.132,uv.y));}`;
+float jaw(float x){float d=x*1024.-517.;return (235.6-.0115*d*d)/1536.;}
+float between(vec2 uv){return uv.y>.1706?step(.440,uv.x)*step(uv.x,.572):uv.y>.151?step(.4654,uv.x)*step(uv.x,.5420):step(.4636,uv.x)*step(uv.x,.5438);}
+float throat(vec2 uv){return step(jaw(uv.x),uv.y)*step(uv.y,.1862)*between(uv);}
+float skull(vec2 uv){return (1.-smoothstep(.172,.184,uv.y))*(1.-(1.-smoothstep(.424,.430,uv.x))*smoothstep(.114,.120,uv.y));}`;
 // Her forearms lift from the elbow, her gown sways more the lower it hangs,
 // and she breathes. Which part a point belongs to is read off the painting.
 const CLOTH = `
@@ -112,8 +120,8 @@ vec3 swayed(vec3 at,vec2 uv){
  at.z+=.0032*sin(flow*1.05)*exp(-dot(chest,chest));
  return at;
 }
-vec3 headed(vec3 at,vec2 uv){
- float hold=skull(uv);vec3 neck=vec3((${FACE.middle[0]}-.5)*${STATUE.aspect.toFixed(5)},.5-${FACE.neck},.02);
+vec3 headed(vec3 at,float hold){
+ vec3 neck=vec3((${FACE.middle[0]}-.5)*${STATUE.aspect.toFixed(5)},.5-${FACE.neck},.02);
  vec3 c=cos(head*hold),s=sin(head*hold);at-=neck;
  at.xy=vec2(c.z*at.x-s.z*at.y,s.z*at.x+c.z*at.y);
  at.yz=vec2(c.y*at.y-s.y*at.z,s.y*at.y+c.y*at.z);
@@ -123,17 +131,18 @@ vec3 headed(vec3 at,vec2 uv){
 
 const BODY_VERTEX = `#version 300 es
 in vec3 spot;uniform mat3 turn;uniform vec4 place;uniform vec3 lens;
-out vec2 uv;out vec3 at;out float side;${HEAD}
+out vec2 own;out vec3 at;out float side;flat out float layer;${HEAD}
 void main(){
- uv=spot.xy;
- at=turn*headed(swayed(vec3((spot.x-.5)*${STATUE.aspect.toFixed(5)},.5-spot.y,(spot.z-.5)*${STATUE.relief}),spot.xy),spot.xy);side=limb(uv);
+ // Her neck is marked by a depth from 2 up, the hair behind it by one from 4 up.
+ own=spot.xy;layer=floor(spot.z*.5);
+ at=turn*headed(swayed(vec3((spot.x-.5)*${STATUE.aspect.toFixed(5)},.5-spot.y,(spot.z-2.*layer-.5)*${STATUE.relief}),own),layer==1.?0.:skull(own));side=limb(own);
  at.y+=lens.y;
  float near=lens.x/(lens.x-at.z);
  gl_Position=vec4(place.xy+at.xy*near*place.zw,-at.z*.5,1.);
 }`;
 const BODY = `#version 300 es
 precision highp float;
-in vec2 uv;in vec3 at;in float side;out vec4 paint;
+in vec2 own;in vec3 at;in float side;flat in float layer;out vec4 paint;
 uniform sampler2D skin,form,echo,fine;uniform mat3 turn;
 uniform vec3 key,star,tint;uniform vec2 fade;
 uniform vec2 gaze;uniform float time,energy,swirl,fault,ward,inward,wake,glow,voice,lids,lifted;
@@ -143,11 +152,20 @@ const vec2 CORNER=vec2(.3515625,0.),SPAN=vec2(.3125,.2083333);
 ${SKULL}${CLOTH}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){
+ // Her neck goes on behind her jaw, and her hair behind her neck, each in the
+ // reflection of what shows beside it.
+ vec2 uv=own;float hidden=0.;
+ if(layer==1.){
+  if(uv.y<.1706&&between(uv)<.5)discard;
+  float under=jaw(uv.x)+.0012;uv.y=under+abs(uv.y-under);
+ }else if(layer>1.5){
+  float edge=uv.x<.505?.4636:.5437,past=(uv.x-edge)*sign(.505-edge);if(past>0.){hidden=past/.03;uv.x=2.*edge-uv.x;}
+ }
  // Her face, in dots of the finer picture. The jaw comes down with the real
  // loudness of her voice, on light, and her lids come down over her eyes.
  vec2 p=(uv-CORNER)/SPAN*1280.,q=p;
  float x=p.x-626.,u=x/66.,arch=pow(max(0.,1.-u*u),.7),seam=806.+3.5*u*u-1.5*cos(u*6.)*step(abs(u),1.);
- float open_=voice*.62,gap=open_*34.*arch,below=p.y-seam,deep_=(below+gap*.16)/max(gap,1.);
+ float open_=layer==1.?0.:voice*.62,gap=open_*34.*arch,below=p.y-seam,deep_=(below+gap*.16)/max(gap,1.);
  float jaw=open_*34.*mix(exp(-pow(x/150.,4.)),arch,exp(-max(0.,below-gap)/26.));
  float inside=step(.6,gap)*smoothstep(0.,2.5,min(below+gap*.16,gap*.84-below));
  if(below>0.)q.y-=min(below,jaw*.84*(1.-smoothstep(905.,985.,p.y)));else q.y+=gap*.16*exp(below/14.);
@@ -158,6 +176,7 @@ void main(){
  float over=smoothstep(top-7.,top+1.,p.y)*smoothstep(rim_+1.2,rim_-.8,p.y)*smoothstep(.02,.12,shut)*here;
  float eye=round_*step(top,p.y)*step(p.y,low)*here;
  vec2 from=CORNER+q/1280.*SPAN;
+ if(layer==0.&&throat(from)>.5)discard;
  vec4 art=texture(skin,from);
  // Her head comes from the finer picture, every line of the painting kept.
  vec2 at_=(from-CORNER)/SPAN;
@@ -173,7 +192,7 @@ void main(){
  n.z=sqrt(max(.04,1.-dot(n,n)));
  // The folds catch the light as they move. A lifted arm lets go of the gown.
  float hang=cloth(uv);n.x+=hang*(.34*cos(uv.x*17.+uv.y*9.-time*1.3)+.20*cos(uv.x*31.-uv.y*7.+time*1.7));
- if(abs(side)>.02&&abs(side)<.98&&uv.y>.38&&lifted>.01)discard;
+ if(abs(side)>.02&&abs(side)<.98&&uv.y>.38&&lifted>.12)discard;
  n=normalize(turn*n);
  float metal=smoothstep(.10,.34,art.r-art.b)*(1.-smoothstep(1.4,.9,length((uv-${at2(FACE.mouth)})/vec2(.017,.011))));
  // The painting already holds soft light. Shade around it, never over it.
@@ -264,6 +283,7 @@ void main(){
  color+=tint*shape.b*gone*.5;
  float a=art.a*body*(1.-gone);
  if(a<.004)discard;
+ a*=1.-smoothstep(.1,.75,hidden);
  paint=vec4(color*a,a);
 }`;
 // The stars. `home` is a star's place in her, `hue` its colour, `luck` four
@@ -300,7 +320,7 @@ void main(){
  lock.x+=side*(.042+.062*which)*pow(fall,.7)+sin(down*11.-time*(.8+.3*which)+strand*.35)*.012*sqrt(down)*(1.+.8*energy);
  lock.y-=(.12+.17*which)*fall-.010*sin(time*.4+strand)*fall;
  lock.z-=.05*fall;lock+=(vec3(luck.x,fract(luck.x*17.),fract(luck.x*41.))-.5)*vec3(.0024,.0024,.006);
- at=mix(headed(swayed(at,uv),uv),headed(lock,vec2(.505,mix(.09,.17,down))),hair);
+ at=mix(headed(swayed(at,uv),skull(uv)*(1.-throat(uv))),headed(lock,1.-smoothstep(.138,.182,mix(.09,.17,down))),hair);
  at=turn*at;at.y+=lens.y;
  // Some of her goes to what she is using, and comes back.
  float sent=step(luck.y,.05)*errand,trip=fract(luck.w*7.+time*(.28+.2*luck.z)),path=.5-.5*cos(trip*6.2832);
@@ -458,18 +478,48 @@ function readPixels(picture, width, height) {
   return pen.getImageData(0, 0, width, height).data;
 }
 
-/** The mesh: a grid pushed forward by her depth, without the empty cells. */
+/**
+ * The mesh: a grid pushed forward by her depth, without the empty cells. After
+ * it come two small grids of their own: the hair that goes on behind her neck,
+ * and her neck, which reaches up behind her jaw. `neck` is where its corners
+ * start in `cells`, and how many there are. She is see-through, so drawRelief
+ * settles the place of her neck first: no hair shows through it, and none of
+ * it through her jaw.
+ */
 export function reliefMesh(depth, alpha, columns, rows) {
-  const spots = new Float32Array(columns * rows * 3), cells = [];
+  const spots = [], cells = [];
   for (let y = 0, i = 0; y < rows; y++) for (let x = 0; x < columns; x++, i++)
-    spots.set([x / (columns - 1), y / (rows - 1), depth[i * 4] / 255], i * 3);
+    spots.push(x / (columns - 1), y / (rows - 1), depth[i * 4] / 255);
   for (let y = 0; y < rows - 1; y++) for (let x = 0; x < columns - 1; x++) {
     const a = y * columns + x, corners = [a, a + 1, a + columns, a + columns + 1];
     // A neighbour's edge can cross into an empty cell, so look one step wider.
     const near = [a - 1, a + 2, a - columns, a + 2 * columns, ...corners];
     if (near.some(at => alpha[at * 4 + 3] > 0)) cells.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
   }
-  return { spots, cells: new Uint16Array(cells) };
+  const patch = ([left, top, right, foot], wide, high, deep) => {
+    const first = spots.length / 3;
+    for (let y = 0; y <= high; y++) for (let x = 0; x <= wide; x++) {
+      const u = left + (right - left) * x / wide, v = top + (foot - top) * y / high, a = first + y * (wide + 1) + x;
+      spots.push(u, v, deep(u, v));
+      if (x < wide && y < high) cells.push(a, a + wide + 1, a + 1, a + 1, a + wide + 1, a + wide + 2);
+    }
+  };
+  for (const [left, right] of [[.4606, .4936], [.5137, .5467]]) patch([left, .141, right, .168], 2, 4, () => 4 + NAPE);
+  const first = cells.length;
+  // Her neck's own depth, smoothly between the dots, and a hair further back, so that where the two meet no line shows.
+  patch(NECK, 34, 28, (u, v) => {
+    const x = Math.min(columns - 1.001, u * (columns - 1)), y = Math.min(rows - 1.001, v * (rows - 1)), i = Math.floor(y) * columns + Math.floor(x), [a, b] = [x % 1, y % 1], g = at => depth[at * 4 + 1] ?? 0;
+    return 2 - .006 + ((g(i) * (1 - a) + g(i + 1) * a) * (1 - b) + (g(i + columns) * (1 - a) + g(i + columns + 1) * a) * b) / 255;
+  });
+  return { spots: new Float32Array(spots), cells: new Uint16Array(cells), neck: [first, cells.length - first] };
+}
+
+/** Draws that mesh, with its arrays and the program already in place. */
+function drawRelief(gl, { cells, neck: [first, count] }) {
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
+  gl.colorMask(false, false, false, false); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, first * 2);
+  gl.colorMask(true, true, true, true); gl.drawElements(gl.TRIANGLES, cells.length, gl.UNSIGNED_SHORT, 0);
+  gl.depthFunc(gl.LESS);
 }
 
 /**
@@ -489,7 +539,7 @@ export function gatherStars({ skin, form, relief, width, height }, count) {
     // Her face is drawn in finer stars, close together where the light falls.
     const face = Math.hypot((u - FACE.middle[0]) / FACE.reach[0], (v - FACE.middle[1]) / FACE.reach[1]) < 1;
     if (next() > (face ? .10 + .55 * light * light + .5 * thread : v < .16 ? .12 + .75 * thread + .55 * slope * slope + .25 * light : .07 + .75 * thread + .30 * slope * slope + .12 * light)) continue;
-    const back = next() < .16, depth = relief[i] / 255;
+    const back = next() < .16, depth = relief[relief[i + 2] > 127 ? i + 1 : i] / 255;
     home.set([u, v, back ? .5 - depth * .8 : depth + (next() - .4) * .05, (back ? .28 : .42 + .75 * thread) * (face ? .25 + .5 * light : 1)], made * 4);
     const top = Math.max(skin[i], skin[i + 1], skin[i + 2], 1);
     hue.set([skin[i] / top, skin[i + 1] / top, skin[i + 2] / top], made * 3);
@@ -506,7 +556,7 @@ export function gatherStars({ skin, form, relief, width, height }, count) {
 export async function createStatue(canvas, painting, { stars = 64000, detail = 1 } = {}) {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  let body, dust, air, blur, lay, sheet, spill, count, lost = false;
+  let body, dust, air, blur, lay, sheet, spill, mesh, lost = false;
   canvas.addEventListener("webglcontextlost", () => { lost = true; });
   try {
     body = build(gl, BODY_VERTEX, BODY);
@@ -514,12 +564,11 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
     air = build(gl, SHEET, AIR);
     blur = build(gl, SHEET, BLUR);
     lay = build(gl, SHEET, SPILL);
-    const [form, relief, fine] = await Promise.all(["surface", "depth", "face"].map(name => loadPicture(`./assets/goddess/athena-${name}.webp`)));
+    const [form, relief, fine] = await Promise.all(["surface", "relief", "face"].map(name => loadPicture(`./assets/goddess/athena-${name}.webp`)));
     await painting.decode();
     await burning(gl, [body, dust, air].map(kit => kit.program));
     const columns = Math.round(160 * detail), rows = Math.round(240 * detail);
-    const mesh = reliefMesh(readPixels(relief, columns, rows), readPixels(painting, columns, rows), columns, rows);
-    count = mesh.cells.length;
+    mesh = reliefMesh(readPixels(relief, columns, rows), readPixels(painting, columns, rows), columns, rows);
     const fill = (kit, parts) => {
       kit.shape = gl.createVertexArray();
       gl.bindVertexArray(kit.shape);
@@ -642,8 +691,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.uniform2f(body.at("gaze"), face.gaze.x, face.gaze.y);
         gl.uniform3fv(body.at("key"), key);
         gl.uniform3f(body.at("star"), ...inside(star), .24);
-        gl.depthMask(true);
-        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+        drawRelief(gl, mesh);
       }
       // Finer stars when she is small, so she never turns to snow.
       const drawn = Math.round(stars * Math.max(.3, Math.min(1, (tall * ratio / 1000) ** 1.4)) * (glowing ? 1 : .7));

@@ -49,8 +49,8 @@ export const TRY = Object.freeze({
   "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 
-/** The cards with a picture of the real screen, assets/abilities/<name>.webp. The others show their icon. */
-export const PICTURED = Object.freeze(["world", "map", "places", "sky", "solar", "pulse", "studio", "draw", "workshop", "graphs", "play", "lessons", "wiki", "translate", "body", "molecules", "physics", "chess", "music", "water"]);
+/** What Explore shows large at the top, a new one each time it opens: assets/abilities/wide/<name>.webp. */
+export const FIRST = Object.freeze(["nav-world", "nav-solar", "nav-body", "nav-sky", "nav-physics"]);
 
 // Other words people use for the same thing, so Explore finds the card.
 export const WORDS = Object.freeze({

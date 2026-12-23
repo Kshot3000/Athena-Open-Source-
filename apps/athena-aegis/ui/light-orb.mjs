@@ -19,15 +19,16 @@ const fragment = inside => `#version 300 es
 precision highp float;
 in vec2 q;out vec4 paint;uniform sampler2D grain;uniform float time,energy,heat,sound,ward,ripple,swirl,fault;uniform vec3 tint;
 const float R=${ORB.share.toFixed(2)};
-const vec3 AIR=vec3(.16,.57,1.),SKY=vec3(.56,.88,1.),PALE=vec3(1.),GOLD=vec3(1.,.80,.40),AMBER=vec3(1.,.69,.25),CREAM=vec3(1.,.90,.62);
+const vec3 AIR=vec3(.16,.57,1.),SKY=vec3(.56,.88,1.),PALE=vec3(1.),GOLD=vec3(1.,.86,.50),AMBER=vec3(1.,.77,.36),CREAM=vec3(1.,.90,.62);
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 // The four soft noises of the small picture, in space: laid in sheets across the
 // axis the ball turns on, each melting into the next.
 vec4 mist(vec3 u){float s=u.y*5.,i=floor(s),f=s-i;f=f*f*(3.-2.*f);
  return mix(textureLod(grain,u.xz+i*vec2(.37,.17),0.),textureLod(grain,u.xz+(i+1.)*vec2(.37,.17),0.),f);}
 // Space folded over itself, each time a little finer: that is what makes it flow.
+// It folds slowly, or the flow would hide that the ball turns (once in 37 seconds).
 vec3 folded(vec3 s,float t){for(int k=1;k<5;k++){float j=float(k);
- s+=vec3(sin(j*1.35*s.y+t*.34+j*1.7),sin(j*1.15*s.z-t*.26+j*2.6)*.6,sin(j*1.30*s.x+t*.30+j*.8))*.62/j;}return s;}
+ s+=vec3(sin(j*1.35*s.y+t*.13+j*1.7),sin(j*1.15*s.z-t*.10+j*2.6)*.6,sin(j*1.30*s.x+t*.12+j*.8))*.62/j;}return s;}
 // Gold dust: a speck to a cell of the ball's own space, each with its own twinkle.
 float speck(vec3 u,float share){vec3 cell=floor(u);float a=hash(cell.xy+cell.z*17.3),b=hash(cell.yz+cell.x*9.7+3.1),k=hash(cell.zx+cell.y*5.9+7.7);
  vec3 off=fract(u)-.5-(vec3(a,b,k)-.5)*.5;
@@ -40,7 +41,7 @@ void main(){
   ${inside}
   // A ball of glass holds it: a bright rim and one soft light.
   c*=.90+.12*smoothstep(0.,.72,z);
-  float rim=pow(1.-z,2.6);c=mix(c,mix(SKY,tint,.25),rim*.75);c+=PALE*pow(1.-z,7.)*.8;
+  float rim=pow(1.-z,2.6);c=mix(c,mix(SKY,tint,.25),rim*.75);c+=PALE*pow(1.-z,7.)*.7;
   vec2 l=e-vec2(-.36,.52);l=mat2(.82,.57,-.57,.82)*l;c+=PALE*exp(-dot(l*vec2(3.2,7.5),l*vec2(3.2,7.5)))*.20;
   // Her voice crosses it in rings from the middle.
   c+=PALE*pow(.5+.5*sin(d*24.-sign(ripple)*time*7.),9.)*abs(ripple)*sound*.30*z;
@@ -69,7 +70,7 @@ const within = (steps, lit) => `
   // It turns slowly about a leaning axis, like a planet, but it is light all the
   // way through. What flows in it is laid out in the ball's own space, so it comes
   // round one edge and goes behind the other, and near clouds pass before far ones.
-  float lean=.42,round_=time*.13+heat*.5+swirl*(1.-d)*.35*sin(time*.6);
+  float lean=.42,round_=time*.17+heat*.5+swirl*(1.-d)*.35*sin(time*.6);
   mat2 tilt=mat2(cos(lean),sin(lean),-sin(lean),cos(lean)),spin=mat2(cos(round_),sin(round_),-sin(round_),cos(round_));
   // Listening draws everything inward; her voice pushes it out in time.
   float drawn=1.+in_*(.10+.16*sound)-out_*sound*.08*(1.-d),beat=1.+out_*sound*.30,hush=hash(gl_FragCoord.xy*.71),gold=0.;
@@ -80,7 +81,7 @@ const within = (steps, lit) => `
    at=vec3(e,mix(-.55,1.,(i+.5+(hush-.5)*${lit ? ".8" : ".45"})/${steps}.)*z);at.xy=tilt*at.xy;at.xz=spin*at.xz;at*=drawn;
    vec3 s=folded(at*vec3(1.,1.5,1.),t),o=s*.16+t*vec3(.004,0.,.003);vec4 m=mist(o);
    // Clouds drawn out like silk along the folds, so each colour is always in sight.
-   float silk=sin(s.y*3.2+s.x*2.1-s.z*1.7)*.20,body=m.a*.7+m.g*.3+silk,cloud=smoothstep(.38,.64,body);
+   float silk=sin(s.y*3.2+s.x*2.1-s.z*1.7)*.20,body=m.a*.7+m.g*.3+silk,cloud=smoothstep(.36,.63,body);
    // Gold runs through the white in bands and never touches the blue, or both turn grey.
    float warm=smoothstep(.60,.86,m.r+sin(s.y*6.5+s.x*3.8-s.z*3.1+m.b*3.)*.20)*smoothstep(.15,.75,cloud);
    // The far side of a cloud is a deeper shade of its own colour, not a darker one.
@@ -91,8 +92,9 @@ const within = (steps, lit) => `
   at=vec3(e,z);at.xy=tilt*at.xy;at.xz=spin*at.xz;
   c+=mix(CREAM,PALE,.45)*(speck(at*11.,.10+.55*gold)*1.7+speck(at*19.+5.,.08+.55*gold)*1.3)*beat*(1.+.8*energy)*(1.-.8*fault);
   // The side turned from the light keeps its colours and only gets deeper in them.
-  float side=dot(vec3(e,z),vec3(-.45,.62,.64));c=mix(c,c*c*vec3(.84,.94,1.),(1.-smoothstep(-.45,.75,side))*.72);
-  c*=(.98+.10*power)*(.95+.09*side);`;
+  float side=dot(vec3(e,z),vec3(-.45,.62,.64));c=mix(c,c*c*vec3(.84,.94,1.),(1.-smoothstep(-.45,.75,side))*.60);
+  // "Maybe alittle darker just alittle" (owner): richer rather than greyer.
+  c=pow(c,vec3(1.32))*(.90+.09*power)*(.95+.09*side);`;
 const FRAGMENT = fragment(within(6, false)), FINE = fragment(within(22, true));
 
 /** Soft noise that repeats at its edges, four kinds in one small picture. */
