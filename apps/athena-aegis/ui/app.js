@@ -55,6 +55,7 @@ import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, 
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
+import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
@@ -815,8 +816,9 @@ function renderMessages(){
     const clock=document.createElement("small");
     clock.id="chat-progress-elapsed";clock.textContent=p.elapsed;
     heading.append(name,clock);
-    const text=document.createElement("div");text.className="message-content progress-content";
-    text.id="chat-progress-content";
+    // What she is writing stays on screen when the rest is drawn again.
+    const text=state.progress.draft&&state.progress.writing?.text||document.createElement("div");
+    text.className="message-content progress-content";text.id="chat-progress-content";
     if(state.progress.steps?.length) right.append(renderSteps(state.progress.steps,false));
     if(state.progress.draft){
       node.classList.add("message-streaming");
@@ -827,12 +829,11 @@ function renderMessages(){
       updateLatestControl();
       return;
     }
-    const dots=document.createElement("span");
-    dots.className="progress-dots";dots.setAttribute("aria-hidden","true");
-    dots.textContent="●●●";
+    const light=document.createElement("span");
+    light.className="stream-light";light.setAttribute("aria-hidden","true");
     const label=document.createElement("span");
-    label.id="chat-progress-label";label.textContent=state.progress.waits||p.label;
-    text.append(dots,label);
+    label.id="chat-progress-label";label.className="thinking-words";label.textContent=state.progress.waits||p.label;
+    text.append(light,label);
     right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
   }
   el.workspace.classList.toggle("has-messages",thread.messages.length>0||!!state.progress);
@@ -877,14 +878,13 @@ function stopProgress(){
   if(state.progressFrame)cancelAnimationFrame(state.progressFrame);
   state.progressTimer=0;state.progressFrame=0;state.progress=null;olympus.progress(null);
 }
-// APP-STREAM-1: the streaming draft, formatted like a finished answer,
-// with a caret while text is still arriving.
+// APP-STREAM-1: the streaming draft, formatted like a finished answer
+// (draft-view.mjs builds only what changed).
 function fillStreamingDraft(text){
+  const p=state.progress;
+  if(p.writing?.text!==text)p.writing=createDraft(document,text);
   text.classList.add("md");
-  text.replaceChildren(renderMarkdown(document,state.progress.draft));
-  const caret=document.createElement("span");
-  caret.className="stream-caret";caret.setAttribute("aria-hidden","true");
-  (text.lastElementChild&&!/^(PRE|HR|DIV|UL|OL)$/.test(text.lastElementChild.tagName)?text.lastElementChild:text).append(caret);
+  p.writing.show(p.draft);
 }
 function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
@@ -4291,7 +4291,7 @@ async function sendMessage(options={}){
   state.progress.draft="";
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
-  info("Athena is thinking on your own device…");
+  info("");
   try{
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.

@@ -31,3 +31,11 @@ test("each scene's floor holds its pieces, and past its edge they fall", () => {
   const pile = createPile([{ size: [0.5, 0.3, 0.5], at: [9, 0.3, 0], turn: 0, tint: 0 }], { gravity: 9.81, edge: 8.5 }); pile.push(0, 1, 0, 0.2); for (let i = 0; i < 90; i++) pile.run(1 / 60);
   assert.ok(pile.bodies[0].position.y < -1, String(pile.bodies[0].position.y));
 });
+
+test("a view is ready before its first picture, and big pictures come decoded and one at a time", () => {
+  // Without this the page stands still for as long as the driver builds: 598 ms on a fast PC.
+  for (const name of ["solar", "sky", "instrument"]) assert.match(read(`ui/${name}-scene.mjs`), /await finish\.ready\(\);\n {2}return Object\.freeze\(\{/, name);
+  assert.match(read("ui/physics-view.mjs"), /await picture\.ready\(\); if \(!picture \|\| !root\.open\) return; picture\.start\(/);
+  const maps = read("ui/planet-maps.mjs"); assert.doesNotMatch(maps, /new Image\(/); assert.match(maps, /createImageBitmap\([^\n]*imageOrientation[^\n]*premultiplyAlpha: "none", colorSpaceConversion: "none"/);
+  assert.equal((maps.match(/inTurn\(\(\) => put\(image, 2\)\)/g) ?? []).length, 2);
+});

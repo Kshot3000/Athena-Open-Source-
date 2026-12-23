@@ -854,7 +854,6 @@ export default {
   "Loading the model into memory…": "Carregando o modelo na memória…",
   "Still loading — the first start is the slowest…": "Ainda carregando: a primeira vez é a mais lenta…",
   "Thinking on your device…": "Pensando no seu dispositivo…",
-  "Athena is thinking on your own device…": "Athena está pensando no seu próprio dispositivo…",
   "Working through your request…": "Trabalhando no seu pedido…",
   "Still thinking. Deep questions take longer…": "Ainda pensando: pensar a fundo leva mais tempo…",
   "Still working — you can press Stop at any time.": "Ainda trabalhando: você pode tocar em Parar quando quiser.",

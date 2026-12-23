@@ -273,9 +273,6 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .message-listen{margin-left:auto;background:none;border:1px solid #596c80;border-radius:999px;color:#b7c8d7;font-size:12px;min-height:28px;padding:2px 9px;cursor:pointer}
 .message-listen:hover{color:#e3e8f0;border-color:#47617c}
 .message-pending .message-content{color:#9fb6c9}
-.progress-dots{display:inline-block;margin-right:9px;font-size:12px;letter-spacing:3px;vertical-align:middle;animation:progress-pulse 1.2s ease-in-out infinite}
-@keyframes progress-pulse{0%,100%{opacity:.25}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.progress-dots{animation:none;opacity:.7}}
 .message-user .message-content{color:#c6d4e1}
 .message-content code{font-family:ui-monospace,Consolas,monospace;color:var(--accent-soft)}
 /* GODDESS-PRESENCE-CHAT-1 (Kyle, 2026-12-11 19:49 live PC test:
@@ -608,9 +605,15 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 @media (max-width:600px){.message-actions{flex-wrap:wrap}.reply-stats{margin-left:0;flex-basis:100%;white-space:normal}}
 .message-actions-user{justify-content:flex-end}
 .message-streaming .message-content{color:#e3e8f0}
-.stream-caret{display:inline-block;width:.5em;height:1.05em;margin-left:2px;vertical-align:text-bottom;border-radius:1px;background:linear-gradient(180deg,#eec96f,#91e7fc);animation:stream-caret 1.05s steps(2,start) infinite;animation-play-state:var(--motion-play)}
-@keyframes stream-caret{to{visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.stream-caret{animation:none}}
+/* A small light like the orb stands where she writes. New words come up softly. */
+.stream-light{display:inline-block;width:.62em;height:.62em;margin-left:.35em;vertical-align:.02em;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff 18%,#ffe3a1 44%,#8fd4ff 82%);box-shadow:0 0 .55em .1em rgb(143 212 255/.55)}
+.fresh{animation:fresh-word .42s ease-out both}
+@keyframes fresh-word{from{opacity:0}}
+.progress-content>.stream-light{margin:0 .7em 0 .1em}
+.thinking-words{color:var(--a-ink-2,#c3cfe0);background:linear-gradient(100deg,#9fb0cc 38%,#fff 50%,#9fb0cc 62%) 100% 0/260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:thinking-light 2.6s linear infinite;animation-play-state:var(--motion-play)}
+@keyframes thinking-light{to{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){.fresh,.thinking-words{animation:none}}
+@media (forced-colors:active){.thinking-words{background:none;-webkit-text-fill-color:currentColor}}
 @media (max-width:600px){.md-code-copy,.message-action{min-height:36px;padding:2px 12px}.message-actions{opacity:1}}
 /* APP-AGENT-1: Athena's working steps and shared folders. Gold marks
    structure, water cyan marks work in progress; the Aegis red stays

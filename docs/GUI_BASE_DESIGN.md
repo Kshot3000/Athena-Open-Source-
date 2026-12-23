@@ -42,6 +42,11 @@ first: before adding something to the main screen, take something away.**
   Aegis and faults appear on one card right above it, and nowhere else.
 - **A conversation** takes the middle. A new question goes to the top and stays
   there while she answers under it; the page never moves by itself after that.
+  New words come up softly and a small light stands where she writes
+  (`ui/draft-view.mjs`, which builds only the paragraph that changes). A message
+  that stays the same is never built again. No style rule may hang the whole
+  screen on something inside it (`html:has(…)`): the browser then styles
+  everything again with each word.
 - **Weather and prices** come as a picture in the middle (`ui/answer-scene.mjs`).
 
 ## Adding something she can do
@@ -78,6 +83,10 @@ words or no picture. Do not add a star or a tab without asking the owner.
 - With motion off, everything stands still. Without WebGL 2 pictures stand in.
 - Full-screen 3D views call `restWhenClosed` (`ui/rest.mjs`) and
   `createViewPace` (`ui/pace.mjs`).
+- A 3D view waits for `finishing(...).ready()` before its first picture. The
+  graphics driver then builds the programs aside, and the page never stands
+  still for them. Big pictures come from `ui/planet-maps.mjs` (`lateMap`,
+  `decoded`): unpacked away from the page and handed over one at a time.
 - **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
   with `kindle`, wait for them with `burning`, and give it back after a lost
   graphics chip with `rekindle` (all in `ui/kindle.mjs`). When a model takes all

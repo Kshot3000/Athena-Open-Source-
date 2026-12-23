@@ -273,6 +273,12 @@ export function createNow(root, host) {
     ui.leagues.hidden = plan?.topic !== "sports" || request.kind === "team";
     for (const node of ui.leagues.children) node.setAttribute("aria-pressed", String(node.dataset.league === (plan?.league ?? "")));
   }
+  // A mouse wheel moves a row that is longer than the window, and the row shows that it goes on.
+  for (const rail of [ui.topics, ui.leagues]) {
+    const more = () => rail.toggleAttribute("data-more", rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 2);
+    rail.addEventListener("scroll", more, { passive: true }); new ResizeObserver(more).observe(rail); new MutationObserver(more).observe(rail, { childList: true });
+    rail.addEventListener("wheel", event => { if (rail.scrollWidth <= rail.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return; rail.scrollLeft += event.deltaY; event.preventDefault(); }, { passive: false });
+  }
   ui.topics.replaceChildren(...TOPICS.map(topic => { const node = button(topic.label, () => ask({ kind: "topic", topic: topic.id })); node.dataset.topic = topic.id; return node; }));
   ui.leagues.replaceChildren(...[{ id: "", label: "Main leagues" }, ...LEAGUES].map(league => { const node = button(league.label, () => ask({ kind: "topic", topic: "sports", ...(league.id ? { league: league.id } : {}) })); node.dataset.league = league.id; return node; }));
 
