@@ -65,14 +65,14 @@ export function createGraphs(root, host) {
     const row = quick?.querySelector(`[data-letter="${letter}"]`); if (row) { row.querySelector("output").textContent = number(value); if (!dragged) row.querySelector("input").value = value; } if (dragged) later();
   }
   function play(on) {
-    playing = on; cancelAnimationFrame(clock); const node = quick?.querySelector("[data-play]"); if (node) node.textContent = on ? "Pause" : "Play"; if (!on || !root.open) return;
+    playing = on; cancelAnimationFrame(clock); const node = quick?.querySelector("[data-play]"); if (node) node.textContent = on ? "Pause" : "Start"; if (!on || !root.open) return;
     plane?.setMarks([]); let last = performance.now(); const tick = now => { if (!playing || !root.open) return; setValue("t", ((values.t ?? 0) + Math.min(0.1, (now - last) / 1000)) % (Math.PI * 20), { dragged: false }); last = now; clock = requestAnimationFrame(tick); }; clock = requestAnimationFrame(tick);
   }
   function sliders() {
     const box = make("div", "graph-sliders"); for (const letter of Object.keys(values)) {
       const row = make("label", "graph-slider"), input = make("input"), time = letter === "t"; row.dataset.letter = letter; Object.assign(input, { type: "range", min: time ? 0 : -5, max: time ? 62.8 : 5, step: 0.01, value: values[letter] }); input.setAttribute("aria-label", time ? "Time, t" : `Value of ${letter}`);
       input.addEventListener("input", () => { endTour(); if (time) play(false); setValue(letter, Number(input.value)); }); row.append(make("span", "", letter), input, make("output", "", number(values[letter]))); box.append(row);
-      if (time) { const node = button(playing ? "Pause" : "Play", () => { const on = !playing; play(on); if (!on) later(); }); node.dataset.play = ""; box.append(node); }
+      if (time) { const node = button(playing ? "Pause" : "Start", () => { const on = !playing; play(on); if (!on) later(); }); node.dataset.play = ""; box.append(node); }
     } return box;
   }
   function renderDetail() {

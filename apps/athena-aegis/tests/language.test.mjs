@@ -90,3 +90,11 @@ test("native code knows the same languages, and names of people are left alone",
   assert.ok(app.indexOf("await startLanguage()") < app.indexOf("const childHere"));
   assert.match(app, /if\(m\.source&&m\.role!=="user"\)text\.dataset\.local="true"/);
 });
+
+test("no text stands twice in a language file", () => {
+  // Git keeps the lines of both sides there (.gitattributes), and JavaScript would quietly use the last one.
+  for (const code of Object.keys(packs)) {
+    const keys = [...read(`../ui/lang/${code}.mjs`).matchAll(/^  ("(?:[^"\\]|\\.)*"):/gm)].map(m => m[1]);
+    assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), [], code);
+  }
+});

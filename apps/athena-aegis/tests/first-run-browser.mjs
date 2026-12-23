@@ -120,6 +120,20 @@ async function run(label, options) {
   await part("pause").waitFor();
   assert.match(await part("line").textContent(), /^40% · 1\.1 GB of 2\.7 GB/);
   await shot("loading");
+  // The home screen says the same, and her light comes with her brain.
+  await part("later").click();
+  const card = page.locator("#oly-fault"), carry = card.getByRole("button", { name: "Carry on" });
+  assert.match(await card.textContent(), /^On her way40% · 1\.1 GB of 2\.7 GB.*Show downloads$/);
+  assert.equal(await card.evaluate(node => node.style.getPropertyValue("--share")), "0.4");
+  assert.match(await page.locator("#athena-greeting-detail").textContent(), /My brain is on its way/);
+  await shot("on-her-way");
+  await page.evaluate(() => rig.step("pause"));
+  await carry.waitFor();
+  assert.match(await card.textContent(), /Her download is paused40% of her brain is here/);
+  await shot("paused");
+  await carry.click();
+  await card.getByRole("button", { name: "Show downloads" }).click();
+  await part("pause").waitFor();
   await part("pause").click();
   await page.waitForFunction(() => /^Carry on, \d\.\d GB left$/.test(document.querySelector('[data-first="go"]').textContent));
   await page.evaluate(() => { rig.fail = "The connection was lost. What has arrived is kept."; });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CORE_LOOKS, CORE_STATES, OLYMPUS_STATE_CONTRACT, blendLook, olympusState, plainRefusal } from "../ui/olympus-state.mjs";
+import { CORE_LOOKS, CORE_STATES, OLYMPUS_STATE_CONTRACT, blendLook, lookOf, olympusState, plainRefusal } from "../ui/olympus-state.mjs";
 import { resolvePresence } from "../ui/athena-presence.mjs";
 
 const ready = { state: "ready" };
@@ -74,4 +74,19 @@ test("a team at work is named only while nothing else is going on", () => {
 test("an open microphone is named even while her team works", () => {
   for (const team of ["", "Two helpers are reading."]) assert.match(olympusState({ model: { state: "ready" }, waking: true, team }).detail, /Say “Athena”/);
   assert.equal(olympusState({ model: { state: "ready" } }).detail, "");
+});
+
+test("her light comes with her brain, by the share that is here", () => {
+  const missing = arriving => olympusState({ model: { state: "not_installed", missing: true, arriving } });
+  assert.deepEqual([missing(null).label, missing(null).light], ["Not set up yet", undefined]);
+  assert.equal(missing({ running: false, share: 0, line: "" }).label, "Not set up yet");
+  const coming = missing({ running: true, share: .4, line: "40% · 1.1 GB of 2.7 GB" });
+  assert.deepEqual([coming.state, coming.label, coming.detail, coming.light], ["standby", "On her way", "40% · 1.1 GB of 2.7 GB", .4]);
+  const paused = missing({ running: false, share: .4, line: "" });
+  assert.deepEqual([paused.label, paused.actions], ["Her download is paused", ["carry-on"]]);
+  assert.match(paused.detail, /^40% of her brain is here/);
+  assert.equal(missing({ running: false, share: .4, line: "The connection was lost." }).detail, "The connection was lost.");
+  assert.deepEqual(lookOf(missing({ running: true, share: 0, line: "Connecting…" })).fault, 1);
+  assert.equal(lookOf(coming).fault, .6);
+  assert.deepEqual(lookOf({ state: "speaking" }), CORE_LOOKS.speaking);
 });
