@@ -42,6 +42,11 @@ first: before adding something to the main screen, take something away.**
   Aegis and faults appear on one card right above it, and nowhere else.
 - **A conversation** takes the middle. A new question goes to the top and stays
   there while she answers under it; the page never moves by itself after that.
+  New words come up softly and a small light stands where she writes
+  (`ui/draft-view.mjs`, which builds only the paragraph that changes). A message
+  that stays the same is never built again. No style rule may hang the whole
+  screen on something inside it (`html:has(…)`): the browser then styles
+  everything again with each word.
 - **Weather and prices** come as a picture in the middle (`ui/answer-scene.mjs`).
 
 ## Adding something she can do
