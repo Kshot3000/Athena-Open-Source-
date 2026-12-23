@@ -54,7 +54,7 @@ export function advise(pc, packs, place = "PC") {
   // split, across the card and plenty of ordinary memory.
   const extra = video >= 22 * GIB ? bigger("glimmer-30b") : video >= 11 * GIB && memory >= 60 * GIB ? bigger("qwen4-35b-a3b") : null;
   if (video >= 22 * GIB && packs.some(p => p.kind === "model" && p.model === "glimmer-30b" && packReady(p)))
-    facts.push(["Glimmer, a bigger brain", "Already on this PC. Once she is awake, pick it in the menu under Models. Its maker, Meta, says it is not for anyone under 18."]);
+    facts.push(["Glimmer, a bigger brain", "Already on this PC. Once she is awake, pick it in Settings under Models. Its maker, Meta, says it is not for anyone under 18."]);
   return { facts, words, bigger: extra };
 }
 
@@ -129,7 +129,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
         row.append(box);
       } else row.append(make("span", undefined, "first-dot"));
       const words = make("span", pack.title);
-      if (!pack.starter && pack.kind === "model") words.append(make("small", `Extra. Deeper answers, slower to load${eyesOf(packs, pack) ? "" : ", and no photos"}.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in the menu under Models.`));
+      if (!pack.starter && pack.kind === "model") words.append(make("small", `Extra. Deeper answers, slower to load${eyesOf(packs, pack) ? "" : ", and no photos"}.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in Settings under Models.`));
       row.append(words, make("span", packReady(pack) ? "Ready" : done ? `${percent(done, total)}% of ${sizeText(total)}` : sizeText(total), "first-size"));
       return row;
     });
