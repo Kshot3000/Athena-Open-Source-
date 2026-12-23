@@ -65,7 +65,7 @@ async function run(label, options) {
   assert.match(second.messages.at(-1).content, /Molecules is open on the owner's screen[\s\S]*Caffeine/);
   await shot("coffee");
   await page.evaluate(() => document.querySelector("#molecules").close());
-  assert.match(await last.textContent(), /used 1 step/);
+  assert.match(await last.textContent(), /Open Molecules on/);
   await shot("coffee-chat", 900);
 
   await ask("What path does a ball take when I throw it?", { view: "graph", subject: "4x - x^2" }, "It follows a parabola: up more and more slowly, then down along the mirror image of the way it rose.");
