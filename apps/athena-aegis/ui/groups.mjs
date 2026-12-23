@@ -43,14 +43,14 @@ export function groupOf(entity) {
 export const TRY = Object.freeze({
   "nav-now": "How is the weather today?", "nav-world": "What's going on in the world?",
   "nav-sky": "What's in the sky tonight?", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of electric cars", "nav-places": "Take me to a real place",
-  "nav-studio": "Make slides about the ocean", "nav-draw": "Sketch the water cycle", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
+  "nav-studio": "Make slides about the ocean", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up volcanoes on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
   "nav-physics": "Open the physics playground", "nav-chess": "Let's play chess", "nav-music": "Open music", "nav-water": "Breathe with me",
-  "nav-calendar": "What's on my calendar?", "nav-jobs": "Research the best telescopes", "nav-translate": "Open the translator",
+  "nav-calendar": "What's on my calendar?", "nav-mail": "Do I have new mail?", "nav-jobs": "Research the best telescopes", "nav-translate": "Open the translator",
 });
 
 /** The cards with a picture of the real screen, assets/abilities/<name>.webp. The others show their icon. */
-export const PICTURED = Object.freeze(["world", "map", "places", "sky", "solar", "pulse", "draw", "graphs", "play", "lessons", "wiki", "body", "molecules", "physics", "chess", "music", "water"]);
+export const PICTURED = Object.freeze(["world", "map", "places", "sky", "solar", "pulse", "studio", "draw", "workshop", "graphs", "play", "lessons", "wiki", "translate", "body", "molecules", "physics", "chess", "music", "water"]);
 
 // Other words people use for the same thing, so Explore finds the card.
 export const WORDS = Object.freeze({

@@ -449,7 +449,9 @@ function renderThreads(){
     const symbol=document.createElement("span");
     symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
     const label=document.createElement("span");
-    label.className="thread-title";label.textContent=t.title;
+    // Until her first answer names it, a chat goes by what the owner asked.
+    const asked=t.title==="New conversation"&&t.messages.find(m=>m.role==="user"&&m.content);
+    label.className="thread-title";label.textContent=asked?conversationTitle(asked.content):t.title;
     button.append(symbol,label);
     button.addEventListener("click",()=>{
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
