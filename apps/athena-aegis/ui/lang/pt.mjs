@@ -3571,6 +3571,7 @@ export default {
   "I found nothing public about {} in the last 30 days.{}": "Não achei nada público sobre {} nos últimos 30 dias.{}",
   "Live now": "Ao vivo",
   "Public post, not verified.": "Post público, não verificado.",
+  "A new project that nobody has checked. Look at who made it before you download anything.": "Um projeto novo que ninguém verificou. Veja quem o fez antes de baixar qualquer coisa.",
   "Reading the strongest posts on this device…": "Lendo os posts mais fortes neste aparelho…",
   "Go to story {}": "Ir para a história {}",
   "Sentences the posts do not back up were left out.": "As frases que os posts não confirmam foram retiradas.",
