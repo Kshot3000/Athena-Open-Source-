@@ -18,7 +18,7 @@ const PLATES = [
 ];
 export function partySum(text) {
   const said = plain(text); if (said.length > 200 || !/\b(?:how (?:much|many|big|large)|what size|enough)\b/.test(said) || /\b(?:calories|cost|price|money|gifts?|recipe)\b/.test(said)) return null;
-  const who = PEOPLE.exec(said) ?? new RegExp(`\\b(?:for|feeds?|serves?) ${COUNT}$`).exec(said); if (!who) return null;
+  const who = PEOPLE.exec(said) ?? new RegExp(`\\b(?:for|feeds?|serves?) ${COUNT}(?=$| how (?:much|many)\\b)`).exec(said); if (!who) return null;
   const kids = KIDS.exec(said), all = of(who[1]), young = kids ? of(kids[1]) : 0; if (!all || all > 200) return null;
   const people = kids ? `${all} grown-ups and ${young} children` : `${all} people`;
   if (/\bturkey\b/.test(said) && !/\b(?:breast|ground|sandwich\w*|country)\b/.test(said)) {
@@ -26,6 +26,8 @@ export function partySum(text) {
     return `For ${people} get a turkey of about **${up(pounds)} pounds** (${(up(pounds) * 0.4536).toFixed(1)} kg). That counts a pound for each grown-up${kids ? " and half for a child" : ""}, bones included. If you want leftovers, ${more} pounds.${pounds > 20 ? " Two smaller birds cook faster and more evenly than one of that size." : ""}\n\nFrozen, it needs a day in the refrigerator for every 4 to 5 pounds, so count back from the day you cook.`;
   }
   if (/\b(?:prime rib|rib roast|standing rib)\b/.test(said) && !/\bboneless\b/.test(said)) return `For ${people} get a prime rib with **${up((all + young / 2) / 2)} ribs**, one rib for every two people. Without the bone, count half to three quarters of a pound each, so ${up((all + young / 2) * .5)} to ${up((all + young / 2) * .75)} pounds.`;
+  // Three to four ounces each (foodrepublic.com, read 2026-12-23), and the usual rule of a roux.
+  if (/\bgravy\b/.test(said)) { const cups = up((all + young / 2) * 1.5 / 4), part = Math.round(cups / 2) / 4, fat = cups < 8 ? `${cups * 2} tablespoons` : `${Math.floor(part) || ""}${["", "¼", "½", "¾"][part % 1 * 4]} cup${part > 1 ? "s" : ""}`; return `For ${people} about **${cups} cups** of gravy (${(cups * .237).toFixed(1)} liters), a good third of a cup each. Half more if everyone loves it.\n\nFor ${cups} cups: ${fat} of fat from the pan or butter, the same of flour, and ${cups} cups of broth. Stir the flour into the hot fat for 2 minutes, add the broth little by little, and let it simmer until it is thick. Then salt and pepper.`; }
   const food = PLATES.find(([words]) => words.test(said));
   if (food) {
     const [, name, low, high, tail] = food, eaters = all + young / 2, half = value => Math.ceil(value * 2 - 1e-9) / 2, from = half(eaters * low), to = half(eaters * high), show = value => `${Number.isInteger(value) ? value : `${Math.floor(value) || ""}½`}`;
