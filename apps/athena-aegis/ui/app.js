@@ -2154,53 +2154,49 @@ async function loadRegistry(){
 // ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current());
-  const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
+  const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
+  const plan=greetingPlan({now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
   $("athena-greeting-line").textContent=plan.line;
-  const now=new Date(),review=lessons.due();
-  const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
-    followUps:openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed})});
+  const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,followUps});
   // The daily brief already names today's reminders; do not say it twice.
   const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
   $("athena-greeting-detail").textContent=[plan.detail,reminders].filter(Boolean).join(" ");
   renderBrief(brief,review);
   $("lessons-due").textContent=review?`${review} to review`:"";
 }
-// ATHENA-PROACTIVE-2: her daily brief and the questions she left open.
+// ATHENA-PROACTIVE-2: her daily brief, and one button for what is still open:
+// the last question she asked, or else what there is to review. It stands
+// where the suggestion stands, so the orb keeps its size.
+let nextKey="";
 function renderBrief(brief,review=0){
-  const box=$("athena-brief"),list=$("athena-follow-ups");
-  box.hidden=!brief.lines.length&&!review;
+  $("athena-brief").hidden=!brief.lines.length;
   $("athena-brief-heading").textContent=brief.heading;
   $("athena-brief-lines").textContent=brief.lines.join(" ");
-  list.replaceChildren();
-  if(review){
-    const li=document.createElement("li"),text=document.createElement("span"),go=document.createElement("button");
-    text.textContent=review===1?"One question from your lessons is ready to go over.":`${review} questions from your lessons are ready to go over.`;
-    go.type="button";go.textContent="Review";go.setAttribute("aria-label","Review your lessons");
+  const box=$("athena-follow-ups"),open=brief.followUps[0],key=open?`${open.key} ${open.title}`:review?`review ${review}`:"";
+  if(key===nextKey)return;
+  nextKey=key;box.hidden=!key;box.replaceChildren();
+  if(!key)return;
+  const go=document.createElement("button");go.type="button";
+  if(!open){
+    go.textContent=review===1?"Review a question from your lessons":`Review ${review} questions from your lessons`;
     go.addEventListener("click",()=>lessons.open({action:"review"}));
-    li.append(text,go);list.append(li);
+    box.append(go);return;
   }
-  for(const f of brief.followUps){
-    const li=document.createElement("li");
-    const text=document.createElement("span");
-    const title=document.createElement("strong");title.textContent=f.title;
-    text.append(title,document.createTextNode(": “"+f.question+"”"));
-    const resume=document.createElement("button");resume.type="button";resume.textContent="Pick it up";
-    resume.setAttribute("aria-label","Pick up the chat: "+f.title);
-    resume.addEventListener("click",()=>{
-      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
-      const t=state.threads.find(x=>x.id===f.threadId);if(t&&!state.pendingSend&&!state.busy)selectConversation(t);
-    });
-    const dismiss=document.createElement("button");dismiss.type="button";dismiss.textContent="Dismiss";
-    dismiss.setAttribute("aria-label","Dismiss the follow-up for: "+f.title);
-    dismiss.addEventListener("click",()=>{
-      state.followUpsDismissed.add(f.key);
-      if(!saveDismissed(state.followUpsDismissed))info("This device would not save that. The follow-up returns next launch.");
-      renderGreeting();
-    });
-    li.append(text,resume,dismiss);list.append(li);
-  }
+  go.textContent=`Pick up “${open.title}”`;go.title=open.question;
+  go.addEventListener("click",()=>{
+    if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+    const t=state.threads.find(x=>x.id===open.threadId);if(t)selectConversation(t);
+  });
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.textContent="×";dismiss.title="Dismiss";
+  dismiss.setAttribute("aria-label","Dismiss the follow-up for: "+open.title);
+  dismiss.addEventListener("click",()=>{
+    state.followUpsDismissed.add(open.key);
+    if(!saveDismissed(state.followUpsDismissed))info("This device would not save that. The follow-up returns next launch.");
+    renderGreeting();
+  });
+  box.append(go,dismiss);
 }
 function renderMemory(){
   $("memory-count").textContent=String(state.memory.length);$("memory-count").hidden=!state.memory.length;

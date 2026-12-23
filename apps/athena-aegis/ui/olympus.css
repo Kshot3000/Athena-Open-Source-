@@ -155,15 +155,23 @@
 :is(.oly-orb,.oly-links,.oly-under){transition:opacity .45s}
 .olympus[data-arriving=true] :is(.oly-orb,.oly-links,.oly-under){opacity:0;transition:none}
 .oly-stage:not([data-ring=true]) :is(.oly-orb,.oly-links){opacity:0;visibility:hidden}
-.oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),var(--under,100%),calc(100% - var(--a-u)*2));display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
+.oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),var(--under,100%),calc(100% - var(--a-u)*2));display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--a-gap-3);text-align:center}
 .olympus:not([data-view=home]) .oly-under{visibility:hidden}
 .olympus .athena-greeting{margin:0;padding:0;max-width:none;text-align:center;color:var(--a-ink-2)}
 .olympus #athena-greeting-line{font:500 var(--a-type-title)/1.2 var(--a-face-title);letter-spacing:.03em;color:var(--a-gold)}
-.olympus :is(#athena-greeting-detail,#athena-brief-lines,.athena-follow-ups){font-size:var(--a-type-lead);line-height:1.45;color:var(--a-ink-2)}
+.olympus :is(#athena-greeting-detail,#athena-brief-lines){font-size:var(--a-type-lead);line-height:1.45;color:var(--a-ink-2)}
 .olympus #athena-greeting-detail{margin-top:var(--a-gap-1);text-wrap:balance}
+/* A full day never makes the orb small. My day has all of it. */
+.olympus #athena-brief-lines{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .olympus .athena-brief{margin:var(--a-gap-3) 0 0;padding:0;border:0;text-align:center}
 .olympus .athena-brief-heading{font:600 var(--a-type-small)/1.4 var(--a-face);letter-spacing:0;text-transform:none;color:var(--a-gold)}
 .oly-try{min-height:var(--a-tap);padding:0 var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:#0d1c3899;color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face);cursor:pointer;transition:border-color var(--a-quick)}
+/* What is still open takes the place of the suggestion, in one line. */
+.oly-next{display:flex;max-width:100%;border:1px solid #f1cc7499;border-radius:var(--a-pill);background:#0d1c3899}
+.oly-next[hidden],.oly-next:not([hidden])~.oly-try{display:none}
+.oly-next button{min-height:var(--a-tap);padding:0 var(--a-gap-4);border:0;border-radius:var(--a-pill);background:none;color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oly-next button:hover{background:#ffffff14}
+.oly-next button+button{flex:none;width:var(--a-tap);padding:0;font-size:var(--a-type-lead);color:var(--a-ink-2)}
 .oly-try::before{content:"“"}.oly-try::after{content:"”"}
 .oly-try:hover{border-color:var(--a-light)}
 .oly-voice{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,60%) + var(--a-u)*1.9);translate:-50% 0;width:min(calc(var(--a-u)*42),calc(100% - var(--a-u)*3));display:grid;justify-items:center;gap:var(--a-gap-2);text-align:center}
