@@ -5606,4 +5606,5 @@ export default {
   "Open setting: {}. {}": "Ouvrir le réglage : {}. {}",
   "I keep your chats on this device already.": "Je garde déjà vos discussions sur cet appareil.",
   "My thinking is back on {}, where you had it.": "Ma réflexion est de nouveau sur {}, comme vous l'aviez réglée.",
+  "Esc": "Échap",
 };
