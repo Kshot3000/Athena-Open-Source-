@@ -242,7 +242,8 @@ mod tests {
         let dir = TempDir::new();
         let big = &PC_MODELS[1];
         let choice = Choice::default();
-        assert!(owner_file(big, &choice, dir.path()).is_none());
+        // Only a copy another app keeps on this PC may be found in an empty folder.
+        assert_eq!(owner_file(big, &choice, dir.path()), super::super::packs::from_other_app(big.id));
         assert!(owner_file(&PC_MODELS[0], &choice, dir.path()).is_none());
         let path = dir.path().join(big.file_name);
         File::create(&path).unwrap().write_all(b"GGUF\x03\0\0\0").unwrap();
@@ -254,6 +255,7 @@ mod tests {
         let views = views(&choice, dir.path());
         assert_eq!(views[0].source, "bundled");
         assert_eq!(views[1].source, "owner_file");
-        assert_eq!(views[2].source, "missing");
+        let elsewhere = super::super::packs::from_other_app(PC_MODELS[2].id).is_some();
+        assert_eq!(views[2].source, if elsewhere { "owner_file" } else { "missing" });
     }
 }
