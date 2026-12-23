@@ -363,3 +363,19 @@ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;bo
  .scene-days{margin-top:8px}
  .oly-scene footer{margin-top:6px}
 }
+
+/* PHONE-ORB-1: the phone's home screen. One orb, planet Earth, over a still
+   picture of Olympus (release/derive_phone_home.py). Only the orb moves, and
+   nothing on this screen blurs what is behind it: that is redrawn with every
+   frame and costs a phone more than the orb does. */
+.olympus[data-simple=true]{background:linear-gradient(#050b1400 60%,#050b14b3 92%),url("./assets/olympus/olympus-night.webp") 50% calc(62vh - .72*max(100vw,520px))/max(100vw,520px) auto no-repeat,#050b14}
+@media (max-height:600px){.olympus[data-simple=true] .athena-greeting,.olympus[data-simple=true] .oly-touch span{display:none}}
+.olympus[data-simple=true] .oly-stage{cursor:auto;touch-action:manipulation}
+.olympus[data-simple=true] .oly-core{will-change:transform}
+.olympus[data-simple=true] .oly-core::after{inset:18.5%}
+.olympus[data-simple=true] .oly-core[data-still=true]{scale:.6}
+.oly-touch{position:absolute;z-index:52;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;color:var(--marble);font:600 16px/1.3 "DM Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oly-touch span{position:absolute;left:50%;top:calc(100% + 16px);translate:-50% 0;width:max-content;max-width:80vw;padding:7px 16px;border-radius:999px;background:#07131fb3;text-shadow:0 1px 6px #020811}
+.oly-touch span:empty{display:none}
+.olympus[data-simple=true]:not([data-talk=closed]) .oly-touch span,.olympus[data-scene]:not([data-scene=""]) .oly-touch span{display:none}
+html:has(.olympus[data-simple=true]) *,html:has(.olympus[data-simple=true]) *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

@@ -41,6 +41,6 @@ test("a layer the graphics chip dropped is drawn anew", async () => {
 });
 
 test("no layer of the main screen waits for the driver while it starts", () => {
-  for (const name of ["cosmos", "worlds", "statue", "olympus-sky"])
+  for (const name of ["cosmos", "worlds", "statue", "olympus-sky", "earth-orb"])
     assert.doesNotMatch(readFileSync(new URL(`../ui/${name}.mjs`, import.meta.url), "utf8"), /LINK_STATUS/, name);
 });
