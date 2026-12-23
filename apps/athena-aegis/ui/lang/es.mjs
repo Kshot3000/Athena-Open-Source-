@@ -3053,7 +3053,7 @@ export default {
   "Allow Athena to open {} once?": "¿Permitir que Athena abra {} una vez?",
   "Aegis refused to open this item because it looks like a credential or a harmful action. Nothing was read.": "Aegis se negó a abrir este elemento porque parece una credencial o una acción dañina. No se leyó nada.",
   "This is turned off in Tool permissions. Turn it on there to open it.": "Está desactivado en los permisos de herramientas. Actívalo allí para abrirlo.",
-  "Last turn: {}.": "Último turno: {}.",
+  "This chat is {}% full": "Este chat está lleno al {} %",
   "{}, {}. A ball takes {} to fall ten metres, and {} on Earth.": "{}, {}. Una bola tarda {} en caer diez metros, y {} en la Tierra.",
   "Download of a map": "Descarga de un mapa",
   "Your linked email": "Tu correo conectado",

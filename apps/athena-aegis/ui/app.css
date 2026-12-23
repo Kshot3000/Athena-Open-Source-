@@ -598,6 +598,9 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .reply-stats{margin-left:auto;align-self:center;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .reply-stats[data-full]{color:#eec96f}
 .reply-quick+.reply-stats{margin-left:0}
+/* Speed and length are there for who looks for them: point at the answer, or move into it with Tab. */
+.reply-speed:not([data-full]){opacity:0;transition:opacity .15s}
+.message:is(:hover,:focus-within) .reply-speed{opacity:1}
 .reasoning-row[hidden]{display:none}
 .reasoning-row input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#c9a861}
 #quick-replies-row{grid-template-columns:1fr auto;align-items:center}
