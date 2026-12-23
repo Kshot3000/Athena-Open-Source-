@@ -1,6 +1,7 @@
 import { pickedFilePath } from "./obelisk-scope.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { addToDraft } from "./document-source.mjs";
+import { PHOTO_OFF } from "./photo-ask.mjs";
 
 export function photoAccess(file,permissions){
   const path=file && pickedFilePath(file);
@@ -26,7 +27,7 @@ export function palette(data){
     "#"+group.slice(0,3).map(v=>Math.round(v/group[3]).toString(16).padStart(2,"0")).join("").toUpperCase());
 }
 
-export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,ask}){
+export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,ask}){
   const $=id=>document.getElementById(id);
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
@@ -90,7 +91,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   }
   $("nav-photos").addEventListener("click",()=>{
     $("photo-note").textContent=canAsk()?"Your photos stay on this device. Choose one and ask her about it."
-      :"Your photos stay on this device. The brain she uses now cannot see them yet, but she can use their size and colors. Seeing photos is in Settings, under Models.";
+      :off()?PHOTO_OFF:"Your photos stay on this device. The brain she uses now cannot see them yet, but she can use their size and colors. Seeing photos is in Settings, under Models.";
     closeMenu();dialog.showModal();
   });
   $("photo-close").addEventListener("click",()=>dialog.close());

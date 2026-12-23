@@ -131,7 +131,7 @@ export function mirror(T, { renderer, scene, camera, hide, share = 0.5, on: [px,
     renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, eye); renderer.setRenderTarget(was);
     renderer.shadowMap.autoUpdate = shadows; scene.background = back; hide.forEach((o, i) => { o.visible = seen[i]; });
   }
-  return { uniforms, draw, size(x, y, ratio) { target.setSize(Math.max(2, Math.round(x * ratio * share)), Math.max(2, Math.round(y * ratio * share))); uniforms.uScreen.value.set(x * ratio, y * ratio); }, dispose() { target.dispose(); } };
+  return { uniforms, draw, /** For a floor that rises and sinks. */ place(x, y, z) { base.set(x, y, z); }, size(x, y, ratio) { target.setSize(Math.max(2, Math.round(x * ratio * share)), Math.max(2, Math.round(y * ratio * share))); uniforms.uScreen.value.set(x * ratio, y * ratio); }, dispose() { target.dispose(); } };
 }
 /** Makes a floor's material show a mirror's picture, softer the rougher. */
 export function mirrored(material, { uniforms }, { strength = 0.5, blur = 2 } = {}) {

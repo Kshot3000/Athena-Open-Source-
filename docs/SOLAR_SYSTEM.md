@@ -13,7 +13,7 @@ orb. It works offline and uses no language model.
   July 20, 1969".
 - **True sizes** stands everything side by side at its real size, with the edge of the Sun.
 - **Talk me through it** is a tour of the whole system, or of one planet and its moons.
-- "Show me Saturn" on its own still opens the Night sky, which shows where to look for it.
+- "Show me Saturn" flies to the planet. "Where is Saturn tonight" opens the Night sky, which shows where to look for it.
 
 ## What is real
 

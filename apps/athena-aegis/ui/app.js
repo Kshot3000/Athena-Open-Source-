@@ -2,7 +2,7 @@ import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
 import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
-import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
+import { PHOTO_TOKENS, photoBlind, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
@@ -32,7 +32,7 @@ import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
-import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
+import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -142,7 +142,7 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
-import { documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
+import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
@@ -240,7 +240,7 @@ const state = {
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
   // HANDS-FREE-1: the owner's wake word setting, and whether it works now.
   wake:wakeWordOn(deviceStorage()),wakeReady:false,
-  speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,
+  speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,speechWaits:false,
   reasoning:loadReasoningSettings(deviceStorage(),platform==="android"?"phone":"bundled"),
   // QUICK-REPLY-1: the owner's switch, who gives quick replies now, and
   // the brain that has already been made ready.
@@ -929,8 +929,8 @@ function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
   if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
-  if(event.kind==="reset"){state.progress.draft="";}
-  else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();}
+  if(event.kind==="reset"){state.progress.draft="";dropEarly(early);beginEarly(early);}
+  else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();readEarly();}
   // No frame is drawn while this window is minimized; the bar needs none.
   quickAsk.sync();
   if(state.progressFrame)return;
@@ -1079,7 +1079,7 @@ async function copyFrom(m,button){
 const answerWays=createWays($("answer-ways"));
 function useAnswer(way,thread,m){
   const at=thread.messages.indexOf(m);if(at<0)return;
-  const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=titleFrom(ask)||conversationTitle(ask).replace(/…$/,"");
+  const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=answerName(thread.messages,at);
   if(way==="print"){printAnswer(thread,at,title);return;}
   if(way==="mail"){void mail.letter(letterFrom(m.content,title));return;}
   const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(m.content,title);
@@ -1388,7 +1388,7 @@ function photoThumb(photo){
 // PHOTO-SEE-1. Returns why the photo was not taken, or "".
 function attachPhoto(photo){
   const t=current();
-  if(!t||!state.model.vision)return PHOTO_BLIND;
+  if(!t||!state.model.vision)return photoBlind(state.model);
   if(answering()||state.readingDocument)return "Wait for the current step to finish, then add the photo.";
   photo.since=t.messages.length;delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
   info("Ask anything about this photo. It stays on this device.");
@@ -1424,7 +1424,7 @@ async function lookAtScreen(onlyWindow=false){
   if(!t||looking)return false;
   if(!onPc()){info(SCREEN_ELSEWHERE);return false;}
   if(state.model.state!=="ready"){info("She can look once her model has started. Ask again then.");return false;}
-  if(!state.model.vision){info(PHOTO_BLIND);return false;}
+  if(!state.model.vision){info(photoBlind(state.model));return false;}
   looking=true;
   try{
     const look=await globalThis.__TAURI__.core.invoke("look_at_screen",{onlyWindow});
@@ -1626,7 +1626,7 @@ const handsFree=createHandsFree({
   keepLast:ms=>ear.keepLast(ms),echo:()=>ear.ignoreThisLoud(),
   saying:()=>worldSaying||(state.speechStream==="speaking"&&state.speechPlan
     ?state.speechPlan.chunks.slice(Math.max(0,state.speechIndex-1),state.speechIndex+2).map(chunk=>chunk.text).join(" "):""),
-  ending:()=>!worldSaying&&!!state.speechPlan&&state.speechIndex>=state.speechPlan.chunks.length-1,
+  ending:()=>!worldSaying&&!!state.speechPlan&&!state.speechPlan.open&&state.speechIndex>=state.speechPlan.chunks.length-1,
   soften:on=>neuralPlayer?.soften(on),
   floor(){
     if(!talking()){
@@ -1894,7 +1894,7 @@ function renderSpeechStream(){
 function syncPresence(){
   syncEar();
   const next=resolvePresence({
-    busy:state.busy, speechStream:clipPlaying?"speaking":state.speechStream,
+    busy:state.busy, speechStream:clipPlaying?"speaking":state.speechWaits&&state.speechStream==="speaking"?"idle":state.speechStream,
     voiceIn:hearing?"hearing":ear.mode==="turn"||["hearing","transcribing"].includes(state.voiceIn)?state.voiceIn:"off",
     visionLook:state.visionLook, aegisBlocked:!!state.aegisBlock,
     composing:document.activeElement===el.prompt&&!!el.prompt.value.trim(),
@@ -1922,7 +1922,10 @@ function failSpeechStream(reason){
 function speakNextChunk(){
   const m=state.speechMessage;
   if(!m||state.speechStream!=="speaking")return;
-  const chunk=nextSpeechChunk(state.speechPlan,state.speechIndex);
+  const chunk=nextSpeechChunk(state.speechPlan,state.speechIndex),waits=!chunk&&!!state.speechPlan.open;
+  // SPEAK-EARLY-1: she has said all that is written. The next words wake this again.
+  if(waits!==!!state.speechWaits){state.speechWaits=waits;renderSpeechStream();}
+  if(waits)return;
   if(!chunk){
     state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
@@ -1955,7 +1958,7 @@ function speakNextChunk(){
 }
 /** What she says once an answer has been read to its end. */
 let voiceAsked=null,afterSpeech=null;
-function startSpeechStream(m){
+function startSpeechStream(m,growing=null){
   // A reminder that came due while she was closed is ready before her voice
   // is: it waits for that answer instead of failing on it.
   if(state.neuralVoice.checking&&voiceAsked){void voiceAsked.then(()=>{if(!speakingAloud()&&!mustBeQuiet())startSpeechStream(m);});return false;}
@@ -1970,16 +1973,61 @@ function startSpeechStream(m){
     state.speechStream=speechStreamTransition(state.speechStream,"owner_dismiss");
     state.speechMessage=null;
   }
-  const plan=speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"});
+  const plan=growing??speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"});
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
-  state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;
+  state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;
   state.speechStream=speechStreamTransition(state.speechStream,replay?"owner_replay":"start");
   renderSpeechStream();renderMessages();
   speakNextChunk();
   // Unavailable Kokoro already ended the stream (with its reason
   // shown) inside speakNextChunk; say so instead of claiming speech.
   return state.speechStream==="speaking";
+}
+// SPEAK-EARLY-1: she starts to speak after her first sentence, while the rest
+// is still being written. `early` is the answer of this turn: the plan that
+// grows with it, and the message it will be. Its text is what the gate has
+// already released (stream_gate.rs), put through the same corrections as the
+// finished answer, so a claim the app would take back is not said aloud.
+const EARLY_CHARS=45,EARLY_EVERY=90,EARLY_AHEAD=2;
+// "I have not set a reminder." in front of an answer is taken out again once
+// the answer behind it is long enough (withoutAside).
+const EARLY_ASIDE=/^\s*I (?:have|haven|did|do)\b/i,ASIDE_CHARS=110;
+let early=null;
+/** Whether answers of this turn are read aloud by the chat itself. */
+const answersAloud=mode=>!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable());
+function readEarly(){
+  const e=early,draft=state.progress?.draft??"",now=performance.now();
+  if(!e||e.over||e.id!==state.requestSeq||draft.length<(EARLY_ASIDE.test(draft)?ASIDE_CHARS:EARLY_CHARS)||now-e.looked<EARLY_EVERY)return;
+  e.looked=now;
+  // Stopped by the owner, or her voice failed: this answer is not read on.
+  if(e.message&&(state.speechMessage!==e.message||state.speechStream!=="speaking")){e.over=true;return;}
+  if(!e.message&&(speakingAloud()||world.isOpen||state.neuralVoice.checking||!answersAloud(e.mode)))return;
+  const ahead=e.message?e.growing.plan.chunks.length-state.speechIndex-(state.speechWaits?0:1):0;
+  if(ahead>=EARLY_AHEAD)return;
+  const text=withoutSaveLine(withoutAside(draft,e.question),e.question);
+  if(untrueDone(text,e.calls,asksForText(e.question))||!e.growing.feed(text,ahead))return;
+  if(e.message){e.message.content=text;return readOn();}
+  e.message={role:"assistant",content:text,mode:e.mode,ts:new Date()};
+  if(!startSpeechStream(e.message,e.growing.plan)){e.over=true;e.message=null;}
+}
+/** Nothing of this answer has been read yet. */
+function beginEarly(e){if(e)Object.assign(e,{growing:createGrowingPlan(),message:null,looked:0,over:false});}
+/** Her plan has grown: go on if she was waiting for it, or have it ready in time. */
+function readOn(){if(state.speechWaits)speakNextChunk();else neuralPlayer?.more();}
+/** The answer is finished. False when it still has to be read from its start. */
+function finishEarly(e,reply){
+  if(!e?.message||state.speechStream==="error")return false;
+  if(state.speechMessage!==e.message||state.speechStream!=="speaking")return true;
+  if(!e.growing.finish(reply.content)){stopSpeech();return false;}
+  readOn();return true;
+}
+/** What she began to read is not the answer: stop, or with `gently` end after the words already planned. */
+function dropEarly(e,gently=false){
+  if(!e)return;
+  e.over=true;e.growing.close();
+  if(!e.message||state.speechMessage!==e.message||state.speechStream!=="speaking")return;
+  if(!gently)stopSpeech();else if(state.speechWaits)speakNextChunk();
 }
 // The barge-in / owner-stop decision: synthesis stops now, the
 // partial answer is marked interrupted, the unspoken queue is
@@ -2077,7 +2125,7 @@ function stopSpeech(){
   // partial is dismissed — never left claiming a live state.
   if(state.speechStream==="speaking") state.speechStream=speechStreamTransition(state.speechStream,"owner_stop");
   else if(state.speechStream==="interrupted") state.speechStream=speechStreamTransition(state.speechStream,"owner_dismiss");
-  state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+  state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;state.speechWaits=false;
   renderSpeechStream();
 }
 function renderReasoning(){
@@ -3317,7 +3365,7 @@ async function handleThisPc(request,content,t,options={}){
     quickAsk.front();
     // The page is drawn before the print window takes its picture of it.
     if(list)requestAnimationFrame(()=>printSheet(lists.nameOf(list),listNode(things)));
-    else printAnswer(t,at,titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content));
+    else printAnswer(t,at,answerName(t.messages,at));
     return true;
   }
   if(!onPc())return false;
@@ -3365,7 +3413,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
     startProgress(t,"athena");state.progress.steps=steps;
     renderAll();scrollToLatest();
   };
-  state.busy=true;state.agentCancelled=false;state.turnError="";syncHeroMotion();syncMotion();
+  state.busy=true;state.agentCancelled=false;state.turnError="";lostTurn=null;syncHeroMotion();syncMotion();
   try{
     // "open the window" may be ordinary chat, so nothing shows until it fits.
     if(request.action!=="open"||request.sure)show();
@@ -3827,7 +3875,7 @@ function documentFromReply(reply,ask,t){
   return made?{role:"assistant",content:inStudio(made,studio.take(made,ask)),mode:"athena",ts:new Date(),source:"studio"}:null;
 }
 function handleDocumentRequest(content,t,options){
-  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,titleFrom(ask));
+  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,answerName(t.messages,at));
   if(!made)return false;
   const done=studio.take(made,ask);
   answerLocally(t,content,inStudio(made,done),"studio",options);
@@ -3845,7 +3893,7 @@ function handleServings(asked,content,t,options){
 }
 /** The table she just wrote, as it stands. Anything else she turns into one herself. */
 function handleSheetRequest(content,t,options){
-  const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,titleFrom(ask)||(ask?givenTitle(conversationTitle(ask.replace(/[,.]? (?:as|in|into) an? (?:\w+ )?(?:table|chart|grid|spreadsheet|sheet|list)\b/i,""))):""));
+  const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,answerName(t.messages,t.messages.indexOf(last)));
   // It is one already, in the Studio.
   if(!made&&last?.source==="studio"&&studio.work?.kind==="sheet"&&!studio.busy){answerLocally(t,content,inStudio(studio.work,true),"studio",options);return true;}
   if(made){answerLocally(t,content,inStudio(made,studio.take(made,ask)),"studio",options);return true;}
@@ -4232,7 +4280,7 @@ function flushPendingSend(){
   if(!queuedDraftMatches()){cancelQueuedAsk();renderComposer();return;}
   if(state.model.state==="ready"){state.pendingSend=false;renderComposer();sendComposerMessage();}
   else if(state.model.state!=="starting"&&!state.startingModel){
-    state.pendingSend=false;renderComposer();
+    lostTurn=state.pendingSend;state.pendingSend=false;renderComposer();
     info("Her brain could not finish loading, so your message was not sent. It is still here to edit or send again.");
   }
 }
@@ -4252,14 +4300,31 @@ async function refreshStatus(force=false){
 // question that lost its answer goes out once more if it still stands there.
 const selfWake=createSelfWake();
 let lostTurn=null;
+const standsThere=lost=>!!lost&&lost.thread===current()&&lost.draft===el.prompt.value&&!state.editing&&!state.pendingSend;
 function wakeAgain(){
-  const lost=lostTurn;if(!state.busy)lostTurn=null;
-  if(state.busy||state.startingModel||!nativeAvailable()||!selfWake.may(state.model))return false;
-  const again=!!lost&&lost.thread===current()&&lost.draft===el.prompt.value&&!state.editing&&!state.pendingSend;
-  if(again){state.pendingSend={thread:lost.thread,draft:lost.draft};state.turnError="";}
+  // Just after it ended, her brain can still look as if it were loading.
+  // The question is kept until it is clear which of the two it is.
+  if(state.busy||state.startingModel||state.model.state==="starting")return false;
+  const lost=lostTurn;
+  if(!nativeAvailable()||!selfWake.may(state.model)){
+    // Still awake: then something else went wrong, and that is said.
+    if(state.model.state==="ready"){lostTurn=null;if(lost?.message)failTurn(lost.message);}
+    return false;
+  }
+  lostTurn=null;
+  const again=standsThere(lost);
+  if(again)state.pendingSend={thread:lost.thread,draft:lost.draft};
   info(wakeWords(state.model,again));
   void startModel().then(()=>{if(!again&&state.model.state==="ready")infoBriefly("She is awake again.");});
   return true;
+}
+const failTurn=message=>{state.turnError=message;info(plainRefusal(message)+" Your draft is ready to edit or send again.");};
+/** "Wake her up" was pressed. A question she never answered goes out with it. */
+function wakeHer(){
+  if(firstRun?.needed()){void firstRun.open();return;}
+  const lost=lostTurn;lostTurn=null;
+  if(standsThere(lost)){state.pendingSend={thread:lost.thread,draft:lost.draft};info("She is waking up. Your message goes out as soon as she is awake.");}
+  void startModel();
 }
 async function startModel(){
   if(state.model.state==="ready"||state.model.state==="starting"||state.loading||state.startingModel)return;
@@ -4382,6 +4447,8 @@ async function sendMessage(options={}){
   // SELECT-1: "make this friendlier", about text selected in another program. It
   // is for her model alone, and asking again brings the text back.
   const about=(state.editing?null:options.restoreOnFailure||options.replaceTail?(options.restoreOnFailure??current()?.messages.slice(options.replaceTail.index)??[]).find(m=>m.about)?.about:current()?.about)??null;
+  // Her answer is the new text itself, or a letter in the owner's name.
+  const rewrites=!!(about?.change||about?.reply);
   if(about)said="";
   // CARE-1: before anything else, and without the model or the internet.
   const care=!state.editing&&!options.replaceTail&&!options.restoreOnFailure?careNeeded(options.shown??content,current()?.messages):"";
@@ -4598,7 +4665,7 @@ async function sendMessage(options={}){
   if(photo&&!state.model.vision){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
     if(options.restoreOnFailure||options.replaceTail){el.prompt.value=options.failureDraft??options.keepDraft??"";t.draft=el.prompt.value;renderAll();}
-    info(PHOTO_BLIND);return;
+    info(photoBlind(state.model));return;
   }
   // A taught task answers the question it was taught with.
   const question=task?task.ask:toList?toList.ask:toWord||content;
@@ -4650,6 +4717,9 @@ async function sendMessage(options={}){
   t.draft="";
   startProgress(t,mode);
   state.progress.draft="";
+  // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
+  const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!diagram&&!rewrites;
+  let reading=null;
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
   info("");
@@ -4666,6 +4736,8 @@ async function sendMessage(options={}){
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&!about&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
+    const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
+    readThis();
     let answer,ran=null,shown=null,found=[];
     if(task){
       ran=await runTaughtTask(task,id,steps,recordings,documents);
@@ -4697,9 +4769,11 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{said:content,edit:!!(about?.change||about?.reply),tools:offer,webTools,views,openTools,continuity});
+      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
+      // "Let me look that up" is said to its end. The answer comes after it.
+      dropEarly(reading,true);readThis();
       // A view covers the chat, so nothing may ask for approval behind it.
       if(shown){answer={content:shown.answer};break;}
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
@@ -4741,6 +4815,7 @@ async function sendMessage(options={}){
           if(outcome.document)documents.push(outcome.document);
           if(outcome.found)found=outcome.found.files;
           shown=outcome.shown??null;
+          if(shown)early=reading=null;   // the view talks
         }
       }
       renderMessages();scrollToLatest();
@@ -4751,12 +4826,13 @@ async function sendMessage(options={}){
     }
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
-    if(about?.change||about?.reply)answer={...answer,content:newText(answer.content,about.text,about.reply)||answer.content};
+    if(rewrites)answer={...answer,content:newText(answer.content,about.text,about.reply)||answer.content};
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question);
-    const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
-      ...(leaned.length?{recalled:leaned}:{}),...(about?.change||about?.reply?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
+    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+      ...(leaned.length?{recalled:leaned}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
+    const reply=reading?.message?Object.assign(reading.message,written):written;
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
     t.messages.push(reply);
@@ -4783,10 +4859,12 @@ async function sendMessage(options={}){
     // World says its own questions' answers itself.
     else if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
       void world.say(speechText(reply.content).text);
-    }else if(!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable())){
+    }else if(answersAloud(mode)){
       // APP-FACE-2 slice 2: auto-speak streams through the same
       // speech-stream plan as Listen (startSpeechStream above).
-      afterSpeech=put?{of:reply,say:put}:null;startSpeechStream(reply);
+      afterSpeech=put?{of:reply,say:put}:null;
+      if(!finishEarly(reading,reply))startSpeechStream(reply);
+      reading=null;
     }
     recapAfter=t;
     // Its search asks the model too, so it starts once this turn is over.
@@ -4822,7 +4900,7 @@ async function sendMessage(options={}){
     }else if(!(state.agentCancelled&&state.pendingSend))giveBack(t,options.shown??draft);
     const message=String(error);
     // Asked again by itself only when nothing was done for it yet.
-    if(!Object.keys(options).some(key=>key!=="keepDraft")&&!state.agentCancelled&&!state.progress?.steps?.length&&brainGone(message))lostTurn={thread:t,draft};
+    if(!Object.keys(options).some(key=>key!=="keepDraft")&&!state.agentCancelled&&!state.progress?.steps?.length&&brainGone(message))lostTurn={thread:t,draft,message};
     // Aegis delivers his own verdict, in his own cast voice, when
     // the user has voice on. The words stay laconic by design.
     if(message.includes("Aegis blocked this message")||/^(?:Error: )?Aegis (?:withheld|refused)/.test(message)){
@@ -4830,12 +4908,16 @@ async function sendMessage(options={}){
       // Inspector (the still's blocked layout) until dismissed.
       state.aegisBlock=Date.now();state.aegisReason=message;
       if(state.voice.autoSpeak) playClip("aegisBlocked");
-    }else if(!state.agentCancelled) state.turnError=message;
-    info(plainRefusal(message)+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
+    }else if(!state.agentCancelled&&!lostTurn) state.turnError=message;
+    info(lostTurn?"Her brain stopped in the middle of that. One moment.":plainRefusal(message)+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
     if(/Qwen did not respond|not started|could not start/i.test(message)){
       state.model={...state.model,state:"error",description:message};
     }
   }finally{
+    // Stopped, failed, or shown another way: nobody finished what she began to read.
+    dropEarly(reading);
+    if(early?.id===id)early=null;
+    if(state.agentCancelled&&id===state.requestSeq&&state.speechStream==="speaking")stopSpeech();
     stopProgress();
     if(state.approval)resolveApproval(false);
     setActivity("");state.activeTool=null;
@@ -4892,6 +4974,7 @@ el.cancel.addEventListener("click",async()=>{
 async function cancelAnswer(){
   el.cancel.disabled=true;
   state.agentCancelled=true;
+  dropEarly(early);   // quiet at once, not when the model has ended
   if(state.approval)resolveApproval(false);
   try{info("Stopping…");await cancelQwen();}
   catch(error){info(String(error));}
@@ -5144,6 +5227,8 @@ function handleBackupRequest({action},content,t,options={}){
 // ACCESS-1: text size, captions, contrast and the keyboard page.
 const access=createAccess($("access"),{
   storage:deviceStorage,captionBox:$("access-caption"),notify:info,
+  // The Talk screen already shows the words as she says them.
+  shown:()=>$("olympus").dataset.view==="voice"&&!document.querySelector("dialog[open]"),
   zoom:nativeAvailable()&&platform!=="android"?setTextSize:null,
   motionHeld:()=>motionHeld,holdMotion:()=>$("drawer-motion").click(),
 });
@@ -5168,7 +5253,7 @@ document.addEventListener("visibilitychange",()=>{
 // Owner-operated tools use the same native bridge and approval plans as chat.
 const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,
-  canAsk:()=>!!state.model.vision,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
+  canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>(!childHere||CHILD_SCREENS.includes(tool.target))&&(platform!=="android"||!TOO_HEAVY.includes(tool.target)));
 const showManual=manualDialog({
   invoke:agentInvoke,permissions:()=>state.toolPermissions,
@@ -5209,6 +5294,18 @@ $("drawer-graphics").addEventListener("click",()=>{
 renderGraphics();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
+/** The passage she is reading aloud and how far her voice is in it, for the Talk screen. */
+function tellingNow(){
+  if(state.speechStream!=="speaking"||!state.speechPlan)return null;
+  const chunk=state.speechPlan.chunks[state.speechIndex],place=neuralPlayer?.place();
+  return chunk?{text:chunk.text,place:place?.index===chunk.index?place:null}:null;
+}
+/** What the owner asked, while she thinks about it and answers it. */
+function askedNow(){
+  if(["hearing","transcribing"].includes(state.voiceIn))return "";
+  const messages=current()?.messages??[],at=state.speechMessage?messages.indexOf(state.speechMessage):messages.length;
+  return messages.slice(0,Math.max(0,at)).findLast(message=>message.role==="user")?.content??"";
+}
 function olympusSignals(){return{
   activity:state.looking?"thinking":presence?.activity,writing:!!state.progress?.draft,refusal:state.aegisBlock?state.aegisReason:"",
   approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
@@ -5244,15 +5341,22 @@ const olympus=createOlympus($("olympus"),{
   graphics:()=>graphics,
   pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
   // The words she is saying aloud right now, so her face can fit them.
-  saying:spokenWords,
+  saying:spokenWords,telling:tellingNow,asked:askedNow,
   soundLevel:olympusSound,
   // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
-  touchLabel:()=>!$("read-aloud").hidden?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap the orb when you are done":"Tap the orb to talk",
-  touch:()=>{for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}el.prompt.focus();},
+  touchLabel:()=>!$("read-aloud").hidden||state.speechStream==="speaking"?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")!=="true"?"Tap the orb to talk"
+    :state.voiceIn==="hearing"?"Tap the orb to send it now":"Tap the orb to end the talk",
+  touch:()=>{
+    if(state.voiceIn==="hearing"&&ear.send())return;
+    // While she is still writing, one touch ends both the writing and the reading.
+    if(state.speechStream==="speaking"&&state.busy){void cancelAnswer();return;}
+    for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}
+    el.prompt.focus();
+  },
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
-  retryModel:()=>void(firstRun?.needed()?firstRun.open():startModel()),
+  retryModel:wakeHer,
   carryOn:()=>void firstRun?.carryOn(),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether

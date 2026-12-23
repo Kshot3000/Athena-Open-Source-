@@ -177,9 +177,15 @@ struct Engine {
     brain: &'static str,
     /// PHOTO-SEE-1: the running server was given its vision encoder.
     vision: bool,
-    /// The server stopped while it had the encoder, most likely for lack of
-    /// memory. The next starts go without it until the app is reopened.
+    /// The encoder took the server down, most likely for lack of memory. This
+    /// brain starts without it until the app is reopened.
     vision_failed: bool,
+    /// EYES-BACK-1: this server has been ready since its start.
+    was_ready: bool,
+    /// It was given a photo to look at and has not come through that turn yet.
+    looking: bool,
+    /// When it last stopped by itself with the encoder loaded.
+    eyes_stopped: Option<Instant>,
     /// Why the server stopped by itself. Kept until the next start, so the
     /// reason does not vanish at the next look.
     stopped: Option<&'static str>,
@@ -187,6 +193,33 @@ struct Engine {
 
 impl Engine {
     fn running(&self) -> bool { self.child.is_some() || self.hexagon }
+
+    /// The server ended by itself. Keep why, and decide whether the next start
+    /// still gets the photo file.
+    fn ended_by_itself(&mut self) {
+        self.child = None;
+        self.port = None;
+        self.api_key = None;
+        self.context_tokens = None;
+        let again = self.eyes_stopped.map(|at| at.elapsed());
+        let had_eyes = std::mem::take(&mut self.vision);
+        if had_eyes { self.eyes_stopped = Some(Instant::now()); }
+        self.stopped = Some(if had_eyes && photo_file_to_blame(self.was_ready, self.looking, again) {
+            self.vision_failed = true;
+            "Athena's brain stopped while it had its photo file loaded, which needs 1 to 2 GB more memory. Start it again to run without photos."
+        } else {
+            "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."
+        });
+        self.looking = false;
+    }
+}
+
+/// EYES-BACK-1: did the photo file take her brain down? It did when the brain
+/// never got ready with it, when it was looking at a photo, or when this is the
+/// second stop within ten minutes. A brain that had been answering and ends once
+/// (the computer slept, the graphics driver restarted) keeps her sight.
+fn photo_file_to_blame(was_ready: bool, looking: bool, since_last: Option<Duration>) -> bool {
+    !was_ready || looking || since_last.is_some_and(|ago| ago < Duration::from_secs(600))
 }
 
 struct AppState {
@@ -275,6 +308,8 @@ struct ModelStatus {
     context_tokens: Option<usize>,
     /// PHOTO-SEE-1: this running model can look at a photo.
     vision: bool,
+    /// EYES-BACK-1: it could, but its photo file took it down, so it runs without.
+    photos_off: bool,
 }
 
 fn current_model() -> &'static str {
@@ -306,6 +341,7 @@ fn view(state: &'static str, description: impl Into<String>) -> ModelStatus {
         runtime_source: local_server_mode().then_some("local_server"),
         context_tokens: None,
         vision: false,
+        photos_off: false,
     }
 }
 
@@ -414,7 +450,8 @@ async fn qwen_status(state: State<'_, AppState>) -> Result<ModelStatus, String> 
     let status = bundled_qwen_status(&state).await?;
     let context_tokens = matches!(status.state, "ready" | "starting").then(|| serving_context(&state));
     let vision = status.state == "ready" && sees_photos(&state);
-    Ok(ModelStatus { context_tokens, vision, ..status })
+    let photos_off = state.engine.lock().is_ok_and(|inner| inner.vision_failed);
+    Ok(ModelStatus { context_tokens, vision, photos_off, ..status })
 }
 
 async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
@@ -430,16 +467,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
         let mut inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
         if let Some(child) = inner.child.as_mut() {
             if child.try_wait().map_err(|_| "Runtime status unavailable")?.is_some() {
-                inner.child = None;
-                inner.port = None;
-                inner.api_key = None;
-                inner.context_tokens = None;
-                inner.stopped = Some(if std::mem::take(&mut inner.vision) {
-                    inner.vision_failed = true;
-                    "Athena's brain stopped while it had its photo file loaded, which needs 1 to 2 GB more memory. Start it again to run without photos."
-                } else {
-                    "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."
-                });
+                inner.ended_by_itself();
             }
         }
         if let Some(why) = inner.stopped.filter(|_| !inner.running()) { return Ok(view("error", why)); }
@@ -473,6 +501,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
         } else if cfg!(target_os = "android") {
             "Qwen model loaded on this device (CPU runner). No remote fallback."
         } else {
+            if let Ok(mut inner) = state.engine.lock() { inner.was_ready = true; }
             // APP-PC-MODELS-1: the PC names the model the owner chose.
             return Ok(view("ready", format!("{} loaded on this device. No remote fallback.", current_model())));
         })),
@@ -779,7 +808,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
         Err(why) => return Ok(view("error", why)),
     };
 
-    let try_vision = !state.engine.lock().map_err(|_| "Runtime lock unavailable")?.vision_failed;
+    let try_vision = { let inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?; !(inner.vision_failed && inner.brain == brain) };
     let (model, runtime, eyes) = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(target_os = "android")]
         { let _ = (app, try_vision);
@@ -846,6 +875,9 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
         inner.api_key = Some(key.clone());
         inner.context_tokens = Some(context);
         inner.vision = eyes.as_deref().and_then(Path::to_str).is_some();
+        inner.vision_failed = !try_vision;
+        inner.was_ready = false;
+        inner.looking = false;
         // PHONE-SPEED-1: warm the trusted system-prompt prefix into
         // the slot's KV cache once the server answers (max_tokens 0
         // evaluates the prompt and generates nothing, per the pinned
@@ -1278,7 +1310,7 @@ async fn read_local_json(mut response: reqwest::Response) -> Result<Value, Strin
         return Err("Local model reply exceeded safe size".into());
     }
     let mut raw = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| "Local model response interrupted")? {
+    while let Some(chunk) = response.chunk().await.map_err(|_| BROKE_OFF)? {
         if raw.len() + chunk.len() > MAX_RESULT {
             return Err("Local model reply exceeded safe size".into());
         }
@@ -1467,7 +1499,7 @@ async fn local_qwen_reply(
     let body = chat_request_body(&connection.model, mode, messages, &reasoning);
     let url = format!("{}/chat/completions", connection.endpoint);
     let response = connection.authorize(client.post(url)).json(&body)
-        .send().await.map_err(|_| "Qwen did not respond on this device".to_string())?;
+        .send().await.map_err(|_| NO_ANSWER.to_string())?;
     if !response.status().is_success() {
         // A residual context overflow (estimator vs the server's real
         // tokenizer) must not surface as the opaque generic error.
@@ -1567,6 +1599,18 @@ fn photo_door(request: &ChatRequest, state: &AppState) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// EYES-BACK-1: remember that her brain has a photo in front of it, until the
+/// turn is over. A turn that broke off because the brain went away stays
+/// marked, so the look at the ended server knows what it was doing.
+fn looking(state: &AppState, photo: bool) {
+    if let Ok(mut inner) = state.engine.lock() { inner.looking = photo; }
+}
+fn looked(state: &AppState, result: &Result<ChatResponse, String>) {
+    if !matches!(result, Err(why) if why == NO_ANSWER || why == BROKE_OFF) { looking(state, false); }
+}
+const NO_ANSWER: &str = "Qwen did not respond on this device";
+const BROKE_OFF: &str = "Local model response interrupted";
 
 /// Validate a chat request and fit it to the local window: the trusted
 /// system prompt first, user/assistant turns only, current user turn last.
@@ -1803,12 +1847,15 @@ async fn qwen_chat(mut request: ChatRequest, state: State<'_, AppState>) -> Resu
     photo_door(&request, &state)?;
     let (messages, reasoning, _) = prepare_chat(&request, &[], &[], context)?;
     let state = &*state;
-    with_cancel(state, async {
+    looking(state, request.messages.iter().any(|m| m.image.is_some()));
+    let result = with_cancel(state, async {
         let connection = qwen_connection(state).await?;
         let (content, timings) = local_qwen_reply(
             &state.client, connection, &request.mode, &messages, reasoning).await?;
         Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call: None, stats: timings.as_ref().and_then(|t| reply_stats(t, context)), timings, quick: false, cut: false })
-    }).await
+    }).await;
+    looked(state, &result);
+    result
 }
 
 /// ATHENA-RECAP-1: one recap request from the renderer — the previous
@@ -1841,7 +1888,7 @@ async fn qwen_recap(request: RecapRequest, state: State<'_, AppState>) -> Result
         body["temperature"] = json!(0.2);
         let url = format!("{}/chat/completions", connection.endpoint);
         let response = connection.authorize(state.client.post(url)).json(&body)
-            .send().await.map_err(|_| "Qwen did not respond on this device".to_string())?;
+            .send().await.map_err(|_| NO_ANSWER.to_string())?;
         if !response.status().is_success() {
             return Err("Local Qwen runtime could not write the recap".into());
         }
@@ -1942,7 +1989,7 @@ async fn stream_body(
     let url = format!("{}/chat/completions", connection.endpoint);
     let started = Instant::now();
     let mut response = connection.authorize(client.post(url)).timeout(STREAM_TOTAL).json(&body)
-        .send().await.map_err(|_| "Qwen did not respond on this device".to_string())?;
+        .send().await.map_err(|_| NO_ANSWER.to_string())?;
     if !response.status().is_success() {
         let body = response.text().await.unwrap_or_default();
         if body.contains("exceed_context_size_error") {
@@ -1960,7 +2007,7 @@ async fn stream_body(
     'read: loop {
         let next = tokio::time::timeout(STREAM_STALL, response.chunk()).await
             .map_err(|_| "Qwen stopped responding mid-answer".to_string())?
-            .map_err(|_| "Local model response interrupted".to_string())?;
+            .map_err(|_| BROKE_OFF.to_string())?;
         let Some(bytes) = next else { break };
         total += bytes.len();
         if total > MAX_RESULT { return Err("Local model reply exceeded safe size".into()); }
@@ -2049,7 +2096,8 @@ async fn qwen_chat_stream(
     let extra = extra_output_tokens(&messages, tool_cost(tools), context);
     let state = &*state;
     let emit = move |event: StreamEvent| { let _ = on_event.send(event); };
-    with_cancel(state, async {
+    looking(state, request.messages.iter().any(|m| m.image.is_some()));
+    let result = with_cancel(state, async {
         let connection = qwen_connection(state).await?;
         let (done, timings, cut) = local_qwen_stream(
             &state.client, connection, &request.mode, &messages, reasoning, tools,
@@ -2061,7 +2109,9 @@ async fn qwen_chat_stream(
             stream_gate::Finished::Tool(_) => return Err("The local model asked for a tool Athena does not have.".into()),
         };
         Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call, stats, timings, quick: false, cut })
-    }).await
+    }).await;
+    looked(state, &result);
+    result
 }
 
 // APP-AGENT-1: folder sharing and the three read-only tools.
@@ -3105,6 +3155,37 @@ mod tests {
         assert_eq!(messages[1]["content"].as_str().unwrap().chars().count(), 7_000);
         assert!(prepare_chat(&ask(json!({"tools":true})), &[], &[], context_plan::PC_CONTEXT_TOKENS).is_err());
         assert!(prepare_chat(&ask(json!({"edit":false})), &[], &[], context_plan::PC_CONTEXT_TOKENS).is_err());
+    }
+
+    #[test]
+    fn a_brain_that_ends_once_keeps_her_sight() {
+        let minutes = |n: u64| Some(Duration::from_secs(n * 60));
+        assert!(!photo_file_to_blame(true, false, None));
+        assert!(!photo_file_to_blame(true, false, minutes(11)));
+        assert!(photo_file_to_blame(true, false, minutes(9)));
+        assert!(photo_file_to_blame(false, false, None), "it never got ready with the photo file");
+        assert!(photo_file_to_blame(true, true, None), "it ended while it looked at a photo");
+
+        let seeing = || Engine { vision: true, was_ready: true, ..Engine::default() };
+        let mut brain = seeing();
+        brain.ended_by_itself();
+        assert!(!brain.vision_failed && !brain.vision && brain.stopped.unwrap().contains("stopped by itself"));
+        // The next start has the photo file again, and ends again at once.
+        brain.vision = true;
+        brain.ended_by_itself();
+        assert!(brain.vision_failed && brain.stopped.unwrap().contains("photo file"));
+        // Without the photo file there is nothing to blame on it.
+        let mut blind = Engine { looking: true, ..Engine::default() };
+        blind.ended_by_itself();
+        assert!(!blind.vision_failed && !blind.looking && blind.stopped.unwrap().contains("stopped by itself"));
+
+        // A photo turn that broke off stays marked; one that came through does not.
+        let state = AppState::default();
+        for (result, still) in [(Err(BROKE_OFF.to_string()), true), (Err(NO_ANSWER.to_string()), true), (Err("Generation cancelled".to_string()), false)] {
+            looking(&state, true);
+            looked(&state, &result);
+            assert_eq!(state.engine.lock().unwrap().looking, still);
+        }
     }
 
     #[test]

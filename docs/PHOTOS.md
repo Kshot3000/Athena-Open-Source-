@@ -28,9 +28,13 @@ have looked.
    prefix. `ui/model-bridge.js` and `src-tauri/src/vision.rs` both check it
    (3 MB, 4,096 pixels a side).
 3. `start_qwen` passes the hash-checked file from `packs.json` to
-   `llama-server` as `--mmproj`. If the server stops while it has the file, the
-   next start goes without it.
-4. `qwen_status` reports `vision: true` once she is ready and can see.
+   `llama-server` as `--mmproj`. When the file takes the server down, the next
+   starts go without it until Athena is opened again. It counts as the cause when
+   the server never got ready with it, when it ended while it looked at a photo,
+   or when it ended twice within ten minutes. A brain that had been answering and
+   ends once, for example after the PC slept, keeps her sight.
+4. `qwen_status` reports `vision: true` once she is ready and can see, and
+   `photos_off: true` while she runs without the file for that reason.
 
 Another part of the app that has a picture can call `attachPhotoFile(file)` in
 `ui/app.js` with any JPEG, PNG or WebP `File`.

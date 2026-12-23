@@ -176,6 +176,18 @@ The Android workflow downloads and packs these files itself (ATHENA-HEARS-2).
 
 English only for now. Not yet proven on a real Windows PC or phone.
 
+**She speaks while she writes** (SPEAK-EARLY-1, not on phones). Her voice starts with the first
+finished sentence and the plan grows with the answer (`createGrowingPlan` in
+`ui/speech-stream.mjs`). At the speed of the 30B brain on the test PC a 600-letter answer is
+heard after one second instead of more than three. She reads only what the gate in
+`stream_gate.rs` has released, and never the newest sentence, because its end may still change.
+A claim the app takes back ("I will remind you", when nothing was set) is held and not said.
+If the finished answer begins differently after all, she stops and reads it from its start.
+Stop ends the writing and the reading together.
+
+The orb is the button of the Talk screen, and her words light up under it as she says them
+(TALK-WORDS-1): see "The Talk screen" in [GUI_BASE_DESIGN.md](GUI_BASE_DESIGN.md).
+
 ## Hands-free (2026-12-22, HANDS-FREE-1)
 
 **Say "Athena".** Switch it on once in the menu. Then "Athena, what's the

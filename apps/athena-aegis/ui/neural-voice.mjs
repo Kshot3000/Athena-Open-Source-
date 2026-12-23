@@ -105,7 +105,7 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
   if (typeof invoke !== "function") throw new TypeError("neural voice needs the native invoke");
   let context = null;
   let analyser = null, measure = null, volume = null, soft = false;
-  let source = null;
+  let source = null, playing = null;   // `playing`: the chunk being heard and when it began
   let finish = null;
   let generation = 0;
   let plan = null;
@@ -132,7 +132,7 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
   const silence = () => {
     const done = finish; finish = null;
     try { source?.stop(); } catch { /* already stopped */ }
-    source = null;
+    source = null; playing = null;
     done?.(false);
   };
 
@@ -256,7 +256,7 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
         const complete = (played, error) => {
           audioCtx.removeEventListener?.("statechange", interrupted);
           node.onended = null;
-          if (source === node) { source = null; finish = null; }
+          if (source === node) { source = null; finish = null; playing = null; }
           if (error) reject(error);
           else resolve(played);
         };
@@ -271,9 +271,11 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
         finish = complete;
         node.onended = () => complete(p.generation === generation);
         audioCtx.addEventListener?.("statechange", interrupted);
-        try { node.start(); } catch (error) { complete(false, error); }
+        try { node.start(); playing = { index, sound: result.buffer, began: audioCtx.currentTime }; } catch (error) { complete(false, error); }
       });
     },
+    /** The plan being read has grown (SPEAK-EARLY-1): make the next chunk ready now. */
+    more() { if (plan) kick(plan); },
     /** Lower her voice while someone may be speaking to her. */
     soften(on) {
       soft = on === true;
@@ -290,5 +292,10 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
       return measure && source && context.state==="running" ? measure() : {rms:0,bright:0};
     },
     level() { return this.sound().rms; },
+    /** Which chunk is heard now, and how far in: the loudspeaker is a little behind the clock. */
+    place() {
+      if (!playing || context?.state !== "running") return null;
+      return { index: playing.index, sound: playing.sound, seconds: Math.max(0, context.currentTime - playing.began - (context.outputLatency || 0)) };
+    },
   };
 }

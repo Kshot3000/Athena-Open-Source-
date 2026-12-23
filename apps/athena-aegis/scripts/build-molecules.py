@@ -1,13 +1,14 @@
 """Builds ui/vendor/molecules/molecule-data.mjs for the Molecules view.
 
   python -m venv v && v/bin/pip install rdkit==2026.9.3 chemicals
-  v/bin/pip download --no-deps --no-binary :all: biopython==1.89   # for 1LCD.pdb
-  v/bin/python scripts/build-molecules.py path/to/1LCD.pdb
+  v/bin/python scripts/build-molecules.py
 
 Names and structures: the `chemicals` package (MIT), or a SMILES below that
 must match a published InChIKey. Shapes: RDKit (BSD-3-Clause), ETKDG then
-MMFF94, except where MEASURED gives the gas-phase geometry. DNA: the
-operator half-site in PDB entry 1LCD (public domain, CC0).
+MMFF94, except where MEASURED gives the gas-phase geometry. `q` is how much
+charge sits on each atom, in thousandths of an electron's: Gasteiger's method
+as RDKit has it, an estimate from which atoms are joined. DNA and proteins:
+scripts/build-proteins.py.
 """
 import json, math, pathlib, sys
 from rdkit import Chem, RDLogger
@@ -26,6 +27,9 @@ carbon monoxide|co|Air|Poisonous because it binds to the iron in blood far more 
 methane|ch4,natural gas|Air|The main part of natural gas. Its four hydrogens point to the corners of a tetrahedron.
 ammonia|nh3|Everyday|Mostly made to produce fertiliser, which helps grow much of the world's food.
 nitrous oxide|n2o,laughing gas|Air|Laughing gas, used by dentists as a mild sedative.
+hydrogen|h2|Air|The lightest gas of all. Stars shine by joining it into helium.
+sulfur dioxide|so2|Air|Given off by volcanoes and by burning coal. In rain it turns into acid.
+hydrogen sulfide|h2s|Air|The smell of rotten eggs.
 hydrogen peroxide|h2o2|Everyday|Two oxygens joined by a weak bond, which is why it breaks down and bleaches.
 sulfuric acid|h2so4,sulphuric acid,battery acid|Everyday|The acid in car batteries.
 ethanol|alcohol,ethyl alcohol,drinking alcohol|Everyday|The alcohol in beer and wine, made by yeast from sugar.
@@ -35,6 +39,14 @@ octane|n-octane|Everyday|One of the hydrocarbons found in petrol.
 acetone|nail polish remover|Everyday|The solvent in many nail polish removers.
 acetic acid|vinegar,ethanoic acid|Food|The acid that makes vinegar sour.
 formaldehyde|methanal|Everyday|The simplest aldehyde, used in resins and as a preservative.
+isopropanol|isopropyl alcohol,rubbing alcohol|Everyday|Rubbing alcohol, used to clean skin and screens.
+glycerol|glycerin,glycerine|Everyday|Sweet and thick. It holds three fatty acids together in every fat.
+ethylene glycol|antifreeze|Everyday|Antifreeze. It tastes sweet, but it is poisonous.
+formic acid|ant sting|Everyday|The sting of some ants.
+linalool|lavender|Everyday|One of the main smells of lavender.
+geraniol|rose,roses|Everyday|One of the main smells of roses.
+camphor||Everyday|The sharp, cool smell of vapour rubs.
+deet|diethyltoluamide,mosquito repellent,insect repellent|Everyday|The part of many sprays that keeps mosquitoes away.
 benzene||Rings|Six carbons in a flat ring that share their electrons evenly.
 naphthalene|mothballs|Rings|Two benzene rings side by side. It is the smell of old mothballs.
 cyclohexane||Rings|A ring that puckers into the shape of a chair.
@@ -42,6 +54,9 @@ adamantane||Rings|A cage of ten carbons, cut from the same pattern as diamond.
 cubane||Rings|Eight carbons at the corners of a cube, with strained square corners.
 glucose|sugar,dextrose,blood sugar|Food|The sugar your blood carries to feed your cells.
 sucrose|table sugar|Food|Table sugar: glucose and fructose joined together.
+fructose|fruit sugar|Food|The sugar in fruit and honey.
+lactose|milk sugar|Food|The sugar in milk: glucose and galactose joined together.
+sucralose|splenda|Food|A sweetener made from sugar, with chlorine in place of three of its hydroxyl groups.
 citric acid||Food|The sour taste of lemons.
 lactic acid||Food|Made by the bacteria that turn milk into yoghurt.
 caffeine|coffee|Food|It keeps you awake by blocking the receptors for adenosine, a molecule that makes you sleepy.
@@ -50,6 +65,14 @@ capsaicin|chili,chilli,chili pepper,hot pepper|Food|The heat in chillies. It set
 vanillin|vanilla|Food|The main smell of vanilla.
 cinnamaldehyde|cinnamon|Food|What makes cinnamon smell and taste of cinnamon.
 menthol|mint,peppermint|Food|It feels cool because it triggers the nerve sensors that detect cold.
+limonene|orange,orange peel|Food|The smell of orange peel.
+eugenol|cloves,clove|Food|The smell of cloves.
+isoamyl acetate|banana,bananas|Food|The smell of bananas.
+allicin|garlic|Food|The sharp smell of freshly crushed garlic.
+piperine|pepper,black pepper|Food|The bite of black pepper.
+allyl isothiocyanate|mustard,wasabi,horseradish|Food|The heat of mustard, horseradish and wasabi. It goes up the nose because it turns to vapour easily.
+glutamic acid|glutamate,umami,msg|Food|The savoury taste of ripe tomatoes and old cheese.
+resveratrol||Food|Found in the skin of red grapes.
 aspartame|sweetener|Food|A sweetener about two hundred times sweeter than sugar.
 curcumin|turmeric|Food|The yellow colour of turmeric.
 lycopene|tomato|Food|The red of ripe tomatoes.
@@ -62,10 +85,32 @@ morphine||Medicine|A strong painkiller from the opium poppy.
 quinine|tonic water|Medicine|A malaria treatment from tree bark, and the bitter taste of tonic water.
 lidocaine||Medicine|A local anaesthetic. It stops nerves from sending pain signals.
 metformin||Medicine|A common treatment for type 2 diabetes.
+atorvastatin|lipitor|Medicine|It lowers cholesterol by slowing the enzyme in the liver that makes it.
+lisinopril|zestril|Medicine|A blood pressure medicine. The first of its family was modelled on a snake's venom.
+amlodipine|norvasc|Medicine|A blood pressure medicine that relaxes the walls of the arteries.
+losartan|cozaar|Medicine|It lowers blood pressure by blocking a hormone that tightens the arteries.
+omeprazole|prilosec|Medicine|It lowers stomach acid by switching off the pumps that make it.
+amoxicillin||Medicine|A close relative of penicillin, with the same strained square ring.
+naproxen|aleve|Medicine|It eases pain in the same way as ibuprofen.
+salbutamol|albuterol,ventolin|Medicine|The medicine in many inhalers. It opens the airways of the lungs.
+cetirizine|zyrtec|Medicine|An allergy medicine. It blocks the receptors for histamine.
+diphenhydramine|benadryl|Medicine|An allergy medicine that also makes people sleepy.
+sertraline|zoloft|Medicine|An antidepressant. It keeps serotonin between nerve cells for longer.
+fluoxetine|prozac|Medicine|An antidepressant. It keeps serotonin between nerve cells for longer.
+sumatriptan|imitrex|Medicine|A migraine medicine shaped much like serotonin.
+prednisone||Medicine|It calms the immune system. The body first turns it into its active form.
+warfarin|coumadin|Medicine|It slows blood clotting by getting in the way of vitamin K.
+naloxone|narcan|Medicine|It pushes opioids off their receptors and can reverse an overdose.
+levothyroxine|thyroxine,synthroid|Medicine|The thyroid hormone, with four atoms of iodine.
 sildenafil|viagra|Medicine|Sold as Viagra. It was first studied as a heart medicine.
 dopamine||Brain and body|A messenger in the brain involved in movement and reward.
 serotonin||Brain and body|A messenger involved in mood. Most of it is made in the gut.
 epinephrine|adrenaline|Brain and body|Adrenaline, the hormone behind a racing heart.
+gamma-aminobutyric acid|gaba|Brain and body|The main messenger that calms nerve cells down.
+progesterone||Brain and body|The hormone that prepares the womb for pregnancy.
+creatine||Brain and body|It helps muscles make ATP again quickly.
+dronabinol|thc,tetrahydrocannabinol,cannabis|Brain and body|The part of cannabis that makes people high. It fits receptors the brain has for its own messengers.
+cannabidiol|cbd|Brain and body|The other well-known part of cannabis. It does not make people high.
 melatonin|sleep hormone|Brain and body|The hormone that tells your body it is night.
 histamine||Brain and body|It causes the itching and sneezing of an allergy.
 acetylcholine||Brain and body|The messenger that nerves use to tell muscles to move.
@@ -80,8 +125,12 @@ retinol|vitamin a|Vitamins|Vitamin A. Your eyes use a form of it to detect light
 thiamine|vitamin b1|Vitamins|Vitamin B1, the first of the B vitamins.
 niacin|vitamin b3,nicotinic acid|Vitamins|Vitamin B3.
 riboflavin|vitamin b2|Vitamins|Vitamin B2. It is bright yellow.
+pyridoxine|vitamin b6|Vitamins|Vitamin B6. The body uses it to build and take apart amino acids.
+biotin|vitamin b7,vitamin h|Vitamins|Vitamin B7. The body uses it to make fats and sugar.
+folic acid|folate,vitamin b9|Vitamins|Vitamin B9. Cells need it to copy their DNA.
 cholecalciferol|vitamin d,vitamin d3|Vitamins|Vitamin D3, which your skin makes in sunlight.
 alpha-tocopherol|vitamin e,tocopherol|Vitamins|Vitamin E. The long tail lets it sit inside cell membranes.
+phylloquinone|vitamin k,vitamin k1|Vitamins|Vitamin K, from green leaves. Blood cannot clot without it.
 adenine||Building blocks of life|One of the four letters of DNA. It pairs with thymine.
 thymine||Building blocks of life|One of the four letters of DNA. It pairs with adenine.
 guanine||Building blocks of life|One of the four letters of DNA. It pairs with cytosine.
@@ -92,9 +141,22 @@ tryptophan||Building blocks of life|An amino acid you must get from food. The bo
 urea||Building blocks of life|How your body gets rid of spare nitrogen.
 stearic acid|saturated fat|Building blocks of life|A saturated fatty acid. With no double bonds, its tail can lie straight.
 oleic acid|olive oil|Building blocks of life|The main fatty acid in olive oil. One double bond puts a kink in its tail.
+docosahexaenoic acid|dha,omega 3,omega-3,fish oil|Building blocks of life|A fat from fish. The brain and the eyes hold a lot of it.
 indigo|blue jeans|Everyday|The blue dye of denim.
 """
 SMILES = {  # name: (SMILES, published InChIKey)
+    "geraniol": ("CC(C)=CCC/C(C)=C/CO", "GLZPCOQZEFWAFX-JXMROGBWSA-N"),
+    "atorvastatin": ("CC(C)c1n(CC[C@@H](O)C[C@@H](O)CC(=O)O)c(-c2ccc(F)cc2)c(-c2ccccc2)c1C(=O)Nc1ccccc1", "XUKUURHRXDUEBC-KAYWLYCHSA-N"),
+    "lisinopril": ("NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O", "RLAWWYSOJDYHDC-BZSNNMDCSA-N"),
+    "losartan": ("CCCCc1nc(Cl)c(CO)n1Cc1ccc(-c2ccccc2-c2nnn[nH]2)cc1", "PSIFNNKUMBGKDQ-UHFFFAOYSA-N"),
+    "cetirizine": ("OC(=O)COCCN1CCN(CC1)C(c1ccccc1)c1ccc(Cl)cc1", "ZKLPARSLTMPFCP-UHFFFAOYSA-N"),
+    "sertraline": ("CN[C@H]1CC[C@@H](c2ccc(Cl)c(Cl)c2)c2ccccc12", "VGKDLMBJGBXTGI-SJCJKPOMSA-N"),
+    "docosahexaenoic acid": ("CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCC(=O)O", "MBMBGCFOFBJSGT-KUBAVDMBSA-N"),
+    "limonene": ("CC1=CC[C@@H](CC1)C(C)=C", "XMGQYMWWDOXHJM-JTQLQIEISA-N"),
+    "cannabidiol": ("CCCCCc1cc(O)c([C@@H]2C=C(C)CC[C@H]2C(C)=C)c(O)c1", "QHMBSVQNZZTUGM-ZWKOTPCHSA-N"),
+    "lactose": ("OC[C@H]1O[C@@H](O[C@H]2[C@H](O)[C@@H](O)[C@H](O)O[C@@H]2CO)[C@H](O)[C@@H](O)[C@H]1O", "GUBGYTABKSRVRQ-DCSYEGIMSA-N"),
+    "fructose": ("OC[C@@]1(O)OC[C@@H](O)[C@@H](O)[C@@H]1O", "LKDRXBCSQODPBY-ARQDHWQXSA-N"),
+    "phylloquinone": ("CC1=C(C/C=C(\\C)CCC[C@H](C)CCC[C@H](C)CCCC(C)C)C(=O)c2ccccc2C1=O", "MBWXNTAXLNYFJB-NKFFZRIASA-N"),
     "nicotine": ("CN1CCC[C@H]1c1cccnc1", "SNICXCGAKADSCV-JTQLQIEISA-N"),
     "menthol": ("CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O", "NOOLISFMXDJSKH-KXUCPTDWSA-N"),
     "glucose": ("OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O", "WQZGKKKJIJFFOK-VFUOTHLCSA-N"),
@@ -106,12 +168,15 @@ SMILES = {  # name: (SMILES, published InChIKey)
     "lactic acid": ("C[C@H](O)C(=O)O", "JVTAAEKCZFNVCJ-REOHCLBHSA-N"),
     "ibuprofen": ("CC(C)Cc1ccc(cc1)[C@H](C)C(=O)O", "HEFNNWSXXWATRW-JTQLQIEISA-N"),
 }
-USUAL = {"ammonia": "NH3", "sulfuric acid": "H2SO4", "hydrogen peroxide": "H2O2"}  # how people write them
+USUAL = {"ammonia": "NH3", "sulfuric acid": "H2SO4", "sulfur dioxide": "SO2", "hydrogen sulfide": "H2S", "hydrogen peroxide": "H2O2"}  # how people write them
+SHOWN = {"deet": "DEET", "gamma-aminobutyric acid": "GABA", "dronabinol": "THC", "docosahexaenoic acid": "DHA, an omega-3 fat"}  # how people say them
 r = math.radians
 MEASURED = {  # gas-phase geometry, in the order the SMILES gives the atoms (hydrogens last)
     "water": [(0, 0, 0), (0.9572, 0, 0), (0.9572 * math.cos(r(104.52)), 0.9572 * math.sin(r(104.52)), 0)],
     "oxygen": [(0, 0, 0), (1.208, 0, 0)], "nitrogen": [(0, 0, 0), (1.098, 0, 0)], "carbon monoxide": [(0, 0, 0), (1.128, 0, 0)],
     "carbon dioxide": [(0, 0, 0), (1.162, 0, 0), (-1.162, 0, 0)],
+    "hydrogen": [(0, 0, 0), (0.7414, 0, 0)], "hydrogen sulfide": [(0, 0, 0), (1.336, 0, 0), (1.336 * math.cos(r(92.1)), 1.336 * math.sin(r(92.1)), 0)],
+    "sulfur dioxide": [(1.431, 0, 0), (0, 0, 0), (1.431 * math.cos(r(119.3)), 1.431 * math.sin(r(119.3)), 0)],
     "ozone": [(1.278, 0, 0), (0, 0, 0), (1.278 * math.cos(r(116.8)), 1.278 * math.sin(r(116.8)), 0)],
 }
 # Parts she can point at, most telling first.
@@ -163,6 +228,10 @@ def shape(name, mol):
     best = max((i for i in ids if energy[i] < min(energy) + 3), key=lambda i: RD.CalcRadiusOfGyration(mol, confId=i))
     return mol.GetConformer(best), "computed"
 
+def charges(mol):
+    AllChem.ComputeGasteigerCharges(mol); q = [a.GetDoubleProp("_GasteigerCharge") for a in mol.GetAtoms()]
+    return [] if any(x != x or abs(x) > 3 for x in q) else [int(round(x * 1000)) for x in q]
+
 def pack(points):
     """Centre, then turn so the widest side faces the viewer. Never mirrors."""
     import numpy as np
@@ -185,9 +254,9 @@ for line in LIST.strip().splitlines():
         assert dict(Chem.FindMolChiralCenters(mol, force=True)).items() >= {(i, t) for i, t in Chem.FindMolChiralCenters(back) if i in want}, name
     p = conf.GetPositions()
     aromatic = Chem.BondType.AROMATIC
-    out.append(dict(id=name.lower().replace(" ", "-"), name=name[0].upper() + name[1:], other=[x for x in other.split(",") if x], kind=kind, about=about, how=how,
+    out.append(dict(id=name.lower().replace(" ", "-"), name=SHOWN.get(name) or name[0].upper() + name[1:], other=[x for x in [*other.split(","), *([name] if name in SHOWN else [])] if x], kind=kind, about=about, how=how,
         formula=USUAL.get(name) or RD.CalcMolFormula(base), mass=round(Descriptors.MolWt(base), 2), atoms=" ".join(a.GetSymbol() for a in mol.GetAtoms()), at=pack(p),
-        bonds=[v for b in mol.GetBonds() for v in (b.GetBeginAtomIdx(), b.GetEndAtomIdx(), 4 if b.GetBondType() == aromatic else int(b.GetBondTypeAsDouble()))], parts=features(base)))
+        bonds=[v for b in mol.GetBonds() for v in (b.GetBeginAtomIdx(), b.GetEndAtomIdx(), 4 if b.GetBondType() == aromatic else int(b.GetBondTypeAsDouble()))], q=charges(mol), parts=features(base)))
 
 def lattice(ident, name, other, about, atoms, points, cut, formula, how):
     bonds = [v for i in range(len(points)) for j in range(i) if math.dist(points[i], points[j]) < cut for v in (j, i, 1)]
@@ -216,18 +285,7 @@ ico = [tuple(v * edge / 2 for v in q) for i in (1, -1) for j in (g, -g) for q in
 pts = [tuple(p[k] + (q[k] - p[k]) * 1.458 / edge for k in range(3)) for p in ico for q in ico if p != q and math.dist(p, q) < edge * 1.01]
 lattice("fullerene", "Buckyball", ["fullerene", "buckminsterfullerene", "c60", "bucky ball"], "Sixty carbons arranged like the seams of a football.", ["C"] * len(pts), pts, 1.5, "C60", "measured")
 
-atoms, points = [], []
-for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
-    if line.startswith("ENDMDL"): break
-    if line.startswith("ATOM") and line[17:20].strip() in ("DA", "DC", "DG", "DT", "A", "C", "G", "T"):
-        atoms.append((line[76:78].strip() or line[12:16].strip().lstrip("0123456789")[0], line[21], int(line[22:26]), line[17:20].strip()[-1], line[12:16].strip())); points.append(tuple(float(line[c:c + 8]) for c in (30, 38, 46)))
-heavy = [i for i, x in enumerate(atoms) if x[0] != "H"]; atoms = [atoms[i] for i in heavy]; points = [points[i] for i in heavy]
-bonds = [v for i in range(len(points)) for j in range(max(0, i - 60), i) if math.dist(points[i], points[j]) < (1.95 if "P" in (atoms[i][0], atoms[j][0]) else 1.7) for v in (j, i, 1)]
-strands = sorted({x[1] for x in atoms}); back = lambda x: "'" in x[4] or "*" in x[4] or x[4] in ("P", "OP1", "OP2", "O1P", "O2P")
-print("DNA", len(atoms), strands, ["".join(l for _, l in sorted({(x[2], x[3]) for x in atoms if x[1] == s})) for s in strands])
-out.append(dict(id="dna", name="DNA", other=["double helix", "deoxyribonucleic acid", "genetic code", "genes"], kind="Building blocks of life", about="Two strands wind around each other, joined by pairs of letters. This short piece is one that a protein in E. coli reads.", how="dna", formula="", mass=0,
-    atoms=" ".join(x[0] for x in atoms), at=pack(points), bonds=bonds, parts=[["backbone", [i for i, x in enumerate(atoms) if back(x)]], ["bases", [i for i, x in enumerate(atoms) if not back(x)]]]))
 for m in out: print(m["name"], m["formula"], m["mass"], m["how"], len(m["atoms"].split()), [p[0] for p in m["parts"]])
 target = pathlib.Path(__file__).parent.parent / "ui/vendor/molecules/molecule-data.mjs"; target.parent.mkdir(exist_ok=True)
-target.write_text("/* Molecule shapes for the Molecules view. Built by scripts/build-molecules.py with RDKit (BSD-3-Clause) and chemicals (MIT); DNA from PDB 1LCD (CC0). Do not edit. Positions are thousandths of an angstrom. */\nexport const MOLECULES = [\n" + ",\n".join(json.dumps(m, separators=(",", ":"), ensure_ascii=False) for m in out) + "\n];\n")
+target.write_text("/* Molecule shapes for the Molecules view. Built by scripts/build-molecules.py with RDKit (BSD-3-Clause) and chemicals (MIT). Do not edit. Positions are thousandths of an angstrom. */\nexport const MOLECULES = [\n" + ",\n".join(json.dumps(m, separators=(",", ":"), ensure_ascii=False) for m in out) + "\n];\n")
 print(len(out), target.stat().st_size)
