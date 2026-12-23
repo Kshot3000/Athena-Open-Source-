@@ -27,7 +27,7 @@ const native = (command, args) => {
 let sent = [];
 const app = await launch(process.argv[2] ?? "/tmp/calendar", { native, answer: () => "Understood." });
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
-  reset(); const { page, errors, shot, say, lastReply } = await app.open(options, { init: clock, storage: { "athena.world.sources.v3": "{}" } });
+  reset(); const { page, errors, shot, say, lastReply } = await app.open(options, { init: clock, storage: { "athena.world.sources.v4": "{}" } });
   const wait = ms => page.waitForTimeout(ms), press = text => page.locator("#calendar .cal-panel button", { hasText: text }).first().click(), events = () => page.$$eval("#calendar .cal-column .cal-event strong", nodes => nodes.map(n => n.textContent)), status = () => page.textContent("#calendar [data-cal=status]");
   // Her own calendar, from the chat, with no account.
   await say("add dentist Friday at 3pm to my calendar"); await wait(500); assert.match(await lastReply(), /It is on your calendar: Dentist, on Friday from 3 pm to 4 pm\./); await wait(400); assert.ok(sent.some(n => n.event && n.text === "Dentist at 3 pm"));

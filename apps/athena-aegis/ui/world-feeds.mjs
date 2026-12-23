@@ -12,6 +12,9 @@ import { countryIn } from "./world-places.mjs";
 export const LAYERS = Object.freeze([
   { id: "news", label: "World news", feeds: ["news-un", "news-bbc", "news-aljazeera"], color: "#dce8f0", hosts: "news.un.org, feeds.bbci.co.uk, aljazeera.com",
     note: "Placed at the centre of the first country each headline names.", refresh: 900, core: true },
+  { id: "sports", label: "League games", feeds: [], scores: ["nfl", "epl", "ucl", "nba", "mlb", "nhl", "laliga", "mls", "wnba"], color: "#86e39a", hosts: "site.api.espn.com",
+    note: "NFL, NBA, MLB, NHL, WNBA, MLS, Premier League, La Liga and Champions League, placed at the city of each stadium. Scores: ESPN.", refresh: 900, core: true },
+  { id: "weather", label: "Weather", feeds: ["reports"], color: "#7cc4ff", hosts: "aviationweather.gov", note: "Measured now at airports in 71 cities, from NOAA's Aviation Weather Center.", refresh: 900, core: true },
   { id: "disasters", label: "Disaster alerts", feeds: ["disasters"], color: "#ff8a5c", hosts: "gdacs.org", note: "GDACS alerts from the UN and European Commission.", refresh: 900, core: true },
   { id: "quakes", label: "Earthquakes", feeds: ["quakes"], color: "#ffd166", hosts: "earthquake.usgs.gov", note: "Magnitude 2.5 and up, past 7 days, from USGS.", refresh: 300, core: true },
   { id: "events", label: "Fires, storms, volcanoes", feeds: ["events"], color: "#ff6b4a", hosts: "eonet.gsfc.nasa.gov", note: "Open natural events tracked by NASA EONET.", refresh: 1800, core: true },

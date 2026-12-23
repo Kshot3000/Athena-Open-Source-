@@ -132,7 +132,7 @@ export const townOf = nearby => nearby.find(p => TOWN.test(p.kind) && !/\b(?:sta
 /** Loaded events close to a point, nearest first. */
 export function eventsNear(entities, point, now = Date.now(), km = 800, limit = 4) {
   // Droughts stay open for a year; "happening nearby" means this month.
-  return entities.filter(e => ["quakes", "events", "disasters"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 30 * DAY)
+  return entities.filter(e => ["quakes", "events", "disasters", "sports"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 30 * DAY)
     .map(entity => ({ entity, km: distanceKm(point, entity) })).filter(e => e.km <= km).sort((a, b) => a.km - b.km).slice(0, limit);
 }
 /** Where World opens: the Americas, Africa, India or Japan and Australia,

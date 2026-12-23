@@ -9,20 +9,22 @@ import { restAfter } from "./rest.mjs";
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
 import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
+import { createLabels } from "./world-labels.mjs";
+import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories, thin } from "./world-live.mjs";
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
-export const CONSENT_KEY = "athena.world.sources.v3";
+export const CONSENT_KEY = "athena.world.sources.v4";
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
 const NAMES = { "news-un": "UN News", "news-bbc": "BBC News", "news-aljazeera": "Al Jazeera", quakes: "USGS", events: "NASA EONET", disasters: "GDACS", stations: "CelesTrak",
-  starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol" };
+  reports: "NOAA", starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol" };
 // Asked only about a place the owner picked.
 const LOOKUPS = { weather: ["Open-Meteo", parseWeather], nearby: ["Wikipedia", parseNearby], about: ["Wikipedia", parseAbout], find: ["Open-Meteo", parseFind] };
 const LOOKUP_HOSTS = ["api.open-meteo.com", "geocoding-api.open-meteo.com", "en.wikipedia.org"];
 // Articles whose title is not simply the country's name.
 const ARTICLE = { Georgia: "Georgia (country)", Ireland: "Republic of Ireland", Congo: "Republic of the Congo", Micronesia: "Federated States of Micronesia" };
 // Snapshots of this moment. They have no past, so the timeline hides them.
-const LIVE_ONLY = new Set(["aircraft", "military", "gps", "aurora"]);
+const LIVE_ONLY = new Set(["aircraft", "military", "gps", "aurora", "sports", "weather"]);
 const ORBITS = new Set(["stations", "starlink"]);
 const WINDS = new Set(["wind", "jet"]);
 
@@ -30,7 +32,7 @@ export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
   const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], withheld: 0, timer: 0, run: 0 }]));
   const feeds = new Map();
-  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0;
+  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0;
 
   const motion = () => deps.motion();
   const consented = () => {
@@ -38,6 +40,7 @@ export function createWorld(dialog, deps) {
     if (permission === "deny") return false;
     try { return permission === "allow" || deps.storage()?.getItem(CONSENT_KEY) === "allowed"; } catch { return permission === "allow"; }
   };
+  const told = e => e.when ?? ago(e.time, now());
   const blocked = () => deps.permissions()["web-fetch"] === "deny";
   const now = () => at ?? Date.now();
   const status = text => { $("status").textContent = text; };
@@ -68,12 +71,35 @@ export function createWorld(dialog, deps) {
     const level = brief ? deps.voice.level() : 0;
     $("athena").style.setProperty("--voice", Math.min(1, level * 5).toFixed(3));
     if (playing) advance(time); else if (at === null && time - lastPaint > (riding ? 0 : 1000)) { lastPaint = time; globe.setTime(Date.now()); }
+    if (time - looked > 500) {
+      looked = time;
+      const seen = crowd(globe.centre().height);
+      if (seen !== tier) { tier = seen; for (const l of LAYERS) if (layers.get(l.id).on) paint(l.id); }
+      labels.choose(wandering() ? stories(LAYERS.flatMap(l => (layers.get(l.id).on ? layers.get(l.id).items : []))) : [], motion());
+    }
+    labels.follow();
     if (riding && time - riding.told > 1000) { riding.told = time; renderRide(); }
   }
+  /** Nothing is chosen, said or replayed: the world turns and stories surface. */
+  const wandering = () => tier === 2 && at === null && !chosen && !riding && !brief && $("consent").hidden && !dialog.dataset.panel;
+  const labels = createLabels($("labels"), {
+    spot: e => globe?.screen(e.lat, e.lon) ?? null, centre: () => globe?.centre(), told, color: e => LAYER[e.layer].color, label: e => LAYER[e.layer].label,
+    // Labels stay clear of the bar, the clock and her words.
+    around: () => [dialog.querySelector(".w-bar"), dialog.querySelector(".w-tabs"), $("athena"), dialog.querySelector(".w-time")],
+    pick: id => { stopBriefing(); caption(""); choose(id); },
+  });
   const position = e => (ORBITS.has(e.layer) ? globe?.satellite(e.id) : e.lat === null ? null : e);
 
   // ── Feeds and layers ─────────────────────────────────────────────
+  /** A league's scoreboard, and for soccer the match days on either side. */
+  async function slate(league) {
+    const answer = await deps.invoke("now_feed", { kind: "scores", query: league });
+    const days = await Promise.allSettled(matchDays(answer.text, league).map(day => deps.invoke("now_feed", { kind: "day", query: `${league}:${day}` })));
+    return { ...answer, days: days.map(day => day.value?.text ?? null) };
+  }
   async function read(id, point = null) {
+    // The same scores "Right now" reads, through the same fixed table.
+    if (id.startsWith("scores:")) return slate(id.slice(7));
     const args = { id };
     if (id === "aircraft") { const c = point ?? globe?.centre() ?? { lat: 50, lon: 5 }; args.latitude = c.lat; args.longitude = c.lon; }
     // Two layers may share a feed; one request serves both.
@@ -105,16 +131,21 @@ export function createWorld(dialog, deps) {
       if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.raw ? LAYER[id].refresh : 120) * 1000);
       paint(id); renderLayers(); return;
     }
-    const spec = LAYER[id], results = await Promise.allSettled(spec.feeds.map(async feed => ({ feed, answer: await read(feed) })));
+    const spec = LAYER[id], sources = [...spec.feeds, ...(spec.scores ?? []).map(league => `scores:${league}`)], results = await Promise.allSettled(sources.map(async feed => ({ feed, answer: await read(feed) })));
     if (run !== layer.run || !layer.on) return;
     const items = [], failed = [], stale = [], notes = [];
     let raw = null, fetched = 0, withheld = 0;
     results.forEach((result, i) => {
-      const feed = spec.feeds[i], name = NAMES[feed];
+      const feed = sources[i], name = feed.startsWith("scores:") ? "ESPN" : NAMES[feed];
       try {
         if (result.status === "rejected") throw new Error(String(result.reason?.message ?? result.reason));
         const { text, fetched_at: time, stale: old, note } = result.value.answer;
         if (id === "news") items.push(...parseNews(text, feed, centres));
+        else if (id === "sports") {
+          items.push(...[text, ...result.value.answer.days].flatMap(day => (day ? parseGames(day, feed.slice(7)) : [])));
+          if (result.value.answer.days.includes(null)) notes.push(`Some ${GAMES[feed.slice(7)]} days could not be read.`);
+        }
+        else if (id === "weather") items.push(...parseReports(text, { fahrenheit: deps.fahrenheit() }));
         else if (id === "aircraft" || id === "military" || id === "gps") items.push(...parseAircraft(text, id === "gps" ? feed : id));
         else if (ORBITS.has(id)) raw = parseOrbits(text).filter(o => deps.screen(o.OBJECT_NAME).length === 0);
         else if (id === "aurora") raw = parseAurora(text);
@@ -126,11 +157,11 @@ export function createWorld(dialog, deps) {
     const screened = admit(items, deps.screen);
     withheld = screened.withheld;
     if (id === "gps") screened.entities = gpsCells(screened.entities);
-    const unread = failed.length === spec.feeds.length;
+    const unread = failed.length === sources.length;
     // A failed refresh keeps what is already shown and says so.
     if (!unread || !layer.at) Object.assign(layer, { items: screened.entities, raw });
     Object.assign(layer, { state: unread ? "error" : "ready", at: fetched || layer.at, failed: [...new Set(failed)], stale: [...new Set(stale)], withheld, note: [...new Set(notes)].join(" ") });
-    if (dialog.open) layer.timer = setTimeout(() => void load(id), spec.refresh * 1000);
+    if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.items.some(e => e.live) ? 90 : spec.refresh) * 1000);
     paint(id); renderLayers(); renderList();
   }
   function set(id, on) {
@@ -166,7 +197,7 @@ export function createWorld(dialog, deps) {
     else if (id === "imagery") globe.setImagery(layer.on ? tile : null, text => { if (layer.on && layer.note !== text) { layer.note = text; renderLayers(); } });
     else if (id === "aurora") globe.setAurora(hide ? null : layer.raw);
     else if (id === "gps") globe.setGps(showing(id));
-    else globe.setEntities(id, showing(id));
+    else globe.setEntities(id, thin(id, showing(id), tier, chosen?.id));
     if (id === "events") globe.setTracks(showing(id).filter(e => /storm/i.test(e.kind) && e.track.length));
   }
 
@@ -185,14 +216,15 @@ export function createWorld(dialog, deps) {
     return LAYERS.flatMap(l => (layers.get(l.id).on ? showing(l.id) : [])).sort((a, b) => b.weight - a.weight || (b.time ?? 0) - (a.time ?? 0));
   }
   function renderList() {
-    const items = visible().filter(e => e.layer !== "aircraft" && e.layer !== "military"), box = $("list");
+    // Aircraft pass by too fast to list, and mild weather is not an event.
+    const items = visible().filter(e => e.layer !== "aircraft" && e.layer !== "military" && (e.layer !== "weather" || e.weight >= 0.7)), box = $("list");
     const focus = document.activeElement?.dataset?.id;
     box.replaceChildren(...items.slice(0, 80).map(e => {
       const row = document.createElement("button"), title = document.createElement("strong"), meta = document.createElement("small");
       row.type = "button"; row.dataset.id = e.id; row.style.setProperty("--c", LAYER[e.layer].color);
       row.setAttribute("aria-pressed", String(chosen?.id === e.id));
       title.textContent = e.title;
-      meta.textContent = [e.source, e.time === null ? "" : ago(e.time, now()), e.layer === "news" && e.country ? spokenCountry(e.country).replace(/^the /, "") : "", e.lat === null ? "no location" : ""].filter(Boolean).join(" · ");
+      meta.textContent = [e.source, e.time === null ? "" : told(e), e.layer === "news" && e.country ? spokenCountry(e.country).replace(/^the /, "") : "", e.lat === null ? "no location" : ""].filter(Boolean).join(" · ");
       row.append(title, meta);
       return row;
     }));
@@ -215,7 +247,7 @@ export function createWorld(dialog, deps) {
     chosen = e || null;
     globe?.showOrbit(chosen && ORBITS.has(chosen.layer) ? chosen.id : null);
     for (const row of $("list").children) row.setAttribute("aria-pressed", String(row.dataset.id === chosen?.id));
-    $("card").hidden = !chosen;
+    $("card").hidden = !chosen; dialog.dataset.card = String(!!chosen);
     dialog.dataset.place = "false"; $("card-more").replaceChildren();
     globe?.shade(chosen?.layer === "news" ? shapes.get(chosen.country) : null);
     if (!chosen) { if (!brief) globe?.release(); return; }
@@ -224,12 +256,12 @@ export function createWorld(dialog, deps) {
   }
   function renderCard(c) {
     const layer = LAYER[c.layer] ?? { color: "#e6b85c", label: "Place" };
-    $("card").hidden = false;
+    $("card").hidden = false; dialog.dataset.card = "true";
     $("card").style.setProperty("--c", layer.color);
     $("card-kind").textContent = layer.label;
     $("card-title").textContent = c.title;
     $("card-facts").replaceChildren(...c.facts.map(f => { const li = document.createElement("li"); li.textContent = f; return li; }));
-    $("card-source").textContent = [c.source, c.time === null ? "" : ago(c.time, now())].filter(Boolean).join(", ") + (c.layer === "news" && c.country ? `. Placed at the centre of ${spokenCountry(c.country)}.` : "");
+    $("card-source").textContent = [c.source, c.time === null ? "" : told(c)].filter(Boolean).join(", ") + (c.layer === "news" && c.country ? `. Placed at the centre of ${spokenCountry(c.country)}.` : "");
     $("card-url").textContent = c.url; $("card-url").hidden = !c.url;
   }
 
@@ -369,12 +401,12 @@ export function createWorld(dialog, deps) {
     if (talk === brief) { brief = 0; turn(); }
   }
   const finite = Number.isFinite;
-  function renderMore({ about, nearby, events, news }) {
+  function renderMore({ about, nearby, events, news, heading }) {
     const head = text => { const h = document.createElement("h3"); h.textContent = text; return h; };
     const row = (tag, title, note, id) => { const el = document.createElement(tag), small = document.createElement("small"); if (id) { el.type = "button"; el.dataset.id = id; } small.textContent = note; el.append(title, small); return el; };
     const focus = document.activeElement?.closest?.("[data-w=card-more]") ? document.activeElement.dataset.id : null, parts = [];
     if (about) { const p = document.createElement("p"); p.textContent = about.summary; parts.push(head(about.title), p); }
-    if (events.length) parts.push(head(events[0].km === null ? "Happening there" : "Happening nearby"), ...events.map(({ entity: e, km }) => row("button", e.title, `${km === null ? "" : `${kilometres(km)} km away · `}${ago(e.time, now())} · ${e.source}`, e.id)));
+    if (events.length) parts.push(head(heading ?? (events[0].km === null ? "Happening there" : "Happening nearby")), ...events.map(({ entity: e, km }) => row("button", e.title, `${km === null ? "" : `${kilometres(km)} km away · `}${told(e)} · ${e.source}`, e.id)));
     if (news.length) parts.push(head("In the news"), ...news.map(e => row("button", e.title, `${e.source} · ${ago(e.time, now())}`, e.id)));
     const spots = nearby.filter(p => p.title !== about?.title).slice(0, 5);
     if (spots.length) parts.push(head("Around here"), ...spots.map(p => row("p", p.title, [`${kilometres(p.km)} km`, p.kind].filter(Boolean).join(" · "))));
@@ -406,7 +438,7 @@ export function createWorld(dialog, deps) {
     const text = at === null ? "Live" : new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(at);
     $("time-label").textContent = text; slider.setAttribute("aria-valuetext", text);
     $("play").textContent = playing ? "Pause" : "Replay"; $("play").setAttribute("aria-pressed", String(!!playing));
-    $("now").hidden = at === null;
+    $("now").hidden = at === null; $("speed").hidden = at === null;
   }
   function advance(time) {
     if (time - lastPaint < 200) return;
@@ -435,13 +467,17 @@ export function createWorld(dialog, deps) {
   /** Read the briefing's sources and choose its stops. */
   async function survey(country, run = null) {
     const wanted = ["news", "disasters", "quakes", "events"];
+    // Scores can add a stop, but the briefing never waits for them.
+    const games = layers.get("sports").on ? null : set("sports", true);
     void set("stations", true); void set("aurora", true);
     await ready();
     await Promise.all(wanted.map(id => (layers.get(id).on && layers.get(id).state === "ready" ? null : set(id, true))));
+    await Promise.race([games, pause(1500)]);
     if (run !== null && run !== brief) return null;
     const all = wanted.map(id => layers.get(id)), failed = [...new Set(all.flatMap(l => l.failed))], stale = [...new Set(all.flatMap(l => l.stale))];
     const sources = [...new Set(wanted.flatMap(id => LAYER[id].feeds.map(feed => NAMES[feed])))].filter(name => !failed.includes(name));
-    const stops = planBriefing({ entities: all.flatMap(l => l.items), country });
+    const stops = planBriefing({ entities: [...all.flatMap(l => l.items), ...layers.get("sports").items], country });
+    if (stops.some(s => s.entity.layer === "sports")) sources.push("ESPN");
     const script = briefingScript({ stops, sources, failed, stale, country });
     return { stops, script };
   }
@@ -524,9 +560,10 @@ export function createWorld(dialog, deps) {
     if (plan.action === "ride") return rideTo(plan);
     if (plan.action === "quakes") return tremors(plan);
     if (plan.action === "recent") return recent(plan);
+    if (plan.action === "games") return games(plan);
     if (plan.action === "wind" || plan.action === "layer" && plan.on && WINDS.has(plan.layer)) return blow(plan);
     if (plan.action === "live") return setTime(null);
-    if (plan.action === "home") { choose(null); globe?.home(globe.centre().lon); return; }
+    if (plan.action === "home") { choose(null); caption(""); dialog.dataset.panel = ""; renderTabs(); globe?.home(globe.centre().lon); return; }
     if (plan.action === "layer") { status(`${LAYER[plan.layer].label} ${plan.on ? "on" : "off"}`); return set(plan.layer, plan.on); }
     await ready();
     if (plan.action === "fly") {
@@ -569,6 +606,26 @@ export function createWorld(dialog, deps) {
     if (list.length) { choose(list[0].id, { fly: false }); void globe?.flyTo({ lat: list[0].lat, lon: list[0].lon, height: 9_000_000 }); }
     const talk = brief = Date.now() + Math.random();
     turn(); caption(text, list[0]?.title ?? ""); await tell(text, talk);
+    if (talk === brief) { brief = 0; turn(); }
+  }
+  /** "Show me the NFL games" */
+  async function games(plan) {
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the scores."); return; }
+    if (!consented()) { await consent(() => games(plan)); return; }
+    if (at !== null) setTime(null);
+    choose(null); caption("Checking the scores…");
+    const run = ++placing, layer = layers.get("sports");
+    await Promise.all([ready(), layer.on && layer.state === "ready" ? null : set("sports", true)]);
+    if (run !== placing || !dialog.open) return;
+    if (layer.state !== "ready") { caption("I could not reach ESPN just now."); return; }
+    const { list, text } = gamesScript(plan, layer.items), first = list.find(e => e.lat !== null);
+    if (first) {
+      choose(first.id, { fly: false }); void globe?.flyTo({ lat: first.lat, lon: first.lon, height: 6_500_000 });
+      const more = list.filter(e => e !== first).slice(0, 6);
+      if (more.length) renderMore({ about: null, nearby: [], news: [], events: more.map(entity => ({ entity, km: null })), heading: "More games" });
+    }
+    const talk = brief = Date.now() + Math.random();
+    turn(); caption(text, plan.name || "League games"); await tell(text, talk);
     if (talk === brief) { brief = 0; turn(); }
   }
   /** "Any earthquakes near Tokyo today?" */
