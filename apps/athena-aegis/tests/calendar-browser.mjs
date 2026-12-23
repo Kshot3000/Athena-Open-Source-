@@ -40,6 +40,23 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   if (label === "phone") await page.locator("#calendar .cal-day").nth(2).click(); await wait(300);
   assert.equal((await events()).filter(t => t === "Team standup").length, 5); assert.ok((await events()).includes("Concert")); assert.match(await page.textContent("#calendar .cal-allday"), /Grandma visits/); await shot(`${label}-week`);
   assert.deepEqual(await tooWide(page, "#calendar .cal-week, #calendar .cal-nav, #calendar .pulse-bar, #calendar .cal-days"), []);
+  if (label === "desktop") {
+    // CAL-SHARED-1: lunch and a call share the hour after noon and stand side by side. The call is short and narrow, so its name is cut.
+    // Under the mouse, or the keyboard's focus, the whole name and the time stand beside it in the same column, and go again.
+    const entry = name => page.locator("#calendar .cal-column .cal-event", { hasText: name }).first(), tip = page.locator("#calendar .cal-tip");
+    assert.equal(await entry("Call the bank").getAttribute("data-lanes"), "2"); assert.equal(await entry("Lunch with Sam").getAttribute("data-lanes"), "2"); assert.equal(await entry("Concert").getAttribute("data-lanes"), null);
+    assert.equal(await tip.count(), 0); await entry("Call the bank").hover(); await tip.waitFor();
+    assert.match(await tip.innerText(), /^Call the bank\n12:30 pm to 1 pm$/, await tip.innerText());
+    const boxes = await page.evaluate(() => { const box = node => { const r = node.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, tip = document.querySelector("#calendar .cal-tip"), own = [...document.querySelectorAll("#calendar .cal-column .cal-event")].find(node => /Call the bank/.test(node.textContent));
+      return { tip: box(tip), own: box(own), column: box(tip.parentElement), grid: box(document.querySelector("#calendar .cal-grid")), small: parseFloat(getComputedStyle(tip).fontSize) }; });
+    assert.ok(boxes.tip[0] >= boxes.column[0] && boxes.tip[2] <= boxes.column[2], `the words stay in the day's column: ${JSON.stringify(boxes)}`);
+    assert.ok(boxes.tip[3] <= boxes.own[1] || boxes.tip[1] >= boxes.own[3], "and do not lie on the entry itself"); assert.ok(boxes.tip[1] >= boxes.grid[1] && boxes.tip[3] <= boxes.grid[3], "nor outside what is seen"); assert.ok(boxes.small >= 12);
+    await shot("desktop-shared-hour");
+    await entry("Concert").hover(); await wait(100); assert.equal(await tip.count(), 0, "an entry that shows its whole name needs no second one");
+    await page.mouse.move(5, 5); await wait(100); assert.equal(await tip.count(), 0);
+    await entry("Lunch with Sam").focus(); await page.keyboard.press("Tab"); await wait(100); assert.match(await tip.innerText(), /^Call the bank\n/, "the same from the keyboard");
+    await page.keyboard.press("Shift+Tab"); await page.evaluate(() => document.activeElement.blur()); await wait(100); assert.equal(await tip.count(), 0);
+  }
   // Quick add goes to the linked calendar only after a yes.
   await page.fill("#calendar-quick", "Vet Thursday at 11 for 30 minutes"); await page.press("#calendar-quick", "Enter"); await wait(200); await page.locator("#calendar .cal-form select").last().selectOption({ label: "Home (kay)" }); await shot(`${label}-approve`); assert.equal(writes.length, 0); assert.deepEqual(await tooWide(page, "#calendar .cal-panel"), []);
   await press("Add it"); await wait(500); assert.equal(writes.length, 1); assert.match(writes[0].ics, /SUMMARY:Vet/); assert.equal(writes[0].etag, ""); assert.match(await status(), /Added: Vet, on Thursday from 11 am to 11:30 am/); assert.ok((await events()).includes("Vet"));
