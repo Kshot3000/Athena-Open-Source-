@@ -1407,6 +1407,11 @@ function regenerate(thread,way="again"){
 const modelLoading=()=>state.model.state==="starting"||state.startingModel;
 // WAKE-SELF-1: her own brain can be woken from here. A server the owner runs cannot.
 const canWake=()=>nativeAvailable()&&state.model.runtime_source!=="local_server";
+// OPEN-CALM-1: from the first picture until it is known whether she starts by herself, the
+// screen says that she is waking up. PC test, 2026-12-23: for half a second at every start it
+// said "Asleep" and that Qwen was not running, and then that she was waking up.
+let opening=nativeAvailable();
+const openingUp=()=>opening&&!modelLoading()&&(state.model.state==="preview"||state.model.state==="not_installed")&&state.model.runtime_source!=="local_server"&&!firstRun?.needed();
 // A queued Ask belongs to one exact draft in one conversation. Inputs,
 // shortcuts and tool insertions can all change the composer during load.
 function queuedDraftMatches(){
@@ -2394,7 +2399,7 @@ function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
   const facts={now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
-    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
+    memoryCount:state.memory.length,modelState:state.startingModel||openingUp()?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)},plan=greetingPlan(facts);
   $("athena-greeting-line").textContent=plan.line;
   const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,followUps});
@@ -5840,7 +5845,7 @@ function olympusSignals(){return{
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
   working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
   worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready",arriving:firstRun?.arriving()},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready",arriving:firstRun?.arriving()},loading:modelLoading()||openingUp(),wakes:canWake(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
@@ -6137,9 +6142,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)deliverDue
 async function autoLoadModel(){
   await refreshStatus(true);
   // Windows started her: her brain waits until somebody needs it.
-  await stay.begun;if(stay.quiet&&state.model.state!=="ready")return;
-  if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
-    await startModel();
+  await stay.begun;if(stay.quiet&&state.model.state!=="ready"){opening=false;renderStatus();return;}
+  // startModel says at once that she is starting, so nothing else is shown in between.
+  const starting=nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server"?startModel():null;
+  opening=false;renderStatus();
+  await starting;
   // The set-up window opens by itself on the very first launch, and while her brain is missing.
   // Her brain can take a while to load and the home screen says "You can ask already": the welcome
   // stays away once a question is typed, waiting or sent, and while another window is open.

@@ -1,0 +1,45 @@
+A lighthouse works by projecting a focused beam of light from a powerful lamp at the top of a tower. The lamp sits at or near the roof, and light enters through a lens system that concentrates it into a narrow beam. This beam rotates, either mechanically or through an electronic system, creating a flashing pattern that ships can identify.
+The light intensity varies by lighthouse. Some emit only visible light, while others use infrared or ultraviolet for specific detection. The beam sweeps through a 360-degree pattern, with varying frequencies. A white light appears every few seconds, and dark periods follow.
+Light travels in straight lines, so obstacles block it. The beam's intensity and color matter. Red light warns of danger; white indicates safe passage. Some lighthouses use Fresnel lenses, which focus light efficiently. Others use rotating mirrors. The lens system concentrates light into a narrow beam.
+Lighthouses are positioned near shorelines, especially where reefs exist. Some sit on rocks, others on cliffs. The light intensity and rotation speed vary based on the location and water conditions.
+A light's color helps identify it. Red, for example, warns of danger. White indicates safe passage. Some lights use different colors for different warnings.
+The Fresnel lens system focuses light efficiently. Rotating mirrors create the same effect. The lens concentrates light into a narrow beam. Light intensity varies by lighthouse design.
+Lighthouses serve as navigation aids. They warn ships of hazards. Some are automated now. Others still use human keepers.
+The beam's pattern helps ships identify the lighthouse. Different colors mean different warnings. A red light indicates danger. White means safe passage.
+Some lighthouses use multiple colors. This creates unique patterns. Ships learn to recognize these patterns.
+The light travels through water. Light intensity decreases with distance. Fog makes it harder to see. Some lighthouses use fog signals.
+The light rotates continuously. A mechanical system or electronic one drives this. The rotation speed varies by lighthouse.
+A lighthouse's location matters. It's placed where needed. Rocks, cliffs, and reefs are common sites.
+The beam sweeps through 360 degrees. Some patterns repeat every few seconds. The rotation speed varies.
+A lighthouse's purpose is safety. It warns ships of hazards. The light helps them navigate.
+The lens system focuses light. Fresnel lenses are common. They're efficient and reliable.
+Some lighthouses use mirrors. Others use lenses. Both systems work similarly.
+The light's intensity matters. Stronger light travels farther. It warns ships of danger.
+The color indicates meaning. Red warns of danger. White means safe passage.
+Lighthouses guide ships safely. They warn of hazards. They help navigation.
+The beam rotates continuously. It creates a pattern. Ships learn this pattern.
+A lighthouse's light travels through water. It fades with distance. Fog complicates visibility.
+Some lighthouses have fog signals. These work when light fails. They're important for safety.
+The light's pattern is unique. Each lighthouse has its own. Ships memorize these patterns.
+A lighthouse's purpose is to warn ships. It helps them avoid danger. It guides safe passage.
+The light travels through water. Light intensity matters. Distance affects visibility.
+Lighthouses are navigation aids. They're important for safety. They warn of hazards.
+The beam rotates. It creates a pattern. Ships recognize this pattern.
+A lighthouse's light helps ships navigate. It warns of danger. It guides safe passage.
+The beam's intensity and color matter. They indicate different meanings. Ships learn these meanings.
+Lighthouses serve a vital purpose. They warn ships of hazards. They help navigation.
+The light's pattern is unique. It helps ships identify each lighthouse.
+A lighthouse's light travels in a beam. It's focused and powerful. It helps ships avoid danger.
+The beam rotates. It creates a pattern. Ships recognize this pattern.
+Lighthouses are important for maritime safety. They warn ships of hazards. They help navigation.
+The light's intensity matters. Stronger light travels farther. It warns ships of danger.
+The color indicates meaning. Red warns of danger. White means safe passage.
+Lighthouses guide ships safely. They warn of hazards. They help navigation.
+The beam's pattern is unique. Each lighthouse has its own. Ships memorize these patterns.
+A lighthouse's light travels through water. It fades with distance. Fog complicates visibility.
+Some lighthouses have fog signals. These work when light fails. They're important for safety.
+The light's pattern is unique. It helps ships identify each lighthouse.
+A lighthouse's purpose is to warn ships. It helps them avoid danger. It guides safe passage.
+The beam rotates. It creates a pattern. Ships recognize this pattern.
+Lighthouses are navigation aids. They're important for safety. They warn of hazards.
+The light's intensity matters. Stronger light travels farther. It warns ships of danger.

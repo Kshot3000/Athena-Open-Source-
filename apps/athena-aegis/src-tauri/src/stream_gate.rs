@@ -191,6 +191,40 @@ fn same_sentences(answer: &str) -> Option<usize> {
     })
 }
 
+/// GOES-ROUND-1: where an answer stops saying anything new. Seen on a real
+/// PC, 2026-12-23: asked for 300 words on how a lighthouse works, the small
+/// model wrote 1,348. From the thirty-third paragraph on nearly every sentence
+/// had stood there before ("The beam rotates. It creates a pattern. Ships
+/// recognize this pattern."), and at the end seven paragraphs came round six
+/// times. No two rounds stood next to each other the way `again_in` and
+/// `same_sentences` look for, so all of it was shown and read aloud.
+///
+/// A sentence of three words or more, ended by a full stop, that the answer
+/// has said before in the same words counts as said again. Six of them in a
+/// row end the answer where the row began. A shorter row is held back while
+/// it is written (`false`), from `shown` on, so nobody sees or hears a round
+/// begin. A line of a list, a row of a table, a heading and a short "Yes."
+/// end a row: a plan may well name the same exercise in every round.
+const ROUND_SENTENCES: usize = 6;
+fn goes_round(answer: &str, shown: usize) -> Option<(usize, bool)> {
+    if answer.contains("```") { return None; }
+    let mut seen = std::collections::HashSet::new();
+    let (mut row, mut began): (usize, Vec<usize>) = (0, Vec::new());
+    for (start, end, finished) in crate::own_words::sentences(answer, 0) {
+        if !finished { break; }
+        let piece = answer[start..end].trim();
+        let listed = ["- ", "* ", "\u{2022} ", "|", "#", ">"].iter().any(|mark| piece.starts_with(mark))
+            || piece.split_once(['.', ')']).is_some_and(|(number, rest)| !number.is_empty() && number.len() <= 2 && number.bytes().all(|b| b.is_ascii_digit()) && rest.starts_with(' '));
+        let ended = piece.trim_end_matches(['"', '\'', '\u{201d}', '\u{2019}', ')', ']', '*', '_']).ends_with(['.', '!', '?']);
+        let words: String = piece.chars().filter(|c| c.is_alphanumeric() || c.is_whitespace()).flat_map(char::to_lowercase).collect::<String>()
+            .split_whitespace().collect::<Vec<_>>().join(" ");
+        let again = !seen.insert(words.clone()) && !listed && ended && words.split(' ').count() >= 3;
+        if again { row += 1; began.push(start); } else { row = 0; began.clear(); }
+        if row >= ROUND_SENTENCES { return Some((began[0], true)); }
+    }
+    began.into_iter().find(|&start| start >= shown).map(|start| (start, false))
+}
+
 impl StreamGate {
     pub fn new() -> Self { Self::default() }
 
@@ -229,7 +263,14 @@ impl StreamGate {
         }
         if self.may_repeat || self.enough { return; }
         let cut = self.finish_reason.as_deref() == Some("length");
-        match said_again(&self.content[offset..], done, cut) {
+        // Whichever ends the answer earlier does; otherwise the earlier wait holds.
+        let (answer, seen) = (&self.content[offset..], shown.saturating_sub(offset));
+        let found = match (said_again(answer, done, cut), goes_round(answer, seen)) {
+            (Some(a), Some(b)) if a.1 == b.1 => Some((a.0.min(b.0), a.1)),
+            (Some(a), Some(b)) => Some(if a.1 { a } else { b }),
+            (a, b) => a.or(b),
+        };
+        match found {
             Some((at, true)) => {
                 let keep = self.content[..offset + at].trim_end().len();
                 self.content.truncate(keep);
@@ -724,6 +765,57 @@ mod tests {
         gate.push_chunk(&chunk(&format!("{once}\n\n{a}\n\nBake the cake at 350 degrees for"))).unwrap();
         gate.push_chunk(&json!({"choices":[{"delta":{},"finish_reason":"length"}]})).unwrap();
         assert_eq!(gate.finish().unwrap(), once);
+    }
+
+    /// GOES-ROUND-1: the answer as it stood on a real PC, asked for 300 words on how a lighthouse works.
+    #[test]
+    fn an_answer_that_goes_round_ends_where_it_stops_saying_anything_new() {
+        let seen = include_str!("../tests/answer-that-went-round.txt");
+        for between in ["\n\n", "\n"] {
+            let text = seen.lines().collect::<Vec<_>>().join(between);
+            let kept = format!("Ships recognize this pattern.{between}Lighthouses are important for maritime safety.");
+            for size in [1, 3, 7, 40, 400, 9000] {
+                let mut asked = StreamGate::new();
+                asked.asked("explain how a lighthouse works in about 300 words");
+                let (mut gate, shown, _, result) = stream_into(asked, &text, size);
+                assert!(result.is_ok() && gate.enough, "{size}");
+                assert_eq!(gate.finish_reason(), Some("stop"));
+                let answer = gate.finish().unwrap();
+                assert!(answer.ends_with(&kept) && answer.split_whitespace().count() < 620, "{size}: {}", &answer[answer.len() - 120..]);
+                // Nothing of the round was shown before it was found, whatever the size of the pieces.
+                assert!(answer.starts_with(shown.trim_end()), "{size}: {}", &shown[shown.len().saturating_sub(160)..]);
+            }
+        }
+        // Six sentences in a row that all stood there before, and not one fewer.
+        let first = "The lamp sits at the top of the tower. A lens gathers its light into one beam. The beam turns once every ten seconds. Ships know the light by its rhythm. Fog can hide it from them. Then a horn sounds instead.";
+        let (mut gate, shown, _, _) = stream_into(StreamGate::new(), &format!("{first} It has done so for two hundred years. {first} And so it goes on."), 4);
+        assert!(gate.enough && !shown.contains("two hundred years. The lamp"));
+        assert_eq!(gate.finish().unwrap(), format!("{first} It has done so for two hundred years."));
+        let five = first.rsplit_once(" Then").unwrap().0;
+        let whole = format!("{first} It has done so for two hundred years. {five} That is all of it.");
+        let (mut gate, _, _, _) = stream_into(StreamGate::new(), &whole, 4);
+        assert!(!gate.enough);
+        assert_eq!(gate.finish().unwrap(), whole);
+    }
+
+    /// A plan may well say the same thing in every round, and a list the same line.
+    #[test]
+    fn a_plan_with_rounds_is_not_an_answer_that_goes_round() {
+        let round = "Do ten squats with your arms out. Do ten push-ups from your knees. Do twenty jumping jacks. Hold a plank for thirty seconds. Rest for one minute.";
+        let bullets = "- Ten squats with your arms out.\n- Ten push-ups from your knees.\n- Twenty jumping jacks.\n- A plank for thirty seconds.\n- Rest for one minute.\n- Drink some water now.";
+        let numbered = "1. Ten squats with your arms out.\n2. Ten push-ups from your knees.\n3. Twenty jumping jacks.\n4. A plank for thirty seconds.\n5. Rest for one minute.\n6. Drink some water now.";
+        for text in [
+            format!("Four rounds, about twenty minutes.\n\nRound 1. {round}\n\nRound 2. {round}\n\nRound 3. {round}\n\nRound 4. {round}\n\nStretch when you are done."),
+            format!("Round 1:\n{bullets}\n\nRound 2:\n{bullets}\n\nRound 3:\n{bullets}"),
+            format!("**Monday**\n{numbered}\n\n**Wednesday**\n{numbered}\n\n**Friday**\n{numbered}"),
+            "Is the stove off? Yes, it is off. Is the door locked? Yes, it is locked. Is the stove off? Yes, it is off. Is the door locked? Yes, it is locked. Go to sleep now.".to_owned(),
+        ] {
+            for size in [1, 5, 60, 4000] {
+                let (mut gate, _, _, result) = stream_into(StreamGate::new(), &text, size);
+                assert!(result.is_ok() && !gate.enough, "{text}");
+                assert_eq!(gate.finish().unwrap(), text, "{size}");
+            }
+        }
     }
 
     #[test]

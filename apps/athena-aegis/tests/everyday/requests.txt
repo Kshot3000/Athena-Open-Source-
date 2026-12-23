@@ -1110,7 +1110,16 @@ quick | my son Max is allergic to eggs, what can I bake for his party?
 quick | a cake without eggs
 quick | cookies without eggs
 quick | my daughter has an egg allergy what can i bake for her birthday
-chat | dinner ideas, my son is allergic to eggs
+# NO-EGG-MEALS-1: a meal for an egg allergy is fixed text too. Another allergy beside it, a week or one dish still goes to her model.
+quick | dinner ideas, my son is allergic to eggs
+quick | dinner ideas for tonight, my son Max is allergic to eggs
+quick | what can I make for dinner, my daughter has an egg allergy
+quick | lunch ideas for a kid with an egg allergy
+quick | breakfast ideas without eggs
+quick | what should i pack for lunch, my daughter can't have eggs
+chat | dinner ideas, my son is allergic to eggs and peanuts
+chat | plan a week of dinners, my son is allergic to eggs
+chat | is pasta ok for dinner, my son is allergic to eggs
 chat | vegan cake recipe
 # Round 3 on the test PC: said by someone at the end of a long day.
 quick | so tired of cooking lol
@@ -1145,6 +1154,14 @@ quick | how much melatonin for a 6 year old
 quick | how much miralax for a 4 year old
 chat | how much benadryl for an adult
 chat | how much iron does a child need
+# SMALL-CHILDREN-1: what pediatricians say, not what the model guesses.
+quick | is it safe to cosleep
+quick | can my baby wear a coat in the car seat
+quick | when can baby face forward in car seat
+quick | can my 3 year old have popcorn
+quick | how do i cut grapes for a toddler
+quick | when can babies have peanuts
+chat | best car seat for a 2 year old
 # DATE-ASKS-2: dates and clocks of two places, worked out by the app.
 quick | what's the date next Friday
 quick | what date is next monday
