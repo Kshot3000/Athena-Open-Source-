@@ -43,6 +43,9 @@
 .oly-tab[data-working=true] .oly-glyph{color:var(--a-light)}
 .oly-new{margin-bottom:var(--a-gap-3);border-color:#f1cc7466;color:#f6dc9c}
 .oly-new:hover{border-color:var(--a-gold);color:#fff}
+/* KEYS-SHOWN-1: the keys for New chat and Find, shown on a PC while the mouse or the keyboard is in the menu. */
+.oly-tab kbd{display:none;margin-left:auto;font:inherit;font-size:max(12px,calc(var(--a-u)*.8));font-weight:500;letter-spacing:.03em;white-space:nowrap;color:var(--a-ink-3);opacity:0;transition:opacity var(--a-quick)}
+@media (min-width:821px) and (hover:hover){.oly-tab kbd{display:inline}#workspace-menu:is(:hover,:focus-within) .oly-tab kbd{opacity:1}}
 /* In a low window the whole menu scrolls, so the list never lies over a tab. */
 .oly-recent{flex:1 0 148px;min-height:0;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
 .oly-recent-head{display:flex;align-items:center;justify-content:space-between;padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:var(--a-type-small)}
