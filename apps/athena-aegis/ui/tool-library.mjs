@@ -226,7 +226,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Maps",
-    "description": "Street maps of the places you choose, with no internet",
+    "description": "Street maps and directions for the places you choose, with no internet",
     "target": "nav-map"
   },
   {

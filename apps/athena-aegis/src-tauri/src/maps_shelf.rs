@@ -1,6 +1,8 @@
 //! OFFLINE-2: what the screen may ask of the street maps on this device.
 //! Reading and fetching are in maps.rs.
 
+use crate::map_near::here;
+use crate::map_route::{reach, route, Mode, Route};
 use crate::maps::{file_of, find, world_area, Area, Name, Online, Plan, Saved, WORLD};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -105,10 +107,36 @@ pub async fn map_lights(app: AppHandle, shelf: State<'_, Shelf>) -> Result<Vec<(
     Ok(maps(&app, &shelf)?.iter().find(|m| m.area.id == "world").map(Saved::lights).unwrap_or_default())
 }
 
-/// Named places in the saved areas, nearest to a point first.
+/// Places, streets and house numbers in the saved areas, nearest to a point first.
 #[tauri::command]
 pub async fn map_find(app: AppHandle, shelf: State<'_, Shelf>, words: String, lat: f64, lon: f64) -> Result<Vec<Name>, String> {
     let words: String = words.chars().take(120).collect();
     let open = maps(&app, &shelf)?;
     tauri::async_runtime::spawn_blocking(move || find(&open.iter().collect::<Vec<_>>(), &words, (lat, lon), 12)).await.map_err(|_| "The map could not be searched.".into())
+}
+
+type Point = (f64, f64);
+async fn beside<T: Send + 'static>(app: &AppHandle, shelf: &Shelf, work: impl FnOnce(&[&Saved]) -> T + Send + 'static) -> Result<T, String> {
+    let open = maps(app, shelf)?;
+    tauri::async_runtime::spawn_blocking(move || work(&open.iter().filter(|m| m.area.id != "world").collect::<Vec<_>>())).await.map_err(|_| "The map could not be read.".into())
+}
+fn on_earth(points: &[Point]) -> Result<(), String> { if points.iter().all(|p| p.0.abs() <= 85.0 && p.1.abs() <= 180.0) { Ok(()) } else { Err("That is not a place on Earth.".into()) } }
+
+/// The way between two points (latitude, longitude), worked out on this device.
+#[tauri::command]
+pub async fn map_route(app: AppHandle, shelf: State<'_, Shelf>, from: Point, to: Point, mode: Mode) -> Result<Route, String> {
+    on_earth(&[from, to])?;
+    beside(&app, &shelf, move |maps| route(maps.to_vec(), from, to, mode)).await?
+}
+/// The streets one gets to within some minutes, in five shares of the time.
+#[tauri::command]
+pub async fn map_reach(app: AppHandle, shelf: State<'_, Shelf>, from: Point, mode: Mode, minutes: f64) -> Result<Vec<Vec<[f64; 4]>>, String> {
+    on_earth(&[from])?;
+    beside(&app, &shelf, move |maps| reach(maps.to_vec(), from, mode, minutes)).await?
+}
+/// The address of a spot, or the street beside it.
+#[tauri::command]
+pub async fn map_here(app: AppHandle, shelf: State<'_, Shelf>, lat: f64, lon: f64) -> Result<Option<Name>, String> {
+    on_earth(&[(lat, lon)])?;
+    beside(&app, &shelf, move |maps| here(maps, lat, lon)).await
 }
