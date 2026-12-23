@@ -14,12 +14,16 @@ import { screenInput } from "./aegis-screen.mjs";
 import { parseMemoryCommand } from "./athena-memory.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { parseListRequest } from "./lists.mjs";
+import { parseMoveRequest } from "./reminder-moves.mjs";
 import { parseRoutineCommand } from "./routines.mjs";
 
 const JOIN = /[,.;!?]*\s+(?:and then|and also|and|then|also|plus)\s+|[.;!?]+\s+/gi;
 const POLITE = "(?:(?:please|also|then|athena,?|can you|could you|would you|will you) )*";
 /** Words that can only start a reminder, a timer, a note or something for a list. */
-const KEEP = new RegExp(`^${POLITE}(?:remind me (?:to|about|at|in|on|today|tonight|tomorrow|this|next|every|each)|(?:set|start)(?: me)?(?: up)? (?:an? |my )?(?:[\\w-]+[ -](?:minute|min|hour)s?[ -])?(?:timer|alarm|reminder)|wake me|don't let me forget|remember that (?:my|i|i'm|we|our)|(?:add|put) (?:(?!\\b(?:to|on) (?:my|our|the)\\b)[^.;!?]){1,160}? (?:to|on) (?:my|our|the) (?:[\\w'-]+ ){0,4}?list)\\b`, "i");
+const KEEP = new RegExp(`^${POLITE}(?:remind me (?:to|about|at|in|on|today|tonight|tomorrow|this|next|every|each)|(?:set|start)(?: me)?(?: up)? (?:an? |my )?(?:[\\w'-]+[ -]){0,4}?(?:timer|alarm|reminder)|(?:move|push|shift|change|reschedule|postpone|delay|bring|extend|snooze|add|take|put) (?:(?!\\b(?:and|then)\\b)[^.;!?]){0,90}?\\b(?:reminder|timer|alarm)|snooze (?:for|until|till)|wake me|don't let me forget|remember that (?:my|i|i'm|we|our)|(?:add|put) (?:(?!\\b(?:to|on) (?:my|our|the)\\b)[^.;!?]){1,160}? (?:to|on) (?:my|our|the) (?:[\\w'-]+ ){0,4}?list)\\b`, "i");
+const SETS = new RegExp(`^${POLITE}(?:set|start)\\b`, "i");
+/** "Set a timer for 10 minutes and an alarm for 7": the second one, without its "set". */
+const ANOTHER = /^(?:an?|another|one more) (?:[\w'-]+[ -]){0,4}?(?:timer|alarm|reminder) (?:for|at|in|on)\b/i;
 /** Words that turn back to her once a reminder or note is complete. */
 const TELL = new RegExp(`^${POLITE}(?:tell|show|give|read) me\\b`, "i");
 const QUESTION = new RegExp(`^${POLITE}(?:what's|how's|who's|(?:what|why|who|how|when|where) (?:is|are|was|were|do|does|did))\\b`, "i");
@@ -33,7 +37,7 @@ const MAX_CHARS = 400;
 const tidy = text => text.replace(/^[\s,]+|[\s,;.!]+$/g, "");
 const reminder = (text, now) => { const said = parseReminderCommand(text, now); return said?.action === "set" ? said : null; };
 /** She could do this now, as it stands. */
-const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutineCommand(text)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add";
+const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutineCommand(text)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add" || Boolean(parseMoveRequest(text, now)?.when);
 
 /**
  * The parts of a message, the ones the app keeps first, or null to leave it as
@@ -45,17 +49,18 @@ export function splitAsks(content, now) {
   const pieces = [];
   let from = 0;
   for (const joint of text.matchAll(JOIN)) {
-    const before = tidy(text.slice(from, joint.index)), next = text.slice(joint.index + joint[0].length);
+    const said = tidy(text.slice(from, joint.index)), before = pieces.length && ANOTHER.test(said) ? `set ${said}` : said, next = text.slice(joint.index + joint[0].length);
     if (!before) continue;
-    const kept = KEEP.test(before), whole = kept && complete(before, now);
+    const more = KEEP.test(next) || SETS.test(before) && ANOTHER.test(next), kept = KEEP.test(before), whole = kept && complete(before, now);
     // "Remind me to lock up and set an alarm at 5" is one reminder at 5.
     const asks = TELL.test(next) || QUESTION.test(next) && (!OPEN_ENDED.test(before) || /^[,.;!?]/.test(joint[0]) || text.endsWith("?"));
-    if (kept ? !whole || !(KEEP.test(next) || asks) : !KEEP.test(next)) continue;
+    if (kept ? !whole || !(more || asks) : !more) continue;
     pieces.push(joint[0].startsWith("?") ? `${before}?` : before);
     from = joint.index + joint[0].length;
   }
   if (!from) return null;
-  pieces.push(tidy(text.slice(from)));
+  const end = tidy(text.slice(from));
+  pieces.push(SETS.test(pieces.at(-1)) && ANOTHER.test(end) ? `set ${end}` : end);
   const keeps = pieces.filter(piece => KEEP.test(piece)), rest = pieces.filter(piece => !KEEP.test(piece) && !GREETING.test(piece));
   // Without a time she asks for one, but only where it is surely a reminder.
   if (!keeps.every(piece => complete(piece, now) || new RegExp(`^${POLITE}remind me to `, "i").test(piece) && reminder(piece, now))) return null;

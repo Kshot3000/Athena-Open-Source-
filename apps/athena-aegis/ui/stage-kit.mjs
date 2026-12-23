@@ -108,6 +108,24 @@ export function carve(material, { phone = false, kind = null, grain = 1 } = {}) 
   return material;
 }
 
+/** The Milky Way where it really lies, from the stars that Gaia counted
+ *  (scripts/build-milky-way.py). `equator` turns a direction toward right
+ *  ascension 0, 90 and the north pole of the sky into the scene's. */
+export function milkyMap(T, changed = () => {}) {
+  const blank = document.createElement("canvas"); blank.width = blank.height = 2; const map = new T.CanvasTexture(blank), image = new Image(); map.colorSpace = T.SRGBColorSpace; map.wrapS = T.RepeatWrapping; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
+  image.onload = () => { map.dispose(); map.image = image; map.needsUpdate = true; changed(); }; image.src = new URL("./vendor/sky/milky-way.webp", import.meta.url).href; return map;
+}
+export const MILKY = "uniform sampler2D uMilky; vec3 milky(vec3 j){ return texture2D(uMilky,vec2(atan(j.y,j.x)/6.2831853,0.5+asin(clamp(j.z,-1.0,1.0))/3.1415927)).rgb; }";
+export function milkyWay(T, { equator, strength = 0.2, far = 900, changed } = {}) {
+  const map = milkyMap(T, changed), ball = new T.Mesh(new T.SphereGeometry(far, 48, 32), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uMilky: { value: map }, uEquator: { value: equator }, uStrength: { value: strength } },
+    vertexShader: "varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.0); }",
+    fragmentShader: `varying vec3 vDir; uniform mat3 uEquator; uniform float uStrength; ${MILKY}
+      void main(){ vec3 c=milky(normalize(vDir)*uEquator); c*=(0.16+1.5*dot(c,vec3(0.33)))*uStrength; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/700.0; gl_FragColor=vec4(max(c,0.0),1.0);
+      #include <colorspace_fragment>
+      }` }));
+  ball.frustumCulled = false; ball.renderOrder = -4; return Object.assign(ball, { letGo() { map.dispose(); ball.geometry.dispose(); ball.material.dispose(); } });
+}
+
 /** Stars of many sizes with a faint band of the Milky Way, far behind it all. */
 export function starfield(T, { phone, many = phone ? 900 : 2600, far = 420, seed = 11, pixel = { value: 1 } } = {}) {
   const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647, at = new Float32Array(many * 3), look = new Float32Array(many * 4);

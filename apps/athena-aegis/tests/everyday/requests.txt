@@ -554,6 +554,22 @@ reminder | how much time is left on my timer
 reminder | what alarms do I have
 reminder | clear my reminders
 
+# REMIND-MOVE-1: another time for a reminder that is already there.
+move | move my dentist reminder to Friday at 3
+move | push my reminder back an hour
+move | change my alarm to 7
+move | add 5 minutes to my timer
+move | snooze for 10 minutes
+move | remind me again in 10 minutes
+move | reschedule the dentist reminder for tomorrow
+move | restart my timer
+move | snoze for 10 minutes
+move | what's the weather and move my dentist reminder to 5
+reminder | set a pasta timer for 10 minutes and tell me a joke
+reminder | set a timer for ten minutes and an alarm for 7
+calendar | move my dentist appointment to Friday at 3
+routine | every weekday at quarter to 8 tell me the news
+routine | remind me every day at half past nine to take my pills
 # TYPED-1, APP-ASKS-1: typed in a hurry, and what the app itself does
 now | wats the weather tmrw
 now | whats bitcoin at
