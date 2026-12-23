@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { approvePlan, decodeJobs, encodeJobs, finishedReply, jobStatus, makeJob, parseJobRequest, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
+import { approvePlan, decodeJobs, encodeJobs, finishedReply, jobStatus, makeJob, parseJobRequest, nameSources, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
   searchProblem, standardPlan, statusReply, topicProblem, unmatchedFigures } from "../ui/jobs.mjs";
-import { createJobRunner, webSearchUrl, wikipediaHits } from "../ui/job-runner.mjs";
+import { createJobRunner, fits, webSearchUrl, wikipediaHits } from "../ui/job-runner.mjs";
 import { busyHelpers, parseCheck, teamOf } from "../ui/job-team.mjs";
 import { pickPassages } from "../ui/document-passages.mjs";
 
@@ -19,6 +19,7 @@ test("plain requests for a long job, and the talk that is not one", () => {
     ["investigate mold in basements while I sleep", "mold in basements"], ["put a team on the best heat pumps", "the best heat pumps"], ["have your helpers look into quiet fans and report back", "quiet fans"], ["work on a week of cheap dinners in the background", "a week of cheap dinners"],
     ["do some research on Lisbon for me", "Lisbon"], ["/job quiet dishwashers", "quiet dishwashers"], ["research this and have it ready tonight", ""],
     ["Research black and white film photography", "black and white film photography"],
+    ["Research three quiet fans, compare them and write it up", "three quiet fans compared"], ["research the best tents and then compare them", "the best tents compared"], ["research how banks compare rates", "how banks compare rates"],
   ]) assert.equal(topic(said), want, said);
   for (const said of ["Research shows that coffee helps", "What does the research say about sleep?", "look into my eyes", "Write a poem", "the report is on my desk", "I did research on frogs", "work on your tone", "", "research a\nb"])
     assert.equal(parseJobRequest(said), null, said);
@@ -38,6 +39,9 @@ test("her plan is read line by line and bad lines are dropped", () => {
   const parts = parsePlan("Here is the plan:\n1. **How far do they go?** | e-bike range test\n- What do they cost? | \"e-bike price 2026\"\nquestion | search words\nWho am I? | kim@example.com\nHow far do they go? | again\n|---|---|\nIs it safe on hills? | e-bike hill brakes");
   assert.deepEqual(parts, [{ question: "How far do they go?", search: "e-bike range test" }, { question: "What do they cost?", search: "e-bike price 2026" }, { question: "Is it safe on hills?", search: "e-bike hill brakes" }]);
   assert.deepEqual(parsePlan("I would rather not."), []);
+  assert.deepEqual(parsePlan("| Question | Search |\n|---|---|\n| Which fans are quietest? | best quiet fans 2026 |"), [{ question: "Which fans are quietest?", search: "best quiet fans 2026" }]);
+  assert.deepEqual(standardPlan("three quiet fans compared", 2026).map(part => part.search), ["best quiet fans 2026", "quiet fans comparison test", "quiet fans price", "quiet fans problems reviews"]);
+  assert.equal(standardPlan("solar panels", 2026)[0].search, "solar panels");
   assert.ok(standardPlan("e-bikes", 2026).every(part => part.search && !searchProblem(part.search)));
   assert.ok(standardPlan("mail kim@example.com about 5551234567", 2026).every(part => !searchProblem(part.search)));
 });
@@ -140,7 +144,7 @@ test("web access is checked at the start and again at every request", async () =
   hits = () => { setting = "deny"; return [{ url: "https://a.example/", title: "Milk", snippet: "Milk is white" }]; };
   runner.approve(later.id, [{ question: "What is milk?", search: "milk" }, { question: "Is it white?", search: "white milk" }, { question: "Is it old?", search: "old milk" }, { question: "Is it cold?", search: "cold milk" }]);
   await until(() => later.state === "done");
-  assert.deepEqual([seen.fetched.length, seen.opened.length], [3, 0], "three were out; the fourth never left"); assert.match(later.parts[3].note, /turned off/);
+  assert.deepEqual([seen.fetched.length, seen.opened.length], [1, 0], "searches wait for each other, so the others never left"); assert.match(later.parts[3].note, /turned off/);
   assert.match(jobStatus(later), /no web pages read/);
 });
 
@@ -154,6 +158,23 @@ test("a search engine that turns her away is followed by Wikipedia, and a dead m
   await until(() => job.state === "paused");
   assert.deepEqual(seen.opened, ["https://en.wikipedia.org/wiki/Electric_bicycle"]);
   assert.match(jobStatus(job), /^Paused at 0 of 1\. Qwen did not respond/);
+});
+
+test("Wikipedia answers only what it knows about, and one refusal is not her last word on a plan", async () => {
+  for (const [search, title, snippet, want] of [["three quiet fans problems reviews", "Quiet Riot", "American heavy metal band whose fans", false], ["quiet fan noise decibels", "2026 Texas Senate election", "a quiet campaign", false], ["how electric bicycles work", "Electric bicycle", "work and range", true], ["tea history origins ancient china", "History of tea", "The history of tea spreads across China", true], ["tea ceremony japan", "Japanese tea ceremony", "", true]])
+    assert.equal(fits(search, { title, snippet }), want, `${search}: ${title}`);
+  const junk = JSON.stringify({ query: { search: [{ title: "Quiet Riot", snippet: "an American band with many fans" }] } });
+  let plans = 0;
+  const { runner } = rig({ hits: () => [], fetchText: async () => junk, ask: async () => ++plans === 1 ? "I cannot search the web." : "Which fans are quietest? | best quiet fans 2026\nWhat do they cost? | quiet fan price" });
+  const { job } = runner.plan("three quiet fans"); await until(() => job.state === "plan");
+  assert.deepEqual([plans, job.parts[0].search], [2, "best quiet fans 2026"]);
+  runner.approve(job.id, job.parts); await until(() => job.state === "done");
+  assert.equal(job.sources.length, 0); assert.match(job.parts[0].note, /Nothing came back/);
+});
+
+test("a report names its sites, never \"Document 5\"", () => {
+  const sources = [{ n: 1, url: "https://www.fans.example/quiet" }, { n: 5, url: "https://en.wikipedia.org/wiki/Fan" }];
+  assert.equal(nameSources("According to Source 1, it hums at 20 dB (Document 5). The document 5 adds more [1]. See pages 1 to 3 and source 9.", sources), "According to fans.example [1], it hums at 20 dB [5]. en.wikipedia.org [5] adds more [1]. See pages 1 to 3 and source 9.");
 });
 
 test("a stored job that was tampered with is left out", () => {

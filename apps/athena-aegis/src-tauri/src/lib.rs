@@ -2843,10 +2843,12 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            #[cfg(target_os = "windows")]
-            if window.label() == "main" && matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
-                if let Some(launcher) = window.app_handle().get_webview_window(obelisk_window::LABEL) {
-                    let _ = launcher.close();
+            // The launcher, a website she uses or a sign-in window would keep
+            // Athena running, with her model loaded, after her own window went.
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                for (label, other) in window.app_handle().webview_windows() {
+                    if label != "main" { let _ = other.destroy(); }
                 }
             }
             let _ = (window, event);
