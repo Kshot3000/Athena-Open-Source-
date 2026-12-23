@@ -14,36 +14,15 @@ import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
+import { REFUSED, fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl } from "./search-service.mjs";
 import { JOB_LIMITS, approvePlan, makeJob, nameSources, notesPrompt, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
 
+export { fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl };
 const STOPPED = Symbol("stopped");
 const BETWEEN = 1500;    // milliseconds between two searches
 const OUT_AT_ONCE = 3;   // helpers on the web at the same time
 const words = error => String(error?.message ?? error);
 const safe = text => !screenInput(text).length && !looksSecret(text);
-
-export const webSearchUrl = search => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(search)}`;
-export const wikipediaSearchUrl = search => `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=${encodeURIComponent(search)}`;
-const SMALL = new Set("the and for with from what which how does are is of in on to a an best good top review reviews comparison compared price prices cost test tests problems new near under over".split(" "));
-const stems = text => new Set((String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(word => !SMALL.has(word) && !/^\d+$/.test(word)).map(word => word.replace(/(?:e?s)$/, "")));
-// An encyclopedia has no prices and no tests of this year's products.
-const SHOPPING = /\b(?:best|top|cheap\w*|afford\w*|prices?|costs?|buy|deals?|reviews?|\w+est (?=\w+ \d{4}))\b/i;
-/** Does Wikipedia's answer fit the search? "quiet fans" also finds Quiet Riot,
- * so most of the words have to be there, and nothing to shop for is asked. */
-export function fits(search, { title, snippet }) {
-  if (SHOPPING.test(search)) return false;
-  const want = [...stems(search)], there = stems(`${title} ${snippet}`);
-  return !want.length || want.filter(word => there.has(word)).length >= Math.max(1, Math.ceil(want.length * 0.6));
-}
-/** Results of Wikipedia's own search, in the shape of the web results. */
-export function wikipediaHits(raw) {
-  try {
-    return JSON.parse(raw).query.search.slice(0, 4).map(({ title, snippet }) => ({
-      url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`, title: `${title}, Wikipedia`.slice(0, 200),
-      snippet: String(snippet).replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").slice(0, 300),
-    }));
-  } catch { return []; }
-}
 
 /**
  * @param host {ask(prompt,{level}), cancelAsk(), idle(), waiting(), fetchText(url), readPage(url), hits(html,url),
@@ -69,6 +48,8 @@ export function createJobRunner(host, jobs = []) {
     let reason = "", again = false;
     const web = [webSearchUrl(search), host.hits], wiki = [wikipediaSearchUrl(search), raw => wikipediaHits(raw).filter(hit => fits(search, hit))];
     for (const [address, read] of [web, web, wiki]) {
+      // A refusal is an answer: she does not ask that service again.
+      if (address === web[0] && reason === REFUSED) continue;
       if (address === web[0] && again) await host.wait(BETWEEN * 2);
       again = true;
       if (!allowed(address)) throw new Error("Web access was turned off in Tool permissions.");
@@ -76,7 +57,7 @@ export function createJobRunner(host, jobs = []) {
         const hits = read(await host.fetchText(address), address).filter(hit => safe(`${hit.title}\n${hit.snippet}`));
         if (hits.length) return hits;
         reason ||= "Nothing came back for this search.";
-      } catch (error) { reason = words(error); }
+      } catch (error) { if (reason !== REFUSED) reason = words(error); }
     }
     throw new Error(/fetch failed|could not resolve/i.test(reason) ? "I could not reach the internet." : reason);
   }

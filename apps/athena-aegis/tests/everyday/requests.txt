@@ -360,6 +360,8 @@ site | book a table for two on opentable.com
 site | fill out the form at library.org
 site | find me the cheapest price for a kettle
 site | go to amazon and find me a kettle
+site | find a desk lamp on ikea.com and tell me the price
+site | how much is an air fryer at target.com
 site | buy me a phone charger on Best Buy
 chat/web | what is Amazon worth
 chat | who founded eBay

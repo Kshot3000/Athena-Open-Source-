@@ -10,7 +10,8 @@ import { createTurns } from "./model-turn.mjs";
 import { pickPassages } from "./document-passages.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { unmatchedFigures } from "./jobs.mjs";
-import { SITE_LIMITS, comparePrompt, judgeStep, parseStep, searchField, siteAddress, siteOf, stepPrompt, stepWords, taskProblem } from "./site-rules.mjs";
+import { allowsCookies, cookieRefusal, linkNamed, linksIn, lookedFor, onlyLooking, ownCountry, resultLines, sells, usefulControls, wayIn } from "./site-first.mjs";
+import { SITE_LIMITS, comparePrompt, judgeStep, parseStep, resultsPrompt, searchField, siteAddress, siteOf, stepPrompt, stepWords, taskProblem } from "./site-rules.mjs";
 
 const STOPPED = Symbol("stopped"), BY_OWNER = "You stopped her.";
 const words = error => String(error?.message ?? error).replace(/^(?:Error: )+/, "");
@@ -59,7 +60,8 @@ export function createSiteRunner(host, tasks = []) {
     leg.state = "running"; leg.site = siteOf(leg.address); changed();
     await host.open(leg.address);
     say(leg, `Opened ${leg.site}`);
-    let note = "", unclear = 0, typed = false, before = "";
+    let note = "", unclear = 0, typed = false, before = "", searched = false, settled = 0, waited = 0, lists = 0;
+    const thing = lookedFor(task.task), looking = !!thing && onlyLooking(task.task);
     for (let count = 0; count < SITE_LIMITS.steps; count++) {
       const page = await settle(task), site = siteOf(page.url);
       if (page.url !== before) typed = false;
@@ -80,10 +82,45 @@ export function createSiteRunner(host, tasks = []) {
       const doc = { parts: [{ page: null, heading: "", text: page.text }], unread: [], partial: false };
       const clean = page.text.split("\n").filter(line => !screenInput(line).length).join("\n");
       const text = clean.length <= half ? clean : pickPassages({ ...doc, parts: [{ page: null, heading: "", text: clean }] }, `${task.task} ${task.details}`, { budget: half }).text;
-      const controls = page.controls.filter(control => !screenInput(`${control.label} ${control.value ?? ""}`).length);
-      const reply = await turns.think(task, stepPrompt({ task: task.task, details: [task.details, ...task.told].filter(Boolean).join(". "), site: leg.site, page: { ...page, controls }, text, done, note, budget,
+      const controls = usefulControls(page, looking).filter(control => !screenInput(`${control.label} ${control.value ?? ""}`).length);
+      // What needs no thinking is done first: turn down cookies, pick the
+      // owner's country, and put what they look for into the site's search.
+      const finder = searchField(controls), refusal = settled < 3 && cookieRefusal({ ...page, controls }), country = settled < 3 && ownCountry({ ...page, controls }, host.language?.(), finder), shop = settled < 3 && thing && !finder && wayIn({ controls }), way = country || shop;
+      if (refusal || way && (way.kind === "button" || allowed.has(siteOf(way.to)))) {
+        settled++;
+        const pressed = await host.act({ kind: "press", id: (refusal || way).id, text: "", mark: "" });
+        if (pressed.ok) { const line = refusal ? "Turned down the optional cookies" : country ? `Chose “${country.label}”` : "Went into the shop"; done.push(line); say(leg, line); }
+        continue;
+      }
+      // A shop's search answers with a list. It is read as one, and when the
+      // products come in late it gets a moment and a look further down.
+      if (searched && lists < 2) {
+        if (!sells(clean) && waited < 6) { waited++; if (waited === 4) await host.act({ kind: "scroll", id: 0, text: "", mark: "" }); await host.wait(1200); live(task); continue; }
+        if (sells(clean)) {
+          lists++;
+          const said = (await turns.think(task, resultsPrompt({ task: task.task, details: [task.details, ...task.told].filter(Boolean).join(". "), site: leg.site, thing, looking, title: page.title, text: resultLines(clean, thing, Math.floor(budget * .7)) }), "off")).trim();
+          const open = /^open\b[\s:“"]+(.{2,120}?)[”".]*$/i.exec(said), missing = /\b(?:not|isn't|aren't|no) (?:\w+ ){0,2}(?:listed|shown|given|mentioned|stated|specified|provided|available|included)\b/i.test(said);
+          let link = open ? linkNamed(open[1], controls) : looking && missing ? linksIn(said, controls)[0] : null;
+          // Before anything is bought the owner picks which one.
+          if (!looking && said && !open && !/^none\b/i.test(said)) {
+            lists = 2;
+            const pick = await card(task, { kind: "question", title: `${said.slice(0, 500)} Which one do you want?`, reason: "She opens it. Nothing is bought without your yes." });
+            if (pick === "skip") { note = "The owner did not pick one. Finish with what you found."; continue; }
+            task.told.push(`Which one? ${pick}`); told.push({ question: "Which one do you want?", answer: pick }); say(leg, "Asked you, and you answered");
+            const named = linksIn(said, controls);
+            link = linkNamed(pick, controls) ?? (/\bcheapest|lowest\b/i.test(pick) ? null : named[/\b(?:second|2(?:nd)?)\b/i.test(pick) ? 1 : /\b(?:third|3(?:rd)?)\b/i.test(pick) ? 2 : 0]);
+            if (!link) note = `The owner picked: ${pick.slice(0, 200)}. Press the link of that product.`;
+          }
+          if (link && judgeStep({ step: "press", control: link }, { allowed }).decision === "go" && (await host.act({ kind: "press", id: link.id, text: "", mark: "" })).ok) { done.push(`Opened “${link.label}”`); say(leg, `Opened “${link.label}”`); lists = 2; continue; }
+          if (looking && said && !open && !/^none\b/i.test(said)) { leg.answer = said.replace(/^done\b[\s:]*/i, "").slice(0, SITE_LIMITS.answer); leg.state = "done"; leg.unmatched = unmatchedFigures(leg.answer, `${task.task} ${task.details} ${task.told.join(" ")} ${seen.join("\n")}`); break; }
+          if (looking && !open) note = `Nothing on the first page fit. Search with other words, or finish.`;
+        }
+      }
+      const first = thing && finder && !searched && { step: "search", control: finder, text: thing };
+      searched ||= !!first;
+      const reply = first ? "" : await turns.think(task, stepPrompt({ task: task.task, details: [task.details, ...task.told].filter(Boolean).join(". "), site: leg.site, page: { ...page, controls }, text, done, note, budget,
         found: task.legs.filter(each => each !== leg && each.answer).map(each => `${each.site}: ${each.answer.slice(0, 200)}`).join(" | ") }), "off");
-      const step = parseStep(reply, controls);
+      const step = first || parseStep(reply, controls);
       note = "";
       if (step.step === "unclear") { note = step.why; if (++unclear === 4) { leg.reason = "She could not work out the next step."; break; } continue; }
       if (step.step !== "ask") unclear = 0;
@@ -110,7 +147,7 @@ export function createSiteRunner(host, tasks = []) {
       if (times === 3) { leg.reason = refused.has(key) ? `You said no to “${step.control?.label ?? "that step"}”, and she found no other way.` : "The page did not react to her."; break; }
       if (times === 2 && step.step !== "more") { note = `You already did this: ${stepWords(step)}. Try something else, or finish.`; continue; }
 
-      const verdict = judgeStep(step, { said: [task.task, task.details, ...task.told].join(" "), allowed, typed });
+      const verdict = judgeStep(step, { said: [task.task, task.details, ...task.told].join(" "), allowed, typed, page });
       let mark = "";
       if (verdict.decision === "hand") {
         const answer = await card(task, { kind: "hand", title: "This part is yours", reason: verdict.reason });
@@ -121,7 +158,7 @@ export function createSiteRunner(host, tasks = []) {
       if (verdict.decision === "ask") {
         const form = await host.act({ kind: "filled", id: step.control.id });
         if (!form.ok) { note = form.reason; continue; }
-        const answer = await card(task, { kind: "ask", title: step.step === "type" ? `Type this into ${step.control.label}?` : `Press “${step.control.label}” on ${site}?`, reason: verdict.reason,
+        const answer = await card(task, { kind: "ask", title: step.step === "type" ? `Type this into ${step.control.label}?` : allowsCookies(step.control, page) ? `Allow cookies on ${site}?` : `Press “${step.control.label}” on ${site}?`, reason: verdict.reason,
           fields: step.step === "type" ? [{ label: step.control.label, value: step.text }] : form.fields, address: page.url, yes: step.step === "type" ? "Type it" : "Yes, press it", no: "No" });
         if (answer !== "yes") { refused.add(key); note = `The owner said no to: ${stepWords(step)}. Do not try it again. Do something else or finish.`; say(leg, `You said no to “${step.control.label}”`); continue; }
         const again = await host.act({ kind: "filled", id: step.control.id });
