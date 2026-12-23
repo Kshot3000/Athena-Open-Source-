@@ -37,7 +37,7 @@ const SECTIONS: [(&str, &str); 8] = [
 /// Subjects Google News has no section for, as a fixed search.
 const SUBJECTS: [(&str, &str); 2] = [
     ("politics", "(Congress OR Senate OR \"White House\" OR election OR \"Supreme Court\") when:1d"),
-    ("war", "(war OR ceasefire OR airstrike OR \"drone strike\" OR troops) when:1d"),
+    ("war", "(war OR ceasefire OR airstrike OR \"drone strike\" OR troops) -\"trade war\" -\"price war\" -\"culture war\" -\"Star Wars\" when:1d"),
 ];
 /// League id and ESPN path.
 const LEAGUES: [(&str, &str); 11] = [

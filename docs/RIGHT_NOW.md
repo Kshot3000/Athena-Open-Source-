@@ -54,6 +54,26 @@ nothing is made up in its place.
 ESPN refuses date ranges. Scores therefore come from the current slate
 plus yesterday, and one team's games from that team's schedule.
 
+## Games (NOW-GAMES-1)
+
+A league's games stand under their day: what is on now, today, the days
+to come, then the days gone by. A team's page opens on one large game:
+the one that is on, else the next, else the last, with the ground and the
+national channel in the US when ESPN names one. "When do they play next?"
+and "do they play tonight?" are answered with the game to come, "did they
+win?" with the last one.
+
+A team wears a badge with its letters in its own two colours, never its
+crest, which is the team's mark. `badgeLook()` in `ui/now-draw.mjs` makes
+a middling colour a little deeper until white letters can be read on it,
+and gives a black or navy team an edge in its other colour.
+
+The wide layouts (a large lead story, two columns of headlines, large
+weather) had never been drawn since the app's sizes grow with the window:
+their size condition read `var(--a-px)`, and a browser does not work out
+`var()` in `@container` or `@media`. They count in `em` now, and a test
+refuses `var()` there in every stylesheet.
+
 ## Permission
 
 It follows the **Fetch a web page** permission, which is now **Allow**

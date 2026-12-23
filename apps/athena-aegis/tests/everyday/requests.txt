@@ -91,6 +91,10 @@ now | What's Apple stock at?
 now | how much is ethereum
 now | did the Bears win
 now | who won the Lakers game last night
+now | when do the Broncos play next
+now | who do the Broncos play next?
+now | when is the next Lakers game
+now | do the Lakers play tonight?
 now | what's the score of the Cowboys game
 now | when do the Yankees play next
 now | NFL scores
