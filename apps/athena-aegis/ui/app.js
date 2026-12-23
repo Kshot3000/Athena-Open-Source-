@@ -141,6 +141,7 @@ import { createAddonsView } from "./addons-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
+import { goBack } from "./phone-back.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -4278,6 +4279,15 @@ document.addEventListener("keydown",event=>{
     if(body.classList.contains("menu-open"))closeMenu(true);
     else olympus.dismiss();
   }
+});
+// PHONE-BACK-1: Android's back gesture, asked by MainActivity.kt.
+if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
+  menu(){if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
+  home(){
+    if($("oly-more").open){$("oly-more").open=false;return true;}
+    if(["card","panel","scene","talk"].every(id=>$("oly-"+id).hidden))return false;
+    olympus.dismiss();return true;
+  },
 });
 // The owner's own motion switch holds every ambient animation until
 // resumed; focus and visibility pausing add to it.
