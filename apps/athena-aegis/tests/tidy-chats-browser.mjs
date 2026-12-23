@@ -20,8 +20,9 @@ try {
 
   // Another chat, from the list: the open one stays open, and Undo brings it back.
   const rome = page.locator("#threads .thread-row", { hasText: "A trip to Rome" });
-  assert.equal(await rome.locator(".thread-delete").evaluate(node => getComputedStyle(node).opacity), "0"); await rome.hover(); await shot("pointed-at");
-  await rome.locator(".thread-delete").click(); assert.deepEqual(await rows(page), ["Bread at home", "My landlord letter"]);
+  const more = rome.locator(".thread-more-ways"); assert.equal(await more.evaluate(node => getComputedStyle(node).opacity), "0"); await rome.hover(); await shot("pointed-at");
+  await more.click(); assert.deepEqual(await page.$$eval("#chat-ways button", list => list.map(node => node.textContent)), ["Rename", "Keep at the top", "Save as Word", "Print or save as PDF", "Delete this chat"]); await shot("more");
+  await page.click("#chat-ways [data-way=bin]"); assert.deepEqual(await rows(page), ["Bread at home", "My landlord letter"]);
   assert.deepEqual(await kept(page), ["Bread at home", "My landlord letter"], "gone from the device at once"); await shot("deleted");
   assert.equal(await page.evaluate(() => document.activeElement.className), "thread-undo"); assert.match(await page.textContent("#messages"), /bread at home/);
   await page.keyboard.press("Enter"); assert.deepEqual(await rows(page), ["Bread at home", "A trip to Rome", "My landlord letter"]); assert.equal((await kept(page)).length, 3);
@@ -57,6 +58,6 @@ try {
 
   // A finger has no pointer to hover with, so the button is always there.
   const phone = await app.open(PHONE); await ask(phone.page, "hello from the phone"); await phone.page.click("#mobile-menu"); await phone.page.waitForTimeout(400); await phone.shot("phone");
-  assert.equal(await phone.page.locator("#threads .thread-delete").first().evaluate(node => getComputedStyle(node).opacity), "1"); assert.deepEqual(phone.errors, []); await phone.context.close();
+  assert.equal(await phone.page.locator("#threads .thread-more-ways").first().evaluate(node => getComputedStyle(node).opacity), "1"); assert.deepEqual(phone.errors, []); await phone.context.close();
   console.log("tidy chats proof passed");
 } finally { await app.close(); }

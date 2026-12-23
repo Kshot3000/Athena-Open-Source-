@@ -23,7 +23,7 @@ const told = async words => { for (let tries = 80; tries--; await page.waitForTi
 // The home screen can be read by anyone.
 assert.doesNotMatch(await page.locator("#athena-follow-ups").textContent(), /alone/); await shot("home");
 // All of a long history is there, drawn a piece at a time.
-const rows = () => page.locator("#threads .thread-delete").count(); assert.ok(await rows() <= 61);
+const rows = () => page.locator("#threads .thread-more-ways").count(); assert.ok(await rows() <= 61);
 for (let n = 3; n-- && await page.locator(".thread-more").count();) await page.locator(".thread-more").click();
 assert.ok(await rows() >= 181, String(await rows())); assert.equal(await page.locator(".thread-more").count(), 0);
 

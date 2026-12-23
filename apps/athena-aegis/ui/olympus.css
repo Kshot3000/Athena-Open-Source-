@@ -58,10 +58,18 @@
 .sidebar .thread-row .thread{flex:1;min-width:0}
 .sidebar .thread-row:has(.selected){background:#ffffff14}
 .sidebar .thread-row .thread.selected{background:none}
-.thread-delete{flex:none;width:36px;min-height:36px;padding:0;border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink-3);font:400 calc(var(--a-u)*1.25)/1 var(--a-face);cursor:pointer}
+:is(.thread-delete,.thread-more-ways){flex:none;width:36px;min-height:36px;padding:0;border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink-3);font:400 calc(var(--a-u)*1.25)/1 var(--a-face);cursor:pointer}
 .thread-delete:hover,.thread-delete:focus-visible{background:#ffffff14;color:var(--a-bad)}
+.thread-more-ways{display:grid;place-items:center}
+.thread-more-ways:is(:hover,:focus-visible,[aria-expanded=true]){background:#ffffff1f;color:var(--a-ink)}
+.thread-more-ways .act-sign{width:20px;height:20px;stroke-width:3}
+.sidebar .thread-row{position:relative}
+.thread-pin{position:absolute;right:9px;width:17px;height:17px;color:var(--a-ink-3);pointer-events:none}
+.sidebar .thread-row[data-pinned] .thread{padding-right:32px}
+.thread-name{flex:1;min-width:0;min-height:calc(var(--a-u)*2.35);margin:0;padding:0 var(--a-gap-3);border:1px solid var(--a-light);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);font:400 calc(var(--a-u)*.95)/1.3 var(--a-face)}
 /* Out of the way until the chat is pointed at or reached with the keyboard. */
-@media(hover:hover){.sidebar .thread-row{position:relative}.sidebar .thread-delete{position:absolute;right:0;opacity:0}.sidebar .thread-row:is(:hover,:focus-within) .thread{padding-right:38px}.sidebar .thread-row:is(:hover,:focus-within) .thread-delete{opacity:1}}
+@media(hover:hover){.sidebar .thread-more-ways{position:absolute;right:0;opacity:0}.sidebar .thread-row:is(:hover,:focus-within,:has([aria-expanded=true])) .thread{padding-right:38px}.sidebar .thread-row:is(:hover,:focus-within,:has([aria-expanded=true])) .thread-more-ways{opacity:1}.sidebar .thread-row:is(:hover,:focus-within,:has([aria-expanded=true])) .thread-pin{opacity:0}}
+@media(hover:none){.thread-pin{right:44px}}
 .thread-gone{display:flex;align-items:center;justify-content:space-between;gap:var(--a-gap-2);min-height:calc(var(--a-u)*2.35);padding:0 var(--a-gap-3);color:var(--a-ink-3);font:400 calc(var(--a-u)*.95)/1.3 var(--a-face)}
 .thread-undo,.oly-keep button{min-height:32px;padding:0 var(--a-gap-3);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:none;color:var(--a-light);font:500 var(--a-type-small)/1.2 var(--a-face);cursor:pointer}
 .thread-undo:hover,.oly-keep button:hover{background:#ffffff14;color:#fff}
@@ -234,6 +242,12 @@
 :is(.answer-ways,.oly-more-list) .act-sign{grid-row:span 2;width:calc(var(--a-u)*1.5);height:calc(var(--a-u)*1.5);color:var(--a-light)}
 :is(.answer-ways,.oly-more-list) strong{align-self:end;font-size:var(--a-type);font-weight:500;line-height:1.3}
 :is(.answer-ways,.oly-more-list) small{align-self:start;font-size:var(--a-type-small);line-height:1.3;color:var(--a-ink-3)}
+/* The list of a whole chat: a sign and a word, no second line. */
+#chat-ways button{min-height:var(--a-tap);padding-right:var(--a-gap-5)}
+#chat-ways .act-sign{grid-row:auto;width:calc(var(--a-u)*1.25);height:calc(var(--a-u)*1.25)}
+#chat-ways strong{align-self:center;font-weight:400}
+#chat-ways [data-way=bin]{margin-top:var(--a-gap-1);color:var(--a-bad)}
+#chat-ways [data-way=bin] .act-sign{color:inherit}
 @keyframes ways-in{from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.answer-ways:popover-open{animation:none}}
 .olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
@@ -382,7 +396,7 @@
 .oly-set .ability-copy :is(small,.update-badge){grid-area:1/2/3;margin:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
 /* What a row does: it opens something, it goes to the next choice, or it is a switch. */
 .oly-set .ability::after{content:"";flex:none;width:.5em;height:.5em;border:solid var(--a-ink-3);border-width:2px 2px 0 0;rotate:45deg;margin-inline:.1em .3em}
-.oly-set #drawer-graphics::after{width:.62em;height:1em;border:0;rotate:none;margin-inline:0 .2em;background:var(--a-ink-3);clip-path:polygon(50% 0,100% 38%,0 38%,0 62%,100% 62%,50% 100%,0 62%,0 38%)}
+.oly-set :is(#drawer-graphics,#voice-pace)::after{width:.62em;height:1em;border:0;rotate:none;margin-inline:0 .2em;background:var(--a-ink-3);clip-path:polygon(50% 0,100% 38%,0 38%,0 62%,100% 62%,50% 100%,0 62%,0 38%)}
 .oly-set .ability[aria-pressed]::after,.oly-pref input[type=checkbox]{appearance:none;box-sizing:border-box;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*1.55);margin:0;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);rotate:none;cursor:pointer;
  background:radial-gradient(circle at calc(var(--a-u)*.76) 50%,var(--a-ink-2) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-panel);transition:background var(--a-quick)}
 .oly-set .ability[aria-pressed=true]::after,.oly-pref input[type=checkbox]:checked{border-color:var(--a-gold);background:radial-gradient(circle at calc(100% - var(--a-u)*.76) 50%,var(--a-gold-ink) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-gold)}

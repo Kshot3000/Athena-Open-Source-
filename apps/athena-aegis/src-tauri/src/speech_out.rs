@@ -18,6 +18,8 @@ use tauri::AppHandle;
 
 pub const ATHENA_SPEAKER: i32 = 22; // bf_isabella
 pub const ATHENA_SPEED: f32 = 1.0; // natural pace: 0.92 read slow on the Fold7 (2026-12-12)
+/// The owner may ask her to speak slower or faster. Beyond this words blur.
+pub fn speed_for(pace: Option<f32>) -> f32 { ATHENA_SPEED * pace.filter(|p| p.is_finite()).unwrap_or(1.0).clamp(0.7, 1.4) }
 pub const MAX_CHUNK_CHARS: usize = 400;
 pub const VOICE_FILES: [&str; 5] =
     ["model.onnx", "voices.bin", "tokens.txt", "lexicon-gb-en.txt", "lexicon-us-en.txt"];
@@ -129,17 +131,17 @@ mod engine {
         Ok(Engine { tts, lexicon })
     }
 
-    pub fn synthesize(dir: &std::path::Path, text: &str) -> Result<Vec<u8>, String> { say(dir, text, None) }
+    pub fn synthesize(dir: &std::path::Path, text: &str, pace: Option<f32>) -> Result<Vec<u8>, String> { say(dir, text, None, pace) }
 
     /// `sounds` replaces her English pronunciation, for other languages.
-    pub fn say(dir: &std::path::Path, text: &str, sounds: Option<String>) -> Result<Vec<u8>, String> {
+    pub fn say(dir: &std::path::Path, text: &str, sounds: Option<String>, pace: Option<f32>) -> Result<Vec<u8>, String> {
         let cell = ENGINE.get_or_init(|| Mutex::new(None));
         let mut guard = cell.lock().map_err(|_| "Voice engine lock unavailable".to_string())?;
         if guard.is_none() { *guard = Some(load(dir)?); }
         let engine = guard.as_ref().expect("engine just loaded");
         let phonemes = sounds.unwrap_or_else(|| engine.lexicon.phonemize(text));
         let config = GenerationConfig {
-            sid: ATHENA_SPEAKER, speed: ATHENA_SPEED,
+            sid: ATHENA_SPEAKER, speed: speed_for(pace),
             phoneme_codepoints: Some(vec![phonemes.chars().map(|c| c as i32).collect()]),
             ..Default::default()
         };
@@ -153,12 +155,12 @@ mod engine {
 /// Her real voice, for the recognizer's round-trip test (speech_in.rs).
 #[cfg(all(test, feature = "neural-voice"))]
 pub fn synthesize_for_test(dir: &std::path::Path, text: &str) -> Result<Vec<u8>, String> {
-    engine::synthesize(dir, text)
+    engine::synthesize(dir, text, None)
 }
 
 #[cfg(all(test, feature = "neural-voice"))]
 pub fn say_for_test(voice: &std::path::Path, lang: &str, text: &str) -> Result<Vec<u8>, String> {
-    engine::say(voice, text, Some(crate::speech_world::phonemize(lang, text).ok_or("no sounds")?))
+    engine::say(voice, text, Some(crate::speech_world::phonemize(lang, text).ok_or("no sounds")?), None)
 }
 
 #[tauri::command]
@@ -180,20 +182,20 @@ pub fn athena_voice_status(app: AppHandle) -> VoiceStatus {
 }
 
 #[tauri::command]
-pub async fn athena_speak(app: AppHandle, text: String) -> Result<tauri::ipc::Response, String> {
+pub async fn athena_speak(app: AppHandle, text: String, pace: Option<f32>) -> Result<tauri::ipc::Response, String> {
     let text = check_chunk(&text)?.to_string();
     #[cfg(feature = "neural-voice")]
     {
         #[cfg(target_os = "android")]
         ensure_voice_files();
         let dir = voice_dir(&app)?;
-        let wav = tauri::async_runtime::spawn_blocking(move || engine::synthesize(&dir, &text))
+        let wav = tauri::async_runtime::spawn_blocking(move || engine::synthesize(&dir, &text, pace))
             .await.map_err(|_| "Speech was interrupted".to_string())??;
         Ok(tauri::ipc::Response::new(wav))
     }
     #[cfg(not(feature = "neural-voice"))]
     {
-        let _ = (app, text);
+        let _ = (app, text, pace);
         Err("This build does not include Athena's neural voice".into())
     }
 }
@@ -207,22 +209,22 @@ pub fn spoken_languages(app: &AppHandle) -> Vec<&'static str> {
 
 /// Say text in another language, in her own voice.
 #[tauri::command]
-pub async fn athena_speak_in(app: AppHandle, text: String, lang: String) -> Result<tauri::ipc::Response, String> {
+pub async fn athena_speak_in(app: AppHandle, text: String, lang: String, pace: Option<f32>) -> Result<tauri::ipc::Response, String> {
     let text = check_chunk(&text)?.to_string();
     if !spoken_languages(&app).contains(&lang.as_str()) { return Err("She cannot say that language aloud.".into()); }
     #[cfg(feature = "neural-voice")]
     {
         let dir = voice_dir(&app)?;
         let wav = tauri::async_runtime::spawn_blocking(move || {
-            if lang == "en" { return engine::synthesize(&dir, &text); }
+            if lang == "en" { return engine::synthesize(&dir, &text, pace); }
             let sounds = crate::speech_world::phonemize(&lang, &text).ok_or("She could not read those words aloud.")?;
-            engine::say(&dir, &text, Some(sounds))
+            engine::say(&dir, &text, Some(sounds), pace)
         }).await.map_err(|_| "Speech was interrupted".to_string())??;
         Ok(tauri::ipc::Response::new(wav))
     }
     #[cfg(not(feature = "neural-voice"))]
     {
-        let _ = (app, text);
+        let _ = (app, text, pace);
         Err("This build does not include Athena's neural voice".into())
     }
 }
@@ -236,9 +238,13 @@ mod tests {
     #[test]
     fn speaks_every_word_when_voice_files_are_installed() {
         let Some(dir) = std::env::var_os("ATHENA_VOICE_DIR") else { return };
-        let wav = engine::synthesize(std::path::Path::new(&dir), "The shield logged it. Aegis passes nothing.").unwrap();
+        let wav = engine::synthesize(std::path::Path::new(&dir), "The shield logged it. Aegis passes nothing.", None).unwrap();
         let seconds = (wav.len() - 44) as f32 / 2.0 / 24_000.0;
         assert!(seconds > 1.5 && seconds < 8.0, "{seconds}s of audio");
+    }
+    #[test]
+    fn her_pace_stays_where_words_are_clear() {
+        assert_eq!([None, Some(0.87), Some(9.0), Some(0.1), Some(f32::NAN)].map(speed_for), [1.0, 0.87, 1.4, 0.7, 1.0]);
     }
     #[test]
     fn chunks_are_bounded_and_secret_screened() {

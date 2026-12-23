@@ -57,7 +57,7 @@ function cleanMessage(m) {
   const ts = m.ts instanceof Date ? m.ts : new Date(m.ts);
   if (Number.isNaN(ts.getTime())) return null;
   const out = { role: m.role, content: m.content, mode: MODES.has(m.mode) ? m.mode : "athena", ts };
-  if (["exact", "ticks", "chance", "memory", "reminder", "routine", "world", "last30", "sky", "now", "molecule", "music", "graph", "chess", "studio", "meeting", "translate", "calendar", "list", "track", "mail", "lesson", "solar", "places", "body", "water", "physics", "play", "wiki", "map", "draw", "room", "hands", "task", "privacy", "access", "backup", "profile", "packs", "job", "site", "workshop", "connection", "addon", "home", "skill"].includes(m.source)) out.source = m.source;
+  if (["exact", "ticks", "chance", "memory", "reminder", "routine", "world", "last30", "sky", "now", "molecule", "music", "graph", "chess", "studio", "meeting", "translate", "calendar", "list", "track", "mail", "lesson", "solar", "places", "body", "water", "physics", "play", "pc", "cook", "wiki", "map", "draw", "room", "hands", "task", "privacy", "access", "backup", "profile", "packs", "job", "site", "workshop", "connection", "addon", "home", "skill"].includes(m.source)) out.source = m.source;
   // The text from another program it was about, and a changed text that is shown as it is.
   if (typeof m.about?.text === "string" && m.about.text.trim() && m.role === "user") out.about = { text: m.about.text.slice(0, STORE_LIMITS.maxDraftChars), change: m.about.change === true, ...(m.about.reply === true ? { reply: true } : {}) };
   if (m.plain === true && m.role === "assistant") out.plain = true;
@@ -91,7 +91,7 @@ function cleanThread(t) {
   if (!messages.length && !draft) return null;
   const title = typeof t.title === "string" && t.title.trim()
     ? wholeCharacters(t.title.slice(0, STORE_LIMITS.maxTitleChars)) || "Conversation" : "Conversation";
-  return { id: t.id, title, messages, draft };
+  return { id: t.id, title, messages, draft, ...(t.pinned === true ? { pinned: true } : {}) };
 }
 
 // Every answer and every pause in typing saves, and nearly all chats are as they
@@ -99,7 +99,7 @@ function cleanThread(t) {
 // kept of it has changed.
 const written = new WeakMap();
 const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection", "web"];
-const same = (before, t) => before.id === t.id && before.title === t.title && before.draft === t.draft && before.told.length === t.messages.length
+const same = (before, t) => before.id === t.id && before.title === t.title && before.draft === t.draft && before.pinned === t.pinned && before.told.length === t.messages.length
   && before.told.every((told, i) => KEPT.every((field, k) => told[k] === t.messages[i]?.[field]));
 /** { id, json, size } of one chat as it is stored, or null when nothing of it is kept. */
 function encoded(t) {
@@ -115,7 +115,7 @@ function encoded(t) {
     const json = JSON.stringify(wire);
     entry = { id: clean.id, json, size: utf8.encode(json).length + 1 };
   }
-  if (t && Array.isArray(t.messages)) written.set(t, { id: t.id, title: t.title, draft: t.draft, told: t.messages.map(m => KEPT.map(field => m?.[field])), entry });
+  if (t && Array.isArray(t.messages)) written.set(t, { id: t.id, title: t.title, draft: t.draft, pinned: t.pinned, told: t.messages.map(m => KEPT.map(field => m?.[field])), entry });
   return entry;
 }
 

@@ -48,7 +48,7 @@ const ABOUT_APP = [
     "I hear you only while listening is switched on, and the screen shows it when it is. What you say is turned into words on this device."],
   [/^(?:where am i|what(?:'s| is) my (?:current )?(?:location|address)|(?:do you )?know where i (?:am|live)|which (?:city|town|country) am i in)(?: (?:right now|now|at the moment))?$/i,
     "I don't know where you are, because I never look at your location. Tell me your town, and I can show it on the globe or give you its weather."],
-  [/^(?:(?:go|turn|switch to|use|turn on|enable) (?:to )?(?:dark|light|night|day)(?: (?:mode|theme))?|(?:dark|light) (?:mode|theme)(?: (?:on|off|please))?|make (?:the (?:screen|app|background)|it|everything) (?:dark|light|darker|lighter|white|black|brighter))$/i,
+  [/^(?:(?:go|turn|switch to|use|turn on|enable) (?:to )?(?:dark|light|night|day)(?: (?:mode|theme))?|(?:dark|light) (?:mode|theme)(?: (?:on|off|please))?|make (?:the (?:screen|app|background)|it|everything) (?:dark|light|darker|lighter|white|black|brighter)|(?:change|set|pick|choose|switch) (?:the |your |my |a )?(?:(?:app|chat) )?(?:background|wallpaper|theme|colou?rs?|colou?r scheme|skin|look))$/i,
     "I have one look, and it is a dark one. If the words are hard to read, say “turn on high contrast” or “make the text bigger”."],
 ];
 export function aboutApp(text) {
