@@ -90,6 +90,14 @@ const SCENES = {
 
   lists: () => panel("left:178px;top:62px;width:290px;height:274px;padding:30px 28px;transform:rotateY(-18deg) rotateX(6deg) rotateZ(1.5deg) translateZ(20px)", range(5, at => `<div class="row" style="margin-bottom:21px"><s class="tick ${at < 3 ? "on" : ""}">${at < 3 ? '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="#3b2503" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}</s>${line([54, 70, 46, 64, 38][at], at < 3 ? "dim" : "bright", "height:10px")}</div>`), "front"),
 
+  cook: () => svg(`<ellipse cx="320" cy="322" rx="190" ry="30" fill="#ff9a3c" opacity=".5" filter="url(#soft)"/>
+      ${range(9, at => { const x = 212 + at * 27, tall = 30 + 16 * chance(at); return `<path d="M${x - 9} 330q-7-14 9-${tall}q16 ${tall - 14} 9 ${tall}z" fill="url(#fire)" filter="url(#glow)"/>`; })}
+      ${range(3, at => `<path d="M${268 + at * 52} ${122 - at % 2 * 10}c-22-26 22-40 0-${66 + at % 2 * 12}" fill="none" stroke="#d6f1ff" stroke-width="7" stroke-linecap="round" opacity="${[.5, .75, .5][at]}" filter="url(#glow)"/>`)}
+      <path d="M196 196h-34q-12 0-12 12v8q0 12 12 12h34M444 196h34q12 0 12 12v8q0 12-12 12h-34" fill="none" stroke="#a9dcff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M192 160h256v96q0 44-44 44H236q-44 0-44-44z" fill="url(#pane)" stroke="#d6f1ff" stroke-width="3.5"/><path d="M194 198q32-15 63 0t63 0t63 0t63 0v58q0 42-42 42H236q-42 0-42-42z" fill="url(#gold)" opacity=".62"/>
+      ${range(7, at => `<circle cx="${222 + at * 33}" cy="${226 + 44 * chance(at + 5)}" r="${4 + 6 * chance(at + 9)}" fill="#fff6dc" opacity=".72"/>`)}
+      <path d="M208 172v84q0 26 22 30" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/><rect x="180" y="148" width="280" height="17" rx="8.5" fill="url(#ice)" filter="url(#glow)"/>`),
+
   mail: () => page("left:234px;top:44px;height:210px;transform:translateZ(-20px)", 3)
     + svg(`<path d="M170 178q0-16 16-16h268q16 0 16 16v132q0 16-16 16H186q-16 0-16-16z" fill="#1d5cc0" fill-opacity=".5" stroke="#a9dcff" stroke-width="2.5"/><path d="M172 320l118-88q30-22 60 0l118 88" fill="url(#ice)" fill-opacity=".34" stroke="#d6f1ff" stroke-width="2.5"/>
       <path d="M170 176l122 92q28 20 56 0l122-92v134q0 16-16 16H186q-16 0-16-16z" fill="url(#ice)" fill-opacity=".52" stroke="#eafaff" stroke-width="2.5" filter="url(#glow)"/><circle cx="464" cy="166" r="20" fill="url(#gold)" filter="url(#glow)"/>`),

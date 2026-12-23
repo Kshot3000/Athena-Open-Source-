@@ -8,7 +8,7 @@ import { amountOf, clock, cookWords, isForHer, timerName } from "./cook.mjs";
 
 const STAR = "M12 1.6c.8 6.3 2.3 7.9 10.4 10.4-8.1 2.5-9.6 4.1-10.4 10.4-.8-6.3-2.3-7.9-10.4-10.4 8.1-2.5 9.6-4.1 10.4-10.4z", SVG = "http://www.w3.org/2000/svg";
 /** A bell nobody comes to stops after this long. The timer stays gold. */
-const RINGS = 60_000, EVERY = 3000, SOONEST = 60_000, ROUND = 2 * Math.PI * 54;
+const RINGS = 60_000, ELSEWHERE = 9000, EVERY = 4000, SOONEST = 60_000, ROUND = 2 * Math.PI * 54;
 const EAR = { listening: "Listening", hearing: "Listening", transcribing: "One moment" };
 
 /** What she is asked while they cook. */
@@ -19,9 +19,10 @@ export function kitchenPrompt(recipe, at, question) {
 
 /**
  * @param {HTMLDialogElement} root
- * @param {object} host `ask(prompt)` her model or null, `speak(words)`, `hush()`, `aloud()` whether she reads by herself,
+ * @param {object} host `ask(prompt)` her model or null, `leave()` stops it, `errands(words)` and `errand(words)` what belongs in the chat, `speak(words)`, `hush()`, `aloud()` whether she reads by herself,
  * `talk()` and `ear()` the microphone, `recent()` recipes from the chats, `write(dish)` has her write one, `remind(words, due)`
- * and `forget(id)` and `reminded(id)` the reminder behind a timer, `bell()`, `copyless`, `now()`, `awake(on)` keeps the screen lit
+ * and `forget(id)` and `reminded(id)` the reminder behind a timer, `bell()` for a timer and `tick()` for a star, `rang(words)` a timer that
+ * ended while this was closed, `voice()` and `canTalk()` what there is, `now()`, `awake(on)` keeps the screen lit
  */
 export function createCookView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-cook]")].map(node => [node.dataset.cook, node])), now = () => host.now();
@@ -42,20 +43,22 @@ export function createCookView(root, host) {
   }
   function go(to, { spoken = false } = {}) {
     if (!recipe) return; const next = Math.max(0, Math.min(last() + 1, to)); if (next === at && !spoken) return;
-    at = next; asking++; say(""); render(); ui.step.focus({ preventScroll: true }); root.querySelector(".cook-stage").scrollTop = 0;
+    at = next; asking++; say(""); render(); ui.step.focus({ preventScroll: true }); ui.stage.scrollTop = 0; ui.step.classList.remove("cook-new"); void ui.step.offsetWidth; ui.step.classList.add("cook-new");
     if (aloud || spoken) read(); else host.hush();
   }
 
   // ── Timers ──────────────────────────────────────────────────
   function start(ms, name) {
     const end = now() + ms, timer = { key: ++count, name, end, total: ms, rang: 0, id: ms >= SOONEST ? host.remind(`${name} timer`, new Date(end)) : null };
-    timers.push(timer); host.wake?.(); tick(); return timer;
+    timers.push(timer); tick(); return timer;
   }
   const drop = timer => { if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer); host.hush(); tick(); };
   function more(timer, ms) {
     const { name } = timer; if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer);
     const next = start(Math.max(0, timer.end - now()) + ms, name); host.hush(); return next;
   }
+  /** "10 min", the same in every language. */
+  const brief = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return s < 60 ? `${s} s` : [h && `${h} h`, m && `${m} min`].filter(Boolean).join(" "); };
   const words = ms => { const s = Math.max(1, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), some = (n, unit) => n ? `${n} ${unit}${n === 1 ? "" : "s"}` : ""; return s < 60 ? some(s, "second") : [some(h, "hour"), some(m, "minute")].filter(Boolean).join(" and "); };
   const soonest = name => { const like = name && timers.filter(each => each.name.includes(name) || name.includes(each.name)); return (like?.length ? like : timers).toSorted((a, b) => a.end - b.end)[0]; };
   function tick() {
@@ -64,10 +67,15 @@ export function createCookView(root, host) {
     for (const each of timers) {
       if (each.end > now()) continue;
       if (!root.open && each.id) continue;
-      if (!each.rang) { each.rang = now(); each.bell = 0; if (each.id) host.forget(each.id); each.id = null; if (root.open) host.speak(`The ${each.name} timer is done.`); }
-      if (now() - each.rang < RINGS && now() - each.bell >= EVERY) { each.bell = now(); host.bell(); }
+      const done = `The ${each.name} timer is done.`;
+      if (!each.rang) {
+        each.rang = now(); each.bell = 0; if (each.id) host.forget(each.id); each.id = null;
+        // The bell first, then what it is for.
+        if (root.open) setTimeout(() => { if (root.open && timers.includes(each)) host.speak(done); }, 1300); else host.rang(done);
+      }
+      if (now() - each.rang < (root.open ? RINGS : ELSEWHERE) && now() - each.bell >= EVERY) { each.bell = now(); host.bell(); }
     }
-    if (!root.open) timers = timers.filter(each => !each.rang || now() - each.rang < RINGS);
+    if (!root.open) timers = timers.filter(each => !each.rang || now() - each.rang < ELSEWHERE);
     clearTimeout(beat); if (timers.length) beat = setTimeout(tick, 250); drawTimers();
   }
   const orbs = new Map();
@@ -78,12 +86,15 @@ export function createCookView(root, host) {
       if (!node) {
         node = make("li", "cook-timer"); const dial = document.createElementNS(SVG, "svg"); dial.setAttribute("viewBox", "0 0 120 120"); dial.setAttribute("aria-hidden", "true");
         for (const name of ["cook-track", "cook-arc"]) { const ring = document.createElementNS(SVG, "circle"); for (const [key, value] of [["cx", 60], ["cy", 60], ["r", 54], ["class", name]]) ring.setAttribute(key, value); dial.append(ring); }
-        const acts = make("div", "cook-acts"); acts.append(button("2 more minutes", () => more(each, 120_000)), button("Stop", () => drop(each))); acts.lastChild.setAttribute("aria-label", `Stop the ${each.name} timer`);
-        node.append(dial, make("b"), own(make("span", "", each.name)), acts); orbs.set(each.key, node); ui.timers.append(node);
+        const acts = make("div", "cook-acts"); acts.append(button("2 more minutes", () => more(each, 120_000), "cook-more"), button("Stop", () => { drop(each); ui.step.focus({ preventScroll: true }); })); acts.lastChild.setAttribute("aria-label", `Stop the ${each.name} timer`);
+        const name = make("span", "", each.name); if (!/^(?:cooking|kitchen)$/.test(each.name)) own(name);
+        node.append(dial, make("b"), name, acts); orbs.set(each.key, node); ui.timers.append(node);
       }
       const left = each.end - now(), time = left > 0 ? clock(left) : "Done"; if (node.children[1].textContent !== time) node.children[1].textContent = time;
       node.toggleAttribute("data-rang", left <= 0); const arc = node.querySelector(".cook-arc"); arc.style.strokeDasharray = ROUND; arc.style.strokeDashoffset = String(ROUND * (1 - Math.max(0, Math.min(1, left / each.total))));
     }
+    for (const node of ui.times.children) node.hidden = timers.some(each => each.name === node.dataset.name && !each.rang);
+    ui.times.hidden = ![...ui.times.children].some(node => !node.hidden);
     ui.timers.hidden = !timers.length; root.toggleAttribute("data-timers", timers.length > 0);
   }
 
@@ -95,16 +106,18 @@ export function createCookView(root, host) {
   function render() {
     root.dataset.page = !recipe ? "none" : !at ? "ready" : at > last() ? "end" : "step";
     ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
-    ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice(); sync(); drawTimers();
-    if (!recipe) return drawNone();
+    ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice() || !recipe; sync();
+    if (!recipe) { drawTimers(); return drawNone(); }
     const each = step();
-    ui.where.textContent = each ? `Step ${at} of ${last()}` : at ? "" : recipe.serves ? `For ${recipe.serves}` : "";
+    ui.changed.hidden = !!at || !recipe.from || recipe.from === recipe.serves; ui.changed.textContent = ui.changed.hidden ? "" : `The steps were written for ${recipe.from}. Where one names an amount, go by this list.`;
+    ui.where.textContent = each ? `Step ${at} of ${last()}` : at ? "" : recipe.serves ? recipe.serves === 1 ? "For 1 person" : `For ${recipe.serves} people` : "";
     ui.step.textContent = each ? each.text : at ? "Enjoy your meal." : "Get these ready"; ui.step.translate = !each; ui.step.dataset.long = !each ? "" : each.text.length > 150 ? "very" : each.text.length > 80 ? "yes" : "";
     ui.uses.hidden = !each?.uses.length; ui.uses.replaceChildren(...(each?.uses ?? []).map(words => own(make("li", "", words))));
     ui.needs.hidden = !!at; if (!at) ui.needs.replaceChildren(...recipe.needs.map(need));
-    ui.times.replaceChildren(...(each?.times ?? []).map(time => { const name = timerName(each, recipe.needs, time.label, recipe.title), node = button(`Start ${words(time.ms)}`, () => { start(time.ms, name); node.disabled = true; }, "cook-start"); return node; })); ui.times.hidden = !each?.times.length;
+    ui.times.replaceChildren(...(each?.times ?? []).map(time => { const name = timerName(each, recipe.needs, time.label, recipe.title), node = button(`Start timer, ${brief(time.ms)}`, () => { start(time.ms, name); ui.step.focus({ preventScroll: true }); }, "cook-start"); node.dataset.name = name; return node; }));
     ui.back.hidden = !at; ui.next.textContent = !at ? "Start cooking" : at === last() ? "Last step done" : at > last() ? "Close" : "Next step";
     ui.stars.replaceChildren(...recipe.steps.map((_, i) => { const item = make("li"), node = button("", () => go(i + 1), "cook-star"); node.append(star()); node.setAttribute("aria-label", `Step ${i + 1}`); if (i + 1 < at) node.dataset.done = ""; if (i + 1 === at) node.setAttribute("aria-current", "step"); item.append(node); return item; }));
+    drawTimers();
   }
   function drawNone() {
     ui.write.hidden = !!writing; ui.wait.hidden = !writing; ui.wait.textContent = writing ? "She is writing the recipe." : "";
@@ -116,7 +129,10 @@ export function createCookView(root, host) {
 
   // ── What is said and asked ──────────────────────────────────
   async function ask(question, spoken = false) {
-    const mine = ++asking; host.hush(); say("Thinking…", "wait");
+    const mine = ++asking; host.hush();
+    // A list or a reminder is done in the chat, which also says it aloud.
+    if (host.errands(question)) { const done = await host.errand(question); if (mine === asking) say(done); return; }
+    say("Thinking…", "wait");
     const answer = recipe ? await host.ask(kitchenPrompt(recipe, at, question)).catch(() => null) : null; if (mine !== asking) return;
     tell(answer?.trim() || "I can't answer that right now. Try again in a moment.", { spoken });
   }
@@ -126,10 +142,10 @@ export function createCookView(root, host) {
     timer(order) {
       const time = step()?.times[0], ms = order.ms ?? time?.ms; if (!ms) return tell("For how long?", { spoken: true });
       if (ms > 24 * 3_600_000) return tell("My longest kitchen timer is a day.", { spoken: true });
-      const { name } = start(ms, order.name ?? (time && ms === time.ms ? timerName(step(), recipe.needs, time.label, recipe.title) : "kitchen")); render(); tell(`${words(ms)[0].toUpperCase()}${words(ms).slice(1)} for the ${name}.`, { spoken: true });
+      start(ms, order.name ?? (time && ms === time.ms ? timerName(step(), recipe.needs, time.label, recipe.title) : "kitchen")); render(); tell(`${words(ms)}, starting now.`, { spoken: true });
     },
-    left() { const running = timers.filter(each => each.end > now()); tell(running.length ? running.toSorted((a, b) => a.end - b.end).map(each => `${words(each.end - now())} for the ${each.name}`).join(", ").replace(/^\w/, letter => letter.toUpperCase()) + "." : "No timer is running.", { spoken: true }); },
-    more(order) { const timer = soonest(); if (!timer) return DO.timer(order); more(timer, order.ms); tell(`${words(order.ms)} more for the ${timer.name}.`, { spoken: true }); },
+    left() { const running = timers.filter(each => each.end > now()); tell(running.length ? running.toSorted((a, b) => a.end - b.end).map(each => `${each.name[0].toUpperCase()}${each.name.slice(1)}, ${words(each.end - now())}.`).join(" ") : "No timer is running.", { spoken: true }); },
+    more(order) { const timer = soonest(); if (!timer) return DO.timer(order); more(timer, order.ms); tell(`${words(order.ms)} more.`, { spoken: true }); },
     quiet() { const rang = timers.filter(each => each.rang); if (!timers.length) return tell("No timer is running.", { spoken: true }); for (const each of rang.length ? rang : [soonest()]) drop(each); say("The timer is off."); },
     amount(order) { const found = amountOf(order.what, recipe.needs); return found.length ? tell(`${found.join(", and ")}.`, { spoken: true }) : false; },
     close: () => root.close(),
@@ -140,7 +156,7 @@ export function createCookView(root, host) {
     if (!recipe) { if (order?.do === "close") root.close(); else if (!order && !writing) void write(text); return true; }
     if (rang && /^(?:ok(?:ay)?|stop|thanks?|thank you|got it|yes|i(?:'m| am) coming|quiet|enough)\W*(?:athena)?\W*$/i.test(text.trim())) { DO.quiet(); return true; }
     if (order && DO[order.do](order) !== false) return true;
-    if (order || isForHer(text)) { void ask(text, true); return true; }
+    if (order || isForHer(text) || host.errands(text)) { void ask(text, true); return true; }
     say(`I heard “${text.trim().slice(0, 80)}”. Say “next”, or ask me something.`, "quiet"); return true;
   }
   async function write(dish) {
@@ -162,7 +178,7 @@ export function createCookView(root, host) {
   ui.write.addEventListener("submit", event => { event.preventDefault(); const dish = ui.dish.value; ui.dish.value = ""; void write(dish); });
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); go(at + 1); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });
-  root.addEventListener("close", () => { asking++; host.awake(false); host.hush(); host.left?.(); });
+  root.addEventListener("close", () => { asking++; host.awake(false); host.leave(); host.hush(); });
 
-  return { open, hear, sync, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, /** Somebody else sits down here. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; if (root.open) root.close(); } };
+  return { open, hear, sync, /** The reminders behind these timers are told here, not in the chat. */ due: tick, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, get cooking() { return root.open && !!recipe; }, light() { host.awake(true); }, /** Nothing is kept of what was cooked. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; if (root.open) root.close(); } };
 }

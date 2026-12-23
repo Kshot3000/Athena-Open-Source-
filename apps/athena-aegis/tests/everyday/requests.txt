@@ -201,6 +201,12 @@ reminder | delete all my reminders
 
 # Lists
 list | add milk to my shopping list
+cook | cook pancakes with me
+cook | can you walk me through making lasagna
+cook | cook this with me
+cook | lets cook chicken soup together
+chat | what should i cook tonight
+chat | how do i cook rice
 list | Athena, can you please put eggs, bread and mac and cheese on the shopping list?
 list | add batteries to the list
 list | we're out of toilet paper

@@ -50,10 +50,18 @@ test("mute is remembered, and a blocked device stays silent instead of late", ()
 });
 
 test("tones are short, soft and only for real events", () => {
-  for (const [name, notes] of Object.entries(SCORE)) for (const note of notes) {
+  for (const [name, notes] of Object.entries(SCORE)) for (const note of name === "bell" ? [] : notes) {
     assert.ok(note.loud <= .5 && note.at + note.rise + note.fade <= 5, name);
     assert.ok(note.hz >= 100 && note.hz <= 1400, `${name} is never shrill`);
   }
   const view = readFileSync(new URL("../ui/olympus.mjs", import.meta.url), "utf8");
   assert.deepEqual([...view.matchAll(/host\.tone\("(\w+)"\)/g)].map(match => match[1]).sort(), ["answer", "awaken", "keep", "reach"]);
+});
+
+test("the bell of a kitchen timer is louder, and rings with the sounds off, in her talk and behind a window", () => {
+  const strokes = [...new Set(SCORE.bell.map(note => note.at))]; assert.equal(strokes.length, 2); assert.ok(Math.max(...SCORE.bell.map(note => note.loud)) > 1);
+  const played = [], param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} }), node = extra => ({ connect: to => to, ...extra });
+  const context = { state: "running", sampleRate: 100, currentTime: 0, destination: {}, createGain: () => node({ gain: param() }), createConvolver: () => node({}), createBuffer: (_, length) => ({ getChannelData: () => new Float32Array(length) }), createOscillator: () => node({ frequency: param(), start: at => played.push(at), stop() {} }) };
+  const tones = createTones({ storage: { getItem: () => "off", setItem() {} }, quiet: () => true, makeContext: () => context, now: () => 1000 });
+  assert.equal(tones.play("answer"), false); assert.equal(played.length, 0); assert.equal(tones.play("bell", { asked: true }), true); assert.equal(played.length, SCORE.bell.length);
 });

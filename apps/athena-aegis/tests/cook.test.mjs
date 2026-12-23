@@ -1,7 +1,7 @@
 // COOK-1: reading a recipe, what each step needs, and what is said with floury hands.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RECIPE_WAY, amountOf, asksForRecipe, clock, cookWords, dishOf, isForHer, parseCookRequest, readRecipe, timerName, timesIn, withRecipeWay } from "../ui/cook.mjs";
+import { RECIPE_WAY, amountOf, askForRecipe, asksForRecipe, clock, cookWords, dishOf, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
 const COOKIES = `Sugar Cookie
@@ -70,8 +70,8 @@ test("with floury hands", () => {
   does(["how much butter?", "how much butter do I need", "how much butter goes in", "how much butter was it again"], { do: "amount", what: "butter" }); does(["how many eggs"], { do: "amount", what: "eggs" });
   does(["wait", "hold on", "one second"], { do: "wait" }); does(["stop cooking", "we're done cooking"], { do: "close" });
   for (const said of ["can I use oil instead of butter", "is it supposed to be this thick", "did you feed the dog", "pass me the salt", "", "the next door neighbor called"]) assert.equal(cookWords(said), null, said);
-  for (const said of ["can I use oil instead of butter", "is it supposed to be this thick", "it's too salty", "I don't have baking powder", "Athena the sauce", "why is it lumpy?"]) assert.ok(isForHer(said), said);
-  for (const said of ["did you feed the dog", "pass me the salt", "dinner in ten minutes everyone", "mom called"]) assert.ok(!isForHer(said), said);
+  for (const said of ["can I use oil instead of butter", "is it supposed to be this thick", "it's too salty", "I don't have baking powder", "Athena the sauce", "why is it lumpy?", "Do you think it's done?", "Is it done?", "Athena, are you there?", "What can I use instead?"]) assert.ok(isForHer(said), said);
+  for (const said of ["did you feed the dog", "pass me the salt", "dinner in ten minutes everyone", "mom called", "Honey, did you feed the dog?", "Who wants juice?", "Where's my phone?", "Do you want cheese on yours?", "Are you coming?"]) assert.ok(!isForHer(said), said);
 });
 
 test("how much of it", () => {
@@ -88,6 +88,31 @@ test("asking to cook, in people's own words", () => {
 test("a question for one recipe gets the whole recipe", () => {
   for (const said of ["recipe for fluffy pancakes", "how do i make lasagna", "sugar cookie recipe", "easy salmon recipe for 2", "how do I glaze a ham for christmas dinner", "how to make mashed potatoes for 9", "give me a chili recipe", "how do you make gravy from scratch"]) assert.ok(asksForRecipe(said), said);
   for (const said of ["how do i make money", "how do i make friends", "how do i make a table in word", "5 dinner recipes", "recipe ideas for chicken", "how long do i cook a turkey", "what can i make with chicken", "how do i make coffee stains go away", "save this recipe", "print the recipe", "this recipe says 2 eggs but i have 1", "find me a recipe online", "how do i make a fire", "how much rice for 4"]) assert.ok(!asksForRecipe(said), said);
-  const asked = [{ role: "user", content: "hi" }, { role: "assistant", content: "Hello." }, { role: "user", content: "recipe for pancakes" }]; assert.ok(withRecipeWay(asked, "recipe for pancakes").at(-1).content.endsWith(RECIPE_WAY)); assert.equal(withRecipeWay(asked, "how are you"), asked); assert.equal(asked[2].content, "recipe for pancakes");
+  assert.equal(askForRecipe("recipe for pancakes"), `recipe for pancakes\n\n${RECIPE_WAY}`);
   assert.equal(dishOf("how do I make mashed potatoes for 9 people?"), "Mashed potatoes"); assert.equal(dishOf("easy sugar cookie recipe please"), "Sugar cookie"); assert.equal(dishOf("what's the weather"), "");
+});
+
+test("the recipe that is meant is the newest one that fits, with the amounts of the last count", () => {
+  const recipe = (name, thing) => `## ${name}\n\nServes 4\n\n**Ingredients**\n- 2 cups ${thing}\n- 1 cup milk\n- 2 eggs\n\n**Instructions**\n1. Whisk the ${thing}, milk and eggs.\n2. Cook in a hot pan for 2 minutes.`;
+  const said = (role, content, source) => ({ role, content, ...(source ? { source } : {}) });
+  const chat = [said("user", "recipe for pancakes"), said("assistant", recipe("Fluffy pancakes", "flour")), said("user", "and crepes?"), said("assistant", recipe("Thin crepes", "flour")), said("user", "thanks"), said("assistant", "You are welcome.")];
+  assert.equal(recipeAmong(chat).title, "Thin crepes"); assert.equal(recipeAmong(chat, { dish: "pancakes" }).title, "Fluffy pancakes"); assert.equal(recipeAmong(chat, { dish: "waffles" }), null);
+  // "Let's make it" means the last answer or nothing.
+  assert.equal(recipeAmong(chat, { only: true }), null); assert.equal(recipeAmong(chat.slice(0, 4), { only: true }).title, "Thin crepes");
+  // What the app worked out for two people goes with the steps of the recipe.
+  const half = recipeAmong([...chat.slice(0, 2), said("user", "make that for 2 people"), said("assistant", "For 2 people instead of 4, that is half the amounts:\n\n- 1 cup flour\n- 1/2 cup milk\n- 1 egg\n\nThe steps stay the same.", "exact")], { only: true });
+  assert.deepEqual(half.needs, ["1 cup flour", "1/2 cup milk", "1 egg"]); assert.equal(half.serves, 2); assert.equal(half.from, 4); assert.deepEqual(half.steps[0].uses, half.needs);
+  // Pasted by the owner.
+  assert.equal(recipeAmong([said("user", recipe("Grandma's pancakes", "flour"))]).title, "Grandma's pancakes");
+  assert.equal(recipeAmong([said("assistant", "1. Buy milk\n2. Buy eggs")]), null); assert.equal(recipeAmong([]), null);
+  assert.ok(fitsDish("Fluffy buttermilk pancakes", "pancakes")); assert.ok(!fitsDish("Garlic bread", "banana bread")); assert.ok(!fitsDish("Garlic bread", ""));
+});
+
+test("in the other languages of her menus: the headings, the minutes and the words that matter most", () => {
+  const german = readRecipe("## Pfannkuchen\n\n**Zutaten:**\n- 250 g Mehl\n- 3 Eier\n- 500 ml Milch\n\n**Zubereitung:**\n1. Mehl, Eier und Milch glatt rühren.\n2. Den Teig 20 Minuten ruhen lassen.\n3. Jede Seite 2 bis 3 Minuten backen.", "Rezept für Pfannkuchen");
+  assert.equal(german.title, "Pfannkuchen"); assert.equal(german.steps.length, 3); assert.deepEqual(german.steps[0].uses, german.needs); assert.equal(german.steps[1].times[0].ms, 1_200_000); assert.equal(german.steps[2].times[0].ms, 120_000);
+  assert.ok(readRecipe("**Ingrédients**\n- 4 œufs\n- 10 g de beurre\n\n**Préparation**\n1. Battre les œufs.\n2. Cuire 5 minutes."));
+  for (const [said, what] of [["Weiter.", "next"], ["Siguiente", "next"], ["étape suivante", "next"], ["Zurück", "back"], ["Nochmal", "again"], ["Avvia il timer", "timer"]]) assert.equal(cookWords(said)?.do, what, said);
+  assert.ok(asksForRecipe("Rezept für Pfannkuchen")); assert.deepEqual(parseCookRequest("Koche das mit mir"), { do: "cook" }); assert.deepEqual(parseCookRequest("Cocina una tortilla conmigo"), { do: "cook", dish: "una tortilla" });
+  assert.deepEqual(parseCookRequest("Cook with me: Pancakes for four"), { do: "cook", dish: "Pancakes for four" }); assert.deepEqual(parseCookRequest("cook some chili with me for dinner"), parseCookRequest("cook chili with me"));
 });

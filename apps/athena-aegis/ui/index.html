@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./calendar.css">
 <link rel="stylesheet" href="./lists.css">
+<link rel="stylesheet" href="./cook.css">
 <link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
@@ -1483,11 +1484,12 @@
     <button type="button" data-cook="talk" aria-pressed="false" hidden>Talk</button>
     <button type="button" class="pulse-close" data-cook="close" aria-label="Close the kitchen">×</button>
   </header>
-  <section class="cook-stage" aria-live="polite">
+  <section class="cook-stage" data-cook="stage" tabindex="0" role="group" aria-labelledby="cook-title">
     <p class="cook-where" data-cook="where"></p>
     <h3 class="cook-step" data-cook="step" tabindex="-1"></h3>
     <ul class="cook-uses" data-cook="uses" aria-label="For this step" hidden></ul>
     <ul class="cook-needs" data-cook="needs" aria-label="Ingredients" hidden></ul>
+    <p class="cook-changed" data-cook="changed" hidden></p>
     <div class="cook-times" data-cook="times" hidden></div>
     <div class="cook-none" data-cook="none" hidden>
       <h3>What are we cooking?</h3>
@@ -1498,7 +1500,7 @@
     <p class="cook-said" data-cook="said" role="status"></p>
   </section>
   <ul class="cook-timers" data-cook="timers" aria-label="Timers" hidden></ul>
-  <nav class="cook-go" data-cook="go" aria-label="Steps" hidden><button type="button" data-cook="back">Back</button><ol data-cook="stars"></ol><button type="button" class="cook-next" data-cook="next">Next step</button></nav>
+  <nav class="cook-go" data-cook="go" aria-label="Steps" hidden><button type="button" class="cook-back" data-cook="back">Back</button><ol data-cook="stars"></ol><button type="button" class="cook-next" data-cook="next">Next step</button></nav>
 </dialog>
 <dialog id="translate" class="pulse translate" aria-labelledby="translate-title">
   <header class="pulse-bar">
