@@ -5281,8 +5281,10 @@ syncAddonButtons();
 syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();};
 // ANYWHERE-1: one key opens a small bar over whatever program is in front, and
 // what is typed there is asked here. Off in a child's profile.
+// Her two small windows stay loaded, so they are told how the owner wants to read.
+const barLook=()=>({text:access.settings.text,contrast:document.documentElement.dataset.contrast==="more"});
 quickAsk=createQuickAsk({
-  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,
+  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,look:barLook,
   state:()=>({busy:state.busy,pending:!!state.pendingSend,draft:state.progress?.draft??"",approval:state.approval?.step.label??"",hint:$("composer-hint").textContent,
     ear:talking()&&!state.busy?state.voiceIn:"",canTalk:!$("voice-in").hidden,still:motionHeld}),
   current,fresh:()=>{newConversation(false);return current();},select:selectConversation,has:chat=>state.threads.includes(chat),
@@ -5306,7 +5308,7 @@ async function handleAnywhereRequest(request,content,t,options={}){
 }
 // DICTATE-1: speak into any program, and she types it there.
 dictation=createDictation({
-  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,zoom:()=>access.text/100,
+  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,look:barLook,
   ear:on=>createEar(on,{button:()=>keyWords(dictation.key)}),warm:()=>tongues.warm().catch(()=>{}),hear:hearWords,tongue:words=>language==="en"?"en":languageOf(words),
   busy:()=>meeting.listening?"She is taking meeting notes. Finish them first.":translator.listening?"The translator is listening. Stop it first."
     :!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first.":"",

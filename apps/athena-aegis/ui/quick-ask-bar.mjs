@@ -18,20 +18,24 @@ const DOING = { think: "Thinking…", listening: "I'm listening.", hearing: "I'm
 const PLACE = { rest: "Ask Athena anything", other: "Ask something else" };
 let now = { phase: "rest" }, sent = "", high = 0, drawn = null;
 
-const zoom = access.text / 100;
-document.documentElement.dataset.contrast = access.contrast ? "more" : "normal";
+// The bar stays loaded, so a change of the text size reaches it with what she shows.
+let size = 100;
+function look({ text, contrast }) {
+  document.documentElement.dataset.contrast = contrast ? "more" : "normal";
+  if (text !== size) { size = text; void run("set_text_size", { percent: size }); }
+}
 
 /** The window is as high as what is in it. While she writes it only grows. */
 function fit() {
   words.style.height = "28px"; words.style.height = `${Math.min(140, Math.max(28, words.scrollHeight))}px`;
   const parts = [$("quick-form").offsetHeight, $("quick-out").hidden ? 0 : $("quick-inside").offsetHeight + 1, $("quick-foot").hidden ? 0 : $("quick-foot").offsetHeight];
-  let height = Math.ceil(parts.reduce((sum, part) => sum + part, 0) * zoom);
+  let height = Math.ceil(parts.reduce((sum, part) => sum + part, 0) * size / 100);
   if (now.phase === "write") height = Math.max(high, Math.ceil(height / 48) * 48);
-  if (height !== high) { high = height; void run("quick_ask_size", { height, zoom }); }
+  if (height !== high) { high = height; void run("quick_ask_size", { height, zoom: size / 100 }); }
 }
 function draw(next) {
   const before = now, out = $("quick-out"), follow = out.scrollTop + out.clientHeight > out.scrollHeight - 40;
-  now = next;
+  now = next; if (next.look) look(next.look);
   body.dataset.phase = next.phase; body.toggleAttribute("data-still", !!next.still);
   if (drawn !== next.text) { drawn = next.text; $("quick-answer").replaceChildren(renderMarkdown(document, next.text ?? "", { onCopy: copy, onLink: url => tell("link", url) })); }
   $("quick-you").textContent = next.you ?? "";
@@ -78,7 +82,7 @@ addEventListener("blur", () => setTimeout(() => { if (!document.hasFocus() && no
 addEventListener("focus", () => words.focus());
 
 if (native?.core) {
-  if (zoom !== 1) void run("set_text_size", { percent: access.text });
+  look(access);
   void Promise.all([
     native.event.listen("quick-ask-state", event => draw(event.payload)),
     native.event.listen("quick-ask-shown", () => { words.focus(); words.select(); }),

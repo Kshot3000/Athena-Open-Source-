@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { launch } from "./view-harness.mjs";
 
 const REPLY = "Use **VLOOKUP**, or the newer **XLOOKUP**:\n\n1. Click the cell for the price\n2. Type `=XLOOKUP(A2, Prices!A:A, Prices!B:B)`\n3. Press Enter and copy it down\n\nIt finds the name in column A and gives the price beside it.";
-let taken = [], main, bar, sizes = [], hold = null;
+let barCalls = [], percents = [], taken = [], main, bar, sizes = [], hold = null;
 const hear = (page, name, payload = null) => page.evaluate(([name, payload]) => globalThis.heard?.[name]?.({ payload }), [name, payload]);
-const native = async (command, args, from = "main") => {
+const refused = [], native = async (command, args = {}, from = "main") => {
+  if ("zoom" in args && !(Number.isFinite(args.zoom) && args.zoom >= 1)) { refused.push([command, args.zoom]); throw new Error("Rust takes a number here and refuses anything else"); }
+  if (command === "set_text_size") return void percents.push([from, args.percent]);
   if (command === "quick_ask_keys") return args.keys.find(key => !taken.includes(key)) ?? "";
   if (command === "quick_ask_show") return void await hear(bar, "quick-ask-state", args.state);
   if (command === "quick_ask_tell") return void hear(main.page, "quick-ask", args.note);
@@ -28,7 +30,7 @@ async function openBar() {
   bar = await main.context.newPage();
   bar.on("pageerror", error => main.errors.push(`bar: ${error}`));
   await bar.setViewportSize({ width: 680, height: 60 });
-  await bar.exposeFunction("athenaNative", async (command, args) => { try { return { ok: await native(command, args, "bar") ?? null }; } catch (error) { return { error: String(error?.message ?? error) }; } });
+  await bar.exposeFunction("athenaNative", async (command, args) => { barCalls.push([command, args]); try { return { ok: await native(command, args, "bar") ?? null }; } catch (error) { return { error: String(error?.message ?? error) }; } });
   await bar.addInitScript(() => { globalThis.heard = {}; globalThis.__TAURI__ = { core: { invoke: async (command, args) => { const got = await globalThis.athenaNative(command, args ?? {}); if (got.error) throw got.error; return got.ok; } }, event: { listen: async (name, then) => { globalThis.heard[name] = then; return () => {}; } } }; });
   await bar.goto("http://localhost/quick-ask.html"); await bar.waitForTimeout(500);
 }
@@ -96,5 +98,10 @@ assert.deepEqual(JSON.parse(await main.page.evaluate(() => localStorage.getItem(
 await main.page.click("#anywhere [data-quick=switch]"); await main.page.waitForTimeout(100);
 assert.deepEqual(main.calls.filter(([command]) => command === "quick_ask_keys").at(-1)[1].keys, []);
 
+// A larger text and more contrast reach the bar, though it is loaded already.
+await main.page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); }); await main.say("make the text bigger"); await main.say("turn on high contrast"); await main.page.waitForTimeout(200);
+percents = []; await press(); await bar.waitForFunction(() => document.documentElement.dataset.contrast === "more"); await main.page.waitForTimeout(150);
+const [, grown] = percents.find(([from]) => from === "bar"); assert.ok(grown > 100); assert.equal(main.calls.concat(barCalls).filter(([command]) => command === "quick_ask_size").at(-1)[1].zoom, grown / 100);
+assert.deepEqual(refused, []);
 assert.deepEqual(main.errors, []);
 await h.close(); console.log(`Ask from anywhere: every check passed. Pictures in ${h.out}`);

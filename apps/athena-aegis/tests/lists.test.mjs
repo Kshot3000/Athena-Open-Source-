@@ -187,3 +187,14 @@ test("things said without a pause are single things, and one thing stays one", (
     assert.deepEqual(parseListRequest(text, book, null), { do: "read", list: SHOPPING }, text);
   assert.equal(parseListRequest("do i have milk on my shopping list", book, null).do, "has");
 });
+
+test("told in passing that something is bought, whatever list it is on", () => {
+  const { say, texts } = desk();
+  for (const item of ["batteries", "buy a birthday card for Ann", "pick up the dry cleaning", "call the dentist"]) say(`add ${item} to my to-do list`);
+  assert.match(say("got the batteries"), /^Done: batteries\. 3 things left on your to-do list/);
+  assert.match(say("I bought the birthday card for Ann"), /^Done: buy a birthday card for Ann/); assert.match(say("picked up the dry cleaning"), /^Done: pick up the dry cleaning/);
+  assert.deepEqual(texts(TODO), ["Call the dentist"]);
+  // The same thing on both: the shop comes first. And what stands on no list is only talk.
+  say("add batteries to my shopping list"); say("add batteries to my to-do list"); assert.match(say("got the batteries"), /shopping list/);
+  for (const talk of ["got a new job", "got the flu", "I got the joke", "bought a house"]) assert.equal(say(talk), null, talk);
+});
