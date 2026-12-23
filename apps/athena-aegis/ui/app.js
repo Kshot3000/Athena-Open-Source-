@@ -4362,9 +4362,9 @@ async function sendMessage(options={}){
     const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(recalled.length&&!quick?{recalled}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
-    t.messages.push(reply);
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
+    t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(ownAsk);
