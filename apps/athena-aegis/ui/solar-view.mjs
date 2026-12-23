@@ -6,6 +6,7 @@ import { LOCALE, setWords } from "./language.mjs";
 import { BODIES, FIRST_DAY, LAST_DAY, SIZES_LINE, TOUR, bodyById, factsOf, findBody, moonsOf, overview, solarAnswer, tellOf, the, tourLine } from "./solar-source.mjs";
 import { createSolarScene } from "./solar-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { beside } from "./view-frame.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330), HOUR = 3600000;
 const RATES = [["now", "Now", 0], ["hour", "Hour a second", HOUR], ["day", "Day a second", 24 * HOUR], ["month", "Month a second", 30 * 24 * HOUR]];
@@ -31,7 +32,7 @@ export function createSolarSystem(root, host) {
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel, tick }); }
   function panels() { const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"); const foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar");
     // With nothing chosen the words stand above the picture, without a card.
-    scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: chosen ? ui.detail.offsetWidth + 18 : 0, top: chosen ? bar.offsetTop + bar.offsetHeight : ui.detail.offsetTop + ui.detail.offsetHeight, bottom: root.clientHeight - foot.offsetTop } : { left: 0, right: 0, top: 0, bottom: 0 }); }
+    scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: chosen ? beside(root, ui.detail) + 18 : 0, top: chosen ? bar.offsetTop + bar.offsetHeight : ui.detail.offsetTop + ui.detail.offsetHeight, bottom: root.clientHeight - foot.offsetTop } : { left: 0, right: 0, top: 0, bottom: 0 }); }
 
   // --- Time.
   function tick(seconds) {

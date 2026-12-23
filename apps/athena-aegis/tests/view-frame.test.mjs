@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { BESIDE, frameViews, topView } from "../ui/view-frame.mjs";
+import { BESIDE, PICTURES, beside, frameViews, topView } from "../ui/view-frame.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), css = read("view-frame.css");
@@ -74,4 +74,27 @@ test("no full-screen view is styled by the words of a label", () => {
   const files = readdirSync(new URL("../ui/", import.meta.url)).filter(name => name.endsWith(".css"));
   assert.ok(files.length > 40, `${files.length} files`);
   for (const file of files) for (const [found] of read(file).matchAll(/\[(?:aria-label|title|placeholder|alt)[\^*$~|]?=[^\]]*\]/g)) assert.fail(`${file}: ${found}`);
+});
+
+// FULL-VIEW-1: a picture between two panels had less than half of the page. One press clears the panels.
+test("the views that are a picture can have the whole page, and Escape gives the panels back first", () => {
+  // A page of just what the frame asks for.
+  const node = (more = {}) => { const heard = {}; return { dataset: {}, attributes: {}, children: [], setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute() {}, append(child) { this.children.push(child); }, prepend() {}, querySelector: () => null, querySelectorAll: () => [],
+    addEventListener(name, run, { capture = false } = {}) { (heard[name] ??= []).push({ run, capture }); },
+    dispatchEvent(event) { let stopped = false; event.preventDefault ??= () => { event.defaultPrevented = true; }; event.stopImmediatePropagation = () => { stopped = true; }; for (const { run } of [...heard[event.type] ?? []].sort((a, b) => b.capture - a.capture)) { if (stopped) break; run(event); } return !event.defaultPrevented; }, ...more }; };
+  let asked = 0; const window = { Event: class { constructor(type) { this.type = type; } }, dispatchEvent: event => { if (event.type === "resize") asked++; }, matchMedia: () => ({ matches: true }) };
+  const page = node({ defaultView: window, createElement: () => node() }), words = {}, back = node({ querySelector: () => words }), bar = node({ querySelector: () => back });
+  const view = node({ id: "chess", ownerDocument: page, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; this.dispatchEvent({ type: "close" }); }, querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back });
+  page.querySelectorAll = () => [view]; let quit = 0; view.addEventListener("cancel", () => quit++);
+  assert.equal(frameViews(page), 1); const [button] = bar.children, panel = { offsetWidth: 320 }, press = () => button.dispatchEvent({ type: "click" }), escape = () => page.dispatchEvent({ type: "keydown", key: "Escape" });
+  view.showModal(); assert.equal(button.attributes["aria-pressed"], "false"); assert.equal(beside(view, panel), 320);
+  press(); assert.ok("full" in view.dataset); assert.equal(button.attributes["aria-pressed"], "true"); assert.equal(asked, 1, "the view measures its panels again"); assert.equal(beside(view, panel), 0); assert.equal(beside(view, null), 0);
+  view.dataset.quiz = ""; assert.equal(beside(view, panel), 320, "the answers of a quiz are in the panel, so it stays"); delete view.dataset.quiz;
+  escape(); assert.ok(!("full" in view.dataset) && view.open, "Escape gives the panels back"); assert.equal(quit, 0, "and the view did not hear of it"); escape(); assert.ok(!view.open); assert.equal(quit, 1);
+  view.showModal(); press(); view.close(); assert.ok(!("full" in view.dataset), "opened again it has its panels"); assert.equal(button.attributes["aria-pressed"], "false");
+  // Each of them is a view with a panel, and asks for the width with the frame's own question.
+  for (const id of PICTURES) { const own = html.match(new RegExp(`<dialog id="${id}"[\\s\\S]*?</dialog>`))?.[0]; assert.ok(own, id); assert.match(own, /class="pulse-panel (?:pulse-side|pulse-info|physics-toys)"/, id); }
+  for (const name of ["graph", "molecule", "body", "places", "chess", "solar", "sky", "pulse"]) assert.match(read(`${name}-view.mjs`), /beside\(root, /, name);
+  assert.match(css, /@media \(min-width:761px\) \{\n dialog\.pulse\[data-full\]>:is\(\.pulse-side,\.physics-toys,\.physics-worlds\),dialog\.pulse\[data-full\]:not\(\[data-quiz\]\)>\.pulse-info>:not\(h3,\.chess-words\) \{display:none\}/, "never on a window where the button is not there to bring them back");
+  for (const pack of ["de", "es", "fr", "it", "pt"]) for (const text of ["Full view", "Show only the picture", "Show the panels again"]) assert.ok(read(`lang/${pack}.mjs`).includes(`"${text}": "`), `${pack}: ${text}`);
 });

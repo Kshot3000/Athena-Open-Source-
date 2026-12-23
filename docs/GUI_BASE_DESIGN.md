@@ -122,7 +122,14 @@ words or no picture. Do not add a star or a tab without asking the owner.
   the field goes plain. A view's own file cannot make a button gold: the
   frame's rule for every button outweighs it, so the button is named in the
   gold list of `view-frame.css`, and `tests/gold-browser.mjs` reads the
-  colours from the real page. The
+  colours from the real page.
+  **Full view** (FULL-VIEW-1): the nine views that are a picture with panels
+  beside it (`PICTURES` in `view-frame.mjs`) have a button at the right end of
+  the bar. One press clears the panels and the picture takes their place; what
+  is seen keeps its name, top right. A second press or Escape brings the
+  panels back. A view asks for a panel's width with `beside(root, panel)`,
+  which is none in the full view. Not on a window under 760 pixels, where the
+  panels are laid out another way. Proof: `tests/full-view-browser.mjs`. The
   pictures on the cards are captures of the views themselves
   (`ui/assets/abilities`).
 - **Phones** (`ui/light.mjs`, `ui/light.css`). On Android the page carries

@@ -133,12 +133,18 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
   canvas.addEventListener("dblclick", e => { const at = spot(e.offsetX, e.offsetY); goTo({ ...moved(view, at.x, at.y), w: Math.max(NARROW, view.w / 6) }, 1.1); }, on);
   const watcher = new ResizeObserver(resize); watcher.observe(canvas); resize();
 
+  /** The set, or a Julia set, as large as it fits between the panels and between the bar and the buttons. */
+  const home = point => {
+    const to = point ? { re: 0n, im: 0n, w: 4.4 } : { re: fixed("-0.7"), im: 0n, w: 3.7 }, wide = Math.max(1, canvas.clientWidth), across = 1 - (free.left + free.right) / wide, up = 1 - ((free.top ?? 0) + (free.bottom ?? 0)) / Math.max(1, canvas.clientHeight);
+    to.w *= Math.max(1, 0.72 / (tall() * Math.max(0.2, up)), 1 / Math.max(0.1, across)) * 0.9; to.re += fixed((free.right - free.left) / 2 / wide * to.w); return to;
+  };
   const scene = Object.freeze({
     /** Everything at once: the set itself, or the Julia set of a point. Without a size yet it is seated again when the screen gets one. */
-    whole({ point = null, instant = true } = {}) { unseated = W ? null : { point }; if (point?.x !== julia?.x || point?.y !== julia?.y || Boolean(point) !== Boolean(julia)) { julia = point; path = null; empty(); } const to = point ? { re: 0n, im: 0n, w: 4.4 } : { re: fixed("-0.7"), im: 0n, w: 3.7 }; to.w *= Math.max(1, 0.72 / tall()) * Math.max(1, 1 / (1 - (free.left + free.right) / Math.max(1, canvas.clientWidth))) * 0.9; to.re += fixed((free.right - free.left) / 2 / Math.max(1, canvas.clientWidth) * to.w); if (instant) { flight = slide = null; view = to; } else goTo(to, Math.min(6, 0.6 + Math.abs(Math.log2(to.w / view.w)) * 0.07)); dirty = true; onMove(view); },
+    whole({ point = null, instant = true } = {}) { unseated = W ? null : { point }; if (point?.x !== julia?.x || point?.y !== julia?.y || Boolean(point) !== Boolean(julia)) { julia = point; path = null; empty(); } const to = home(point); if (instant) { flight = slide = null; view = to; } else goTo(to, Math.min(6, 0.6 + Math.abs(Math.log2(to.w / view.w)) * 0.07)); dirty = true; onMove(view); },
     fly({ re, im, wide, name }, rate = 0.62) { slide = null; const to = { re: fixed(re), im: fixed(im) }, d = far(view, to); flight = { ...to, x: d.x / view.w, y: d.y / view.w, w0: view.w, wide, rate, speed: 0, name }; for (const l of layers.filter(l => l.at.w < view.w * 0.99)) { layers.splice(layers.indexOf(l), 1); spare.push(l.picture); } giveUp(); },
     halt() { flight = null; }, at(place) { flight = slide = null; view = { re: fixed(place.re), im: fixed(place.im), w: place.wide }; dirty = true; onMove(view); }, zoom, move(x, y) { flight = slide = null; view = { ...moved(view, x * view.w, y * view.w), w: view.w }; dirty = true; onMove(view); },
-    setPanels(next) { free = next; }, get flying() { return Boolean(flight); }, get view() { return view; }, get zoomed() { return 3.7 / view.w; }, get ready() { return !job?.pass ? 0 : job.pass; }, get settled() { return !job && !flight && !slide && layers.some(l => l.scale === 1 && same(l.at, view)); },
+    /** The free part of the screen. While everything is seen at once it is seated in the new one; a place that was flown to stays. */
+    setPanels(next, { instant = true } = {}) { const was = home(julia), d = far(view, was), seated = W && !flight && Math.abs(view.w / was.w - 1) < 0.02 && Math.hypot(d.x, d.y) < was.w * 0.02, same = ["left", "right", "top", "bottom"].every(side => next[side] === free[side]); free = next; if (seated && !same) scene.whole({ point: julia, instant }); }, get flying() { return Boolean(flight); }, get view() { return view; }, get zoomed() { return 3.7 / view.w; }, get ready() { return !job?.pass ? 0 : job.pass; }, get settled() { return !job && !flight && !slide && layers.some(l => l.scale === 1 && same(l.at, view)); },
     /** How much the sharpest picture around all that is seen is enlarged; 1 is sharp. */
     get stretch() { return Math.min(Infinity, ...layers.filter(l => l.scale === 1 && l.at.w >= view.w * 0.999).map(l => l.at.w / view.w)); },
     /** The screen as it is, for a picture. */

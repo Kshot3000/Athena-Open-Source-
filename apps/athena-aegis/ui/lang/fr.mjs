@@ -4835,6 +4835,9 @@ export default {
   "Write to Athena": "Écrire à Athena",
   "Back to chat": "Retour au chat",
   "Back to Settings": "Retour aux réglages",
+  "Full view": "Vue entière",
+  "Show only the picture": "N'afficher que l'image",
+  "Show the panels again": "Afficher de nouveau les panneaux",
   // CALM-HOME-1
   "Create": "Créer",
   "Learn": "Apprendre",
