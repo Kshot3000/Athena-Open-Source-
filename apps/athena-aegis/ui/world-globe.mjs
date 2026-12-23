@@ -587,6 +587,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     /** Closer or farther over the same place, for "zoom out". */
     step(closer, far = false) {
       const { lat, lon, height } = this.centre(), by = far ? 5 : 2.4;
+      if (!closer && height >= FAR * 0.97) return "widest";
       return this.flyTo({ lat, lon, height: closer ? Math.max(scene.screenSpaceCameraController.minimumZoomDistance * 1.5, height / by) : Math.min(FAR, height * by) });
     },
     /** Turn or approach with the keyboard, slower when close to the ground. */

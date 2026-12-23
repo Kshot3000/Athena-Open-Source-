@@ -10,6 +10,7 @@ Asked beside something else ("what's the weather today and remind me to take an 
 
 - "Move my dentist reminder to Friday at 3", "push it back an hour", "change my alarm to 6:30", "add 5 minutes to my timer", "start the timer again", "move all my reminders to tomorrow".
 - Right after she speaks of one, "make it 6 instead", "tomorrow instead", "an hour later" and "cancel that" mean that one. "Undo" puts a moved one back. Later in the chat those words are ordinary conversation.
+- Her model cannot set, move or cancel anything. When an answer of its says a reminder, list, calendar entry or email is done and nothing did it, that answer is not shown. She says that nothing has changed and which reminder is really set (`ui/true-done.mjs`).
 - A new clock time keeps the day, and a new day keeps the clock time. "Move the dentist reminder to 2" is 2 in the afternoon, not at night. She always says the new time back.
 - If several fit, she asks which one, and "the dentist one", "the 5pm one" or "both" answers her. "My reminder" never means a timer or an alarm. Without a time she asks for one, and nothing changes until she has it.
 - A [routine](ROUTINES.md) that reminds you keeps its days: "move my pills reminder to 9".

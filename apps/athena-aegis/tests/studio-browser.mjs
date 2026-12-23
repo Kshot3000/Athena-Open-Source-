@@ -16,7 +16,7 @@ async function answer(prompt) {
   await new Promise(done => setTimeout(done, 60));
   if (/^Plan a deck/.test(prompt)) return `Title: ${SLIDES.title}\nSubtitle: ${SLIDES.subtitle}\n${SLIDES.pieces.map((p, i) => `${i + 1}. ${p.heading} | ${p.layout} | what it covers`).join("\n")}`;
   if (/^Plan a document/.test(prompt)) return `Title: ${DOCUMENT.title}\nSubtitle: ${DOCUMENT.subtitle}\n${DOCUMENT.pieces.map((p, i) => `${i + 1}. ${p.heading} | what it covers`).join("\n")}`;
-  if (/^Design a spreadsheet/.test(prompt)) return `Title: ${SHEET.title}\n${pieceText(SHEET.pieces[0])}\nFormula: Cost = Quantity * Unit price`;
+  if (/^(?:Design|Fill in) a spreadsheet/.test(prompt)) return `Title: ${SHEET.title}\n${pieceText(SHEET.pieces[0])}\nFormula: Cost = Quantity * Unit price`;
   const at = Number(/^You are writing (?:slide|section) (\d+)/.exec(prompt)?.[1]) - 1;
   if (/Change it this way/.test(prompt)) return "- A shorter first point\n- A shorter second point\n- And a third";
   if (/^You are writing slide/.test(prompt)) return layoutWords[SLIDES.pieces[at].layout](SLIDES.pieces[at]);

@@ -6,6 +6,7 @@
  * and reads what comes back. Reading only ever keeps or trims the model's
  * own words. A piece it cannot read is reported as failed, never filled in.
  */
+import { sheetShape } from "./sheet-shapes.mjs";
 import { PICTURE_LIMITS, SHAPES, parsePictureRequest } from "./picture-source.mjs";
 
 export const KINDS = Object.freeze({
@@ -102,6 +103,13 @@ Write section ${index + 1}, ${quote(piece.heading)}. It covers: ${piece.covers |
 Write two to four short paragraphs, under 220 words in all. Use a short bulleted list only if it helps. Do not write the heading, and do not write the other sections. ${honest(source)}${from(source)}`;
 }
 export function sheetPrompt({ brief, change = "", before = "", source = "" }) {
+  const shape = change || before || source ? null : sheetShape(brief);
+  if (shape) return `Fill in a spreadsheet for this request: ${quote(brief)}
+Reply with a title line and one table, in exactly this layout:
+Title: under 6 words
+| ${shape.columns.join(" | ")} |
+|${"---|".repeat(shape.columns.length)}
+Keep these ${shape.columns.length} columns. Write 8 to 14 rows, and every row is ${shape.about}.${shape.blank.length ? ` Leave ${new Intl.ListFormat("en").format(shape.blank)} empty, because the owner fills ${shape.blank.length > 1 ? "those" : "that"} in, unless the request gives it.` : ""}${shape.formula ? ` Leave ${shape.columns.at(-1)} empty too, because it is worked out.` : ""} Write numbers as plain digits. No total row and no remarks. Stop after the table.`;
   return `Design a spreadsheet for this request: ${quote(brief)}${change ? `\nThe table so far:\n${before}\nChange it this way: ${quote(change)}` : ""}
 Reply with a title line, then one single table, and after it a Formula line only if a column is worked out from two others. This is how a sheet for a party looked:
 Title: Party shopping
@@ -215,7 +223,9 @@ export function readSheet(text) {
     // "Food Notes", with no figure in it, is a remark on the row "Food".
     .filter((row, _, all) => !(/.\bnotes?$/i.test(row[0]) && row.slice(1).every(cell => cellNumber(cell) === null) && all.some(other => other !== row && row[0].toLowerCase().startsWith(other[0].toLowerCase()) && other[0])));
   if (!body.length) return null;
-  return { title: clip(labelled(text, "Title"), LIMITS.heading), rows: [rows[0], ...body], formulas };
+  // A title line without the word "Title" in front of it.
+  const first = lines(text).find(Boolean) ?? "", bare = first.includes("|") || first.length > 60 || /[.:!?]$/.test(plain(first)) ? "" : first;
+  return { title: clip(labelled(text, "Title") || bare, LIMITS.heading), rows: [rows[0], ...body], formulas };
 }
 // ── Sheets that need no model ─────────────────────────────────
 const MONEY = /\b(?:price|cost|amount|planned|actual|budget|income|expenses?|spent|spending|paid|pay|salary|savings?|rent|fee|revenue)\b/i;
@@ -277,7 +287,7 @@ export function sheetCells({ rows, formulas = [] }) {
     return { formula: `IF(COUNT(${a},${b})=2,${a}${f.op}${b},"")`, value: apply(cellNumber(row[f.left]), f.op, cellNumber(row[f.right])) ?? "" };
   }));
   // Prices per piece, years and rates do not add up to anything.
-  const adds = head.map((name, c) => c > 0 && !/\b(?:year|date|day|month|price|quantity|qty|rate|percent|unit cost|each|age|score|rank|no\.?|number|id|phone|zip|temperature|average)\b|%/i.test(name)
+  const adds = head.map((name, c) => c > 0 && !/\b(?:year|date|day|month|price|quantity|qty|rate|percent|unit cost|each|sets?|reps?|weight|how many|how often|age|score|rank|no\.?|number|id|phone|zip|temperature|average)\b|%/i.test(name)
     && (worked.has(c) ? worked.get(c).op !== "/" : /\b(?:cost|amount|total|spent|budget|actual|planned|paid|income|expenses?|savings?|hours)\b/i.test(name) || cells.some(row => typeof row[c].value === "number"))
     && cells.every(row => row[c].formula || row[c].value === "" || typeof row[c].value === "number"));
   if (!adds.some(Boolean)) return { head, cells, total: null };
@@ -300,7 +310,7 @@ export function pieceText(piece) {
   return piece.notes ? `${main}\n\nNotes: ${piece.notes}` : main;
 }
 export function workMarkdown(work) {
-  return [`# ${work.title}`, ...(work.subtitle ? [work.subtitle] : []), ...work.pieces.filter(p => p.state === "done").flatMap(p => [...(work.kind === "sheet" ? [] : [`## ${p.heading}`]), pieceText(p)])].join("\n\n") + "\n";
+  return [`# ${work.title}`, ...(work.subtitle ? [work.subtitle] : []), ...work.pieces.filter(p => p.state === "done").flatMap(p => [...(work.kind === "sheet" || !p.heading ? [] : [`## ${p.heading}`]), pieceText(p)])].join("\n\n") + "\n";
 }
 export const fileName = (work, ext = KINDS[work.kind].ext) => `${(work.title || KINDS[work.kind].name).replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Athena"}.${ext}`;
 

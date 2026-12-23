@@ -172,6 +172,8 @@ test("she stops, asks, and gives up honestly", async () => {
 test("a shop's list of results is read as one, and a missing detail is looked up on the product", async () => {
   const search = { id: 1, kind: "field", label: "Search by product", form: { action: "https://shop.example/s", method: "get", search: true } }, link = (id, label) => ({ id, kind: "link", label, to: `https://shop.example/p/${id}` });
   const list = { title: "Results", text: "Free delivery from $19\nShowing results for \"desk lamp\"\nSort\nCompare\nFORSA\nWork lamp, nickel\n$39.99\nPrice $ 39.99\nAdd to cart\nFLOTTI\nDesk lamp, beige\n$9.99", controls: [search, link(2, "FORSA, Work lamp, nickel"), { id: 3, kind: "button", label: "Add \"FORSA\" to cart" }, link(4, "FLOTTI, Desk lamp, beige"), { id: 5, kind: "button", label: "Accept" }] };
+  const line = text => resultLines(`Results for kettle\n${text}`, "kettle", 500).split("\n")[1];
+  assert.equal(line("$89.99 reg $179.99 Sale"), "$89.99 Sale"); assert.equal(line("$20.00 was $35"), "$20.00"); assert.equal(line("Kettle for $12.50 (reg. $15.00 - $18.00)"), "Kettle for $12.50"); assert.equal(line("Regular kettle $30"), "Regular kettle $30");
   assert.equal(resultLines(list.text, "desk lamp", 500), "Showing results for \"desk lamp\"\nFORSA\nWork lamp, nickel\n$39.99\nFLOTTI\nDesk lamp, beige\n$9.99");
   assert.deepEqual(usefulControls(list, true).map(c => c.id), [1, 2, 4, 5], "five buttons for each product only confuse her"); assert.deepEqual(usefulControls({ ...list, text: `We use cookies. ${list.text}`.padEnd(700, ".") }, false).map(c => c.id), [1, 2, 3, 4]);
   const shop = (replies, task, sites = ["shop.example"]) => {

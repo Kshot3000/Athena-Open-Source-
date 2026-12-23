@@ -49,7 +49,7 @@ export async function makeDocx(work) {
   let numbered = 0;
   const body = ready(work).flatMap(piece => {
     let was = "";
-    return [new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [run(piece.heading)] }), ...piece.blocks.flatMap(block => {
+    return [...(piece.heading ? [new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [run(piece.heading)] })] : []), ...piece.blocks.flatMap(block => {
       const last = was; was = block.type;
       if (block.type === "table") return [...(last ? [new D.Paragraph({ spacing: { line: 120, lineRule: "auto" }, children: [] })] : []), grid(block.rows), new D.Paragraph({ children: [] })];
       if (block.type === "h") return [new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: [run(block.text)] })];

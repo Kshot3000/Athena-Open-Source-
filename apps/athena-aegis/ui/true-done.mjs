@@ -1,0 +1,62 @@
+/**
+ * TRUE-DONE-1: she never says something is done when it is not.
+ *
+ * Reminders, timers, lists, the calendar and email belong to the app. Her
+ * model cannot touch them, but it has read the app's own answers in the chat
+ * and copies them: "nvm cancel it" got "Cancelled. I will not remind you" from
+ * the model while the reminder stayed. So an answer of the model's that says
+ * such a thing is done is not shown. The app says what is really there.
+ */
+const I = "\\bI(?:'ll| will|'ve| have| just)?(?: (?:now|just|also|already|gladly))? ";
+const MINE = "(?:reminder|timer|alarm)s?";
+const DID = "(?:set|added|created|scheduled|cancel?led|deleted|removed|moved|changed|updated|rescheduled|started|stopped|snoozed)";
+const IS = "(?:is|are|was|has been|have been|'s been)(?: now| all| already)? ";
+const CLAIMS = [
+  ["reminder", new RegExp(`\\bI(?:'ll| will)(?: not| also| now)? (?:remind|wake|alert|notify) you (?!that\\b|of (?:the|how|what|why)\\b|why\\b|how\\b|what\\b)(?!.{0,80}\\b(?:if you|once you|when you (?:say|tell|give))\\b)`, "i")],
+  ["reminder", new RegExp(`\\bI(?:'ve| have| just|'ve just| have just)? ${DID} (?:(?:a|an|the|your|that|this|both|all|it|you)\\s+)*(?:[\\w':-]+ ){0,5}${MINE}\\b`, "i")],
+  ["reminder", new RegExp(`\\b(?:your|the|that|this) (?:[\\w':-]+ ){0,5}${MINE} ${IS}${DID}\\b`, "i")],
+  ["reminder", new RegExp(`^(?:okay|ok|done|sure|got it)?[,.! ]*(?:reminder|timer|alarm) (?:${IS})?(?:set|cancel?led|moved|updated|changed|deleted|removed|started)\\b`, "i")],
+  ["reminder", /\bI(?:'ve| have) (?:moved|changed|updated|rescheduled|cancell?ed) (?:it|that|this)\b(?=.{0,40}\b(?:[ap]m|\d{1,2}:\d{2}|remind))/i],
+  ["list", /\bI(?:'ve| have| just|'ve just| have just)? (?:added|put|saved|removed|crossed off|ticked off|updated|created|made) (?:.{1,160}? )?(?:to|on|from|in|onto) your (?:[\w'-]+ ){0,3}list\b/i],
+  ["list", /\bI(?:'ve| have|'ve just| have just) updated your (?:[\w'-]+ ){0,3}list\b|\byour (?:shopping|grocery|to-?do) list (?:is|has been) (?:now )?(?:updated|saved)\b|\b(?:is|are|has been|have been) (?:now )?(?:added to|on) your (?:shopping|grocery|to-?do) list\b/i],
+  ["calendar", /\bI(?:'ve| have|'ve just| have just)? (?:added|put|saved|scheduled|booked|moved|cancell?ed|deleted|removed) (?:.{1,120}? )?(?:to|on|in|from) your calendar\b|\b(?:is|has been) (?:now )?(?:added to|on|in) your calendar\b/i],
+  ["mail", /\bI(?:'ve| have|'ve just| have just)? (?:sent|emailed|forwarded) (?:(?:the|your|that|this|an?|it) ?)(?:[\w'-]+ ){0,3}?(?:e-?mail|message|reply|letter|text)?(?= ?(?:to\b|[.!,]|$))|\b(?:your|the) (?:e-?mail|message|reply|text) (?:is|was|has been) sent\b/i],
+];
+// "If I set a reminder", "should I add it to your list?", "you can say", and
+// anything between quotation marks are no claims.
+const NOT_CLAIM = /\?\s*$|\b(?:if|unless|whether|would you like|do you want|shall I|should I|can(?:not|'t)|could(?: not|n't)?|un(?:able|til)|have(?: not|n't)|did(?: not|n't)|was(?: not|n't)|not (?:been )?(?:set|added|sent|saved)|once you|as soon as you|for example|e\.g\.|say:?)\b/i;
+const bare = text => String(text ?? "").replace(/[’]/g, "'").replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/[“"«][^”"»\n]{0,400}[”"»]/g, " … ").replace(/[*_`#>]/g, "");
+const sentences = text => bare(text).split(/(?<=[.!?])\s+|\n+/).map(each => each.trim()).filter(Boolean);
+
+/**
+ * What an answer of the model's says is done though nothing did it: "reminder",
+ * "list", "calendar", "mail", or "".
+ * @param {{state:string}[]} calls the tool steps of this turn; a connection the owner linked may really have done it
+ * @param {boolean} writing the owner asked for a text, where "I have sent the letter" is part of it
+ */
+export function untrueDone(answer, calls = [], writing = false) {
+  if (writing || calls.some(call => call.state === "done")) return "";
+  for (const sentence of sentences(answer)) {
+    if (NOT_CLAIM.test(sentence)) continue;
+    const hit = CLAIMS.find(([, claim]) => claim.test(sentence));
+    if (hit) return hit[0];
+  }
+  return "";
+}
+
+/** The one she was told last, which is the one "it" means. */
+export const newestReminder = open => [...open].sort((a, b) => Date.parse(b.set ?? 0) - Date.parse(a.set ?? 0))[0];
+const NOTHING = "I have not done that yet, so nothing has changed.";
+/**
+ * What she says in place of it.
+ * @param {{text:string, due:string}[]} open the reminders that are really set
+ * @param {(due:Date) => string} label "tomorrow at 9:00 am"
+ */
+export function whatIsTrue(kind, open = [], label = due => due.toLocaleString()) {
+  if (kind === "list") return `${NOTHING} Say “add milk and eggs to my shopping list”, and I will.`;
+  if (kind === "calendar") return `${NOTHING} Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.`;
+  if (kind === "mail") return "I have not sent anything.";
+  const next = newestReminder(open);
+  if (!next) return `${NOTHING} No reminder is set. Say “remind me tomorrow at 9 to call the bank”, and I will.`;
+  return `${NOTHING} Your reminder is still set for ${label(new Date(next.due))}: ${next.text}. Say “cancel it” or “move it to 10:30”, and I will.`;
+}

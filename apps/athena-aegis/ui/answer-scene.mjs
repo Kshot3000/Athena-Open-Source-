@@ -7,26 +7,26 @@
 // with its source and time. The chart is a real, readable chart: her stars
 // only light the line that is already there.
 
-import { changeText, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
+import { aheadLabel, changeText, dayAhead, dayDetail, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
 import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
 
 export const RIBBON = 128;    // points of the line her stars follow
 const TILES = 7;              // days shown
 
 /** What a finished lookup looks like as a scene, or null when it has none. */
-export function sceneOf({ kind, data } = {}) {
+export function sceneOf({ kind, data, when = "now" } = {}) {
   const item = data?.items?.[0];
   if (!item) return null;
   const from = source => `${source} · ${data.stale ? "older copy from " : ""}${stamp(data.at)}`;
   if (kind === "weather") {
-    const f = usesFahrenheit(data.place), sky = skyFor(item.code), hour = i => placeTime(item.hours[i].time, item.offset, { hour: "numeric" });
+    const f = usesFahrenheit(data.place), ahead = dayAhead(item, when), asked = daysAsked(item, when), sky = skyFor((ahead ?? item).code), hour = i => placeTime(item.hours[i].time, item.offset, { hour: "numeric" });
     return {
-      kind, sky: { icon: sky.icon, day: item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
-      big: degrees(item.temp, f), under: sky.label, way: "", facts: weatherDetail(data.place, item), source: from("Open-Meteo"),
+      kind, sky: { icon: sky.icon, day: !!ahead || item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
+      big: degrees(ahead ? ahead.high : item.temp, f), under: ahead ? aheadLabel(item, ahead, when) : sky.label, way: "", facts: ahead ? dayDetail(data.place, item, ahead) : weatherDetail(data.place, item), source: from("Open-Meteo"),
       line: { name: "Temperature, next 24 hours", values: item.hours.map(h => h.temp), rest: 0, format: v => degrees(v, f),
         label: i => `${hour(i)}${item.hours[i].rain === null ? "" : `, ${Math.round(item.hours[i].rain)}% wet`}`, ends: item.hours.length > 1 ? ["Now", hour(item.hours.length - 1)] : [] },
       days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? placeTime(day.time, item.offset, { weekday: "short" }) : "Today", ...skyFor(day.code),
-        high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "" })),
+        high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "", asked: !!i && asked.includes(i) })),
     };
   }
   if (kind === "price") {
@@ -85,7 +85,7 @@ export function createScene(box, sky, { close, more, talk }) {
       const days = make("ul", "scene-days");
       scene.days.forEach((day, i) => {
         const tile = make("li");
-        tile.style.setProperty("--i", i);
+        tile.style.setProperty("--i", i); tile.toggleAttribute("data-asked", !!day.asked);
         tile.append(make("span", "", day.name), skyMark(day.icon), make("span", "sr-only", day.label), degreesOf(day), make("small", "", day.rain));
         days.append(tile);
       });

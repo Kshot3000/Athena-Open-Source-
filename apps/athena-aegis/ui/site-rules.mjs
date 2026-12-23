@@ -221,7 +221,7 @@ Title: ${title}
 ${text}
 
 ${looking ? `First check whether this page says everything the owner asked for. If a detail is missing, for example a size or how long something is, reply only with the word open and the name of the one product that fits best.
-Otherwise tell` : "Tell"} the owner what you found, in one to three short sentences: the products from this page that fit best, at most three, each with its exact name and its exact price as written above. Name the one you would take and why, if the page gives a reason. Do not add anything that is not on this page.
+Otherwise tell` : "Tell"} the owner what you found, in one to three short sentences: the products from this page that fit best, at most three, each with its exact name and its exact price as written above. ${looking ? "Name the one you would take and why, if the page gives a reason." : "Name the cheapest one first. Do not say which one to take, because the owner chooses."} Do not add anything that is not on this page.
 If nothing on this page fits, reply with the one word none.`;
 export const comparePrompt = (task, legs) => `The owner asked: ${flat(task)}
 
