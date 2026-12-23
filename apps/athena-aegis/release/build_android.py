@@ -316,22 +316,28 @@ def check_runner(runtime):
         raise ValueError("Expected an ARM64 Android PIE executable")
 
 def stage_icon(src):
-    """PHONE-ICON-1: Athena on the phone's home screen. Tauri generates its
-    own logo; remove every size of it, so none of them wins on some screen."""
+    """PHONE-ICON-1, APP-ICON-1: her orb on the phone's home screen. Tauri generates
+    its own logo; remove every size of it, so none of them wins on some screen.
+    The pictures come from release/draw_app_icon.mjs."""
     res = src / "res"
     for path in res.glob("mipmap-*/ic_launcher*"):
         path.unlink()
     art = APP / "release/android/icon"
     adaptive = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/black" />
+    <background android:drawable="@drawable/athena_icon_sky" />
     <foreground android:drawable="@drawable/athena_icon" />
+    <monochrome android:drawable="@drawable/athena_icon_line" />
 </adaptive-icon>
 """
-    for folder in ("mipmap-xxxhdpi", "mipmap-anydpi-v26", "drawable-nodpi"):
+    for folder in ("mipmap-xxxhdpi", "mipmap-anydpi-v26", "drawable-nodpi", "drawable"):
         (res / folder).mkdir(parents=True, exist_ok=True)
     shutil.copyfile(art / "ic_launcher.png", res / "mipmap-xxxhdpi/ic_launcher.png")
-    shutil.copyfile(art / "athena_icon.webp", res / "drawable-nodpi/athena_icon.webp")
+    for layer in ("athena_icon.webp", "athena_icon_sky.webp"):
+        shutil.copyfile(art / layer, res / "drawable-nodpi" / layer)
+    # One color: tinted home screens, and the small mark beside a reminder.
+    for line in ("athena_icon_line.xml", "athena_notice.xml"):
+        shutil.copyfile(art / line, res / "drawable" / line)
     (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive)
 
 # PHONE-FOLD-1: Android restarts an app for any of these it does not list, and
