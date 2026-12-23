@@ -5607,4 +5607,9 @@ export default {
   "I keep your chats on this device already.": "Ya guardo tus chats en este dispositivo.",
   "My thinking is back on {}, where you had it.": "Mi forma de pensar vuelve a estar en {}, como la tenías.",
   "Esc": "Esc",
+  "Open link": "Abrir enlace",
+  "Copy link": "Copiar enlace",
+  "Copy answer": "Copiar respuesta",
+  "Copy message": "Copiar mensaje",
+  "What you can do here": "Lo que puedes hacer aquí",
 };

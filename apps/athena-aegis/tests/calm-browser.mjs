@@ -45,7 +45,8 @@ try {
   said = [{ content: "", tool_call: { id: "c1", name: "web_fetch", arguments: JSON.stringify({ url: "https://html.duckduckgo.com/html/?q=pinball+museum+hours" }) } }];
   await page.fill("#prompt", "look it up: when does the pinball museum open"); await page.press("#prompt", "Enter"); await page.waitForSelector("#oly-aegis:visible");
   assert.equal(await page.textContent("#oly-aegis h3"), "Search the web for this?");
-  assert.equal(await page.textContent("#oly-aegis pre"), "\"pinball museum hours\"\nThese words go to duckduckgo.com. The full address: https://html.duckduckgo.com/html/?q=pinball+museum+hours"); await shot("search");
+  // LOOK-UP-1: asked to look something up, the app makes the search itself, from the owner's own words.
+  assert.equal(await page.textContent("#oly-aegis pre"), "\"when does the pinball museum open\"\nThese words go to duckduckgo.com. The full address: https://html.duckduckgo.com/html/?q=when%20does%20the%20pinball%20museum%20open"); await shot("search");
   await page.locator("button:visible", { hasText: /^Don't allow$/ }).click(); assert.deepEqual(errors, []); await context.close();
 
   // A phone moves a page with a finger, as it always did.

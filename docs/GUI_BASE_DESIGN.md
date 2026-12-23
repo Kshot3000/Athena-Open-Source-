@@ -546,3 +546,41 @@ improving the tools, improving User experience and interface."
   (`wordsNameSite` in `markdown.mjs`); any other words keep it.
 - Not seen on a real PC yet: the bar's colours. They compile for Windows and
   the colour order is tested, but only a Windows 11 screen shows them.
+
+## Her window is an app, not a web page (OWN-WINDOW-1)
+
+She is drawn with a browser's parts, and three of its habits showed through.
+Owner, 2026-12-22: "top tier professional grade"; 2026-12-23: "improving User
+experience and interface".
+
+- **The right mouse button is hers.** Anywhere on her screen it opened the
+  browser's list: Back, Refresh, Save as, Print. Now it opens her own short
+  list where there is something to do, in the look of the other small lists:
+  on an answer "Copy answer", on your own words "Copy message", on marked
+  words "Copy", on a link "Open link" and "Copy link". Everywhere else (the
+  sky, the orb, a star, a card of Settings) nothing opens, as in any app.
+  `ui/own-window.mjs`: `waysAt` decides, `createOwnWindow` shows.
+- **Three places keep the system's list.** A field for typing (paste needs
+  the system: a page may not read the clipboard without asking), a picture in
+  a chat ("Save picture as"), and a phone, where a finger held on words marks
+  them and brings the phone's own bar. A part that shows a list of its own (a
+  chat in the column, a 3D view) is left alone.
+- **The browser's keys do nothing.** F5 and Ctrl+R loaded her page again, and
+  with it went a chat that is not kept. Also gone: Ctrl+S (save the page as a
+  file), Ctrl+O (open a file in her place), Ctrl+U (the page's source), F7 (a
+  browser's question about "caret browsing"). They are looked at last, on the
+  window, so a view that uses one of these keys itself keeps it. `browsersKey`
+  is the list; a key with a use in her app does not belong on it.
+- **Ctrl+P prints the open chat.** The browser's own printing showed the print
+  sheet, which is empty until something is printed.
+- **Buttons are not text.** Dragging the mouse over Settings marked its labels
+  in bright blue, like text on a web page. The words on buttons, in the menu
+  column, on the home screen and in page headings cannot be marked now (one
+  rule in `olympus.css`). What she says, what a small window explains and what
+  is typed can be marked as before.
+- A side effect to know: because buttons cannot be marked, three clicks on the
+  last paragraph of an answer end the marking far down the page. `markedIn`
+  (`ask-part.mjs`) therefore looks at what is really marked beyond the answer
+  (`reachesBeyond`), not at the raw text in between.
+- Proof: `tests/own-window-browser.mjs`. Not seen on a real PC yet: that
+  WebView2 honours all seven keys (Chromium does, and F5 is the common one).

@@ -61,6 +61,7 @@ import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
+import { createOwnWindow } from "./own-window.mjs";
 import { answerPlace, keepEarlier, onlyTheAnswer, parseTurnBack, roomFor, turnTo, waysAgain, workedOn } from "./answer-takes.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
@@ -5646,6 +5647,10 @@ document.addEventListener("keydown",event=>{
     if(event.key.toLowerCase()==="f"&&!state.busy){
       event.preventDefault();openSearch();
     }
+    // OWN-WINDOW-1: Ctrl+P prints the open chat. The browser's own printing shows an empty sheet.
+    if(event.key.toLowerCase()==="p"&&!event.shiftKey){
+      event.preventDefault();const open=$("olympus").dataset.view==="chat"&&current();if(open)useChat("print",open);
+    }
   }
   if(event.key==="Escape"){
     // Escape leaves a view that stands beside the tabs.
@@ -6031,6 +6036,19 @@ createAskPart($("ask-part"),{messages:el.messages,scroller:el.workspace,ways:()=
   {id:"simpler",name:"Explain",use:words=>{if(!current()||answering())return;current().about={text:words,part:true};const keepDraft=el.prompt.value;el.prompt.value=inLanguage("Explain this");void sendMessage({keepDraft});}},
   {id:"quote",name:"Ask about this",use:words=>{if(!current())return;current().about={text:words,part:true};renderComposer();el.prompt.focus({preventScroll:true});}},
 ]});
+// OWN-WINDOW-1: the right mouse button shows her own short list, never the
+// browser's, and the browser's keys (F5, Ctrl+R) do not load her again.
+// The messages stand on the screen in their order (showMessages); what is being written comes after them.
+const messageAt=node=>{const article=node?.closest(".message:not(.message-pending)"),at=article?[...el.messages.children].indexOf(article):-1;return at<0?null:current()?.messages[at]??null;};
+createOwnWindow($("own-ways"),{
+  message:node=>{const m=messageAt(node);return m?.content?m.role==="user"?"own":"answer":"";},
+  use(way,place){
+    if(way==="open")place.linkNode.click();
+    else if(way==="link")void copyText(place.link);
+    else if(place.marked)void copyText(place.marked);
+    else{const m=messageAt(place.node);if(m)void(m.role==="user"?copyText(m.content):copyFrom(m));}
+  },
+});
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
 $("nav-anywhere").hidden=!anywhere;
 $("nav-anywhere").addEventListener("click",()=>{closeMenu();quickView.open();});
