@@ -151,7 +151,8 @@ export function parseMemoryCommand(text) {
   m = flat.match(NOTE_SAVE);
   if (m) {
     const note = m[1].replace(/^to (?=\w)/i, "").replace(/[\s.,]+$/, "").trim();
-    return NOT_A_NOTE.test(flat) || !note ? null : { action: "remember", note };
+    // A question is hers to answer, also after "Note: I use Python 3."
+    return NOT_A_NOTE.test(flat) || /\?/.test(note) || !note ? null : { action: "remember", note };
   }
   m = flat.match(FORGET);
   if (m) return { action: "forget", query: m[1].replace(/[.?]+$/, "").trim() };

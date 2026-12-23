@@ -49,6 +49,7 @@ test("words that only look like a note are left alone", () => {
     "add a note to the whiteboard: call the plumber", "add a note to my journal: felt good", "make a note in my calendar",
     "save a note on my desktop", "take a note of the time", "write down a recipe for pancakes", "save this as a pdf",
     "note the difference between weather and climate", "I need to remember this for the test", "delete that", "erase it",
+    "Note: I use Python 3. How do I sort a dict by value?", "note to self: why is the sky blue?",
     "take a note: remind me to call the bank at 3", "note to self, don't let me forget the bank closes at 5", "never mind", "scratch that",
   ]) assert.equal(parseMemoryCommand(said), null, said);
   // The older wordings read as before.
