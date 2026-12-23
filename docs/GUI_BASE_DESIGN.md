@@ -60,6 +60,15 @@ owner's request to make it the most impressive screen there is):
   `tests/views-browser.mjs` opens them all and prints how much each one draws.
   Under a full-screen view she is not drawn; behind an open panel she is drawn
   30 times a second, and also after two minutes with nobody there.
+- **Phones** (`ui/light.mjs`, `ui/light.css`). On Android the page carries
+  `data-light="on"`, whatever the width, because a folding phone changes it.
+  A view then draws at most 1.25 dots per page pixel and 30 pictures a second,
+  without glow, blur or idle drifting: nothing changes, nothing is drawn. While
+  she answers it is held to one picture a second, and half a second after it is
+  closed its memory is freed. Real places, In your room and hand control are too
+  heavy for that, so a phone does not offer them and she says so when asked.
+  A new view takes `pixelsFor(phone, …)` and draws only when something changed;
+  `SIZES=fold-closed,fold-open node tests/views-browser.mjs` checks it.
 - **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
   with `kindle`, wait for them with `burning`, and give it back after a lost
   graphics chip with `rekindle` (all in `ui/kindle.mjs`). When a model takes all

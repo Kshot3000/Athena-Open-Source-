@@ -13,6 +13,7 @@
  */
 import { STARS } from "./vendor/sky/sky-data.mjs";
 import { STAR_COUNT, TARGETS, catalogueVector, compass } from "./sky-math.mjs";
+import { finishShaders, pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 
 const RAD = Math.PI / 180;
@@ -64,10 +65,10 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   const T = await import("./vendor/three/three-pulse.min.js");
   const renderer = new T.WebGLRenderer({ canvas, antialias: !phone, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.outputColorSpace = T.SRGBColorSpace;
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(74, 1, 0.1, 3000), composer = new T.EffectComposer(renderer);
-  composer.addPass(new T.RenderPass(scene, camera));
-  composer.addPass(new T.UnrealBloomPass(new T.Vector2(256, 256), 0.62, 0.55, 0.32));
-  composer.addPass(new T.OutputPass());
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(74, 1, 0.1, 3000), composer = phone ? null : new T.EffectComposer(renderer); // a phone draws without the glow
+  composer?.addPass(new T.RenderPass(scene, camera));
+  composer?.addPass(new T.UnrealBloomPass(new T.Vector2(256, 256), 0.62, 0.55, 0.32));
+  composer?.addPass(new T.OutputPass());
   const uniforms = { uTime: { value: 0 }, uTurn: { value: new T.Matrix3() }, uSun: { value: new T.Vector3(0, -1, 0) }, uNight: { value: 1 }, uMoon: { value: new T.Vector3(0, -1, 0) }, uMoonlight: { value: 0 },
     uZoom: { value: 1 }, uPixel: { value: 1 }, uPick: { value: -1 }, uDraw: { value: 1 }, uFigures: { value: 1 }, uVoice: { value: 0 } };
   const add = (geometry, material, order) => { const mesh = new T.Mesh(geometry, material); mesh.renderOrder = order; mesh.frustumCulled = false; scene.add(mesh); return mesh; };
@@ -80,7 +81,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
       float noise(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f);
         return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
           mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
-      float cloud(vec3 p){ float n=0.0,a=0.5; for(int i=0;i<${phone ? 3 : 5};i++){ n+=a*noise(p); p=p*2.07+3.1; a*=0.5; } return n; }
+      float cloud(vec3 p){ float n=0.0,a=0.5; for(int i=0;i<${phone ? 2 : 5};i++){ n+=a*noise(p); p=p*2.07+3.1; a*=0.5; } return n; }
       void main(){ vec3 d=normalize(vDir); vec3 j=transpose(uTurn)*d;
         const vec3 pole=vec3(-0.8676661,-0.1980764,0.4559838), centre=vec3(-0.0548756,-0.8734371,-0.4838350);
         float up=max(d.y,0.0), b=dot(j,pole), toward=0.5+0.5*dot(normalize(j-b*pole),centre);
@@ -248,22 +249,25 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     uniforms.uZoom.value = 74 / fov;
     camera.fov = fov; camera.updateProjectionMatrix();
     camera.lookAt(Math.sin(yaw * RAD) * Math.cos(pitch * RAD), Math.sin(pitch * RAD), -Math.cos(yaw * RAD) * Math.cos(pitch * RAD)); camera.updateMatrixWorld();
-    composer.render(); placeLabels(); onLook({ az: (yaw + 360) % 360, facing: compass((yaw + 360) % 360) });
+    if (phone) { finishShaders(scene); renderer.render(scene, camera); } else composer.render();
+    placeLabels(); onLook({ az: (yaw + 360) % 360, facing: compass((yaw + 360) % 360) });
   }
   let motion = () => true, voice = () => 0, step = () => false;
   const pace = createViewPace(() => resize());
+  // On a phone the stars do not twinkle: only a turn of the head is drawn.
+  const easing = () => drawIn < 1 || Math.abs(wrap(goal.yaw - yaw)) + Math.abs(goal.pitch - pitch) + Math.abs(goal.fov - fov) > 0.25;
   function loop(now) {
     if (!live) return;
     frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
     const moving = motion(), stepped = step(now);
-    if (!sky || !moving && !dirty && !stepped) return;
+    if (!sky || !dirty && !stepped && !(moving && (!phone || easing()))) return;
     dirty = false; draw(now, moving, voice());
   }
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
-    renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setSize(w, h);
+    const ratio = pace.sharpness * pixelsFor(phone, 2);
+    renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio); renderer.setSize(w, h, false); composer?.setSize(w, h);
     uniforms.uPixel.value = ratio; camera.aspect = w / h; if (!target) goal.fov = Math.min(goal.fov, widest()); dirty = true;
   }
 
@@ -313,6 +317,6 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     stop() { live = false; cancelAnimationFrame(frame); },
     screenOf(t) { spot.set(...sky.at(t).dir).multiplyScalar(900).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight, ahead: spot.z < 1 }; },
     get looking() { return { yaw: (yaw + 360) % 360, pitch, fov }; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); renderer.dispose(); composer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); renderer.dispose(); composer?.dispose(); },
   });
 }

@@ -3178,6 +3178,7 @@ export default {
   "Your turn.": "Te toca.",
   "Press the eight colors in any order. I choose keys that fit.": "Pulsa los ocho colores en cualquier orden. Yo elijo las teclas que encajan.",
   "Play with your fingers, the mouse or the letter keys A to K.": "Toca con los dedos, el ratón o las teclas de la A a la K.",
+  "That one is too heavy for a phone to run smoothly, so it is only in Athena for the PC.": "Eso es demasiado pesado para que un teléfono lo mueva con fluidez, así que solo está en Athena para PC.",
   // PHONE-ORB-1
   "Tap to talk": "Toca para hablar",
   "Tap to stop her": "Toca para que pare",

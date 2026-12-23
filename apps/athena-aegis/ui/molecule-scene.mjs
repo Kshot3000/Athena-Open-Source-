@@ -5,6 +5,7 @@
  * Uses three.js (MIT).
  */
 import { ELEMENTS } from "./molecule-source.mjs";
+import { pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 
 const EMPTY = Object.freeze([]);
@@ -36,7 +37,7 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick }) {
   scene.add(new T.AmbientLight("#8fb8d8", 0.35), key, rim, body);
 
   const ball = new T.SphereGeometry(1, phone ? 24 : 36, phone ? 16 : 24), rod = new T.CylinderGeometry(1, 1, 1, phone ? 10 : 16, 1, true);
-  const solid = () => new T.MeshPhysicalMaterial({ roughness: 0.28, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  const solid = () => new T.MeshPhysicalMaterial({ roughness: 0.28, metalness: 0.05, clearcoat: phone ? 0 : 0.8, clearcoatRoughness: 0.2 });
   const shellMaterial = new T.ShaderMaterial({ transparent: true, depthWrite: false,
     vertexShader: "varying vec3 vN; varying vec3 vE; varying vec3 vC; void main(){ vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.0); vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal); vE=normalize(-p.xyz); vC=instanceColor; gl_Position=projectionMatrix*p; }",
     fragmentShader: "varying vec3 vN; varying vec3 vE; varying vec3 vC; void main(){ float f=pow(1.0-abs(dot(vN,vE)),2.2); gl_FragColor=vec4(mix(vC,vec3(0.38,0.9,1.0),0.55),f*0.42); }" });
@@ -108,8 +109,8 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick }) {
     const wantFull = look === "full" ? 1 : 0, wantCloud = look === "cloud" ? 1 : 0;
     if (Math.abs(full - wantFull) + Math.abs(cloud - wantCloud) > 0.001) { full += (wantFull - full) * ease; cloud += (wantCloud - cloud) * ease; shape = true; }
     glow.forEach((g, i) => { const want = !lit || lit.has(i) ? 1 : 0; if (Math.abs(g - want) > 0.004) { glow[i] = g + (want - g) * ease; shape = true; } });
-    if (moving && !fingers.size) {
-      idle += dt; const drift = Math.min(1, Math.max(0, idle - 1.5)) * 0.22;
+    if (moving && !fingers.size && !(phone && Math.abs(spin.x) + Math.abs(spin.y) < 0.004)) {
+      idle += dt; const drift = Math.min(1, Math.max(0, idle - 1.5)) * (phone ? 0 : 0.22);
       turn.premultiply(q.setFromAxisAngle(up, (spin.x + drift) * dt)).premultiply(q.setFromAxisAngle(v.set(1, 0, 0), spin.y * dt)).normalize();
       spin.x *= Math.exp(-dt * 2.5); spin.y *= Math.exp(-dt * 2.5);
     } else if (!dirty && !shape) return;
@@ -123,7 +124,7 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick }) {
   }
   function resize() {
     const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return;
-    renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); frameUp(); dirty = true;
+    renderer.setPixelRatio(pace.sharpness * pixelsFor(phone, 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); frameUp(); dirty = true;
   }
   /** The atom in front under a point, measured on screen. */
   function hit(x, y) {

@@ -5,7 +5,7 @@
 // Web access set to Deny in tool permissions always wins. Every feed line is
 // screened by Aegis before it reaches the globe, the list, her voice or the
 // model, and what was withheld is counted on screen.
-import { KEEP } from "./rest.mjs";
+import { restAfter } from "./rest.mjs";
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
 import { coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
@@ -710,7 +710,7 @@ export function createWorld(dialog, deps) {
   });
   for (const name of ["layers", "events"]) $(`${name}-tab`).addEventListener("click", () => { dialog.dataset.panel = dialog.dataset.panel === name ? "" : name; renderTabs(); });
   const renderTabs = () => { for (const name of ["layers", "events"]) $(`${name}-tab`).setAttribute("aria-expanded", String(dialog.dataset.panel === name)); };
-  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, KEEP); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
+  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, restAfter()); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
   document.addEventListener("visibilitychange", () => { if (!dialog.open) return; if (document.hidden) globe?.stop(); else globe?.start(); });
   function renderVoice() {
     const able = deps.voice.available();
