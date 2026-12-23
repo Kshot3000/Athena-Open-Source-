@@ -67,7 +67,7 @@ export function greetingPlan(facts) {
 
   // One sentence, the most useful one: the home screen stays calm.
   const title = clipTitle(facts.lastTitle), count = Number.isInteger(facts.memoryCount) && facts.memoryCount > 0 ? facts.memoryCount : 0;
-  const detail = facts.modelState === "starting" ? "My model is still waking on this device."
+  const detail = facts.modelState === "starting" ? "I am still waking up. You can ask already."
     : facts.modelState === "missing" ? "My brain is not on this device yet. One download wakes me."
     : facts.modelState === "arriving" ? "My brain is on its way. I wake when it is here."
     : facts.modelState === "error" ? "My model could not start. The note above the message box says why."

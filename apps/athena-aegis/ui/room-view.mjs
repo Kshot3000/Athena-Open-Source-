@@ -98,7 +98,7 @@ export function createRoom(root, host) {
   function step(now) {
     if (!run?.live) return; run.frame = window.requestAnimationFrame(step); if ([...document.querySelectorAll("dialog.pulse[open],dialog.world[open]")].some(view => view !== root)) { root.close(); return; }
     if (!(run.fresh || run.every && now - run.met > 30 || now - run.met > 60)) return; const passed = Math.min(0.2, (now - run.met) / 1000); run.met = now; if (run.fresh || run.every || !run.pose) { run.fresh = false; track(now); } draw(now, passed);
-    const label = host.talking() ? "Stop listening" : "Talk"; if (setWords(ui.talk, label)) ui.talk.setAttribute("aria-pressed", String(host.talking()));
+    const label = host.talking() ? "End talk" : "Talk"; if (setWords(ui.talk, label)) ui.talk.setAttribute("aria-pressed", String(host.talking()));
   }
 
   /** Stand on the floor under a point of the screen. */
