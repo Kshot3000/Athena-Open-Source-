@@ -244,7 +244,7 @@ test("listen label: speaking reads Stop, interrupted reads Replay, everything el
 
 test("wiring: renderMessages labels Listen from the stream layer, interrupted stamped", () => {
   const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.ok(appJs.includes("speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m})"),
+  assert.ok(appJs.includes("speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m,left:state.speechLeft>0})"),
     "renderMessages does not take its Listen label from speechListenLabel");
   assert.ok(appJs.includes('listen.dataset.speechInterrupted="true"'),
     "an interrupted message is not stamped for styling/queries");
@@ -260,7 +260,7 @@ test("slice 2 wiring: app.js drives answer speech from the stream layer", () => 
   assert.ok(appJs.includes('from "./speech-stream.mjs"'), "app.js does not import the speech-stream layer");
   const start = appJs.slice(appJs.indexOf("function startSpeechStream"),
     appJs.indexOf("function interruptSpeech"));
-  assert.ok(start.includes('speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"})'),
+  assert.ok(start.includes('speechChunkPlan({text:m.content,gatePassed:true,persona:"athena",from})'),
     "startSpeechStream does not plan gate-passed Athena text");
   assert.ok(start.includes("nextSpeechChunk(state.speechPlan,state.speechIndex)") || appJs.includes("nextSpeechChunk(state.speechPlan,state.speechIndex)"),
     "the chunk queue is not advanced through nextSpeechChunk");

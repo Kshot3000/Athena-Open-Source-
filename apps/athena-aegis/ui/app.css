@@ -269,6 +269,9 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .message-heading strong{font-size:12px}
 .message-heading small{color:var(--muted);font-size:12px}
 .message-content{color:#e3e8f0;font-size:15px;line-height:1.68;white-space:pre-wrap;overflow-wrap:anywhere}
+/* READ-ALONG-1: the passage she is reading aloud, lit where it is written (ui/read-along.mjs).
+   A highlight takes plain colours only, and no variables in every browser. */
+::highlight(read-along){background-color:#8fe0ff2b;color:#fff}
 .message-listen{background:none;border:1px solid #596c80;border-radius:999px;color:#b7c8d7;font-size:12px;min-height:28px;padding:2px 9px;cursor:pointer}
 .message-listen:hover{color:#e3e8f0;border-color:#47617c}
 /* SELECT-1: the text from another program that a question is about. */
