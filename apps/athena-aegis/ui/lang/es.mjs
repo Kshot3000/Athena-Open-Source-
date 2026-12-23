@@ -3519,6 +3519,7 @@ export default {
   "This is Newton's cradle. Lift two balls and two fly out on the other side, because the push passes straight through.{}": "Es la cuna de Newton. Levanta dos bolas y otras dos salen por el otro lado, porque el empuje pasa de una a otra.{}",
   "Fifteen pendulums, each a little shorter than the last. They start together, drift apart into waves, and meet again.{}": "Quince péndulos, cada uno un poco más corto que el anterior. Empiezan juntos, se separan en ondas y vuelven a encontrarse.{}",
   "Every one is down.": "Han caído todas.",
+  "Everything is back in its place.": "Todo ha vuelto a su sitio.",
   "Together again in {} s": "Juntos otra vez en {} s",
   "This device could not draw the playground.": "Este dispositivo no pudo dibujar el parque de física.",
   "Athena does not make that kind of picture.": "Athena no hace ese tipo de imágenes.",
