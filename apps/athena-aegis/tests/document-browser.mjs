@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { openAbility, openPage } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -76,7 +77,7 @@ try {
       await page.keyboard.press("Escape");
       assert.equal(await menu.evaluate(button => button === document.activeElement),true);
       await openNavigation();
-      await page.locator("#menu-backdrop").click({position:{x:8,y:height/2}});
+      await page.locator("#menu-backdrop").click({position:{x:width-8,y:height/2}});
       assert.equal(await menu.getAttribute("aria-expanded"),"false");
       assert.equal(await page.locator("#olympus").evaluate(workspace => workspace.inert),false);
     }
@@ -86,20 +87,20 @@ try {
       await page.waitForFunction(() => document.getElementById("cancel-chat").hidden && !document.getElementById("prompt").disabled);
     };
 
-    await openNavigation();
+    await openPage(page,"settings");
     const reasoning = page.getByRole("combobox",{name:/Reasoning/});
     assert.equal(await reasoning.inputValue(),"low");
     await reasoning.selectOption("high");
     await page.reload();
-    await openNavigation();
+    await openPage(page,"settings");
     assert.equal(await reasoning.inputValue(),"high");
-    await page.keyboard.press("Escape");
+    await openPage(page,"chat");
 
     await submit("First chat");
     assert.equal(await page.evaluate(() => window.reasoningRequests[0]),"high");
     await prompt.fill("Draft for the first chat");
     await openNavigation();
-    await page.getByRole("button",{name:"New conversation"}).click();
+    await page.getByRole("button",{name:"New chat"}).click();
     assert.equal(await prompt.inputValue(),"");
     await submit("Second chat");
     await prompt.fill("Draft for the second chat");
@@ -121,7 +122,7 @@ try {
     assert.deepEqual(retry.map(message => message.role),["user","assistant","user"]);
 
     await openNavigation();
-    await page.getByRole("button",{name:"New conversation"}).click();
+    await page.getByRole("button",{name:"New chat"}).click();
     for (let turn=1;turn<=18;turn++) await submit("Message "+turn);
     assert.equal(await page.locator(".message").count(),36);
     const latest = await page.evaluate(() => window.requests.at(-1));
@@ -154,7 +155,7 @@ try {
     console.log("Passed conversation drafts, retry and 18-turn history at", width);
 
     const find = page.getByRole("button",{name:"Find conversations"});
-    const search = page.getByRole("dialog",{name:"Sessions"});
+    const search = page.getByRole("dialog",{name:"Chats"});
     const query = search.getByRole("searchbox");
     const openSearch = async () => {
       await openNavigation();
@@ -171,7 +172,7 @@ try {
     }
     await openSearch();
     await query.fill("漢");
-    await search.getByText("No matches in this session.").waitFor();
+    await search.getByText("No matches in this chat.").waitFor();
     await query.fill("MESSAGE 2");
     await query.press("Enter");
     const focusedMessage = page.locator(".message:focus .message-content");
@@ -189,15 +190,13 @@ try {
     console.log("Passed session search, keyboard navigation and draft preservation at", width);
 
     await prompt.fill("");
-    await openNavigation();
-    await page.getByRole("button",{name:"Skills",exact:true}).click();
+    await openAbility(page,"nav-skills");
     const skills = page.getByRole("dialog",{name:"Skills"});
     await skills.getByLabel("Choose a skill").selectOption("aegis");
     await skills.getByRole("button",{name:"Add skill to draft"}).click();
     assert.match(await prompt.inputValue(),/Aegis risk review/);
     assert.equal(await page.evaluate(()=>window.requests.length),22);
-    await openNavigation();
-    await page.getByRole("button",{name:"Skills",exact:true}).click();
+    await openAbility(page,"nav-skills");
     await skills.getByLabel("Import instructions from a Markdown file").setInputFiles({
       name:"SKILL.md", mimeType:"text/markdown", buffer:Buffer.from("---\nname: Standup notes\n---\nExtract blockers.")
     });
@@ -205,8 +204,7 @@ try {
     await skills.getByRole("button",{name:"Save on this device"}).click();
     await skills.getByText("Skill saved on this device.").waitFor();
     await page.reload();
-    await openNavigation();
-    await page.getByRole("button",{name:"Skills",exact:true}).click();
+    await openAbility(page,"nav-skills");
     await skills.getByLabel("Choose a skill").selectOption({label:"Standup notes"});
     assert.equal(await skills.getByLabel("Instructions",{exact:true}).inputValue(),"Extract blockers.");
     await skills.getByRole("button",{name:"Add skill to draft"}).click();

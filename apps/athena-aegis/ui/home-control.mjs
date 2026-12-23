@@ -41,7 +41,7 @@ export function createHome(host) {
   return Object.freeze({
     get status() { return status; }, get things() { return things; }, get problem() { return problem; }, get card() { return card; }, get busy() { return busy; },
     look, act, answer(yes) { answerCard?.(yes === true); },
-    async start() { status = await host.native("status"); if (status.linked) await look(); else changed(); },
+    async start() { status = await host.native("status") ?? status; if (status.linked) await look(); else changed(); },
     async link(address, token) { status = await host.native("link", { address, token }); await look(); },
     async unlink() { answerCard?.(false); await host.native("unlink"); read++; status = { linked: false, address: "", at_home: false }; things = []; problem = ""; changed(); },
     parse: text => parseHomeRequest(text, things, status.linked),

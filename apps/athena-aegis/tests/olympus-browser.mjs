@@ -441,13 +441,13 @@ async function phoneHome() {
   await page.keyboard.press("Escape");
 
   // A touch on the orb opens the microphone, and the next one closes it.
-  await page.waitForFunction(() => document.querySelector(".oly-touch").textContent === "Tap the orb to talk");
+  await page.waitForFunction(() => document.querySelector(".oly-touch").getAttribute("aria-label") === "Tap the orb to talk", null, { timeout: 30000 });
   await page.tap(".oly-touch");
   await page.waitForFunction(() => rig.openMics() === 1);
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "listening");
   await page.waitForTimeout(500);
   await shot("listening");
-  assert.equal(await page.textContent(".oly-touch"), "Tap the orb when you are done");
+  assert.equal(await page.getAttribute(".oly-touch", "aria-label"), "Tap the orb when you are done");
   await page.tap(".oly-touch");
   await page.waitForFunction(() => rig.openMics() === 0);
   assert.deepEqual(errors, []);

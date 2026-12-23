@@ -486,9 +486,9 @@ function renderSearch(){
     {results:state.threads.map(thread=>({thread,messageIndex:null}))};
   el.searchResults.replaceChildren();
   el.searchResults.hidden=results.length===0;
-  el.searchStatus.textContent=!query?(state.keepConversations?(state.historyProblem?"Saving paused":"Kept on this device"):"Sessions clear when the app closes"):
+  el.searchStatus.textContent=!query?(state.keepConversations?(state.historyProblem?"Saving paused":"Kept on this device"):"Chats clear when the app closes"):
     truncated?`Showing the first ${results.length} matches. Refine your search to see fewer.`:
-    results.length?results.length+(results.length===1?" match":" matches"):"No matches in this session.";
+    results.length?results.length+(results.length===1?" match":" matches"):"No matches in this chat.";
   for(const result of results){
     const item=document.createElement("li");
     const button=document.createElement("button");
@@ -2026,7 +2026,7 @@ function renderMemory(){
   $("history-heading").textContent="Recent chats";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
   $("storage-disclosure").textContent=state.keepConversations
-    ?"Chat history is saved on this device. Drafts stay in this session."
+    ?"Chat history is saved on this device. Drafts last until the app closes."
     :"Conversations are cleared when the app closes.";
   $("keep-conversations").checked=state.keepConversations;
   $("memory-keep-hint").textContent=state.keepConversations
