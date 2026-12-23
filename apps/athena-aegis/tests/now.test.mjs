@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { COINS, LEAGUES, NEWS_TOPICS, WATCH, INDEXES, parseNowQuery, parseNowRequest, teamNamed } from "../ui/now-ask.mjs";
 import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, dayTitle, mainGame, untilWords, dayDetail, daysAsked, placeTime, wearWords, gameWords, marketOpen, money, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather, priceWords, splitPlace, teamIn, teamWords, weatherWords } from "../ui/now-feeds.mjs";
-import { createLookups, planCards, planNow } from "../ui/now-view.mjs";
+import { createLookups, moving, planCards, planNow } from "../ui/now-view.mjs";
 import { parseWorldRequest } from "../ui/world-brief.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
 import { badgeLook } from "../ui/now-draw.mjs";
@@ -102,6 +102,7 @@ test("prices keep their source's facts and never fill in a missing one", () => {
   const apple = parseQuote(text(F.quote("AAPL")));
   assert.match(priceWords(apple, F.NOW), /^AAPL Test Co \(AAPL\) is at \$210\.00, up 5\.00% from the previous close, as of /);
   assert.equal(marketOpen(apple, F.NOW), true);
+  for (const [full, name] of [["NVIDIA Corporation", "NVIDIA"], ["Amazon.com, Inc.", "Amazon.com"], ["Test Co", "Test Co"]]) assert.equal(parseQuote(text(F.quote("T", 210, 200, { shortName: full }))).name, name);
   assert.match(priceWords(apple, F.NOW + 86400000), /last traded at .*The regular session is closed\.$/);
   const index = parseQuote(text(F.quote("^GSPC", 6900.5, 7000)));
   assert.match(priceWords(index, F.NOW), /^S&P 500 is at 6,900\.50, down 1\.42%/);
@@ -239,4 +240,10 @@ test("a team's badge can be read in any colours, and a black team keeps an edge"
 test("a size condition never reads var(), which no browser works out there", () => {
   for (const file of readdirSync(new URL("../ui/", import.meta.url)).filter(name => name.endsWith(".css")))
     assert.doesNotMatch(readFileSync(new URL(`../ui/${file}`, import.meta.url), "utf8"), /@(?:container|media)[^{]*var\(/, file);
+});
+
+test("the list of coins leaves out what stands still and what is no coin, and never a coin people ask for", () => {
+  const coin = (id, price, symbol = id.toUpperCase(), change = 0) => ({ id, price, symbol, change });
+  for (const shown of [coin("bitcoin", 47079), coin("ripple", 1.02, "XRP"), coin("dogecoin", 0.05, "DOGE"), coin("hyperliquid", 68.5, "HYPE")]) assert.equal(moving(shown), true, shown.id);
+  for (const left of [coin("tether", 0.9991, "USDT"), coin("usd-coin", 1, "USDC"), coin("figure-heloc", 1.04, "FIGR_HELOC", 3.87), coin("some-dollar", 1.01, "SUSD", 2)]) assert.equal(moving(left), false, left.id);
 });

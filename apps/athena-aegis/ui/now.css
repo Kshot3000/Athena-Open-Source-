@@ -78,6 +78,13 @@
 .now-chart svg {width:100%;height:100%;display:block;overflow:visible}
 .now-stroke {fill:none;stroke:#62e5ff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .now-wash {fill:#62e5ff1a}
+.now-base {stroke:#dce8f073;stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;fill:none}
+/* Above or below yesterday's close: the arrow and the sign beside the price say it too. */
+.now-chart[data-way=up] {--way:#4ade9b}
+.now-chart[data-way=down] {--way:#ff9a6b}
+.now-chart[data-way] .now-stroke {stroke:var(--way)}
+.now-chart[data-way] .now-wash {fill:color-mix(in srgb,var(--way) 13%,transparent)}
+.now-chart[data-way]>i {background:var(--way);box-shadow:0 0 0 2px #0b1c2c,0 0 calc(12*var(--a-px)) var(--way)}
 .now-chart>i {position:absolute;width:calc(8*var(--a-px));height:calc(8*var(--a-px));margin:-4px 0 0 -4px;border-radius:50%;background:#62e5ff;box-shadow:0 0 0 2px #0b1c2c,0 0 calc(12*var(--a-px)) #62e5ff}
 .now-chart>i[data-line]::before {content:"";position:absolute;left:3.5px;top:calc(-200*var(--a-px));height:calc(400*var(--a-px));width:1px;background:#dce8f04d}
 .now-chart[data-reading] {overflow:hidden}
@@ -86,7 +93,7 @@
 .now-tip small {font-size:var(--a-type-small);color:#a9c0cf}
 /* Prices */
 .now-prices li+li,.now-stories li+li {border-top:1px solid #62e5ff17}
-.now .now-price {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(calc(40*var(--a-px)),.8fr) minmax(calc(76*var(--a-px)),max-content) calc(78*var(--a-px));gap:calc(12*var(--a-px));align-items:center;width:100%;min-height:calc(52*var(--a-px));padding:calc(6*var(--a-px)) 4px;border:0;border-radius:calc(8*var(--a-px));background:none;text-align:left;color:#fff;font-size:var(--a-type-small)}
+.now .now-price {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(calc(40*var(--a-px)),.8fr) minmax(calc(76*var(--a-px)),max-content) calc(78*var(--a-px));gap:calc(12*var(--a-px));align-items:center;width:100%;min-height:calc(52*var(--a-px));padding:calc(6*var(--a-px)) 4px;border:0;border-radius:calc(8*var(--a-px));background:none;text-align:left;color:#fff;font-size:var(--a-type)}
 .now button.now-price:hover {background:#62e5ff12}
 .now-name {display:grid;min-width:0}
 .now-name strong {font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -96,6 +103,7 @@
 .now-price .now-wash {fill:none}
 .now-price .now-chart>i {width:5px;height:5px;margin:-2.5px 0 0 -2.5px;box-shadow:none}
 .now-price .now-stroke {stroke-width:1.5}
+.now-price .now-base,.now .now-key {display:none}
 .now-delta {display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;font-size:var(--a-type-small);font-weight:500;color:#dce8f0;font-variant-numeric:tabular-nums;white-space:nowrap}
 .now-delta[data-way]::before {content:"";border:4.5px solid transparent}
 .now-delta[data-way=up]::before {border-bottom:calc(7*var(--a-px)) solid #4ade9b;border-top:0}
@@ -163,6 +171,23 @@
  [data-big] .now-stories li:first-child {grid-column:1/-1}
  [data-big] .now-stories li:first-child strong {font-size:calc(25*var(--a-px));line-height:1.25}
  [data-big] .now-stories .now-deeper {grid-column:1/-1;border:0}
+}
+@container (min-width:38em) {
+ /* A page of prices: a tile each, with a chart large enough to read. */
+ .now-card[data-big] .now-prices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(10*var(--a-px))}
+ .now-card[data-big] .now-prices li {border:0}
+ .now .now-key {display:block}
+ .now [data-big] .now-price .now-name strong {white-space:normal}
+ .now [data-big] .now-price {height:100%;grid-template:"name delta" auto "price price" auto "chart chart" 1fr/minmax(0,1fr) auto;gap:calc(2*var(--a-px)) calc(8*var(--a-px));align-content:start;padding:calc(12*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px));border:1px solid #62e5ff1c;border-radius:calc(12*var(--a-px));background:#04101e8c}
+ .now [data-big] button.now-price:hover {background:#0a1c30;border-color:#62e5ff59}
+ [data-big] .now-price .now-name {grid-area:name}
+ [data-big] .now-price .now-delta {grid-area:delta;align-self:start}
+ [data-big] .now-price b {grid-area:price;text-align:left;font-size:calc(24*var(--a-px));color:#fff}
+ [data-big] .now-price .now-chart {grid-area:chart;align-self:end;height:calc(72*var(--a-px));margin-top:calc(8*var(--a-px))}
+ [data-big] .now-price .now-stroke {stroke-width:2}
+ [data-big] .now-price .now-base {display:initial}
+ [data-big] .now-price .now-wash {fill:#62e5ff1a}
+ [data-big] .now-price .now-chart[data-way] .now-wash {fill:color-mix(in srgb,var(--way) 13%,transparent)}
 }
 /* Behind a single answer there is room for her. */
 .now[data-layout]:not([data-layout=all])::after {content:"";z-index:0;position:absolute;right:0;bottom:0;width:min(34vw,calc(560*var(--a-px)));height:74%;pointer-events:none;opacity:.42;background:url(./assets/goddess/athena-hologram-bust.webp) 50% 0/auto 100% no-repeat;-webkit-mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent);mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent)}
