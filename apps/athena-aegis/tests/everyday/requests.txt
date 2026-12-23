@@ -594,6 +594,11 @@ draw | open the whiteboard
 draw | sketch the water cycle
 draw | draw a cat on the whiteboard
 draw | Athena, can you sketch how a car engine works
+draw | start a new whiteboard
+draw | make a mind map on the whiteboard
+draw | put a family tree on my whiteboard
+draw | add a note to the whiteboard: call the plumber
+draw | open the whiteboard about our trip to Italy
 draw | what did I draw
 studio | sketch a plan for my essay
 chat | who invented the whiteboard
@@ -974,3 +979,39 @@ quick | my kids school is on lockdown
 quick | did i leave the oven on im at work
 chat | how do jellyfish sting
 chat | dirt cake recipe
+
+# Kitchen, tree and family evening (KITCHEN-HELP-1, FAMILY-EVENING-1)
+quick | how do i carve a turkey
+quick | my gravy is lumpy
+quick | i put too much salt in the soup
+quick | i forgot to take the giblets out
+quick | cookies came out flat
+quick | cake sank in the middle
+quick | whipped cream wont whip
+quick | how do i soften butter fast
+quick | red wine on the carpet
+quick | how do i get tree sap off my hands
+quick | half the christmas lights are out
+quick | tree is leaning how do i fix it
+quick | how do i defrost my windshield fast
+quick | thermostat is blank
+quick | how do i put on snow chains
+quick | how do i shut off the water to the house
+quick | christmas trivia for the kids
+quick | christmas movies for kids
+quick | white elephant ideas
+quick | games for christmas eve with the family
+chat | how do i carve a pumpkin
+chat | tree is leaning on my house
+quick | kids are fighting nonstop
+quick | oven broke on christmas eve
+quick | i dont have a roasting pan
+quick | how do i open wine without a corkscrew
+quick | ran out of wrapping paper
+quick | broken ornament glass on the carpet
+quick | my car is stuck in the snow
+quick | uncle keeps talking politics at dinner
+chat | cat stuck in a tree
+chat | which slow cooker should i buy
+chat | first christmas without mom
+quick | how do i say no to hosting

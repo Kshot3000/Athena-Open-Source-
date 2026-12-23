@@ -24,7 +24,9 @@ test("a call for help comes with the steps for the hands", () => {
 test("first aid is explained when someone asks how", () => {
   for (const [text, words] of [["how do i do cpr", /^Call .* first[^]*Stayin' Alive/], ["how to do cpr on a baby", /both thumbs/], ["what do i do if someone is choking", /shoulder blades/], ["what do i do if someone has a seizure", /5 minutes/],
     ["i burned my hand on the stove", /20 minutes\. No ice/], ["my son spilled hot water on his arm", /cool running water/], ["my wife fainted", /tap the shoulder/], ["i got shocked by an outlet", /emergency room/]]) assert.match(quick(text), words, text);
-  for (const text of ["how do i burn a cd", "how do i burn fat", "i burned the turkey", "where can i take a cpr class", "what does choke mean", "my husband passed out on the couch", "i almost passed out laughing", "i was shocked by the price of plugs", "how do i stop choking on my words", "write a story about a seizure"]) assert.equal(quick(text), "", text);
+  for (const text of ["how do i burn a cd", "how do i burn fat", "where can i take a cpr class", "what does choke mean", "my husband passed out on the couch", "i almost passed out laughing", "i was shocked by the price of plugs", "how do i stop choking on my words", "write a story about a seizure"]) assert.equal(quick(text), "", text);
+  // A burned turkey is a kitchen question, not a burn.
+  assert.match(quick("i burned the turkey"), /cut off everything black/); assert.doesNotMatch(quick("i burned the turkey"), /running water/);
 });
 
 test("one chirp is a battery, loud beeps are not", () => {
