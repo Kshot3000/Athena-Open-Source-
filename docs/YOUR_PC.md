@@ -45,3 +45,5 @@ files), the `pc_*` commands in `lib.rs`, `ui/pc-work.mjs` (plain words, cards, r
 Not proven yet: a real Windows PC (the native question, the Start menu list, OneDrive
 folders), and how often the real model picks the right tool. Words inside PDFs are not
 searched; a PDF is found by its name, folder and date.
+
+To ask her while you work in another program, see [Ask from anywhere](ANYWHERE.md).

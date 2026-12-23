@@ -1,0 +1,37 @@
+# Ask from anywhere (ANYWHERE-1)
+
+Windows only. Press **Alt + Shift + Space** in any program. A small bar opens over it: type or talk, read the answer right there, press Esc and go on working.
+
+- The bar opens on the screen you are looking at. Drag it by its edge, and it stays where you put it.
+- **Copy** takes the answer with you. **Open in Athena** shows the same chat in her own window.
+- It is a real chat with her: "add milk to my shopping list", "remind me at 5 to call Sam", "what's on my calendar tomorrow". Another question within ten minutes goes on in the same chat.
+- An empty bar goes away when you click elsewhere. One with an answer stays, so that you can read it beside your work.
+- What she opens (a map, a game, the settings) is in her own window, so that comes to the front. The same when she needs your OK for something.
+- The key works while Athena is open, minimized too. When she is closed, nothing listens.
+
+Ask "how do I ask you from another program?", or open **Ask from anywhere** under **Files**, to see the key, change it or switch it off. "Turn off the hotkey" does it too.
+
+## The key
+
+Windows gives a key to the first program that asks. She tries Alt + Shift + Space, then Ctrl + Alt + Space, then Ctrl + Alt + Enter, and the window shows which one it became. A key of your own needs Ctrl or Alt. Keys that belong to typing, copying or Windows itself are refused.
+
+She registers this one key (`RegisterHotKey`). She installs no keyboard hook, so she sees no other key, and she reads nothing from the program you are in.
+
+In a child's profile there is no key. When another person takes over, the key and the bar go with the one who left. While she waits for a PIN, the key opens her own window.
+
+## How it is made
+
+- `src-tauri/src/quick_ask.rs` holds the key in a thread of its own, opens, places and hides the bar, and gives the keyboard back to the program before. Each command checks which window calls it.
+- `ui/quick-ask.html`, `quick-ask.css` and `quick-ask-bar.mjs` are the bar. It draws what it is sent. Its page may listen to events and be dragged (`capabilities/quick-ask.json`), and nothing else.
+- `ui/quick-ask.mjs` runs in the main window. It asks the question the way the Ask bar does, so reminders, lists, tools, permissions and Aegis work as always, and sends the bar what to show. It needs no animation frame, because a minimized window draws none.
+- The setting is under `athena.quick-ask.v1`. It says which key and whether it is on.
+- The bar is built with the first press. Once it has been used, it is built with the start of Athena, so that it opens at once.
+
+## Checking it
+
+- `node --test tests/quick-ask.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/quick-ask-browser.mjs` (the bar and the main window side by side, with a stand-in for Windows)
+- `cargo test --lib quick_ask`; on Windows it also registers real keys
+- [PC_TEST.md](PC_TEST.md) 4.40 on a real PC
+
+Not yet: asking about text you have selected in the other program, and starting with Windows.

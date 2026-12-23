@@ -17,6 +17,7 @@ const LINES = [
   ["Build small apps and games", ["nav-workshop"], "make me a tip calculator"],
   ["Use websites, and stop before anything is sent", ["nav-sites"], "compare prices for a kettle"],
   ["Find your files and tidy folders", ["nav-pc"], "find my tax files"],
+  ["Answer over any other program, with one key", ["nav-anywhere"], "how do I ask you from another program?"],
   ["Keep your calendar", ["nav-calendar"], "what's on my calendar tomorrow?"],
   ["Take meeting notes and translate between two people", ["nav-meeting"], "take meeting notes"],
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],

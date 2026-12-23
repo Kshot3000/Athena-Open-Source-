@@ -104,6 +104,7 @@
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
           <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
+          <button type="button" id="nav-anywhere" class="ability" aria-haspopup="dialog" aria-controls="anywhere" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-anywhere.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Ask from anywhere</b></strong><span class="ability-line">One key opens her over any program</span></span></button>
         </div>
       </section>
       <section class="oly-page" id="page-world" aria-labelledby="page-world-title" hidden>
@@ -1522,6 +1523,15 @@
   <pre id="manual-output" tabindex="0" hidden></pre>
   <button type="button" id="manual-review">Review request</button>
   <button type="button" id="manual-approve" hidden>Approve and run once</button>
+</dialog>
+<dialog id="anywhere" class="about-dialog access-dialog anywhere" aria-labelledby="anywhere-title" closedby="any">
+  <div class="dialog-head"><h2 id="anywhere-title" tabindex="-1" autofocus>Ask from anywhere</h2><button type="button" data-quick="close" aria-label="Close ask from anywhere">×</button></div>
+  <p>Press these keys in any program. A small bar opens over it: ask, read the answer right there, and press Esc to go on working.</p>
+  <p data-quick="keys" class="quick-keys"></p>
+  <p data-quick="status" role="status"></p>
+  <p class="quick-row"><button type="button" data-quick="try" class="primary">Try it now</button><button type="button" data-quick="change">Change the key</button></p>
+  <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena is open, minimized too. She sees this key and no other.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="anywhere-switch-label" aria-describedby="anywhere-switch-hint" data-quick="switch"><i></i></button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>

@@ -177,6 +177,12 @@ export const READY_TOOLS = Object.freeze([
     "platform": "windows"
   },
   {
+    "name": "Ask from anywhere",
+    "description": "One key opens her over any program",
+    "target": "nav-anywhere",
+    "platform": "windows"
+  },
+  {
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"

@@ -1,0 +1,91 @@
+/**
+ * ANYWHERE-1: the bar that opens over another program. It draws what the main
+ * window sends and says what the owner did; it asks nothing itself, keeps
+ * nothing, and can press only the few native commands of quick_ask.rs.
+ */
+import { loadAccess } from "./access.mjs";
+import { deviceStorage } from "./device-storage.mjs";
+import { startLanguage } from "./language.mjs";
+import { renderMarkdown } from "./markdown.mjs";
+
+const $ = id => document.getElementById(id), native = globalThis.__TAURI__;
+const run = (name, args) => native.core.invoke(name, args).catch(() => {});
+const tell = (what, words = "") => run("quick_ask_tell", { note: { do: what, words } });
+const words = $("quick-words"), body = document.body, access = loadAccess(deviceStorage());
+const COPY = /^(?:please )?copy (?:that|it|this|(?:the|your)(?: last)? answer)(?: please)?[.!]?$/i;
+// What she is doing, when there is no answer to look at yet.
+const DOING = { think: "Thinking…", listening: "I'm listening.", hearing: "I'm listening.", transcribing: "One moment…" };
+const PLACE = { rest: "Ask Athena anything", other: "Ask something else" };
+let now = { phase: "rest" }, sent = "", high = 0, drawn = null;
+
+const zoom = access.text / 100;
+document.documentElement.dataset.contrast = access.contrast ? "more" : "normal";
+
+/** The window is as high as what is in it. While she writes it only grows. */
+function fit() {
+  words.style.height = "28px"; words.style.height = `${Math.min(140, Math.max(28, words.scrollHeight))}px`;
+  const parts = [$("quick-form").offsetHeight, $("quick-out").hidden ? 0 : $("quick-inside").offsetHeight + 1, $("quick-foot").hidden ? 0 : $("quick-foot").offsetHeight];
+  let height = Math.ceil(parts.reduce((sum, part) => sum + part, 0) * zoom);
+  if (now.phase === "write") height = Math.max(high, Math.ceil(height / 48) * 48);
+  if (height !== high) { high = height; void run("quick_ask_size", { height, zoom }); }
+}
+function draw(next) {
+  const before = now, out = $("quick-out"), follow = out.scrollTop + out.clientHeight > out.scrollHeight - 40;
+  now = next;
+  body.dataset.phase = next.phase; body.toggleAttribute("data-still", !!next.still);
+  if (drawn !== next.text) { drawn = next.text; $("quick-answer").replaceChildren(renderMarkdown(document, next.text ?? "", { onCopy: copy, onLink: url => tell("link", url) })); }
+  $("quick-you").textContent = next.you ?? "";
+  $("quick-note").textContent = next.note || (next.text ? "" : DOING[next.ear] ?? DOING[next.phase] ?? "");
+  const busy = ["think", "write", "wait", "ok"].includes(next.phase), any = !!(next.you || next.text || $("quick-note").textContent);
+  out.hidden = !any; out.setAttribute("aria-busy", String(busy));
+  $("quick-foot").hidden = !any || !!next.ear && !next.text; $("quick-copy").hidden = busy || !next.text; $("quick-fresh").hidden = busy;
+  $("quick-open").textContent = next.phase === "ok" ? "Look at it in Athena" : "Open in Athena"; $("quick-open").classList.toggle("primary", next.phase === "ok");
+  $("quick-stop").hidden = !busy;
+  $("quick-talk").hidden = !next.canTalk || busy; $("quick-talk").setAttribute("aria-pressed", String(!!next.ear)); $("quick-talk").textContent = next.ear ? "Stop listening" : "Talk";
+  words.placeholder = any ? PLACE.other : PLACE.rest;
+  // Not taken: the words go back where they can be changed.
+  if (next.refused && sent && !words.value) words.value = sent;
+  if (next.refused || next.phase === "done") sent = "";
+  typed();
+  if (next.phase === "write" && follow) out.scrollTop = out.scrollHeight; else if (before.phase !== next.phase && next.phase === "think") out.scrollTop = 0;
+}
+function typed() { $("quick-send").hidden = !words.value.trim() || !$("quick-stop").hidden; fit(); }
+async function copy(text, button = $("quick-copy")) {
+  try { await navigator.clipboard.writeText(text); const label = button.textContent; button.textContent = "Copied"; setTimeout(() => { button.textContent = label; }, 1400); }
+  catch { $("quick-note").textContent = "This device did not allow copying to the clipboard."; fit(); }
+}
+function ask() {
+  const text = words.value.trim(); if (!text || !$("quick-stop").hidden) return;
+  words.value = "";
+  if (now.text && COPY.test(text)) { typed(); return void copy(now.text); }
+  sent = text; void tell("ask", text); draw({ ...now, phase: "think", you: text, text: "", note: "", refused: false });
+}
+const close = () => run("quick_ask_hide", { back: true });
+
+$("quick-form").addEventListener("submit", event => { event.preventDefault(); ask(); });
+words.addEventListener("input", typed);
+words.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); ask(); } });
+addEventListener("keydown", event => { if (event.key === "Escape" && !event.isComposing) { event.preventDefault(); void close(); } });
+$("quick-talk").addEventListener("click", () => tell("talk"));
+$("quick-stop").addEventListener("click", () => tell("stop"));
+$("quick-fresh").addEventListener("click", () => { words.value = ""; void tell("fresh"); words.focus(); });
+$("quick-copy").addEventListener("click", () => copy(now.text ?? ""));
+$("quick-open").addEventListener("click", () => run("quick_ask_open"));
+$("quick-close").addEventListener("click", close);
+// Nothing asked and the owner has gone back to work: it goes away by itself.
+// With an answer it stays, to be read beside the other program.
+addEventListener("blur", () => setTimeout(() => { if (!document.hasFocus() && now.phase === "rest" && !now.ear && !words.value.trim()) void run("quick_ask_hide", { back: false }); }, 150));
+addEventListener("focus", () => words.focus());
+
+if (native?.core) {
+  if (zoom !== 1) void run("set_text_size", { percent: access.text });
+  void Promise.all([
+    native.event.listen("quick-ask-state", event => draw(event.payload)),
+    native.event.listen("quick-ask-shown", () => { words.focus(); words.select(); }),
+  ]).then(() => tell("hello"));
+}
+void startLanguage();
+words.focus(); fit();
+// Another language, or a font that has just loaded, is a little higher.
+new ResizeObserver(fit).observe($("quick-inside"));
+void document.fonts?.ready.then(fit);

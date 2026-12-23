@@ -1,0 +1,46 @@
+/* ANYWHERE-1: the bar over another program. The window is exactly this bar, so
+   nothing here has a shadow or a margin of its own. Colours and sizes come from
+   design.css; Windows rounds the corners. */
+:root{--a-u:16px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#081329;color:var(--a-ink);font:400 var(--a-type)/1.55 var(--a-face)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+.quick{display:flex;flex-direction:column;height:100%;background:linear-gradient(180deg,#0b1a37,#081329);box-shadow:inset 0 0 0 1px var(--a-line)}
+.quick-ask{flex:none;display:flex;align-items:center;gap:var(--a-gap-2);padding:8px 10px 8px 12px;cursor:default}
+.quick-orb{flex:none;width:40px;height:40px;margin-right:var(--a-gap-1);mask:radial-gradient(circle,#000 62%,transparent 70%);user-select:none}
+#quick-words{flex:1;min-width:0;height:28px;max-height:140px;padding:0;border:0;outline:0;resize:none;overflow-y:auto;background:none;color:var(--a-ink);font:400 18px/28px var(--a-face)}
+#quick-words::placeholder{color:var(--a-ink-3)}
+.quick button{flex:none;min-height:36px;padding:0 1em;border:1px solid transparent;border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1 var(--a-face);cursor:pointer;transition:background var(--a-quick)}
+.quick button:hover{background:#ffffff14;color:var(--a-ink)}
+.quick button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.quick button.primary{background:var(--a-gold);color:var(--a-gold-ink);font-weight:600}
+.quick button.primary:hover{background:#ffdf95;color:var(--a-gold-ink)}
+.quick #quick-close{width:36px;padding:0;color:var(--a-ink-3);font-size:20px}
+#quick-talk[aria-pressed=true]{border-color:var(--a-light);color:var(--a-ink)}
+.quick-out{flex:1;min-height:0;overflow-y:auto;border-top:1px solid var(--a-line);outline:none}
+.quick-out:focus-visible{box-shadow:inset 0 0 0 2px #fff}
+#quick-inside{padding:var(--a-gap-3) var(--a-gap-4)}
+.quick-you{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 var(--a-gap-2);color:var(--a-ink-3);font-size:var(--a-type-small);overflow-wrap:anywhere}
+.quick-you:empty,.quick-note:empty,.quick-answer:empty{display:none}
+.quick-note{margin:0;color:var(--a-ink-2)}
+.quick-answer:not(:empty)+.quick-note{margin-top:var(--a-gap-2)}
+.quick-answer{overflow-wrap:anywhere;user-select:text}
+.quick-answer :is(p,ul,ol,pre,blockquote,.md-table){margin:0 0 var(--a-gap-3)}
+.quick-answer :is(ul,ol){padding-left:1.4em}.quick-answer li{margin:.2em 0}
+.quick-answer :is(h1,h2,h3,h4,h5,h6){margin:var(--a-gap-3) 0 var(--a-gap-1);font:600 var(--a-type-lead)/1.4 var(--a-face)}
+.quick .quick-answer>:first-child{margin-top:0}.quick .quick-answer>:last-child{margin-bottom:0}
+.quick-answer pre{padding:var(--a-gap-3);overflow-x:auto;border-radius:var(--a-round-s);background:#050d1e;font-size:var(--a-type-small)}
+.quick-answer code{font-family:"Cascadia Code",Consolas,monospace;font-size:.92em}
+.quick-answer .md-table{overflow-x:auto}.quick-answer table{border-collapse:collapse}.quick-answer :is(th,td){padding:.35em .8em .35em 0;border-bottom:1px solid var(--a-line);text-align:left}
+.quick-answer :is(a,.md-link){color:var(--a-light)}
+.quick-foot{flex:none;display:flex;align-items:center;gap:var(--a-gap-1);padding:4px 10px 8px 12px;cursor:default}
+.quick-foot #quick-open{margin-left:auto}
+/* She is thinking: the orb turns. Nothing blinks. */
+@media (prefers-reduced-motion:no-preference){
+ body:not([data-still]) .quick-orb{animation:quick-turn 90s linear infinite}
+ body:is([data-phase=think],[data-phase=wait]):not([data-still]) .quick-orb{animation-duration:9s}
+}
+@keyframes quick-turn{to{rotate:360deg}}
+:root[data-contrast=more]{--a-ink-2:#fff;--a-ink-3:#fff;--a-line:#fff}
+:root[data-contrast=more] body,:root[data-contrast=more] .quick{background:#000}
