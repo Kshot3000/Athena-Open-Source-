@@ -640,3 +640,42 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
 - Only on a PC (a mouse, and wider than 820 px). German keyboards say "Strg".
 - The same style as the "Esc" of Find: a key is named by its cap, not drawn
   as a button.
+
+## The Chats window, by day (CHATS-BY-DAY-1)
+
+- The window behind the magnifier beside "Recent chats" (Ctrl+F) has the calm
+  look of Find: plain rows that light up under the mouse, no outlined pills.
+- Without a search the kept chats stand under "Kept at the top", "Today",
+  "Yesterday", "Past 7 days", "Past 30 days" and "Earlier". A heading is only
+  there when a chat stands under it, and the heading of the day in view stays
+  at the top of the list.
+- A row says the chat's name, when it was used last (the time for today and
+  yesterday, the weekday within a week, then the date, with the year once it is
+  another year) and its newest words on one line, without signs of formatting.
+  The count of messages is gone: it told nobody which chat was which.
+- An empty chat is the home screen and gets no row.
+- With a search the word that was looked for is lit in gold, in names and in
+  the found lines, as in Find.
+- The head, the search field and "Delete all chats" stay where they are; only
+  the list scrolls. It fades at its lower edge while more is below.
+- With a mouse the cross that deletes a chat takes the place of the time while
+  the row is pointed at or reached by keyboard. A finger cannot point, so on a
+  phone the cross always stands beside its row.
+- The list at the left fades at the edge where more chats lie beyond it. Five
+  names used to read as all there is.
+- The greeting names the chat that was used last. It used to name the first of
+  the list, which is the one kept at the top, however old.
+- Code: `ui/chat-days.mjs` (no clock of its own), drawn by `renderSearch` in
+  `ui/app.js`, looks in `ui/olympus.css`. Tests: `tests/chat-days.test.mjs`,
+  `tests/chat-days-browser.mjs`.
+
+## The way out of a small window (WAY-OUT-1)
+
+- The round cross that closes a small window is styled by its place: the last
+  button of the window's head. Never find a thing in a style sheet by the
+  English words of its label. The label is translated, so the old rule on the
+  word "Close" matched nothing in Spanish, French, German, Italian and
+  Portuguese, and the cross lost its shape and its place in all twenty small
+  windows.
+- In a new small window the way out is the last thing in the head.
+  `tests/way-out.test.mjs` fails otherwise.
