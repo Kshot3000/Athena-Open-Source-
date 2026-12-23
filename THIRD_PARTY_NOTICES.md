@@ -427,7 +427,8 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   https://github.com/101arrowz/fflate (0.8.4)
 - License: MIT (JSZip is used under its MIT option)
 - Use: `apps/athena-aegis/ui/vendor/studio/` writes the PowerPoint, Word and Excel files the Studio saves.
-  The full license texts are in `apps/athena-aegis/ui/vendor/studio/LICENSE`.
+  The full license texts are in `apps/athena-aegis/ui/vendor/studio/LICENSE`. In PptxGenJS one line is
+  changed: the list of parts names the one slide master the file has, not one for every slide.
 
 ## js-chess-engine
 
