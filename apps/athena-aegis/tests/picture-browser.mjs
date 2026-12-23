@@ -3,7 +3,6 @@
 import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
-import { openAbility } from "./open-ability.mjs";
 
 const saved = [], painted = [], removed = [], files = new Map();
 let ready = true, wait = null, refuse = "", draw;

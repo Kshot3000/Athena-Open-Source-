@@ -70,4 +70,4 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.translate .translate-tools button {padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}
 }
 /* Names in a scene fade out before they reach the title. */
-dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),#000 calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),#000 calc(84*var(--a-px)))}
+dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)))}
