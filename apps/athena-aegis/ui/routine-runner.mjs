@@ -71,7 +71,7 @@ export function createRoutineRunner(host) {
       const told = host.canTell() ? due.filter(turn => turn.routine.kind === "say") : [];
       if (told.length) {
         host.save(markDone(host.routines(), told.map(turn => turn.routine.id), now));
-        host.tell(told.map(turn => openingWords(turn, now)).join("\n"));
+        host.tell(told.map(turn => openingWords(turn, now)).join("\n"), told.map(turn => turn.routine.id));
         return null;
       }
       const next = due.find(turn => turn.routine.kind === "ask");

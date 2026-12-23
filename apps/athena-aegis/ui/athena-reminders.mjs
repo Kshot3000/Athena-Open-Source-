@@ -279,7 +279,8 @@ function cleanText(raw) {
   const flat = flatten(raw).replace(/[.!]+$/, "");
   if (!flat) return "";
   // "remind me to call my sister" is kept as "call my sister".
-  return flat[0].toLowerCase() === flat[0] || /^I\b/.test(flat) ? flat : flat[0].toLowerCase() + flat.slice(1);
+  // "Dr. Lee", "DMV appointment" and "Mia's party" keep their capital.
+  return flat[0].toLowerCase() === flat[0] || /^(?:I\b|[A-Z]{2}|(?:Dr|Mrs?|Ms|Prof|St)\b|(?!(?:It|Let|That|What|There|Here|He|She|Who|Today|Tomorrow|Tonight)['’])[A-Z][a-z]+['’]s\b)/.test(flat) ? flat : flat[0].toLowerCase() + flat.slice(1);
 }
 
 let idSeq = 0;

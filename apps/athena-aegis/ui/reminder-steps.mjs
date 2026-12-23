@@ -12,9 +12,10 @@ const short = text => (text.length > 42 ? `${text.slice(0, 40).trimEnd()}…` : 
 /**
  * @param {object|null} about what her last answer was about (see reminder-moves.mjs)
  * @param {object[]} reminders the ones she holds now
- * @returns {{ label?: string, thing?: string, said: string, order?: string, move?: object }[]}
+ * @returns {{ label?: string, thing?: string, said: string, order?: string, move?: object, once?: string }[]}
  *   `label` is a text of the app, `thing` the owner's own words or a time. `order`
- *   goes to the reminder rules as if it was typed, `move` to planMove.
+ *   is read as if it was typed, `move` goes to planMove, `once` is a routine that
+ *   should come a single time.
  */
 export function reminderSteps(about, reminders, now) {
   if (about?.kind === "open") return timeChoices(about.open, now).map(({ label, said }) => ({ ...(label ? { label } : { thing: said }), said, order: completeOpen(about.open, said, now) })).filter(step => step.order && step.order !== "drop");
@@ -24,6 +25,8 @@ export function reminderSteps(about, reminders, now) {
     // Two with the same words are told apart by their time.
     return rows.map(r => { const name = rows.some(other => other !== r && other.text.toLowerCase() === r.text.toLowerCase()) ? `${short(r.text)}, ${dueLabel(new Date(r.due), now)}` : short(r.text); return { thing: name, said: name, move: { ...about.command, among: [r.id], choice: "all" } }; });
   }
+  // "On the 1st of the month" may have meant this one time.
+  if (about?.kind === "repeats") return [{ label: "Just once", said: "Just once", once: about.id }];
   if (about?.kind === "dropped") {
     const back = about.rows.filter(r => Date.parse(r.due) > now).length + (about.routines?.length ?? 0), label = back > 1 ? "Put them back" : "Put it back";
     return back ? [{ label, said: label, move: { action: "back" } }] : [];

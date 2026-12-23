@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { commandOf, dateOf, fieldsOf, firstOffer, readLine, whenOf } from "../ui/reminders-view.mjs";
+import { whenWords } from "../ui/routines.mjs";
 
 const NOW = new Date(2026, 11, 22, 19, 12, 30);   // a Tuesday evening
 
@@ -16,6 +17,15 @@ test("a line fills in the day, the time and how often", () => {
   assert.deepEqual(read("every weekday at 7 stretch"), ["stretch", "2026-12-23", "07:00", "weekdays"]);
   assert.deepEqual(read("water the plants every Sunday at 10am"), ["water the plants", "2026-12-27", "10:00", "weekly"]);
   for (const line of ["buy milk", "", "the 5 pillars", "every day"]) assert.equal(read(line), null, line);
+  // REPEAT-1: what repeats in other ways, and a day that is missing is a field of the form.
+  assert.deepEqual(read("put out the recycling every other thursday at 7"), ["put out the recycling", "2026-12-24", "07:00", "week2"]);
+  assert.deepEqual(read("pay the rent on the 1st of every month"), ["pay the rent", "2027-01-01", "09:00", "month"]);
+  assert.deepEqual(read("pay the rent every month"), ["pay the rent", "2026-12-23", "09:00", "month"]);
+  assert.deepEqual(read("call Mia every year on march 3"), ["call Mia", "2027-03-03", "09:00", "year"]);
+  // What no choice of the form says keeps its whole meaning.
+  for (const [line, day, time, when] of [["drink water every 2 hours", "2026-12-22", "21:00", "every 2 hours from 9:00 am to 9:00 pm"], ["work out mondays and thursdays at 6", "2026-12-24", "18:00", "every Monday and Thursday at 6:00 pm"], ["send invoices on the last day of every month", "2026-12-31", "09:00", null], ["send invoices on the last friday of every month", "2026-12-25", "09:00", "on the last Friday of every month at 9:00 am"], ["take my pills every day at 8 for 10 days", "2026-12-23", "08:00", "every day at 8:00 am"]]) {
+    const r = readLine(line, NOW); assert.deepEqual([fieldsOf(r.due).day, fieldsOf(r.due).time, r.repeat], [day, time, when ? "own" : "month"], line); if (when) assert.equal(whenWords(r.command), when, line);
+  }
 });
 
 test("the form offers a full hour that is still to come", () => {
@@ -33,6 +43,9 @@ test("the form makes the command the chat makes", () => {
   const weekly = commandOf({ ...form, repeat: "weekly" });
   assert.deepEqual([weekly.action, weekly.kind, weekly.days, weekly.times], ["add", "say", [0], [630]]);
   assert.deepEqual(commandOf({ ...form, day: "", repeat: "weekly" }).times, []);
+  assert.deepEqual([commandOf({ ...form, repeat: "week2" }), commandOf({ ...form, repeat: "month" }), commandOf({ ...form, repeat: "year" })].map(c => [whenWords(c), c.from]), [["every other Sunday at 10:30 am", "2026-12-27"], ["on the 27th of every month at 10:30 am", "2026-12-27"], ["every year on December 27 at 10:30 am", "2026-12-27"]]);
+  // A first day further on is kept: the form showed it.
+  assert.equal(commandOf({ ...form, repeat: "daily" }, NOW).from, "2026-12-27"); assert.equal(commandOf({ ...form, repeat: "weekly" }, NOW).from, undefined);
 });
 
 test("a day is named the way people name it", () => {

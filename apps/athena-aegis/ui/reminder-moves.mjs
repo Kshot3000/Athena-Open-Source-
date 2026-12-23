@@ -331,6 +331,6 @@ export function afterReply(reminders, repeats, asked, now) {
 }
 
 /** The words of a reminder she just told, out of what she said, or "". */
-export const toldText = said => /^You asked me to remind you(?: .{1,160}?\d [ap]m)?: ([\s\S]{1,160}?)\.(?: (?:It came due while|This one was due) .{1,60})?$/.exec(String(said ?? ""))?.[1] ?? "";
+export const toldText = said => /^You asked me to remind you(?: .{1,200}?\d [ap]m(?: until [^:]{3,40})?)?: ([\s\S]{1,160}?)\.(?: (?:It came due while|This one was due) .{1,60})?$/.exec(String(said ?? ""))?.[1] ?? "";
 /** Longer ago than this, "snooze" no longer means the last one told. */
 export const TOLD_FOR_MS = DAY / 8;

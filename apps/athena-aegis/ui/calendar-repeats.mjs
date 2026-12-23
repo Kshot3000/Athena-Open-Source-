@@ -8,6 +8,7 @@
  * `nth` with one day for "the first Friday" (-1 is the last), `on` for a day of
  * the month (31 is always the last one), `until` the last day it may be on.
  */
+import { DAY_LIST as LIST, DAY_SAID as D, namedDays as named } from "./named-days.mjs";
 import { readEnd } from "./routines.mjs";
 
 const DAY_MS = 86_400_000, NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -66,11 +67,10 @@ export function everyWords({ every, start }) {
 export const untilWords = ({ every: { until } }, now) => until ? ` until ${MONTHS[until.getMonth()]} ${until.getDate()}${until.getFullYear() === now.getFullYear() ? "" : `, ${until.getFullYear()}`}` : "";
 
 // ── In a sentence ───────────────────────────────────────────────
-const D = "(?:(?:sun|mon|tues|wednes|thurs|fri|satur)day|sun|mon|tues?|weds?|thurs?|thu|fri|sat)s?\\b\\.?", LIST = `${D}(?:(?:,? (?:and|&|n|or) |, ?| ?/ ?)(?:on |every )?${D})*`;
 const ORDER = "(first|1st|second|2nd|third|3rd|fourth|4th|last)", ORDERS = { first: 1, "1st": 1, second: 2, "2nd": 2, third: 3, "3rd": 3, fourth: 4, "4th": 4, last: -1 };
 const MONTH = "(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)";
-const COUNT = "(\\d{1,2}|two|three|four|five|six|eight|ten|twelve)", COUNTS = { two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8, ten: 10, twelve: 12 }, many = word => COUNTS[word] ?? Number(word);
-const EACH = "(?:every|each)", named = text => NAMES.flatMap((name, i) => new RegExp(`\\b${name.slice(0, 3)}`, "i").test(text) ? [i] : []), week = (list, step = 1) => ({ unit: "week", step, days: named(list) });
+const COUNT = "(\\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)", COUNTS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 }, many = word => COUNTS[word] ?? Number(word);
+const EACH = "(?:every|each)", week = (list, step = 1) => ({ unit: "week", step, days: named(list) });
 const nameOf = { day: "day", days: "day", week: "week", weeks: "week", month: "month", months: "month", year: "year", years: "year" };
 // [the words, the rule in them, what stays in the sentence]. The first that fits is taken.
 const RULES = [
