@@ -410,12 +410,25 @@ const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{};
 const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
-const nearLatest = () => el.workspace.scrollHeight-el.workspace.clientHeight-el.workspace.scrollTop<=32;
+// CHAT-READ-1: an answer is read from its first line. The view follows it only
+// until the question reaches the top; from there the owner scrolls.
+const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
+function latestTop(){
+  const asked=[...el.messages.querySelectorAll(".message-user")].at(-1);
+  if(!asked)return endOfChat();
+  const top=asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop;
+  return Math.max(0,Math.min(endOfChat(),top-20));
+}
+const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
+let scrolledIn=null;
 function updateLatestControl(){
-  el.jumpLatest.hidden=!el.messages.children.length||nearLatest();
+  el.jumpLatest.hidden=!el.messages.children.length||endOfChat()-el.workspace.scrollTop<=32;
 }
 function scrollToLatest(){
-  el.workspace.scrollTop=el.workspace.scrollHeight;
+  // Never back up in the conversation he is reading.
+  const top=latestTop();
+  if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
+  scrolledIn=state.selectedId;
   updateLatestControl();
 }
 
@@ -3604,12 +3617,12 @@ function selectConversation(thread){
   }
   state.selectedId=thread.id;
   el.prompt.value=thread.draft;
-  renderAll();
-  if(thread.followLatest) scrollToLatest();
+  renderAll();olympus.showTalk();
+  if(thread.followLatest??true) scrollToLatest();
   else el.workspace.scrollTop=thread.scrollTop??0;
   updateLatestControl();
   const wasOpen=body.classList.contains("menu-open");
-  closeMenu();olympus.showTalk();
+  closeMenu();
   if(wasOpen) $("conversation").focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
@@ -4275,7 +4288,7 @@ for(const node of [el.backdrop,$("menu-close")])node.addEventListener("click",()
 el.workspace.addEventListener("scroll",updateLatestControl,{passive:true});
 el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
-  scrollToLatest();
+  el.workspace.scrollTop=endOfChat();updateLatestControl();
 });
 window.addEventListener("resize",updateLatestControl);
 document.addEventListener("keydown",event=>{
@@ -4448,7 +4461,7 @@ renderGraphics();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
 function olympusSignals(){return{
-  activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
+  activity:state.looking?"thinking":presence?.activity,writing:!!state.progress?.draft,refusal:state.aegisBlock?state.aegisReason:"",
   approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
   voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
   step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
@@ -4461,6 +4474,7 @@ function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
 const olympus=createOlympus($("olympus"),{
   tone:name=>tones.play(name),
+  talkOpened:()=>scrollToLatest(),
   platform,closeMenu,
   // A taught task answers to the first of its permissions that is off.
   toolIdFor:runner=>{

@@ -178,7 +178,7 @@ export function createOlympus(root, host) {
     root.dataset.talk = talk.hidden ? "closed" : "open";
     root.dataset.fresh = String(!filled);
     root.dataset.view = view = next;
-    if (before !== next) arrange();
+    if (before !== next) { arrange(); if (next === "chat") host.talkOpened?.(); }
   }
 
   /** Work out where the orb and the ring go. Runs when something changed size, never per frame. */
