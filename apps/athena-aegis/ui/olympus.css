@@ -1,86 +1,296 @@
-/* OLYMPUS-APP-1: the constellation, Athena's only screen, and its menu.
-   Palette: docs/OLYMPUS_DESIGN.md. Owner, 2026-12-22: cinematic and
-   functional, without Greek-key rings. */
-.olympus{
- --obsidian:#050b14;--aegean:#142b40;--energy:#62e5ff;--marble:#dce8f0;--olympian:#c5a66b;
- --soft:#a9c0cf;--glass:linear-gradient(160deg,#16314899,#081422b8);--edge:#62e5ff2e;
- position:fixed;inset:0;
- color:var(--marble);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;
- background:radial-gradient(ellipse 70% 80% at 50% 45%,transparent 40%,#050b14b3),url("./assets/olympus/nebula.webp") center/cover no-repeat,var(--obsidian);
-}
-.olympus{--state:var(--energy)}
-.olympus[data-state=aegis]{--state:#e2c88f}
-.olympus[data-state=error]{--state:#a9c0cf}
-.olympus[data-state=listening]{--state:var(--marble)}
-.olympus [hidden]{display:none!important}
-.olympus h1,.olympus h2,.olympus h3,.olympus p{margin:0}
+/* CALM-HOME-1: Athena's main screen. Values come from design.css; the thinking
+   behind it is in docs/GUI_BASE_DESIGN.md. Order: the night, tabs, her column,
+   the middle (home, voice, chat, pages), the Ask bar, Find, answers, phones. */
+.olympus,.sidebar{font:400 var(--a-type)/1.55 var(--a-face);color:var(--a-ink)}
+.olympus{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--a-her-w);padding-left:var(--a-rail-w);overflow:hidden;background:var(--a-night);
+ --state:var(--a-light);--energy:var(--a-light);--marble:var(--a-ink);--soft:var(--a-ink-2);--olympian:var(--a-gold);--edge:var(--a-line)}
+.olympus[data-state=aegis]{--state:var(--a-gold)}
+.olympus[data-state=error]{--state:var(--a-ink-3)}
+.olympus[data-state=listening]{--state:#fff}
+.olympus [hidden],.sidebar [hidden]{display:none!important}
+.olympus :is(h1,h2,h3,p),.sidebar p{margin:0}
 .olympus h1:focus{outline:none}
-.olympus :is(button,input,summary):focus-visible,.olympus pre:focus-visible{outline:2px solid var(--marble);outline-offset:3px}
+:is(.olympus,.sidebar) :is(button,input,select,summary,pre,[tabindex]):focus-visible{outline:2px solid #fff;outline-offset:2px}
+.oly-glyph{flex:none;display:block;width:1.3em;height:1.3em;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 
-/* Her name and what she is doing, top left. Two buttons, top right. */
-.oly-header{position:absolute;inset:0 0 auto;z-index:6;display:flex;align-items:flex-start;gap:10px;padding:20px 28px 0;pointer-events:none}
-.oly-header>button{pointer-events:auto}
-/* A soft shade keeps her words clear of the sky and the orbs. */
-.oly-header::before{content:"";position:absolute;z-index:-1;left:-140px;top:-160px;width:680px;height:560px;background:radial-gradient(closest-side,#050b14d9 30%,#050b1488 62%,transparent)}
-.oly-brand{flex:1;min-width:0}
-.oly-header h1{font:500 30px/1.15 "Cinzel",Georgia,serif;letter-spacing:.08em;color:var(--marble);text-shadow:0 0 26px #62e5ff66}
-#oly-presence{display:flex;align-items:center;gap:9px;margin-top:4px;color:var(--state);font-size:17px;transition:color .4s}
-#oly-presence::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 14px currentColor;opacity:calc(.45 + var(--level,.35))}
-.oly-calm{display:grid;gap:10px;justify-items:start;max-width:min(330px,60vw);margin-top:4px;color:var(--soft)}
-.oly-calm .oly-actions{pointer-events:auto}
-.oly-calm .oly-actions:empty{display:none}
-.oly-round{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #62e5ff2e;background:#0a1a2a99;color:#dce8f0;font-size:20px;line-height:1;cursor:pointer}
-.oly-round:hover{border-color:#62e5ff}
-.oly-round.oly-find{display:flex;align-items:center;gap:9px;width:auto;padding:0 18px 0 15px;border-radius:999px;font:600 15px/1 "DM Sans",system-ui,sans-serif;--icon:url("./assets/olympus/app-search.svg")}
-.oly-find .oly-glyph{width:18px;height:18px;color:var(--energy)}
-.oly-find[aria-expanded=true]{border-color:var(--energy)}
+/* The night behind everything: one still picture, never behind words. */
+.olympus::before,.olympus::after{content:"";position:absolute;inset:0;pointer-events:none}
+.olympus::before{background:radial-gradient(75% 80% at 46% 40%,var(--a-glow),var(--a-deep) 45%,var(--a-night))}
+.olympus::after{inset:0 0 0 auto;width:min(46%,72vh);background:url("./assets/olympus/olympus-night.webp") right bottom/100% auto no-repeat;opacity:.38;transition:opacity .6s;
+ -webkit-mask:linear-gradient(90deg,transparent,#000 55%),linear-gradient(transparent 25%,#000 60%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 55%) intersect,linear-gradient(transparent 25%,#000 60%)}
+.olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.22}
+.olympus>*{position:relative;z-index:1}
+/* The same night, alive (night.mjs). It dims and stops behind words. */
+.olympus>.oly-night{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;transition:opacity .6s}
+.olympus[data-night=alive]:is(::before,::after){opacity:0}
+.olympus[data-night=alive]::after{display:none}
+.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.42}
 
-/* The stage is the whole window; everything else floats over it. */
-.oly-workspace{position:absolute;inset:0}
-.oly-stage{position:absolute;inset:0;isolation:isolate;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
-.oly-stage:active{cursor:grabbing}
-.oly-sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-/* The near halves of the orbits pass in front of Athena and the core. */
-.oly-near{z-index:51}
-/* Athena herself, in three dimensions (statue.mjs). The painting stands in
-   until her relief is ready, and stays when the device cannot draw it. */
-.oly-portrait{position:absolute;inset:0;z-index:49;pointer-events:none}
-.oly-portrait canvas{position:absolute;top:0;display:block}
-.oly-portrait img{position:absolute;height:auto;max-width:none;translate:-50% -50%;-webkit-mask:linear-gradient(#000 var(--fade,60%),transparent var(--gone,80%));mask:linear-gradient(#000 var(--fade,60%),transparent var(--gone,80%))}
-.oly-core{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:50;pointer-events:none}
-/* The ring fills with what the runtime reports: prompt read, reasoning used. */
-.oly-core::after{content:"";position:absolute;inset:18%;border-radius:50%;opacity:0;transition:opacity .4s;
- background:conic-gradient(var(--olympian) calc(var(--share,0)*1turn),#c5a66b2e 0);
- -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
-.oly-core[data-share=true]::after{opacity:1}
+/* The tabs. */
+.sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:var(--a-rail-w);display:flex;flex-direction:column;gap:2px;padding:var(--a-gap-4) var(--a-gap-3) var(--a-gap-3);background:var(--a-rail);border-right:1px solid var(--a-line);box-shadow:none;overflow:hidden auto;scrollbar-width:none}
+.sidebar::before{content:none}
+.sidebar>*{flex:none}
+.oly-rail-head{display:flex;align-items:center;justify-content:space-between;padding:0 var(--a-gap-3) var(--a-gap-4)}
+.oly-rail-name{margin:0;padding:var(--a-gap-1) 0;border:0;background:none;color:inherit;cursor:pointer;font:600 calc(var(--a-u)*1.5)/1 var(--a-face-title);letter-spacing:.09em}
+#menu-close{display:none}
+.oly-tabs{display:grid;gap:2px}
+.oly-tab{display:flex;align-items:center;gap:var(--a-gap-3);width:100%;min-height:max(40px,calc(var(--a-u)*2.65));padding:0 var(--a-gap-3);border:1px solid transparent;border-radius:var(--a-round-m);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face);text-align:left;cursor:pointer;transition:background var(--a-quick),color var(--a-quick)}
+.oly-tab:hover{background:#ffffff0d;color:var(--a-ink)}
+.oly-tab[aria-current=page]{background:var(--a-raised);color:#fff}
+.oly-tab[aria-current=page] .oly-glyph{color:var(--a-gold)}
+.oly-tab[data-working=true] .oly-glyph{color:var(--a-light);filter:drop-shadow(0 0 6px var(--a-light))}
+.oly-new{margin-bottom:var(--a-gap-3);border-color:#f1cc7466;color:#f6dc9c}
+.oly-new:hover{border-color:var(--a-gold);color:#fff}
+.oly-recent{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
+.oly-recent-head{display:flex;align-items:center;justify-content:space-between;padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:var(--a-type-small)}
+.oly-recent-head .oly-round{border:0;background:none;color:inherit;width:40px;height:40px}
+.oly-recent-head .oly-glyph{width:18px;height:18px}
+.sidebar .threads{flex:1 0 calc(var(--a-u)*2.4);height:0;display:block;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent}
+.sidebar .thread{display:block;width:100%;min-height:calc(var(--a-u)*2.35);padding:0 var(--a-gap-3);border:0;border-radius:var(--a-round-s);background:none;box-shadow:none;color:var(--a-ink-2);font:400 calc(var(--a-u)*.95)/1.3 var(--a-face);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:none}
+.sidebar .thread>span:first-child{display:none}
+.sidebar .thread:hover{background:#ffffff0d;color:var(--a-ink)}
+.sidebar .thread.selected{background:#ffffff14;color:#fff}
+.oly-tabs-end{padding-top:var(--a-gap-2);border-top:1px solid var(--a-line)}
+.menu-backdrop{display:block;position:fixed;inset:0;z-index:20;border:0;background:#02061099}
+.menu-backdrop[hidden]{display:none}
+
+/* Athena, small on the right. */
+.oly-her{grid-column:2;overflow:hidden}
+.oly-portrait,.oly-portrait canvas{position:absolute;inset:0}
+.oly-portrait canvas{display:block}
+.oly-portrait img{position:absolute;height:auto;max-width:none;translate:-50% -50%}
+#oly-presence{position:absolute;inset:auto 0 var(--a-gap-5);display:flex;justify-content:center;align-items:center;gap:.6em;color:var(--state);transition:color .4s}
+#oly-presence::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:calc(.45 + var(--level,.35))}
+
+/* The middle. One thing at a time. */
+.oly-middle{grid-column:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.olympus:has(.oly-veil:not([hidden])) .oly-middle{z-index:3}
+.oly-header{display:none}
+.oly-stage{position:relative;flex:1;min-height:0}
+.olympus:not([data-view=home],[data-view=voice]) .oly-stage{display:none}
+.oly-core{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}
 .oly-core canvas{width:100%;height:100%;display:block}
-/* Aegis stands in front of the core while he is on guard. */
-.oly-core img{position:absolute;inset:26%;width:48%;height:48%;opacity:0;scale:.6;transition:opacity .45s,scale .6s cubic-bezier(.2,1.4,.4,1)}
+/* The ring fills with what the runtime reports: prompt read, reasoning used. */
+.oly-core::after{content:"";position:absolute;inset:17.6%;border-radius:50%;opacity:0;transition:opacity .4s;background:conic-gradient(var(--a-gold) calc(var(--share,0)*1turn),#c5a66b2e 0);
+ -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+.oly-core[data-share=true]::after{opacity:1}
+.oly-core img{position:absolute;inset:27%;width:46%;height:46%;opacity:0;scale:.6;transition:opacity .45s,scale .6s cubic-bezier(.2,1.4,.4,1)}
 [data-state=aegis] .oly-core img{opacity:1;scale:1}
-.oly-core[data-still=true]{border-radius:50%;scale:.42;
- background:radial-gradient(circle at 42% 38%,#f4fdff,var(--state) 22%,color-mix(in srgb,var(--state) 30%,#06131f) 56%,#06131f 74%);box-shadow:0 0 90px color-mix(in srgb,var(--state) 50%,transparent)}
-.oly-core[data-still=true] img{inset:0;width:100%;height:100%}
+.oly-core[data-still=true]{border-radius:50%;scale:.62;background:radial-gradient(circle at 42% 38%,#f4fdff,var(--state) 22%,#123c86 56%,var(--a-deep) 74%)}
 .oly-core[data-still=true] canvas{display:none}
-/* Its own layer order comes from each orb, so the core can sit between them. */
-.oly-nodes{position:static}
+.oly-touch{position:absolute;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oly-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.oly-links line{stroke:#8fd0ff;stroke-width:1.2;opacity:.26;transition:opacity .3s,stroke-width .3s}
+/* The way to the orb shows only while light travels it. */
+.oly-links line[data-group]:not([data-working=true]){opacity:0}
+.oly-links line[data-working=true]{opacity:1;stroke-width:2.5;stroke-dasharray:3 9;stroke-linecap:round;animation:oly-run .8s linear infinite}
+@keyframes oly-run{to{stroke-dashoffset:-12}}
+.oly-orb{position:absolute;translate:-50% calc(var(--a-u)*-2.3);display:grid;justify-items:center;gap:0;padding:0;border:0;border-radius:var(--a-round-l);background:none;color:var(--a-ink);font:600 calc(var(--a-u)*1.05)/1.3 var(--a-face);cursor:pointer}
+/* Each group is a star (owner, 2026-12-23: "instead of floating orbs we use
+   stars"): a white heart, a halo in its own colour and rays, four long and
+   four short. It twinkles slowly, and flares for what she is really using. */
+.oly-star{position:relative;display:block;width:calc(var(--a-u)*4.6);height:calc(var(--a-u)*4.6);transition:scale var(--a-calm),filter var(--a-calm)}
+.oly-star::before,.oly-star::after{content:"";position:absolute;inset:-44%;border-radius:50%;pointer-events:none}
+.oly-star::before{background:radial-gradient(circle,#fff 0 4%,color-mix(in srgb,var(--star) 70%,#fff) 7%,color-mix(in srgb,var(--star) 46%,transparent) 12%,color-mix(in srgb,var(--star) 17%,transparent) 24%,color-mix(in srgb,var(--star) 5%,transparent) 36%,transparent 50%),
+ radial-gradient(50% 1.15% at 50% 50%,#fff,color-mix(in srgb,var(--star) 65%,transparent) 32%,transparent 88%),radial-gradient(1.15% 50% at 50% 50%,#fff,color-mix(in srgb,var(--star) 65%,transparent) 32%,transparent 88%)}
+.oly-star{margin-bottom:calc(var(--a-u)*.75)}
+.oly-star::after{rotate:45deg;scale:.5;opacity:.75;background:radial-gradient(50% 1.7% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%),radial-gradient(1.7% 50% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%)}
+.oly-orb{--star:#8fd4ff}
+.oly-minor{translate:-50% calc(var(--a-u)*-1.4);font-size:var(--a-type);font-weight:500;color:var(--a-ink-2)}
+.oly-minor .oly-star{width:calc(var(--a-u)*2.8);height:calc(var(--a-u)*2.8);margin-bottom:calc(var(--a-u)*.15)}
+.oly-orb:nth-child(3n+2){--star:#ffd98a}
+.oly-orb:nth-child(3n){--star:#b9ccff}
+.olympus[data-live=true][data-view=home] .oly-star::before{animation:oly-twinkle 5.5s ease-in-out infinite alternate}
+.olympus[data-live=true][data-view=home] .oly-star::after{animation:oly-glint 4.1s ease-in-out infinite alternate}
+.oly-orb:nth-child(2n) .oly-star:is(::before,::after){animation-delay:-2.3s!important}
+.oly-orb:nth-child(3n) .oly-star:is(::before,::after){animation-delay:-3.7s!important}
+@keyframes oly-twinkle{from{scale:.94;opacity:.86}to{scale:1.05;opacity:1}}
+@keyframes oly-glint{from{scale:.42;opacity:.45}to{scale:.56;opacity:.9}}
+.oly-orb:is(:hover,:focus-visible) .oly-star{scale:1.22}
+.oly-orb[data-working=true] .oly-star{scale:1.4;filter:brightness(1.35)}
+.oly-name{text-shadow:0 0 .4em var(--a-night),0 0 .8em var(--a-night)}
+.oly-orb:hover .oly-name{color:#fff}
+:is(.oly-orb,.oly-links){transition:opacity .35s}
+.oly-stage:not([data-ring=true]) :is(.oly-orb,.oly-links){opacity:0;visibility:hidden}
+.oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),var(--under,100%),calc(100% - var(--a-u)*2));display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
+.olympus:not([data-view=home]) .oly-under{visibility:hidden}
+.olympus .athena-greeting{margin:0;padding:0;max-width:none;text-align:center;color:var(--a-ink-2)}
+.olympus #athena-greeting-line{font:500 var(--a-type-title)/1.2 var(--a-face-title);letter-spacing:.03em;color:var(--a-gold)}
+.olympus :is(#athena-greeting-detail,#athena-brief-lines,.athena-follow-ups){font-size:var(--a-type-lead);line-height:1.45;color:var(--a-ink-2)}
+.olympus #athena-greeting-detail{margin-top:var(--a-gap-1)}
+.olympus .athena-brief{margin:var(--a-gap-3) 0 0;padding:0;border:0;text-align:center}
+.olympus .athena-brief-heading{font:600 var(--a-type-small)/1.4 var(--a-face);letter-spacing:0;text-transform:none;color:var(--a-gold)}
+.oly-try{min-height:var(--a-tap);padding:0 var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:#0d1c3899;color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face);cursor:pointer;transition:border-color var(--a-quick)}
+.oly-try::before{content:"“"}.oly-try::after{content:"”"}
+.oly-try:hover{border-color:var(--a-light)}
+.oly-voice{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,60%) + var(--a-u)*1.9);translate:-50% 0;width:min(calc(var(--a-u)*42),calc(100% - var(--a-u)*3));display:grid;justify-items:center;gap:var(--a-gap-2);text-align:center}
+.olympus:not([data-view=voice]) .oly-voice{display:none}
+#oly-voice-does{font:500 var(--a-type-title)/1.2 var(--a-face-title);color:var(--a-ink)}
+#oly-voice-words{min-height:3em;font-size:var(--a-type-lead);color:var(--a-ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
-/* A glass orb: lit edge, inner colour, a bright reflection and its icon. */
-.oly-orb{position:absolute;left:0;top:0;width:48px;height:48px;padding:0;border:0;background:none;color:var(--marble);cursor:pointer;will-change:transform}
-.olympus .oly-orb:focus-visible{outline:none}
-.oly-glass{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;
- scale:calc(var(--size,1)*1.02);opacity:calc(.5 + .5*var(--near,1));
- background:
-  radial-gradient(ellipse 34% 20% at 34% 17%,#fffffff2,#ffffff40 55%,transparent),
-  radial-gradient(ellipse 58% 34% at 58% 88%,color-mix(in srgb,var(--c) 85%,white),transparent 72%),
-  radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--c) 34%,#061320) 0,color-mix(in srgb,var(--c) 22%,#040c16) 52%,color-mix(in srgb,var(--c) 74%,#0b2233) 88%,color-mix(in srgb,var(--c) 55%,white) 100%);
- box-shadow:inset 0 0 9px color-mix(in srgb,var(--c) 75%,transparent),0 0 16px color-mix(in srgb,var(--c) 55%,transparent),0 0 46px color-mix(in srgb,var(--c) 26%,transparent);
- transition:box-shadow .25s,filter .25s}
-/* Drawn as living worlds (worlds.mjs): only the icon and its rings are left here. */
-[data-worlds=true] .oly-glass{background:none;box-shadow:none}
-[data-worlds=true] .oly-glass .oly-glyph{filter:drop-shadow(0 0 3px #020811) drop-shadow(0 1px 5px #020811)}
-.oly-orb[data-far=true] .oly-glass{filter:blur(1.1px) saturate(.8)}
-.oly-glyph{display:block;width:22px;height:22px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
-.oly-glass .oly-glyph{color:#fff;filter:drop-shadow(0 1px 2px #020811)}
+/* The conversation. */
+.oly-talk{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;animation:oly-in var(--a-calm)}
+@keyframes oly-in{from{opacity:0;translate:0 12px}}
+.oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent;background:none}
+.oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}
+.olympus .messages{display:grid;gap:var(--a-gap-5)}
+.olympus .message{position:relative;display:block;margin:0}
+.olympus .message-avatar{display:none}
+.olympus .message-body{padding:0;border:0;background:none;box-shadow:none}
+.olympus .message-user{justify-self:end;max-width:82%}
+.olympus .message-user .message-body{padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-round-l) var(--a-round-l) calc(var(--a-u)*.3);background:var(--a-mine)}
+.olympus .message-content{font-size:calc(var(--a-u)*1.06);line-height:1.65;color:var(--a-ink)}
+.olympus .message-heading{margin:0 0 var(--a-gap-1);min-height:max(28px,calc(var(--a-u)*1.9))}
+.olympus .message-heading :is(strong,small){font-size:var(--a-type-small)}
+.olympus .message-heading strong{color:var(--a-ink-2);font-weight:600}
+.olympus .message-heading small{color:var(--a-ink-3)}
+/* His own words stand by themselves: the side and the colour say whose they are. */
+.olympus .message-user .message-heading{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+.olympus .message-user .message-actions{position:absolute;right:0;top:100%;margin:2px 0 0}
+.olympus .message-user:not(:hover,:focus-within) .message-actions{opacity:0}
+.olympus :is(.message-action,.message-listen,.md-code-copy){min-height:max(30px,calc(var(--a-u)*1.9));padding:0 .8em;border:0;border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face)}
+.olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
+.olympus .message-athena .message-actions{margin:var(--a-gap-1) 0 0 -.8em}
+/* An answer reads like a good page. */
+.olympus .message-content.md .md-heading{margin:1.3em 0 .4em;color:var(--a-ink);font:600 calc(var(--a-u)*1.22)/1.35 var(--a-face);letter-spacing:0;text-transform:none;font-variant:normal}
+.olympus .message-content.md .md-heading:first-child{margin-top:0}
+.olympus .message-content.md li::marker{color:var(--a-ink-3)}
+.olympus .message-content.md :is(th,td){font-size:var(--a-type);padding:.55em .9em}
+.olympus .message-content.md th{color:var(--a-ink-2);font-weight:600}
+/* What waits for his yes is asked once, on the card above the Ask bar. */
+.olympus :is(.agent-step-ask,.agent-step-preview){display:none}
+/* Beside the words, never on them. */
+.olympus .jump-latest{bottom:var(--a-gap-2);left:min(calc(50% + var(--a-u)*23.5),calc(100% - 52px));display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:50%;transform:none;background:var(--a-panel);border-color:var(--a-line-strong);color:var(--a-ink);font-size:20px}
+.olympus .jump-latest span{margin:0;color:inherit}
+
+/* The pages: every ability is a card with a picture, one line and words to try. */
+.oly-pages{flex:1;min-height:0;overflow:auto;padding:var(--a-gap-5) max(var(--a-gap-4),calc((100% - var(--a-u)*68)/2)) var(--a-gap-5);scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent;outline:none;animation:oly-in var(--a-calm)}
+.olympus:not([data-group=explore]) .oly-explore{display:none}
+.oly-pages h2{font:500 var(--a-type-title)/1.25 var(--a-face-title);letter-spacing:.02em;color:var(--a-gold)}
+.oly-page-line{color:var(--a-ink-2);font-size:var(--a-type-lead)}
+.olympus[data-group=explore] .oly-page{margin-top:var(--a-gap-6)}
+.olympus[data-group=explore] .oly-page h2{font-size:calc(var(--a-u)*1.45);color:var(--a-ink)}
+.olympus[data-group=explore] :is(.oly-page .oly-page-line,.oly-prefs,.oly-page-foot){display:none}
+.oly-explore input,#oly-search{width:100%;min-height:calc(var(--a-u)*3);margin-top:var(--a-gap-4);padding:0 var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-panel);color:var(--a-ink);font:inherit;font-size:var(--a-type-lead)}
+.olympus input[type=search]:focus-visible{outline:none;border-color:var(--a-light)}
+.olympus input::placeholder{color:var(--a-ink-3)}
+.oly-abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*17)),1fr));gap:var(--a-gap-4);margin-top:var(--a-gap-4)}
+.oly-away{display:none!important}
+.ability-box{display:flex;flex-direction:column;border-radius:var(--a-round-l);background:var(--a-card);border:1px solid var(--a-line);overflow:hidden;transition:border-color var(--a-quick)}
+.ability-box:hover{border-color:var(--a-line-strong)}
+.ability{display:flex;align-items:flex-start;gap:var(--a-gap-3);width:100%;padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);color:var(--a-ink);font:inherit;text-align:left;cursor:pointer;transition:border-color var(--a-quick),background var(--a-quick)}
+.ability-box .ability{flex:1;border:0;border-radius:0;background:none}
+.ability:hover{border-color:var(--a-line-strong);background:#12274f}
+.ability-box .ability:hover{background:#ffffff08}
+.ability:disabled{opacity:.55;cursor:default}
+.ability .oly-glyph{width:1.6em;height:1.6em;color:var(--a-light)}
+.ability-tall{flex-direction:column;gap:0;padding:0;overflow:hidden}
+.ability-tall .ability-copy{padding:var(--a-gap-3) var(--a-gap-4)}
+.ability-look{display:grid;place-items:center;width:100%;aspect-ratio:2;overflow:hidden;background:radial-gradient(circle at 50% 45%,#16397a,#0b1b41 72%)}
+.ability-look img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--a-calm)}
+.ability-look .oly-glyph{width:calc(var(--a-u)*3.2);height:calc(var(--a-u)*3.2)}
+.ability:hover .ability-look img{transform:scale(1.03)}
+.ability-copy{display:grid;min-width:0}
+.ability-copy strong{font-weight:600;font-size:calc(var(--a-u)*1.1);line-height:1.4}
+.ability-copy b{font:inherit}
+.ability-copy small{margin-left:.4em;color:var(--a-gold);font:500 var(--a-type-small)/1 var(--a-face)}
+.ability-line{color:var(--a-ink-2);line-height:1.45}
+.ability[aria-pressed=true]{border-color:var(--a-gold)}
+.ability-try{min-height:var(--a-tap);padding:0 var(--a-gap-4);border:0;border-top:1px solid var(--a-line);background:none;color:var(--a-light);font:500 var(--a-type)/1.3 var(--a-face);text-align:left;cursor:pointer}
+.ability-try::before{content:"“"}.ability-try::after{content:"”"}
+.ability-try:hover{background:#ffffff0d;color:#fff}
+.oly-prefs{display:grid;gap:var(--a-gap-4);max-width:calc(var(--a-u)*46);margin-top:var(--a-gap-5)}
+.oly-prefs>*{margin:0}
+.oly-prefs .sidebar-label{margin:0 0 var(--a-gap-2);color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face);letter-spacing:0;text-transform:none}
+.oly-prefs :is(small,label){font-size:var(--a-type);color:var(--a-ink-2);line-height:1.5}
+.oly-brain{display:flex;align-items:center;gap:var(--a-gap-4)}
+.oly-brain .model-status{flex:1;display:grid;margin:0;justify-items:start;text-align:left}
+.oly-sub{margin-top:var(--a-gap-5)!important;color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
+.oly-page-head+.oly-sub{margin-top:var(--a-gap-4)!important}
+.olympus[data-group=explore] .oly-sub{display:none}
+.oly-page-foot{margin-top:var(--a-gap-5);color:var(--a-ink-3)}
+.oly-page-foot p{font-size:var(--a-type-small)}
+
+/* Buttons. */
+.oly-round{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--a-line);background:none;color:var(--a-ink);font-size:22px;line-height:1;cursor:pointer}
+.oly-round:hover{background:#ffffff14}
+.oly-button{min-height:var(--a-tap);padding:0 var(--a-gap-4);border-radius:var(--a-pill);border:1px solid var(--a-line-strong);background:none;color:var(--a-ink);font:600 var(--a-type)/1.2 var(--a-face);cursor:pointer;transition:background var(--a-quick),border-color var(--a-quick)}
+.oly-button:hover{border-color:var(--a-light);background:#ffffff0d}
+.oly-actions{display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+.oly-actions .oly-button:first-child{background:var(--a-gold);border-color:var(--a-gold);color:var(--a-gold-ink)}
+
+/* The Ask bar, and what needs an answer right above it. */
+.oly-console{position:relative;z-index:5;flex:none;width:min(calc(var(--a-u)*48),calc(100% - var(--a-gap-5)));margin:0 auto var(--a-gap-4);display:grid;gap:var(--a-gap-3)}
+.oly-console>*{min-width:0}
+.oly-ask{display:flex;align-items:center;gap:var(--a-gap-2);padding:calc(var(--a-u)*.42);border-radius:calc(var(--a-u)*1.9);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);transition:border-color var(--a-quick)}
+.oly-ask:focus-within{border-color:var(--a-light)}
+.oly-ask textarea{flex:1;min-width:0;min-height:var(--a-tap);max-height:min(30vh,240px);padding:calc((var(--a-tap) - 1.45em)/2) var(--a-gap-2);border:0;outline:none!important;background:none;color:var(--a-ink);font:400 var(--a-type-lead)/1.45 var(--a-face);resize:none;field-sizing:content}
+.oly-ask textarea::placeholder{color:var(--a-ink-3)}
+.oly-ask .oly-button{flex:none}
+.oly-ask #send-button{background:var(--a-gold);border-color:var(--a-gold);color:var(--a-gold-ink)}
+.oly-ask #send-button:disabled{background:none;border-color:transparent;color:var(--a-ink-3);opacity:1;cursor:default}
+.oly-seat{flex:none;position:relative;min-width:var(--a-tap);height:var(--a-tap);display:grid}
+.olympus:is([data-view=home],[data-view=voice]) .oly-seat:not(:has(#voice-in:not([hidden]))){display:none}
+.olympus:not([data-view=home],[data-view=voice]) .oly-seat{width:var(--a-tap)}
+.olympus:not([data-view=home],[data-view=voice]) #voice-in{width:100%;padding:0;border-color:transparent;font-size:0;border-radius:50%}
+.oly-ask #voice-in[aria-pressed=true]{border-color:var(--a-gold);background:none;color:#f6dc9c;box-shadow:none}
+.oly-note{min-height:1.5em;color:var(--a-ink-3);font-size:var(--a-type-small);text-align:center;margin-top:calc(var(--a-gap-2)*-1)!important}
+#composer-model{display:none}
+.oly-more{position:relative;flex:none}
+.oly-more summary.oly-button{display:grid;place-items:center;width:var(--a-tap);padding:0;border-color:transparent;font-size:24px;font-weight:400;list-style:none}
+.oly-more summary::-webkit-details-marker{display:none}
+.oly-more-list{position:absolute;left:0;bottom:calc(100% + var(--a-gap-3));display:grid;width:max-content;min-width:calc(var(--a-u)*13);max-width:min(calc(var(--a-u)*20),80vw);padding:var(--a-gap-2);border-radius:var(--a-round-l);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade)}
+.oly-more-list button{min-height:var(--a-tap);padding:0 var(--a-gap-3);border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink);font:inherit;text-align:left;cursor:pointer}
+.oly-more-list button:hover{background:#ffffff12}
+.olympus .shared-folders{margin:0;justify-content:center}
+.oly-talk-open{justify-self:center;background:var(--a-panel)}
+.oly-calm{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--a-gap-3);color:var(--a-ink-2);text-align:center}
+.oly-calm .oly-actions:empty,.oly-calm p:empty{display:none}
+.oly-aegis,.oly-fault{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--a-gap-1) var(--a-gap-4);padding:var(--a-gap-4);border-radius:var(--a-round-l);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);animation:oly-in var(--a-calm)}
+.oly-aegis{border-color:#f1cc7499}
+.oly-aegis img{grid-row:1/3;width:calc(var(--a-u)*3);height:calc(var(--a-u)*3)}
+.oly-fault{grid-template-columns:minmax(0,1fr) auto}
+:is(.oly-aegis,.oly-fault,.oly-card) h3{font:600 var(--a-type-lead)/1.35 var(--a-face);overflow-wrap:anywhere}
+:is(.oly-aegis,.oly-fault,.oly-card) p{color:var(--a-ink-2);overflow-wrap:anywhere}
+.oly-aegis h3,.oly-aegis p{grid-column:2}
+.oly-fault :is(h3,p){grid-column:1}
+:is(.oly-aegis,.oly-fault) .oly-actions{grid-column:-2;grid-row:1/3}
+.oly-preview{grid-column:1/-1}
+.oly-preview:empty{display:none}
+:is(.oly-card,.oly-preview) pre{max-height:min(30vh,360px);overflow:auto;margin:var(--a-gap-2) 0;padding:var(--a-gap-3);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:max(13px,calc(var(--a-u)*.85))/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Find: everything in one list, over the middle. */
+.oly-veil{position:fixed;inset:0 0 0 var(--a-rail-w);z-index:7;background:#02061099}
+.oly-panel{position:absolute;z-index:8;left:50%;top:min(9vh,calc(var(--a-u)*6));translate:-50% 0;width:min(calc(var(--a-u)*42),calc(100% - var(--a-gap-5)));max-height:min(74vh,calc(var(--a-u)*44));display:flex;flex-direction:column;gap:var(--a-gap-3);padding:var(--a-gap-4);border-radius:var(--a-round-l);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);animation:oly-in var(--a-calm)}
+.oly-panel>*{flex:none}
+.oly-panel-head{display:flex;gap:var(--a-gap-2);align-items:center}
+#oly-search{margin:0;background:var(--a-night)}
+.oly-filters{display:flex;flex-wrap:wrap;gap:var(--a-gap-1)}
+.oly-filter[hidden]{display:none}
+.oly-filter{display:flex;align-items:center;gap:.45em;min-height:36px;padding:0 var(--a-gap-3);border:0;border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1 var(--a-face);cursor:pointer}
+.oly-filter small{color:var(--a-ink-3);font-size:inherit;font-variant-numeric:tabular-nums}
+.oly-filter:hover{background:#ffffff0d}
+.oly-filter[aria-pressed=true]{background:var(--a-raised);color:#fff}
+.oly-count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.oly-withheld{color:#f6dc9c}
+.oly-panel #oly-matches{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;list-style:none;margin:0 calc(var(--a-gap-2)*-1);padding:0}
+.oly-row{display:flex;align-items:center;gap:var(--a-gap-3);width:100%;min-height:calc(var(--a-u)*3.3);padding:var(--a-gap-1) var(--a-gap-3);border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink);font:inherit;text-align:left;cursor:pointer}
+.oly-row .oly-glyph{color:var(--a-light)}
+.oly-row:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffffff12}
+.oly-copy{flex:1;display:grid;min-width:0;line-height:1.35}
+.oly-copy :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oly-copy strong{font-weight:600}
+.oly-copy small,.oly-kind{color:var(--a-ink-3);font-size:var(--a-type-small)}
+.oly-empty{display:grid;gap:var(--a-gap-3);justify-items:center;padding:var(--a-gap-5) 0;text-align:center;color:var(--a-ink-2)}
+.oly-card{padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);background:var(--a-card);border:1px solid var(--a-line);overflow:auto;max-height:46vh}
+/* An opened thing takes the place of the list; its × brings the list back. */
+.oly-panel:has(>.oly-card:not([hidden]))>:is(#oly-matches,.oly-filters,.oly-panel-foot,.oly-withheld,#oly-withheld){display:none}
+.oly-panel>.oly-card{flex:0 1 auto;min-height:0;max-height:none}
+.oly-card-head{display:flex;align-items:center;justify-content:space-between}
+.oly-close-card{width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--a-ink);font-size:22px;cursor:pointer}
+.oly-tools{display:flex;gap:var(--a-gap-2);justify-content:flex-end}
+.oly-status{position:absolute!important;left:calc(50% + var(--a-rail-w)/2);bottom:calc(var(--a-u)*8);z-index:9!important;translate:-50% 0;padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-pill);background:var(--a-raised);color:#fff;text-align:center}
+.oly-status:empty{display:none}
 [data-type=file]{--icon:url("./assets/olympus/icon-file.svg")}
 [data-type=session]{--icon:url("./assets/olympus/icon-session.svg")}
 [data-type=tool]{--icon:url("./assets/olympus/icon-tool.svg")}
@@ -88,211 +298,12 @@
 [data-type=memory]{--icon:url("./assets/olympus/icon-memory.svg")}
 [data-type=photo]{--icon:url("./assets/olympus/icon-photo.svg")}
 [data-type=helper]{--icon:url("./assets/olympus/icon-helper.svg")}
-.oly-orb:is(:hover,:focus-visible,[aria-pressed=true]){z-index:200!important}
-.oly-orb:is(:hover,:focus-visible,[aria-pressed=true]) .oly-glass{opacity:1;filter:none;
- box-shadow:inset 0 0 12px var(--c),0 0 0 3px #050b14,0 0 0 4.5px var(--marble),0 0 34px var(--c),0 0 90px color-mix(in srgb,var(--c) 60%,transparent)}
-[data-worlds=true] .oly-orb:is(:hover,:focus-visible,[aria-pressed=true]) .oly-glass{scale:calc(var(--size,1)*1.2);box-shadow:0 0 0 3px #050b1499,0 0 0 4.5px var(--marble),0 0 34px color-mix(in srgb,var(--c) 60%,transparent)}
-/* She is using it right now. */
-.oly-orb[data-working=true]{z-index:190!important}
-.oly-orb[data-working=true] .oly-glass{opacity:1;filter:none;animation:oly-working 1.1s ease-in-out infinite alternate}
-.oly-orb[data-working=true] .oly-name{opacity:1}
-@keyframes oly-working{from{box-shadow:inset 0 0 9px var(--c),0 0 0 1.5px var(--c),0 0 24px var(--c)}to{box-shadow:inset 0 0 18px var(--c),0 0 0 3px color-mix(in srgb,var(--c) 60%,white),0 0 70px var(--c)}}
-.olympus:not([data-live=true]) .oly-glass{animation-play-state:paused!important}
-.oly-name{position:absolute;left:50%;top:calc(100% + 8px);translate:-50% 0;width:max-content;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
- font-size:15px;line-height:1.3;color:var(--marble);text-shadow:0 1px 3px #000,0 0 10px #000,0 0 18px #050b14;opacity:0;transition:opacity .3s;pointer-events:none}
-.oly-orb[data-named=true] .oly-name{opacity:calc(.35 + .65*var(--near,1))}
-/* A team at work is always named. */
-.oly-orb[data-type=helper] .oly-name{opacity:calc(.5 + .5*var(--near,1));color:#fff}
-.oly-orb[data-low=true] .oly-name{top:auto;bottom:calc(100% + 8px)}
-.oly-orb:is(:hover,:focus-visible,[aria-pressed=true]) .oly-name{opacity:1;padding:4px 10px;border-radius:8px;background:#06121ff0;max-width:260px}
 
-.oly-empty{position:absolute;left:50%;bottom:9%;translate:-50% 0;z-index:210;width:min(340px,88%);text-align:center;display:grid;gap:14px;justify-items:center;text-shadow:0 1px 8px #000}
-
-/* Find: every item as a list, put away until it is asked for. */
-.oly-panel{position:absolute;inset:0 auto 0 0;z-index:7;width:min(340px,100%);display:flex;flex-direction:column;padding:18px 16px 16px;
- background:linear-gradient(180deg,#0b1c2cf2,#060f1af5);border-right:1px solid var(--edge);box-shadow:30px 0 90px #0009;backdrop-filter:blur(20px);animation:oly-panel-in .32s cubic-bezier(.2,.8,.3,1)}
-@keyframes oly-panel-in{from{transform:translateX(-40px);opacity:0}}
-.oly-panel>*{flex:none}
-.oly-panel-head{display:flex;gap:8px}
-.oly-count{padding:0 12px 6px;color:var(--soft);font-size:14px}
-.oly-panel-foot{padding-top:10px;border-top:1px solid #62e5ff1f}
-#oly-search{width:100%;min-height:44px;padding:9px 14px;border-radius:12px;border:1px solid var(--edge);background:#07131fcc;color:var(--marble);font:inherit}
-#oly-search::placeholder{color:var(--soft)}
-.oly-filters{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
-.oly-filter{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 12px;border:0;border-radius:999px;background:#62e5ff0d;color:var(--soft);font:inherit;font-size:14.5px;cursor:pointer}
-.oly-filter .oly-glyph{width:17px;height:17px;color:var(--c,var(--marble))}
-.oly-filter[data-type=all] .oly-glyph{width:9px;height:9px;margin:4px;border-radius:50%;-webkit-mask:none;mask:none;box-shadow:0 0 12px var(--energy)}
-.oly-filter small{font-variant-numeric:tabular-nums;font-size:13px}
-.oly-filter:hover{color:var(--marble);background:#62e5ff12}
-.oly-filter[aria-pressed=true]{color:var(--marble);background:color-mix(in srgb,var(--c,var(--energy)) 26%,transparent)}
-.oly-tools{display:flex;gap:8px;margin-top:8px}
-.oly-button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #62e5ff4d;background:#0d2234cc;color:var(--marble);font:600 14px/1.3 "DM Sans",system-ui,sans-serif;cursor:pointer}
-.oly-tools .oly-button{flex:1;padding-inline:6px}
-.oly-button:hover{border-color:var(--energy);background:#143049}
-.oly-button[aria-pressed=true]{border-color:var(--olympian);color:#f0dcb4}
-.oly-zoom{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--soft)}
-.oly-zoom input{flex:1;min-width:0;accent-color:var(--energy)}
-
-.oly-withheld{padding:4px 0 10px;color:#f0dcb4}
-.oly-panel #oly-matches{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;align-content:start;list-style:none;margin:0;padding:0 0 12px;display:grid;gap:2px}
-.oly-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:52px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--marble);font:inherit;text-align:left;cursor:pointer}
-.oly-row .oly-glyph{width:20px;height:20px;color:var(--c)}
-.oly-copy{display:grid;min-width:0}
-.oly-copy :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.oly-copy strong{font-weight:600}
-.oly-copy small{color:var(--soft);font-size:12.5px}
-.oly-row:hover{background:#62e5ff14}
-.oly-row[aria-pressed=true]{background:color-mix(in srgb,var(--c) 22%,#0a1a2a);box-shadow:inset 0 0 0 1px var(--c)}
-
-/* What needs an answer or was opened, on one card at the right. */
-.oly-side{position:absolute;right:28px;top:92px;z-index:5;width:320px;max-height:calc(100% - 116px);overflow:auto;scrollbar-width:thin;display:grid;gap:12px;pointer-events:none}
-.oly-side>*{pointer-events:auto;animation:oly-card-in .36s cubic-bezier(.2,.8,.3,1)}
-@keyframes oly-card-in{from{transform:translateX(30px);opacity:0}}
-.oly-card,.oly-aegis,.oly-fault{padding:16px 18px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);text-align:left;backdrop-filter:blur(14px)}
-:is(.oly-card,.oly-aegis,.oly-fault) h3{font:600 16px/1.35 "DM Sans",system-ui,sans-serif;overflow-wrap:anywhere}
-:is(.oly-card,.oly-aegis,.oly-fault) p{margin:4px 0 10px;color:var(--soft);overflow-wrap:anywhere}
-.oly-card-head{display:flex;align-items:center;justify-content:space-between;color:var(--soft)}
-.oly-close-card{width:44px;height:44px;margin:-10px -12px -6px 0;border:0;background:none;color:var(--marble);font-size:20px;cursor:pointer}
-:is(.oly-card,.oly-preview) pre{max-height:min(27vh,340px);overflow:auto;margin:0 0 10px;padding:10px;border-radius:10px;background:#030a12;color:var(--marble);font:12.5px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.oly-actions{display:flex;flex-wrap:wrap;gap:8px}
-.oly-aegis{text-align:center;border-color:var(--olympian)}
-.oly-aegis .oly-actions{justify-content:center}
-.oly-aegis img{display:block;margin:0 auto 6px;width:72px;height:72px}
-.oly-preview{text-align:left}
-.oly-preview:empty{display:none}
-.olympus .oly-preview pre{max-height:min(20vh,180px);margin-top:6px}
-.oly-fault{border-color:#dce8f066}
-
-/* What she says first, until there is a conversation to show. */
-.olympus .athena-greeting{max-width:330px;margin:20px 0 0;padding:0;text-align:left;color:var(--marble);text-shadow:0 1px 4px #000c,0 0 22px #050b14;pointer-events:auto}
-.olympus #athena-greeting-line{font:500 26px/1.35 "Cinzel",Georgia,serif;color:var(--marble)}
-.olympus :is(#athena-greeting-detail,#athena-brief-lines,.athena-follow-ups){font-size:16px;color:var(--soft)}
-.olympus .athena-brief{margin:4px 0 0;padding:0;border:0;text-align:left}
-.olympus .athena-brief-heading{font:600 14px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--olympian)}
-.olympus:not([data-fresh=true]) .athena-greeting,.olympus[data-state=aegis] .athena-greeting{display:none}
-
-/* Talk with her here. */
-.oly-console{position:absolute;inset:auto 0 18px;margin-inline:auto;z-index:4;width:min(720px,calc(100% - 56px));max-height:calc(100% - 100px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.oly-console>*{flex:none;pointer-events:auto;min-width:0}
-/* Once they are talking, the conversation stands beside her, full height. */
-@media (min-width:821px){
- [data-talk=open] .oly-console{margin-inline:28px auto;width:clamp(370px,40vw,620px);max-height:calc(100% - var(--brand,100px) - 32px)}
- [data-talk=tall] .oly-console{margin-inline:28px auto;width:clamp(370px,60vw,940px);max-height:calc(100% - var(--brand,100px) - 32px)}
- [data-talk=open] .oly-calm,[data-talk=tall] .oly-calm{max-width:36vw}
-}
-/* A long draft takes its room from the conversation, never the header. */
-.oly-console>.oly-talk{flex:0 1 auto;min-height:0}
-.oly-ask{display:flex;gap:8px;align-items:center;padding:7px;border-radius:18px;background:#07131fe0;border:1px solid var(--edge);box-shadow:0 0 34px color-mix(in srgb,var(--state) 16%,transparent);transition:border-color .4s,box-shadow .4s}
-.oly-ask:focus-within{border-color:var(--state)}
-.oly-ask textarea{font-size:17px;flex:1;min-width:0;min-height:44px;max-height:120px;padding:11px 8px;border:0;outline:none;background:none;color:var(--marble);font-family:inherit;line-height:1.4;resize:none;field-sizing:content}
-.oly-ask textarea::placeholder{color:var(--soft)}
-.oly-ask #voice-in[aria-pressed=true]{border-color:var(--olympian);background:#0d2234cc;color:#f0dcb4;box-shadow:none}
-.oly-send{background:#17506a;border-color:var(--energy)}
-.oly-send:disabled{opacity:1;background:none;border-color:var(--edge);color:var(--soft);cursor:default}
-.oly-note{align-self:center;color:var(--soft);font-size:13px;text-align:center}
-.olympus .shared-folders{margin:0;justify-content:center}
-.oly-more{position:relative}
-.oly-more summary{display:grid;place-items:center;width:44px;padding:0;font-size:22px;font-weight:400;list-style:none}
-.oly-more summary::-webkit-details-marker{display:none}
-.oly-more-list{position:absolute;left:0;bottom:calc(100% + 14px);z-index:6;display:grid;width:max-content;min-width:200px;max-width:min(300px,80vw);padding:6px;border-radius:16px;background:#0c2032;border:1px solid var(--edge);box-shadow:0 18px 50px #000a}
-.oly-more-list button{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:none;color:var(--marble);font:inherit;text-align:left}
-.oly-more-list button:hover{background:#62e5ff14}
-
-/* The conversation. She and the orbits move over to make room for it. */
-.oly-talk{position:relative;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;
- background:linear-gradient(180deg,#0b1c2ce0,#07131feb);border:1px solid var(--edge);box-shadow:0 24px 70px #0009,inset 0 1px 0 #ffffff14;backdrop-filter:blur(18px)}
-.oly-talk-head{display:flex;align-items:center;gap:8px;flex:none;padding:8px 10px 8px 18px;border-bottom:1px solid #62e5ff1f}
-.oly-talk-head h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 15px/1.3 "DM Sans",system-ui,sans-serif}
-.oly-talk-head .oly-button{min-height:36px;padding:5px 12px;font-size:13px;background:none}
-.oly-talk-head .oly-round{width:36px;height:36px;background:none}
-.oly-talk .workspace-body{container:none;display:block;scrollbar-width:thin}
-.oly-talk .conversation{padding:16px 18px 18px}
-.oly-talk-open{align-self:center;border-radius:999px;background:#0a1a2ae0}
-.olympus .jump-latest{bottom:12px;background:#0d2234;border-color:var(--energy)}
-
-/* Her words read as text on the glass; yours sit in a quiet bubble. */
-.olympus .message{grid-template-columns:minmax(0,1fr);gap:0}
-.olympus .message-avatar{display:none}
-.olympus .message-body{padding:0;border:0;background:none;box-shadow:none}
-.olympus .message-user{margin-left:auto;max-width:82%}
-.olympus .message-user .message-body{grid-column:1;padding:9px 14px 10px;border-radius:16px 16px 4px;background:#17405a99;border:1px solid #62e5ff26}
-.olympus .message-user .message-content{color:var(--marble)}
-.olympus .message-content{font-size:16.5px;line-height:1.6}
-.olympus .message-heading small{color:var(--soft)}
-/* Beside the stage, approvals are asked once, on his own card. */
-@media (min-width:821px){.olympus :is(.agent-step-ask,.agent-step-preview){display:none}}
-
-/* The menu: history, settings and system screens, over the constellation. */
-.sidebar{position:fixed;inset:0 0 0 auto;z-index:400;width:min(340px,90vw);display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
- padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden;transform:translateX(102%);transition:transform .26s cubic-bezier(.2,.8,.3,1),visibility 0s .26s;
- color:#dce8f0;background:radial-gradient(ellipse 120% 34% at 100% 0,#1d6d9455,transparent),linear-gradient(180deg,#0a2136d9,#050e1aeb);border-left:1px solid #7fe9ff66;box-shadow:none;backdrop-filter:blur(22px);scrollbar-width:thin}
-.sidebar>*{flex-shrink:0}
-.sidebar::before{content:none}
-body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;box-shadow:-30px 0 90px #000b}
-.menu-backdrop{display:block;position:fixed;inset:0;z-index:390;border:0;background:#03080fa6}
-.menu-backdrop[hidden]{display:none}
-.oly-drawer-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:14px 16px;background:#0b1c2cf5}
-.oly-drawer-head .model-status{flex:1;min-width:0;display:grid;margin:0;text-align:left;justify-items:start}
-.sidebar .sidebar-group{padding-inline:16px}
-.sidebar .sidebar-label{margin:14px 4px 8px;color:#a9c0cf;font:600 13px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none}
-.sidebar .sidebar-links{gap:2px}
-.sidebar :is(.sidebar-link,.thread){font-size:15px;border-color:transparent;background:none;box-shadow:none;color:#dce8f0}
-.sidebar .sidebar-link .sidebar-link-label{font-size:15px}
-.sidebar :is(.sidebar-link,.thread):hover{background:#62e5ff14;transform:none}
-.sidebar .thread.selected{background:linear-gradient(90deg,#62e5ff38,#62e5ff0d);border-color:#62e5ff66;color:#fff;box-shadow:inset 3px 0 0 #8ff0ff}
-.sidebar .sidebar-link>span:first-child{color:#62e5ff;text-shadow:none}
-.sidebar .sidebar-bottom{position:static;background:none;box-shadow:none}
-.sidebar #drawer-motion{display:flex}
-.sidebar .sidebar-link .oly-glyph{flex:none;width:20px;height:20px}
-.sidebar .history-group{flex:none}
-.sidebar .threads{max-height:min(34vh,300px);overflow-y:auto}
-.sidebar #history-count{font:500 12.5px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:0;color:#a9c0cf}
-.oly-status{position:absolute;left:50%;bottom:calc(var(--foot,110px) + 30px);translate:-50% 0;z-index:5;max-width:90%;padding:8px 16px;border-radius:12px;background:#06121ff2;text-align:center}
-.oly-status:empty{display:none}
-
-/* Beside the stage the core already shows his shield. */
-@media (min-width:821px){.oly-aegis img{display:none}}
-
-/* Phones and narrow windows: the same screen, with sheets instead of columns. */
-@media (max-width:820px){
- .oly-header::before{left:0;top:0;width:100%;height:100%;background:linear-gradient(#050b14b3 70%,transparent)}
- .olympus{background:radial-gradient(ellipse 90% 70% at 50% 40%,transparent 40%,#050b14b3),url("./assets/olympus/nebula.webp") 60% 0/auto 100% no-repeat,var(--obsidian)}
- .oly-header{padding:calc(12px + env(safe-area-inset-top)) 16px 0}
- .oly-header h1{font-size:24px}
- #oly-presence{margin-top:1px;font-size:15px}
- .oly-calm{max-width:none;font-size:14.5px}
- .oly-find span{display:none}
- .oly-round.oly-find{width:44px;padding:0;justify-content:center}
- .oly-glass{scale:calc(var(--size,1)*.86)}
- .oly-panel{width:100%;border:0;padding-top:calc(14px + env(safe-area-inset-top))}
- .oly-filters{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
- .oly-filter{flex:none;min-height:44px}
- .oly-side{inset:auto 10px calc(var(--foot,120px) + 6px);width:auto;max-height:min(58dvh,460px)}
- .oly-panel:not([hidden])~.oly-side{z-index:8;bottom:12px}
- :is(.oly-card,.oly-aegis,.oly-fault){background:#0a1a2af7;backdrop-filter:none}
- .olympus[data-asks=true]:not([data-talk=closed]) .oly-aegis{display:none}
- .oly-console{inset:auto 0 0;width:auto;margin:0;max-height:calc(100% - var(--brand,60px));padding:14px 10px max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#050b14d9 40%)}
- .olympus .athena-greeting{margin-top:6px}
- .olympus #athena-greeting-line{font-size:20px}
- .olympus :is(#athena-greeting-detail,#athena-brief-lines,.athena-follow-ups){font-size:15px}
- .oly-ask .oly-button{padding-inline:12px}
- .oly-more summary.oly-button{padding:0}
- .oly-talk{max-height:min(54dvh,560px);background:#0a1a2af7;backdrop-filter:none}
- [data-talk=tall] .oly-talk{max-height:none}
- .oly-talk-head :is(.oly-button,.oly-round){min-height:44px}
- .oly-talk-head .oly-round{width:44px;height:44px}
- .oly-status{bottom:calc(var(--foot,110px) + 6px);width:max-content}
- /* While she speaks an empty Ask bar needs the room for Stop speaking. */
- .oly-ask:has(#read-aloud:not([hidden])) #send-button:disabled{display:none}
-}
-@media (prefers-reduced-motion:reduce){.oly-glass,.oly-name,.oly-core img,.oly-ask,.sidebar{transition:none}.oly-panel,.oly-side>*{animation:none}}
-@media (forced-colors:active){.oly-glyph{background:ButtonText}.oly-glass{border:1px solid ButtonText}}
-
-/* ANSWER-SCENES-1: her answer beside her. Text floats on the sky with no box
-   round it; the line in the middle is lit by her own stars. */
-.oly-weather{opacity:0;transition:opacity 1.4s}
+/* ANSWER-SCENES-1: her answer as a picture. It has the middle to
+   itself, with no box round it. */
+.oly-weather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.4s}
 .oly-weather[data-on=true]{opacity:1}
-.oly-scene{position:absolute;left:clamp(28px,4vw,72px);top:max(var(--brand,100px),12vh);bottom:calc(var(--foot,110px) + 22px);z-index:3;width:min(50vw,860px);display:flex;flex-direction:column;justify-content:safe center;overflow:auto;scrollbar-width:thin;padding:4px 14px;text-shadow:0 2px 14px #020811,0 0 34px #050b14}
+.oly-scene{position:relative;z-index:3;flex:1;min-height:0;width:min(calc(var(--a-u)*56),100%);margin:0 auto;display:flex;flex-direction:column;justify-content:safe center;overflow:auto;scrollbar-width:thin;padding:var(--a-gap-4) var(--a-gap-5)}
 .oly-scene>*{flex:none;animation:oly-scene-in .9s cubic-bezier(.2,.8,.2,1) both}
 .oly-scene>:nth-child(3){animation-delay:.1s}.oly-scene>:nth-child(4){animation-delay:.2s}.oly-scene>:nth-child(n+5){animation-delay:.3s}
 @keyframes oly-scene-in{from{opacity:0;translate:0 22px;filter:blur(6px)}}
@@ -310,7 +321,7 @@ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;bo
 .scene-facts{display:flex;flex-wrap:wrap;gap:6px 26px;margin:8px 0 0}
 .scene-facts dd{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
 .oly-scene .now-chart{height:clamp(80px,18vh,190px);margin-top:18px}
-.oly-scene .now-stroke{stroke-width:1.5;opacity:.6}
+.oly-scene .now-stroke{stroke-width:2}
 .oly-scene .now-wash{fill:#62e5ff0d}
 .scene-ends{display:flex;justify-content:space-between;margin-top:6px;color:var(--soft);font-size:14px}
 .scene-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0 0;padding:4px 0;list-style:none}
@@ -322,18 +333,27 @@ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;bo
 .scene-days small{min-height:1.4em}
 .oly-scene footer{display:flex;align-items:center;gap:10px;margin-top:12px}
 .oly-scene footer small{flex:1}
-/* The orbs and the nebula draw back while an answer has the stage. */
-#oly-sky{transition:opacity 1.2s}
-.oly-stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:linear-gradient(90deg,#050b14e6 48%,#050b1499 58%,transparent 80%)}
-.olympus[data-scene]:not([data-scene=""]) .oly-stage::before{opacity:1}
-.olympus[data-scene]:not([data-scene=""]) #oly-sky{opacity:.55}
-.olympus[data-scene]:not([data-scene=""]) .oly-orb:not(:hover,:focus-visible,[aria-pressed=true],[data-working=true]) .oly-glass{opacity:calc(.12 + .3*var(--near,1))}
-.olympus[data-scene]:not([data-scene=""]) .oly-name{opacity:0}
-.olympus[data-scene]:not([data-scene=""]) .oly-orb:is(:hover,:focus-visible,[aria-pressed=true],[data-working=true]) .oly-name{opacity:1}
 .olympus:not([data-live=true]) .scene-days li{animation:none}
+
+/* Narrow windows and phones: the tabs become a drawer. */
 @media (max-width:820px){
- .oly-stage::before{background:linear-gradient(transparent 30%,#050b14e0 46%)}
- .oly-scene{left:0;right:0;width:auto;top:calc(var(--brand,60px) + (100% - var(--brand,60px) - var(--foot,120px))*.38);bottom:var(--foot,120px);justify-content:flex-start;padding:4px 18px 10px}
+ .olympus{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+ .oly-header{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 12px 4px}
+ .oly-header h1{font:600 20px/1 var(--a-face-title);letter-spacing:.09em}
+ .sidebar{width:min(300px,86vw);padding-top:calc(var(--a-gap-4) + env(safe-area-inset-top));visibility:hidden;transform:translateX(-102%);transition:transform var(--a-calm),visibility 0s .32s}
+ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s}
+ #menu-close{display:grid}
+ .oly-console{width:calc(100% - 20px);margin-bottom:max(8px,env(safe-area-inset-bottom))}
+ .olympus .message-user{max-width:88%}
+ .oly-pages{padding-inline:16px}
+ .oly-aegis{grid-template-columns:auto minmax(0,1fr)}
+ .oly-fault{grid-template-columns:minmax(0,1fr)}
+ :is(.oly-aegis,.oly-fault) .oly-actions{grid-column:1/-1;grid-row:auto}
+ .oly-ask:has(#read-aloud:not([hidden])) #send-button:disabled{display:none}
+}
+@media (max-width:1120px){.olympus::after{opacity:.2}}
+@media (max-width:820px){
+ .oly-scene{padding:4px 18px 10px}
  .oly-scene h2{font-size:20px}
  .oly-scene .scene-big{font-size:62px}
  .oly-scene .scene-under{font-size:18px}
@@ -350,32 +370,14 @@ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;bo
  .oly-scene .now-chart{height:84px;margin-top:12px}
 }
 @media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
+@media (prefers-reduced-motion:reduce){.olympus *,.sidebar{animation:none!important;transition:none!important}}
+:root:not([data-motion=running],[data-motion=resting]) :is(.olympus *,.sidebar){animation:none!important}
+.olympus:not([data-live=true]) *{animation-play-state:paused!important}
+@media (forced-colors:active){.oly-glyph{background:ButtonText}.oly-glass{border:1px solid ButtonText}}
 
-/* FLIGHT-1: opening a view flies into its orb (flight.mjs). */
-.flying{will-change:transform,opacity}
-.flying::backdrop{background:none!important}
-:where(.leaving){display:block}
-.leaving{position:fixed;inset:0;margin:0;z-index:60;pointer-events:none}
-/* A short window keeps the whole answer in view. */
-@media (min-width:821px) and (max-height:780px){
- .oly-scene{top:var(--brand,80px);bottom:calc(var(--foot,110px) + 6px)}
- .oly-scene .now-chart{height:14vh;margin-top:10px}
- .scene-days{margin-top:8px}
- .oly-scene footer{margin-top:6px}
-}
-
-/* PHONE-ORB-1: the phone's home screen. One orb, planet Earth, over a still
-   picture of Olympus (release/derive_phone_home.py). Only the orb moves, and
-   nothing on this screen blurs what is behind it: that is redrawn with every
-   frame and costs a phone more than the orb does. */
-.olympus[data-simple=true]{background:linear-gradient(#050b1400 60%,#050b14b3 92%),url("./assets/olympus/olympus-night.webp") 50% calc(62vh - .72*max(100vw,520px))/max(100vw,520px) auto no-repeat,#050b14}
-@media (max-height:600px){.olympus[data-simple=true] .athena-greeting,.olympus[data-simple=true] .oly-touch span{display:none}}
-.olympus[data-simple=true] .oly-stage{cursor:auto;touch-action:manipulation}
-.olympus[data-simple=true] .oly-core{will-change:transform}
-.olympus[data-simple=true] .oly-core::after{inset:18.5%}
-.olympus[data-simple=true] .oly-core[data-still=true]{scale:.6}
-.oly-touch{position:absolute;z-index:52;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;color:var(--marble);font:600 16px/1.3 "DM Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.oly-touch span{position:absolute;left:50%;top:calc(100% + 16px);translate:-50% 0;width:max-content;max-width:80vw;padding:7px 16px;border-radius:999px;background:#07131fb3;text-shadow:0 1px 6px #020811}
-.oly-touch span:empty{display:none}
-.olympus[data-simple=true]:not([data-talk=closed]) .oly-touch span,.olympus[data-scene]:not([data-scene=""]) .oly-touch span{display:none}
+/* PHONE-ORB-1: a phone keeps the orb over a still picture of Olympus and
+   nothing else, and nothing on it blurs what is behind it. */
+.olympus[data-simple=true]::before{background:linear-gradient(#050b1400 60%,#050b14b3 92%),url("./assets/olympus/olympus-night.webp") 50% calc(62vh - .72*max(100vw,520px))/max(100vw,520px) auto no-repeat,var(--a-night)}
+.olympus[data-simple=true]::after,.olympus[data-simple=true] .oly-try{display:none}
+@media (max-height:600px){.olympus[data-simple=true] .oly-under{display:none}}
 html:has(.olympus[data-simple=true]) *,html:has(.olympus[data-simple=true]) *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

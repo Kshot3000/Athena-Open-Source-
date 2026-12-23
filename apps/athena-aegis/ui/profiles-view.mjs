@@ -9,7 +9,7 @@ const CHILD_WINDOWS = Object.freeze(["mic-confirm", "about-dialog"]);
 export const CHILD_ANSWER = "I leave that to grown-ups. Shall we look at the stars, play chess or make a story instead?";
 
 export function closeForChild(root, notify) {
-  for (const button of root.querySelectorAll(".sidebar-link[id]")) if (!CHILD_SCREENS.includes(button.id)) { button.hidden = true; button.disabled = true; }
+  for (const button of root.querySelectorAll(".ability[id],#find-conversations,#new-chat")) if (!CHILD_SCREENS.includes(button.id)) { button.hidden = true; button.disabled = true; }
   for (const id of ["attach-document", "attach-photo", "document-open", "attach-file", "attach-photo-file"]) { const node = root.getElementById(id); if (node) { node.hidden = true; node.disabled = true; } }
   const open = new Set([...CHILD_WINDOWS, ...CHILD_SCREENS.map(id => root.getElementById(id)?.getAttribute("aria-controls")).filter(Boolean)]);
   for (const dialog of root.querySelectorAll("dialog[id]")) if (!open.has(dialog.id)) dialog.showModal = dialog.show = () => notify(CHILD_ANSWER);

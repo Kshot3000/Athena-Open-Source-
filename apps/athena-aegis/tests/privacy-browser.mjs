@@ -1,6 +1,7 @@
 // PRIVACY-1 browser proof: the Privacy page in the real app page.
 // Usage: NODE_PATH=$(npm root -g) node tests/privacy-browser.mjs [output folder]
 // The native list is a stand-in; `cargo test went_online` covers the real one.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -46,7 +47,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     } } };
   });
   await page.goto("http://localhost/");
-  await page.click("#mobile-menu"); await page.click("#nav-privacy");
+  await openAbility(page, "nav-privacy");
   await page.waitForSelector(".privacy-online summary");
   assert.match(await page.locator(".privacy-online").textContent(), /DuckDuckGoWeb search: “quiet family tents”/);
   assert.match(await page.locator(".privacy-online").textContent(), /64 times/);

@@ -4,6 +4,7 @@
 // small samples in now-fixtures.mjs, so the captures prove the view and its
 // wiring, not the live sources, Windows or Android. NOW_ANSWERS can name a
 // module whose default export (kind, query, lat, lon) answers instead.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -74,7 +75,7 @@ const lastReply = page => page.evaluate(() => [...document.querySelectorAll("#me
 
 for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
   const { context, page, errors, shot } = await open({ deviceScaleFactor: process.env.NOW_SCALE ? Number(process.env.NOW_SCALE) : 1, ...options });
-  await page.click("#mobile-menu"); await page.click("#nav-now"); await settled(page); await page.waitForTimeout(300);
+  await openAbility(page, "nav-now"); await settled(page); await page.waitForTimeout(300);
   assert.equal(await page.locator(".now-card").count(), 7);
   await shot(`${label}-everything`);
   for (const [name, words] of [["weather", "what's the weather in Denver, CO"], ["team", "did the Lakers win?"], ["coin", "bitcoin price"], ["stock", "Apple stock"], ["war", "war news"], ["scores", "nba scores"]]) {
@@ -91,7 +92,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     const wide = await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
     assert.deepEqual(wide, [], `${label} ${name} fits its width`);
     await shot(`${label}-${name}`);
-    if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
+    if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); if (label === "desktop") { assert.equal(await page.isVisible("#oly-talk"), true, "back to chat"); await scene(page, name, words); } await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
     if (name === "stock") { await page.focus(".now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible("#now .now-tip"), true); }
   }
   if (!live) {
