@@ -232,6 +232,15 @@
 .olympus .message-user:not(:hover,:focus-within) .message-actions{opacity:0}
 .olympus :is(.message-action,.message-listen,.md-code-copy){min-height:max(30px,calc(var(--a-u)*1.9));padding:0 .8em;border:0;border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face)}
 .olympus :is(.message-action,.message-listen):has(>.act-sign){display:inline-flex;align-items:center;gap:.45em}
+/* Words marked in an answer: a small bar by them. */
+.ask-part{position:fixed;inset:auto;margin:0;padding:4px;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-panel);box-shadow:var(--a-shade);color:var(--a-ink)}
+.ask-part:popover-open{display:flex;animation:ways-in .14s ease-out}
+.ask-part button{display:inline-flex;align-items:center;gap:.5em;min-height:max(34px,calc(var(--a-u)*2.1));padding:0 1em;border:0;border-radius:var(--a-pill);background:none;color:inherit;font:500 var(--a-type-small)/1.2 var(--a-face);white-space:nowrap;cursor:pointer}
+.ask-part button:is(:hover,:focus-visible){background:#ffffff14}
+.ask-part .act-sign{color:var(--a-light)}
+@media(pointer:coarse){.ask-part button{min-height:var(--a-tap)}}
+#attached-part q{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink-2);quotes:none}
+.message-content ::selection{background:#3f7fd66b;color:#fff}
 /* The other answers to the same question: "2 of 3" between two arrows. */
 .message-takes{display:inline-flex;align-items:center;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face);font-variant-numeric:tabular-nums;white-space:nowrap}
 .olympus .message-takes .message-action{min-width:max(30px,calc(var(--a-u)*1.9));padding:0;justify-content:center}
@@ -255,7 +264,7 @@
 #chat-ways [data-way=bin]{margin-top:var(--a-gap-1);color:var(--a-bad)}
 #chat-ways [data-way=bin] .act-sign{color:inherit}
 @keyframes ways-in{from{opacity:0;transform:translateY(4px)}}
-@media(prefers-reduced-motion:reduce){.answer-ways:popover-open{animation:none}}
+@media(prefers-reduced-motion:reduce){:is(.answer-ways,.ask-part):popover-open{animation:none}}
 .olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
 .olympus :is(.message-athena,.message-aegis) .message-actions{margin:var(--a-gap-1) 0 0 -.8em}
 /* What can be done with an answer: in sight under the newest one, and under an
