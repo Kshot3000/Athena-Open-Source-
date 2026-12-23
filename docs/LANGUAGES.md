@@ -19,7 +19,7 @@ Hearing and speaking use the translator's native half: see [TRANSLATOR.md](TRANS
 
 - Some ready-made answers, a few credits, and add-ons made by other people. Ours are translated.
 - Example sentences for typed commands and code, because the commands themselves are English.
-- Typed commands such as "remember that" and "remind me to".
+- Typed commands such as "remember that" and "remind me to". Asked for a reminder, a list or a note in another language, she says in that language that nothing was set, and which English words set it. An answer of her model that claims it was done is not shown (`ui/true-done-words.mjs`).
 - The screen that asks for a profile's PIN before the app opens.
 - Whatever you or she wrote. Names, chats, notes and files are never translated.
 

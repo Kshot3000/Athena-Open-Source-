@@ -6,8 +6,10 @@
  * and copies them: "nvm cancel it" got "Cancelled. I will not remind you" from
  * the model while the reminder stayed. So an answer of the model's that says
  * such a thing is done is not shown. The app says what is really there.
+ * The other five languages are in true-done-words.mjs.
  */
 import { asksForText } from "./write-it.mjs";
+import { TONGUES } from "./true-done-words.mjs";
 
 const I = "\\bI(?:'ll| will|'ve| have| just)?(?: (?:now|just|also|already|gladly))? ";
 const MINE = "(?:reminder|timer|alarm)s?";
@@ -28,20 +30,32 @@ const CLAIMS = [
 // "If I set a reminder", "should I add it to your list?", "you can say", and
 // anything between quotation marks are no claims.
 const NOT_CLAIM = /\?\s*$|\b(?:if|unless|whether|would you like|do you want|shall I|should I|can(?:not|'t)|could(?: not|n't)?|un(?:able|til)|have(?: not|n't)|did(?: not|n't)|was(?: not|n't)|not (?:been )?(?:set|added|sent|saved)|once you|as soon as you|for example|e\.g\.|say:?)\b/i;
-const bare = text => String(text ?? "").replace(/[’]/g, "'").replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/[“"«][^”"»\n]{0,400}[”"»]/g, " … ").replace(/[*_`#>]/g, "");
+const bare = text => String(text ?? "").replace(/[’]/g, "'").replace(/[\u00a0\u202f]/g, " ").replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/[“"«„][^”"»“\n]{0,400}[”"»“]/g, " … ").replace(/[*_`#>]/g, "");
+const OTHERS = Object.values(TONGUES);
+// "Ich habe das für dich gespeichert: ruf mich, wenn die Pizza fertig ist." What follows the colon is the owner's matter, not hers.
+const head = sentence => sentence.split(/ ?: /)[0];
+// A growing answer is read again every tenth of a second while she speaks, so a sentence is judged once.
+const judged = new Map();
+function inOthers(sentence) {
+  if (judged.has(sentence)) return judged.get(sentence);
+  const hit = OTHERS.map(({ claims, not }) => !not.test(sentence) && claims.find(([, claim]) => claim.test(sentence))).find(Boolean) || null;
+  if (judged.size > 500) judged.clear();
+  judged.set(sentence, hit);
+  return hit;
+}
 const sentences = text => bare(text).split(/(?<=[.!?])\s+|\n+/).map(each => each.trim()).filter(Boolean);
 
 /**
  * What an answer of the model's says is done though nothing did it: "reminder",
- * "list", "calendar", "track", "mail", or "".
+ * "list", "calendar", "track", "mail", "note", or "". In any of her six languages.
  * @param {{state:string}[]} calls the tool steps of this turn; a connection the owner linked may really have done it
  * @param {boolean} writing the owner asked for a text, where "I have sent the letter" is part of it
  */
 export function untrueDone(answer, calls = [], writing = false) {
   if (writing || calls.some(call => call.state === "done")) return "";
   for (const sentence of sentences(answer)) {
-    if (NOT_CLAIM.test(sentence)) continue;
-    const hit = CLAIMS.find(([, claim]) => claim.test(sentence));
+    const hit = !NOT_CLAIM.test(sentence) && CLAIMS.find(([, claim]) => claim.test(sentence))
+      || inOthers(head(sentence));
     if (hit) return hit[0];
   }
   return "";
@@ -93,13 +107,19 @@ const NOTHING = "I have not done that yet, so nothing has changed.";
  * What she says in place of it.
  * @param {{text:string, due:string}[]} open the reminders that are really set
  * @param {(due:Date) => string} label "tomorrow at 9:00 am"
+ * @param {(text:string) => string} say each sentence in the owner's language. The
+ *   words to say stay English, because those are the ones the app reads.
  */
-export function whatIsTrue(kind, open = [], label = due => due.toLocaleString()) {
-  if (kind === "list") return `${NOTHING} Say “add milk and eggs to my shopping list”, and I will.`;
-  if (kind === "calendar") return `${NOTHING} Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.`;
-  if (kind === "track") return `${NOTHING} Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.`;
-  if (kind === "mail") return "I have not sent anything.";
+export function whatIsTrue(kind, open = [], label = due => due.toLocaleString(), say = text => text) {
+  const all = (...sentences) => sentences.map(say).join(" ");
+  if (kind === "list") return all(NOTHING, "Say “add milk and eggs to my shopping list”, and I will.");
+  if (kind === "calendar") return all(NOTHING, "Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.");
+  if (kind === "track") return all(NOTHING, "Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.");
+  if (kind === "note") return all(NOTHING, "Say “remember that” followed by what I should keep, and I will.");
+  if (kind === "mail") return say("I have not sent anything.");
   const next = newestReminder(open);
-  if (!next) return `${NOTHING} No reminder is set. Say “remind me tomorrow at 9 to call the bank”, and I will.`;
-  return `${NOTHING} Your reminder is still set for ${label(new Date(next.due))}: ${next.text}. Say “cancel it” or “move it to 10:30”, and I will.`;
+  if (!next) return all(NOTHING, "No reminder is set.", "Say “remind me tomorrow at 9 to call the bank”, and I will.");
+  // The owner's own words go in after the sentence is translated, so a full stop in them breaks nothing.
+  const gaps = [label(new Date(next.due)), next.text];
+  return `${say(NOTHING)} ${say("Your reminder is still set for {}: {}.").replace(/\{\}/g, () => gaps.shift())} ${say("Say “cancel it” or “move it to 10:30”, and I will.")}`;
 }
