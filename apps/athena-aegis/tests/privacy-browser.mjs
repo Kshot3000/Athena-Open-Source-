@@ -53,7 +53,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   assert.match(await page.locator(".privacy-online").textContent(), /64 times/);
   const row = name => page.locator(".privacy-kept li", { hasText: name });
   assert.match(await row("asked her to remember").textContent(), /2 notes/);
-  assert.match(await row("Conversations").textContent(), /Not kept/);
+  assert.match(await row("Chats").textContent(), /Not kept/);
   assert.equal(await page.evaluate(() => document.querySelector("#privacy").scrollWidth <= innerWidth), true, "nothing runs off the side");
   // PRIVACY-GLANCE-1: the answer first, as a figure. Three kinds hold something, and five sites were contacted.
   assert.equal((await page.locator("[data-privacy=keptSum]").textContent()).trim(), "3kinds of things kept");

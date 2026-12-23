@@ -502,7 +502,7 @@ export function createOlympus(root, host) {
     else if (searching) { /* Her own row below takes it from here. */ }
     else if (type === "file") parts.push(action("Choose files", () => $("file-input").click()));
     else if (type === "photo") parts.push(action("Choose photos", () => $("photo-input").click()));
-    else if (type === "session") parts.push(action("Start a conversation", host.startConversation));
+    else if (type === "session") parts.push(action("Start a chat", host.startConversation));
     box.replaceChildren(...parts);
   }
 
@@ -709,7 +709,7 @@ export function createOlympus(root, host) {
     const { file } = entity.ref;
     const ask = () => action("Ask about this", () => void host.attachDocument(file));
     if (isDocumentPath(file.name)) {
-      showCard(entity, "Attach it to your conversation and ask anything about it. It stays on this device.", ask());
+      showCard(entity, "Attach it to your chat and ask anything about it. It stays on this device.", ask());
       return;
     }
     try {

@@ -85,7 +85,7 @@
       <div class="oly-under"><div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p></div></div>
         <div id="athena-follow-ups" class="oly-next" hidden></div>
         <button id="oly-try" type="button" class="oly-try" hidden></button></div>
-      <div id="oly-voice" class="oly-voice"><div class="oly-voice-text"><p id="oly-voice-does"></p><p id="oly-voice-heard"></p><p id="oly-voice-words"></p></div><button id="oly-voice-close" type="button" class="oly-button">Show the conversation</button></div>
+      <div id="oly-voice" class="oly-voice"><div class="oly-voice-text"><p id="oly-voice-does"></p><p id="oly-voice-heard"></p><p id="oly-voice-words"></p></div><button id="oly-voice-close" type="button" class="oly-button">Show the chat</button></div>
     </section>
     <section id="oly-scene" class="oly-scene" aria-live="polite" hidden></section>
     <canvas id="oly-weather" class="oly-weather" aria-hidden="true"></canvas>
@@ -283,7 +283,7 @@
       </section>
     </div>
       <section id="oly-talk" class="oly-talk" aria-labelledby="oly-talk-title" hidden>
-        <h2 id="oly-talk-title" class="sr-only">Conversation</h2>
+        <h2 id="oly-talk-title" class="sr-only">Chat</h2>
         <div class="workspace-body" id="workspace-body">
           <section class="conversation" id="conversation" role="log" aria-label="Chat messages" aria-live="polite" aria-relevant="additions" tabindex="-1">
             <div id="messages" class="messages"></div>
@@ -302,7 +302,7 @@
         <div class="oly-actions"></div>
       </section>
       <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
-      <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Back to the conversation</button>
+      <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Back to the chat</button>
       <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
       <div id="attached-part" class="attached-document" role="status" hidden></div>
       <div id="attached-skill" class="attached-document" role="status" hidden></div>
@@ -1223,7 +1223,7 @@
   <p data-backup="status" role="status"></p>
   <h3>Make a backup</h3>
   <p>One file with everything she keeps for you: notes, chats, reminders, tasks, the things she made, and your settings. It is locked on this device before it is saved.</p>
-  <p data-backup="chats" hidden>Conversations are not kept on this device, so they will not be in it.</p>
+  <p data-backup="chats" hidden>Chats are not kept on this device, so they will not be in it.</p>
   <form data-backup="make" class="backup-two">
     <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
     <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
@@ -1264,9 +1264,9 @@
     <dt>Enter</dt><dd>Open a star or send your message; Shift+Enter starts a new line</dd>
     <dt>Up arrow</dt><dd>In the empty Ask bar: bring back what you asked before, to ask again or change a word</dd>
     <dt>Escape</dt><dd>Stop her answer or her voice, close what is open, or stop an edit</dd>
-    <dt>Ctrl+N</dt><dd>New conversation</dd>
+    <dt>Ctrl+N</dt><dd>New chat</dd>
     <dt>Ctrl+K</dt><dd>Find anything</dd>
-    <dt>Ctrl+F</dt><dd>Find a conversation</dd>
+    <dt>Ctrl+F</dt><dd>Find a chat</dd>
     <dt>Ctrl+P</dt><dd>Print the open chat</dd>
     <dt>Ctrl+plus, minus, 0</dt><dd>Text size</dd>
     <dt>F1</dt><dd>This page</dd>
@@ -1326,10 +1326,10 @@
     <button id="session-new" type="button">New chat</button>
     <button type="button" id="search-close" aria-label="Close chats">×</button>
   </div>
-  <label class="sr-only" for="search-query">Search conversation titles and messages</label>
+  <label class="sr-only" for="search-query">Search chat titles and messages</label>
   <input type="search" id="search-query" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="120" placeholder="Search titles and messages">
   <p id="search-status" role="status">Choose a chat or search messages.</p>
-  <ul id="search-results" class="search-results" aria-label="Conversation search results" hidden></ul>
+  <ul id="search-results" class="search-results" aria-label="Chat search results" hidden></ul>
   <button type="button" id="delete-chats" class="delete-chats" hidden>Delete all chats</button>
 </dialog>
 
@@ -1365,8 +1365,8 @@
     </form>
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
-  <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep conversations on this device between launches</label>
-  <p id="memory-keep-hint" class="memory-hint">Off: conversations are cleared when the app closes.</p>
+  <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep chats on this device between launches</label>
+  <p id="memory-keep-hint" class="memory-hint">Off: chats are cleared when the app closes.</p>
   <p id="unsavable-chat-hint" class="memory-hint" role="status" hidden></p>
   <button type="button" id="unsavable-chat-memory-only" class="runtime-action" hidden>Keep in memory only</button>
   <label class="memory-keep"><input type="checkbox" id="earlier-chats"> Use what I said in earlier chats when it helps</label>
@@ -1397,7 +1397,7 @@
 <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title" closedby="any">
   <div class="dialog-head"><p class="eyebrow">Athena</p><button type="button" id="dialog-close" aria-label="Close information">×</button></div>
   <h2 id="about-title">Your own AI,<br><em>on your own computer.</em></h2>
-  <p>Athena answers from this computer, with a model that runs on it. Aegis is her guardian. He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the conversation.</p>
+  <p>Athena answers from this computer, with a model that runs on it. Aegis is her guardian. He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the chat.</p>
   <div class="about-details"><div><span>Model</span><strong id="about-model">Checking device</strong></div><div><span>Where she thinks</span><strong>On this device</strong></div><div><span>Chats</span><strong id="about-chat-storage">They go when Athena closes</strong></div><div><span>Version</span><strong>Development preview</strong></div></div>
   <p class="about-warning" id="about-runtime">Her model is not running yet. System readiness shows what is missing.</p>
   <button type="button" id="about-done" class="dialog-done">Continue</button>
