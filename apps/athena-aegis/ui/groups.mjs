@@ -13,7 +13,7 @@ export const GROUPS = Object.freeze([
   group("play", "Play", "chess", ["nav-chess", "nav-music", "nav-water", "nav-room", "nav-hands"]),
   group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "nav-privacy", "nav-permissions", "nav-backup",
-    "nav-model", "nav-skills", "nav-tools", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
+    "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
 ]);
 /** The groups that also float round the orb. */
@@ -69,7 +69,7 @@ export const WORDS = Object.freeze({
   "nav-voice": "speak talk sound kokoro mute", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
   "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",
   "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer ai llm faster smarter brain",
-  "nav-skills": "teach instructions prompt custom", "nav-tools": "features list everything", "nav-links": "mcp server github integration connector",
+  "nav-skills": "teach instructions prompt custom", "nav-links": "mcp server github integration connector",
   "nav-addons": "plugin extension community install", "nav-updates": "upgrade release download", "nav-diagnostics": "problem error check help broken health",
   "nav-license": "key legal terms", "drawer-motion": "animation stop still battery", "drawer-graphics": "quality fps performance slow gpu ultra",
   "drawer-sounds": "quiet volume silent tones", "mic-motion": "microphone", "float-athena": "widget overlay launcher window",

@@ -37,7 +37,7 @@ def exercise(browser, url, width, height):
     page.keyboard.press("Escape")
     assert page.evaluate("document.activeElement.id === 'mobile-menu'")
     for button, dialog in [
-        ("nav-tools", "tool-library-dialog"), ("find-conversations", "search-dialog"),
+        ("find-conversations", "search-dialog"),
         ("nav-photos", "photo-dialog"), ("nav-memory", "memory-dialog"),
         ("nav-skills", "skill-dialog"), ("nav-pulse", "pulse"),
     ]:

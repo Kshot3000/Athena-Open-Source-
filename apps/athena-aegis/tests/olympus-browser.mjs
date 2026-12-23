@@ -138,7 +138,7 @@ async function constellation(label, options, phone) {
   assert.equal(await page.isVisible("#oly-panel"), false);
 
   // Every screen opens over the constellation and closes back to it.
-  for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
+  for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], 
     ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-jobs", "#jobs", "[data-jobs=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
     await openAbility(page, target.slice(1));
     await page.waitForSelector(dialog + "[open]");
