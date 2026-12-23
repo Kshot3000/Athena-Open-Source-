@@ -1,0 +1,139 @@
+/**
+ * SETTINGS-WORDS-1: her settings in plain words. "Turn off the sounds",
+ * "speak slower", "use light graphics". Her model cannot press a switch, and
+ * said it had. Whole sentences only, so a question about a setting still goes
+ * to her. Pure logic, no DOM.
+ */
+const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please |just )*(?:i want you to |i'd like you to |i want to |let me )?(?:please )?";
+const TAIL = "(?:,? (?:please|now|again|for me|athena|thanks|from now on|for now))*";
+const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "iu");
+const tidy = text => String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "");
+
+/** "turn off X", "X off", "disable X", "no more X" */
+const ON = "(?:(?:turn|switch|put) on|enable|activate|start|use|unmute)", OFF = "(?:(?:turn|switch) off|disable|deactivate|stop|mute|silence|no more|get rid of)", THE = "(?:(?:all )?(?:the|your|my|those|these) |all )?";
+const flip = names => [whole(`${ON} ${THE}(?:${names})|(?:turn|switch|put) ${THE}(?:${names}) (?:back )?on|${THE}(?:${names}) on`), whole(`${OFF} ${THE}(?:${names})|(?:turn|switch|put) ${THE}(?:${names}) off|${THE}(?:${names}) off`)];
+const SWITCHES = [
+  ["sounds", ...flip("(?:(?:app|button|click|interface|ui) )?(?:sounds|sound effects?|clicks|clicking sounds?|beeps|beeping|chimes)")],
+  ["contrast", ...flip("(?:the )?high(?:er)? contrast(?: mode)?")],
+  ["captions", ...flip("captions|subtitles")],
+  ["quick", ...flip("(?:quick|fast) (?:replies|answers)")],
+  ["wake", ...flip("(?:the )?(?:wake ?word|hey athena|listening for (?:your|her) name)")],
+  ["notices", ...flip("(?:(?:reminder|reminders|windows|desktop) )?(?:notifications?|notices|pop-?ups)")],
+  ["aloud", ...flip("(?:your )?(?:voice|speech|reading (?:your answers |answers |everything )?(?:out loud|aloud))")],
+];
+const PICTURE = word => `(?:use |set |switch to |turn on |give me )?(?:the )?(?:${word}) graphics(?: (?:mode|quality|settings?))?|(?:turn|set|switch|change|put) (?:the |your )?graphics(?: quality)? (?:to|on) (?:${word})`;
+const SWAP = "(?:use|switch (?:back )?to|change (?:back )?to|go (?:back )?to|run|load) (?:an?|the|your)?(?: ?muse(?= glimmer))?";
+const SAID = [
+  ["aloud", true, "(?:always )?(?:read|say|speak)(?: me)? (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)(?: to me)?(?: (?:out loud|aloud))?|(?:talk|speak) to me(?: (?:out loud|aloud))|(?:answer|reply)(?: me)? (?:out loud|aloud|with your voice)"],
+  ["aloud", false, "(?:stop|don't|do not|quit) (?:reading|read|speaking|speak|saying|say)(?: me)?(?:(?: (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)| everything)(?: to me)?(?: (?:out loud|aloud))?| (?:out loud|aloud))|mute yourself|stay silent"],
+  ["wake", true, "(?:listen|wait) for (?:your name|hey athena|the wake word)|wake up when i (?:say|call) your name"],
+  ["wake", false, "(?:stop|don't) listen(?:ing)? (?:for your name|for the wake word|all the time)"],
+  ["keep", true, "(?:keep|save|store|remember) (?:all )?(?:my|our|the|these) (?:chats|conversations|chat history)(?: (?:after|when) (?:closing|(?:i|you) close(?: you| the app| athena)?)| on this (?:device|pc|computer))?"],
+  ["keep", false, "(?:don't|do not|stop) (?:keep|keeping|save|saving|store|storing|remember|remembering) (?:all )?(?:my|our|the|these|any) (?:chats|conversations|chat history)"],
+  ["think", "high", "(?:always )?think (?:longer|harder|more|deeper|more (?:carefully|deeply))(?: (?:before|when) (?:you )?answer(?:ing)?| about (?:your|the) answers?)?|take (?:more|your) time(?: (?:before|when) (?:you )?answer(?:ing)?| to think)"],
+  ["think", "low", "(?:think|answer|reply) (?:less|shorter|faster|quicker|more quickly)|(?:don't|do not|stop) think(?:ing)? (?:so|that) (?:long|much|hard)|(?:stop|don't) overthink(?:ing)?"],
+  ["think", "off", "(?:turn|switch) off (?:the |your )?(?:thinking|reasoning)|(?:turn|switch) (?:the |your )?(?:thinking|reasoning) off|(?:don't|stop) think(?:ing)?(?: before (?:you )?answer(?:ing)?)?"],
+  ["think", "default", "think (?:normally|as usual|like before|as before)|(?:turn|switch) (?:the |your )?(?:thinking|reasoning) (?:back )?on|(?:turn|switch) on (?:the |your )?(?:thinking|reasoning)|(?:set )?(?:the |your )?thinking (?:to |on )?automatic"],
+  ["graphics", "light", `${PICTURE("light|lighter|low|lower|lowest|less|fewer|simple|simpler|minimal|minimum|basic")}|(?:turn|bring) (?:down (?:the |your )?graphics|(?:the |your )?graphics down)|(?:lower|reduce) (?:the |your )?graphics(?: quality)?`],
+  ["graphics", "ultra", `${PICTURE("ultra|best|high|higher|highest|full|max|maximum|better|more")}|(?:turn|bring|crank) (?:up (?:the |your )?graphics|(?:the |your )?graphics up)|(?:raise|increase|max out) (?:the |your )?graphics(?: quality)?`],
+  ["graphics", "auto", PICTURE("automatic|auto|normal|default")],
+  ["slow", "", "(?:the app|this app|athena|the (?:screen|picture|animation|window)) (?:is|feels|runs|gets) (?:(?:really|so|too|very|a bit|kind of|pretty) )*(?:slow|laggy|lagging|choppy|sluggish|stuttering|jerky|slowly)|make (?:yourself|the app|this app|athena|everything) (?:run )?(?:faster|smoother|quicker)|why (?:are you|is athena|is the app|is this app) (?:so|this) (?:slow|laggy|choppy|sluggish)"],
+  ["pace", -1, "(?:talk|speak|read) (?:(?:a )?(?:bit|little|lot|much) )?(?:slower|more slowly|slowly)|(?:you (?:talk|speak|read|are (?:talking|speaking|reading))|you're (?:talking|speaking|reading)) (?:way )?too (?:fast|quick|quickly)|slow down your (?:voice|speech)|(?:slower|slow) voice"],
+  ["pace", 1, "(?:talk|speak|read) (?:(?:a )?(?:bit|little|lot|much) )?(?:faster|quicker|more quickly)|(?:you (?:talk|speak|read|are (?:talking|speaking|reading))|you're (?:talking|speaking|reading)) (?:way )?too (?:slow|slowly)|speed up your (?:voice|speech)|(?:faster|fast) voice"],
+  ["pace", 0, "(?:talk|speak|read) (?:at (?:a |your )?normal speed|normally|at your usual speed)|normal (?:speaking|talking|reading|voice) speed|(?:reset|normal) (?:your )?(?:speaking |talking |voice )?speed"],
+  ["volume", 1, "(?:talk|speak|be) (?:(?:a )?(?:bit|little|lot|much) )?louder|speak up|(?:you're|you are) too quiet|i can't hear you(?: (?:well|very well|so well))?"],
+  ["volume", -1, "(?:talk|speak|be) (?:(?:a )?(?:bit|little|lot|much) )?(?:quieter|softer|more quietly|more softly|less loud)|lower your voice|(?:you're|you are) too loud"],
+  ["voice", "", "(?:change|pick|choose|switch) (?:your|her|the) voice|(?:use|try|get|give me|switch to|have|pick|choose|change to) (?:an?|some) (?:other|different|new|male|female|man's|woman's|deeper|better)(?: \\p{L}+)? voice|another voice|do you have (?:any )?(?:an)?(?:other|different|more) voices?|(?:can you )?sound (?:different|like a (?:man|woman|robot|child))"],
+  ["who", "", "who (?:made|built|created|developed|programmed|designed|coded|invented) (?:you|athena|this app|this program|this)|who(?:'s| is| are) your (?:maker|creator|developer|designer|author|programmer|inventor|builder)s?|who is behind (?:you|athena|this app)|(?:what|which) (?:company|person) (?:made|built|created) (?:you|athena|this app)"],
+  ["brain", "", "(?:what|which) (?:(?:ai|language|local|llm) )?(?:model|brain|llm|ai)(?: (?:are you(?: (?:using|running(?: on)?|based on|on))?|do you (?:use|run on|have|think with)|is (?:this|that|running|loaded)|powers you|runs you))|what are you (?:running|based) on|what(?:'s| is) your (?:model|brain|llm)"],
+  ["brain", "not", "are you (?:really )?(?:chat ?gpt|gpt|gemini|claude|copilot|siri|alexa|grok|deepseek|openai|made by (?:openai|google|anthropic|microsoft|apple))"],
+  ["version", "", "(?:what|which) version(?: of (?:athena|you|this app))? (?:are you|is this|do i have|am i (?:on|using|running)|is (?:installed|running))|what(?:'s| is) (?:your|the) version(?: number)?|are you (?:up to date|the (?:latest|newest) version|outdated)|do i have the (?:latest|newest) version"],
+  ["models", "big", `${SWAP} ?(?:(?:big|bigger|biggest|better|smarter|smartest|strong|stronger) (?:brain|model)|(?:muse )?glimmer(?: brain| model)?)`],
+  ["models", "small", `${SWAP} ?(?:(?:small|smaller|smallest|fast|faster|fastest|quick|quicker|normal|default|standard|usual) (?:brain|model)|qwen(?: brain| model)?)`],
+  ["models", "", `${SWAP} ?(?:(?:other|new|different) )?(?:brain|model)`],
+  ["rename", "", "(?:rename|retitle) (?:this|the|my) (?:chat|conversation)|give (?:this|the) (?:chat|conversation) (?:a|another) (?:(?:new|better|different) )?(?:name|title)"],
+].map(([set, to, words]) => ({ set, to, form: whole(words) }));
+
+const TONGUE = whole("(?:change|switch|set) (?:the |your |my )?(?:app(?:'s)? |menu |display )?(?:language|menus?)(?: of (?:the app|athena|this app))?(?: (?:to|into) (\\p{L}+))?|(?:other|different|more) languages|(?:put|show) (?:the )?(?:menus?|app|everything) in (\\p{L}+)");
+const CODES = { english: "en", spanish: "es", español: "es", espanol: "es", french: "fr", français: "fr", francais: "fr", german: "de", deutsch: "de", italian: "it", italiano: "it", portuguese: "pt", português: "pt", portugues: "pt", brazilian: "pt" };
+/** Settings a child's own profile may change by asking. */
+export const FOR_A_CHILD = new Set(["sounds", "contrast", "captions", "aloud", "pace", "volume", "voice", "graphics", "slow", "who", "brain", "rename"]);
+
+/** Which setting the owner means, and what it should be: { set, to }, or null. */
+export function parseSettingAsk(content) {
+  const text = tidy(content);
+  if (text.length < 5 || text.length > 100) return null;
+  for (const [set, on, off] of SWITCHES) { if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
+  for (const { set, to, form } of SAID) if (form.test(text)) return { set, to };
+  const tongue = TONGUE.exec(text);
+  if (tongue) { const name = (tongue[1] ?? tongue[2] ?? "").toLowerCase(); return { set: "language", to: CODES[name] ?? "", name }; }
+  return null;
+}
+
+// How fast she speaks. 1 is her natural pace; her voice itself is always the same one.
+export const PACES = Object.freeze([.75, .87, 1, 1.15, 1.3]);
+export const PACE_NAMES = Object.freeze(["Much slower", "Slower", "Normal", "Faster", "Much faster"]);
+export const paceAt = rate => PACES.reduce((best, pace, at) => Math.abs(pace - rate) < Math.abs(PACES[best] - rate) ? at : best, 2);
+/** One step slower or faster, or back to normal: { rate, end }, where `end` says that it was already there. */
+export function nextPace(rate, step) {
+  const at = paceAt(rate), to = step ? Math.min(PACES.length - 1, Math.max(0, at + step)) : 2;
+  return { rate: PACES[to], end: Boolean(step) && to === at };
+}
+
+const WAYS_BACK = " Say “think normally” to go back.";
+const SAYS = {
+  sounds: ["My sounds are on.", "My sounds are off."],
+  quick: ["Quick replies are on. Greetings and simple facts are answered at once.", "Quick replies are off. Every message gets my full brain."],
+  notices: ["I show a notice when a reminder comes due and my window is in the background.", "I show no more notices. Reminders still appear in the chat while Athena is open."],
+  aloud: ["I read my answers aloud from now on.", "I don't read my answers aloud any more. Press Listen under one to hear it."],
+  wake: ["I listen for my name now. Say “Athena” any time.", "The microphone no longer listens for my name."],
+  think: { high: `I think longer before I answer from now on.${WAYS_BACK}`, low: `I think only briefly before I answer from now on.${WAYS_BACK}`, off: `I answer without thinking first from now on. Hard questions may come out worse.${WAYS_BACK}`, default: "I decide for myself again how long I think." },
+  graphics: { light: "The graphics are light now. Everything is drawn more simply.", ultra: "The graphics are on ultra now. Everything is drawn as richly as I can.", auto: "The graphics follow what this device can do again." },
+};
+const CHOICES = new Set(["sounds", "quick", "notices", "think", "graphics"]);
+/**
+ * Does it and gives the words for it. `host` holds the app's own switches, so
+ * what she says is read from what the switch shows afterwards.
+ */
+export async function answerSetting({ set, to, name = "" }, host) {
+  if (host.child && !FOR_A_CHILD.has(set) && !["wake", "language"].includes(set)) return host.childAnswer;
+  if (CHOICES.has(set)) {
+    const refused = host.choose(set, to); if (refused) return refused;
+    return typeof to === "boolean" ? SAYS[set][to ? 0 : 1] : SAYS[set][to];
+  }
+  const brain = () => { const { model, server } = host.brain(); return !model ? "" : server ? `I think with ${model}, on the model server this app was started with.` : `I think with ${model}, and it runs on this device.`; };
+  switch (set) {
+    case "contrast": case "captions": return host.access({ action: set, on: to });
+    case "aloud": {
+      const silent = to && host.voiceProblem(); if (silent) return silent;
+      host.aloud(to); return SAYS.aloud[to ? 0 : 1];
+    }
+    case "wake": {
+      const refused = await host.wake(to); return refused || SAYS.wake[to ? 0 : 1];
+    }
+    case "pace": {
+      const silent = host.voiceProblem(); if (silent) return silent;
+      const next = nextPace(host.pace(), to); host.setPace(next.rate);
+      if (next.end) return to < 0 ? "This is as slow as my voice stays clear." : "This is as fast as my voice stays clear.";
+      return !to ? "I speak at my normal speed again." : next.rate === 1 ? "I speak at my normal speed now." : to < 0 ? "I speak slower now. Say “speak slower” again for even slower." : "I speak faster now. Say “speak faster” again for even faster.";
+    }
+    case "voice": return "I have one voice, and it is always this one. I can speak slower or faster, if you like.";
+    case "keep": {
+      const kept = host.keepsChats();
+      if (to) { const problem = host.keepChats(); return problem || "I keep your chats on this device from now on."; }
+      if (!kept) return "I don't keep them. Your chats go when Athena closes.";
+      host.showKeep(); return "Turning that off also deletes the chats kept on this device, so I leave that to you. The switch is here in Memory.";
+    }
+    case "slow": return `${host.graphics() === "light" ? "The graphics are light already." : "Say “use light graphics”, and this screen is drawn more simply."} A smaller brain answers faster. You choose it under Models in Settings.`;
+    case "brain": return [to === "not" ? "I am Athena." : "", brain() || "My brain is not running yet.", host.child || to === "not" ? "" : "You can choose another one under Models in Settings."].filter(Boolean).join(" ");
+    case "who": return ["Kshot3000 built me. The links to GitHub and X are beside “Built by”.", brain()].filter(Boolean).join(" ");
+    case "version": host.updates(); return "The Updates page is open. It shows which version you have, and “Check for updates” looks for a newer one.";
+    case "rename": return "Tell me the name too, like this: call this chat Garden.";
+    case "models": return host.useBrain(to);
+    case "language": {
+      host.languages();
+      return to ? `Choose ${host.languageName(to)} here. Athena starts again in it.` : name && !["other", "different", "more", "another", "something", "my"].includes(name) ? "I don't have menus in that language yet. These are the ones I have." : "Choose a language here. Athena starts again in it.";
+    }
+    default: return null;
+  }
+}

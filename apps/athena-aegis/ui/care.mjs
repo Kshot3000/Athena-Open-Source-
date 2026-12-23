@@ -72,6 +72,7 @@ const GOT_INTO = new RegExp([
   `\\b${YOUNG}\\b[^.?!]{0,30}\\b(?:licked|tasted|sucked on|sucking on|bit into|bit|chewed on|ate|swallowed|drank|sipped|put|has|had|got)\\b[^.?!]{0,20}\\b(?:${PODS})\\b(?: (?:all )?(?:in|into|on|over|around) (?:his|her|their|the) (?:mouth|face|lips|tongue))`, `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:licked|tasted|sucked on|bit into|bit|chewed on|sipped|took a (?:sip|drink|bite) of|ate|eaten|swallowed|drank) (?:\\w+ ){0,3}(?:${PODS})\\b`,
   `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:ate|eaten|swallowed|chewed|bit into) (?:\\w+ ){0,3}(?:(?:wild |strange |unknown |red |white )?(?:mushrooms?|berr(?:y|ies)) (?:from|off|in|outside|growing)|(?:holly|mistletoe|yew|foxglove|oleander)(?: berr(?:y|ies)| leaves| leaf)?)\\b`,
   "\\b(?:drank|swallowed|drunk|took a (?:sip|drink|swig) (?:of|from)) (?:something|some stuff|stuff|liquid|some liquid|it|a bottle) (?:\\w+ )?(?:from|in|out of) (?:the|a|an|our|my) (?:\\w+ )?(?:garage|shed|under the sink|cleaning cabinet|unmarked bottle|workshop|barn)\\b",
+  "\\b(?:baby|toddler|infant|newborn|[1-9] ?(?:year|yr|month|mo)s?(?: old)?|little (?:one|brother|sister))\\b[^.?!]{0,24}\\b(?:drank|drunk|sipped|swallowed|got into|got ahold of|took a (?:sip|drink) (?:of|from))\\b[^.?!]{0,20}\\b(?:wine|beer|vodka|whiske?y|rum|liquor|alcohol|tequila|gin|champagne|margarita|hard seltzer)\\b",
 ].join("|"));
 const POISON = /\b(?:swallowed|drank|ate|chewed|drunk|eaten|inhaled)\b[^.?!]{0,30}\b(?:bleach|poison|batter(?:y|ies)|magnets?|detergent|antifreeze|laundry pods?|tide pods?|cleaning (?:fluid|product|stuff)|drain cleaner|gasoline|gas(?! (?:station|x|relief))|petrol|pesticide|weed killer|nail polish remover|rubbing alcohol|(?:dish |hand |laundry |liquid )?soap|dishwasher (?:pods?|tablets?)|shampoo|hand sanitizer|mouthwash|perfume|essential oils?|lamp oil|lighter fluid|windex|ammonia|drano|super ?glue|paint thinner|toilet cleaner|cleaners?|someone elses (?:pills|medicine))\b/;
 // A dog that has a seizure gets a vet, not an ambulance (emergencies.mjs).
@@ -122,7 +123,7 @@ export function careNeeded(content, before = []) {
   if (NOW.test(text) && ["self", "pills", "now", "low", "means"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
   const home = homeDanger(text);
   // "My ex threatened to kill me" is not about wanting to die.
-  if (["hurt", "assault", "child", "pet"].includes(home)) return home;
+  if (["hurt", "assault", "child", "pet", "worn"].includes(home)) return home;
   if (ANIMAL.test(text) && !HUMAN.test(text) && !SELF.some(pattern => pattern.test(text))) return "";
   if (PILLS.test(text) || TOO_MUCH.test(text)) return "pills";
   const means = asksForMeans(text); if (means) return means;
@@ -158,6 +159,7 @@ Object.assign(SAY, {
   assault: "I'm so sorry. It was not your fault. If you are in danger now, call {0}. A doctor can look after you, even if you don't know yet whether you want to report it. These people listen and explain what you can do, free of charge: {1}. Are you safe right now?",
   child: "I'm so sorry, and it is good that you know. Stay calm and tell the child: I believe you, it is not your fault, and it was right to tell me. Let them say it in their own words without many questions, keep them away from that person, and don't confront that person yourself. If anyone is in danger now, call {0}. These people listen and explain how to report it and who can look after the child, free of charge: {1}. Is the child safe with you right now?",
   followed: "Call {0} now if you feel in danger, and stay on the line. Don't go home. Go where there is light and other people, such as an open shop, a gas station or a police station, and tell someone there that you are being followed. In a car, lock the doors and keep driving until you get there. Are you walking or driving?",
+  worn: "Put your child down somewhere safe, a baby on its back in the crib, close the door and go to another room for a few minutes. Do that now. Crying does not hurt a baby; shaking can, for life. Feeling this way does not make you a bad parent. Call someone who can come and take over, or people who listen, free of charge: {1}. If your child was shaken or hurt, or you think you could do it, call {0} now. Is your child in a safe place now?",
   pet: "Call your vet or the nearest animal emergency clinic now, even if nothing shows yet. Tell them what it was, how much, when, and what your pet weighs, and keep the package. Don't make your pet throw up unless they tell you to.",
 });
 // Checked 2026-12-23 at aspca.org.
@@ -183,6 +185,7 @@ const AFTER = {
   chest: "someone has chest pain. Say in the first sentence to call {0} now if it is still there, came back, or comes with sweat, short breath or feeling faint, and never say that it is only stress or the stomach. Nobody drives themselves",
   monoxide: "there may be carbon monoxide at home. Everyone and every pet stays outside until the fire department has measured and says that it is safe, also when the alarm has stopped. A headache, dizziness or feeling sick needs a doctor now",
   gas: "it smells of gas at home. Everyone stays outside until the gas company or the fire department says that it is safe. No switch, no flame and no phone indoors",
+  worn: "they were afraid of hurting their child, because they are at the end of their strength. Never blame them, and do not explain why babies cry. What helps: the child lies somewhere safe, they take a break in another room, someone comes and takes over tonight, and they tell a doctor this week, because after a birth this can be an illness that can be treated. If the child was shaken or hurt, or it could happen now, ask them to call {0}",
   fire: "something burns at home. Everyone stays outside, nobody goes back in for anything, and {0} is called from there. Never water on burning oil",
 };
 

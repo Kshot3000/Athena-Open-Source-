@@ -156,9 +156,11 @@ import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs"
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
+import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./settings-asks.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
-import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor } from "./answer-keep.mjs";
+import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
+import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -293,7 +295,7 @@ const voiceAvailable=()=>state.neuralVoice.available;
 let neuralPlayer=null;
 const tongues=createTongues((name,args)=>globalThis.__TAURI__.core.invoke(name,args));
 const hearWords=audio=>tongues.hear(audio,packSound);
-const player=()=>neuralPlayer??=createNeuralPlayer({invoke:tongues.speak});
+const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>tongues.speak(command,{...words,pace:PACES[paceAt(state.voice.rate)]})});
 // ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
 const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
 let meaningTimer=0;
@@ -517,6 +519,9 @@ function scrollToLatest(){
 const toChat=()=>olympus.open("chat");
 const CHATS_SHOWN=60;
 function renderThreads(){
+  // The list is drawn anew with every message; a name being typed stays.
+  if(naming&&state.threads.includes(naming.thread)&&el.threads.contains(naming.field))return;
+  state.threads=inOrder(state.threads);
   // A chat that began with "hi" takes the name of what it turned out to be about.
   const open=current();
   if(open&&open.title!=="New conversation"&&!state.busy)open.title=chatName(open.title,open.messages);
@@ -541,8 +546,9 @@ function renderThreads(){
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
       toChat();selectConversation(t);
     });
-    const row=document.createElement("div");row.className="thread-row";row.hidden=button.hidden;row.append(button);
-    if(!childHere)row.append(deleteButton(t,()=>el.threads));
+    const row=document.createElement("div");row.className="thread-row";row.dataset.chat=t.id;row.hidden=button.hidden;row.append(button);
+    if(t.pinned){const pin=sign(document,"pin");pin.classList.add("thread-pin");row.dataset.pinned="true";row.append(pin);}
+    row.append(chatMore(t,row));
     el.threads.append(row);
   }
   if(state.threads.length>shown){
@@ -563,6 +569,55 @@ function deleteButton(t,list){
   button.setAttribute("aria-label",`Delete chat: ${t.title}`);
   button.addEventListener("click",()=>{if(deleteConversation(t))list().querySelector(".thread-undo")?.focus();});
   return button;
+}
+// CHAT-ROW-1: the "…" of a chat, also by the right mouse button, F2 and Delete.
+let naming=null;
+const chatWays=createWays($("chat-ways"));
+function chatMore(t,row){
+  const more=document.createElement("button");
+  more.type="button";more.className="thread-more-ways";more.append(sign(document,"more"));more.title="Rename, print and more";
+  more.setAttribute("aria-label",`More for chat: ${t.title}`);more.setAttribute("aria-haspopup","menu");more.setAttribute("aria-expanded","false");
+  const show=()=>chatWays.show(more,waysForChat({pinned:t.pinned,pc:platform!=="android",child:childHere}),way=>useChat(way,t));
+  more.addEventListener("click",show);
+  row.addEventListener("contextmenu",event=>{if(!event.target.closest("input")){event.preventDefault();show();}});
+  row.addEventListener("keydown",event=>{
+    if(event.target.closest("input"))return;
+    if(event.key==="F2"){event.preventDefault();nameChat(t);}
+    else if(event.key==="Delete"&&!childHere){event.preventDefault();useChat("bin",t);}
+  });
+  return more;
+}
+const rowOf=t=>[...el.threads.children].find(row=>row.dataset.chat===t.id)??null;
+function useChat(way,t){
+  if(way==="edit")return nameChat(t);
+  if(way==="bin"){if(deleteConversation(t))el.threads.querySelector(".thread-undo")?.focus();return;}
+  if(way==="pin"||way==="unpin"){
+    if(way==="pin")t.pinned=true;else delete t.pinned;
+    chatsChanged();persistConversations();rowOf(t)?.querySelector(".thread").focus({preventScroll:true});rowOf(t)?.scrollIntoView({block:"nearest"});return;
+  }
+  const said=t.messages.filter(m=>m.content),title=t.title==="New conversation"?chatName(t.title,t.messages):t.title;
+  if(!said.length){info("There is nothing in this chat yet.");return;}
+  if(way==="print"){requestAnimationFrame(()=>printSheet(title,chatNode(document,said,answer=>renderMarkdown(document,answer),inLanguage("Sources"))));return;}
+  if(!studio.take(chatDocument(said,title,inLanguage("Sources")),title))infoBriefly("She is making something in the Studio. Let her finish, or press Stop there.");
+}
+/** The name in the list becomes a field: Enter keeps it, Esc leaves it as it was. */
+function nameChat(t){
+  const row=rowOf(t);if(!row||row.hidden)return false;
+  const field=document.createElement("input"),before=t.title==="New conversation"?chatName(t.title,t.messages):t.title;
+  field.className="thread-name";field.maxLength=80;field.value=before;field.setAttribute("aria-label","Name of this chat");
+  naming={thread:t,field};
+  const done=keep=>{
+    if(naming?.field!==field)return;
+    naming=null;const name=givenTitle(field.value),back=document.activeElement===field;
+    if(keep&&name&&name!==before){t.title=name;persistConversations();}
+    chatsChanged();if(back)rowOf(t)?.querySelector(".thread").focus({preventScroll:true});
+  };
+  field.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&!event.isComposing){event.preventDefault();done(true);}
+    else if(event.key==="Escape"){event.preventDefault();event.stopPropagation();done(false);}
+  });
+  field.addEventListener("blur",()=>done(true));
+  row.replaceChildren(field);row.scrollIntoView({block:"nearest"});field.focus({preventScroll:true});field.select();return true;
 }
 function droppedRow(tag){
   const row=document.createElement(tag),undo=document.createElement("button");
@@ -1519,6 +1574,7 @@ function renderVoice(){
   // which one, or the native reason she cannot speak.
   const line=$("nav-voice").querySelector(".ability-line");
   setWords(line,supported?"Read her answers aloud":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}));
+  $("voice-pace").hidden=!supported;setWords($("pace-now"),PACE_NAMES[paceAt(state.voice.rate)]);
 }
 // APP-FACE-1 slice 2: the composer Voice-in control, wired to the
 // voice-in.mjs decision layer (slice 1). The button is the owner's
@@ -1655,12 +1711,12 @@ function endSpokenTurn(){
   else{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");renderVoiceIn();}
   info(talking()?"Go ahead.":"Okay.");
 }
-function toggleWake(){
+async function toggleWake(){
   // On, but it could not listen: try again.
-  if(state.wake&&!state.wakeReady)return void startWake(true);
+  if(state.wake&&!state.wakeReady)return startWake(true);
   state.wake=!state.wake;
   saveWakeWord(state.wake,deviceStorage());
-  if(state.wake)return void startWake(true);
+  if(state.wake)return startWake(true);
   state.wakeReady=false;
   if(!talking())ear.close();
   infoBriefly("The microphone no longer listens for her name.");renderVoiceIn();
@@ -3315,6 +3371,14 @@ function handleAppRequest(request,content,t,options={}){
     infoBriefly(`This chat is now called “${t.title}”.`);return true;
   }
   if(request.do==="chats"){done();openSearch(request.about);return true;}
+  if(["pin","unpin","chatWord","chatPrint"].includes(request.do)){
+    if(!t.messages.length)return false;
+    if(request.do==="chatPrint"&&platform==="android"){answerLocally(t,content,"Printing works on the PC. Here you can copy the text and print it from another app.","access",options);return true;}
+    done();useChat({chatWord:"word",chatPrint:"print"}[request.do]??request.do,t);
+    if(request.do==="pin")infoBriefly("This chat stays at the top of your list.");
+    if(request.do==="unpin")infoBriefly("This chat is back among the others.");
+    return true;
+  }
   if(request.do==="devices"){
     const on=share.devices(),names=on.map(d=>d.name).join(" and "),here=who.active.id===OWNER;
     answerLocally(t,content,!here?"Only the first profile on this device can connect to other devices. Your notes and lists stay here."
@@ -4581,7 +4645,7 @@ async function sendMessage(options={}){
   if(care){const ct=current();if(ct){handleCare(care,options.shown??content,ct,options);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
     const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
-    if(ct&&button&&!button.disabled){answerLocally(ct,content,"That is open.","access",options);button.click();return;}
+    if(ct&&button&&!button.disabled){openNamed(button,line=>answerLocally(ct,content,line??"That is open.","access",options));return;}
   }
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseTourRequest(said)){const ct=current();if(ct){answerLocally(ct,content,"Of course. Here is the way around.",undefined,options);closeMenu();tour.start();return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
@@ -4655,6 +4719,8 @@ async function sendMessage(options={}){
   if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(said,knownPacks)){await packAsk(content,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(said):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
+  const settingAsk=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSettingAsk(said):null;
+  if(settingAsk){const at=current();if(at&&await handleSettingAsk(settingAsk,content,at,options))return;}
   const anywhereRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAnywhereRequest(said):null;
   if(anywhereRequest){const at=current();if(at)await handleAnywhereRequest(anywhereRequest,content,at,options);return;}
   const dictateRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseDictateRequest(said):null;
@@ -4762,7 +4828,7 @@ async function sendMessage(options={}){
   if(helpAsked){const ht=current();if(ht){answerLocally(ht,content,helpReply(READY_TOOLS,{child:childHere}),undefined,options);return;}}
   // A screen asked for by its name. Her model can open only some of them.
   const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(said,READY_TOOLS):null;
-  if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){answerLocally(st,content,`${screenAsked.name} is open.`,undefined,options);button.click();return;}}
+  if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){openNamed(button,line=>answerLocally(st,content,line??`${screenAsked.name} is open.`,undefined,options));return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(said,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
@@ -5213,7 +5279,7 @@ $("read-aloud").addEventListener("click",()=>interruptSpeech("barge_in"));
 // Stopping her voice in the middle of a routine ends the routine too.
 $("read-aloud").addEventListener("click",()=>routineRunner.stop());
 $("voice-in").addEventListener("click",toggleVoiceIn);
-$("nav-wake").addEventListener("click",()=>{closeMenu();toggleWake();});
+$("nav-wake").addEventListener("click",()=>{closeMenu();void toggleWake();});
 $("vision-look").addEventListener("click",invokeVisionLook);
 $("nav-voice").addEventListener("click",()=>{
   closeMenu();
@@ -5236,6 +5302,20 @@ $("nav-voice").addEventListener("click",()=>{
     if(!clip.ok) info(clipNotice);
   }else{stopSpeech();renderMessages();}
 });
+// PACE-1: how fast she speaks. The next words she says are at the new speed.
+function setPace(rate){state.voice=saveVoiceSettings({...state.voice,rate});renderVoice();}
+$("voice-pace").addEventListener("click",()=>{
+  setPace(PACES[(paceAt(state.voice.rate)+1)%PACES.length]);
+  void sayPace();
+});
+/** One line at the chosen speed, unless she is speaking or listening already. */
+async function sayPace(){
+  const mine=++paceAsked;
+  await new Promise(done=>setTimeout(done,350));
+  if(mine!==paceAsked||talkingNow()||state.voiceIn!=="off"||mustBeQuiet())return;
+  await player().speakChunk([{text:inLanguage("This is how fast I speak now."),index:0}],0).catch(()=>{});
+}
+let paceAsked=0;
 $("reasoning-select").addEventListener("change",event=>{
   state.reasoning=saveReasoningSettings({level:event.target.value});
   renderReasoning();renderStatus();
@@ -5285,6 +5365,8 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"){
     // Escape leaves a view that stands beside the tabs.
     if(document.querySelector("dialog[open]"))return;
+    // A small list closes by itself, also when the keyboard is somewhere else.
+    if(document.querySelector(".answer-ways:popover-open"))return;
     // An open edit is cancelled by Esc outside the composer (the
     // composer's own handler covers the composer and stops
     // propagation). A handler that already claimed this Esc keeps
@@ -5345,12 +5427,20 @@ function closedToChild(content){
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
+/** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
+function openNamed(button,say){
+  if(!button.matches(".oly-set [aria-pressed]")){say();button.click();return;}
+  say(`${inLanguage(button.querySelector("b").textContent)} is in Settings. Press it to switch it on or off.`);
+  olympus.open("settings");button.scrollIntoView({block:"center"});button.focus({preventScroll:true});
+}
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:inLanguage(reply),mode:"athena",ts:new Date(),source});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
+  // Asked by voice, she answers by voice, whoever worked out the answer.
+  if(!options.silent&&(state.voice.autoSpeak||talking())&&!mustBeQuiet())startSpeechStream(t.messages.at(-1));
 }
 // BACKUP-1: one locked file with everything she keeps, and back again.
 const BACKUP_DONE="athena.restored";
@@ -5384,6 +5474,61 @@ $("nav-access").addEventListener("click",()=>{closeMenu();access.open();});
 addEventListener("keydown",event=>{if(event.key==="F1"){event.preventDefault();access.open();}});
 function handleAccessRequest(request,content,t,options={}){
   answerLocally(t,content,access.run(request),"access",options);
+}
+// SETTINGS-WORDS-1: "turn off the sounds", "speak slower", "use light graphics".
+// Each goes through the switch the owner would press, so both always agree.
+const tick=(id,on)=>{const box=$(id);if(box.checked!==on){box.checked=on;box.dispatchEvent(new Event("change"));}};
+const settingsHost={
+  get child(){return childHere;},childAnswer:CHILD_ANSWER,
+  access:request=>access.run(request),
+  choose(set,to){
+    if(set==="sounds"){if(tones.on!==to)$("drawer-sounds").click();}
+    else if(set==="graphics")setGraphics(to);
+    else if(set==="think"){const pick=$("reasoning-select");pick.value=to;pick.dispatchEvent(new Event("change"));}
+    else if(set==="quick"){if(platform==="android")return "Quick replies are part of Athena on the PC.";tick("quick-replies",to);}
+    else if(!nativeAvailable())return "This browser preview shows no notices. Open the installed Athena app.";
+    else tick("reminder-notices",to);
+    return "";
+  },
+  graphics:()=>graphics,
+  voiceProblem:()=>voiceAvailable()?"":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}),
+  aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
+  pace:()=>state.voice.rate,setPace,
+  async wake(on){
+    if($("nav-wake").hidden)return state.hearing?.reason||"My hearing is not on this device yet. You can get it under Downloads.";
+    if(state.wake===on&&(!on||state.wakeReady))return "";
+    await toggleWake();
+    return on&&!state.wakeReady?"I could not start listening. Check that a microphone is connected and that Athena may use it.":"";
+  },
+  keepsChats:()=>state.keepConversations,
+  keepChats(){
+    if(!state.keepConversations)answerKeep(true);
+    if(!state.historyProblem)return state.keepConversations?"":"This device would not save that choice.";
+    this.showKeep();return "Saving is paused to protect chats that are already on this device. Memory shows what you can do.";
+  },
+  showKeep(){$("nav-memory").click();$("keep-conversations").focus();},
+  brain:()=>({model:state.model.state==="ready"?state.model.model:"",server:state.model.runtime_source==="local_server"}),
+  updates:()=>$("nav-updates").click(),
+  languages:()=>$("nav-language").click(),languageName:code=>LANGUAGES.find(l=>l.code===code)?.name??"",
+  /** The big or the small brain by its place in the list; anything else is chosen on the page. */
+  useBrain(size){
+    const id={big:BIG_MODEL_ID,small:"qwen3.5-4b"}[size],active=state.registry&&activeModelIdFor(state.registry,state.model.model);
+    if(id&&id===active)return `I think with ${state.model.model} already.`;
+    const pc=state.pcModels.find(m=>m.id===id),here=!pc||pc.bundled||pc.source==="owner_file";
+    let plan=null;try{plan=id&&platform==="windows"&&here&&planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId:active,action:"select",targetId:id});}catch{/* The page says why. */}
+    if(plan?.ok&&!state.startingModel&&!jobThinking&&!state.recapping){void runModelActionFromUi("select",id);return "I am changing my brain. That takes a moment, and what you ask meanwhile waits for it.";}
+    olympus.open("settings","models");
+    return here?"Choose my brain here.":"That brain is not on this PC yet. You can download it here.";
+  },
+};
+async function handleSettingAsk(request,content,t,options={}){
+  if(request.set==="volume")return handleThisPc({do:"volume",by:16*request.to},content,t,options);
+  // The name is typed where it stands, when the list is there to type in.
+  if(request.set==="rename"&&!talking()&&t.messages.length&&el.threads.checkVisibility()&&!mobileLayout.matches){el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();if(nameChat(t))return true;}
+  const reply=await answerSetting(request,settingsHost);
+  // Her voice says yes to being switched on with a line of its own.
+  if(reply)answerLocally(t,content,reply,"access",{...options,silent:request.set==="aloud"});
+  return !!reply;
 }
 $("drawer-motion").addEventListener("click",event=>{
   motionHeld=!motionHeld;
@@ -5434,11 +5579,12 @@ renderSounds();
 // ULTRA-1: how richly the main screen is drawn. Automatic reads the graphics card.
 let graphics=GRAPHICS.find(choice=>choice===deviceStorage()?.getItem(GRAPHICS_KEY))??"auto";
 const renderGraphics=()=>{$("graphics-choice").textContent={auto:"Automatic",ultra:"Ultra",light:"Light"}[graphics];};
-$("drawer-graphics").addEventListener("click",()=>{
-  graphics=GRAPHICS[(GRAPHICS.indexOf(graphics)+1)%GRAPHICS.length];
+function setGraphics(choice){
+  graphics=choice;
   try{deviceStorage()?.setItem(GRAPHICS_KEY,graphics);}catch{/* It holds until the app closes. */}
   renderGraphics();
-});
+}
+$("drawer-graphics").addEventListener("click",()=>setGraphics(GRAPHICS[(GRAPHICS.indexOf(graphics)+1)%GRAPHICS.length]));
 renderGraphics();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
@@ -5822,7 +5968,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

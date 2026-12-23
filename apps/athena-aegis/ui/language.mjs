@@ -174,7 +174,7 @@ export function createTongues(invoke, code = language) {
       const said = command === "athena_speak" ? languageOf(args.text, code) : "en";
       if (said === "en") return invoke(command, args);
       if (said === "de") return Promise.reject(new Error("She cannot speak German aloud yet. Her answer is on the screen."));
-      return invoke("athena_speak_in", { text: args.text, lang: said });
+      return invoke("athena_speak_in", { ...args, lang: said });
     },
     /** One recording in, its words out. English keeps its smaller, faster ears. */
     async hear(audio, pack) {

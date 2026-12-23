@@ -437,7 +437,24 @@ memory | forget everything you know about me
 # Screens by name (more in screen-names.test.mjs)
 screenname | open your voice settings
 screenname | is there an update
-screenname | change your voice
+setting | change your voice
+setting | talk slower please
+setting | you're talking too fast
+setting | turn off the sounds
+setting | read your answers out loud
+setting | use light graphics
+setting | the app is laggy
+setting | think longer before you answer
+setting | keep my chats
+setting | change the language to Spanish
+setting | what version are you
+setting | what model are you using
+setting | who made you
+setting | switch to Glimmer
+setting | turn off notifications
+chat | who made the Mona Lisa
+chat | which version of Windows should I buy
+chat | think of a name for my dog
 chat | what is a workshop
 chat | how do backups work
 wiki | open Wikipedia
@@ -759,7 +776,7 @@ quick | their there or theyre going to the park
 quick | whats 7 times 8 and how do i remember it
 quick | if its 3pm here what time is it in london
 quick | if i save 100 a month how much in 10 years
-chat | the toilet is overflowing
+quick | the toilet is overflowing
 chat | my wifi isnt working what do i do
 chat | im bored
 chat | i had a fight with my husband
@@ -950,3 +967,15 @@ howto | how do i make the letters on my screen biger
 list | add milk eggs n wrapping paper to shoping list
 chat | dinner friday at 7 for 8 people what should i make
 chat | my package says delivered but its not here
+quick | my brakes arent working
+quick | my toddler ate dog food
+quick | he has a cough like a seal
+quick | got super glue on my fingers
+quick | i twisted my ankle its huge
+quick | forgot to take my blood pressure pill
+quick | my teenager is drunk
+quick | someone broke into my car
+quick | my kids school is on lockdown
+quick | did i leave the oven on im at work
+chat | how do jellyfish sting
+chat | dirt cake recipe
