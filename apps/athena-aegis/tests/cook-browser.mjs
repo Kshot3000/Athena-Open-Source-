@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { PHONE, launch, tooWide } from "./view-harness.mjs";
 import { openAbility } from "./open-ability.mjs";
-import { RECIPE_WAY } from "../ui/cook.mjs";
+import { RECIPE_AGAIN, RECIPE_WAY } from "../ui/cook.mjs";
 
 const PANCAKES = `## Fluffy pancakes
 
@@ -28,6 +28,7 @@ Serves 4
 4. Heat a pan over medium heat and brush it with a little butter.
 5. Pour in 1/4 cup of batter for each pancake and cook for 2 to 3 minutes, until bubbles appear.
 6. Flip and cook the other side for 1 minute, until golden.`;
+const BLUEBERRY = PANCAKES.replace("Fluffy pancakes", "Blueberry pancakes").replace("- 4 tbsp butter, melted", "- 4 tbsp butter, melted\n- 1 cup blueberries").replace("and let the batter rest for 10 minutes.", "fold in the blueberries, and let the batter rest for 10 minutes.");
 const LASAGNA = PANCAKES.replace("Fluffy pancakes", "Lasagna").replace("2 cups all-purpose flour", "12 lasagna noodles");
 let heard = "", asked = []; const said = [];
 const wav = seconds => { const count = Math.round(seconds * 24000), out = Buffer.alloc(44 + count * 2); out.write("RIFF", 0); out.writeUInt32LE(36 + count * 2, 4); out.write("WAVEfmt ", 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(24000, 24); out.writeUInt32LE(48000, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write("data", 36); out.writeUInt32LE(count * 2, 40); return out; };
@@ -42,7 +43,7 @@ const app = await launch(process.argv[2] ?? "/tmp/cook-proof", {
     if (/^athena_(hearing|languages)_warm$/.test(command)) return null;
     throw new Error("Not in this stand-in");
   },
-  answer(prompt, request) { asked.push(request); return /My question/.test(prompt) ? "Yes, use the same amount of oil." : /lasagna/i.test(prompt) ? LASAGNA : /pancake/i.test(prompt) ? PANCAKES : "You are welcome."; },
+  answer(prompt, request) { asked.push(request); return /My question/.test(prompt) ? "Yes, use the same amount of oil." : /blueberries/i.test(prompt) ? BLUEBERRY : /lasagna/i.test(prompt) ? LASAGNA : /pancake/i.test(prompt) ? PANCAKES : "You are welcome."; },
 });
 const init = () => {
   let room, mic; const real = Date.now.bind(Date); globalThis.skip = 0; Date.now = () => real() + globalThis.skip;
@@ -113,10 +114,22 @@ for (const [name, options] of SIZES) {
   assert.equal(await text("missing"), "Not in any step: lasagna noodles."); await page.locator(ui("unsaid")).scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await shot(`${name}-9-forgotten`); assert.deepEqual(await tooWide(page, "#cook, #cook *"), []);
   await page.click(ui("when")); await page.waitForFunction(() => document.querySelector("#cook .cook-said").textContent.length > 12); assert.match(asked.at(-1).messages.at(-1).content, /My question: When do I add the lasagna noodles\?/);
   // A short timer that rings once the kitchen is closed stands in the chat, with its name.
-  await page.click(ui("next")); await step(1); await page.fill(ui("question"), "set a timer for 40 seconds"); await page.press(ui("question"), "Enter"); await page.waitForSelector("#cook .cook-timer"); await page.click(ui("close"));
+  // KITCHEN-QUIET-1: typed with reading aloud off, the answer stands on the screen and she says nothing.
+  await page.click(ui("next")); await step(1); if (await page.getAttribute(ui("voice"), "aria-pressed") === "true") await page.click(ui("voice")); await page.waitForTimeout(300); const quiet = said.length;
+  await page.fill(ui("question"), "set a timer for 40 seconds"); await page.press(ui("question"), "Enter"); await page.waitForSelector("#cook .cook-timer"); await page.waitForFunction(() => /^40 seconds, starting now\.$/.test(document.querySelector("#cook .cook-said").textContent));
+  await page.fill(ui("question"), "how much time is left"); await page.press(ui("question"), "Enter"); await page.waitForFunction(() => /seconds\.$/.test(document.querySelector("#cook .cook-said").textContent)); await page.waitForTimeout(400); assert.deepEqual(said.slice(quiet), [], "a typed order is not answered aloud"); await page.click(ui("close"));
   await page.evaluate(() => { globalThis.skip += 41_000; }); await page.waitForFunction(() => /^The .+ timer is done\.$/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent.trim())); await page.waitForTimeout(12_000); const rang = page.locator("#messages .message-athena .message-content").last(); assert.match(await rang.innerText(), /timer is done/, "still there later");
   assert.ok(await rang.evaluate(node => { const at = node.getBoundingClientRect(), room = document.querySelector("#workspace-body").getBoundingClientRect(); return at.top >= room.top && at.bottom <= room.bottom; }), "and in sight, under a long recipe"); await shot(`${name}-10-rang`);
   await say("cook the pancakes with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("title"), "Fluffy pancakes"); assert.equal(asked.length, last + 2, "that one is there already"); await page.click(ui("close"));
+  // RECIPE-CHANGE-1: a change to the recipe she just wrote is written out as a whole recipe, and that one is cooked.
+  await say("recipe for fluffy pancakes"); await page.waitForFunction(() => /Flip and cook the other side/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent)); const asksBefore = asked.length;
+  await say("add blueberries to it"); await page.waitForFunction(() => /Blueberry pancakes/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent));
+  assert.equal(asked.length, asksBefore + 1); assert.ok(asked.at(-1).messages.at(-1).content.endsWith(RECIPE_AGAIN), "only her model reads how to write it"); assert.ok(!asked.at(-1).views && !asked.at(-1).web_tools && !asked.at(-1).quick, "no view, no search and not the small quick model");
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), "add blueberries to it");
+  await say("then cook it with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("title"), "Blueberry pancakes"); assert.equal(await page.locator("#cook .cook-need").count(), 8); assert.match(await page.locator("#cook .cook-need").last().textContent(), /1 cup blueberries/);
+  assert.equal(asked.length, asksBefore + 1, "the kitchen opens the recipe with the change, and asks for nothing"); await page.waitForTimeout(600); await shot(`${name}-11-changed`); await page.click(ui("close"));
+  // A question after a recipe stays a question.
+  await say("how long do they keep?"); await page.waitForFunction(() => /You are welcome/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent)); assert.ok(!asked.at(-1).messages.at(-1).content.includes(RECIPE_AGAIN));
   assert.deepEqual(errors, []); await context.close(); console.log(`${name}: passed`);
 }
 await app.close();

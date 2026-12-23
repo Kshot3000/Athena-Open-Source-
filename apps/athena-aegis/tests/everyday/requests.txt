@@ -208,6 +208,7 @@ list | add milk to my shopping list
 cook | cook pancakes with me
 cook | can you walk me through making lasagna
 cook | cook this with me
+cook | then cook it with me
 cook | lets cook chicken soup together
 chat | what should i cook tonight
 chat | how do i cook rice
@@ -332,6 +333,9 @@ quick | what day is it
 quick | what time is it
 chat | how old is the universe
 chat | tell me a bedtime story about a dragon
+chat | write a very long story of about 1500 words about a lighthouse keeper
+chat | write a poem about autumn
+chat | write me a song about my dog Max
 chat | what would you do if you were me
 chat | I got the job!
 chat | my dog died yesterday
@@ -1117,9 +1121,6 @@ quick | what can I make for dinner, my daughter has an egg allergy
 quick | lunch ideas for a kid with an egg allergy
 quick | breakfast ideas without eggs
 quick | what should i pack for lunch, my daughter can't have eggs
-chat | dinner ideas, my son is allergic to eggs and peanuts
-chat | plan a week of dinners, my son is allergic to eggs
-chat | is pasta ok for dinner, my son is allergic to eggs
 chat | vegan cake recipe
 # Round 3 on the test PC: said by someone at the end of a long day.
 quick | so tired of cooking lol
@@ -1161,7 +1162,6 @@ quick | when can baby face forward in car seat
 quick | can my 3 year old have popcorn
 quick | how do i cut grapes for a toddler
 quick | when can babies have peanuts
-chat | best car seat for a 2 year old
 # DATE-ASKS-2: dates and clocks of two places, worked out by the app.
 quick | what's the date next Friday
 quick | what date is next monday
@@ -1190,3 +1190,44 @@ quick | how many hours ahead is tokyo
 quick | what time zone am i in
 quick | when do the clocks change
 quick | when does daylight saving time end
+# SEARCH-NEWS-1: what the web search is for goes to her model, which searches. Refused, she shows news headlines.
+chat | what are the best board games of 2026
+# TIMER-STATUS-1: asking after a timer or an alarm, and a breathing session of the asked length.
+reminder | what timers are running
+reminder | is there a timer running
+reminder | how many timers do I have
+reminder | check the timer
+reminder | how's my timer doing
+reminder | how much longer on the eggs timer
+reminder | how long until the timer goes off
+reminder | is my alarm set
+reminder | do I have an alarm set for tomorrow
+reminder | stop timer
+water | walk me through a two minute breathing exercise
+# ALLERGY-MEALS-1: meals for one or more of the nine allergies, and whether a food is all right, are answered by the app. It never says "safe".
+quick | dinner ideas, my son is allergic to eggs and peanuts
+quick | dinner ideas for tonight, my son Max is allergic to eggs and peanuts
+quick | plan a week of dinners, my son is allergic to eggs
+quick | lunch ideas for a kid with a peanut allergy
+quick | nut free lunch ideas for school
+quick | breakfast ideas, she is allergic to milk, eggs and wheat
+quick | what can i make for dinner, my husband is allergic to shellfish
+quick | is pasta ok for dinner, my son is allergic to eggs
+quick | can he eat pesto, hes allergic to peanuts
+quick | are chicken nuggets ok for a kid allergic to eggs
+quick | is mayonnaise ok, my son has an egg allergy
+quick | can she eat rice, she is allergic to eggs
+chat | dinner ideas, allergic to eggs and strawberries
+chat | gluten free dinner ideas
+chat | dinner ideas for a birthday party, my son is allergic to peanuts
+chat | can he have a flu shot with an egg allergy
+chat | is chipotle safe for a peanut allergy
+chat | will he outgrow his egg allergy
+# CAR-SEAT-PICK-1: which car seat. No brand, and nothing that was made up.
+quick | best car seat for a 2 year old
+quick | what car seat should i buy for my newborn
+quick | which car seat is safest
+quick | is graco or chicco better
+chat | best car seat cover
+chat | how do i install a car seat
+chat | where can i buy a car seat

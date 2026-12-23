@@ -218,7 +218,8 @@ export function isForHer(text) {
 }
 
 // ── Asking for it ─────────────────────────────────────────────
-const LEAD = "(?:(?:hey|hi|ok|okay|so|great|perfect|nice|yes|yeah|athena|please|now|alright|cool|thanks|good|sounds good|and)[,.! ]+)*(?:(?:can|could|will|would) (?:you|we) (?:please )?)?(?:(?:let's|lets|let us|shall we|i want to|i wanna|i'd like to|i(?:'m| am) (?:going to|gonna|ready to)|ready to|time to|help me(?: to)?|please|start) )?";
+// "Then cook it with me" was no order for the kitchen on a real PC: "then" was missing here, and her model answered instead.
+const LEAD = "(?:(?:hey|hi|ok|okay|so|great|perfect|nice|yes|yeah|athena|please|now|alright|cool|thanks|thank you|good|sounds good|and|then|well|awesome|wonderful|lovely)[,.! ]+)*(?:(?:can|could|will|would) (?:you|we) (?:please )?)?(?:(?:let's|lets|let us|shall we|i want to|i wanna|i'd like to|i(?:'m| am) (?:going to|gonna|ready to)|ready to|time to|help me(?: to)?|please|start) )?";
 const IT = "(?:it|this|that|them|this one|that one|(?:this|that|the|your|my) (?:recipe|dish|meal|dinner|one)(?: here| above| below)?)", WITH = "(?:with me|with you|together|along with me|step by step|now|then|tonight|today|please|right now|hands ?free)";
 // Words that mean cooking whatever was said before, and words that only do right after a recipe.
 const SURE = [new RegExp(`^${LEAD}cook(?:ing)?(?: ${IT})?(?: ${WITH})*$`, "i"), /^(?:(?:open|start|turn on|go into|show me|show|enter) )?(?:the )?(?:cook(?:ing)?|kitchen) (?:mode|view|with me|screen|along|helper)$/i, new RegExp(`^${LEAD}(?:walk|guide|talk|take|lead) me through (?:the |this |that )?(?:recipe|cooking(?: it| this| that)?|cooking steps)(?: ${WITH})*$`, "i")];
@@ -266,3 +267,32 @@ export function asksForRecipe(text) {
 export const RECIPE_WAY = "Write one full recipe for a home kitchen: its name as a heading, how many it serves, then \"Ingredients\" as bullets with an amount for each, then \"Instructions\" as numbered steps. One thing to do in each step, with the heat and the minutes where they matter. Use everything in the list and nothing that is not in it. No tips after it.";
 /** `language` is the name of the menus' language, when that is not English. */
 export const askForRecipe = (question, language = "") => `${question}\n\n${RECIPE_WAY}${language ? ` Write all of it in ${language}.` : ""}`;
+
+// ── A change to the recipe she just wrote ─────────────────────
+// RECIPE-CHANGE-1, found on a real PC: after a recipe, "add blueberries" got a sentence or a
+// refusal for an answer, and "then cook it with me" opened the recipe without them, because
+// the kitchen cooks from the newest answer it can read as a recipe. Asked for the whole recipe
+// again, there is one with the change in it.
+const OPENS = "(?:(?:ok(?:ay)?|great|nice|perfect|thanks|thank you|actually|oh|and|but|now|then|please)[,.!]? )*", YOU = "(?:can|could|would|will) (?:you|we) (?:please )?";
+const THE_DISH = "(?:it|that|this|them|these|those|(?:the|this|that) recipe|the \\w+(?: \\w+)?)";
+const KINDS = "vegan|vegetarian|gluten[- ]free|dairy[- ]free|lactose[- ]free|egg[- ]free|nut[- ]free|sugar[- ]free|low[- ]carb|keto|kosher|halal|healthier|lighter|spicier|milder|sweeter|hotter|richer|simpler|easier|quicker|faster|(?:less|more) \\w+";
+const NOT_FOOD = "(?!.*\\b(?:list|calendar|cart|reminder|timer|note|notes|journal|memory|chat|word|file|slide|sheet)\\b)", NOT_IT = "(?!(?:it|that|this)$)";
+const CHANGE = new RegExp(`^${OPENS}(${YOU})?(?:please |let's |i(?: would|'d) like (?:you )?to |i want (?:you )?to )?(?:${[
+  `(?:add|include|put in|throw in|mix in|stir in|fold in) ${NOT_FOOD}${NOT_IT}.{2,60}`,
+  `(?:leave out|skip|omit|remove|take out) ${NOT_FOOD}${NOT_IT}.{2,40}`,
+  `(?:replace|swap|substitute|exchange) ${NOT_FOOD}.{2,40} (?:with|for|by) .{2,40}`,
+  "use .{2,40} instead(?: of .{2,40})?",
+  `(?:make|do|write|give me|try) ${THE_DISH}(?: again)?,? (?:(?:but )?with(?:out)?|using|${KINDS})\\b.{0,60}`,
+  "(?:with|without) (?!(?:me|you|us|a doubt|pleasure)\\b).{2,40}",
+].join("|")})$`, "i");
+/** Said after a recipe: is this a change to it? "Add blueberries", "make it vegan", "use honey instead of sugar". */
+export function changesRecipe(text) {
+  const said = flat(text).replace(/[’]/g, "'").replace(/[.!\s]+$/, "").replace(/,? (?:please|too|as well)$/i, "");
+  if (!said || said.length > 140) return false;
+  // "Can you add blueberries?" asks for it. Any other question wants an answer, not a recipe.
+  const asked = said.endsWith("?"), found = CHANGE.exec(asked ? said.slice(0, -1) : said);
+  return !!found && !said.slice(0, -1).includes("?") && (!asked || !!found[1]);
+}
+/** Only her model hears this. A recipe with the change can be cooked from; a sentence about the change cannot. */
+export const RECIPE_AGAIN = "Write the whole recipe again with that change in it, ready to cook from: its name as a heading, how many it serves, then \"Ingredients\" as bullets with an amount for each, then \"Instructions\" as numbered steps. One thing to do in each step, and every ingredient is used in a step. No tips after it.";
+export const askForChange = (question, language = "") => `${question}\n\n${RECIPE_AGAIN}${language ? ` Write all of it in ${language}.` : ""}`;

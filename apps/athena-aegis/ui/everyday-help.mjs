@@ -77,7 +77,9 @@ export function dietHint(text) {
   const bakes = /\b(?:bak\w+|cakes?|cupcakes?|cookies?|muffins?|brownies?|pancakes?|waffles?|desserts?|bread|batter|dough)\b/.test(said);
   const rules = DIETS.filter(([words], at) => words.test(said) && !(at === 1 && DIETS[0][0].test(said))).map(([, rule]) => bakes ? rule : rule.replace(/\. In baking, .*$/, ""));
   const one = !/\ballerg/.test(said) && /\b(?:son|daughter|kid|child|wife|husband|mom|mum|dad|sister|brother|niece|nephew|friend|guest|girlfriend|boyfriend|one of (?:us|them)|(?:is|are|whos|shes|hes) (?:a )?(?:vegan|vegetarian))\b/.test(said) && /\b(?:christmas|thanksgiving|party|potluck|everyone|family|guests?|people)\b/.test(said);
-  return rules.length ? `${one ? "What you name for that person" : "Every single dish"} is ${rules.join("; and ")}. Look at each line once more before you write it.` : "";
+  // Round 6 on a real PC: "Pasta is safe for your son if the sauce and toppings are free of eggs."
+  const allergy = /\ballerg/.test(said) ? " This is an allergy: never call a food safe or free of it. Name what in it may contain it, and say once that its label decides." : "";
+  return rules.length ? `${one ? "What you name for that person" : "Every single dish"} is ${rules.join("; and ")}. Look at each line once more before you write it.${allergy}` : "";
 }
 // "How do reindeer fly, my daughter wants to know" got a lecture that reindeer cannot fly.
 const MAGIC = /\b(?:santa(?: claus)?|father christmas|saint nick|reindeers?|rudolph|elf on the shelf|(?:santas|christmas) elves|tooth ?fairy|easter bunny)\b/;
