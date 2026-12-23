@@ -14,7 +14,7 @@ She repeats the days, the time and what she will do. "What are my routines?" lis
 
 ## When the time comes
 
-- **A look-up** needs Athena open. She goes through the parts one after the other in a chat called "Your routines", and speaks if her voice is on. Views she opens for one part are put away before the next.
+- **A look-up** needs Athena running: open, minimized or [by the clock](STAY_READY.md). She goes through the parts one after the other in a chat called "Your routines", and speaks if her voice is on. Views she opens for one part are put away before the next.
 - **She waits for you.** Nothing starts while you type, talk to her, take meeting notes or have a screen open. A view that only shows something, such as the globe, is put away once nobody has touched it for ten minutes. If you ask something in between, or press Stop, the rest is left.
 - **She was closed or you were busy:** she does it later the same day and says when it was due. A look-up missed on an earlier day is passed over.
 - **A reminder that repeats** is told like any other [reminder](REMINDERS.md), also as a notification when Athena is closed. For a look-up the notification says to open her. The next seven times of each routine are handed to the system, up to 32 notices in all with one-time reminders and calendar events.

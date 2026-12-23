@@ -199,6 +199,12 @@ export const READY_TOOLS = Object.freeze([
     "platform": "windows"
   },
   {
+    "name": "Always ready",
+    "description": "She stays by the clock when you close her window",
+    "target": "nav-stay",
+    "platform": "windows"
+  },
+  {
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"

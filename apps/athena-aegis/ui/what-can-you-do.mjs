@@ -22,6 +22,7 @@ const LINES = [
   ["Answer over any other program, with one key", ["nav-anywhere"], "how do I ask you from another program?"],
   ["Correct, reword or explain text you selected in any program", ["nav-anywhere"], "how do I ask about text I selected?"],
   ["Type what you say into any program", ["nav-dictate"], "how do I dictate in Word?"],
+  ["Stay ready by the clock when you close my window", ["nav-stay"], "stay ready when I close you"],
   ["Keep your calendar", ["nav-calendar"], "what's on my calendar tomorrow?"],
   ["Take meeting notes and translate between two people", ["nav-meeting"], "take meeting notes"],
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
