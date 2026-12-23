@@ -4001,7 +4001,7 @@ export default {
   "Built by": "Hecho por",
   "What she reminds you of, once or every day": "Lo que te recuerda, una vez o cada día",
   "What should she remind you of?": "¿Qué debe recordarte?",
-  "Call mum tomorrow at 5": "Llamar a mamá",
+  "Call mom tomorrow at 5": "Llamar a mamá",
   "Close reminders": "Cerrar recordatorios",
   "Close updates": "Cerrar actualizaciones",
   "Close system readiness": "Cerrar el estado del sistema",
