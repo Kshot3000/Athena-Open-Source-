@@ -5,11 +5,11 @@
  * enlarged. Standing still, the same picture is made again and again a little
  * beside itself, which smooths every edge.
  */
-import { NARROW, fixed, pathOf, plain, stepsNeeded } from "./graph-deep.mjs";
+import { GROW, NARROW, aheadInFlight, behindInFlight, fixed, pathOf, plain, stepsNeeded } from "./graph-deep.mjs";
 import { createViewPace } from "./pace.mjs";
 import { pixelsFor } from "./light.mjs";
 
-const SMOOTH = 12, GROW = 0.62, WIDEST = 6;
+const SMOOTH = 12, WIDEST = 6;
 const FLAT = "#version 300 es\nin vec2 at; void main(){ gl_Position=vec4(at,0.0,1.0); }";
 const WORK = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -46,7 +46,7 @@ async function programs(gl, list) {
 export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = () => {} }) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" }); if (!gl || !gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) throw new Error("No WebGL 2");
   const [work, show] = await programs(gl, [[FLAT, WORK], [FLAT, SHOW]]), sheet = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  let sharp = 1, W = 0, H = 0, live = false, frame = 0, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null;
+  const KEPT = phone ? 3 : 5; let sharp = 1, W = 0, H = 0, live = false, frame = 0, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null;
   let view = { re: fixed("-0.7"), im: 0n, w: 3.7 }, free = { left: 0, right: 0, top: 0, bottom: 0 };
   const tall = () => H / W, far = (a, b) => ({ x: plain(a.re - b.re), y: plain(a.im - b.im) }), moved = (at, x, y) => ({ re: at.re + fixed(x), im: at.im + fixed(y), w: at.w });
 
@@ -81,16 +81,16 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
   }
   function finished() {
     const { picture: p, at, pass, scale } = job; gl.bindTexture(gl.TEXTURE_2D, p.texture); gl.generateMipmap(gl.TEXTURE_2D); dirty = true;
-    if (!pass) { layers.push({ at, picture: p, scale }); layers.sort((a, b) => b.at.w / b.scale - a.at.w / a.scale); /* finest last, on top */ while (layers.length > (phone ? 3 : 5)) { const gone = leastUse(layers.filter(l => l.picture !== p)); layers.splice(layers.indexOf(gone), 1); spare.push(gone.picture); } for (const p of spare.splice(3)) drop(p); }
+    if (!pass) { layers.push({ at, picture: p, scale }); layers.sort((a, b) => b.at.w / b.scale - a.at.w / a.scale); /* finest last, on top */ while (layers.length > KEPT) { const gone = leastUse(layers.filter(l => l.picture !== p)); layers.splice(layers.indexOf(gone), 1); spare.push(gone.picture); } for (const p of spare.splice(3)) drop(p); }
     const still = same(at, view) && scale === 1 && !flight; if (still && pass + 1 < SMOOTH) { job.pass++; job.y = 0; } else job = null;
   }
-  /** The layer to give up: a rough one, or else the one furthest from what is shown. Never the newest, or it would be worked out again for ever. */
-  function leastUse(old) { const off = l => { const d = far(view, l.at); return Math.abs(Math.log2(l.at.w / view.w)) + Math.log2(1 + Math.hypot(d.x, d.y) / Math.max(l.at.w, view.w)) * 4; }; return old.find(l => l.scale < 1) ?? old.reduce((a, b) => off(b) > off(a) ? b : a); }
+  /** The layer to give up: a rough one, in a flight the one left furthest behind, or else the one furthest from what is shown. Never the newest, or it would be worked out again for ever. */
+  function leastUse(old) { const behind = flight ? behindInFlight(old.map(l => l.scale === 1 ? l.at.w : 0), view.w) : -1, off = l => { const d = far(view, l.at); return Math.abs(Math.log2(l.at.w / view.w)) + Math.log2(1 + Math.hypot(d.x, d.y) / Math.max(l.at.w, view.w)) * 4; }; return old.find(l => l.scale < 1) ?? old[behind] ?? old.reduce((a, b) => off(b) > off(a) ? b : a); }
   const same = (a, b) => a.w === b.w && a.re === b.re && a.im === b.im, covers = l => { const d = far(view, l.at); return l.at.w >= view.w * 0.999 && Math.abs(d.x) + view.w / 2 <= l.at.w / 2 * 1.02 && Math.abs(d.y) + view.w * tall() / 2 <= l.at.w * tall() / 2 * 1.02; };
   const best = () => layers.findLast(l => l.scale === 1);
   /** What to work on next, if anything. */
   function next() {
-    if (flight) { const sharpest = layers.filter(l => l.scale === 1 && l.at.w <= view.w * 1.7).at(-1); const w = Math.max(flight.wide, (sharpest?.at.w ?? view.w / GROW) * GROW); if (!sharpest || w < sharpest.at.w * 0.999) begin(along(w), 1); return; }
+    if (flight) { const w = aheadInFlight(layers.filter(l => l.scale === 1).map(l => l.at.w), view.w, flight.wide, KEPT); if (w) begin(along(w), 1); return; }
     if (layers.some(l => l.scale === 1 && same(l.at, view))) return; if (!layers.some(covers) || layers.every(l => l.at.w > view.w * 6)) { if (!layers.some(l => l.scale < 1 && same(l.at, view))) { begin(view, 0.25); return; } } if (!fingers.size) begin(view, 1);
   }
   function stale() { if (!job || flight) return false; const d = far(view, job.at), off = Math.hypot(d.x, d.y) / view.w, by = Math.abs(Math.log2(view.w / job.at.w)); return job.pass > 0 ? !same(job.at, view) : off > 0.2 || by > 0.35; }
@@ -138,6 +138,8 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
     fly({ re, im, wide, name }, rate = 0.62) { slide = null; const to = { re: fixed(re), im: fixed(im) }, d = far(view, to); flight = { ...to, x: d.x / view.w, y: d.y / view.w, w0: view.w, wide, rate, speed: 0, name }; for (const l of layers.filter(l => l.at.w < view.w * 0.99)) { layers.splice(layers.indexOf(l), 1); spare.push(l.picture); } giveUp(); },
     halt() { flight = null; }, at(place) { flight = slide = null; view = { re: fixed(place.re), im: fixed(place.im), w: place.wide }; dirty = true; onMove(view); }, zoom, move(x, y) { flight = slide = null; view = { ...moved(view, x * view.w, y * view.w), w: view.w }; dirty = true; onMove(view); },
     setPanels(next) { free = next; }, get flying() { return Boolean(flight); }, get view() { return view; }, get zoomed() { return 3.7 / view.w; }, get ready() { return !job?.pass ? 0 : job.pass; }, get settled() { return !job && !flight && !slide && layers.some(l => l.scale === 1 && same(l.at, view)); },
+    /** How much the sharpest picture around all that is seen is enlarged; 1 is sharp. */
+    get stretch() { return Math.min(Infinity, ...layers.filter(l => l.scale === 1 && l.at.w >= view.w * 0.999).map(l => l.at.w / view.w)); },
     /** The screen as it is, for a picture. */
     still() { draw(); return canvas; },
     start() { if (live) return; live = true; resize(); dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },

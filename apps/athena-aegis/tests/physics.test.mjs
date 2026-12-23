@@ -103,3 +103,15 @@ test("a feather falls with a ball where there is no air, and long after it on Ea
   for (const { id, gravity, air } of WORLDS) { if (!gravity) continue; const [ball, feather] = [FALLERS.ball, FALLERS.feather].map(thing => fallTimeInAir(thing, DROP, gravity, air)); near(ball, fallTime(DROP, gravity), 0.02, `ball ${id}`); if (id === "moon") assert.equal(feather, ball); else assert.ok(feather > ball * 1.15, id); for (const thing of [FALLERS.ball, FALLERS.feather]) near(fallenInAir(thing, gravity, air, fallTimeInAir(thing, DROP, gravity, air)), DROP, 1e-6, "there and back"); }
   near(topSpeed(FALLERS.feather, 9.81, 1.217), 1.16, 0.02, "metres a second"); assert.match(physicsAnswer({ scene: "race" }), /ball takes 1\.4 seconds and the feather 8\.7 seconds, because air holds it up/);
 });
+
+test("the other things are made ready while the first one stands", () => {
+  // Alien, 2026-12-23: silk chosen five seconds after the first opening took 3 to 4 seconds to appear, the temple standing under its words meanwhile.
+  const view = read("../ui/physics-view.mjs"), scene = read("../ui/physics-scene.mjs"), kit = read("../ui/stage-kit.mjs");
+  assert.match(view, /picture\.start\([^;]+\); const first = picture; void host\.wait\(\d+\)\.then\(\(\) => \{ if \(picture === first && root\.open\) void first\.warm\(\{ orbits: createOrbits/);
+  // What is warmed is made by the same makers as what is shown, so the two cannot drift apart.
+  for (const maker of ["steelSkin", "beadSkin", "raceSkin", "stringSkin", "dotSkin", "drawSilk", "drawOrbits", "createTrails"]) assert.ok(scene.split(`${maker}(`).length > 2, maker);
+  const warm = scene.slice(scene.indexOf("async function warm("), scene.indexOf("// --- Camera and frame")); assert.match(warm, /if \(phone \|\| kept\) return/); assert.match(warm, /void finish\.warm\(\[one\]\); await breath\(\)/); assert.doesNotMatch(warm, /finish\.ready|fresh\(\)|stage\.add|scene\.add/, "nothing is shown or waited for");
+  assert.match(scene, /for \(const skin of new Set\(kept \?\? \[\]\)\) skin\.dispose\(\); kept = null;/);
+  assert.match(kit, /export function warmed\(/); assert.doesNotMatch(kit.slice(kit.indexOf("export function warmed("), kit.indexOf("const depths")), /introduced|\.render\(/, "warming draws nothing");
+  assert.match(kit, /\$\{map \? "map" : ""\}/, "a shadow of something with a picture is its own program");
+});
