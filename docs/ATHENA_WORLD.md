@@ -66,8 +66,9 @@ the chat with its sources.
   the feeds' own facts with source and age. No model writes it, so it
   works before the model has loaded.
 - **Owner's permission first.** Nothing is contacted until the owner
-  allows the listed sources once. Fetch a web page set to Deny in tool
-  permissions always wins.
+  allows the listed sources once. Fetch a web page set to Allow in tool
+  permissions (the owner's general yes to the internet) counts as that
+  answer, and set to Deny it always wins.
 - **Fixed sources.** The page can ask only for a feed id; the native
   side holds the addresses. No key or account is used. "Aircraft in
   view" sends the centre of the view rounded to a whole degree.
@@ -89,6 +90,9 @@ the chat with its sources.
   goes low: Sentinel-2 cloudless 2016 by EOX, the one year under CC BY 4.0.
   They are not live, and the layer says so. The native side fetches each
   tile by number, so the page still has no network of its own.
+  Their broad colours are matched to the big Earth, the open sea shows the
+  big Earth itself until the camera is low, and at night the lights of the
+  cities give way to the ground on the way down.
 - **A real Earth.** NASA's Blue Marble by day and its Black Marble, with the
   lights of the cities, by night, split where the sun stands at the moment
   shown. Its pictures are bundled and work offline.
@@ -105,7 +109,8 @@ the chat with its sources.
   carried forward from its last report along its heading, the card says so,
   and after two minutes without a report the ride ends.
 - **Night vision and thermal looks** recolour the picture's brightness. They
-  measure nothing, and the thermal one says so.
+  measure nothing, and the thermal one says so. In night vision the red and
+  yellow marks of events keep their colours.
 - **Living wind.** "Show the wind", "show the jet stream" or "where is the
   strongest wind?" The numbers are NOAA's GFS forecast (public domain, no
   key), read from its open archive: the native side finds the newest run,
