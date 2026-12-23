@@ -23,12 +23,12 @@ export function createMusic(root, host) {
 
   function openEngine() {
     return pending ??= Promise.all([import("./vendor/butterchurn/butterchurn.min.js"), takeBack(ui.canvas)]).then(([{ default: library }]) => {
-      engine = library.createVisualizer(player.context, ui.canvas, { width: 800, height: 600, pixelRatio: 1, textureRatio: 1, meshWidth: host.phone ? 32 : 48, meshHeight: host.phone ? 24 : 36 });
+      engine = library.createVisualizer(player.context, ui.canvas, { width: 800, height: 600, pixelRatio: 1, textureRatio: 1, meshWidth: host.phone ? 24 : 48, meshHeight: host.phone ? 18 : 36 });
       engine.connectAudio(player.tap); engine.loadPreset(scene.preset, 0); fit(); turned = performance.now(); drawn = false;
     }).catch(() => { root.dataset.scene = "off"; ui.status.textContent = "This device cannot draw the visuals. The music still plays."; });
   }
   function fit() {
-    if (!engine) return; const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, host.phone ? 1 : 1.5), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
+    if (!engine) return; const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, host.phone ? 0.75 : 1.5), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
     if (!w || !h || ui.canvas.width === w && ui.canvas.height === h) return; ui.canvas.width = w; ui.canvas.height = h; engine.setRendererSize(w, h); drawn = false;
   }
   function use(next) { scene = next; turned = performance.now(); engine?.loadPreset(scene.preset, host.motion() ? 2.6 : 0); drawn = false; render(); }

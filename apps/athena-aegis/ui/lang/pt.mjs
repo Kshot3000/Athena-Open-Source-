@@ -995,6 +995,8 @@ export default {
   "She lives on this PC. What is missing is downloaded once, and then she answers without the internet.": "Ela vive neste PC. O que falta é baixado uma vez, e depois ela responde sem internet.",
   "Graphics card": "Placa de vídeo",
   "Free space": "Espaço livre",
+  "Glimmer, a bigger brain": "Glimmer, um cérebro maior",
+  "Already on this PC. Once she is awake, pick it in the menu under Models. Its maker, Meta, says it is not for anyone under 18.": "Já está neste PC. Quando ela estiver acordada, escolha-o no menu, em Modelos. A criadora, Meta, diz que não é para menores de 18 anos.",
   "Could not check": "Não foi possível verificar",
   "None she can use": "Nenhuma que ela possa usar",
   "Looking at this PC…": "Verificando este PC…",
@@ -3178,6 +3180,7 @@ export default {
   "Your turn.": "Sua vez.",
   "Press the eight colors in any order. I choose keys that fit.": "Aperte as oito cores em qualquer ordem. Eu escolho as teclas que combinam.",
   "Play with your fingers, the mouse or the letter keys A to K.": "Toque com os dedos, o mouse ou as teclas de A a K.",
+  "That one is too heavy for a phone to run smoothly, so it is only in Athena for the PC.": "Isso é pesado demais para rodar bem em um celular, por isso só existe no Athena para PC.",
   // PHONE-ORB-1
   "Tap to talk": "Toque para falar",
   "Tap to stop her": "Toque para ela parar",

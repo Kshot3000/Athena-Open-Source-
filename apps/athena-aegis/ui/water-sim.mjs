@@ -61,8 +61,8 @@ export function createWater(canvas, { phone = false } = {}) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, to?.frame ?? null); gl.viewport(0, 0, to?.w ?? canvas.width, to?.h ?? canvas.height); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function resize(sharpness = 1) {
-    const scale = sharpness * Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale); if (!w || !h || canvas.width === w && canvas.height === h && dye) return;
-    canvas.width = w; canvas.height = h; const small = gridFor(w, h, phone ? 96 : 128), fine = gridFor(w, h, phone ? 420 : 720), was = dye;
+    const scale = sharpness * Math.min(devicePixelRatio || 1, phone ? 1 : 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale); if (!w || !h || canvas.width === w && canvas.height === h && dye) return;
+    canvas.width = w; canvas.height = h; const small = gridFor(w, h, phone ? 64 : 128), fine = gridFor(w, h, phone ? 288 : 720), was = dye;
     drop(flow, push, gap, curl, ...glow); flow = pair(...small); push = pair(...small, false); gap = sheet(...small, false); curl = sheet(...small, false); dye = pair(...fine);
     if (was) { run("scale", dye.now, { base: was.now, by: 1 }); drop(was); }
     glow = []; for (let [x, y] = gridFor(w, h, 180); Math.min(x, y) > 8 && glow.length < 6; x >>= 1, y >>= 1) glow.push(sheet(x, y));
@@ -75,7 +75,7 @@ export function createWater(canvas, { phone = false } = {}) {
   function step(dt) {
     if (!dye) return; const cell = [1 / flow.now.w, 1 / flow.now.h];
     run("curl", curl, { flow: flow.now }); run("swirl", flow.next, { flow: flow.now, curl, amount: 18, dt }); flow.swap(); run("spread", gap, { flow: flow.now }); run("scale", push.next, { base: push.now, by: 0.8 }); push.swap();
-    for (let i = 0; i < (phone ? 14 : 20); i++) { run("press", push.next, { push: push.now, gap }); push.swap(); }
+    for (let i = 0; i < (phone ? 8 : 20); i++) { run("press", push.next, { push: push.now, gap }); push.swap(); }
     run("settle", flow.next, { push: push.now, flow: flow.now }); flow.swap(); run("carry", flow.next, { flow: flow.now, base: flow.now, cell, dt, fade: 0.28 }); flow.swap(); run("carry", dye.next, { flow: flow.now, base: dye.now, cell, dt, fade: 0.55 }); dye.swap();
   }
   function draw() {

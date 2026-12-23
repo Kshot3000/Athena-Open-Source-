@@ -4,6 +4,7 @@
  * comes down to them. It decides nothing: the view says what sounds.
  */
 import { isBlack, noteName } from "./instrument-source.mjs";
+import { pixelsFor, plainSurfaces } from "./light.mjs";
 
 const TALL = 15, PACE = 3.4, BARS = 260, SPARKS = 700, DEEP = 6.2;
 export const TINTS = Object.freeze({ mine: [.30, .86, 1], hers: [1, .76, .36], next: [1, .84, .5], soft: [.80, .60, .30], pads: [[.35, .9, 1], [.3, .75, 1], [.42, 1, .85], [.55, 1, .6], [.95, .95, .5], [1, .78, .36], [1, .62, .42], [1, .55, .6]] });
@@ -16,7 +17,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
 
   // --- The sky behind: a band of soft light and stars.
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthWrite: false, uniforms: { t: clock, beat: { value: 0 }, wide: { value: 1.7 } }, depthTest: false, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}",
-    fragmentShader: `varying vec2 u; uniform float t, beat, wide; float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float c(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+    fragmentShader: `varying vec2 u; uniform float t, beat, wide; float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float c(vec2 p){float s=0.,a=.5;for(int i=0;i<${phone ? 2 : 4};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
      void main(){vec2 p=(u-.5)*vec2(wide*5.,5.);float d=c(p*1.1+vec2(t*.012,0.)+c(p*.8-t*.01)),band=exp(-pow((p.y+p.x*.16-.55)*1.05,2.));vec3 k=vec3(.008,.02,.042)+band*d*d*(vec3(.03,.17,.27)+vec3(.22,.13,.045)*smoothstep(.45,.85,c(p*1.7+3.))) * (1.+beat*.9);gl_FragColor=vec4(k,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
@@ -78,7 +79,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
   let dirty = true, last = 0, composer = null, bloom = null, width = 1, height = 1; if (!phone) { composer = new T.EffectComposer(renderer); composer.addPass(new T.RenderPass(scene, camera)); bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .3, .5, .7); composer.addPass(bloom); composer.addPass(new T.OutputPass()); }
   /** The keys fill the width. `room` is how much of the height stays free below them. */
   function size(nextWidth = canvas.clientWidth, nextHeight = canvas.clientHeight, free = raised, sharpness = sharp) {
-    raised = free; sharp = sharpness; if (!nextWidth || !nextHeight) return; width = nextWidth; height = nextHeight; const px = sharp * Math.min(devicePixelRatio || 1, phone ? 2 : 1.5); renderer.setPixelRatio(px); renderer.setSize(width, height, false); composer?.setPixelRatio(px); composer?.setSize(width, height); dots.material.uniforms.px.value = 26 * px * (phone ? .8 : 1);
+    raised = free; sharp = sharpness; if (!nextWidth || !nextHeight) return; width = nextWidth; height = nextHeight; const px = sharp * pixelsFor(phone, 1.5); renderer.setPixelRatio(px); renderer.setSize(width, height, false); composer?.setPixelRatio(px); composer?.setSize(width, height); dots.material.uniforms.px.value = 26 * px * (phone ? .8 : 1);
     const aspect = width / height, half = Math.tan(camera.fov * Math.PI / 360), look = strings ? .16 : .42, front = strings ? 1.6 : DEEP, over = strings ? 1.12 : 1.04, near = wide * over / 2 / (half * aspect); camera.aspect = sky.material.uniforms.wide.value = aspect; const far = Math.max(near + front * Math.cos(look), strings ? 13.4 / (2 * half) * 1.25 : 11); rail.scale.y = wide + .3;
     // The front edge of the keys sits at `foot` of the height, seen from slightly above.
     const eye = new T.Vector3(0, Math.sin(look) * far + (strings ? 3 : 0), Math.cos(look) * far), foot = free || .16; camera.position.copy(eye); let a = -1.2, b = 1.2; const edge = new T.Vector3(); for (let i = 0; i < 24; i++) { const mid = (a + b) / 2; camera.lookAt(0, eye.y + Math.tan(mid) * far, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (edge.set(0, 0, front).project(camera).y > foot * 2 - 1) a = mid; else b = mid; } dirty = true;
@@ -98,7 +99,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     for (const f of falling) { put(f.pitch, f.y0, f.y1, f.tint, f.much ?? .9); } glows.count = n; barAt.needsUpdate = barTint.needsUpdate = true;
     if (spark.any > 0) { spark.any -= dt; for (let i = 0; i < SPARKS; i++) { if (spark.left[i] <= 0) { spark.tint[i * 4 + 3] = 0; continue; } spark.left[i] -= dt; spark.way[i * 3 + 1] -= dt * 5.5; for (let k = 0; k < 3; k++) spark.at[i * 3 + k] += spark.way[i * 3 + k] * dt; spark.tint[i * 4 + 3] = Math.min(1, spark.left[i] * 1.8); } dust.attributes.position.needsUpdate = dust.attributes.tint.needsUpdate = true; busy = true; }
     sky.material.uniforms.beat.value *= Math.exp(-dt * 2.2);
-    if (busy || dirty || alive) { if (composer) composer.render(dt); else renderer.render(scene, camera); } dirty = false; return busy || alive;
+    if (phone) plainSurfaces(stage); const go = busy || alive && !phone; if (go || dirty) { if (composer) composer.render(dt); else renderer.render(scene, camera); } dirty = false; return go;
   }
   return Object.freeze({ dispose() { composer?.dispose(); renderer.dispose(); }, lay, strike, release, hint, fall, pick, size, draw, PACE, TALL, sweep() { bars.length = 0; falling = []; for (const l of lit.values()) Object.assign(l, { hold: false, next: false }); dirty = true; }, touch() { dirty = true; }, get range() { return [low, high]; }, screenOf(p) { const s = spots.get(p); if (!s) return null; const v = new T.Vector3(s.x, strings ? 2.5 : s.dark ? .42 : 0, strings ? 0 : s.dark ? 2.8 : 5).project(camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height }; } });
 }

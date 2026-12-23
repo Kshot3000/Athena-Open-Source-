@@ -12,6 +12,7 @@
  * vendored in ui/vendor/three and loaded the first time the view opens.
  */
 import { PULSE_SOURCES, WINDOW_DAYS, dateText } from "./pulse-rank.mjs";
+import { finishShaders, pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 
 export const DAY_DEPTH = 6;
@@ -39,11 +40,11 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
   scene.background = new T.Color(0x0b1b30);
   scene.fog = new T.FogExp2(0x0b1b30, 0.0085);
   const camera = new T.PerspectiveCamera(52, 1, 0.1, 420);
-  const composer = new T.EffectComposer(renderer);
-  composer.addPass(new T.RenderPass(scene, camera));
-  const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), 0.5, 0.5, 0.3);
-  composer.addPass(bloom);
-  composer.addPass(new T.OutputPass());
+  const composer = phone ? null : new T.EffectComposer(renderer); // a phone draws without the glow
+  composer?.addPass(new T.RenderPass(scene, camera));
+  const bloom = phone ? null : new T.UnrealBloomPass(new T.Vector2(256, 256), 0.5, 0.5, 0.3);
+  composer?.addPass(bloom);
+  composer?.addPass(new T.OutputPass());
 
   const uniforms = { uTime: { value: 0 }, uVoice: { value: 0 } };
   const depth = (WINDOW_DAYS - 1) * DAY_DEPTH;
@@ -100,9 +101,9 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
-    renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
-    renderer.setSize(w, h, false); composer.setSize(w, h);
+    const ratio = pace.sharpness * pixelsFor(phone, 2);
+    renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio);
+    renderer.setSize(w, h, false); composer?.setSize(w, h);
     camera.aspect = w / h; camera.fov = w < h ? 66 : 52; camera.updateProjectionMatrix();
     dirty = true;
   }
@@ -229,21 +230,23 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
     camera.position.lerp(goal.pos, ease); look.lerp(goal.look, ease);
     if (moving) uniforms.uTime.value += dt;
     uniforms.uVoice.value += (level - uniforms.uVoice.value) * (moving ? 0.25 : 1);
-    bloom.strength = 0.5 + uniforms.uVoice.value * 0.5;
+    if (bloom) bloom.strength = 0.5 + uniforms.uVoice.value * 0.5;
     camera.lookAt(look); camera.rotateY(yaw); camera.rotateX(pitch);
     camera.updateMatrixWorld();
-    composer.render();
+    if (phone) { finishShaders(scene); renderer.render(scene, camera); } else composer.render();
     placeLabels();
     const day = Math.min(WINDOW_DAYS - 1, Math.max(0, Math.round((8 - camera.position.z) / DAY_DEPTH)));
     if (day !== lastDay) { lastDay = day; onDay(day); }
   }
   let motion = () => true, voice = () => 0;
   const pace = createViewPace(() => resize());
+  // On a phone the dust hangs still: only a journey is drawn.
+  const easing = () => camera.position.distanceTo(goal.pos) + look.distanceTo(goal.look) > 0.02;
   function loop(now) {
     if (!live) return;
     frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
     const moving = motion();
-    if (!moving && !dirty) return;
+    if (!dirty && !(moving && (!phone || easing()))) return;
     dirty = false;
     draw(now, moving, voice());
   }
@@ -287,6 +290,6 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
     stop() { live = false; cancelAnimationFrame(frame); },
     renderOnce() { draw(performance.now(), false, voice()); },
     screenOf(id) { const e = entries.find(x => x.lead && x.story.id === id); spot.copy(e.at).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight }; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); renderer.dispose(); composer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); renderer.dispose(); composer?.dispose(); },
   });
 }

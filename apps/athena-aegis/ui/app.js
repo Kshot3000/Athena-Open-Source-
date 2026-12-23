@@ -27,6 +27,7 @@ import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { heroFrameRate, paceViews, viewFrameRate } from "./pace.mjs";
+import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
@@ -41,6 +42,7 @@ import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
+import { splitAsks } from "./two-asks.mjs";
 import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, loadRoutines, saveRoutines } from "./routines.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
@@ -168,6 +170,8 @@ await startLanguage();
 // PROFILE-1: a child is using her; see profiles-view.mjs.
 const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
+// LIGHT-1: phones draw every view the simple way.
+if(platform==="android")document.documentElement.dataset.light="on";
 const mobileLayout = matchMedia("(max-width: 820px)");
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
@@ -2765,6 +2769,7 @@ function handleAddonRequest(request,content,t,options={}){
   return true;
 }
 $("nav-sites").hidden=platform==="android";
+if(platform==="android")for(const id of TOO_HEAVY)$(id).hidden=true;
 $("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
 function handleSiteRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
@@ -3022,6 +3027,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
+  :platform==="android"&&["real_place","in_your_room"].includes(args.view)?Promise.reject(new Error(TOO_HEAVY_WORDS))
   :openView(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
@@ -3727,6 +3733,20 @@ function toolOffers(){
     views:!worldAsking&&state.toolPermissions["show-view"]!=="deny",
     openTools:onPc()&&state.toolPermissions["app-open"]!=="deny"};
 }
+async function sendInParts(parts,{keepDraft}={}){
+  for(const [index,part] of parts.entries()){
+    const t=current(),count=t?.messages.length;
+    if(!t)return;
+    el.prompt.value=part;
+    if(index===parts.length-1){await sendMessage(keepDraft===undefined?{}:{keepDraft});return;}
+    await sendMessage();
+    // She said why she could not. What is left waits in the Ask bar, this part
+    // last, so a missing time can simply be added.
+    if(current()!==t||t.messages.length===count){
+      el.prompt.value=keepDraft??[...parts.slice(index+1),part].join(" and ");t.draft=el.prompt.value;renderComposer();return;
+    }
+  }
+}
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -3740,6 +3760,9 @@ async function sendMessage(options={}){
   if(childHere&&closedToChild(content)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(content)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(content,state.tasks);
+  // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
+  const parts=!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(content,new Date()):null;
+  if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
   // Before one-time reminders, which would only say that they can't repeat.
@@ -3793,7 +3816,7 @@ async function sendMessage(options={}){
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   const placesRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlacesRequest(asked):null;
-  if(placesRequest){const rt=current();if(rt){handlePlacesRequest(placesRequest,content,rt,options);return;}}
+  if(placesRequest){const rt=current();if(rt){if(platform==="android"){answerLocally(rt,content,TOO_HEAVY_WORDS,"access",options);return;}handlePlacesRequest(placesRequest,content,rt,options);return;}}
   const bodyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseBodyRequest(asked):null;
   if(bodyRequest){const bt=current();if(bt){handleBodyRequest(bodyRequest,content,bt,options);return;}}
   const waterRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWaterRequest(asked):null;
@@ -3807,7 +3830,7 @@ async function sendMessage(options={}){
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
   if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   const roomRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomRequest(asked):null;
-  if(roomRequest){const it=current();if(it){handleRoomRequest(roomRequest,content,it,options);return;}}
+  if(roomRequest){const it=current();if(it){if(platform==="android"){answerLocally(it,content,TOO_HEAVY_WORDS,"access",options);return;}handleRoomRequest(roomRequest,content,it,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
@@ -3834,7 +3857,7 @@ async function sendMessage(options={}){
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
-  if(handsRequest){const ct=current();if(ct){handleHandsRequest(handsRequest,content,ct,options);return;}}
+  if(handsRequest){const ct=current();if(ct){if(platform==="android"){answerLocally(ct,content,TOO_HEAVY_WORDS,"access",options);return;}handleHandsRequest(handsRequest,content,ct,options);return;}}
   const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(asked):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(asked):null;
@@ -4380,7 +4403,7 @@ document.addEventListener("visibilitychange",()=>{
 const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,
   canAsk:()=>!!state.model.vision,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
-const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>!childHere||CHILD_SCREENS.includes(tool.target));
+const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>(!childHere||CHILD_SCREENS.includes(tool.target))&&(platform!=="android"||!TOO_HEAVY.includes(tool.target)));
 const showManual=manualDialog({
   invoke:agentInvoke,permissions:()=>state.toolPermissions,
   available:()=>!state.busy&&!state.pendingSend&&nativeAvailable(),
