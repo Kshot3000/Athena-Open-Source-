@@ -48,7 +48,7 @@ import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routin
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
-import { parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
+import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
@@ -437,6 +437,8 @@ function scrollToLatest(){
   updateLatestControl();
 }
 
+// The owner asked for a chat, so a full-screen view steps aside for it.
+const toChat=()=>olympus.open("chat");
 function renderThreads(){
   el.threads.replaceChildren();
   el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
@@ -456,7 +458,7 @@ function renderThreads(){
     button.append(symbol,label);
     button.addEventListener("click",()=>{
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
-      selectConversation(t);
+      toChat();selectConversation(t);
     });
     el.threads.append(button);
   }
@@ -465,7 +467,7 @@ function renderThreads(){
 function openSearchResult({thread,messageIndex}){
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  if(current()!==thread) selectConversation(thread);
+  toChat();if(current()!==thread) selectConversation(thread);
   olympus.showTalk();
   if(!el.searchQuery.value.trim()){
     $("conversation").focus({preventScroll:true});
@@ -2241,11 +2243,12 @@ function handleReminderCommand(command,content,t,options={}){
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.reminders=plan.reminders;reply=plan.reply;
   }else if(command.action==="cancel"){
-    const plan=planCancel(state.reminders,command.query,now);state.reminders=plan.reminders;reply=plan.reply;
-    const repeating=plan.reason==="not_found"?pickRoutine(state.routines,{query:command.query,only:"say"}).routine:null;
+    const plan=planCancel(state.reminders,command.query,now,command.kind);state.reminders=plan.reminders;reply=plan.reply;
+    const say=plan.reason==="not_found"?state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)):[],picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},repeating=picked.routine;
+    if(say.length&&!command.query)reply=picked.reply;
     if(repeating){dropRoutines([repeating]);reply=`Cancelled. I will no longer remind you ${whenWords(repeating)}: ${repeating.text}.`;}
   }else if(command.action==="cancel_all"){
-    const plan=planCancelAll(state.reminders),repeating=state.routines.filter(r=>r.kind==="say");state.reminders=plan.reminders;reply=plan.reply;
+    const plan=planCancelAll(state.reminders,command.kind),repeating=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind));state.reminders=plan.reminders;reply=plan.reply;
     if(repeating.length){
       reply=`${plan.reply.startsWith("Cancelled")?plan.reply+" ":""}I will no longer repeat ${repeating.map(whatWords).join("; ")}.`;
       dropRoutines(repeating);
@@ -3652,8 +3655,7 @@ function selectConversation(thread){
   if(wasOpen) $("conversation").focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
-  if(state.pendingSend){info("Wait for the pending message before starting a session.");return;}
-  if(state.busy){info("Stop Qwen generation before starting a new conversation.");return;}
+  if(state.pendingSend||state.busy){info("She is still answering. Press Stop first, then start a new chat.");return;}
   const t={id:identity(),title:"New conversation",messages:[],draft:""};
   state.threads.unshift(t);
   selectConversation(t);
@@ -4192,7 +4194,7 @@ function refreshRecap(t){
   })();
 }
 
-$("new-chat").addEventListener("click",()=>newConversation());
+$("new-chat").addEventListener("click",()=>{toChat();newConversation();});
 el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
@@ -4231,7 +4233,7 @@ el.find.addEventListener("click",openSearch);
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  newConversation();
+  toChat();newConversation();
 });
 $("search-close").addEventListener("click",()=>el.searchDialog.close());
 el.searchQuery.addEventListener("input",renderSearch);

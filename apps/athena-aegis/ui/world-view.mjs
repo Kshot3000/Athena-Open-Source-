@@ -804,8 +804,15 @@ export function createWorld(dialog, deps) {
     $("mute").disabled = !able; $("mute").setAttribute("aria-pressed", String(able && !muted));
   }
 
+  /** World opens on the whole Earth as it is now. What she said last time, and
+   *  the place she said it about, belong to the last visit. */
+  function fresh() {
+    choose(null); caption(""); status(""); dialog.dataset.panel = "";
+    if (at !== null) setTime(null);
+    globe?.home(sunnySide(Date.now()));
+  }
   async function open() {
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) { fresh(); dialog.showModal(); }
     renderVoice(); renderLayers(); renderList(); renderTime(); renderTabs();
     await ready();
     if (!dialog.open) return;
