@@ -872,6 +872,17 @@ quick | is the ice on the lake thick enough
 quick | turkey is pink inside is it done
 quick | is mold on bread ok if i cut it off
 quick | can i eat expired yogurt
+quick | snake bit me
+quick | spider bite is getting bigger
+quick | i stepped on a nail
+quick | kid stuck a bead up his nose
+quick | fish bone stuck in my throat
+quick | my sister ate peanuts and shes allergic
+quick | i think i got food posioning
+quick | a power line fell in my yard
+quick | i think i broke my wrist
+quick | someone put something in my drink
+quick | my dogs stomach is huge and hard hes trying to throw up
 chat | what wine goes with ham
 chat | how do i remove mold from the bathroom
 # TRACK-1: things people have her write down, and ask about later.
