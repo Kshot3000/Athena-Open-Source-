@@ -6,6 +6,7 @@ Say once what Athena should do and when, and she does it by herself.
 - "Catch me up every morning" (the weather, your calendar and the news)
 - "Every Friday at 4 run morning check" (a task you taught her)
 - "Every night at 9 show me what's in the sky tonight"
+- "Every morning at 8 read my to-do list" (or your [shopping list](LISTS.md))
 - "Remind me every day at 8am and 8pm to take my pills", "Wake me up every weekday at 6:30"
 
 She repeats the days, the time and what she will do. "What are my routines?" lists them, "run my morning routine" does one now, "cancel the routine about the news" ends one. They are also under **Memory**, and each is an orb in the Constellation.
