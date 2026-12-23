@@ -44,6 +44,15 @@
 .oly-pref small{font-size:var(--a-type-small);color:var(--a-ink-3)}
 /* Allow, Ask or Deny: all three in sight, one of them lit. */
 .oly-pref .tool-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a-gap-2) var(--a-gap-4);padding:var(--a-gap-2) 0;border-top:1px solid var(--a-line)}
+.oly-pref.search-key{margin-top:var(--a-gap-4);padding-top:var(--a-gap-4);border-top:1px solid var(--a-line)}
+.oly-pref.search-key h3{margin:0 0 var(--a-gap-2);font-size:var(--a-type);font-weight:600;color:var(--a-ink)}
+.oly-pref.search-key :is(p,ol){margin:0 0 var(--a-gap-3);font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
+.oly-pref.search-key ol{padding-left:1.4em}
+.oly-pref .search-key-form{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-3);margin:0 0 var(--a-gap-3)}
+.oly-pref .search-key-form input{flex:1 1 calc(var(--a-u)*14);min-width:0}
+.oly-pref.search-key .search-key-problem{color:var(--a-bad)}
+.oly-pref .search-key-problem:empty,.oly-pref .search-key-count:empty{display:none}
+.oly-pref.search-key>small{display:block;margin-top:var(--a-gap-3)}
 #tool-permissions{margin-top:var(--a-gap-4)}
 .oly-choice{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(calc(var(--a-u)*4.6),1fr);padding:3px;border:1px solid var(--a-line);border-radius:var(--a-pill);background:var(--a-panel)}
 .oly-choice label{position:relative;display:grid;place-items:center;min-height:calc(var(--a-tap) - 8px);padding:0 var(--a-gap-3);border-radius:var(--a-pill);color:var(--a-ink-2);cursor:pointer;transition:background var(--a-quick)}

@@ -621,6 +621,9 @@ export const addonFetch = url => nativeCall("addon_fetch", { url });
 /** HOME-1: the smart home (src-tauri/src/home.rs). */
 export const homeCall = (command, args = {}) => ["status", "link", "unlink", "things", "do"].includes(command)
   ? nativeCall(`home_${command}`, args) : Promise.reject(new Error("Unknown home command."));
+/** SEARCH-KEY-1: web search with the owner's own key (src-tauri/src/search_key.rs). */
+const SEARCH_KEY = Object.freeze({ __proto__: null, status: "search_key_status", link: "search_key_link", usage: "search_key_usage", unlink: "search_key_unlink", search: "search_with_key" });
+export const searchKeyCall = (command, args = {}) => SEARCH_KEY[command] ? nativeCall(SEARCH_KEY[command], args) : Promise.reject(new Error("Unknown search key command."));
 /** CALENDAR-1: the linked calendars (src-tauri/src/calendar.rs). */
 export const calendarCall = (command, args = {}) => ["links", "link", "unlink", "events", "save", "remove"].includes(command)
   ? nativeCall(`calendar_${command}`, args) : Promise.reject(new Error("Unknown calendar command."));

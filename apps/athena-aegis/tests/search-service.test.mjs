@@ -58,8 +58,14 @@ test("in the chat a refused search is answered from Wikipedia, and says so", asy
 test("with nothing to go on she is told to say so and not to guess", async () => {
   const { out } = await chat("{}");
   assert.equal(out.ok, false);
-  assert.match(out.text, /did not go through/);
   assert.match(out.text, /Do not guess/);
+  // Round 6 on a real PC: she said the search "requires your approval", and the opened step showed her this note.
+  // Told only that no setting is missing, her real model still blamed the settings 3 times of 9. Given the sentence, 9 of 9 said it.
+  assert.match(out.text, /lets no programs in just now\. Web access is allowed here, and nothing is wrong on this PC or in its settings\. The fault is with the search service alone\./);
+  assert.match(out.text, /Say this to the owner and nothing else, in the language they wrote in: "The web search service turned me away just now, so I could not look this up\. It may work again in half an hour\."/);
+  assert.doesNotMatch(out.text, /wants to see a person/);
+  assert.equal(out.seen, "The web search service turned this search away. It can be asked again in half an hour.");
+  assert.doesNotMatch(out.seen, /Tell the owner|Do not/);
 });
 // SEARCH-NEWS-1: on a real PC the search service refused 10 of 11 searches, and an encyclopedia has nothing of this year.
 const article = id => `https://news.google.com/rss/articles/CBMi${id.repeat(24)}?oc=5`;
@@ -98,7 +104,7 @@ test("in the chat a refused search about this year is answered with news headlin
   for (const feed of ["<rss><channel></channel></rss>", "<html>Before you continue</html>", FEED.replace(/[Bb]oard [Gg]ames/g, "puzzles")]) {
     const { out } = await shop(feed);
     assert.equal(out.ok, false);
-    assert.match(out.text, /did not go through[^]*Do not guess/);
+    assert.match(out.text, /turned me away just now[^]*Do not guess/);
   }
 });
 // NO-INTERNET-1
