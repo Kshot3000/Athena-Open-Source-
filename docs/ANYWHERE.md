@@ -50,7 +50,7 @@ In a child's profile there is no key. When another person takes over, the key an
 - `node --test tests/quick-ask.test.mjs tests/selected.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/quick-ask-browser.mjs` (the bar and the main window side by side, with a stand-in for Windows)
 - `cargo test --lib -- quick_ask selected`; on Windows it also registers real keys, and copies and replaces text in a real text box
-- [PC_TEST.md](PC_TEST.md) 4.50 on a real PC, and 4.89 for selected text
+- [PC_TEST.md](PC_TEST.md), the row "Select a sentence with mistakes in Notepad", on a real PC
 
 To have her write what you say in another program, see [Dictate anywhere](DICTATE.md).
 

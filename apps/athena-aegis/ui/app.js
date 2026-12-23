@@ -63,6 +63,7 @@ import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from 
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
+import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
@@ -705,109 +706,12 @@ function messageNode(thread,m){
   const time=document.createElement("small");
   time.textContent=timeOfDay.format(m.ts);
   heading.append(name,time);
-  // ATHENA-ALIVE-1: memory replies come from the app's memory store,
-  // not from Qwen, and say so.
-  if(m.source==="memory"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Memory · on this device";heading.append(tag);
-  }
-  // ATHENA-PROACTIVE-1: reminder replies and deliveries come from the
-  // app's reminder store at a time the owner set, not from Qwen.
-  if(m.source==="reminder"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Reminder · on this device";heading.append(tag);
-  }
-  if(m.source==="routine"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Your routine · on this device";heading.append(tag);
-  }
-  if(m.source==="exact"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Worked out · on this device";heading.append(tag);
-  }
-  if(m.source==="chance"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Picked by chance · on this device";heading.append(tag);
-  }
-  if(m.source==="task"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Task you taught her";heading.append(tag);
-  }
-  if(m.source==="world"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="World · public sources";heading.append(tag);
-  }
-  if(m.source==="now"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Right now · public sources";heading.append(tag);
-  }
-  if(m.source==="studio"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Studio · on this device";heading.append(tag);
-  }
-  if(m.source==="mail"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Your email";heading.append(tag);
-  }
-  if(m.source==="calendar"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Calendar";heading.append(tag);
-  }
-  if(m.source==="list"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Lists · on this device";heading.append(tag);
-  }
-  if(m.source==="translate"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Translator · on this device";heading.append(tag);
-  }
-  if(m.source==="meeting"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Meeting notes · on this device";heading.append(tag);
-  }
-  if(m.source==="lesson"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Lessons · on this device";heading.append(tag);
-  }
-  if(m.source==="pc"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="On this PC";heading.append(tag);
-  }
-  if(m.source==="job"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Long job · on this device";heading.append(tag);
-  }
-  if(m.source==="connection"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
-  }
-  if(m.source==="home"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Your home";heading.append(tag);
-  }
-  if(m.source==="addon"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Add-ons · on this device";heading.append(tag);
-  }
-  if(m.source==="skill"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Skills · on this device";heading.append(tag);
-  }
-  if(m.skill){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent=m.skill;heading.append(tag);
-  }
-  if(m.source==="workshop"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Workshop · on this device";heading.append(tag);
-  }
-  if(m.source==="site"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Website · with your yes";heading.append(tag);
-  }
-  if(m.source==="last30"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Last 30 days · public sources";heading.append(tag);
+  // Answers of the app itself do not come from her model, and say so.
+  for(const {words,target} of sourceNames(m)){
+    const opens=READY_TOOLS.some(tool=>tool.target===target),tag=document.createElement(opens?"button":"span");
+    tag.className="message-source";tag.textContent=words;
+    if(opens){tag.type="button";tag.title="Open this screen";tag.addEventListener("click",()=>m.list&&lists.open(m.list)?listsView.open(m.list):openAppTarget(target));}
+    heading.append(tag);
   }
   const text=messageText(m);
   right.append(heading);
@@ -1153,6 +1057,14 @@ function messageActions(thread,m){
     const go=document.createElement("button");
     go.type="button";go.className="message-action message-action-next";go.textContent="Open it in Windows Settings";
     go.addEventListener("click",async()=>{const wrong=await openSettings(page);if(wrong)answerLocally(thread,"Open it",wrong,"pc",{keepDraft:el.prompt.value});});
+    bar.prepend(go);
+  }
+  // A tidy is taken back with one press, and so is a "not now" to the folders. The plan is shown first, as always.
+  const redo=thread.messages.at(-1)===m&&(m.tidied?["Undo that tidy",{action:"undo"}]:m.askAgain&&["Try again",m.askAgain.request,m.askAgain.content]);
+  if(redo){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent=redo[0];go.disabled=state.busy||!!state.pendingSend;
+    go.addEventListener("click",()=>void handlePcRequest(redo[1],redo[2]??redo[0],thread,el.prompt.value));
     bar.prepend(go);
   }
   // A recipe is one press away from the shopping list.
@@ -3480,7 +3392,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
       setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
     }
-    if(needs&&!state.pcFolders.length)reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";
+    if(needs&&!state.pcFolders.length){reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";extra.askAgain={request,content};}
     else{
       const planned=request.action==="undo"?planUndoTidy(state.toolPermissions):planAgentToolCall(pcCall(request),state.toolPermissions);
       const plan=await prepareAgentStep(agentInvoke,planned,state.toolPermissions);
