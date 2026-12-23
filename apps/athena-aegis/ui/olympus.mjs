@@ -9,7 +9,7 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
-import { GROUPS, ORB_GROUPS, PICTURED, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
+import { ORB_GROUPS, PICTURED, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
@@ -351,6 +351,12 @@ export function createOlympus(root, host) {
     if (disabled) notes.push(`${disabled} chosen ${disabled === 1 ? "file is" : "files are"} hidden because reading files is off in Tool permissions.`);
     $("withheld").hidden = !notes.length;
     $("withheld").textContent = notes.join(" ");
+  }
+
+  function say(message) {
+    clearTimeout(statusTimer);
+    status.textContent = message;
+    if (message) statusTimer = setTimeout(() => { status.textContent = ""; }, 6000);
   }
 
   // Aegis appears only when he has really refused something here.
@@ -773,6 +779,9 @@ export function createOlympus(root, host) {
   $("add-photos").addEventListener("click", () => choose("photo"));
   for (const kind of ["file", "folder", "photo"]) $(kind + "-input").addEventListener("change", pick);
   search.addEventListener("input", () => { ticket++; render(); });
+  // Her name always leads back to the orb.
+  const home = () => { for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close(); group = ""; if (scene.open) showScene(null); showTalk(false); };
+  $("home").addEventListener("click", () => { host.closeMenu(); home(); host.focusAsk(); });
   $("talk-open").addEventListener("click", () => { showTalk(); host.focusAsk(); });
   // The + menu closes once something in it is chosen, or on a press elsewhere.
   const more = $("more");
@@ -799,5 +808,5 @@ export function createOlympus(root, host) {
 
   refresh();
   sync();
-  return { refresh, sync, beat, progress, showTalk, showScene, dismiss, choose, open, home: () => { group = ""; showTalk(false); } };
+  return { refresh, sync, beat, progress, showTalk, showScene, dismiss, choose, open, home };
 }

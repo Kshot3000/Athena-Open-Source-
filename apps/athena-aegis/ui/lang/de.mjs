@@ -3304,4 +3304,9 @@ export default {
   "Her model is not running yet. System readiness shows what is missing.": "Ihr Modell läuft noch nicht. Die Systemprüfung zeigt, was fehlt.",
   "Where she thinks": "Wo sie denkt",
   "Version": "Version",
+  "Tap the orb to talk": "Tippe auf die Kugel, um zu sprechen",
+  "Tap the orb to stop her": "Tippe auf die Kugel, damit sie aufhört",
+  "Tap the orb when you are done": "Tippe auf die Kugel, wenn du fertig bist",
+  "Back to the conversation": "Zurück zum Gespräch",
+  "Athena, main screen": "Athena, Hauptbildschirm",
 };

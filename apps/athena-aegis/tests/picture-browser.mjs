@@ -21,6 +21,7 @@ const app = await launch(process.argv[2] ?? "picture-captures", {
   },
 });
 const { page, context, errors, shot, say, lastReply } = await app.open(DESKTOP);
+await page.click('#first-run [data-first="later"]'); // The set-up window has its own proof.
 const brush = await context.newPage();
 draw = async (shape, n) => { // A made-up seascape, so nothing here passes for the painter's work.
   await brush.setViewportSize(shape === "tall" ? { width: 384, height: 672 } : shape === "square" ? { width: 512, height: 512 } : { width: 672, height: 384 });
@@ -57,7 +58,7 @@ assert.deepEqual(errors, []); await context.close();
 // Without the download she says what is missing; a phone says where it works.
 ready = false;
 for (const [options, words] of [[DESKTOP, "needs her paints"], [PHONE, "Windows PC"]]) {
-  const other = await app.open(options); await other.say("draw a sleeping cat"); await other.page.waitForFunction(words => document.querySelector("[data-studio=status]").textContent.includes(words), words);
+  const other = await app.open(options); const later = other.page.locator('#first-run [data-first="later"]'); if (await later.isVisible()) await later.click(); await other.say("draw a sleeping cat"); await other.page.waitForFunction(words => document.querySelector("[data-studio=status]").textContent.includes(words), words);
   assert.equal(painted.length, 4); if (options === PHONE) assert.deepEqual(await tooWide(other.page, "#studio, #studio .pulse-bar"), []); assert.deepEqual(other.errors, []); await other.context.close();
 }
 await app.close(); console.log(`Pictures: every check passed. Captures are in ${app.out}`);

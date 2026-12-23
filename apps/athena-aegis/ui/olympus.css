@@ -31,7 +31,7 @@
 .sidebar::before{content:none}
 .sidebar>*{flex:none}
 .oly-rail-head{display:flex;align-items:center;justify-content:space-between;padding:0 var(--a-gap-3) var(--a-gap-4)}
-.oly-rail-name{font:600 calc(var(--a-u)*1.5)/1 var(--a-face-title);letter-spacing:.09em}
+.oly-rail-name{margin:0;padding:var(--a-gap-1) 0;border:0;background:none;color:inherit;cursor:pointer;font:600 calc(var(--a-u)*1.5)/1 var(--a-face-title);letter-spacing:.09em}
 #menu-close{display:none}
 .oly-tabs{display:grid;gap:2px}
 .oly-tab{display:flex;align-items:center;gap:var(--a-gap-3);width:100%;min-height:max(40px,calc(var(--a-u)*2.65));padding:0 var(--a-gap-3);border:1px solid transparent;border-radius:var(--a-round-m);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face);text-align:left;cursor:pointer;transition:background var(--a-quick),color var(--a-quick)}
@@ -283,6 +283,9 @@
 .oly-copy small,.oly-kind{color:var(--a-ink-3);font-size:var(--a-type-small)}
 .oly-empty{display:grid;gap:var(--a-gap-3);justify-items:center;padding:var(--a-gap-5) 0;text-align:center;color:var(--a-ink-2)}
 .oly-card{padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);background:var(--a-card);border:1px solid var(--a-line);overflow:auto;max-height:46vh}
+/* An opened thing takes the place of the list; its × brings the list back. */
+.oly-panel:has(>.oly-card:not([hidden]))>:is(#oly-matches,.oly-filters,.oly-panel-foot,.oly-withheld,#oly-withheld){display:none}
+.oly-panel>.oly-card{flex:0 1 auto;min-height:0;max-height:none}
 .oly-card-head{display:flex;align-items:center;justify-content:space-between}
 .oly-close-card{width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--a-ink);font-size:22px;cursor:pointer}
 .oly-tools{display:flex;gap:var(--a-gap-2);justify-content:flex-end}
