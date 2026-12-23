@@ -654,7 +654,7 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
   (`docs/ANYWHERE.md`). The rule is `ui/ask-again.mjs`, pure logic for both.
   The Keyboard list (F1) names the key.
 - Proofs: `tests/ask-again.test.mjs`, `tests/ask-again-browser.mjs`,
-  `tests/quick-ask-browser.mjs`. Not seen on a real PC (PC_TEST 4.173).
+  `tests/quick-ask-browser.mjs`. Not seen on a real PC (PC_TEST 4.174).
 
 ## The menu names its keys (KEYS-SHOWN-1)
 
