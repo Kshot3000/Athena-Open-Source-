@@ -441,4 +441,18 @@ mod tests {
         assert_eq!(text.to_lowercase().trim_end_matches(['?', '.']), "what is the weather in chicago tomorrow morning");
         assert_eq!(engine::transcribe(&hearing, &vec![0.0; SAMPLE_RATE * 2]).unwrap(), "", "silence has no words");
     }
+    /// For work on how she reads things aloud: each line of ATHENA_SAY is
+    /// spoken by her real voice and written down by her real hearing.
+    #[cfg(feature = "neural-voice")]
+    #[test]
+    fn writes_down_what_she_says_aloud() {
+        let (Some(voice), Some(hearing), Some(say)) = (std::env::var_os("ATHENA_VOICE_DIR"), std::env::var_os("ATHENA_HEARING_DIR"), std::env::var_os("ATHENA_SAY")) else { return };
+        for line in say.to_string_lossy().lines().filter(|line| !line.trim().is_empty()) {
+            let wav = crate::speech_out::synthesize_for_test(Path::new(&voice), line).unwrap();
+            // Her hearing takes half a minute at most, so a long one is heard in parts.
+            let sound = to_16k_for_test(&wav);
+            let heard: Vec<String> = sound.chunks(SAMPLE_RATE * 25).map(|part| engine::transcribe(&PathBuf::from(&hearing), part).unwrap()).collect();
+            println!("{line}\n    {:.1} s: {}", (wav.len() - 44) as f32 / 48000.0, heard.join(" | "));
+        }
+    }
 }

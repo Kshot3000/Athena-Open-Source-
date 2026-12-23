@@ -43,6 +43,9 @@ test("speechText strips code fences and caps long answers", () => {
   assert.ok(!fenced.text.includes("rm -rf"));
   assert.match(fenced.text, /code block omitted/);
   assert.equal(speechText("Status **nominal**.").text, "Status nominal.");
+  // A star between two numbers is "times"; stars that mark words still vanish.
+  assert.equal(speechText("3 * 5 = 15 and 2*3 is 6.").text, "3 × 5 = 15 and 2 × 3 is 6.");
+  assert.equal(speechText("**5** eggs and *2* cups").text, "5 eggs and 2 cups");
   assert.equal(speechText("   ").text, "");
   const long = speechText("word ".repeat(MAX_SPEECH_CHARS));
   assert.equal(long.truncated, true);

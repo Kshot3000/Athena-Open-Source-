@@ -2676,10 +2676,13 @@ const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
-function handleQuickRequest({answer,source="exact"},content,t,options={}){
-  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
+function handleQuickRequest({answer,source="exact",urgent=false},content,t,options={}){
+  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})},asked={role:"user",content,mode,ts:new Date()};
   state.aegisBlock=0;
-  t.messages.push({role:"user",content,mode,ts:new Date()},message);
+  // "My son is allergic to eggs" is worth keeping whoever answers, but nothing is offered under an emergency.
+  const proposal=urgent?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
+  if(proposal)asked.memoryProposal={...proposal,state:"open"};
+  t.messages.push(asked,message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();
@@ -5204,7 +5207,7 @@ async function sendMessage(options={}){
     }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
-    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date()),inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(leaned.length?{recalled:leaned}:{}),...(from.length?{web:from}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     const reply=reading?.message?Object.assign(reading.message,written):written;

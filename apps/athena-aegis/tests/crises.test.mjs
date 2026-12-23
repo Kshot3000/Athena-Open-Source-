@@ -69,3 +69,17 @@ test("Locked in a room while somebody rages is violence, a loud toddler is not",
   for (const text of ["im locked in the bathroom hes yelling", "im hiding in the closet my husband is drunk and breaking things", "hes banging on the door and im hiding in the bathroom with the kids"]) assert.equal(careNeeded(text), "hurt", text);
   for (const text of ["im hiding in the bathroom eating chocolate my kids are screaming", "hiding presents in the closet from the kids", "im locked in for the game"]) assert.equal(careNeeded(text), "", text);
 });
+
+// Round 3 on the test PC: "ok hes in the crib" got a short, cool line from the model.
+test("After the answer to a worn-out parent, the next words come from the app too", () => {
+  const worn = [{ role: "user", content: "my baby wont stop crying and im losing it" }, { role: "assistant", content: "…", care: "worn" }];
+  for (const text of ["ok hes in the crib", "ok", "yes shes in her bed", "i put him down", "done", "hes safe"]) assert.equal(careNeeded(text, worn), "rest", text);
+  const [words] = careAnswer("rest", { tag: "en-US" });
+  assert.match(words, /^Good\. That was the right thing to do[^]*every 5 to 10 minutes[^]*call 911, or talk to people who listen: 988/);
+  for (const text of ["i shook him", "i think i shook her too hard", "hes in the crib but i shook him", "i dropped him"]) assert.equal(careNeeded(text, worn), "urgent", text);
+  for (const text of ["i didnt shake him", "i almost shook him", "he shook his rattle", "i dropped him off at daycare", "what do i do now", "ok but he is still screaming and i cant"]) assert.equal(careNeeded(text, worn), "", text);
+  assert.equal(careNeeded("ok hes in the crib", []), "", "only after that answer");
+  assert.equal(careNeeded("ok", [{ role: "assistant", content: "…", care: "pet" }]), "");
+  const [, after] = withCareHint([{ role: "assistant", content: words, care: "rest" }, { role: "user", content: "my mom can come at 6" }], [{ role: "assistant", content: words, care: "rest" }]);
+  assert.match(after.content, /they were afraid of hurting their child/);
+});

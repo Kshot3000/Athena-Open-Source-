@@ -293,6 +293,46 @@ stress and vowel length are not counted. So an unusual name can still be said
 wrongly, but it is said as a word. Both files are made by
 `scripts/build-pronunciation.py`.
 
+## Prices, years, times and signs (SAY-IT-RIGHT-1, 2026-12-23)
+
+Forty everyday questions were put to the 4B and its answers read by her real
+voice. Twenty kinds of thing came out wrong: "$47.80" was "forty seven point
+eight zero", "in 1809" was "one thousand eight hundred and nine", "3:05 PM"
+was "three, five P M", "½ teaspoon" lost its half, "2-3 minutes" was "two
+three minutes", "-63°F" lost its minus, "World War II" was "World War I I",
+and "call 911" was "nine hundred and eleven".
+
+`src-tauri/src/speech_plain.rs` now writes such things out before the words
+are turned into sounds:
+
+| Written | Said |
+|---|---|
+| $47.80, £15.50, $3.5 million, $15/hour | forty seven dollars and eighty cents, fifteen pounds and fifty pence, three point five million dollars, fifteen dollars per hour |
+| in 1809, since 2024, 753 BC | eighteen oh nine, twenty twenty four, seven fifty three B C |
+| 3:05 PM, 7:00, 9am-5pm, 16:9 | three oh five P M, seven o'clock, nine A M to five P M, sixteen to nine |
+| Dec 23, 2026, 5 May, Mon–Fri | December twenty third, twenty twenty six, the fifth of May, Monday to Friday |
+| 3/4 cup, 1 1/2 cups, ½ tsp, 7/10 | three quarters of a cup, one and a half cups, half a teaspoon, seven out of ten |
+| 2-3 minutes, 10–15 seconds, -5°C | two to three minutes, ten to fifteen seconds, minus five degrees celsius |
+| 2 + 2 = 4, 3 × 5, x^2, 1920x1080 | two plus two equals four, three times five, x squared, nineteen twenty by ten eighty |
+| 2 tbsp, 60 km/h, 5'10", 120/80 | two tablespoons, sixty kilometres per hour, five foot ten, one hundred and twenty over eighty |
+| World War II, Henry VIII, Chapter IV | World War two, Henry the eighth, Chapter four |
+| call 911, a telephone number, a 401(k) | nine one one, each figure by itself, four oh one k |
+| Settings > Display, 5 @ $2 | Settings, then Display, five at two dollars |
+
+A rule that is not sure leaves the text as it was: "an IV drip", "Malcolm X",
+"a 3-2 win", "1,024 bytes" and "in 1250 words" are read as before. An older
+year needs a reason to be a year ("in 1809", "1809 to 1865"); from 1900 to
+2099 a bare number of four figures is read as one. Words in brackets are now
+set off by two short pauses, "8,200,000,000" is "eight billion two hundred
+million", "1,2,3" is three numbers, and ten figures in a row are read one by
+one.
+
+To hear a sentence: `ATHENA_SAY="..." ATHENA_VOICE_DIR=... ATHENA_HEARING_DIR=...
+cargo test --lib --features neural-voice writes_down -- --nocapture` lets her
+real voice say each line and her real hearing write it down. With only
+`ATHENA_VOICE_DIR`, the test `real_dictionaries` prints the words and the
+sounds. Not yet heard on a real PC by a person.
+
 ## How fast she speaks (PACE-1)
 
 Her voice is always the same one. Its speed is the owner's: "speak slower",

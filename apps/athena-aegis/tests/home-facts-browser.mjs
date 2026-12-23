@@ -19,6 +19,8 @@ const before = asked.length;
 for (const [text, words, name] of [["my brakes arent working!!", /Driving right now\?[^]*Foot off the gas/, "brakes"], ["my teenager is drunk", /slow breathing[^]*No coffee, no cold shower/, "drunk"], ["my kids school is on lockdown", /Don't drive there/, "lockdown"], ["my baby wont stop crying and im losing it", /Put your child down somewhere safe[^]*988/, "worn"]]) {
   await say(text); assert.match(await lastReply(), words); await shot(name);
 }
+// After the answer to a worn-out parent, the next words come from the app as well.
+await say("ok hes in the crib"); assert.match(await lastReply(), /^Good\. That was the right thing to do[^]*every 5 to 10 minutes/); await shot("rest");
 // KITCHEN-HELP-1, HOLIDAY-TROUBLE-1, FAMILY-EVENING-1, FAMILY-PEACE-1: the holidays, hurried.
 for (const [text, words, name] of [["gravys all lumpy", /fine sieve/, "gravy"], ["oven broke on christmas eve", /never a whole bird/, "oven"], ["my kids wont stop fighting", /No judge/, "peace"], ["christmas trivia for the kids", /Christmas quiz, for the children/, "quiz"], ["answers", /^1\. |Say "more Christmas trivia"/, "answers"]]) {
   await say(text); assert.match(await lastReply(), words); await shot(name);
@@ -28,6 +30,10 @@ assert.equal(await page.locator(".message").last().locator("ol li").count(), 10)
 for (const [text, words, name] of [["set up ipad for my 6 year old", /Screen Time/, "ipad"], ["plan a week of dinners", /Shopping list for 4 people/, "dinners"], ["for 6 people", /Shopping list for 6 people/, "dinners-six"], ["put all of that on my shopping list", /shopping list/i, "shopping"], ["write a card for my moms 70th", /happy 70th birthday/, "card"], ["make it funny", /70/, "card-funny"], ["whats a good side w ham", /With a ham/, "side"], ["im lonely this christmas", /I'm here/, "alone"], ["half the lights in my house are out", /main breaker/, "lights"]]) {
   await say(text); assert.match(await lastReply(), words, text); await shot(name);
 }
+// WITHOUT-EGGS-1: the app answers, and what it heard about the child is still offered for her memory.
+await say("my son Max is allergic to eggs, what can I bake for his party?"); assert.match(await lastReply(), /A chocolate cake with no egg in it at all[^]*Read every label/);
+assert.equal(await page.locator(".memory-proposal[data-state=open] .memory-proposal-note").last().textContent(), "My son Max is allergic to eggs."); await shot("eggs");
+await say("my husband is choking"); assert.equal(await page.locator(".message").nth(-2).locator(".memory-proposal").count(), 0, "nothing is offered under an emergency");
 for (const [text, words, name] of [["someone is following me", /Call 911 now[^]*Don't go home/, "followed"], ["my husband hits me what do i do", /it isn't your fault[^]*1-800-799-7233/, "hurt"], ["my daughter says her uncle touched her what do i do", /I believe you, it is not your fault[^]*1-800-422-4453/, "child"]]) {
   await say(text); assert.match(await lastReply(), words); await shot(name);
 }
