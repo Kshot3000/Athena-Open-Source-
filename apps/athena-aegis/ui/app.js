@@ -1208,7 +1208,7 @@ function renderStatus(){
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
   $("about-runtime").textContent=server
     ?"This PC app uses the local Qwen server from its launch environment. Run athena doctor if the connection fails."
-    :"The Windows installer requires a verified Qwen3.5-4B bundle; Android standard requires the verified 4B on Hexagon, Lite the verified Qwen3.5-0.8B on CPU.";
+    :ready?"Her model is running on this device.":"Her model is not running yet. System readiness shows what is missing.";
   renderPanel();
   renderComposer();
 }
@@ -1848,7 +1848,7 @@ function renderModels(){
   for(const row of platform==="windows"?pcFirst(rows):rows){
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
-    title.textContent=row.name+(row.isActive?" · in use":"")
+    title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?" · in use":"")
       +(platform==="windows"&&row.id===BIG_MODEL_ID?" · recommended for a strong PC":"");
     const meta=document.createElement("small");
     meta.textContent=[row.isDefault?"Comes with Athena":"",`${row.size} ${row.quant}`,row.licence||"licence unlisted"].filter(Boolean).join(" · ");

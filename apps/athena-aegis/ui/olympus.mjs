@@ -9,7 +9,7 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
-import { GROUPS, ORB_GROUPS, STARS, TRY, groupOf } from "./groups.mjs";
+import { GROUPS, ORB_GROUPS, PICTURED, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
@@ -147,6 +147,19 @@ export function createOlympus(root, host) {
     return { from, button, node, line };
   }));
 
+  // A card shows the screen it opens, or its icon where the screen is mostly text.
+  for (const { abilities } of ORB_GROUPS) for (const id of abilities) {
+    const ability = document.getElementById(id), name = id.slice(4), look = make("span", "ability-look");
+    look.setAttribute("aria-hidden", "true");
+    if (PICTURED.includes(name)) {
+      const picture = make("img", "");
+      Object.assign(picture, { alt: "", loading: "lazy", decoding: "async", width: 640, height: 400, src: `./assets/abilities/${name}.webp` });
+      look.append(picture);
+      ability.querySelector(".oly-glyph").remove();
+    } else look.append(ability.querySelector(".oly-glyph"));
+    ability.classList.add("ability-tall");
+    ability.prepend(look);
+  }
   // Each card also offers words to try, so people learn that they can just ask.
   for (const [id, words] of Object.entries(TRY)) {
     const ability = document.getElementById(id);
@@ -169,13 +182,13 @@ export function createOlympus(root, host) {
   const explore = $("explore"), allPages = [...pages.querySelectorAll(".oly-page")];
   /** Everyday words find a card by its name, its line, its page or its example. */
   function filterCards() {
-    const terms = explore.value.trim().toLowerCase().split(/\s+/).filter(Boolean), all = group === "explore";
+    const terms = wordsOf(explore.value), all = group === "explore";
     let found = 0;
     for (const page of allPages) {
       const title = page.querySelector("h2").textContent;
       let any = 0;
       for (const card of page.querySelectorAll(".oly-abilities>*")) {
-        const words = `${title} ${card.textContent} ${card.dataset.words ?? card.querySelector("[data-words]")?.dataset.words ?? ""}`.toLowerCase();
+        const words = `${title} ${card.textContent} ${WORDS[(card.matches(".ability") ? card : card.firstElementChild).id] ?? ""}`.toLowerCase();
         const hit = !all || terms.every(term => words.includes(term)), usable = !(card.matches(".ability") ? card : card.firstElementChild).hidden;
         card.classList.toggle("oly-away", !hit || !usable);
         if (hit && usable) any++;

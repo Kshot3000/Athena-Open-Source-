@@ -184,6 +184,12 @@
 .ability-box .ability:hover{background:#ffffff08}
 .ability:disabled{opacity:.55;cursor:default}
 .ability .oly-glyph{width:1.6em;height:1.6em;color:var(--a-light)}
+.ability-tall{flex-direction:column;gap:0;padding:0;overflow:hidden}
+.ability-tall .ability-copy{padding:var(--a-gap-3) var(--a-gap-4)}
+.ability-look{display:grid;place-items:center;width:100%;aspect-ratio:2;overflow:hidden;background:radial-gradient(circle at 50% 45%,#16397a,#0b1b41 72%)}
+.ability-look img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--a-calm)}
+.ability-look .oly-glyph{width:calc(var(--a-u)*3.2);height:calc(var(--a-u)*3.2)}
+.ability:hover .ability-look img{transform:scale(1.03)}
 .ability-copy{display:grid;min-width:0}
 .ability-copy strong{font-weight:600;font-size:calc(var(--a-u)*1.1);line-height:1.4}
 .ability-copy b{font:inherit}

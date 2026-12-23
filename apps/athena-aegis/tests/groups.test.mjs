@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { FEW, SKY, placeHome } from "../ui/olympus.mjs";
-import { GROUPS, ORB_GROUPS, STARS, TRY, groupOf } from "../ui/groups.mjs";
+import { GROUPS, ORB_GROUPS, PICTURED, STARS, TRY, WORDS, groupOf, wordsOf } from "../ui/groups.mjs";
 import { READY_TOOLS } from "../ui/tool-library.mjs";
 import { graphicsLevel, heroFrameRate, strongCard } from "../ui/pace.mjs";
 
@@ -36,6 +36,14 @@ test("the stars and the words to try belong to real cards", () => {
   for (const { icon } of ORB_GROUPS) assert.ok(existsSync(new URL(`../ui/assets/olympus/app-${icon}.svg`, import.meta.url)), icon);
   assert.equal(groupOf("tool:get_weather"), "world");
   assert.equal(groupOf("app:nav-chess"), "play");
+});
+
+test("everyday words find a card, and a picture belongs to a card", () => {
+  assert.deepEqual(Object.keys(WORDS).sort(), [...all].sort(), "add everyday words for it in groups.mjs");
+  for (const name of PICTURED) assert.ok(all.includes(`nav-${name}`) && existsSync(new URL(`../ui/assets/abilities/${name}.webp`, import.meta.url)), name);
+  assert.deepEqual(wordsOf("How do I make a picture?"), ["make", "picture"]);
+  assert.deepEqual(wordsOf("me"), ["me"]);
+  assert.deepEqual(wordsOf(" "), []);
 });
 
 test("at every window size the stars are clear of each other, the orb and the edges", () => {
