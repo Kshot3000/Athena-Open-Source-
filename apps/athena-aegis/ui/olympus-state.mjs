@@ -64,12 +64,12 @@ export function olympusState(s = {}) {
     case "thinking": return s.writing && !words(s.step) ? result("thinking", "Answering") : result("thinking", "Thinking", words(s.step));
   }
   const model = s.model ?? {}, description = words(model.description);
-  if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her model is loading on this device.");
+  if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her brain is loading on this device.");
   // The failed request is the newest news, unless the model itself is down.
   if (model.missing && model.arriving?.running) return result("standby", "On her way", words(model.arriving.line), ["see-downloads"], { light: model.arriving.share });
   if (model.missing && model.arriving?.share) return result("error", "Her download is paused", words(model.arriving.line) || `${Math.round(model.arriving.share * 100)}% of her brain is here. It carries on from there.`, ["carry-on"], { light: model.arriving.share });
   if (model.missing) return result("error", "Not set up yet", "Her brain is not on this PC yet. It is downloaded once.", ["set-up"]);
-  if (model.state === "error") return result("error", "Her model stopped", description || "The app gave no reason.", ["retry-model", "diagnostics"]);
+  if (model.state === "error") return result("error", "Her brain stopped", description || "The app gave no reason.", ["retry-model", "diagnostics"]);
   if (words(s.turnError)) return result("error", "That didn't finish", words(s.turnError), ["edit-again", "dismiss-error"]);
   if (words(s.hearingError)) return result("error", "She can't hear you", words(s.hearingError), ["dismiss-error"]);
   if (words(s.voiceError)) return result("error", "Her voice stopped", words(s.voiceError), ["dismiss-error"]);
@@ -78,7 +78,7 @@ export function olympusState(s = {}) {
   if (model.state === "ready" && words(s.team)) return result("standby", "Her team is working", [words(s.team), waking].filter(Boolean).join(" "));
   if (model.state === "ready") return result("standby", "Standing by", waking);
   if (model.state === "disconnected" || model.state === "not_installed")
-    return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her model isn't loaded.", ["retry-model"]);
+    return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her brain isn't loaded.", ["retry-model"]);
   return result("standby", "Standing by", description);
 }
 
@@ -102,5 +102,7 @@ export function plainRefusal(text) {
     return "Something in this chat looks like a password or a key, so it was not sent. Take it out and ask again.";
   if (/^Aegis blocked (?:this message|those words) \(/.test(reason))
     return "It reads like an attempt to switch off Athena's safety rules or to get at secrets, so it was not sent. If you meant something else, say it another way.";
+  // What the program that runs her model says about itself.
+  if (/^(?:Qwen (?:did not respond|stopped responding|has not started)|Local model response interrupted|Local Qwen runtime returned an error)/.test(reason)) return "Her brain did not answer.";
   return reason;
 }
