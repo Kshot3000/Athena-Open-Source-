@@ -1,7 +1,8 @@
 // RELIABLE-1: questions with one exact answer, worked out here and never by
 // the model: the time, a date, the days until something, sums, unit
-// conversions, and coins, dice and picks (chance.mjs). Pure logic; every function takes `now`. Anything this file is
-// not sure about returns null and goes to Athena as usual.
+// conversions, and coins, dice and picks (chance.mjs). Pure logic; every
+// function takes `now`. Anything this file is not sure about returns null and
+// goes to Athena as usual.
 
 import { nextDate } from "./named-days.mjs";
 import { isOnceMore, parseChance } from "./chance.mjs";
