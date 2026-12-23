@@ -44,3 +44,12 @@ test("no layer of the main screen waits for the driver while it starts", () => {
   for (const name of ["night", "statue", "light-orb"])
     assert.doesNotMatch(readFileSync(new URL(`../ui/${name}.mjs`, import.meta.url), "utf8"), /LINK_STATUS/, name);
 });
+
+test("each layer of the main screen has a still form for the time the graphics chip is away", () => {
+  const screen = readFileSync(new URL("../ui/olympus.mjs", import.meta.url), "utf8"), look = readFileSync(new URL("../ui/olympus.css", import.meta.url), "utf8");
+  // BASE-BACK-1: without these the middle of the screen was empty until the chip came back.
+  assert.equal(screen.match(/addEventListener\("webglcontextlost"/g).length, 3, "the orb, the sky and Athena");
+  const still = /\.oly-core\[data-still=true\]\{background:url\("\.\/(assets\/olympus\/[\w-]+\.webp)"\)/.exec(look);
+  assert.ok(still, "the still orb is a picture of the orb itself");
+  assert.ok(readFileSync(new URL(`../ui/${still[1]}`, import.meta.url)).length > 20000);
+});
