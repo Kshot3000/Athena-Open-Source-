@@ -166,6 +166,7 @@
           <button type="button" id="nav-calendar" class="ability" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Calendar</b></strong><span class="ability-line">See your week and plan it</span></span></button>
           <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
+          <button type="button" id="nav-cook" class="ability" aria-haspopup="dialog" aria-controls="cook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Cook with me</b></strong><span class="ability-line">One big step at a time, hands free</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
           <button type="button" id="nav-jobs" class="ability" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Long jobs</b></strong><span class="ability-line">Research that ends in a report</span></span></button>
@@ -1473,6 +1474,31 @@
   </section>
   <svg class="lists-sky" data-lists="sky" aria-hidden="true"></svg>
   <p class="lists-status" data-lists="status" role="status"><span data-lists="said"></span><button type="button" data-lists="undo" hidden>Undo</button></p>
+</dialog>
+<dialog id="cook" class="pulse cook" aria-labelledby="cook-title">
+  <header class="pulse-bar">
+    <h2 id="cook-title" data-cook="title" tabindex="-1">Cook with me</h2>
+    <form class="pulse-form cook-ask" data-cook="form" hidden><label class="sr-only" for="cook-question">Ask about this recipe</label><input id="cook-question" data-cook="question" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Can I use oil instead?"></form>
+    <button type="button" data-cook="voice" aria-pressed="false">Read aloud</button>
+    <button type="button" data-cook="talk" aria-pressed="false" hidden>Talk</button>
+    <button type="button" class="pulse-close" data-cook="close" aria-label="Close the kitchen">×</button>
+  </header>
+  <section class="cook-stage" aria-live="polite">
+    <p class="cook-where" data-cook="where"></p>
+    <h3 class="cook-step" data-cook="step" tabindex="-1"></h3>
+    <ul class="cook-uses" data-cook="uses" aria-label="For this step" hidden></ul>
+    <ul class="cook-needs" data-cook="needs" aria-label="Ingredients" hidden></ul>
+    <div class="cook-times" data-cook="times" hidden></div>
+    <div class="cook-none" data-cook="none" hidden>
+      <h3>What are we cooking?</h3>
+      <form class="pulse-form" data-cook="write"><label class="sr-only" for="cook-dish">A dish</label><input id="cook-dish" data-cook="dish" maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="Pancakes for four"><button type="submit">Cook</button></form>
+      <p data-cook="wait" role="status" hidden></p>
+      <div data-cook="before" hidden><h4>From your chats</h4><ul data-cook="recent"></ul></div>
+    </div>
+    <p class="cook-said" data-cook="said" role="status"></p>
+  </section>
+  <ul class="cook-timers" data-cook="timers" aria-label="Timers" hidden></ul>
+  <nav class="cook-go" data-cook="go" aria-label="Steps" hidden><button type="button" data-cook="back">Back</button><ol data-cook="stars"></ol><button type="button" class="cook-next" data-cook="next">Next step</button></nav>
 </dialog>
 <dialog id="translate" class="pulse translate" aria-labelledby="translate-title">
   <header class="pulse-bar">

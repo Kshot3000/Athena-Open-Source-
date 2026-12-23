@@ -48,7 +48,7 @@ test("a recipe for six turned into one for two", () => {
   for (const line of ["- 1/2 lbs ground beef", "- 1 cup marinara sauce", "- 2/3 cup ricotta cheese", "- 3 to 4 lasagna noodles", "- 1/3 of a 15 oz can tomatoes", "- 135 g mozzarella", "- Salt and pepper to taste"]) assert.ok(two.includes(line), line);
   assert.doesNotMatch(two, /375|Preheat/); assert.match(scaleRecipe(RECIPE, "", asksForServings("double that")), /- 3 lbs ground beef[\s\S]*- 18 to 24 lasagna noodles[\s\S]*bigger pan/);
   assert.equal(scaleRecipe(RECIPE, "lasagna recipe", { people: 2 }), null, "nobody said how many it is for"); assert.equal(scaleRecipe("Sure, here are ideas.", "for 6", { people: 2 }), null);
-  assert.equal(servingsOf("**Serves:** 4"), 4); assert.equal(nice(2 / 3), "2/3"); assert.equal(nice(1.5), "1 1/2");
+  assert.equal(servingsOf("**Serves:** 4"), 4); assert.equal(servingsOf("Roast chicken serves four.\n1. Roast for 60 to 75 minutes."), 4); assert.equal(servingsOf("1. Roast for 60 to 75 minutes. Rest for 10 more minutes."), null); assert.equal(servingsOf("1. Fry for two minutes.", "pancakes for 6"), 6); assert.equal(nice(2 / 3), "2/3"); assert.equal(nice(1.5), "1 1/2");
 });
 
 test("two days before it is due, with the day in her answer", () => {

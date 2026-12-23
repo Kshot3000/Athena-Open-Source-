@@ -1,0 +1,205 @@
+/**
+ * COOK-1: a recipe as something to do. Pure logic: what is a recipe and what
+ * stands in it, what each step needs and how long it takes, and what somebody
+ * with flour on their hands says to get on.
+ */
+import { isGrocery } from "./list-aisles.mjs";
+import { capital, flat, noAmount, stems } from "./list-words.mjs";
+import { SPAN, spanMs } from "./reminder-times.mjs";
+import { servingsOf } from "./recipe-scale.mjs";
+
+const LIMIT = { needs: 60, steps: 60, step: 230, title: 60 };
+const bare = line => flat(String(line).replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\*\*|__|`|~~)/g, "").replace(/(^|\s)[*_](\S[^*_]*)[*_](?=\s|$|[,.:;])/g, "$1$2"));
+const NEEDS = /^(?:(?:the |all |main |your )?ingredients?\b|what you(?:'ll| will)? need\b|you(?:'ll| will)? need\b|shopping list\b)/i;
+const HOW = /^(?:(?:cooking |step[- ]by[- ]step |baking )?(?:instructions?|directions?|method|procedure|steps?|preparation)\b(?! \d)|how to (?:make|cook|prepare|bake)\b|to (?:make|cook)\b|let's cook\b)/i;
+const AFTER = /^(?:(?:pro |chef's |helpful |cooking |quick |extra )?tips?\b|notes?\b|serving (?:suggestions?|ideas)\b|to serve\b|storage\b|storing\b|leftovers\b|variations?\b|nutrition|substitut|equipment\b|why\b|make[- ]ahead\b|enjoy\b|optional\b|safety\b)/i;
+const COOKING = /\b(?:preheat|bake|boil|simmer|roast|fry|saut[eé]|stir|whisk|mix|chop|slice|dice|season|drain|melt|heat|grill|brown|knead|pour|combine|marinate|layer|sprinkle|cook|serve|chill|beat|fold|toss|spread|cover|rest|glaze|brush)\b/i;
+
+/** A long step is two things to do. It is cut between sentences, never inside one. */
+function pieces(text) {
+  if (text.length <= LIMIT.step) return [text];
+  const out = []; for (const sentence of text.split(/(?<=[.!?])\s+(?=[\p{Lu}\d"“(])/u)) { const last = out.at(-1); if (last && last.length + sentence.length < LIMIT.step * .75) out[out.length - 1] = `${last} ${sentence}`; else out.push(sentence); }
+  return out;
+}
+const closed = text => /[.!?:)]$/.test(text) ? text : `${text}.`;
+const titled = words => capital(flat(words.replace(/[,(:–-]*\s*\b(?:serves|makes|feeds)\b.*$/i, "").replace(/^(?:recipe(?: for)?|how to (?:make|cook|bake|prepare)|dish)\s*:?\s+/i, "").replace(/^(?:an? |the |some )(?=\S)/i, "").replace(/\s*[([].*$/, "").replace(/\s+(?:recipe|for (?:\d+|two|four|six|one)(?: people)?)\b.*$/i, "").replace(/[:.!?]+$/, "")));
+/** "How do I make lasagna for 6" is about lasagna. */
+export function dishOf(ask) {
+  const said = flat(ask).replace(/[?.!]+$/, ""), m = /\b(?:recipe (?:for|of)|how (?:do|can|should|would) (?:i|you|we) (?:make|cook|bake|prepare|roast|grill|fry|glaze)|how to (?:make|cook|bake|prepare|roast|grill|fry|glaze)|(?:cook|bake|make|prepare)) (.{3,60})$/i.exec(said) ?? /^(?:(?:an? |the |give me |i need |i want |some |easy |simple |quick |good |best |your )+)?(.{3,50}?) recipe\b/i.exec(said);
+  const dish = m && titled(m[1].replace(/\s+(?:for (?:\d+|two|three|four|five|six|eight|ten|christmas|dinner|lunch|tonight|the|my|a)\b.*|from scratch.*|with me.*|step by step.*|tonight|today|in (?:the|an|a|my) .*|together|please)$/i, ""));
+  return dish && dish.length <= LIMIT.title ? dish : "";
+}
+
+/**
+ * The recipe in a text, or null when there is none.
+ * @param {string} text an answer of hers, or something the owner pasted
+ * @param {string} ask what was asked, for its name and how many it serves
+ * @returns {{ title: string, serves: number|null, needs: string[], steps: { name: string, text: string, uses: string[], times: { label: string, ms: number }[] }[] } | null}
+ */
+export function readRecipe(text, ask = "") {
+  const needs = [], loose = [], groups = { how: [], other: [] }; let part = "", name = "", title = "", open = null;
+  const step = (on, words, lead = "") => { on.push(open = { name: lead, text: words }); };
+  for (const line of String(text ?? "").split(/\r?\n/)) {
+    if (!line.trim()) { continue; }
+    const bullet = /^(\s*)[-*•+]\s+(?:\[[ xX]\]\s*)?(.+)$/.exec(line), numbered = !bullet && /^\s*(?:#+\s*)?(?:\*\*)?(?:step\s+)?(\d{1,2})[.):]\s*(.+)$/i.exec(line), alone = !bullet && !numbered && /^\s*(?:#+\s*)?(?:\*\*)?step\s+\d{1,2}(?:\*\*)?:?\s*$/i.test(line);
+    const words = bare(bullet?.[2] ?? numbered?.[2] ?? line.replace(/^\s*#+\s*/, "")); if (!words && !alone) continue;
+    const heading = !bullet && (/^\s*#/.test(line) || /^\s*\*\*[^*]+\*\*:?\s*$/.test(line) || !numbered && /:\s*$/.test(line) && words.length < 60);
+    if (heading && !numbered && !alone) {
+      const label = words.replace(/:$/, "");
+      if (NEEDS.test(label)) { part = "needs"; name = ""; } else if (HOW.test(label)) { part = "how"; name = ""; } else if (AFTER.test(label)) part = "after";
+      else if (!title && !needs.length && !groups.how.length && part === "") title = titled(label); else name = label;
+      open = null; continue;
+    }
+    if (part === "after") continue;
+    // "Ingredients: 2 eggs, 1 cup of milk" in one line.
+    if (part === "" && /^ingredients?\s*:\s*\S/i.test(words)) { needs.push(...words.replace(/^[^:]*:\s*/, "").split(/\s*[,;]\s*/).filter(Boolean)); continue; }
+    // Its name, on a line of its own at the top.
+    if (part === "" && !title && !bullet && !numbered && !loose.length && words.length <= LIMIT.title && !/(?<!\bserves (?:\d+|\w+))[.!?:,]$|^(?:serves|makes|yields?|servings?|prep|cook|total|sure|here|of course|certainly)\b/i.test(words)) { title = titled(words); continue; }
+    if (part === "needs") { if (bullet || numbered) needs.push(words.replace(/[.;,]$/, "").replace(/^optional\s*:\s*(.+)$/i, "$1 (optional)")); else if (needs.length && COOKING.test(words) && words.length > 40) { part = "how"; step(groups.how, words); } continue; }
+    const on = part === "how" ? groups.how : groups.other;
+    if (alone) { step(on, "", ""); open.gathers = true; continue; }
+    if (numbered) {
+      const led = /^\s*(?:#+\s*)?(?:\*\*)?(?:step\s+)?\d{1,2}[.):]\s*\*{0,2}([^*:]{2,60}?)(?::\*\*|\*\*:?|:)\s+(.+)$/i.exec(line);
+      // "### 1. Make the sauce" only names what follows.
+      if (heading) { step(on, "", words.replace(/:$/, "")); open.gathers = true; } else if (led) step(on, bare(led[2]), bare(led[1])); else step(on, words, "");
+      continue;
+    }
+    if (bullet) {
+      if (open && (open.gathers || bullet[1].length || !open.text)) { open.text = flat(`${open.text && closed(open.text)} ${words}`); continue; }
+      if (part === "how") { const led = /^([^:.]{3,40}):\s+(.{12,})$/.exec(words); step(on, led?.[2] ?? words, led?.[1] ?? name); } else loose.push(words.replace(/[.;,]$/, ""));
+      continue;
+    }
+    if (open && (part === "how" || !open.text)) { if (open.gathers || /^\s/.test(line) || !open.text) { open.text = flat(`${open.text && closed(open.text)} ${words}`); continue; } }
+    if (part === "how" && COOKING.test(words)) step(on, words, name);
+  }
+  if (!needs.length && loose.length > 1 && loose.filter(each => isGrocery(noAmount(each))).length * 2 >= loose.length) needs.push(...loose);
+  const written = (groups.how.length > 1 ? groups.how : needs.length ? groups.other.length ? groups.other : groups.how : []).filter(each => each.text || each.name);
+  const seen = new Set(), things = needs.filter(each => !seen.has(each.toLowerCase()) && seen.add(each.toLowerCase())).slice(0, LIMIT.needs);
+  if (written.length < 2 || things.length < 2 || written.filter(each => COOKING.test(`${each.name} ${each.text}`)).length * 2 < written.length || things.filter(each => isGrocery(noAmount(each))).length * 3 < things.length) return null;
+  const used = new Set(), steps = written.flatMap(each => pieces(closed(each.text || each.name)).map((words, at) => ({ name: each.text && !same(each.name, words) && !at ? each.name : "", text: words }))).slice(0, LIMIT.steps)
+    .map(each => ({ ...each, uses: usedIn(each.text, things, used), times: timesIn(each.text) }));
+  return { title: title && title.length <= LIMIT.title ? title : dishOf(ask) || "Your recipe", serves: servingsOf(text, ask), needs: things, steps };
+}
+// "Preheat oven: Preheat the oven to 375°F" says it twice.
+const same = (name, words) => { const said = stems(words); return !name || stems(name).every(word => said.slice(0, 9).includes(word)); };
+
+// ── What a step needs ─────────────────────────────────────────
+const KIND = new Set(stems("large medium small fresh dried ground unsalted salted all-purpose allpurpose purpose boneless skinless skin-on kosher extra virgin extra-virgin grated minced chopped sliced diced shredded whole can cans canned low sodium reduced-sodium cold warm hot room temperature softened melted ripe raw frozen plain clove cloves pinch dash bunch stick sprig sprigs heavy light finely roughly thinly more plus taste optional about pound cup"));
+const HAS_AMOUNT = /[\d¼-¾⅐-⅞]|^(?:a|an|one|two|three|four|half) /i;
+const wordsOf = need => { const all = stems(noAmount(need.replace(/\s*\([^)]*\)/g, ""))); const own = all.filter(word => !KIND.has(word)); return own.length ? own : all; };
+/** The ingredients with an amount that a step is the first to use. `used` keeps what earlier steps took. */
+function usedIn(text, needs, used) {
+  const said = stems(text), taken = new Set(), hits = new Set(), list = needs.map((need, at) => ({ need, at, words: wordsOf(need) })).filter(each => each.words.length).sort((a, b) => b.words.length - a.words.length);
+  for (const { at, words } of list) for (let from = 0; from + words.length <= said.length; from++) if (words.every((word, i) => said[from + i] === word && !taken.has(from + i))) { words.forEach((_, i) => taken.add(from + i)); hits.add(at); }
+  // "The chicken" is the chicken thighs, as long as no other thing could be meant.
+  for (const { at, words } of list) if (!hits.has(at)) for (const word of new Set([words.at(-1), words[0]])) {
+    if (word === "bak" || !isGrocery(word) || list.some(other => other.at !== at && other.words.includes(word))) continue;
+    const from = said.findIndex((each, i) => each === word && !taken.has(i)); if (from >= 0) { taken.add(from); hits.add(at); break; }
+  }
+  return [...hits].sort((a, b) => a - b).filter(at => HAS_AMOUNT.test(needs[at]) && !used.has(at) && used.add(at)).map(at => needs[at]).filter(need => !text.toLowerCase().includes(need.toLowerCase().split(",")[0]));
+}
+/** How much of it, in the words of the recipe: "butter" is "2 tbsp unsalted butter, melted". */
+export function amountOf(what, needs) {
+  const asked = stems(what).filter(word => !KIND.has(word)); if (!asked.length) return [];
+  const whole = needs.filter(need => { const words = stems(need); return asked.every(word => words.includes(word)); });
+  return whole.length ? whole : needs.filter(need => asked.includes(wordsOf(need).at(-1)));
+}
+
+// ── How long a step takes ─────────────────────────────────────
+const RANGE = new RegExp(`(?:(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\\s*(?:-|–|—|to|or)\\s*)?(${SPAN})`, "gi"), NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+export function timesIn(text) {
+  const out = [], said = String(text).replace(/(\d) ?(?:½|1\/2)/g, "$1.5").replace(/(\d) ?(?:¼|1\/4)/g, "$1.25").replace(/½|1\/2/g, "0.5");
+  for (const m of said.matchAll(RANGE)) {
+    const before = said.slice(0, m.index).toLowerCase(), unit = /(sec|min|hour|hr|day|week)/i.exec(m[2])?.[1].toLowerCase(); if (!unit || unit === "day" || unit === "week") continue;
+    // "Every 10 minutes", "the last 10 minutes", "10 minutes before it is done" are not a time to wait.
+    if (/\b(?:every|last|final|first|within|than|another day|up to \d+ days?|total(?: time)?:?)\s*$/.test(before) || /^\s*(?:before|ahead|earlier|per pound|a pound|per kg|old)\b/i.test(said.slice(m.index + m[0].length))) continue;
+    const low = m[1] && (NUMBERS.includes(m[1].toLowerCase()) ? NUMBERS.indexOf(m[1].toLowerCase()) : Number(m[1])), ms = low ? low * ({ sec: 1000, min: 60_000 }[unit] ?? 3_600_000) : spanMs(m[2]);
+    if (ms >= 15_000 && ms <= 24 * 3_600_000 && !out.some(each => each.ms === ms)) out.push({ label: flat(m[0]), ms });
+  }
+  return out.slice(0, 3);
+}
+/** "20:00", "1:05:00" */
+export function clock(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), two = n => String(n).padStart(2, "0"); return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+}
+const DOING = { bake: "baking", simmer: "simmering", boil: "boiling", roast: "roasting", rest: "resting", cool: "cooling", chill: "chilling", fry: "frying", cook: "cooking", marinate: "marinating", rise: "rising", brown: "browning", sear: "searing", steam: "steaming", grill: "grilling", toast: "toasting", knead: "kneading", soak: "soaking", broil: "broiling", stand: "standing", proof: "proofing" };
+/** What a timer is for: "pasta" in "Boil the pasta for 9 minutes", "simmering" where more than one thing is in the pot. */
+export function timerName(step, needs, label = "", title = "") {
+  const at = Math.max(0, step.text.indexOf(label)), from = Math.max(step.text.lastIndexOf(". ", at), step.text.lastIndexOf("; ", at), step.text.lastIndexOf(", then ", at)) + 1, said = step.text.slice(from, at + label.length), foods = new Map(), own = new Set([...needs.map(need => wordsOf(need).at(-1)).filter(word => word && isGrocery(word)), stems(title).at(-1)]);
+  for (const word of said.match(/\p{L}+/gu) ?? []) { const key = stems(word)[0]; if (own.has(key) && !/^(?:water|salt|pepper|oil|butt)/.test(key)) foods.set(key, word.toLowerCase()); }
+  if (foods.size === 1) return [...foods.values()][0];
+  const verb = [...said.matchAll(new RegExp(`\\b(${Object.keys(DOING).join("|")})\\b`, "gi"))].at(-1)?.[1].toLowerCase(); return verb ? DOING[verb] : "cooking";
+}
+
+// ── What is said with floury hands ────────────────────────────
+const plain = text => flat(text).replace(/[’]/g, "'").toLowerCase().replace(/[?.!,\s]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|alright|all right|right|so|um|uh|well|great|perfect|good|thanks|thank you|now|athena|please)[, ]+)+(?=\S)/, "").replace(/^(?:can|could|will|would) you (?:please )?/, "").replace(/(?<!^(?:what|and|then)),? (?:please|now|athena|for me|then)$/, "").replace(/[?.!,\s]+$/, "");
+const COUNT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
+const number = word => COUNT[word] ?? Number(word);
+const WORDS = [
+  [/^(?:(?:go to |on to |to |what(?:'s| is) |show me |read (?:me )?)?(?:the )?next(?: step| one| bit)?|next,? next|go on|carry on|continue|keep going|move on|what(?:'s| is)? next|what (?:do i do |comes |do we do )?(?:now|next|after that)|then what|and then|and now|done(?: with (?:that|this))?|(?:i(?:'m| am)|we(?:'re| are)|that(?:'s| is)|it(?:'s| is)) (?:done|ready|finished)(?: with (?:that|this))?|finished|ready|got it|i (?:did|have done) (?:it|that|this)|i(?:'ve| have) (?:done|finished) (?:it|that|this)|did (?:it|that)|check)$/, () => ({ do: "next" })],
+  [/^(?:(?:go )?back(?: (?:one|a)(?: step)?| up)?|(?:go (?:back )?to |show me |read (?:me )?)?(?:the )?(?:previous|last|step before)(?: step| one)?|one (?:step )?back|what was (?:the )?(?:last|previous) (?:step|one))$/, () => ({ do: "back" })],
+  [/^(?:(?:say|read)(?: me)? (?:it|that|this|the step)(?: to me)?(?: again| one more time| once more)?|(?:repeat|again|once more|one more time|come again|pardon(?: me)?|sorry|what|huh|what was that|what did you say|say again)(?: (?:it|that|this|the step))?|read (?:it |that |this )?(?:out loud|aloud)|(?:what|which) step (?:am i|are we)(?: (?:on|at))?|where (?:am i|are we|were we)|what (?:do i|am i supposed to|should i) do(?: here)?|i didn't (?:hear|get|catch) (?:that|you|it))$/, () => ({ do: "again" })],
+  [/^(?:start over|start again|(?:go )?(?:back )?to the (?:start|beginning|top)|from the (?:start|beginning|top))$/, () => ({ do: "to", at: 1 })],
+  [/^(?:go (?:back )?to |jump to |show me |read (?:me )?|what(?:'s| is) )?(?:the )?(?:step (?:number )?(\w+)|(first|second|third|fourth|fifth) step)$/, m => { const at = number(m[1] ?? m[2]); return at > 0 ? { do: "to", at } : null; }],
+  [/^(?:show(?: me)?|read(?: me)?|go (?:back )?to|what are|list|see|open)(?: (?:the|all the|my))? (?:ingredients|ingredient list|things i need)(?: again)?$|^(?:the )?ingredients$|^what (?:do i need|goes in(?:to)? (?:it|this|that))(?: for (?:this|it|that))?$/, () => ({ do: "needs" })],
+  [new RegExp(`^(?:(?:start|set|begin|run|put on|give me|make)(?: me)?(?: up)? )?(?:the |a |an |my |that |this )?(?:(${SPAN})[ -]timer|timer(?: (?:for|to|of|on) (${SPAN}))?)(?: for (?:the |my )?(.{2,30}))?$`, "i"), m => ({ do: "timer", ...(m[1] ?? m[2] ? { ms: spanMs(m[1] ?? m[2]) } : {}), ...(m[3] ? { name: m[3] } : {}) })],
+  [/^(?:start|set|begin|run) (?:the |a |my )?timer for (?:the |my )?([a-z][a-z' -]{1,28})$/, m => ({ do: "timer", name: m[1] })],
+  [/^(?:time (?:it|this|that)|start (?:it|timing|the clock|the time|counting))$/, () => ({ do: "timer" })],
+  [/^(?:how (?:long|much (?:time|longer)|many minutes)(?: (?:is|are|do i have|have i got|does it have|until|till))?(?: (?:left|to go|more|still|remaining|it's done|it is done|the timer))*(?: (?:on|for|in) (?:the |my )?(?:timer|it|that|.{3,25}))?|(?:how much )?time left|(?:check|what(?:'s| is)(?: on| left on)?|how(?:'s| is)|show me) (?:the |my )?timers?)$/, () => ({ do: "left" })],
+  [new RegExp(`^(?:give (?:it|me|them|that) |add |i need |(?:it|they) needs? |leave (?:it|them)(?: in)?(?: for)? |another |for another )?(?:another |about |maybe )?(\\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|couple(?: of)?|a couple(?: of)?|a few) (?:more )?min(?:ute)?s?(?: more| longer| to (?:it|the timer))?$`), m => ({ do: "more", ms: ({ a: 1, an: 1, fifteen: 15, twenty: 20, "a few": 3 }[m[1]] ?? (/couple/.test(m[1]) ? 2 : number(m[1]))) * 60_000 })],
+  [/^(?:(?:stop|cancel|end|kill|clear|turn off|switch off|silence|mute|shut off|delete)(?: (?:the|that|this|my))?(?: .{2,20})? ?(?:timers?|alarm|ringing|beeping|bell|noise))$/, () => ({ do: "quiet" })],
+  [/^how (?:much|many)(?: of (?:the )?)? ?(.{2,40}?)(?: (?:do (?:i|we) (?:need|use|put|add|want)|does (?:it|this|that) (?:need|take|say)|should (?:i|we) (?:use|put|add|take)|(?:goes|go) in|was (?:it|that)|is (?:it|that|there)|did (?:it|you) say))?(?: (?:in|into|for|to)(?: (?:it|this|that|here|there|the .{3,20}))?)?(?: again)?$/, m => ({ do: "amount", what: m[1] })],
+  [/^(?:wait|hold on|hang on|one (?:moment|second|minute|sec)|just a (?:moment|second|minute|sec)|give me a (?:moment|second|minute|sec)|not yet)$/, () => ({ do: "wait" })],
+  [/^(?:(?:stop|finish|end|quit|exit|leave|close)(?: the)? (?:cooking|recipe|cook mode|kitchen|this (?:recipe|view|window))|(?:i(?:'m| am)|we(?:'re| are)) (?:done|finished) cooking|(?:close|exit|quit)(?: (?:it|this))?)$/, () => ({ do: "close" })],
+];
+/** An order while she cooks along, or null: a question for her, or talk in the kitchen. */
+export function cookWords(text) {
+  const said = plain(text); if (!said || said.length > 90) return null;
+  for (const [pattern, make] of WORDS) { const m = pattern.exec(said), order = m && make(m); if (order) return order; }
+  return null;
+}
+/** With the microphone open she hears the whole kitchen. This is meant for her. */
+export function isForHer(text) {
+  const said = flat(text).replace(/[’]/g, "'").toLowerCase();
+  return /\bathena\b/.test(said) || /\?\s*$/.test(said) || /^(?:(?:so|and|but|um|uh|ok|okay|well|hey|wait)[, ]+)*(?:what|how|can i|can we|can you|could|should|is it|is this|is that|are the|do i|do we|does|did i|why|when|where do|which|will it|would|i (?:don't|do not|didn't) have|i(?:'ve| have) (?:no|run out)|i(?:'m| am) (?:out of|missing)|i ran out|i (?:forgot|burned|burnt|added|put|used|spilled) |(?:it|this|that|they|the \w+)(?:'s| is| are|'re| looks?| smells?| tastes?| won't| isn't| aren't) |help\b|tell me|explain|convert)/.test(said);
+}
+
+// ── Asking for it ─────────────────────────────────────────────
+const LEAD = "(?:(?:hey|hi|ok|okay|so|great|perfect|nice|yes|yeah|athena|please|now|alright|cool|thanks|good|sounds good|and)[,.! ]+)*(?:(?:can|could|will|would) (?:you|we) (?:please )?)?(?:(?:let's|lets|let us|shall we|i want to|i wanna|i'd like to|i(?:'m| am) (?:going to|gonna|ready to)|ready to|time to|help me(?: to)?|please|start) )?";
+const IT = "(?:it|this|that|them|this one|that one|(?:this|that|the|your|my) (?:recipe|dish|meal|dinner|one)(?: here| above| below)?)", WITH = "(?:with me|with you|together|along with me|step by step|now|then|tonight|today|please|right now|hands ?free)";
+// Words that mean cooking whatever was said before, and words that only do right after a recipe.
+const SURE = [new RegExp(`^${LEAD}cook(?:ing)?(?: ${IT})?(?: ${WITH})*$`, "i"), /^(?:(?:open|start|turn on|go into|show me|show|enter) )?(?:the )?(?:cook(?:ing)?|kitchen) (?:mode|view|with me|screen|along|helper)$/i, new RegExp(`^${LEAD}(?:walk|guide|talk|take|lead) me through (?:the |this |that )?(?:recipe|cooking(?: it| this| that)?|cooking steps)(?: ${WITH})*$`, "i")];
+const LOOSE = [new RegExp(`^${LEAD}(?:make|making|bake|baking|prepare|do) ${IT}(?: ${WITH})*$`, "i"), new RegExp(`^${LEAD}(?:walk|guide|talk|take|lead) me through (?:it|this|that|the steps)(?: ${WITH})*$`, "i"), /^(?:(?:ok|okay|great|yes)[, ]+)?(?:one step at a time|step by step|read me the steps)(?: please)?$/i];
+const DISH = [new RegExp(`^${LEAD}(cook|bake|make|prepare|roast|grill) (.{3,60}?) (?:with me|together with me|along with me|step by step(?: with me)?|hands ?free)(?: ${WITH})*$`, "i"), new RegExp(`^${LEAD}(?:walk|guide|talk|take|lead) me through (cooking|baking|making|preparing|roasting|grilling) (.{3,60}?)(?: ${WITH})*$`, "i")];
+const MADE = /\b(?:soups?|stews?|pies?|cakes?|cupcakes|pancakes?|waffles?|crepes?|lasagn[ae]|pasta|spaghetti|risotto|curry|chil[il]i?|tacos?|burritos?|enchiladas?|quesadillas?|omelett?e?s?|frittata|quiche|pizzas?|burgers?|meatballs?|meatloaf|casserole|salads?|sandwich(?:es)?|stir[- ]fry|fried rice|roast|gravy|stuffing|dressing|sauce|salsa|guacamole|hummus|bread|rolls|biscuits|muffins?|cookies|brownies|fudge|pudding|custard|cheesecake|frosting|icing|dinner|breakfast|lunch|brunch|supper|dessert|gumbo|jambalaya|chowder|ramen|sushi|dumplings|pierogi|gnocchi|paella|falafel|kebabs?|ribs|brisket|wings|fries|mashed potatoes|mac and cheese|eggnog|latkes|tamales|scones|shakshuka|gazpacho|pesto|schnitzel|goulash)\b/i;
+const isDish = words => MADE.test(words) || isGrocery(words);
+/**
+ * "Cook this with me", "let's make it", "bake cookies with me".
+ * @returns {{ do: "cook", dish?: string, loose?: boolean } | null} `loose` means it only when a recipe was just given
+ */
+export function parseCookRequest(text) {
+  const said = flat(text).replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""); if (!said || said.length > 120) return null;
+  for (const pattern of DISH) { const m = pattern.exec(said), dish = m && m[2].replace(/^(?:some|an?|the|my|our)\s+/i, ""); if (dish && !new RegExp(`^${IT}$`, "i").test(m[2]) && (/^(?:cook|bak|roast|grill)/i.test(m[1]) || isDish(dish))) return { do: "cook", dish }; }
+  if (SURE.some(ask => ask.test(said)) && !/^(?:cook|cooking)$/i.test(said)) return { do: "cook" };
+  return LOOSE.some(ask => ask.test(said)) ? { do: "cook", loose: true } : null;
+}
+
+// ── A recipe worth cooking from ───────────────────────────────
+const ASKS = [/\brecipes?\b/i, /^(?:.{0,24}\b)?how (?:do|can|should|would) (?:i|you|we) (?:make|cook|bake|prepare|roast|grill|fry|glaze|braise|smoke) (.{3,70})$/i, /^(?:.{0,12}\b)?how to (?:make|cook|bake|prepare|roast|grill|fry|glaze|braise) (.{3,70})$/i];
+const NOT_ONE = /\b(?:recipes? (?:app|book|box|card|site|website|blog|ideas?|names?)|(?:\d+|some|a few|several|two|three|four|five|other|more) (?:\w+ ){0,3}recipes|recipes(?! for\b)|recipe (?:is|was|says|said|calls|makes|serves|needs)|(?:this|that|my|your|the|her|his|grandma's) recipe|lose|money|disaster|success|save|print|find my|how long|how much|how many|calories|temperature|online|search|website|link|ideas?|what can i (?:make|cook)|something|anything|wine|friends|sense|bed|time for)\b/i;
+/** Does this ask for one recipe? Several, or a question about one, is something else. */
+export function asksForRecipe(text) {
+  const said = flat(text).replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""); if (!said || said.length > 240 || NOT_ONE.test(said)) return false;
+  if (ASKS[0].test(said)) return true;
+  return ASKS.slice(1).some(ask => { const m = ask.exec(said); return m && isDish(m[1].replace(/\b(?:for|with|in|on) .*$/i, "").replace(/^(?:an?|the|some|my|good|easy|simple|homemade|perfect|fluffy|crispy|quick|classic) /gi, "")); });
+}
+/**
+ * How to write it. Asked for "fluffy pancakes" her small model answers in two
+ * sentences without an amount in them. Only her model hears this.
+ */
+export const RECIPE_WAY = "Write one full recipe for a home kitchen: its name as a heading, how many it serves, then \"Ingredients\" as bullets with an amount for each, then \"Instructions\" as numbered steps. One thing to do in each step, with the heat and the minutes where they matter. Use everything in the list and nothing that is not in it. No tips after it.";
+export const askForRecipe = question => `${question}\n\n${RECIPE_WAY}`;
+/** The last question with that way added, for a question that wants a recipe. */
+export function withRecipeWay(messages, question) {
+  const last = messages.at(-1); return last?.role === "user" && asksForRecipe(question) && !last.content.includes(RECIPE_WAY) ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n${RECIPE_WAY}` }] : messages;
+}

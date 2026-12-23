@@ -1,0 +1,93 @@
+// COOK-1: reading a recipe, what each step needs, and what is said with floury hands.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { RECIPE_WAY, amountOf, asksForRecipe, clock, cookWords, dishOf, isForHer, parseCookRequest, readRecipe, timerName, timesIn, withRecipeWay } from "../ui/cook.mjs";
+
+// As her real 4B writes it.
+const COOKIES = `Sugar Cookie
+Serves 12
+Ingredients:
+*   1 ½ cups unsalted butter, softened
+*   1 cup granulated sugar
+*   1 egg
+*   1 teaspoon vanilla extract
+*   2 ¼ cups all-purpose flour
+*   ½ teaspoon baking powder
+*   ¼ teaspoon salt
+
+Instructions:
+1.  Preheat your oven to 350°F (175°C) and line a baking sheet with parchment paper.
+2.  Beat the softened butter and granulated sugar together until the mixture is light and fluffy.
+3.  Add the egg and vanilla extract to the butter mixture and beat until fully combined.
+4.  Whisk the flour, baking powder, and salt together in a separate bowl.
+5.  Gradually add the dry ingredients to the wet ingredients, mixing just until the dough comes together.
+6.  Bake for 9 to 11 minutes, or until the edges are golden brown.
+7.  Let the cookies cool on the baking sheet for 5 minutes before moving them to a wire rack.`;
+
+test("a recipe as she writes it", () => {
+  const r = readRecipe(COOKIES, "sugar cookie recipe"); assert.equal(r.title, "Sugar Cookie"); assert.equal(r.serves, 12); assert.equal(r.needs.length, 7); assert.equal(r.steps.length, 7);
+  assert.deepEqual(r.steps.map(step => step.uses.length), [0, 2, 2, 3, 0, 0, 0], "a baking sheet is no baking powder, and nothing is named twice");
+  assert.deepEqual(r.steps[1].uses, ["1 ½ cups unsalted butter, softened", "1 cup granulated sugar"]);
+  assert.deepEqual(r.steps[5].times, [{ label: "9 to 11 minutes", ms: 540_000 }], "she looks at the early end");
+  assert.equal(timerName(r.steps[5], r.needs, "9 to 11 minutes", r.title), "baking"); assert.equal(timerName(r.steps[6], r.needs, "5 minutes", r.title), "cookies");
+});
+
+test("recipes in the other shapes they come in", () => {
+  const web = readRecipe(`# Classic Beef Lasagna Recipe (Serves 6)\n\nA family favorite.\n\n## Ingredients\n\n**For the sauce:**\n- 1 lb ground beef\n- 1 onion, diced\n- 24 oz jar marinara sauce\n\n**For the cheese layer:**\n- 15 oz ricotta\n- 1 egg\n\n## Instructions\n\n### Step 1: Make the sauce\n- Brown the beef with the onion over medium heat for 8 minutes.\n- Stir in the marinara and simmer for 1 hour 15 minutes.\n\n### Step 2: Mix the cheese\nStir the ricotta and the egg together.\n\n### Step 3: Bake\nBake at 375°F for 45 minutes. Let it rest for 15 minutes.\n\n## Tips\n1. Make it a day ahead.\n2. Freeze what is left.`);
+  assert.equal(web.title, "Classic Beef Lasagna"); assert.equal(web.serves, 6); assert.equal(web.needs.length, 5); assert.equal(web.steps.length, 3);
+  assert.equal(web.steps[0].text, "Brown the beef with the onion over medium heat for 8 minutes. Stir in the marinara and simmer for 1 hour 15 minutes."); assert.equal(web.steps[0].name, "Make the sauce"); assert.deepEqual(web.steps[0].times.map(time => time.ms), [480_000, 4_500_000]);
+  assert.deepEqual(web.steps[2].times.map(time => timerName(web.steps[2], web.needs, time.label, web.title)), ["baking", "resting"]);
+  const bold = readRecipe(`**Garlic Shrimp**\n\n**Ingredients:**\n1. 1 lb shrimp\n2. 4 cloves garlic\n3. 2 tbsp butter\n\n**Directions:**\n1. **Prep:** Peel the shrimp and mince the garlic.\n2. **Melt the butter:** Melt the butter in a pan over medium heat.\n3. **Cook:** Cook the shrimp for 2 minutes per side.`);
+  assert.deepEqual([bold.title, bold.needs.length, bold.steps.length], ["Garlic Shrimp", 3, 3]); assert.equal(bold.steps[1].text, "Melt the butter in a pan over medium heat."); assert.equal(bold.steps[1].name, "", "the name said the same");
+  const pasted = readRecipe("Grandma's pancakes\nIngredients: 2 cups flour, 2 eggs, 1 1/2 cups milk\nMix the flour, the eggs and the milk.\nFry them in butter for 2 minutes on each side.", "cook this with me");
+  assert.equal(pasted, null, "no steps to be sure of");
+  const lines = readRecipe("Grandma's pancakes\n\nIngredients:\n- 2 cups flour\n- 2 eggs\n- 1 1/2 cups milk\n\nMethod:\nMix the flour, the eggs and the milk.\nFry them in butter for 2 minutes on each side.");
+  assert.deepEqual([lines.title, lines.steps.length], ["Grandma's pancakes", 2]);
+  // A long step becomes two that fit on the screen.
+  const long = readRecipe(`Ingredients:\n- 1 chicken\n- 2 lbs potatoes\n- 3 carrots\n\nSteps:\n1. Preheat the oven to 425°F and put a rack in the lower third. Pat the chicken dry with paper towels and rub it with oil, salt and pepper on all sides. Cut the potatoes and the carrots into pieces of about an inch and put them into a large roasting pan. Roast for 1 hour and 10 minutes.\n2. Let it rest for 10 minutes and serve.`, "how do I make roast chicken for 4?");
+  assert.equal(long.title, "Roast chicken"); assert.equal(long.steps.length, 3); assert.ok(long.steps.every(step => step.text.length < 260)); assert.equal(long.steps[1].times[0].ms, 4_200_000);
+  for (const other of ["", "Prepare the meat sauce by browning beef, then bake at 375°F for 45 minutes.", "1. Open Settings.\n2. Choose Sound.\n3. Pick your speaker.", "Ingredients of a good speech:\n- a story\n- a joke\n\nSteps:\n1. Write it.\n2. Read it aloud.", "Monday: tacos\nTuesday: soup"]) assert.equal(readRecipe(other), null, other);
+});
+
+test("the times in a step", () => {
+  const ms = text => timesIn(text).map(time => time.ms / 60_000);
+  assert.deepEqual(ms("Bake for 25-30 minutes."), [25]); assert.deepEqual(ms("Cook four to five minutes, flip and cook 2 more minutes."), [4]); assert.deepEqual(ms("Simmer for an hour and a half."), [90]); assert.deepEqual(ms("Simmer 1 to 1 1/2 hours."), [60]);
+  assert.deepEqual(ms("Toast for 30 seconds."), [.5]); assert.deepEqual(ms("Baste every 20 minutes."), []); assert.deepEqual(ms("Uncover for the last 10 minutes."), []); assert.deepEqual(ms("Keeps for 3 days."), []); assert.deepEqual(ms("Heat the oven to 375°F."), []);
+  assert.equal(clock(1_200_000), "20:00"); assert.equal(clock(3_905_000), "1:05:05"); assert.equal(clock(-5), "0:00");
+});
+
+test("with floury hands", () => {
+  const does = (words, want) => { for (const said of words) assert.deepEqual(cookWords(said), want, said); };
+  does(["next", "Next step.", "okay next", "what's next?", "done", "Athena, next please", "I'm done with that", "got it", "go on", "that's done", "ok, what now?"], { do: "next" });
+  does(["go back", "previous step", "back", "back one step"], { do: "back" });
+  does(["say that again", "repeat", "repeat the step please", "what was that?", "sorry?", "what step are we on", "again"], { do: "again" });
+  does(["step 3", "go to step three", "go back to step 3"], { do: "to", at: 3 }); does(["start over"], { do: "to", at: 1 });
+  does(["ingredients", "show me the ingredients", "what do I need?"], { do: "needs" });
+  does(["start the timer", "timer", "set the timer please", "time it"], { do: "timer" }); does(["set a timer for 10 minutes", "10 minute timer"], { do: "timer", ms: 600_000 }); does(["set a 12 minute timer for the rice", "set a timer for 12 minutes for the rice"], { do: "timer", ms: 720_000, name: "rice" }); does(["start a timer for the rice"], { do: "timer", name: "rice" });
+  does(["how much time is left?", "how long left", "how much longer", "how long until it's done", "how much time left on the timer", "check the timer"], { do: "left" });
+  does(["two more minutes", "give it 2 more minutes", "another 2 minutes", "add two minutes"], { do: "more", ms: 120_000 });
+  does(["stop the timer", "turn off the alarm", "stop that beeping"], { do: "quiet" });
+  does(["how much butter?", "how much butter do I need", "how much butter goes in", "how much butter was it again"], { do: "amount", what: "butter" }); does(["how many eggs"], { do: "amount", what: "eggs" });
+  does(["wait", "hold on", "one second"], { do: "wait" }); does(["stop cooking", "we're done cooking"], { do: "close" });
+  for (const said of ["can I use oil instead of butter", "is it supposed to be this thick", "did you feed the dog", "pass me the salt", "", "the next door neighbor called"]) assert.equal(cookWords(said), null, said);
+  for (const said of ["can I use oil instead of butter", "is it supposed to be this thick", "it's too salty", "I don't have baking powder", "Athena the sauce", "why is it lumpy?"]) assert.ok(isForHer(said), said);
+  for (const said of ["did you feed the dog", "pass me the salt", "dinner in ten minutes everyone", "mom called"]) assert.ok(!isForHer(said), said);
+});
+
+test("how much of it", () => {
+  const { needs } = readRecipe(COOKIES); assert.deepEqual(amountOf("butter", needs), ["1 ½ cups unsalted butter, softened"]); assert.deepEqual(amountOf("the sugar", needs), ["1 cup granulated sugar"]); assert.deepEqual(amountOf("vanilla", needs), ["1 teaspoon vanilla extract"]); assert.deepEqual(amountOf("eggs", needs), ["1 egg"]); assert.deepEqual(amountOf("milk", needs), []);
+});
+
+test("asking to cook, in people's own words", () => {
+  for (const said of ["cook with me", "cook this with me", "let's cook", "let's cook it", "ok let's cook this together", "help me cook this", "walk me through the recipe", "cook mode", "start cooking", "can you cook with me"]) assert.deepEqual(parseCookRequest(said), { do: "cook" }, said);
+  for (const said of ["let's make it", "make this with me", "walk me through it", "great, let's make that", "one step at a time please"]) assert.deepEqual(parseCookRequest(said), { do: "cook", loose: true }, said);
+  for (const [said, dish] of [["cook pancakes with me", "pancakes"], ["bake a chocolate cake with me", "chocolate cake"], ["let's make chicken soup together with me", "chicken soup"], ["walk me through making lasagna", "lasagna"], ["help me cook salmon step by step", "salmon"], ["make some guacamole with me", "guacamole"]]) assert.deepEqual(parseCookRequest(said), { do: "cook", dish }, said);
+  for (const said of ["make a plan with me", "write a story with me", "make a budget step by step", "walk me through making a budget", "how do i cook rice", "how long do i cook a ham", "what should i cook tonight", "cook", "she is a good cook", "make it shorter", "let's play chess", "make me a tip calculator", "walk me through the setup"]) assert.equal(parseCookRequest(said), null, said);
+});
+
+test("a question for one recipe gets the whole recipe", () => {
+  for (const said of ["recipe for fluffy pancakes", "how do i make lasagna", "sugar cookie recipe", "easy salmon recipe for 2", "how do I glaze a ham for christmas dinner", "how to make mashed potatoes for 9", "give me a chili recipe", "how do you make gravy from scratch"]) assert.ok(asksForRecipe(said), said);
+  for (const said of ["how do i make money", "how do i make friends", "how do i make a table in word", "5 dinner recipes", "recipe ideas for chicken", "how long do i cook a turkey", "what can i make with chicken", "how do i make coffee stains go away", "save this recipe", "print the recipe", "this recipe says 2 eggs but i have 1", "find me a recipe online", "how do i make a fire", "how much rice for 4"]) assert.ok(!asksForRecipe(said), said);
+  const asked = [{ role: "user", content: "hi" }, { role: "assistant", content: "Hello." }, { role: "user", content: "recipe for pancakes" }]; assert.ok(withRecipeWay(asked, "recipe for pancakes").at(-1).content.endsWith(RECIPE_WAY)); assert.equal(withRecipeWay(asked, "how are you"), asked); assert.equal(asked[2].content, "recipe for pancakes");
+  assert.equal(dishOf("how do I make mashed potatoes for 9 people?"), "Mashed potatoes"); assert.equal(dishOf("easy sugar cookie recipe please"), "Sugar cookie"); assert.equal(dishOf("what's the weather"), "");
+});
