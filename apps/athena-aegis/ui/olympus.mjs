@@ -24,10 +24,13 @@ import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 
-// How much of her is shown: her gown fades between these two heights of her
-// painting, she is at most this share of her column high and this many times
-// its width, and the plate of light under her is this far above the bottom.
-const FRAME = Object.freeze({ fade: [.5, .68], high: .66, wide: 2.45, ground: 6 });
+// How much of her is shown. The owner chose her whole figure (2026-12-23, from
+// pictures beside a closer look). Her gown would fade between the two heights
+// of `fade`; both lie below her painting, so nothing of her fades. She is at
+// most this share of her column high and this many times its width, and the
+// plate of light at her feet is this far above the bottom. The closer look
+// was { fade: [.5, .68], high: .66, wide: 2.45, ground: 6 }.
+const FRAME = Object.freeze({ fade: [1.2, 1.3], high: .58, wide: 1.5, ground: 5.6 });
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
 const ALONE_PHONE = 15000;    // the same on a phone, whose battery it is
@@ -288,10 +291,10 @@ export function createOlympus(root, host) {
   }
 
   /**
-   * Where she stands in her column. She is shown from her crown down to where
-   * her gown fades into the plate of light she is projected from, as large as
-   * her column lets her be: `tall` is the height of her whole painting, `waist`
-   * where its middle is, on the screen.
+   * Where she stands in her column, on the plate of light she is projected
+   * from, as large as her column lets her be: `tall` is the height of her whole
+   * painting, `waist` where its middle is, on the screen. The plate lies at her
+   * feet, or where her gown fades when `FRAME` shows less of her.
    */
   const standing = u => {
     const width = her.clientWidth, height = her.clientHeight, tall = Math.min(height * FRAME.high, width * FRAME.wide);

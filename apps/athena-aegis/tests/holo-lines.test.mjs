@@ -42,12 +42,14 @@ test("fewer and finer stars, so that she never turns to snow", () => {
   assert.match(statue, /float spark=step\(\.955,fract\(luck\.x\*7\.13\+luck\.z\*3\.7\)\);/, "a few of them are real sparks");
 });
 
-test("she is shown closer: from her crown to where her gown fades into the plate", () => {
+test("she is shown whole, as the owner chose: from her crown to her feet on the plate", () => {
   const ground = groundOf(frame.fade);
-  assert.ok(frame.fade[0] >= .45 && frame.fade[1] <= .72 && ground > frame.fade[0] && ground < frame.fade[1], "the plate is where she has faded");
-  // Down to there her painting is at most 0.32 of its height wide, so this many widths of her column always hold her.
-  assert.ok(frame.wide * .32 < .82, `she is ${(frame.wide * .32).toFixed(2)} of her column wide`);
-  assert.ok(frame.high * (ground - STATUE.crown) < .5, "the upper half of her column stays free for the orb");
+  assert.ok(frame.fade[0] >= 1 && ground >= STATUE.feet, "nothing of her fades, and the plate lies at her feet");
+  // The closer look the owner did not choose still works: there the plate lies where her gown has faded.
+  assert.ok(groundOf([.5, .68]) > .5 && groundOf([.5, .68]) < .68);
+  // Her painting is two thirds as wide as it is high, so this many widths of her column always hold her.
+  assert.ok(frame.wide * STATUE.aspect <= 1, `her painting is ${(frame.wide * STATUE.aspect).toFixed(2)} of her column wide`);
+  assert.ok(frame.high * (STATUE.feet - STATUE.crown) < .6, "the upper part of her column stays free for the orb");
   assert.match(screen, /const \{ width, tall, waist \} = standing\(u\), free = waist - tall \* \.485,/);
   assert.doesNotMatch(screen, /\{[^}]*\bmiddle\b[^}]*\} = standing\(/, "`middle` is the middle part of the screen here");
   // In a tall window the orb stays near her and does not hang in the middle of a long empty sky.

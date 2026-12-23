@@ -499,12 +499,14 @@ old one.
   in nothing.
 - **Fewer and finer stars.** About half as many, the loose ones and those in
   her hair thinned out, and one in twenty is a real spark.
-- **Closer.** `FRAME` in `olympus.mjs` shows her from the crown to where her
-  gown fades into the plate, so her face is large enough to be a face. The
+- **Her whole figure.** The owner saw her whole and closer (from the crown to
+  where her gown fades into the plate) side by side and chose the whole figure.
+  `FRAME` in `olympus.mjs` holds that choice and can show less of her: the
   painting that stands in for her when the graphics chip is away fades at the
-  same place (a mask on `.oly-portrait img`). `groundOf(fade)` in `statue.mjs`
-  says where the plate lies; the orb's place above her in a chat is measured
-  from the same numbers (`standing`).
+  same place (a mask on `.oly-portrait img`), `groundOf(fade)` in `statue.mjs`
+  says where the plate lies, and the orb's place above her in a chat is
+  measured from the same numbers (`standing`). In a tall window the orb stays
+  near her and does not hang in the middle of a long empty sky.
 
 The orb is not changed. Tests: `tests/holo-lines.test.mjs`. Not yet seen on a
 real PC.
