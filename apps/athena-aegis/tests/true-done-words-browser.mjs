@@ -10,7 +10,7 @@ import { decodeReminders } from "../ui/athena-reminders.mjs";
 const ROUNDS = {
   "es-ES": ["anota que gasté 12 euros en el almuerzo", "He guardado ese detalle: \"gasté 12 euros en el almuerzo\". Si necesitas recordar algo más, dime y lo guardaré.", /^Todavía no lo he hecho, así que nada ha cambiado\. Di “remember that”/],
   "fr-FR": ["ajoute du lait et des œufs à ma liste de courses", "J'ai ajouté du lait et des œufs à votre liste de courses.", /^Je ne l'ai pas encore fait, donc rien n'a changé\. Dites “add milk and eggs to my shopping list”/],
-  "de-DE": ["erinnere mich morgen um 9 daran, die Bank anzurufen", "Ich habe die Erinnerung gespeichert.", /^Das habe ich noch nicht getan, es hat sich also nichts geändert\. Es ist keine Erinnerung gesetzt\. Sag “remind me tomorrow at 9 to call the bank”/],
+  "de-DE": ["erinnere mich jeden Tag um 8 an die Tabletten", "Ich habe die Erinnerung gespeichert.", /^Das habe ich noch nicht getan, es hat sich also nichts geändert\. Es ist keine Erinnerung gesetzt\. Sag “erinnere mich morgen um 9 daran, die Bank anzurufen”/],
   "it-IT": ["manda un'email al mio padrone di casa", "Ho inviato l'email al tuo padrone di casa.", /^Non ho inviato nulla\.$/],
   "pt-BR": ["coloque no meu calendário almoço com a Ana na sexta às 13h", "Coloquei o almoço com a Ana no seu calendário.", /^Ainda não fiz isso, então nada mudou\. Diga “add lunch with Sam on Friday at 1pm to my calendar”/],
 };
@@ -39,7 +39,7 @@ for (const [locale, [ask, claim, truth]] of Object.entries(ROUNDS)) for (const s
     const kept = () => page.evaluate(() => localStorage.getItem("athena.reminders.v1")).then(raw => decodeReminders(raw).reminders.length);
     await say("remind me tomorrow at 9 to call the bank"); await settled(); assert.equal(await kept(), 1);
     answer = "Ich habe die Erinnerung auf 10:30 verschoben."; await say("bitte doch lieber eine Stunde später"); await settled();
-    assert.match(await lastReply(), /nichts geändert\. Deine Erinnerung gilt weiterhin für .{4,40}: call the bank\. Sag “cancel it” oder “move it to 10:30”/);
+    assert.match(await lastReply(), /nichts geändert\. Deine Erinnerung gilt weiterhin für morgen um 9:00 Uhr: call the bank\. Sag “cancel it” oder “move it to 10:30”/);
     await shot("de-DE-still-set");
     const n = asked.length; await say("cancel it"); await settled();
     assert.equal(asked.length, n, "the app cancels it, not her model");
