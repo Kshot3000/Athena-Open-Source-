@@ -106,7 +106,7 @@ export function createOlympus(root, host) {
   let core = makeCore();
   const settle = made => {
     core_.dataset.still = String(!made || made.lost);
-    void made?.ready.then(() => { core_.dataset.still = String(made.lost); if (!frame) draw(); });
+    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; if (!frame) draw(); });
   };
   settle(core);
   if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore()); });
@@ -903,6 +903,11 @@ export function createOlympus(root, host) {
     if (more.open && !event.target.closest(".oly-more > summary")) more.open = false;
   });
   more.addEventListener("keydown", event => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step && more.open) {
+      const all = [...more.querySelectorAll("button")].filter(button => button.checkVisibility() && !button.disabled), at = all.indexOf(document.activeElement);
+      event.preventDefault(); all[at < 0 ? step > 0 ? 0 : all.length - 1 : (at + step + all.length) % all.length]?.focus();
+    }
     if (event.key !== "Escape" || !more.open) return;
     event.preventDefault();
     more.open = false;

@@ -240,7 +240,7 @@ chat | we're out of time
 chat | I need to buy a car, any advice?
 chat | what is on the UNESCO world heritage list
 chat | how do I get on the guest list
-chat | add 12 and 30
+quick | add 12 and 30
 chat | can you put me on the mailing list
 
 # Routines: what she does by herself
@@ -531,6 +531,10 @@ anywhere | how do I ask about text I selected in Word
 anywhere | can you rewrite text in another program
 dictate | how do I dictate in Word
 dictate | can you type what i say in my email
+stay | stay ready when i close you
+stay | can you start when my computer starts
+stay | stop running in the background
+stay | do you start with windows
 howto | what's the shortcut for screenshot
 chat/web/site | order me a pizza online
 page | open Spotify
@@ -736,6 +740,10 @@ list | ok now what do i need to buy for all that, put it on my shopping list
 list | add the stuff from the receipt to my shopping list
 list | put whats on this receipt on my shopping list
 list | add 4 cups salt pepper garlic to my shopping list
+# LISTS-6: in the owner's own order
+list | add call the dentist to the top of my to do list
+list | put batteries at the top of my shopping list
+list | sort my to do list alphabetically
 quick | how long do i cook a 14 pound turkey
 quick | we eat at 5 when do i put a 16 lb turkey in
 quick | what temp for pork chops
@@ -876,5 +884,64 @@ quick | is the ice on the lake thick enough
 quick | turkey is pink inside is it done
 quick | is mold on bread ok if i cut it off
 quick | can i eat expired yogurt
+quick | snake bit me
+quick | spider bite is getting bigger
+quick | i stepped on a nail
+quick | kid stuck a bead up his nose
+quick | fish bone stuck in my throat
+quick | my sister ate peanuts and shes allergic
+quick | i think i got food posioning
+quick | a power line fell in my yard
+quick | i think i broke my wrist
+quick | someone put something in my drink
+quick | my dogs stomach is huge and hard hes trying to throw up
 chat | what wine goes with ham
 chat | how do i remove mold from the bathroom
+# TRACK-1: things people have her write down, and ask about later.
+track | I spent 12 dollars on lunch
+track | spent $40 on gas yesterday
+track | log $12 for lunch
+track | i paid 60 dollars for gas
+track | how much did i spend this week
+track | what have i spent on food this month
+track | show my spending
+track | log my weight 180
+track | i weighed 181 this morning
+track | how much weight have i lost this month
+track | graph my weight
+track | i drank a glass of water
+track | how much water did i drink today
+track | log my blood pressure 120 over 80
+track | whats my average blood pressure this week
+track | i took my pills
+track | did i take my pills today
+track | log 30 minutes of walking
+track | how much did i sleep last night
+track | write in my journal that we went to the lake
+track | what did i write in my journal yesterday
+track | open my journal
+chat | i spent the whole day cleaning
+chat | how much should i spend on a gift for my boss
+chat | i spent $50 on a game that doesnt work
+chat | write a journal entry for my english class about whales
+quick | my blood pressure is 150 over 95
+calendar | dentist jan 7 at 230 put it on calender
+calendar | dentist on jan 7 at 2:30 pm put it in my calendar
+calendar | haircut friday 10am
+calendar | whats on my calendar in january
+calendar | what do i have in january
+reminder | remind me on the 26 to return the sweater before noon
+quick | gas is 45 bucks each way n 3 of us split it
+quick | tip on 86.40 for 5 ppl split it
+quick | how many eggs for 14 ppl 2 halfs each
+quick | credit card 2400 at 24% how much intrest a month
+quick | somebody texted me my package is stuck pay 1.99
+quick | can i return a xmas gift to target without reciept
+quick | passport expires in feb can i fly to cancun in january
+quick | wat temp do i bake sweet potatos
+quick | smoke detecter beeps every min at 3 am
+howto | how do i facetime from a pc
+howto | how do i make the letters on my screen biger
+list | add milk eggs n wrapping paper to shoping list
+chat | dinner friday at 7 for 8 people what should i make
+chat | my package says delivered but its not here

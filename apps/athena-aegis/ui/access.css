@@ -27,6 +27,7 @@
 :root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
 :root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
 :root[data-contrast=more] body button:not(.oly-orb,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
+:root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}
 :root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]) {background:#ffe08a!important;color:#000!important}
 :root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true]) :is(span,small,strong,b) {color:#000!important}
 :root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}

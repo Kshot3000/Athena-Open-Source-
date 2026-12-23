@@ -10,7 +10,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -61,6 +61,7 @@ import { warmUp } from "./warm-up.mjs";
 import { forPicked, newText } from "./selected.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
+import { createStay, createStayView, parseStayRequest } from "./stay.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { sourceNames } from "./source-names.mjs";
@@ -83,7 +84,7 @@ import { createPageOpener } from "./open-page.mjs";
 import { GO_ON, stoppedAnswer, withCutEnd } from "./go-on.mjs";
 import { asTyped } from "./typing.mjs";
 import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
-import { careAnswer, careNeeded, withCareHint } from "./care.mjs";
+import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
@@ -136,8 +137,10 @@ import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
 import { askForRecipe, asksForRecipe, dishOf, parseCookRequest, recipeAmong } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
-import { ONLINE, askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
+import { ONLINE, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
+import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
+import { createTrackView } from "./track-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
@@ -150,7 +153,7 @@ import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
-import { beforeBooked, beforeDue, beforeEvent } from "./before-due.mjs";
+import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
@@ -161,6 +164,7 @@ import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
+import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
@@ -460,7 +464,7 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false},kitchen=null;
+let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false},kitchen=null,stay={hidden:false,resting:false,quiet:false,gone:null,wake(){},up(){},tell(){}};
 const info = message => {
   $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
@@ -481,10 +485,27 @@ function latestTop(){
 }
 const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
 let scrolledIn=null;
+// STILL-ANSWER-1: a question she writes an answer to goes to the top at once,
+// with empty room below it. The answer grows into that room, so no line moves
+// while it is being read. The room is as large as it has to be, and no larger.
+let writtenTo=null,spare=0;
+function keepRoom(){
+  const thread=current(),asked=thread?.messages.findLast(m=>m.role==="user");
+  if(state.progress&&state.progress.threadId===thread?.id)writtenTo=asked;
+  const node=asked&&asked===writtenTo?[...el.messages.querySelectorAll(".message-user")].at(-1):null;
+  let need=0;
+  if(node){
+    const top=node.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
+    need=Math.max(0,Math.ceil(el.workspace.clientHeight-(el.workspace.scrollHeight-spare-top)));
+  }
+  if(need===spare)return;
+  spare=need;el.messages.style.paddingBottom=spare?`${spare}px`:"";
+}
 function updateLatestControl(){
   el.jumpLatest.hidden=!el.messages.children.length||endOfChat()-el.workspace.scrollTop<=32;
 }
 function scrollToLatest(){
+  keepRoom();
   // Never back up in the conversation he is reading.
   const top=latestTop();
   if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
@@ -740,10 +761,10 @@ function messageNode(thread,m){
   if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
   if(m.role!=="user") right.append(messageActions(thread,m));
   else{
-    if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
     const edit=userMessageActions(thread,m);if(edit)right.append(edit);
   }
   node.append(avatar,right);
+  if(m.role==="user"&&m.memoryProposal&&m.memoryProposal.state!=="dismissed") node.append(memoryProposalRow(m));
   if(key)standing.set(m,{key,node});else standing.delete(m);
   return node;
 }
@@ -787,6 +808,7 @@ function renderMessages(){
       fillStreamingDraft(text);
       right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
       el.workspace.classList.add("has-messages");
+      keepRoom();
       el.workspace.scrollTop=scrollTop;
       updateLatestControl();
       return;
@@ -799,6 +821,7 @@ function renderMessages(){
     right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
   }
   el.workspace.classList.toggle("has-messages",thread.messages.length>0||!!state.progress);
+  keepRoom();
   el.workspace.scrollTop=scrollTop;
   updateLatestControl();
 }
@@ -864,7 +887,7 @@ function onStreamEvent(thread,id,event){
     syncOlympus();
     const followLatest=nearLatest();
     const text=document.getElementById("chat-progress-content");
-    if(text&&state.progress.draft&&text.closest(".message-streaming")) fillStreamingDraft(text);
+    if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();}
     else renderMessages();
     if(followLatest) scrollToLatest();
   });
@@ -1152,7 +1175,7 @@ function memoryProposalRow(m){
     else{p.state="refused";p.reply=plan.reply;}
     renderAll();
   });
-  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action memory-proposal-dismiss";
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action";
   dismiss.textContent=PROPOSAL_LABELS.dismiss;dismiss.setAttribute("aria-label","Do not remember this");
   dismiss.addEventListener("click",()=>{p.state="dismissed";state.declinedProposals.add(p.note);renderMessages();});
   row.append(ask,note,keep,dismiss);
@@ -1584,6 +1607,7 @@ const handsFree=createHandsFree({
   ending:()=>!worldSaying&&!!state.speechPlan&&!state.speechPlan.open&&state.speechIndex>=state.speechPlan.chunks.length-1,
   soften:on=>neuralPlayer?.soften(on),
   floor(){
+    stay.wake();
     if(!talking()){
       voiceSession++;wokenByName=true;
       state.aegisBlock=0;state.turnError="";state.hearingError="";state.voiceError="";
@@ -1605,7 +1629,7 @@ async function takeFloorWords(text){
   ear.close();
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
-  if(isStop(text)&&!world.isOpen){
+  if(isStop(text)&&!world.isOpen&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
     return;
   }
@@ -1672,7 +1696,7 @@ async function hearUtterance(audio){
   // Stopped while the words were being worked out: they are dropped.
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
   text=withoutName(text);
-  if(isStop(text)&&!world.isOpen){stopTalking();infoBriefly("Okay.");return;}
+  if(isStop(text)&&!world.isOpen&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
@@ -2813,8 +2837,9 @@ const routineRunner=createRoutineRunner({
   save:routines=>{state.routines=routines;void persistRoutines();},
   canTell:()=>!state.busy&&!!current(),
   canStart:()=>{
+    if(stay.resting){stay.wake();return false;}
     const still=Date.now()-lastTouch,open=openDialogs();
-    return !document.hidden&&!answering()&&!state.editing&&!state.approval&&!state.readingDocument&&!talking()&&!speakingAloud()&&!modelLoading()&&!meeting.live&&!mustBeQuiet()&&
+    return (!document.hidden||stay.hidden)&&!answering()&&!state.editing&&!state.approval&&!state.readingDocument&&!talking()&&!speakingAloud()&&!modelLoading()&&!meeting.live&&!mustBeQuiet()&&
       still>8000&&(!open.length||still>600000&&open.every(dialog=>AMBIENT.includes(dialog.id)));
   },
   tell(text){
@@ -3584,6 +3609,7 @@ const forgetKept={
   routines(){dropRoutines([...state.routines]);},
   calendar(){book.forget();},
   lists(){lists.forget();},
+  track(){track.forget();},
   tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
   jobs(){
     if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
@@ -3631,7 +3657,7 @@ const privacy=createPrivacy($("privacy"),{
     if(restartBusy())return restartBusy();
     // Notes and lists first, so a connected device forgets them too.
     forgetKept.notes();forgetKept.lists();
-    try{if(nativeAvailable()){await forgetNative();await music.songs.forget();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
+    try{if(nativeAvailable()){if(onPc())await stay.turn(false).catch(()=>{});await forgetNative();await music.songs.forget();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
     catch(error){return String(error?.message??error);}
     location.reload();return "";
   },
@@ -4027,6 +4053,7 @@ function handleTranslateRequest(request,content,t,options={}){
 // for a press on the card that shows it.
 let calendarWaiting=null;const calendarTold=new Set();
 const book=createCalendarBook({storage:deviceStorage,now:()=>new Date(),id:()=>crypto.randomUUID(),native:nativeAvailable,call:calendarCall,
+  along(event,to){const got=remindersAlong(state.reminders,event,to,new Date());if(!got)return "";state.reminders=got.reminders;void persistReminders();return got.say;},
   changed(){calendar.render();clearTimeout(calendarSettle);calendarSettle=setTimeout(()=>{void syncReminderNotices();renderGreeting();},400);}});
 let calendarSettle=0;
 const calendar=createCalendarView($("calendar"),{book:()=>book,now:()=>new Date(),native:nativeAvailable,
@@ -4115,14 +4142,44 @@ function handleCookRequest(request,content,t,options={}){
   kitchen.open(recipe??undefined);
   return true;
 }
+// TRACK-1: spending, water, weight, a journal. The app writes them down and
+// answers from them; her model has nowhere to keep such a thing.
+const track=createTrack({storage:deviceStorage,changed(){trackView.render();},pounds:/^en-(?:US|LR)$|^my\b/i.test(navigator.language)});
+const trackView=createTrackView($("track"),{book:()=>track,screen:screenInput,save:saveMadeFile,locale:LOCALE});
+$("nav-track").addEventListener("click",()=>{closeMenu();trackView.open();});
+/** What her last answer wrote down or looked up, which is what "make that 15" means. */
+const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
+function handleTrackRequest(request,content,t,options={}){
+  // "How much did we spend", with a receipt beside the Ask bar, is about the receipt.
+  if(request.do==="ask"&&(t.document||t.photo&&!t.photo.message))return false;
+  const now=new Date(),got=answerTrack(request,track,{now,screen:screenInput,lately:trackLately()});
+  if(!got)return false;
+  if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
+  state.aegisBlock=0;
+  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"track"};
+  if(got.lately)trackAbout.set(message,got.lately);
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  renderAll();scrollToLatest();
+  if(got.open)trackView.open(got.open);
+  return true;
+}
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
-const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook"].includes(m.source));
+const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook","track"].includes(m.source));
 /** LISTS-3: what her model has to write before the app can put it on a list, or null. */
 function herFirst(request,t){
   if(request.do!=="take")return null;
   // A photo that was just added is what "these" means.
-  const photo=t.photo&&!t.photo.message,answer=t.messages[answerAt(t)]?.content??"",ask=request.from?t.photo||t.document?`List every ${request.list===SHOPPING?"product on it that can be bought":"thing on it"}: only the names, and how many where it says so. No prices, totals or shop names.`:"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
+  const photo=t.photo&&!t.photo.message,at=answerAt(t),answer=t.messages[at]?.content??"",paper=request.from&&(t.photo??t.document);
+  // What she read a moment ago is on the screen; only what she hasn't read yet she looks at again.
+  const read=paper&&at>=paper.since?{question:t.messages[at-1]?.content,answer,food:request.food}:null,shop=request.list===SHOPPING;
+  if(read&&shop&&readBefore(read).length)return null;
+  if(read)request={...request,had:fromPaper(answer,{shop,food:request.food}).items};
+  const ask=request.from?paper?`List every ${!shop?"thing on it":request.food?"food and drink on it":"product on it that can be bought"}: only the names, and how many where it says so. No prices, totals or shop names.`:"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
   if(!ask)return null;
   const name=request.list?lists.nameOf(request.list):request.name||nameFor(ask)||"List";
   return {...request,which:"asked",ask,heading:request.list===SHOPPING?"Shopping list":name,...(request.list?{}:{name})};
@@ -4149,6 +4206,17 @@ function handleListRequest(request,content,t,options={}){
   renderAll();scrollToLatest();
   if(got.open)listsView.open(got.list);
   return true;
+}
+/** TICK-2: tick what was said, and answer from the list. An earlier chat's list is named, with a way there. */
+function tellTicks({head,reply,ticks,list,chat},content,t,options={}){
+  const asked=list.message,now=new Date();
+  for(const [n,done] of ticks)asked.content=tickTask(asked.content,n,done)??asked.content;
+  if(ticks.length){written.delete(asked);standing.delete(asked);if(ticks.some(([,done])=>done))tones.play("keep");}
+  const message={role:"assistant",content:[head.map(inLanguage).join(" "),reply].filter(Boolean).join("\n\n"),mode:"athena",ts:now,source:"ticks",...(chat===t?{}:{recalled:[{ts:asked.ts,text:chat.title,threadId:chat.id,message:asked}]})};
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;state.aegisBlock=0;
+  finishLater(message,message.content);
 }
 function finishLater(message,reply){
   message.content=reply;persistConversations();
@@ -4190,7 +4258,7 @@ async function calendarReply(request,message){
     const {event}=request,off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when:off?null:movedTo(event,request.when)});
     if(ready.refused)return ready.refused;
     await book.commit(ready);if(!off)calendarAbout.set(message,event.id);
-    return off?`It is off your calendar again: ${eventWords(event,now)}.`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
+    return off?`It is off your calendar again: ${eventWords(event,now)}.${ready.also}`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${ready.also}${clashes(ready)}`;
   }
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=request.span?book.events(request.span.from,request.span.to):book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
@@ -4327,8 +4395,10 @@ function newConversation(focusPrompt=true){
 // ready. It is never dropped silently: a failed load says so and
 // leaves the draft in place.
 const STARTING_POLL_MS=750,IDLE_POLL_MS=12000;
+// Out of sight, but asked from the bar, or by the clock (STAY-READY-1), she goes on.
+const unseen=()=>document.hidden&&!quickAsk.waits&&!stay.hidden;
 function flushPendingSend(){
-  if(!state.pendingSend||state.busy||document.hidden&&!quickAsk.waits)return;
+  if(!state.pendingSend||state.busy||unseen())return;
   if(!queuedDraftMatches()){cancelQueuedAsk();renderComposer();return;}
   if(state.model.state==="ready"){state.pendingSend=false;renderComposer();sendComposerMessage();}
   else if(state.model.state!=="starting"&&!state.startingModel){
@@ -4337,7 +4407,7 @@ function flushPendingSend(){
   }
 }
 async function refreshStatus(force=false){
-  if((document.hidden&&!force&&!quickAsk.waits)||state.loading||state.startingModel||state.busy)return;
+  if(((unseen()||stay.resting)&&!force)||state.loading||state.startingModel||state.busy)return;
   state.loading=true;
   try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
@@ -4380,10 +4450,10 @@ function wakeHer(){
 }
 async function startModel(){
   if(state.model.state==="ready"||state.model.state==="starting"||state.loading||state.startingModel)return;
-  state.startingModel=true;state.preparedFor="";
+  state.startingModel=true;state.preparedFor="";stay.up();
   clearTimeout(state.poll);
   renderStatus();
-  try{state.model=await startQwen();}
+  try{await stay.gone;state.model=await startQwen();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
   finally{state.startingModel=false;renderStatus();}
   if(state.model.state==="error"){state.poll=setTimeout(()=>void refreshStatus(),IDLE_POLL_MS);flushPendingSend();}
@@ -4477,6 +4547,8 @@ async function sendInParts(parts,{keepDraft}={}){
     }
   }
 }
+/** "Cancel that" while she still reads out what she set. A plain "stop" is for her voice alone. */
+const takesBack=(text,aloud=false)=>(aloud?/\bcancel that\b/i:/\bcancel\b/i).test(text)&&(["set","moved"].includes(reminderLately()?.kind)||!!calendarLately()||!!routineLately());
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -4486,7 +4558,9 @@ async function sendMessage(options={}){
   if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
   if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
   // "Stop" typed while she reads aloud is for her voice.
-  if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
+  // "Cancel that", said of the reminder or the event she just set, takes that away as well.
+  if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)&&takesBack(content))stopSpeech();
+  else if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
   if(photoComing?.thread===current()&&photoComing){
     const photo=photoComing;info("One moment, she is still opening the photo.");
     await photo.done;
@@ -4526,6 +4600,9 @@ async function sendMessage(options={}){
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
   const routineCommand=!task&&(repeatThat(said,spoken)??(options.replaceTail||options.restoreOnFailure||state.editing?null:afterRoutine(said,routineLately(),new Date()))??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
+  // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
+  const ticksRead=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()&&!listLately()?answerTicks(said,current(),state.earlier.on?state.threads.filter(t=>t!==current()&&!isPrivate(t)&&!state.earlier.aside.has(t.id)):[]):null;
+  if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
@@ -4548,6 +4625,8 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
+  const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately()}):null;
+  if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
@@ -4580,6 +4659,8 @@ async function sendMessage(options={}){
   if(anywhereRequest){const at=current();if(at)await handleAnywhereRequest(anywhereRequest,content,at,options);return;}
   const dictateRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseDictateRequest(said):null;
   if(dictateRequest){const at=current();if(at)await handleDictateRequest(dictateRequest,content,at,options);return;}
+  const stayRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStayRequest(said):null;
+  if(stayRequest){const at=current();if(at)await handleStayRequest(stayRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(said):null;
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   const skillRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSkillRequest(said,allSkills()):null;
@@ -4794,7 +4875,7 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&!about&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!photo&&!about&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
@@ -5089,6 +5170,7 @@ el.searchQuery.addEventListener("keydown",event=>{
   }
 });
 $("open-photos").addEventListener("click",()=>$("nav-photos").click());
+for(const button of $("oly-more").querySelectorAll("[data-sign]"))button.prepend(sign(document,button.dataset.sign));
 $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});
@@ -5189,7 +5271,7 @@ el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
   el.workspace.scrollTop=endOfChat();updateLatestControl();
 });
-window.addEventListener("resize",updateLatestControl);
+window.addEventListener("resize",()=>{keepRoom();updateLatestControl();});
 document.addEventListener("keydown",event=>{
   if(event.defaultPrevented||event.isComposing||document.querySelector("dialog:modal")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){
@@ -5256,6 +5338,7 @@ let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
   if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content)||parsePageRequest(content)||["delete","deleteAll","privacy"].includes(parseAppRequest(content)?.do))return true;
+  const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
@@ -5476,6 +5559,8 @@ quickAsk=createQuickAsk({
   send:words=>{el.prompt.value=words;renderComposer();return sendMessage();},
   stop:()=>el.cancel.click(),talk:toggleVoiceIn,quiet:()=>{stopTalking();stopSpeech();},
   view:()=>[...[...document.querySelectorAll("dialog[open]")].map(dialog=>dialog.id),...($("olympus").dataset.group?[$("olympus").dataset.group]:[])],
+  // The bar opened: her brain may have let go of the memory meanwhile.
+  woken(){stay.wake();stay.tell();},
   page:openPage,focus:()=>el.prompt.focus({preventScroll:true}),show:chat=>{if(current()!==chat)selectConversation(chat);else olympus.showTalk();},
 });
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
@@ -5486,7 +5571,7 @@ async function handleAnywhereRequest(request,content,t,options={}){
   if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"That works on a Windows PC. Here, open Athena and ask.","access",options);return;}
   if(request.do!=="open")await quickAsk.turn(request.do==="on");
   answerLocally(t,content,!quickAsk.on?"Done. The key does nothing now. Say “turn on the hotkey” to have it back."
-    :quickAsk.key?`Press **${keyWords(quickAsk.key)}** in any program. A small bar opens over it: type or talk, and read the answer right there. Esc puts it away. It works while I am open, minimized too.`
+    :quickAsk.key?`Press **${keyWords(quickAsk.key)}** in any program. A small bar opens over it: type or talk, and read the answer right there. Esc puts it away. It works while I run, minimized or by the clock too.`
     :"Other programs already use the keys I tried. Choose another one in the window I just opened.","access",options);
   if(request.do==="open")quickView.open();
 }
@@ -5511,6 +5596,47 @@ async function handleDictateRequest(request,content,t,options={}){
     :dictation.key?`Click where you want to write, hold **${keyWords(dictation.key)}**, speak, and let go. I type your words there. For something longer, press the keys once, talk, and press them again.`
     :"Other programs already use the keys I tried. Choose another one in the window I just opened.","access",options);
   if(request.do==="open")dictateView.open();
+}
+// STAY-READY-1: closing her window can leave her by the clock. What the owner
+// sees ends then; what works for them goes on.
+const nothingToLose=()=>!restartBusy()&&(state.keepConversations&&!state.historyProblem&&!state.memoryOnlyChatIds.size||!state.threads.some(t=>t.messages.length))&&!el.prompt.value.trim()
+  &&!state.shared.length&&!state.writeShared.length;
+const needHer=()=>childHere?[]:[quickAsk.on&&quickAsk.used&&quickAsk.key?keyWords(quickAsk.key):"",dictation.on&&dictation.used&&dictation.key?"dictation":"",state.wake&&state.wakeReady?"saying “Athena”":"",
+  state.routines.some(routine=>routine.kind==="ask")?"your routines":"",longJob()?"the long job she is working on":""].filter(Boolean);
+const longJob=()=>jobRunner.jobs.some(job=>["running","planning"].includes(job.state)),namedOnly=()=>state.wake&&state.wakeReady;
+let stayView=null;
+if(onPc()){
+  stay=createStay({
+    invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),uses:needHer,
+    words:()=>({open:inLanguage("Open Athena"),ask:anywhere&&quickAsk.on?inLanguage("Ask something"):"",quit:inLanguage("Quit Athena"),tip:inLanguage(namedOnly()?"Athena listens for her name":"Athena is ready")}),
+    listens:()=>meeting.listening||translator.listening,
+    quieten(){stopSpeech();stopTalking();stopMic();stopClip();hands.stop();if(music.player.playing)music.player.toggle();if($("water").open)$("water").close();saveLastSeen(new Date());syncComposerDraft();persistConversations();},
+    free:nothingToLose,
+    idle:()=>state.model.state==="ready"&&canWake()&&!restartBusy()&&!talking()&&!speakingAloud()&&!longJob()&&!routineRunner.running,
+    async rest(){
+      state.model={...state.model,state:"not_installed"};state.preparedFor="";renderStatus();
+      try{await stopQwen();}catch(error){void refreshStatus(true);throw error;}
+    },
+    wake:startModel,ask:()=>stayView.ask(),shown:()=>{deliverDueReminders();void refreshStatus(true);},
+    changed(){$("stay-state").textContent=stay.on?"On":"Off";if($("stay").open)stayView.draw();},
+  });
+  stayView=createStayView($("stay"),$("stay-ask"),stay,{say:inLanguage,uses:needHer,listening:namedOnly,openStartup:()=>void openSettings("startup")});
+  $("nav-stay").hidden=childHere;
+  $("nav-stay").addEventListener("click",()=>{closeMenu();stayView.open();});
+  stay.begun=stay.start();
+}
+async function handleStayRequest(request,content,t,options={}){
+  const say=reply=>answerLocally(t,content,reply,"access",options);
+  if(!stayView||childHere)return say(childHere?CHILD_ANSWER:"That works on a Windows PC.");
+  if(request.do==="open"){say(stay.on?"Yes. When you close my window I stay by the clock. You can change that in the window I just opened.":"Not yet. When you close my window, I close too. You can change that in the window I just opened.");return stayView.open();}
+  const started=["on","blocked"].includes(stay.login);
+  try{
+    if(request.do==="stay")await stay.turn(true);else if(request.do==="leave")await stay.turn(false);else await stay.startWith(request.do==="login");
+  }catch(error){return say(String(error?.message??error));}
+  if(request.do==="login"&&stay.login==="blocked"){say("Windows has me switched off in its own list of startup apps. I opened that list: switch me on there.");void openSettings("startup");return;}
+  say({stay:"Done. Close my window whenever you like. I stay by the clock at the bottom right, and one click on my icon opens me again.",
+    leave:started?"Done. When you close my window, I close too, and I no longer start with Windows.":"Done. When you close my window, I close too.",
+    login:"Done. I start with Windows from now on, quietly, by the clock at the bottom right.",nologin:"Done. I no longer start with Windows."}[request.do]);
 }
 // On Windows she can shrink to a small launcher that stays on the desktop.
 // Clicking it brings this window back and puts the launcher away.
@@ -5615,6 +5741,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)deliverDue
 // bundle surfaces start_qwen's own truthful error.
 async function autoLoadModel(){
   await refreshStatus(true);
+  // Windows started her: her brain waits until somebody needs it.
+  await stay.begun;if(stay.quiet&&state.model.state!=="ready")return;
   if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
     await startModel();
   // The set-up window opens by itself on the very first launch, and while her brain is missing.
@@ -5694,10 +5822,10 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphs,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseCookRequest,asksForRecipe
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said)
 ]),3000);

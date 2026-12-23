@@ -119,6 +119,8 @@ export function conversationTitle(content) {
   let text = asked, was;
   do { was = text; for (const opening of OPENINGS) text = text.replace(opening, ""); } while (text !== was);
   for (const [question, instead] of QUESTIONS) text = text.replace(question, instead);
+  // How it should be written is not what it is about.
+  text = text.replace(/,? (?:with|using|as|in) (?:a )?(?:(?:tick|check) ?(?:box(?:es)?|list)|bullet points?|bullets)(?=(?:,? (?:please|pls|thanks|thank you))?[.!?]*$)/i, "");
   text = text.replace(/(?:,? (?:please|pls|thanks|thank you|thx|bitte|por favor|s(?:'|’)il te pla[iî]t|per favore))+[.!?]*$/iu, "");
   if (text === asked) text = sentence;
   else text = text.replace(ARTICLE, "").replace(/ for (?:me|us)[.!?]*$/i, "").replace(/^((?:weather|traffic|food|life)) like (?=in|on|at|today|tomorrow|this|next)/i, "$1 ").replace(/\?+$/, "");

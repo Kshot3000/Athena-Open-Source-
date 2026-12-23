@@ -75,6 +75,7 @@ mod windows {
         let _one = BUILDING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(line) = app.get_webview_window(LABEL) { return Ok(line); }
         let line = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("dictate.html".into()))
+            .additional_browser_args(crate::stay::BROWSER)
             .title("Athena is listening")
             .inner_size(WIDTH, HEIGHT)
             .decorations(false)

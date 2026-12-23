@@ -92,6 +92,8 @@ mod obelisk_window;
 #[cfg(any(target_os = "windows", test))]
 mod quick_ask;
 #[cfg(any(target_os = "windows", test))]
+mod stay;
+#[cfg(any(target_os = "windows", test))]
 mod dictate;
 #[cfg(any(target_os = "windows", test))]
 mod selected;
@@ -2874,7 +2876,8 @@ fn set_text_size(window: tauri::WebviewWindow, percent: u32) -> Result<(), Strin
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let context = tauri::generate_context!();
+    #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
+    let mut context = tauri::generate_context!();
     // BUNDLE-1: the full download's installer asks for its files to be put
     // in place. No window opens and nothing else starts.
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -2883,6 +2886,19 @@ pub fn run() {
         let root = || std::env::var_os(if cfg!(windows) { "LOCALAPPDATA" } else { "XDG_DATA_HOME" }).map(|dir| PathBuf::from(dir).join(&context.config().identifier));
         if let Some(code) = packs::add_files_step(&args, root) { std::process::exit(code); }
     }
+    // STAY-READY-1: one Athena at a time, and no window when Windows starts her.
+    #[cfg(target_os = "windows")]
+    let quiet = {
+        let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+        let config = context.config_mut();
+        let quiet = stay::open(&config.identifier, &args);
+        if !stay::first(&config.identifier, quiet) { return; }
+        for window in &mut config.app.windows {
+            window.additional_browser_args = Some(stay::BROWSER.into());
+            if quiet { (window.visible, window.focus) = (false, false); }
+        }
+        quiet
+    };
     let builder = tauri::Builder::default();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_dialog::init());
@@ -2897,7 +2913,7 @@ pub fn run() {
         .manage(packs::Downloads::default())
         .manage(encyclopedia_shelf::Shelf::default())
         .manage(maps_shelf::Shelf::default())
-        .setup(|app| {
+        .setup(move |app| {
             // PROFILE-1: who is using her comes first.
             // PRIVACY-1: the off switch is read before anything can be sent.
             if let Ok(config) = app.path().app_config_dir() { profiles::open(config.clone()); went_online::open(config); }
@@ -2916,6 +2932,8 @@ pub fn run() {
                 app.manage(updates::signed::PendingUpdate::default());
                 app.manage(updates::signed::ReadyUpdate::default());
             }
+            #[cfg(target_os = "windows")]
+            stay::begin(app.handle(), quiet);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -2929,6 +2947,8 @@ pub fn run() {
             }
             #[cfg(target_os = "windows")]
             if matches!(event, tauri::WindowEvent::Destroyed) { quick_ask::closed(window); }
+            #[cfg(target_os = "windows")]
+            stay::window_event(window, event);
             let _ = (window, event);
         })
         .invoke_handler(profiles::guarded(tauri::generate_handler![
@@ -3023,6 +3043,16 @@ pub fn run() {
             dictate::dictate_type,
             #[cfg(target_os = "windows")]
             dictate::dictate_back,
+            #[cfg(target_os = "windows")]
+            stay::stay_state,
+            #[cfg(target_os = "windows")]
+            stay::stay_set,
+            #[cfg(target_os = "windows")]
+            stay::stay_login,
+            #[cfg(target_os = "windows")]
+            stay::stay_words,
+            #[cfg(target_os = "windows")]
+            stay::stay_close,
             updates::app_update_capability,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::check_app_update,
@@ -3038,7 +3068,7 @@ pub fn run() {
         .run(|app, event| {
             // INSTALL-1: a downloaded update goes in as Athena closes.
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
-            if matches!(event, tauri::RunEvent::Exit) { updates::signed::install_on_close(app); }
+            if matches!(event, tauri::RunEvent::Exit) { updates::signed::install_on_close(app, stay::renewing()); }
             let _ = (app, event);
         });
 }

@@ -64,8 +64,9 @@ export function createCalendarBook(host) {
     if (!where) return { refused: "That calendar can only be read here." };
     return { kind: change.kind, event: one ? event : row ?? event ?? null, row, one, to, place, where: typeof where === "string" ? where : `${where.name}, ${where.account}`, clash: to ? inTheWay(to, event?.id) : [] };
   }
-  /** Do what was prepared. Called for her own calendar, or from the card. */
-  async function commit(ready) {
+  /** Do what was prepared. Called for her own calendar, or from the card. `ready.also` is what went along with it, in words. */
+  async function commit(ready) { const done = await carryOut(ready); ready.also = ready.event ? host.along?.(ready.event, ready.to) ?? "" : ""; return done + ready.also; }
+  async function carryOut(ready) {
     const { kind, event, row, one, to, place } = ready;
     if (place === "own") {
       // Taken out by hand first: an event dropped twice is simply gone.

@@ -1,7 +1,7 @@
 // LISTS-3: from a recipe or a week of dinners to a list, and the hurried ways to change one.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ONLINE, askFirst, askForList, linesOf, recipeNeeds, toBuy } from "../ui/list-from-answer.mjs";
+import { ONLINE, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds, toBuy } from "../ui/list-from-answer.mjs";
 import { SHOPPING, TODO, answerList, answerWhich, createLists, parseListRequest } from "../ui/lists.mjs";
 import { splitAsks } from "../ui/two-asks.mjs";
 
@@ -83,6 +83,7 @@ test("the app says what it did with her answer, and what it could not", () => {
   const { book, parse, texts } = desk("milk"), ask = parse("give me a recipe for lasagna and put the ingredients on my shopping list");
   assert.equal(answerList({ ...ask, heading: "Shopping list" }, book, { answer: LASAGNA }).reply, "I put 1 lb ground beef, 2 cloves garlic and Salt and pepper on your shopping list."); assert.equal(texts().length, 4);
   assert.equal(answerList({ ...ask, heading: "Shopping list" }, book, { answer: "I don't know that one." }).reply, "There was no list in that answer, so I put nothing on your shopping list."); assert.equal(texts().length, 4);
+  assert.match(answerList({ ...ask, heading: "Shopping list" }, book, { answer: "Try an omelette with the milk and eggs." }).reply, /^There was no list/); assert.match(answerList({ ...ask, heading: "Shopping list" }, desk().book, { answer: "For that you need rice, cod fillets and lemons." }).reply, /^I put rice, cod fillets and lemons on your shopping list/);
   assert.match(askForList("give me a recipe for lasagna", "Shopping list"), /^give me a recipe for lasagna\n\n.*"Shopping list"/s);
 });
 
@@ -108,7 +109,8 @@ test("a thing moves to another list and back", () => {
   assert.equal(say("undo", camping), "Tent: back on your shopping list."); assert.deepEqual(texts(camping), ["Rope"]); assert.deepEqual(texts().sort(), ["Milk", "Tent"]);
   assert.equal(say("move milk to my shopping list", null), "Milk is on your shopping list already.");
   assert.equal(say("move the lamp to my camping list", null), "I can't find the lamp on your lists."); assert.equal(say("move the tent and the lamp to my camping list", null), "I moved tent from your shopping list to your Camping list. I can't find the lamp on your lists.");
-  for (const said of ["move milk to the top", "move my dentist appointment to Friday", "move the car to the garage"]) assert.equal(say(said), null, said);
+  assert.equal(say("move milk to the top"), "Milk is first on your shopping list now.");
+  for (const said of ["move my dentist appointment to Friday", "move the car to the garage"]) assert.equal(say(said), null, said);
 });
 
 // LISTS-5, from family use on the PC, 2026-12-23.
@@ -152,4 +154,34 @@ test("the stuff from the receipt is read from the receipt", () => {
   assert.match(answerList(ask, book, { photos: false }).reply, /can't read photos yet, but it reads a PDF/); assert.deepEqual(texts(), []);
   assert.equal(answerList(ask, book, { question: "what is on this receipt", answer: "It lists:\n- Milk\n- Brown bread" }).reply, "I put Milk and Brown bread on your shopping list.");
   assert.deepEqual(parse("add milk from the store to my list").items, ["milk"]); assert.deepEqual(parse("add 4 cups salt pepper garlic to my shopping list").items, ["4 cups salt", "pepper", "garlic"]);
+});
+
+// RECEIPT-2: what her 4B really wrote about a photo of a receipt had no bullets,
+// and "put the food from this receipt on my shopping list" found no list in it.
+test("a receipt is read however she writes it down", () => {
+  const items = (answer, more) => fromPaper(answer, more).items, real = "This receipt is from Fresh Market in Springfield, dated 12/20/2026. It lists eight items: GV Whole Milk, Bananas, Large Eggs, Wheat Bread, Bounty Paper Towels, Chicken Breast, AA Batteries, and Cheddar Cheese. The total cost was $42.42, paid with Visa.";
+  assert.deepEqual(items(real), ["GV Whole Milk", "Bananas", "Large Eggs", "Wheat Bread", "Bounty Paper Towels", "Chicken Breast", "AA Batteries", "Cheddar Cheese"]);
+  assert.deepEqual(fromPaper(real, { food: true }), { items: ["GV Whole Milk", "Bananas", "Large Eggs", "Wheat Bread", "Chicken Breast", "Cheddar Cheese"], left: ["Bounty Paper Towels", "AA Batteries"] });
+  assert.equal(readBefore({ question: "what did I buy?", answer: "You bought: GV Whole Milk 1GL, Bananas 2.35 lb, Large Eggs 12CT, Wheat Bread, Bounty Paper Towels, Chicken Breast BNLS, AA Batteries 8PK, Cheddar Cheese 8OZ.\n\nTotal: 42.42." }).length, 8);
+  assert.deepEqual(items("Wheat Bread\nCheddar Cheese 8OZ\n\nShopping list:\nWheat Bread\nCheddar Cheese 8OZ"), ["Wheat Bread", "Cheddar Cheese 8OZ"]);
+  assert.deepEqual(items("GV Whole Milk 1GL: 1\nBananas: 2.35 lb\nBounty Paper Towels: 1\nYogurt: 4\n\nShopping list\nGV Whole Milk 1GL: 1\nBananas: 2.35 lb\n1 lb beef\n1 Butter"), ["GV Whole Milk 1GL", "2.35 lb bananas", "Bounty Paper Towels", "4 yogurt", "1 lb beef", "Butter"]);
+  assert.deepEqual(items("**Store:** Walmart\n**Items:**\n- Whole milk 1 gal - $3.48\n- Bananas 2.35 lb @ $0.59/lb - $1.39\n- Bread, wheat $2.50 F\n**Subtotal:** $21.33\n**Total:** $22.07"), ["Whole milk 1 gal", "Bananas 2.35 lb", "Bread, wheat"]);
+  assert.deepEqual(items("| Item | Price |\n|---|---|\n| Milk | $3.49 |\n| Brown bread | 2.99 |\n| Total | 6.48 |"), ["Milk", "Brown bread"]);
+  assert.deepEqual(items("Milk 3.49\nEggs 2.99 F\n2 x Yogurt 1.98\nSubtotal 8.46\nThank you for shopping!"), ["Milk", "Eggs", "2 Yogurt"]);
+  assert.deepEqual(items("- Store: Walmart\n- Cashews: $3.48\n- Eggs x2: $4.97\n- Total: $8.45\n- Cash: $10.00\n- Change: $1.55"), ["Cashews", "2 Eggs"]);
+  assert.deepEqual(items("The receipt lists whole milk ($3.48), bananas ($1.39) and eggs ($4.97), for a total of $9.84."), ["whole milk", "bananas", "eggs"]);
+  for (const none of ["I'm sorry, but I can't see any receipt in this photo. Could you add a clearer one?", "It is blurry, dark, and too small to read.", ""]) assert.deepEqual(items(none), [], none);
+});
+
+test("the food from the receipt, and only the food", () => {
+  const { book, parse, texts } = desk(), question = "what is on this receipt?", answer = "It lists 4 items: whole milk, wheat bread, paper towels, and eggs. The total was $12.40.";
+  for (const said of ["put the food from this receipt on my shopping list", "add just the food from the receipt to my shopping list", "add only the food items on this receipt to my shopping list"]) assert.deepEqual(parse(said), { do: "take", which: "asked", from: "receipt", food: true, list: SHOPPING }, said);
+  assert.equal(parse("put the stuff from this receipt on my shopping list").food, undefined);
+  assert.equal(answerList(parse("put the food from this receipt on my shopping list"), book, { question, answer }).reply, "I put whole milk, wheat bread and eggs on your shopping list. I left out paper towels, because you asked for the food."); assert.deepEqual(texts(), ["Whole milk", "Wheat bread", "Eggs"]);
+  // Only an answer that read it out is used again; about anything else she looks once more.
+  assert.equal(readBefore({ question, answer, food: true }).length, 3); assert.equal(readBefore({ question: "how much was it?", answer }).length, 0); assert.equal(readBefore({ question: "what can I cook with this?", answer: "- Eggs\n- Milk" }).length, 0);
+  // She looked again and wrote nothing of use: what she read before, or one plain question.
+  const again = { ...parse("put the food from this receipt on my shopping list"), ask: "List every food and drink on it", heading: "Shopping list" };
+  assert.equal(answerList({ ...again, had: ["Rice"] }, book, { answer: "I can't tell." }).reply, "I put Rice on your shopping list.");
+  assert.equal(answerList(again, book, { answer: "I can't tell." }).reply, "I can't make out any food on that receipt. Tell me what to put on your shopping list, or add a closer photo.");
 });

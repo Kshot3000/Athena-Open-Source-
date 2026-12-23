@@ -47,6 +47,10 @@ export function aisleOf(text) {
   return -1;
 }
 
+const NOT_FOOD = AISLES.findIndex(aisle => aisle.name === "Household");
+/** Whether something to buy is food or drink: true, false, or null when the word is not known. */
+export const isFood = text => { const aisle = aisleOf(text); return aisle < 0 ? null : aisle < NOT_FOOD; };
+
 /** Surely something from a shop: its last words name one. "The bread business" is not. */
 export const isGrocery = text => { const words = stems(text); return words.length <= 5 && words.some((_, from) => PLACE.has(words.slice(from).join(" "))); };
 

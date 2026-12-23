@@ -7,7 +7,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 // Photos, text, skills and folders sit behind the "+" beside the prompt.
 const addMenu = async (page,name) => {
   await page.locator("#oly-more summary").click();
-  await page.getByRole("button",{name,exact:true}).click();
+  await page.locator("#oly-more button",{has:page.getByText(name,{exact:true})}).click();
 };
 const browser = await chromium.launch({headless:true});
 try {

@@ -15,8 +15,9 @@
  * A car that smokes: usfa.fema.gov.
  */
 import { numbersFor } from "./care.mjs";
+import { mendDanger } from "./danger-words.mjs";
 
-const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
+const plain = text => mendDanger(text).toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
 const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n");
 const BABY = "(?:baby|newborn|infant|\\d{1,2} (?:month|week|mo) old)";
 const INDOORS = "(?:inside|indoors|in (?:the|my|our|a) (?:house|home|garage|kitchen|living room|basement|tent|camper|apartment|shed|room|bedroom|carport|porch))";

@@ -27,6 +27,30 @@ test("first-person facts and preferences become the owner's own sentence", () =>
   }
 });
 
+test("what stays true of the people and animals at home is offered, also from inside a question", () => {
+  for (const [text, note] of [
+    ["My daughter Mia is allergic to peanuts", "My daughter Mia is allergic to peanuts."],
+    ["my son is allergic to eggs, what can I bake for his party?", "My son is allergic to eggs."],
+    ["what can i cook for my daughter who is allergic to peanuts", "My daughter is allergic to peanuts."],
+    ["give me a dessert for my wife who's lactose intolerant", "My wife is lactose intolerant."],
+    ["dinner for my husband who can't eat gluten, something quick", "My husband can't eat gluten."],
+    ["I'm allergic to nuts so what snack can I buy", "I'm allergic to nuts."],
+    ["my wife's birthday is May 4", "My wife's birthday is May 4."], ["our dog is called Rex", "Our dog is called Rex."],
+    ["My youngest son is 7 years old", "My youngest son is 7 years old."], ["my kids are 4 and 7", "My kids are 4 and 7."],
+    ["i have type 2 diabetes", "I have type 2 diabetes."], ["I don't eat pork", "I don't eat pork."],
+    ["we have two kids and a dog", "We have two kids and a dog."], ["our anniversary is June 12", "Our anniversary is June 12."],
+  ]) assert.deepEqual(proposeMemory(text, []), { kind: "home", note }, text);
+});
+
+test("what is only so today, or only asked, is not offered", () => {
+  for (const text of [
+    "my son is sick", "my dog is barking", "My wife is mad at me", "my cat is a pain", "I have a headache", "I have a meeting at 3",
+    "my husband is at work", "my kid has a test tomorrow", "I can't eat right now", "I'm 10 minutes away", "my son has a fever", "my daughter is 5 minutes late",
+    "I have one kid home sick today", "i can't drink coffee this late", "my cat doesn't eat anymore", "my son won't eat his dinner",
+    "is my son allergic to nuts", "can my dog have grapes", "what should I give my son who is sick?", "what do I say to my friend who is mad at me", "if my son is allergic to nuts what do I do",
+  ]) assert.equal(proposeMemory(text, []), null, text);
+});
+
 test("a proposed name note is one the greeting can read", () => {
   const p = proposeMemory("my name is kyle", []);
   assert.equal(ownerNameFromNotes([{ text: p.note }]), "Kyle");

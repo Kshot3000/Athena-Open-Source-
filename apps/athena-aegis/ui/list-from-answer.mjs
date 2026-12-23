@@ -7,7 +7,7 @@
  * asked as "plan dinners for the week", with the things to buy at the end. The
  * app takes them out of the answer and puts them on the list itself.
  */
-import { isGrocery } from "./list-aisles.mjs";
+import { isFood, isGrocery } from "./list-aisles.mjs";
 import { flat, noAmount, splitItems, stems } from "./list-words.mjs";
 
 const LIMIT = { lines: 60, text: 200 };
@@ -82,6 +82,45 @@ export function toBuy(lines) {
     return !kind && /,/.test(rest) && parts.length > 1 && parts.every(part => isGrocery(noAmount(part))) ? parts : [text];
   }).filter(text => /\p{L}/u.test(text) && !/^(?:(?:hot|cold|warm|boiling|tap|ice|pasta|salted) )*water$/i.test(noAmount(text))).slice(0, LIMIT.lines));
 }
+
+// What a till prints beside a product: its price, and the letter of its tax.
+const PRICE = new RegExp(`\\s*(?:[-\u2013:,(|@=]|\\b(?:at|for|costs?)\\b)?\\s*(?:[$\u20ac\u00a3]\\s?\\d[\\d.,]*|\\d+[.,]\\d{2}(?:\\s?(?:[$\u20ac\u00a3]|(?:usd|eur|gbp|dollars?|euros?)\\b))?(?![\\d%]|\\s?${UNIT}\\b))(?:\\s?(?:each|ea|\\/\\s?\\w+|per \\w+)\\b)?(?:\\s*\\))?(?:\\s+[A-Z]{1,2}(?=\\s*$))?`, "gi");
+// And around the products: the shop, the day, the sums. "Cash: $20", but not "Cashews".
+const TILL = /^(?:(?:(?:sub|grand )?-? ?total|(?:sales |state |local |food )?tax(?:es)?|vat|amount(?: due| paid| tendered)?|change(?: due)?|cash|(?:credit |debit |gift )?card|visa|master ?card|amex|debit|credit|balance(?: due)?|payment(?: method)?|paid|date(?: and time)?|time|(?:store|shop|merchant|business|market)(?: name| number)?|name|address|location|(?:tele)?phone(?: number)?|cashier|register|terminal|receipt(?: number)?|order(?: number)?|transaction(?: id| number)?|discounts?|savings?|coupons?|(?:number of )?items?(?: sold| count)?|tip|gratuity|bag fee|price|qty|quantity|product|summe|gesamt(?:summe|betrag)?|zwischensumme|mwst|datum|uhrzeit|totale|somme|tva|iva|fecha|importe)\s*(?=[:#(|$\u20ac\u00a3\d-]|$)|thank you\b|thanks for\b|you saved\b|have a (?:nice|great|good)\b)/i;
+const RULE = /^[\s|:=_*-]*$/, cell = line => /^\s*\|.*\|\s*$/.test(line) ? line.split("|").find(part => /\p{L}{2}/u.test(part)) ?? "" : line;
+// "Large Eggs 12CT" and "Milk 1GL": the till puts the size behind.
+const SIZE = new RegExp(`\\s+\\d[\\d.,]*\\s?(?:${UNIT}|gls?|gal|ct|pks?|ea|pcs?)$`, "i"), knownGood = text => isGrocery(noAmount(text.replace(PRICE, "").replace(SIZE, "")));
+const ONE = new RegExp(`^1 (?!${UNIT}\\b)(?=\\p{L})`, "iu");
+/** Lines without a bullet, and "It lists milk, brown bread and eggs." */
+function unmarked(answer) {
+  const lines = String(answer ?? "").split(/\r?\n/).filter(line => !RULE.test(line)), short = lines.map(cell).filter(line => line.trim() && !/[.!?:]\s*$|^\s*#/.test(line)).map(bareLine).filter(line => line.length <= 60 && line.split(" ").length <= 9 && !BUY.test(line)).filter((line, at, all) => all.indexOf(line) === at);
+  if (short.length > 1 || short.length && knownGood(short[0])) return short;
+  let best = [];
+  for (const line of lines) for (const sentence of bareLine(line).replace(/,? (?:for |with |and )?(?:a |the )?(?:sub|grand )?total\b.*$/i, "").split(/(?<=[.!?])\s+/)) {
+    const first = sentence.indexOf(","), head = sentence.slice(0, first < 0 ? sentence.length : first), lead = /^.*(?::|\b(?:are|is|was|were|lists?|shows?|says?|includes?|has|have|contains?|sees?|bought|got|need|buy|with)\b)\s+/i.exec(head)?.[0] ?? "";
+    const parts = splitItems(sentence.slice(lead.length).replace(/[.!?]$/, ""), true); if (parts.length > 1 && parts.length > best.length && parts.filter(knownGood).length * 2 >= parts.length) best = parts;
+  }
+  return best;
+}
+/**
+ * What her answer about a receipt, a photo or a page holds: the things, without
+ * prices, sums and the name of the shop. With `food`, `left` is what isn't food.
+ */
+export function fromPaper(answer, { shop = true, food = false, name = "" } = {}) {
+  const marked = linesOf(answer, "asked", name), found = marked.length ? marked : unmarked(answer); if (!shop) return { items: found, left: [] };
+  const goods = found.filter(line => !TILL.test(line)).map(line => flat(line.replace(PRICE, " ")).replace(/^(\d+) ?[x\u00d7] ?(?=\p{L})|^(\d+) ?[@] ?/iu, (_, many) => many > 1 ? `${many} ` : "").replace(/^(.*\p{L}.*?),? ?\(?[x\u00d7] ?(\d+)\)?$/iu, (_, what, many) => many > 1 ? `${many} ${what}` : what).replace(/[\s,:;(|\u2013-]+$/, "").replace(/ ?[:\u2013-] ?1$/, "").replace(ONE, "")).filter(line => /\p{L}{2}/u.test(line));
+  const items = toBuy(goods), other = food ? items.filter(text => isFood(noAmount(text)) === false) : [];
+  return { items: items.filter(text => !other.includes(text)), left: other };
+}
+// "What can I cook with it" and "how much was it" have other things in their answers.
+const ON_PAPER = /\b(?:receipt|bill|items?|products?|bought|list|read|what(?:'?s| is| are| does| do)?\b.*\b(?:on|in|say|buy|this|that|it))\b/i, NOT_THAT = /\b(?:cook|make|recipes?|meals?|dinners?|cost|totals?|how much|spen[dt]|prices?|pay|paid)\b/i;
+/** The things her last answer already read from it, or [] when she should look again. */
+export function readBefore({ question = "", answer = "", food = false }) {
+  if (!ON_PAPER.test(question) || NOT_THAT.test(question)) return [];
+  const { items } = fromPaper(answer, { food }), known = items.filter(knownGood).length;
+  return items.length > 1 && (food ? items.every(text => isFood(noAmount(text))) : known * 2 >= items.length) ? items : [];
+}
+
 /** What a recipe in this answer needs, or [] when it isn't one. */
 export function recipeNeeds(answer) {
   const { buy, ingredients } = read(answer), needs = toBuy(buy.length ? buy : ingredients); return needs.length > 1 && needs.filter(text => isGrocery(noAmount(text))).length * 2 >= needs.length ? needs : [];
