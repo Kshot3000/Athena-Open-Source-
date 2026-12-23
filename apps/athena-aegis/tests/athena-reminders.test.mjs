@@ -206,3 +206,88 @@ test("everyday ways to ask for a reminder, alarm or timer", () => {
   for (const ask of ["do I have any reminders today", "what's on my list today?", "any reminders?"]) assert.equal(parseReminderCommand(ask, now)?.action, "list", ask);
   for (const ask of ["I need to remember to buy milk", "how do I set a timer", "what is an alarm clock", "wake me when it's over", "set the table for dinner"]) assert.equal(parseReminderCommand(ask, now), null, ask);
 });
+
+// REMIND-WORDS-1: a time she misreads rings on the wrong day, and one she
+// can't read is a reminder she never sets. Tuesday 22 December 2026, 1:05 pm.
+const DEC = new Date(2026, 11, 22, 13, 5);
+const setIn = (list, ask, now = DEC) => planReminder(list, parseReminderCommand(ask, now), { now });
+const told = ask => { const plan = setIn([], ask); return plan.ok ? `${plan.reminder.text} @ ${dueLabel(new Date(plan.reminder.due), DEC)}` : plan.reason; };
+
+test("a named day is that day, never today by mistake", () => {
+  for (const [ask, want] of Object.entries({
+    "remind me to call mom on 28 December at 5pm": "call mom @ Monday 28 December at 5:00 pm",
+    "remind me on December 28 to call mom": "call mom @ Monday 28 December at 9:00 am",
+    "remind me on January 3rd at 10am to renew my passport": "renew my passport @ Sunday 3 January at 10:00 am",
+    "remind me on Friday December 25 at 8 to open presents": "open presents @ Friday 25 December at 8:00 am",
+    "remind me to pay rent on the 1st": "pay rent @ Friday 1 January at 9:00 am",
+    "remind me to buy a gift on Christmas Eve": "buy a gift @ Thursday 24 December at 9:00 am",
+    "remind me the day after tomorrow to call Sam": "call Sam @ Thursday 24 December at 9:00 am",
+    "remind me tomorrow to call mom at 5": "call mom @ tomorrow at 5:00 pm",
+    "remind me tomorrow morning to pick up Sam at 5": "pick up Sam at 5 @ tomorrow at 9:00 am",
+    "remind me in the morning to call Sam": "call Sam @ tomorrow at 9:00 am",
+    "set a reminder for December 28 to call": "call @ Monday 28 December at 9:00 am",
+    "remind me tonight at 12 to sleep": "sleep @ tomorrow at 12:00 am",
+    "remind me tonight at midnight to sleep": "sleep @ tomorrow at 12:00 am",
+    // Days she can't pin down are asked about.
+    "remind me to call Sam next week at 5": "which_day",
+    "remind me to call Sam on 12/28 at 5pm": "which_day",
+    "remind me on Monday December 25 to open presents": "which_day",
+    "remind me on February 29 to jump": "which_day",
+    "remind me this weekend to clean the garage": "which_day",
+  })) assert.equal(told(ask), want, ask);
+  assert.match(setIn([], "remind me to call Sam next week at 5").reply, /^Which day is that\?/);
+});
+
+test("times of day and lengths of time, the way people say them", () => {
+  for (const [ask, want] of Object.entries({
+    "remind me to call the bank at half past 3": "call the bank @ today at 3:30 pm",
+    "remind me to call the bank at quarter to six": "call the bank @ today at 5:45 pm",
+    "remind me to call the bank at 3 o'clock": "call the bank @ today at 3:00 pm",
+    "remind me at 7 in the morning to take my pills": "take my pills @ tomorrow at 7:00 am",
+    "remind me at 11 at night to lock up": "lock up @ today at 11:00 pm",
+    "remind me to call the bank tomorrow 3pm": "call the bank @ tomorrow at 3:00 pm",
+    "remind me to leave at five thirty": "leave @ today at 5:30 pm",
+    "remind me to go at quarter to 12 am": "go @ today at 11:45 pm",
+    "remind me at ten to one to go": "go @ tomorrow at 12:50 pm",
+    "remind me in an hour and a half to check the oven": "check the oven @ today at 2:35 pm",
+    "remind me in 2 hours and 15 minutes to move the car": "move the car @ today at 3:20 pm",
+    "remind me 20 minutes from now to stretch": "stretch @ today at 1:25 pm",
+    "remind me at 5 I need to leave": "I need to leave @ today at 5:00 pm",
+    "set a timer for an hour and a half": "your timer @ today at 2:35 pm",
+    "set a timer for 1 hour 30 minutes": "your timer @ today at 2:35 pm",
+    "set a timer for 90 seconds": "your timer @ today at 1:06 pm",
+    "set a pasta timer for 10 minutes": "your pasta timer @ today at 1:15 pm",
+    "set an alarm for half past six": "your alarm @ tomorrow at 6:30 am",
+    "set an alarm for 7 in the morning": "your alarm @ tomorrow at 7:00 am",
+    "set an alarm for 20 minutes": "your alarm @ today at 1:25 pm",
+    // Words that belong to the thing, not to its time.
+    "remind me to catch the 5pm tomorrow": "catch the 5pm @ tomorrow at 9:00 am",
+    "remind me to be on the second floor at 5": "be on the second floor @ today at 5:00 pm",
+    "remind me to read about December 7": "no_time",
+    "remind me to finish the report by 3pm": "no_time",
+    "remind me at 5pm": "empty",
+  })) assert.equal(told(ask), want, ask);
+});
+
+test("timers and alarms can be cancelled and asked about by name, kind or time", () => {
+  let list = [];
+  for (const ask of ["set a timer for 90 minutes", "wake me up at 6", "remind me to call the dentist at 5pm", "remind me tomorrow at 8 to feed the cat"]) list = setIn(list, ask).reminders;
+  const cancel = (ask, from = list) => { const c = parseReminderCommand(ask, DEC); return c?.action === "cancel" ? planCancel(from, c.query, DEC, c.kind) : planCancelAll(from, c.kind); };
+  for (const [ask, gone] of Object.entries({
+    "cancel my timer": "your timer", "stop the timer": "your timer", "turn off my alarm": "wake up", "cancel my alarm for 6": "wake up",
+    "remove the dentist reminder": "call the dentist", "delete my 5pm reminder": "call the dentist", "cancel the 8 o'clock reminder": "feed the cat",
+  })) assert.equal(cancel(ask).removed?.text, gone, ask);
+  assert.equal(cancel("cancel my reminder").reason, "ambiguous", "never a guess between several");
+  assert.equal(cancel("cancel the egg timer").reason, "not_found");
+  assert.equal(cancel("cancel my timer", []).reply, "I hold no timer.");
+  assert.deepEqual(cancel("cancel all my timers").reminders.map(r => r.text), ["call the dentist", "wake up", "feed the cat"], "only the timers go");
+  assert.equal(cancel("clear my reminders").reminders.length, 0);
+  assert.match(listReply(list, DEC), /today at 2:35 pm: your timer, 1 hour 30 minutes left\n- today at 5:00 pm: call the dentist\n/);
+  for (const ask of ["how long is left on my timer?", "when is my next reminder", "what alarms do I have", "show my timers", "what time is my alarm"]) assert.equal(parseReminderCommand(ask, DEC)?.action, "list", ask);
+  for (const ask of ["turn off the house alarm", "stop the music", "delete the file about the timer", "set a timer", "how long is a marathon"]) assert.equal(parseReminderCommand(ask, DEC), null, ask);
+});
+
+test("the app cancels by kind, and leaves the other repeating reminders alone", () => {
+  assert.match(appJs, /planCancel\(state\.reminders,command\.query,now,command\.kind\)/);
+  assert.match(appJs, /planCancelAll\(state\.reminders,command\.kind\),repeating=state\.routines\.filter\(r=>r\.kind==="say"&&isKind\(r,command\.kind\)\)/);
+});
