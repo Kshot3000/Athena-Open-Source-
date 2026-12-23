@@ -273,8 +273,21 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const overhead = new C.Cartesian3();
   // By night the lights of the cities show from afar, the ground from close by.
   const nightly = () => Math.min(1, Math.max(0, (1_100_000 - camera.positionCartographic.height) / 700_000));
+  // They begin at a height that differs over the view, so from there on they
+  // covered half of it and ended in a hard square. Seen from straight above they
+  // come in softly once they cover all of it, and once they are there.
+  let shown = 0, since = 0, last = 0;
+  scene.globe.tileLoadProgressEvent.addEventListener(left => { if (!left && pictures && shown < 1) draw(); });
+  function arrive() {
+    const now = performance.now(), tiles = scene.globe._surface?._tilesToRender ?? [], whole = wide || camera.pitch > -1.3 || tiles.length > 0 && tiles.every(tile => tile.level >= 5);
+    if (!whole) since = 0; else if (!since) { since = now; setTimeout(draw, 5100); }
+    const goal = whole && (shown > 0 || scene.globe.tilesLoaded || now - since > 5000) ? 1 : 0;
+    if (goal !== shown) { shown = Math.min(1, Math.max(0, shown + Math.sign(goal - shown) * Math.min(100, now - last) / 500)); draw(); }
+    last = now; pictures.alpha = shown;
+  }
   scene.preUpdate.addEventListener(() => {
     if (!pictures) return;
+    arrive();
     // This close Cesium lights the night side like the day. A little darker, the
     // ground stays readable and still looks like night.
     const dark = Math.min(1, Math.max(0, -5 * C.Cartesian3.dot(C.Cartesian3.normalize(camera.positionWC, overhead), scene.context.uniformState.sunDirectionWC)));
@@ -308,8 +321,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
           }).catch(error => { rest = performance.now() + 15_000; report(String(error?.message ?? error)); throw error; }).finally(() => { active--; draw(); });
         },
       };
-      pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: wide ? 0 : 5, ...DAYLIGHT, nightAlpha: nightly() });
-      widget.imageryLayers.add(pictures);
+      pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: wide ? 0 : 5, ...DAYLIGHT, alpha: 0, nightAlpha: nightly() });
+      shown = since = 0; widget.imageryLayers.add(pictures);
     }
     draw();
   }
