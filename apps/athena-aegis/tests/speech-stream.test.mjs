@@ -314,6 +314,6 @@ test("an answer that begins otherwise than planned is refused, and nothing is ad
 });
 
 test("an answer longer than she reads aloud ends where it always did", () => {
-  const long = "This sentence is one of very many in a long answer. ".repeat(60), { growing } = written(long, { step: 30 });
+  const long = "This sentence is one of very many in a long answer. ".repeat(300), { growing } = written(long, { step: 300 });
   assert.equal(growing.finish(long), true); assert.equal(spoken(growing.plan), spoken(speechChunkPlan({ text: long, gatePassed: true })));
 });
