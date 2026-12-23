@@ -1170,7 +1170,7 @@
   <form data-backup="make" class="backup-two">
     <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
     <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
-    <button type="submit" data-backup="save">Save a backup</button>
+    <button type="submit" data-backup="save" class="primary">Save a backup</button>
   </form>
   <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
   <p data-backup="last"></p>
@@ -1312,7 +1312,7 @@
   <div class="dialog-head"><h2 id="reminders-title">Reminders</h2><button type="button" data-remind="close" aria-label="Close reminders">×</button></div>
   <form data-remind="add" class="remind-add" novalidate>
     <label class="sr-only" for="remind-what">What should she remind you of?</label>
-    <input id="remind-what" data-remind="what" type="text" maxlength="200" autocomplete="off" placeholder="Call mum tomorrow at 5">
+    <input id="remind-what" data-remind="what" type="text" maxlength="200" autocomplete="off" placeholder="Call mom tomorrow at 5">
     <label>Day<input type="date" data-remind="day"></label>
     <label>Time<input type="time" data-remind="time"></label>
     <label>Repeat<select data-remind="repeat"><option value="">Once</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option></select></label>
