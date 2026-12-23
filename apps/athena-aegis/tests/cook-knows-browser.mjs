@@ -120,4 +120,10 @@ said.length = 0; await speak("Stop."); await page.waitForFunction(() => !documen
 assert.deepEqual(said, [], "she did not talk over it"); await speak("Go back."); await step(5);
 await speak("Stop listening."); await page.waitForFunction(() => !document.querySelector('#cook [data-cook="talk"]').dataset.ear);
 assert.equal(asked.length, 2, "her model was asked only what the recipe does not say");
-assert.deepEqual(errors, []); await context.close(); await app.close(); console.log("Kitchen knows: every check passed.");
+// Outside the kitchen "stop" and "be quiet" close the microphone, as before.
+await page.click(ui("close")); await page.waitForFunction(() => !document.querySelector("#cook").open); await page.waitForSelector("#voice-in:visible");
+for (const words of ["Stop.", "Be quiet."]) {
+  await page.click("#voice-in"); await page.waitForFunction(() => document.querySelector("#voice-in").getAttribute("aria-pressed") === "true"); await page.waitForTimeout(1200);
+  heard = words; await page.evaluate(() => talk(true)); await page.waitForTimeout(700); await page.evaluate(() => talk(false)); await page.waitForFunction(() => document.querySelector("#voice-in").getAttribute("aria-pressed") === "false", null, { timeout: 20_000 });
+}
+assert.equal(asked.length, 2); assert.deepEqual(errors, []); await context.close(); await app.close(); console.log("Kitchen knows: every check passed.");
