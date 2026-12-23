@@ -43,8 +43,10 @@ the model.
 - **Talk me through it** flies to the strongest stories. She speaks in
   Kokoro only; without it the same words are captions.
 - **Athena's read** is written by the local model from the numbered
-  headlines, labelled as such. Each number jumps to its story, and a
-  number that matches no story is removed and said so.
+  headlines, labelled as such. Each number jumps to its story. She may only
+  say what one post itself says. A sentence that names no post, says
+  something the post does not, or judges what people think is left out, and
+  the view says so.
 
 Paused or reduced motion replaces flights with cuts. A source that
 fails is named with its reason; if all fail the view says so and shows
