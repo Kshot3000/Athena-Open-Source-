@@ -5350,4 +5350,12 @@ export default {
   "Explain this": "Erkläre das",
   "Ask without these words": "Ohne diese Worte fragen",
   "The words you marked": "Die Worte, die du markiert hast",
+  "Just ask her": "Einfach fragen",
+  "Setting": "Einstellung",
+  "No settings are available.": "Keine Einstellungen verfügbar.",
+  "Nothing to say here.": "Hier gibt es nichts zu sagen.",
+  "Look in everything": "Überall suchen",
+  "How long she thinks before she answers": "Wie lange sie nachdenkt, bevor sie antwortet",
+  "Greetings and simple facts are answered at once": "Grüße und einfache Fakten beantwortet sie sofort",
+  "Open setting: {}. {}": "Einstellung öffnen: {}. {}",
 };

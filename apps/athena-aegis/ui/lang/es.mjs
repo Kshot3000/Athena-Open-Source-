@@ -5350,4 +5350,12 @@ export default {
   "Explain this": "Explica esto",
   "Ask without these words": "Preguntar sin estas palabras",
   "The words you marked": "Las palabras que marcaste",
+  "Just ask her": "Solo pregúntale",
+  "Setting": "Ajuste",
+  "No settings are available.": "No hay ajustes disponibles.",
+  "Nothing to say here.": "Aquí no hay nada que decir.",
+  "Look in everything": "Buscar en todo",
+  "How long she thinks before she answers": "Cuánto piensa antes de responder",
+  "Greetings and simple facts are answered at once": "Los saludos y datos sencillos se responden al instante",
+  "Open setting: {}. {}": "Abrir ajuste: {}. {}",
 };
