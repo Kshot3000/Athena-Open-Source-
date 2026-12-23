@@ -153,7 +153,7 @@ import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
-import { beforeBooked, beforeDue, beforeEvent } from "./before-due.mjs";
+import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
@@ -1629,7 +1629,7 @@ async function takeFloorWords(text){
   ear.close();
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
-  if(isStop(text)&&!world.isOpen){
+  if(isStop(text)&&!world.isOpen&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
     return;
   }
@@ -1696,7 +1696,7 @@ async function hearUtterance(audio){
   // Stopped while the words were being worked out: they are dropped.
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
   text=withoutName(text);
-  if(isStop(text)&&!world.isOpen){stopTalking();infoBriefly("Okay.");return;}
+  if(isStop(text)&&!world.isOpen&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
@@ -4053,6 +4053,7 @@ function handleTranslateRequest(request,content,t,options={}){
 // for a press on the card that shows it.
 let calendarWaiting=null;const calendarTold=new Set();
 const book=createCalendarBook({storage:deviceStorage,now:()=>new Date(),id:()=>crypto.randomUUID(),native:nativeAvailable,call:calendarCall,
+  along(event,to){const got=remindersAlong(state.reminders,event,to,new Date());if(!got)return "";state.reminders=got.reminders;void persistReminders();return got.say;},
   changed(){calendar.render();clearTimeout(calendarSettle);calendarSettle=setTimeout(()=>{void syncReminderNotices();renderGreeting();},400);}});
 let calendarSettle=0;
 const calendar=createCalendarView($("calendar"),{book:()=>book,now:()=>new Date(),native:nativeAvailable,
@@ -4257,7 +4258,7 @@ async function calendarReply(request,message){
     const {event}=request,off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when:off?null:movedTo(event,request.when)});
     if(ready.refused)return ready.refused;
     await book.commit(ready);if(!off)calendarAbout.set(message,event.id);
-    return off?`It is off your calendar again: ${eventWords(event,now)}.`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
+    return off?`It is off your calendar again: ${eventWords(event,now)}.${ready.also}`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${ready.also}${clashes(ready)}`;
   }
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=request.span?book.events(request.span.from,request.span.to):book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
@@ -4546,6 +4547,8 @@ async function sendInParts(parts,{keepDraft}={}){
     }
   }
 }
+/** "Cancel that" while she still reads out what she set. A plain "stop" is for her voice alone. */
+const takesBack=(text,aloud=false)=>(aloud?/\bcancel that\b/i:/\bcancel\b/i).test(text)&&(["set","moved"].includes(reminderLately()?.kind)||!!calendarLately()||!!routineLately());
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -4555,7 +4558,9 @@ async function sendMessage(options={}){
   if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
   if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
   // "Stop" typed while she reads aloud is for her voice.
-  if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
+  // "Cancel that", said of the reminder or the event she just set, takes that away as well.
+  if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)&&takesBack(content))stopSpeech();
+  else if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
   if(photoComing?.thread===current()&&photoComing){
     const photo=photoComing;info("One moment, she is still opening the photo.");
     await photo.done;

@@ -186,10 +186,20 @@ function withBird(said, earlier) {
   return said;
 }
 
+// Whole ones at 425 degrees: Instacart, "How long to bake sweet potatoes", and America's Test Kitchen on how hot they have to get inside. Read 2026-12-23.
+const YAMS = /\bsweet potato(?:e?s)?\b|\byams?\b/, BAKES = /\b(?:bak\w+|roast\w*|oven|temp\w*|degrees)\b/;
+function sweetPotatoes(said, earlier) {
+  const NOT = /\b(?:casserole|pie|fries|chips|cubes?|cubed|wedges|mash\w*|soup|recipe|microwav\w*|air ?fry\w*|slow|crock|instant|boil\w*|grill\w*|slic\w+|diced|muffins?|bread|biscuits?|calories|cups?|pounds?|dog)\b/;
+  if (YAMS.test(said) && BAKES.test(said) && !NOT.test(said) && /\b(?:how long|what|whats|how hot|which|when|time|how (?:do|to|should))\b/.test(said) && !/\d{3}/.test(said)) return `Bake them whole at **${heat(425)}**:\n\n- Small, about 4 ounces: 30 to 35 minutes\n- Medium, 5 to 8 ounces: 40 to 45 minutes\n- Large, 8 to 12 ounces: 55 to 65 minutes\n\nPrick them with a fork first and put foil under them, because they drip. They are done when a knife slides into the middle without a push. Cut in half they need about a third less time.`;
+  // "And for 10?", right after that.
+  const last = plain(earlier.at(-1)), more = /^(?:(?:and|n|so|ok|what about|how about|what if)[, ]+)*(?:for |its |it is |i have |theres |i need |i make |im making )?(\d{1,2}|a dozen|ten|twelve|more)(?: (?:of them|of those|potatoes|sweet potatoes|people|at once|big ones|small ones|instead))?\??$/.exec(said);
+  return more && YAMS.test(last) && BAKES.test(last) && !NOT.test(last) ? `The same heat and the same time. It goes by how big each one is, not by how many there are. Leave a little space between them. A very full oven is slower, so push a knife into the biggest one before you take them all out.` : null;
+}
+
 /** The whole answer, or null when this is something else. */
 export function cookingTimes(text, earlier = [], now = new Date()) {
   const alone = plain(text); if (alone.length > 220 || /\n/.test(String(text ?? "").trim())) return null;
-  const power = outage(alone); if (power) return power;
+  const power = outage(alone) ?? sweetPotatoes(alone, earlier); if (power) return power;
   const about = STILL.test(alone) || /\b(?:put (?:it|the \w+) in|cook\w*|roast\w*|oven|thaw\w*|defrost\w*|out of the freezer|(?:is|be|get) (?:it )?(?:done|ready)|carve)\b/.test(alone) || /^(?:so |and |ok )?how long (?:does|will|do|would) (?:it|that|this|i)\b.{0,12}$/.test(alone.replace(/\?/g, "")), said = about ? withBird(alone, earlier) : alone;
   if (ELSEWHERE.test(said) || /\b(?:in|to|from|visit\w*) turkey\b|\b(?:istanbul|flights?|fly|visa)\b/.test(said)) return null;
   const weight = pounds(said), eat = eatAt(said), left = eat ? eat.rest : said;
