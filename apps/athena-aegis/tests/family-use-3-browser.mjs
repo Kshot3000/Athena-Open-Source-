@@ -26,7 +26,9 @@ await say("what does the form say"); await told(/must be returned by/);
 await say("remind me 2 days before its due"); await told(/at 9:00 am: the form must be returned by/); await shot("before-due");
 const due = new Date((await kept("reminders")).reminders[0].due); next.setDate(next.getDate() - 2); assert.equal(due.toDateString(), next.toDateString()); assert.equal(due.getHours(), 9);
 
-await say("the toilet is overflowing"); await told(/Turn the valve/); assert.match(asked.at(-1), /^the toilet is overflowing\n\n\(Help at once[\s\S]*First stop the water/);
+// Since CRISES-1 an overflowing toilet is answered at once, without her model. A running one still goes to her with the help line.
+const sent = asked.length; await say("the toilet is overflowing"); await told(/Turn the small valve on the wall/); assert.equal(asked.length, sent, "no time is lost on her model");
+await say("the toilet keeps running"); await told(/Turn the valve/); assert.match(asked.at(-1), /^the toilet keeps running\n\n\(Help at once[\s\S]*flapper/);
 assert.doesNotMatch(await page.locator("#messages").textContent(), /Help at once/, "the line is for the model only");
 await say("i had a fight with my husband"); await page.waitForTimeout(600); assert.match(asked.at(-1), /warm, sensible friend/); assert.equal(await page.locator("dialog[open]").count(), 0, "nobody is asked to search the web");
 await say("card for my grandpa, hes 80 and loves fishing"); await page.waitForTimeout(600); assert.match(asked.at(-1), /words inside a card/);
