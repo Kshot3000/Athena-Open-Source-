@@ -22,11 +22,13 @@ Everything runs in `apps/athena-aegis` after `npm install`.
    Keep a copy and the password: without them installed copies can never be
    updated again. The key must exist before the first installer people get,
    because a copy built without it cannot start updating itself later.
+   Done on 2026-12-23: the public half is `release/athena-update.key.pub`, and
+   every release must be built with it. Copies out there trust no other key.
 2. For every version after the first, raise the number in `package.json`,
    `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
 3. Build with the public half. The private key is not needed for that:
    ```powershell
-   python release/build_easy_installer.py --public-key athena-update.key.pub --sign-later
+   python release/build_easy_installer.py --public-key release/athena-update.key.pub --sign-later
    ```
    It writes `release/staged/easy/Athena-<version>-windows-x64-setup.exe` with
    its SHA-256. The build refuses a program that still names the PC's user
@@ -36,7 +38,7 @@ Everything runs in `apps/athena-aegis` after `npm install`.
    SHA-256, asks for the password and signs it.
 6. Put the files together:
    ```powershell
-   python release/prepare_release.py --installer <that file> --public-key athena-update.key.pub --source <commit> --output <folder>
+   python release/prepare_release.py --installer <that file> --public-key release/athena-update.key.pub --source <commit> --output <folder>
    ```
    It checks the signature against the key and writes `latest.json` and the
    page people see, from [docs/EARLY_TEST.md](../../../docs/EARLY_TEST.md).

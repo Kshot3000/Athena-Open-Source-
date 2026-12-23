@@ -7,7 +7,7 @@ hearing to the app's own checked downloads (src-tauri/packs.json). An update is
 the same small file, so it never downloads the large ones again.
 
   python release/build_easy_installer.py
-  python release/build_easy_installer.py --public-key athena-update.key.pub --sign-later
+  python release/build_easy_installer.py --public-key release/athena-update.key.pub --sign-later
 
 With a public key the build can update itself. Its signature for the update
 feed comes either from Tauri during the build, when TAURI_SIGNING_PRIVATE_KEY

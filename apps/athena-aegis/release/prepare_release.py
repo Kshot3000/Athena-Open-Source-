@@ -2,7 +2,7 @@
 """Put the files of one early test release together (FRIENDS-1). Publishes nothing.
 
   python release/prepare_release.py --installer Athena-0.1.0-windows-x64-setup.exe \\
-      --public-key athena-update.key.pub --source <commit it was built from> --output <folder>
+      --public-key release/athena-update.key.pub --source <commit it was built from> --output <folder>
 
 The folder then holds the installer, its SHA-256, latest.json (what installed
 copies read to find an update) and notes.md, the page people see. It refuses an
