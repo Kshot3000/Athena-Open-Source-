@@ -222,6 +222,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     if (looked && C.Cartesian3.equalsEpsilon(looked, camera.positionWC, 0, 500)) return;
     looked = C.Cartesian3.clone(camera.positionWC); horizon.cameraPosition = looked;
     for (const [id, sign] of signs) if (id !== riding?.id) sign.show = horizon.isPointVisible(sign.position);
+    // WORLD-NAME-1: the name of a station near the edge of the Earth was cut in half by the ground. It is drawn whole, and only on this side.
+    for (const shell of shells.values()) for (const sat of shell.sats) if (sat.label && sat.point.show) sat.label.show = horizon.isPointVisible(sat.label.position);
   });
 
   function setEntities(layer, items) {
@@ -381,7 +383,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       const id = `${layer}:${omm.NORAD_CAT_ID}`, main = small && /^(ISS \(ZARYA\)|CSS \(TIANHE\))$/.test(omm.OBJECT_NAME);
       sat.id = id;
       sat.point = group.add({ id, position, pixelSize: main ? 9 : small ? 5 : 1.8, color: color(LAYER[layer].color, small ? 1 : 0.8), outlineColor: color("#fff"), outlineWidth: main ? 2 : 0 });
-      if (main) sat.label = labels.add({ id, position, text: omm.OBJECT_NAME.startsWith("ISS") ? "ISS" : "Tiangong", font: "600 14px 'DM Sans', sans-serif", fillColor: color("#f3e3bd"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(12, -10) });
+      if (main) sat.label = labels.add({ id, position, text: omm.OBJECT_NAME.startsWith("ISS") ? "ISS" : "Tiangong", font: "600 14px 'DM Sans', sans-serif", fillColor: color("#f3e3bd"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(12, -10), disableDepthTestDistance: Infinity });
       sats.push(sat);
     }
     const shell = { sats, next: 0 };
@@ -396,7 +398,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       for (let n = Math.min(count, shell.sats.length); n > 0; n--) {
         const sat = shell.sats[shell.next = (shell.next + 1) % shell.sats.length], p = place(sat, clockMs, scratch);
         sat.point.show = !!p;
-        if (p) { sat.point.position = p; if (sat.label) { sat.label.position = p; sat.label.show = true; } }
+        if (p) { sat.point.position = p; if (sat.label) { sat.label.position = p; sat.label.show = !looked || horizon.isPointVisible(p); } }
       }
     }
   }

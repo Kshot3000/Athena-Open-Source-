@@ -83,7 +83,7 @@ def side(name, band, where, mag, tint, size):
         px, py = (s[i] + 1) / 2 * size - 0.5, (t[i] + 1) / 2 * size - 0.5
         light = 10 ** (-0.4 * mag[i])  # 1 for a star of magnitude 0
         # The eye squeezes brightness: five magnitudes are a hundred times the light and look like ten.
-        peak, core, wide = min(2.5, 1.9 * light ** 0.58), (0.36 + 0.22 * min(2.0, light) ** 0.5) * grain, (1.5 + 1.6 * min(3.0, light) ** 0.5) * grain
+        peak, core, wide = min(2.5, 1.9 * light ** 0.58), (0.36 + 0.22 * min(2.0, light) ** 0.5) * grain, (1.2 + 1.3 * min(3.0, light) ** 0.5) * grain
         reach = int(np.ceil(wide * 3))
         x0, x1, y0, y1 = max(0, int(px) - reach), min(size, int(px) + reach + 2), max(0, int(py) - reach), min(size, int(py) + reach + 2)
         if x0 >= x1 or y0 >= y1:
@@ -91,7 +91,7 @@ def side(name, band, where, mag, tint, size):
         gx, gy = np.meshgrid(np.arange(x0, x1) - px, np.arange(y0, y1) - py)
         r2 = gx * gx + gy * gy
         # A sharp point, and around the bright ones a soft glow.
-        spot = peak * np.exp(-r2 / (2 * core * core)) + min(0.16, 0.07 * light ** 0.7) * np.exp(-r2 / (2 * wide * wide))
+        spot = peak * np.exp(-r2 / (2 * core * core)) + min(0.10, 0.03 * light ** 0.8) * np.exp(-r2 / (2 * wide * wide))
         out[y0:y1, x0:x1] += spot[..., None] * tint[i]
     out = 1 - np.exp(-out * 1.15)  # bright stars round off, nothing cuts hard at white
     return Image.fromarray((np.clip(out, 0, 1) ** (1 / 2.2) * 255 + 0.5).astype(np.uint8)[::-1])
