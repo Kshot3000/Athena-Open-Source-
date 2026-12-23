@@ -91,6 +91,10 @@ now | What's Apple stock at?
 now | how much is ethereum
 now | did the Bears win
 now | who won the Lakers game last night
+now | when do the Broncos play next
+now | who do the Broncos play next?
+now | when is the next Lakers game
+now | do the Lakers play tonight?
 now | what's the score of the Cowboys game
 now | when do the Yankees play next
 now | NFL scores
@@ -1285,3 +1289,19 @@ memory | delete the note about the gate code
 memory | remember that
 meeting | take notes
 chat | write a note to my landlord about the heating
+# TOLD-ME-1: asked about something the owner told her. The app reads it, with the day it was said.
+told | where did I park
+told | where's my car
+told | what level did I park on
+told | do you remember where I put my keys
+told | where are my glasses
+told | have you seen my wallet
+told | when is mom's birthday
+told | how long until my wife's birthday
+told | when's our anniversary
+told | what's my name
+chat | where is my package
+chat | when is Obama's birthday
+chat | how old is Tom Cruise
+chat | I parked on level 3
+chat | mom's birthday is May 3

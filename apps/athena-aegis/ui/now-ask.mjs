@@ -104,6 +104,7 @@ const SCORES = make(`(?:the |any |today's |tonight's |yesterday's |last night's 
 // "Who is playing tonight", "what games are on today".
 const WHO_PLAYS = make(`(?:(?:who(?:'s|s| is| all is|'s all)? (?:playing|plays|on)|(?:(?:what|which|any)|(?:are|is) there (?:any|a)) (?:big |good )?(${LEAGUE_WORDS}|sports?)? ?(?:games?|match(?:es)?)(?: are| is)?(?: on| playing| there)?)(?: (?:on )?(?:tv|the tv))?) (?:today|tonight|right now|this evening)`);
 const TEAM_ASKS = [
+  "(?:when is |when's |what is |what's )?(?:the )?(?:next (.{3,30}?)|(.{3,30}?)(?:'s?)? next) (?:game|match)",
   "(?:are|is|do|does) (?:the )?(.{3,30}?) (?:play|playing)(?: today| tonight| this week| this weekend| on \\w+day)+",
   "(?:did|have) (?:the )?(.{3,30}?) (?:win|won|lose|lost|play)(?: (?:last night|yesterday|today|tonight|their game|the game|this week|on \\w+day))*",
   "(?:what(?:'s| is| was) )?(?:the )?(?:final |latest |live )?(?:score )(?:of |for |in )?(?:the )?(.{3,30}?)(?: game)?(?: last night| yesterday| today| tonight| right now)?",
@@ -111,6 +112,7 @@ const TEAM_ASKS = [
   "who (?:won|is winning|'s winning|won in) (?:the )?(.{3,30}?)(?: game)?(?: last night| yesterday| today| tonight| right now)?",
   "(?:when|what time) (?:do|does|are|is) (?:the )?(.{3,30}?) (?:play|playing|on)(?: next| again| today| tonight| this week)*",
   "(?:when|what time) is (?:the )?(?:next )?(.{3,30}?) game(?: today| tonight)?",
+  "who (?:do|does|are|is) (?:the )?(.{3,30}?) (?:play|playing)(?: against)?(?: next| today| tonight| this week| this weekend| on \\w+day)*",
   "how (?:did|are|have) (?:the )?(.{3,30}?) (?:do|doing|done|play|playing)(?: last night| yesterday| today| tonight| this week)?",
 ].map(make);
 
@@ -191,8 +193,8 @@ export function parseNowRequest(text) {
   const plays = WHO_PLAYS.exec(ask);
   if (plays) return { kind: "topic", topic: "sports", ...(leagueNamed(plays[1] ?? "") ? { league: leagueNamed(plays[1]) } : {}) };
   for (const pattern of TEAM_ASKS) {
-    const hit = pattern.exec(ask), found = hit && teamNamed(hit[1]);
-    if (found) return { kind: "team", ...found };
+    const hit = pattern.exec(ask), found = hit && teamNamed(hit[1] ?? hit[2]);
+    if (found) return { kind: "team", ...found, ...aheadOf(ask) };
   }
 
   const headlines = HEADLINES.exec(ask);
@@ -212,6 +214,8 @@ export function parseNowRequest(text) {
   }
   return null;
 }
+/** Asked about a game to come, that game is the answer, not the last result. */
+const aheadOf = ask => /^(?:when|what time|are|is|do|does|who (?:do|does|are|is))\b|\bnext\b/i.test(ask) && !/^when did\b/i.test(ask) ? { ahead: /\b(?:today|tonight)\b/i.test(ask) ? "today" : "next" } : {};
 const topicAsk = topic => ({ kind: "topic", topic });
 function weather(ask, place) {
   const named = place?.trim().replace(/^the /i, "");
