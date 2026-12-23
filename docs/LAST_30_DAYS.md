@@ -39,6 +39,15 @@ the model.
   to its orb. Dragging walks around the tunnel. A story, a day or the
   mouse wheel goes inside; **Whole month** and Escape come back out. A
   phone and an upright window start inside, as before.
+- **The wheel is a way in and a way out.** Turned down it flies in at
+  today and on through the days; turned up it comes back, and through
+  the mouth of the tunnel out to the whole month. The eye and what it
+  looks at move together, so the eye never turns round at an end. One
+  quiet line above the bars says how to move, and the bar the eye is at,
+  or the pointer is on, shows its day and its count at once.
+- **Only the topic is searched.** "local AI models in the last 30 days"
+  is looked up as "local AI models", whoever asked for the view. A
+  market whose question is also the name of its event says it once.
 - **Depth is time.** The gold ring is today; the last ring is 29 days
   ago. Weekly rings carry their date. A ring is brighter the more was
   found that day.

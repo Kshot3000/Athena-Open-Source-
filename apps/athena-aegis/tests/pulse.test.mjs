@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, groundBrief, onTopic, parseBrief, parsePulseRequest, rankPulse, relevance, tourScript } from "../ui/pulse-rank.mjs";
+import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, groundBrief, onTopic, parseBrief, parsePulseRequest, plainTopic, rankPulse, saidOnce, relevance, tourScript } from "../ui/pulse-rank.mjs";
 import { collectPulse, planPulse, pulseSummary, readingTime, shownBySource } from "../ui/pulse-view.mjs";
 import { DAY_DEPTH, laneLoudness, orbSize, placeItem, seatNames } from "../ui/pulse-scene.mjs";
 
@@ -176,10 +176,35 @@ test("only a named topic opens the view; the world belongs to World view", () =>
     ["What’s going on in Japan over the past month", "Japan"],
     ["what are people saying about Rust lately?", "Rust"], ["Last 30 days: local AI", "local AI"],
     ["Athena, please research quantum computing over the last thirty days", "quantum computing"], ["/last30 tea", "tea"],
+    ["show me what people are saying about local AI models in the last 30 days", "local AI models"],
+    ["What have people said about electric cars over the past 30 days?", "electric cars"],
   ]) assert.equal(parsePulseRequest(text), topic, text);
   for (const text of ["what's going on in the world", "what's happening in the world in the last 30 days", "what are people saying about it",
     "what is new", "summarise this", "my last 30 days were hard", "how do I sort the last 30 days in SQL", "what are people\nsaying about x", ""])
     assert.equal(parsePulseRequest(text), null, text);
+});
+
+test("a text that opens with its own title says it once", () => {
+  // Seen while filming: "Will Trump acquire Greenland before 2027? Will Trump acquire Greenland before 2027? Odds now: ..."
+  const question = "Will Trump acquire Greenland before 2027?";
+  assert.equal(saidOnce(question, `${question} Odds now: Yes 9%, No 91%.`), "Odds now: Yes 9%, No 91%.");
+  assert.equal(saidOnce("Greenland vote", "Greenland vote. Odds now: Yes 9%."), "Odds now: Yes 9%.");
+  assert.equal(saidOnce(question, question), "");
+  assert.equal(saidOnce("Rust", "Rust is a language."), "Rust is a language.", "a title that only begins the sentence stays");
+  assert.equal(saidOnce("Next Mayor of Barcelona?", "Will she be the next Mayor of Barcelona? Odds now: Yes 17%."), "Will she be the next Mayor of Barcelona? Odds now: Yes 17%.");
+  const feed = admitFeed("polymarket", { source: "polymarket", from: "2026-11-24", to: TODAY, items: [{ title: question, text: `${question} Odds now: Yes 9%, No 91%.`, url: "https://polymarket.com/event/greenland", date: TODAY, live: true, engagement: { volume: 5 } }] });
+  assert.equal(feed.items[0].text, "Odds now: Yes 9%, No 91%.");
+  const [, stop] = tourScript("Greenland", rankPulse("Greenland", feed.items, TODAY), [{ id: "polymarket", state: "done" }]);
+  assert.equal(stop.text.split(question).length, 2, stop.text);
+});
+
+test("the words for the month are not searched along with the topic", () => {
+  // PC test, round 8: her own request for the view named "local AI models in the last 30 days" as its subject.
+  for (const [said, topic] of [["local AI models in the last 30 days", "local AI models"], ["Local AI models over the past month.", "Local AI models"],
+    ["the last 30 days of fusion energy", "fusion energy"], ["Last thirty days: tea", "tea"], ["30 Days of Night", "30 Days of Night"],
+    ["the last 30 days", "the last 30 days"], ["  rust   lang ", "rust lang"]])
+    assert.equal(plainTopic(said), topic, said);
+  assert.equal(planPulse("local AI models in the last 30 days", { permission: "allow", native: true }).topic, "local AI models");
 });
 
 test("a search is decided before anything leaves the device", () => {
@@ -242,7 +267,13 @@ test("the stage waits for its programs, frames itself beside the lists, and offe
   assert.match(scene, /setPanels\(next\)/);
   assert.match(view, /scene\?\.setPanels\(wide \? \{ left, right, top: bar\.offsetTop \+ bar\.offsetHeight, bottom: root\.clientHeight - low\.offsetTop \}/);
   assert.match(view, /const low = ui\.caption\.hidden \? foot : ui\.caption;/, "the tunnel keeps clear of her words");
-  assert.match(view, /function paintWhole\(\) \{ ui\.whole\.hidden = selected === null && \(scene\?\.whole \?\? true\); \}/);
+  assert.match(view, /ui\.whole\.hidden = selected === null && \(scene\?\.whole \?\? true\);/);
+  // PC test, round 8: turned up fast from the whole month, the wheel left only black sky.
+  assert.match(scene, /if \(step <= 0\) return;/, "from outside there is nothing further out to turn the wheel to");
+  assert.match(scene, /goal\.pos\.z >= MOUTH - 0\.01\) \{\n      \/\/ Backing out[^\n]+\n      onPick\(null\)/, "backing out through the mouth is the way to the whole month");
+  assert.match(scene, /const z = clampZ\(goal\.pos\.z - step\), by = z - goal\.pos\.z;\n    goal = \{ pos: goal\.pos\.clone\(\)\.setZ\(z\), look: goal\.look\.clone\(\)\.setZ\(goal\.look\.z \+ by\) \};/, "the eye never turns round at an end");
+  assert.match(scene, /box\.x >= left && box\.x \+ box\.w <= right/, "inside, no name slides under a list");
+  assert.match(read("../ui/pulse.css"), /#pulse \.pulse-labels bdi \{display:-webkit-box;-webkit-line-clamp:2;/, "two lines are cut inside the card's padding");
   // A phone gets no Milky Way picture and no glow.
   assert.match(scene, /if \(!phone\) \{\n    const right = /);
 });

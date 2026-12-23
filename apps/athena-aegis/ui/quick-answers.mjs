@@ -38,7 +38,7 @@ import { giftIdeas } from "./gift-ideas.mjs";
 import { afterChristmas } from "./after-christmas.mjs";
 import { smallWorry } from "./small-worries.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
-import { allergyFood, allergyMeals } from "./allergy-meals.mjs";
+import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-meals.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
@@ -250,8 +250,13 @@ function units(ask) {
 /** The last thing asked that wasn't only "another one" or "roll again". */
 export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|give me|and) )?(?:another|one more|more)\b/i.test(words) && !isOnceMore(words)) ?? "";
 
-/** { answer } with the exact answer in words, or null when Athena should answer. `earlier` holds the last few things asked, for "what time do i put it in". */
-export function parseQuickRequest(text, now = new Date(), before = "", earlier = []) {
+// The answers about food and an allergy that were checked beforehand.
+const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? allergyMeals(ask) ?? allergyFood(ask);
+/**
+ * { answer } with the exact answer in words, or null when Athena should answer. `earlier` holds the last few things asked, for "what time do i put it in".
+ * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
+ */
+export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
   // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.
   const sent = arguments.length > 1, chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
@@ -269,7 +274,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   }
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
+  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };

@@ -102,13 +102,17 @@ const PRESENCE_BY_STATE = Object.freeze({
 // (the owner_replay path) instead of resuming mid-answer. Any
 // other message keeps the plain Listen label even while another
 // message is interrupted (starting it dismisses that partial).
-export function speechListenLabel({ speaking = false, streamState = "idle", isStreamMessage = false } = {}) {
-  if (typeof speaking !== "boolean" || typeof isStreamMessage !== "boolean")
-    throw new TypeError("speech-stream label: speaking and isStreamMessage must be booleans");
+export function speechListenLabel({ speaking = false, streamState = "idle", isStreamMessage = false, left = false } = {}) {
+  if (typeof speaking !== "boolean" || typeof isStreamMessage !== "boolean" || typeof left !== "boolean")
+    throw new TypeError("speech-stream label: speaking, isStreamMessage and left must be booleans");
   if (!SPEECH_STREAM_STATES.includes(streamState))
     throw new TypeError(`speech-stream label: unknown state ${String(streamState)}`);
   if (speaking)
     return Object.freeze({ label: "Stop", sign: "stop", ariaLabel: "Stop speaking", interrupted: false });
+  // READ-ON-1: stopped after her first passage, the button goes on from where she was.
+  // Replay stands beside it (app.js), so hearing it from the start is still one press.
+  if (streamState === "interrupted" && isStreamMessage && left)
+    return Object.freeze({ label: "Read on", sign: "listen", ariaLabel: "Read on from where she stopped", interrupted: true });
   if (streamState === "interrupted" && isStreamMessage)
     return Object.freeze({
       label: "Replay", sign: "again", interrupted: true,
@@ -257,9 +261,11 @@ function paced(sentences, { first = FIRST_CHUNK_CHARS, lead = 0 } = {}) {
 // reduced with voice.mjs speechText first (markup read as words,
 // the MAX_SPEECH_CHARS cap), so what is chunked is exactly what
 // the existing speak path would have said — in pieces.
-export function speechChunkPlan({ text, gatePassed = false, persona = "athena" } = {}) {
+export function speechChunkPlan({ text, gatePassed = false, persona = "athena", from = 0 } = {}) {
   if (typeof text !== "string")
     throw new TypeError("speech-stream plan: text must be a string");
+  if (!Number.isInteger(from) || from < 0)
+    throw new TypeError("speech-stream plan: from must be a non-negative integer");
   if (typeof gatePassed !== "boolean")
     throw new TypeError("speech-stream plan: gatePassed must be a boolean");
   if (persona === "aegis")
@@ -283,12 +289,18 @@ export function speechChunkPlan({ text, gatePassed = false, persona = "athena" }
       refused: "empty",
       reason: "Nothing speakable remains after markup is reduced to words.",
     });
-  const pieces = paced(splitSentences(clean));
+  // READ-ON-1: `from` letters of what she says were heard before she was stopped.
+  // The rest is planned like an answer of its own, so it begins as soon as one does.
+  let begin = from < clean.length ? from : 0;
+  while (begin > 0 && clean[begin - 1] !== " ") begin--;
+  const pieces = paced(splitSentences(clean.slice(begin)));
   const chunks = pieces.map((piece, index) => Object.freeze({
     index, text: piece, final: index === pieces.length - 1,
   }));
   return Object.freeze({
     speakable: true, chunks: Object.freeze(chunks), truncated,
+    // What was heard before: not said again, and read-along.mjs knows where she is by it.
+    before: clean.slice(0, begin).trimEnd(),
     refused: null,
     reason: "Gate-passed answer, sentence-chunked for streaming synthesis.",
   });
@@ -425,7 +437,17 @@ export function nextSpeechChunk(plan, index) {
 // while Athena was speaking. Synthesis stops now, the partial
 // answer is marked interrupted, the unspoken queue is discarded,
 // and there is no silent resume — an owner replay starts over.
-export function speechBargeIn({ spokenChunks = 0, totalChunks = 0, canReplay = true } = {}) {
+/**
+ * READ-ON-1: how many letters of what she says stand before passage `index`
+ * of `plan`, counted from the start of the answer. speechChunkPlan's `from`.
+ */
+export function speechPlace(plan, index) {
+  let letters = plan?.before ? plan.before.length + 1 : 0;
+  for (const chunk of plan?.chunks.slice(0, Math.max(0, index)) ?? []) letters += chunk.text.length + 1;
+  return letters;
+}
+
+export function speechBargeIn({ spokenChunks = 0, totalChunks = 0, canReplay = true, canReadOn = false } = {}) {
   for (const [name, value] of [["spokenChunks", spokenChunks], ["totalChunks", totalChunks]])
     if (!Number.isInteger(value) || value < 0)
       throw new TypeError(`speech-stream barge-in: ${name} must be a non-negative integer`);
@@ -440,6 +462,8 @@ export function speechBargeIn({ spokenChunks = 0, totalChunks = 0, canReplay = t
     unspokenChunks: totalChunks - spokenChunks,
     resume: "never-silent",
     // Replay is the button under that answer. Where it is not on the screen, the line does not name it.
-    reason: canReplay ? "She stopped speaking. Press Replay to hear it from the start." : "She stopped speaking.",
+    // READ-ON-1: past her first passage there is a rest to hear, and a button for it.
+    reason: !canReplay ? "She stopped speaking." : canReadOn ? "She stopped speaking. Press Read on to hear the rest."
+      : "She stopped speaking. Press Replay to hear it from the start.",
   });
 }

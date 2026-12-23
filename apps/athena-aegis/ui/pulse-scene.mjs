@@ -250,7 +250,7 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
   }
   let goal = whole(), look = goal.look.clone(), atWhole = true, yaw = 0, pitch = 0, drag = null, moved = 0, dirty = true, frame = 0, last = 0, live = false, lastDay = -1;
   eye.copy(goal.pos); camera.position.copy(eye);
-  const clampZ = z => Math.min(30, Math.max(-depth + 4, z));
+  const MOUTH = 30, clampZ = z => Math.min(MOUTH, Math.max(-depth + 4, z));
   const leave = () => { if (atWhole) { atWhole = false; onWhole(false); } };
   const home = () => { goal = whole(); if (!atWhole) { atWhole = true; onWhole(true); } };
 
@@ -314,8 +314,8 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
     for (const node of [...names.values(), ...lines.values()]) node.remove();
     names.clear(); lines.clear(); sizes.clear();
     for (const story of stories.slice(0, phone ? 5 : 12)) {
-      const node = document.createElement("span"), words = document.createElement("b");
-      words.textContent = story.title;
+      const node = document.createElement("span"), words = document.createElement("b"), title = document.createElement("bdi");
+      title.textContent = story.title; words.append(title);
       node.style.setProperty("--source", LANE.get(story.items[0].source).color);
       node.append(words);
       words.addEventListener("click", () => onPick(entries.find(entry => entry.lead && entry.story === story) ?? null));
@@ -380,7 +380,8 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
     const taken = [];
     for (const [id, name] of found) {
       const { at, away } = name, drop = name.reach + 8, box = { x: at.x - name.w / 2 - 4, y: at.y + drop, w: name.w + 8, h: name.h + 4 };
-      const show = at.ahead && away < 120 && at.x > 40 && at.x < w - 40 && at.y > 10 && at.y < h - 50 && (selected === null || id === selected) &&
+      // A name stays in the part of the screen the lists leave free: none slides under a list.
+      const show = at.ahead && away < 120 && box.x >= left && box.x + box.w <= right && at.y > top + 6 && box.y + box.h <= Math.min(bottom, h - 50) && (selected === null || id === selected) &&
         !taken.some(t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h);
       name.node.hidden = !show; name.line.hidden = true;
       if (!show) continue;
@@ -478,9 +479,17 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
     const step = Math.max(-14, Math.min(14, event.deltaY * 0.05));
-    // From outside, the wheel goes in at today.
-    if (atWhole && outside()) { leave(); goal = { pos: V(0, 1.2, 13), look: V(0, 0, -22) }; yaw = pitch = 0; }
-    goal = { pos: goal.pos.clone().setZ(clampZ(goal.pos.z - step)), look: goal.look.clone().setZ(goal.look.z - step) };
+    if (atWhole && outside()) {
+      // From outside, the wheel goes in at today. There is nothing further out to turn it to.
+      if (step <= 0) return;
+      leave(); goal = { pos: V(0, 1.2, 13), look: V(0, 0, -22) }; yaw = pitch = 0;
+    } else if (step < 0 && outside() && goal.pos.z >= MOUTH - 0.01) {
+      // Backing out through the mouth of the tunnel is the way back to the whole month.
+      onPick(null); dirty = true; return;
+    }
+    // The eye and what it looks at move together: an eye stopped at an end never turns round.
+    const z = clampZ(goal.pos.z - step), by = z - goal.pos.z;
+    goal = { pos: goal.pos.clone().setZ(z), look: goal.look.clone().setZ(goal.look.z + by) };
     dirty = true;
   }, { signal: stop.signal, passive: false });
   const watcher = new ResizeObserver(resize); watcher.observe(canvas);

@@ -54,6 +54,10 @@ test("asking for directions gives both ends and how one travels", () => {
     ["directions to the nearest pharmacy", "pharmacy"], ["how do I get from the Loop to Lincoln Park by bike?", "Lincoln Park", "Loop", "bike", true], ["how long to walk from Union Station to Millennium Park", "Millennium Park", "Union Station", "walk", true],
     ["how long does it take to drive from Heidelberg to Mannheim", "Mannheim", "Heidelberg", "drive", true], ["show me the way from the castle to the old bridge on foot", "old bridge", "castle", "walk", true]])
     assert.deepEqual(parseMapRequest(plainView(text), saved), { action: "route", about, near, mode }, text);
+  // PC test, round 8: said in this order she did not know it for directions, and her model made up a route.
+  for (const [text, about, near, mode] of [["directions on foot from Navy Pier to Wrigley Field", "Wrigley Field", "Navy Pier", "walk"], ["Give me directions by car to the Art Institute", "Art Institute", "", "drive"],
+    ["show me the route by bike from the Loop to Lincoln Park", "Lincoln Park", "Loop", "bike"]])
+    assert.deepEqual(parseMapRequest(plainView(text), false), { action: "route", about, near, mode }, text);
   // With no map here, "how long from A to B" is a question for her, and so is all of this.
   for (const text of ["how long does it take to drive from Boston to New York", "how do I get from the Loop to Lincoln Park"]) assert.equal(parseMapRequest(text, false), null, text);
   for (const text of ["how far is it from the earth to the moon", "how do i get from beginner to expert", "directions to make pancakes", "what is the best way to learn piano", "how do I get to sleep faster", "walk me through it from start to finish", "how do I get from zero to one"]) assert.equal(parseMapRequest(text, true), null, text);
