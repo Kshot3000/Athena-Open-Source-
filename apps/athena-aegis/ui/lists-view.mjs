@@ -40,7 +40,7 @@ export function createListsView(root, host) {
   // ── The names ───────────────────────────────────────────────
   function drawNames() {
     ui.names.replaceChildren(...book().names().map(each => {
-      const row = make("li"), node = button("", () => { list = each.id; writing = null; say(""); render(); }, "lists-name"), name = make("span", "", each.name); if (each.own) own(name);
+      const row = make("li"); row.dataset.list = each.id; const node = button("", () => { list = each.id; writing = null; say(""); render(); }, "lists-name"), name = make("span", "", each.name); if (each.own) own(name);
       node.append(name, make("small", "", each.left ? String(each.left) : "")); if (each.left) node.append(make("span", "sr-only", each.left === 1 ? "one thing left" : `${each.left} things left`));
       if (each.id === list) node.setAttribute("aria-current", "true"); row.append(node); return row;
     }));
@@ -105,8 +105,16 @@ export function createListsView(root, host) {
     ui.sky.replaceChildren(...lines, ...marks);
   }
 
+  /** Draws again and leaves the keyboard where it was: another device can change a list at any moment. */
   function render() {
     if (!root.open) return;
+    // Someone is writing here. It is drawn when they are done.
+    if (writing && document.activeElement?.closest?.(".lists-write")) return;
+    const at = document.activeElement, item = at?.closest?.("[data-item]")?.dataset.item, name = at?.closest?.("[data-list]")?.dataset.list, part = item && ["lists-star", "lists-text", "lists-off"].find(each => at.classList.contains(each));
+    draw();
+    const back = !root.contains(at) && (part ? root.querySelector(`[data-item="${item}"] .${part}`) : name && root.querySelector(`[data-list="${name}"] button`)); if (back) back.focus({ preventScroll: true });
+  }
+  function draw() {
     if (!book().nameOf(list)) list = SHOPPING;
     drawNames(); drawSky();
     const wait = settling - Date.now(); clearTimeout(timer);

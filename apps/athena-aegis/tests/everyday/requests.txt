@@ -592,3 +592,8 @@ app | delete the chat about the landlord
 app | delete all my chats
 app | rename this chat to Trip to Rome
 chat | how do I delete my history in Chrome
+
+# LISTS-2: the same lists on the phone.
+app | put my shopping list on my phone
+app | how do I connect my phone
+app | is my shopping list on my phone
