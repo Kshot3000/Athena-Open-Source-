@@ -165,6 +165,9 @@ class StageValidation(unittest.TestCase):
             'android.hardware.camera" android:required="false"'), 1)
         # Reminders ring on the minute with the app closed.
         self.assertEqual(self.manifest.read_text().count("android.permission.USE_EXACT_ALARM"), 1)
+        # PHONE-MIC-1: the WebView's microphone needs both, or it gets none.
+        for permission in ("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"):
+            self.assertEqual(self.manifest.read_text().count(f'"android.permission.{permission}"'), 1)
         self.assertEqual(self.manifest.read_text().count("android.permission.SCHEDULE_EXACT_ALARM"), 1)
 
     def test_the_home_network_stays_open_until_the_app_asks_for_it(self):
