@@ -55,6 +55,15 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   assert.match(await row("asked her to remember").textContent(), /2 notes/);
   assert.match(await row("Conversations").textContent(), /Not kept/);
   assert.equal(await page.evaluate(() => document.querySelector("#privacy").scrollWidth <= innerWidth), true, "nothing runs off the side");
+  // PRIVACY-GLANCE-1: the answer first, as a figure. Three kinds hold something, and five sites were contacted.
+  assert.equal((await page.locator("[data-privacy=keptSum]").textContent()).trim(), "3kinds of things kept");
+  assert.equal((await page.locator("[data-privacy=onlineSum]").textContent()).trim(), "5sites contacted in the last 30 days");
+  assert.equal(await page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.querySelector("[data-privacy=keptSum] strong")).fontSize)) >= 36), true, "the figure is large");
+  // What is empty is one line that opens to the names, each on its own.
+  const quiet = page.locator("[data-privacy=empty]"); assert.match(await quiet.locator("summary").textContent(), /^Nothing kept in \d+ other places$/); assert.equal(await quiet.evaluate(node => node.open), false);
+  assert.equal(await page.locator("[data-privacy=emptyList] li").first().isVisible(), false); await quiet.locator("summary").click();
+  assert.deepEqual(await page.locator("[data-privacy=emptyList] li").evaluateAll(all => [all.length, all[0].textContent, all.every(li => li.checkVisibility())]), [Number(/\d+/.exec(await quiet.locator("summary").textContent())[0]), "Reminders", true]);
+  assert.equal(await page.evaluate(() => document.querySelector("#privacy").scrollWidth <= innerWidth), true, "the names stay inside");
   await page.locator(".privacy-online summary").first().click();
   await page.screenshot({ path: join(out, `${label}-privacy.png`) });
   await page.getByRole("switch", { name: "Stay offline" }).click();
@@ -65,7 +74,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await row("asked her to remember").getByRole("button", { name: /^Delete/ }).click();
   assert.match(await row("asked her to remember").textContent(), /2 notes/);
   await row("asked her to remember").getByRole("button", { name: /for good/ }).click();
-  await page.waitForFunction(() => /things you asked her to remember/.test(document.querySelector("[data-privacy=empty]").textContent));
+  await page.waitForFunction(() => /Things you asked her to remember/.test(document.querySelector("[data-privacy=emptyList]").textContent));
   assert.equal(await page.locator("#memory-count").textContent(), "0");
   assert.ok(await page.evaluate(() => localStorage.getItem("athena.sky.place.v1")));
   await page.click("#privacy [data-privacy=close]");

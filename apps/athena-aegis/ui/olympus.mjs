@@ -347,7 +347,8 @@ export function createOlympus(root, host) {
         const start = away[1] > .2 ? u * 4 : u * 2.6, end = far - (away[1] < -.2 ? u * 3.4 : u * 1.7);
         for (const [name, value] of Object.entries({ x1: a.x + away[0] * start, y1: a.y + away[1] * start, x2: a.x + away[0] * end, y2: a.y + away[1] * end })) line.setAttribute(name, value.toFixed(1));
       });
-      stage.style.setProperty("--under", home.small.length ? Math.max(u * 17, 2 * (home.x - home.ring[2].x - u * 4)) + "px" : "100%");
+      // Her words stay between the two lower stars, also in a narrow window that has no small stars: there a long line ran under their rays.
+      stage.style.setProperty("--under", home.ring.length > 2 ? Math.max(u * 17, 2 * (home.x - home.ring[2].x - u * 4)) + "px" : "100%");
     } else if (aboveHer(u)) {
       // It floats over her head and stays in sight while they talk.
       seated("above");

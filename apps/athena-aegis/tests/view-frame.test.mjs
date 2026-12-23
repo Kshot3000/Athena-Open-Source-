@@ -62,7 +62,7 @@ test("the main action of each state is the gold button, and the bar's button giv
   // Where a state has its own main action, the button beside the field is plain. One gold button for each state.
   const plain = lines.find(line => line.includes(".pulse-form button[type=submit] {background:var(--a-card)"));
   assert.ok(lines.indexOf(plain) > lines.indexOf(gold), "the later rule wins");
-  for (const state of [".jobs[data-picked=true]", ".lessons:not([data-page=welcome])", ".studio:not([data-kind=none])", ".calendar[data-panel]", ".now"]) assert.ok(plain.includes(state), state);
+  for (const state of [".jobs[data-picked=true]", ".lessons:not([data-page=welcome])", ".studio:not([data-kind=none])", ".calendar[data-panel]", ".now", ".meeting"]) assert.ok(plain.includes(state), state);
   assert.match(read("lessons-view.mjs"), /"review" : lesson \? "lesson" : "welcome"; root\.dataset\.page = page/); assert.match(read("studio-view.mjs"), /root\.dataset\.kind = work\?\.kind \?\? "none"/); assert.match(read("calendar-view.mjs"), /root\.dataset\.panel = "true"/);
   // No view file tries again with a rule the frame outweighs without saying so here.
   for (const [file, rule] of [["now.css", ".now .now-gold"], ["lessons.css", ".lessons .lessons-gold"], ["wiki.css", ".wiki .wiki-gold"]]) if (read(file).includes(`${rule} {background:var(--a-gold)`)) assert.ok(gold.includes(rule.split(" ")[1]) || gold.includes("data-wiki=get"), `${rule} needs the frame`);
@@ -71,7 +71,7 @@ test("the main action of each state is the gold button, and the bar's button giv
 // Labels are translated, so a rule that picks a button by the words of its label holds in English only: the round
 // cross of the small windows lost its shape in five languages. A view is styled by a class or a data attribute.
 test("no full-screen view is styled by the words of a label", () => {
-  const files = readdirSync(new URL("../ui/", import.meta.url)).filter(name => name.endsWith(".css") && name !== "dialogs.css");
+  const files = readdirSync(new URL("../ui/", import.meta.url)).filter(name => name.endsWith(".css"));
   assert.ok(files.length > 40, `${files.length} files`);
   for (const file of files) for (const [found] of read(file).matchAll(/\[(?:aria-label|title|placeholder|alt)[\^*$~|]?=[^\]]*\]/g)) assert.fail(`${file}: ${found}`);
 });
