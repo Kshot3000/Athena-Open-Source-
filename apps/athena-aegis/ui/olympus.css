@@ -52,6 +52,10 @@
 .oly-recent-head .oly-round{border:0;background:none;color:inherit;width:40px;height:40px}
 .oly-recent-head .oly-glyph{width:18px;height:18px}
 .sidebar .threads{flex:1 0 calc(var(--a-u)*2.4);height:0;display:block;overflow:auto;}
+/* CHATS-BY-DAY-1: where more chats lie beyond the edge of the list, its last row fades out, so five names do not read as all there is. */
+.sidebar .threads[data-more=below]{-webkit-mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2.2),transparent);mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2.2),transparent)}
+.sidebar .threads[data-more=above]{-webkit-mask-image:linear-gradient(transparent,#000 calc(var(--a-u)*1.4));mask-image:linear-gradient(transparent,#000 calc(var(--a-u)*1.4))}
+.sidebar .threads[data-more=both]{-webkit-mask-image:linear-gradient(transparent,#000 calc(var(--a-u)*1.4),#000 calc(100% - var(--a-u)*2.2),transparent);mask-image:linear-gradient(transparent,#000 calc(var(--a-u)*1.4),#000 calc(100% - var(--a-u)*2.2),transparent)}
 .sidebar .thread{display:block;width:100%;min-height:calc(var(--a-u)*2.35);padding:0 var(--a-gap-3);border:0;border-radius:var(--a-round-s);background:none;box-shadow:none;color:var(--a-ink-2);font:400 calc(var(--a-u)*.95)/1.3 var(--a-face);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:none}
 .sidebar .thread>span:first-child{display:none}
 .sidebar .thread:hover{background:#ffffff0d;color:var(--a-ink)}
@@ -87,6 +91,32 @@
 #search-dialog .search-results .thread-delete:is(:hover,:focus-visible){background:#ffffff14;color:var(--a-bad)}
 .search-results .search-result{flex:1;min-width:0}
 .search-results .thread-gone{width:100%}
+/* CHATS-BY-DAY-1: the Chats window in the calm look of Find. Its head and its field stay where they are, the list scrolls under them. */
+#search-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+#search-dialog>*{flex:none}
+#search-dialog #search-status{margin:var(--a-gap-3) 0 0;font-size:var(--a-type-small);color:var(--a-ink-3)}
+#search-dialog .search-results{flex:1 1 auto;min-height:0;overflow:auto;display:block;margin:var(--a-gap-2) calc(var(--a-gap-3)*-1) 0;padding:0 0 var(--a-gap-1)}
+#search-dialog .search-results li{gap:0}
+#search-dialog .search-results li.chat-day{position:sticky;top:0;z-index:1;padding:var(--a-gap-3) var(--a-gap-3) var(--a-gap-1);background:var(--a-panel)}
+#search-dialog .chat-day h3{margin:0;font:600 max(12px,calc(var(--a-u)*.78))/1.3 var(--a-face);letter-spacing:.09em;text-transform:uppercase;color:var(--a-ink-3)}
+#search-dialog .search-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px var(--a-gap-2);min-height:calc(var(--a-u)*3.5);padding:var(--a-gap-2) var(--a-gap-3);border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink);font:inherit;text-align:left;cursor:pointer}
+#search-dialog .search-result:is(:hover,:focus-visible){border:0;background:#ffffff12}
+#search-dialog .search-result strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;font-weight:600}
+#search-dialog .search-result .chat-when{grid-column:2;justify-self:end;padding-left:var(--a-gap-3);white-space:nowrap;font-size:var(--a-type-small);color:var(--a-ink-3)}
+#search-dialog .search-result .chat-words{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--a-type-small);color:var(--a-ink-2)}
+#search-dialog .search-result .chat-words b{margin-right:.5em;font-weight:500;color:var(--a-ink-3)}
+#search-dialog .search-result .chat-words span{font-size:inherit;color:inherit}
+#search-dialog .search-result mark{background:none;color:var(--a-gold);font-weight:600}
+#search-dialog .search-result[aria-current=true]{background:#ffffff0b}
+#search-dialog .search-result[aria-current=true] strong{color:var(--a-gold)}
+#search-dialog .search-results[data-more=below]{-webkit-mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2),transparent);mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2),transparent)}
+/* With a mouse the cross to delete a chat takes the place of its time while the row is pointed at; a finger has no pointing, so there it always stands beside the row. */
+@media(hover:hover) and (pointer:fine){#search-dialog .search-results li{position:relative}#search-dialog .search-results .thread-delete{position:absolute;right:var(--a-gap-1);top:50%;translate:0 -50%;opacity:0;transition:opacity var(--a-quick)}#search-dialog .search-results li:is(:hover,:focus-within) .thread-delete{opacity:1}#search-dialog .search-results li:is(:hover,:focus-within):has(.thread-delete) .chat-when{opacity:0}#search-dialog .chat-when{transition:opacity var(--a-quick)}}
+/* A PC's scroll bar is 10px wide and takes its room from the list (design.css). The room is always kept and lies outside the rows, so the times end where the field ends, whether the list scrolls or not. */
+@media (hover:hover) and (pointer:fine){#search-dialog .search-results{scrollbar-gutter:stable;margin-right:calc(var(--a-gap-3)*-1 - 10px)}}
+#search-dialog .delete-chats{align-self:flex-start}
+#search-dialog #search-query{min-height:calc(var(--a-u)*3);padding:0 var(--a-gap-4);border-radius:var(--a-pill);font-size:var(--a-type-lead)}
+#search-dialog #search-query:focus-visible{outline:none;border-color:var(--a-light)}
 .delete-chats{justify-self:start;margin-top:var(--a-gap-3);min-height:36px;padding:0 var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-s);background:none;color:var(--a-bad);font:500 var(--a-type-small)/1.2 var(--a-face);cursor:pointer}
 .oly-tabs-end{padding-top:var(--a-gap-2);border-top:1px solid var(--a-line)}
 /* Who made her, in small print. */
