@@ -161,6 +161,7 @@ import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
+import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
@@ -4169,6 +4170,17 @@ function handleListRequest(request,content,t,options={}){
   if(got.open)listsView.open(got.list);
   return true;
 }
+/** TICK-2: tick what was said, and answer from the list. An earlier chat's list is named, with a way there. */
+function tellTicks({head,reply,ticks,list,chat},content,t,options={}){
+  const asked=list.message,now=new Date();
+  for(const [n,done] of ticks)asked.content=tickTask(asked.content,n,done)??asked.content;
+  if(ticks.length){written.delete(asked);standing.delete(asked);if(ticks.some(([,done])=>done))tones.play("keep");}
+  const message={role:"assistant",content:[head.map(inLanguage).join(" "),reply].filter(Boolean).join("\n\n"),mode:"athena",ts:now,source:"ticks",...(chat===t?{}:{recalled:[{ts:asked.ts,text:chat.title,threadId:chat.id,message:asked}]})};
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;state.aegisBlock=0;
+  finishLater(message,message.content);
+}
 function finishLater(message,reply){
   message.content=reply;persistConversations();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
@@ -4545,6 +4557,9 @@ async function sendMessage(options={}){
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
   const routineCommand=!task&&(repeatThat(said,spoken)??(options.replaceTail||options.restoreOnFailure||state.editing?null:afterRoutine(said,routineLately(),new Date()))??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
+  // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
+  const ticksRead=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()&&!listLately()?answerTicks(said,current(),state.earlier.on?state.threads.filter(t=>t!==current()&&!isPrivate(t)&&!state.earlier.aside.has(t.id)):[]):null;
+  if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
@@ -5718,5 +5733,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseCookRequest,asksForRecipe
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseTickAsk,parseCookRequest,asksForRecipe
 ]),3000);

@@ -45,9 +45,14 @@ try {
   // What is copied, and what she is told with the next question.
   await last(page).locator(".message-action", { hasText: "Copy" }).click(); await page.waitForTimeout(150);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /☑ Rain jacket[\s\S]*☐ Passport\n {3}☑ a copy of it/);
-  await ask(page, "what do i still have to pack", "Your passport."); const history = asked.at(-1).messages.map(m => m.content).join("\n");
+  await ask(page, "which of these matters most", "Your passport."); const history = asked.at(-1).messages.map(m => m.content).join("\n");
   assert.match(history, /- \[x\] Rain jacket/); assert.match(history, /- \[ \] Passport\n {2}- \[x\] a copy of it/); assert.match(history, /```\n- \[ \] not a box\n```/);
   assert.equal(await ticks(page), "101010"); await box("Tickets, see the page").click(); assert.equal(await ticks(page), "101011", "in an older answer too");
+  // Asked in words, the list itself answers, and what the owner says is done gets its tick. Her model is not asked.
+  const before = asked.length, says = async words => { const count = await page.locator("#messages .message").count(); await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.waitForFunction(n => document.querySelectorAll("#messages .message").length === n + 2, count); await page.waitForTimeout(150); return (await last(page).locator(".message-content").innerText()).replace(/\s+/g, " ").trim(); };
+  assert.match(await says("what do i still have to pack"), /^2 of 6 are left: Two warm sweaters.* Passport$/); assert.match(await last(page).innerText(), /Your checklist · on this device/); await shot("asked");
+  assert.equal(await says("i packed the passport"), "Ticked: Passport. One thing is left: Two warm sweaters."); assert.equal(await ticks(page), "101111"); await shot("said");
+  assert.equal(await says("untick the passport"), "Open again: Passport."); assert.equal(await ticks(page), "101011"); assert.equal(asked.length, before);
   await page.waitForTimeout(400); await page.reload(); await page.waitForSelector("#messages .md-task, .oly-recent button, #thread-list button"); await page.waitForTimeout(800);
   if (!await page.locator("#messages .md-task").count()) await page.locator("button:visible", { hasText: "Packing list for Lisbon" }).first().click();
   await page.waitForSelector("#messages .md-task"); assert.equal(await ticks(page), "101011", "still ticked after a restart");
