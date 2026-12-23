@@ -32,7 +32,7 @@ function advisePhone(pc, packs) {
   const words = lite ? `This is the Lite app for slower phones. Its small brain gets more facts wrong.${roomy ? " This phone should have enough memory for the standard app, which answers better." : ""}`
     : memory && !roomy ? "This phone has little memory. Her brain may be slow here, or may not start. The Lite app needs less, but gets more facts wrong."
     : "She thinks on this phone, so longer answers take a while.";
-  return { facts, words, bigger: null };
+  return { facts, words, bigger: null, note: "" };
 }
 
 /** What she can run here, in words, and the larger brain that would fit. */
@@ -53,9 +53,9 @@ export function advise(pc, packs, place = "PC") {
   // The file has to sit in the card's own memory, or for the one built to be
   // split, across the card and plenty of ordinary memory.
   const extra = video >= 22 * GIB ? bigger("glimmer-30b") : video >= 11 * GIB && memory >= 60 * GIB ? bigger("qwen4-35b-a3b") : null;
-  if (video >= 22 * GIB && packs.some(p => p.kind === "model" && p.model === "glimmer-30b" && packReady(p)))
-    facts.push(["Glimmer, a bigger brain", "Already on this PC. Once she is awake, pick it in Settings under Models. Its maker, Meta, says it is not for anyone under 18."]);
-  return { facts, words, bigger: extra };
+  const note = video >= 22 * GIB && packs.some(p => p.kind === "model" && p.model === "glimmer-30b" && packReady(p))
+    ? "Glimmer, a bigger brain, is already on this PC. Pick it in Settings under Models once she is awake. Its maker, Meta, says it is not for anyone under 18." : "";
+  return { facts, words, bigger: extra, note };
 }
 
 /** A larger brain's own photo file, which arrives with it. */
@@ -79,9 +79,10 @@ export const FIRST_ASKS = ["What can you do?", "What's going on in the world?", 
 /**
  * The window. `awake()` says whether her brain is loaded, `failed()`
  * why it could not, and `wake()` tries again; `changed` runs
- * for each finished pack, `ask` puts a first question in the message box.
+ * for each finished pack, `ask` puts a first question in the message box, and
+ * `moved` hears each new percent, so the home screen can show it too.
  */
-export function mountFirstRun(dialog, { api, check, changed = () => {}, finished = () => {}, awake = () => false, failed = () => "", wake = () => {}, draft = () => "", ask = () => {}, place = "PC" }) {
+export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = () => {}, finished = () => {}, awake = () => false, failed = () => "", wake = () => {}, draft = () => "", ask = () => {}, place = "PC" }) {
   const $ = id => dialog.querySelector(`[data-first="${id}"]`);
   const make = (tag, text, className) => {
     const node = dialog.ownerDocument.createElement(tag);
@@ -90,7 +91,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     return node;
   };
   const phone = place === "phone";
-  let shown = "", packs = [], pc = null, advice = advise(null, [], place), running = null, pausing = false, trouble = "", line = "", opened = false;
+  let shown = "", packs = [], pc = null, advice = advise(null, [], place), running = null, pausing = false, trouble = "", line = "", opened = false, got = 0, told = "";
   const chosen = new Set();
 
   const mood = () => `${awake()}${failed()}`;
@@ -100,7 +101,11 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     const queue = setupOrder(packs, [...chosen]), left = bytesLeft(queue), short = running ? 0 : spaceShort(pc, left);
     // Everything she needs is here, whether it came with the app or not.
     const whole = packs.some(p => p.starter) && packs.every(p => !p.starter || packReady(p)) && !running;
-    dialog.dataset.step = whole ? "done" : running ? "loading" : "start";
+    const step = whole ? "done" : running ? "loading" : "start";
+    // The files are listed while they arrive, and on request before that.
+    if (dialog.dataset.step !== step) $("files").open = step === "loading";
+    dialog.dataset.step = step;
+    $("files").hidden = whole;
     $("title").textContent = whole ? awake() ? "Athena is awake" : why ? "Athena did not wake up" : "Athena is waking up" : running ? "Getting Athena ready" : "Let's wake Athena";
     // A question already typed is the first question.
     const waiting = whole && !why && !!draft();
@@ -112,28 +117,31 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
       : running && phone ? "Keep Athena on the screen. If you switch away, Android may stop the download. It carries on from the same place."
       : running ? "You can close this window. The download carries on while Athena is open."
       : `She lives on this ${place}. What is missing is downloaded once, and then she answers without the internet.${phone ? " Use Wi-Fi for this." : ""}`;
-    $("pc").hidden = !!running;
-    $("facts").replaceChildren(...advice.facts.flatMap(([name, value]) => [make("dt", name), make("dd", value)]));
+    $("pc").hidden = !!running || whole && awake();
+    $("note").textContent = running ? "" : advice.note;
+    $("note").hidden = !$("note").textContent;
+    $("facts").replaceChildren(...advice.facts.map(([name, value]) => { const fact = make("div"); fact.append(make("dt", name), make("dd", value)); return fact; }));
     $("advice").textContent = advice.words;
-    const rows = packs.filter(p => p.starter ? !whole : running ? queue.includes(p) : chosen.has(p.id) && !packReady(p) || p === advice.bigger).map(pack => {
+    const row = pack => {
       const eyes = !pack.starter && !running ? eyesOf(packs, pack) : null;
       const total = pack.total + (eyes && !packReady(eyes) ? eyes.total : 0), done = pack.done + (eyes && !packReady(eyes) ? eyes.done : 0);
-      const row = make(pack.starter || running ? "div" : "label", undefined, "first-pack");
-      row.dataset.state = packReady(pack) ? "ready" : running === pack.id ? "loading" : "waiting";
+      const line = make(pack.starter || running ? "div" : "label", undefined, "first-pack");
+      line.dataset.state = packReady(pack) ? "ready" : running === pack.id ? "loading" : "waiting";
       if (!pack.starter && !running) {
         const box = make("input");
         box.type = "checkbox";
         box.checked = chosen.has(pack.id);
         box.addEventListener("change", () => { if (box.checked) chosen.add(pack.id); else chosen.delete(pack.id); draw(); dialog.querySelector(`input[value="${pack.id}"]`)?.focus(); });
         box.value = pack.id;
-        row.append(box);
-      } else row.append(make("span", undefined, "first-dot"));
+        line.append(box);
+      } else line.append(make("span", undefined, "first-dot"));
       const words = make("span", pack.title);
       if (!pack.starter && pack.kind === "model") words.append(make("small", `Extra. Deeper answers, slower to load${eyesOf(packs, pack) ? "" : ", and no photos"}.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in Settings under Models.`));
-      row.append(words, make("span", packReady(pack) ? "Ready" : done ? `${percent(done, total)}% of ${sizeText(total)}` : sizeText(total), "first-size"));
-      return row;
-    });
-    $("packs").replaceChildren(...rows);
+      line.append(words, make("span", packReady(pack) ? "Ready" : done ? `${percent(done, total)}% of ${sizeText(total)}` : sizeText(total), "first-size"));
+      return line;
+    };
+    $("packs").replaceChildren(...packs.filter(p => p.starter ? !whole : running && queue.includes(p)).map(row));
+    $("extras").replaceChildren(...packs.filter(p => !running && !p.starter && (chosen.has(p.id) && !packReady(p) || p === advice.bigger)).map(row));
     $("progress").hidden = !running;
     $("line").textContent = line;
     $("trouble").textContent = short ? `This ${phone ? "phone" : "drive"} needs ${sizeText(short)} more free space${chosen.size ? ", or fewer extras" : ""}.` : trouble;
@@ -148,6 +156,17 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     $("pause").disabled = pausing;
     $("later").textContent = whole || running ? "Close" : "Not now";
     $("asks").hidden = !whole || waiting || !!why;
+  }
+  /** How much of her brain is here, while it is not all here. */
+  function arriving() {
+    const brain = packs.find(p => p.kind === "model" && p.starter && !packReady(p));
+    if (!brain) return null;
+    const here = running === brain.id;
+    return { running: here, share: percent(here ? Math.max(got, brain.done) : brain.done, brain.total) / 100, line: here ? line : trouble };
+  }
+  function tell() {
+    const now = arriving(), key = now && `${now.running}${now.share}${now.line.replace(/ · .*/, "")}`;
+    if (key !== told) { told = key; moved(); }
   }
   async function refresh() {
     try { packs = await api.list(); } catch { packs = []; }
@@ -165,7 +184,9 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
       const eta = createEta();
       running = pack.id;
       line = "Connecting…";
+      got = pack.done;
       draw();
+      tell();
       const bar = $("bar");
       bar.max = pack.total;
       bar.value = pack.done;
@@ -173,7 +194,8 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
         const result = await api.download(pack.id, event => {
           line = progressText(event, eta(event));
           $("line").textContent = line;
-          bar.value = event.done;
+          bar.value = got = event.done;
+          tell();
         });
         await list();
         if (!packReady(result)) break;
@@ -188,6 +210,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     pausing = false;
     line = "";
     draw();
+    tell();
     // What is left of the drive has changed.
     if (dialog.open) void look();
     finished();
@@ -226,6 +249,9 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     /** Open by itself on the first launch, and while she has no brain at all. */
     async offer({ first = false } = {}) { await list(); if (brainMissing(packs) || first && packs.length) await open(); },
     needed: () => brainMissing(packs),
+    arriving,
+    /** On with a paused download, without the window unless something is in the way. */
+    async carryOn() { await look(); if (spaceShort(pc, bytesLeft(setupOrder(packs, [...chosen])))) return open(); return run(); },
     /** Her brain may have just loaded, or stopped. */
     woke() { if (dialog.open && mood() !== shown) draw(); },
   });

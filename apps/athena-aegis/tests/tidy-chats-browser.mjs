@@ -42,7 +42,13 @@ try {
   await page.click("#delete-chats"); assert.deepEqual(await rows(page), []); assert.deepEqual(await kept(page) ?? [], []); assert.equal(await page.isVisible(".thread-gone"), false);
   assert.equal(await page.isChecked("#keep-conversations"), true, "the choice to keep chats stays"); await page.click("#search-close");
   await ask(page, "after that she still answers"); assert.deepEqual(await kept(page), ["after that she still answers"]);
-  await page.reload(); await page.waitForTimeout(1200); assert.deepEqual(await rows(page), ["after that she still answers"]); assert.deepEqual(errors, []); await context.close();
+  await page.reload(); await page.waitForTimeout(1200); assert.deepEqual(await rows(page), ["after that she still answers"]);
+
+  // The switch in Settings: off forgets them on the device, and on again before she closes saves them again.
+  const keep = page.locator("#chats-kept"); await page.click('.oly-tab[data-group="settings"]'); assert.equal(await keep.getAttribute("aria-pressed"), "true"); assert.match(await keep.textContent(), /Saved on this device/);
+  await keep.click(); assert.equal(await keep.getAttribute("aria-pressed"), "false"); assert.match(await keep.textContent(), /They go when Athena closes/); assert.deepEqual(await kept(page) ?? [], []);
+  await keep.click(); assert.deepEqual(await kept(page), ["after that she still answers"]);
+  await keep.click(); await page.reload(); await page.waitForTimeout(1200); assert.deepEqual(await rows(page), []); assert.deepEqual(errors, []); await context.close();
 
   // "Let them go" is remembered too.
   const second = await app.open(DESKTOP); await ask(second.page, "hello there you"); await second.page.click("#drop-chats");

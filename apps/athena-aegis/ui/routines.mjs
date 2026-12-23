@@ -133,6 +133,8 @@ export function parseRoutineCommand(content) {
   if (m && !new RegExp(EVERY, "i").test(text)) return { action: "run", query: flat(`${m[1]} ${m[2] ?? ""}`) };
   m = NO_MORE.exec(text);
   if (m) return { action: "cancel", query: m[1], only: "say" };
+  // "What is the monthly payment on a loan at 6%" asks for a sum.
+  if (/^(?:what|how|is|are|do|does|can|which|why|if)\b/i.test(text) && /\d ?(?:%|percent)|\b(?:payments?|pay|cost|loan|mortgage|budget|salary|rent|interest|fee|price|dollars|bill)\b|[$€£]/i.test(text)) return null;
   // An event that repeats belongs to the calendar, not here.
   if (/\b(?:to|on|in) my calendar$/i.test(text) && /^(?:add|put|schedule)\b/i.test(text)) return null;
   return parseNew(digitClocks(text));

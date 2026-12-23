@@ -108,6 +108,9 @@
 /* In a conversation it floats above her. In a narrow window it is the Talk
    button instead, on top of the Ask bar. */
 .olympus[data-orb=seat] .oly-core{z-index:6}
+/* On its way up in a chat it passes behind the words, never over them. */
+.olympus[data-orb=above] .oly-core{z-index:0}
+.olympus[data-orb=above] .oly-talk{z-index:1}
 .oly-core canvas{width:100%;height:100%;display:block}
 /* The ring fills with what the runtime reports: prompt read, reasoning used. */
 .oly-core::after{content:"";position:absolute;inset:17.6%;border-radius:50%;opacity:0;transition:opacity .4s;background:conic-gradient(var(--a-gold) calc(var(--share,0)*1turn),#c5a66b2e 0);
@@ -191,6 +194,7 @@
 .olympus .message-user .message-actions{position:absolute;right:0;top:100%;margin:2px 0 0}
 .olympus .message-user:not(:hover,:focus-within) .message-actions{opacity:0}
 .olympus :is(.message-action,.message-listen,.md-code-copy){min-height:max(30px,calc(var(--a-u)*1.9));padding:0 .8em;border:0;border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face)}
+.message-listen::before{content:attr(data-glyph);margin-right:.35em}
 .olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
 .olympus :is(.message-athena,.message-aegis) .message-actions{margin:var(--a-gap-1) 0 0 -.8em}
 /* What can be done with an answer: in sight under the newest one, and under an
@@ -262,7 +266,7 @@
 .oly-page-line{color:var(--a-ink-2);font-size:var(--a-type-lead)}
 .olympus[data-group=explore] .oly-page{margin-top:var(--a-gap-6)}
 .olympus[data-group=explore] .oly-page h2{font-size:calc(var(--a-u)*1.45);color:var(--a-ink)}
-.olympus[data-group=explore] :is(.oly-page .oly-page-line,.oly-prefs,.oly-page-foot){display:none}
+.olympus[data-group=explore] :is(.oly-page .oly-page-line,.oly-prefs){display:none}
 .oly-explore input,#oly-search{width:100%;min-height:calc(var(--a-u)*3);margin-top:var(--a-gap-4);padding:0 var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-panel);color:var(--a-ink);font:inherit;font-size:var(--a-type-lead)}
 .olympus input[type=search]:focus-visible{outline:none;border-color:var(--a-light)}
 .olympus input::placeholder{color:var(--a-ink-3)}
@@ -339,11 +343,9 @@
 .oly-part>.oly-prefs{max-width:none;margin-top:var(--a-gap-4)}
 .oly-back{display:inline-flex;align-items:center;gap:var(--a-gap-2);padding:0 var(--a-gap-4) 0 var(--a-gap-3);border-color:var(--a-line);border-radius:var(--a-round-s);background:var(--a-card);font-weight:500}
 .oly-back span{font-size:1.5em;line-height:.8;translate:0 -.06em}
-#page-settings:not([data-part=all])>:is(h2,.oly-page-line,.oly-page-foot){display:none}
+#page-settings:not([data-part=all])>:is(h2,.oly-page-line){display:none}
 .oly-says{display:grid;gap:var(--a-gap-1);margin:0;padding:0;list-style:none;color:var(--a-ink-2);line-height:1.5}
 .oly-says b{color:var(--a-ink);margin-right:.35em}
-.oly-page-foot{margin-top:var(--a-gap-5);color:var(--a-ink-3)}
-.oly-page-foot p{font-size:var(--a-type-small)}
 
 /* Buttons. */
 .oly-round{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--a-line);background:none;color:var(--a-ink);font-size:22px;line-height:1;cursor:pointer}
@@ -391,6 +393,8 @@
 :is(.oly-aegis,.oly-fault,.oly-card) p{color:var(--a-ink-2);overflow-wrap:anywhere}
 .oly-aegis h3,.oly-aegis p{grid-column:2}
 .oly-fault :is(h3,p){grid-column:1}
+.oly-fault.arrives{position:relative;overflow:hidden}
+.oly-fault.arrives::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--a-gold);transform:scaleX(var(--share));transform-origin:0 0;transition:transform var(--a-calm)}
 :is(.oly-aegis,.oly-fault) .oly-actions{grid-column:-2;grid-row:1/3}
 .oly-preview{grid-column:1/-1}
 .oly-preview:empty{display:none}

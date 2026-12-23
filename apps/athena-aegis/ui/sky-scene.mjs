@@ -33,12 +33,17 @@ export function starColor(bv) {
 }
 /** Width of view that frames a target, in degrees. */
 export const framing = target => !target ? 74 : target.kind === "constellation" ? Math.min(74, Math.max(26, target.spread * 3.4)) : target.kind === "moon" ? 13 : target.kind === "sun" ? 26 : 34;
-/** Width of view of a telescope that shows a body well. With Jupiter it takes
- *  in at least two of the four moons, as long as Jupiter itself stays a fair
- *  size. `room` is half the free width against the free height. */
-export function telescope({ name, radius, moons }, room = 0.6) {
-  const second = moons.filter(moon => !moon.hidden).map(moon => Math.hypot(...moon.offset)).sort((a, b) => a - b)[1] ?? 9;
-  return 2 * radius / RAD / (name === "Moon" ? 0.66 : name === "Sun" ? 0.5 : name === "Jupiter" ? Math.max(0.07, Math.min(0.24, 1.7 * room / second)) : name === "Saturn" ? 0.26 : 0.3);
+/** Width of view of a telescope that shows a body well, in degrees. */
+export const telescope = ({ name, radius }) => 2 * radius / RAD / (name === "Moon" ? 0.66 : name === "Sun" ? 0.5 : name === "Jupiter" ? 0.42 : name === "Saturn" ? 0.26 : 0.3);
+/** The view that holds Jupiter and every moon in sight: how wide, and where its
+ *  middle is, in radii from Jupiter. They stand in a line that may lean, so it
+ *  is measured across and up. `room` is half the free width against the free height. */
+export function moonsView({ dir, radius, moons }, room = 0.6) {
+  const far = Math.hypot(dir[0], dir[2]) || 1, right = [-dir[2] / far, 0, dir[0] / far], top = [-dir[0] * dir[1] / far, far, -dir[2] * dir[1] / far], on = (a, b) => a.reduce((sum, n, k) => sum + n * b[k], 0);
+  const seen = moons.filter(moon => !moon.hidden).map(moon => [on(moon.offset, right), on(moon.offset, top)]); if (!seen.length) return null;
+  const [across, up] = [0, 1].map(k => { const all = [-1, 1, ...seen.map(at => at[k])], least = Math.min(...all), most = Math.max(...all); return { middle: (least + most) / 2, half: (most - least) / 2 }; });
+  // The names hang below the dots, and are as wide as a word.
+  return { wide: radius / RAD * Math.max(2 / 0.24, 2 * up.half / 0.76, across.half / room / 0.78), middle: right.map((n, k) => n * across.middle + top[k] * up.middle) };
 }
 /** What the air takes from low light: near the horizon it turns gold, then red. */
 export function throughAir(alt) {
@@ -113,7 +118,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
 
   // --- State and camera
   let sky = null, target = null, figuresOn = true, yaw = 180, pitch = 28, fov = 74, goal = { yaw: 180, pitch: 28, fov: 74 }, live = false, frame = 0, last = 0, dirty = true, drag = null, moved = 0, pinch = 0, drawIn = 1;
-  let panel = { left: 0, right: 0, top: 0, bottom: 0 }, held = null, close = false;
+  let panel = { left: 0, right: 0, top: 0, bottom: 0 }, held = null, close = 0, group = null;
   const spot = new T.Vector3(), wrap = d => ((d + 540) % 360 + 360) % 360 - 180;
   const widest = () => camera.aspect < 1 ? 88 : 84;
   /** How much of the height is free of buttons, so a target fills that part. */
@@ -143,21 +148,28 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
    *  way a telescope is driven. */
   function follow() {
     const at = sky.at(target); if (held) { const by = wrap(at.az - held.az), up = at.alt - held.alt; goal.yaw += by; yaw += by; goal.pitch += up; pitch += up; }
-    held = { az: at.az, alt: at.alt };
+    held = { az: at.az, alt: at.alt }; centre();
   }
   /** Turn to a target, or ease back to the open sky with null. `near` looks
-   *  at it as through a telescope. */
-  function focus(next, { instant = false, near = false } = {}) {
-    if (next !== target) drawIn = instant ? 1 : 0; target = next; held = null; close = near && isBody(next);
+   *  at it as through a telescope: 1 is Jupiter with its moons, 2 Jupiter alone,
+   *  and for everything else both are the same. */
+  function focus(next, { instant = false, near = 0 } = {}) {
+    if (next !== target) drawIn = instant ? 1 : 0; target = next; held = null; group = null; close = isBody(next) ? Number(near) : 0;
     uniforms.uPick.value = next?.kind === "constellation" ? FIGURES.indexOf(next) : -1;
     let wide = framing(next);
-    if (isBody(next) && sky) { const seen = closeUp(sky, next.name); if (planets[next.name]) glass.set(next.name, seen, throughAir(sky.bodies[next.name].alt)); if (close) { wide = telescope(seen, (canvas.clientWidth - panel.left - panel.right) / 2 / Math.max(1, canvas.clientHeight * tall())); glass.finer(next.name); } }
+    if (isBody(next) && sky) { const seen = closeUp(sky, next.name); if (planets[next.name]) glass.set(next.name, seen, throughAir(sky.bodies[next.name].alt)); if (close) { wide = telescope(seen); const all = close === 1 && moonsView(seen, (canvas.clientWidth - panel.left - panel.right) / 2 / Math.max(1, canvas.clientHeight * tall())); if (all) { group = { inner: wide, wide: all.wide, middle: all.middle.map(n => n * seen.radius) }; wide = all.wide; } glass.finer(next.name); } }
     goal = { ...goal, fov: Math.min(widest(), next ? wide / tall() : 78) };
-    if (next && sky) { follow(); goal.yaw = held.az; goal.pitch = Math.max(isBody(next) ? -4 : 8, held.alt - (close || camera.aspect < 1 ? 0 : 2)); } else goal.pitch = Math.min(38, Math.max(24, goal.pitch));
+    if (next && sky) { follow(); goal.yaw = held.az; goal.pitch = Math.max(isBody(next) ? -4 : 8, held.alt - (close || camera.aspect < 1 ? 0 : 2)); centre(); } else goal.pitch = Math.min(38, Math.max(24, goal.pitch));
     if (instant) { yaw = goal.yaw; pitch = goal.pitch; fov = goal.fov; }
     buildLabels(); dirty = true;
   }
-  const lookAt = (az, alt = 28, { instant = false } = {}) => { target = null; held = null; close = false; uniforms.uPick.value = -1; goal = { yaw: az, pitch: alt, fov: Math.min(widest(), 78) }; if (instant) { yaw = az; pitch = alt; fov = goal.fov; } buildLabels(); dirty = true; };
+  /** Jupiter's moons are seldom even on both sides, so the middle of the picture
+   *  is between them; coming closer, it moves over to Jupiter. */
+  function centre() {
+    if (!group || !held) return; const part = Math.min(1, Math.max(0, (goal.fov * tall() - group.inner) / (group.wide - group.inner)));
+    const [x, y, z] = sky.bodies[target.name].dir.map((n, k) => n + group.middle[k] * part); goal.yaw += wrap(Math.atan2(x, -z) / RAD - goal.yaw); goal.pitch = Math.atan2(y, Math.hypot(x, z)) / RAD;
+  }
+  const lookAt = (az, alt = 28, { instant = false } = {}) => { target = null; held = null; group = null; close = 0; uniforms.uPick.value = -1; goal = { yaw: az, pitch: alt, fov: Math.min(widest(), 78) }; if (instant) { yaw = az; pitch = alt; fov = goal.fov; } buildLabels(); dirty = true; };
   function setFigures(on) { figuresOn = on; uniforms.uFigures.value = on ? 1 : 0; buildLabels(); dirty = true; }
 
   // --- Labels. HTML, so they stay sharp and readable.
@@ -194,11 +206,13 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
       }
       const disc = tag.item?.kind === "moon" ? glass.moon.pixels ?? 0 : tag.item?.kind === "sun" ? Math.max(10, glass.sun.mesh.visible ? glass.sun.pixels : 0) : 0;
       const drop = tag.kind === "body" ? disc ? disc + 6 : 13 : tag.kind === "star" || tag.kind === "moonlet" ? 9 : tag.kind === "compass" ? 0 : -8;
-      const box = { x: x - wide / 2 - 4, y: y + drop, w: wide + 8, h: 20 };
-      if (show) show = spot.z < 1 && box.x > panel.left && box.x + box.w < w - panel.right && box.y > high && box.y + box.h < low && !taken.some(t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h);
+      const box = { x: x - wide / 2 - 4, y: y + drop, w: wide + 8, h: 20 }, crosses = t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h;
+      // Two moons close together: one name goes above its dot.
+      if (tag.kind === "moonlet" && taken.some(crosses)) box.y = y - 29;
+      if (show) show = spot.z < 1 && box.x > panel.left && box.x + box.w < w - panel.right && box.y > high && box.y + box.h < low && !taken.some(crosses);
       tag.node.style.visibility = show ? "visible" : "hidden"; tag.node.toggleAttribute("data-on", show && mine);
       if (!show) continue;
-      taken.push(box); tag.node.style.transform = `translate(${x.toFixed(1)}px,${(y + drop).toFixed(1)}px) translateX(-50%)`;
+      taken.push(box); tag.node.style.transform = `translate(${x.toFixed(1)}px,${box.y.toFixed(1)}px) translateX(-50%)`;
     }
   }
 
@@ -268,7 +282,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   }
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map();
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  const zoom = by => { goal.fov = Math.min(widest(), Math.max(narrowest(), goal.fov * by)); if (isBody(target) && goal.fov < 4) glass.finer(target.name); dirty = true; };
+  const zoom = by => { goal.fov = Math.min(widest(), Math.max(narrowest(), goal.fov * by)); centre(); if (isBody(target) && goal.fov < 4) glass.finer(target.name); dirty = true; };
   canvas.addEventListener("pointerdown", event => { canvas.setPointerCapture(event.pointerId); fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }); if (fingers.size === 1) { drag = true; moved = 0; } else if (fingers.size === 2) { pinch = spread(); moved = 99; } }, on);
   canvas.addEventListener("pointermove", event => {
     const was = fingers.get(event.pointerId); if (!was || !drag) return;
@@ -276,7 +290,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     if (fingers.size === 2) { const now = spread(); if (now > 0) zoom(pinch / now); pinch = now; return; }
     moved += Math.abs(dx) + Math.abs(dy); if (moved < 6) return;
     const per = fov / canvas.clientHeight;
-    goal.yaw -= dx * per / Math.max(0.12, Math.cos(pitch * RAD)); goal.pitch = Math.max(-6, Math.min(89.9, goal.pitch + dy * per));
+    group = null; goal.yaw -= dx * per / Math.max(0.12, Math.cos(pitch * RAD)); goal.pitch = Math.max(-6, Math.min(89.9, goal.pitch + dy * per));
     yaw += wrap(goal.yaw - yaw) * 0.6; pitch += (goal.pitch - pitch) * 0.6; dirty = true;
   }, on);
   const lift = event => { const only = fingers.size === 1; fingers.delete(event.pointerId); if (only && drag && moved < 6 && event.type === "pointerup" && sky) pick(event); if (!fingers.size) drag = null; };

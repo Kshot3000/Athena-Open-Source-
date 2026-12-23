@@ -40,3 +40,13 @@ test("how to save a note is said only where the owner asks for something of thei
   assert.equal(withoutSaveLine(own, "whats my sisters birthday"), own);
   assert.equal(withoutSaveLine('He said "remember that day" and left.', "tell me a story"), 'He said "remember that day" and left.');
 });
+test("a quoted line inside a story is not a save line, however many sentences follow", () => {
+  const story = 'She whispered "remember that the key is under the mat" — keep it safe. Then she locked the door and left.';
+  assert.equal(withoutSaveLine(story, "tell me a story"), story);
+  assert.equal(withoutSaveLine(story, "write me a story about a keeper"), story);
+  const said = '"Remember that the gate code is 4," she said, "and keep it safe." The gate swung shut behind her.';
+  assert.equal(withoutSaveLine(said, "tell me a story"), said);
+});
+test("a save line that leads with the quote is still taken out", () => {
+  assert.equal(withoutSaveLine('"remember that the shop closes at 6" saves the fact. The shop is on Main Street.', "when does the shop close"), "The shop is on Main Street.");
+});

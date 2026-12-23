@@ -638,3 +638,8 @@ list | put milk eggs and bread on my shopping list
 list | do i have anything on my shopping list
 list | add 2 cups flour 3 eggs and a pinch of salt
 list | do i need anything from the store
+quick | split 86.40 between 3 but i had the wine for 12 so i pay that extra
+quick | dinner was 95.50 split 2 ways but i got dessert for 9.50
+quick | how much should i tip on 64.50
+quick | whats the monthly payment on a 25000 car loan at 6% for 5 years
+quick | i make 23.50 an hour how much is that a year
