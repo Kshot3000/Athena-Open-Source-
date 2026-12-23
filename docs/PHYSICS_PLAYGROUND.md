@@ -20,7 +20,7 @@ gravity is on.
 
 Pick whose gravity is on at the right: deep space, the Moon, Mars, Earth or Jupiter. Slow motion
 works everywhere. Drag the background to look around, pinch or scroll to zoom. Hand
-control works too. The app's own "Mute sounds" also mutes the knocks.
+control works too. With "Sounds" off in Settings the knocks are silent too.
 
 ## How true it is
 

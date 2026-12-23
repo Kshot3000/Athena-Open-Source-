@@ -14,15 +14,27 @@ import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
-import { JOB_LIMITS, approvePlan, makeJob, notesPrompt, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
+import { JOB_LIMITS, approvePlan, makeJob, nameSources, notesPrompt, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
 
 const STOPPED = Symbol("stopped");
+const BETWEEN = 1500;    // milliseconds between two searches
 const OUT_AT_ONCE = 3;   // helpers on the web at the same time
 const words = error => String(error?.message ?? error);
 const safe = text => !screenInput(text).length && !looksSecret(text);
 
 export const webSearchUrl = search => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(search)}`;
 export const wikipediaSearchUrl = search => `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=${encodeURIComponent(search)}`;
+const SMALL = new Set("the and for with from what which how does are is of in on to a an best good top review reviews comparison compared price prices cost test tests problems new near under over".split(" "));
+const stems = text => new Set((String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(word => !SMALL.has(word) && !/^\d+$/.test(word)).map(word => word.replace(/(?:e?s)$/, "")));
+// An encyclopedia has no prices and no tests of this year's products.
+const SHOPPING = /\b(?:best|top|cheap\w*|afford\w*|prices?|costs?|buy|deals?|reviews?|\w+est (?=\w+ \d{4}))\b/i;
+/** Does Wikipedia's answer fit the search? "quiet fans" also finds Quiet Riot,
+ * so most of the words have to be there, and nothing to shop for is asked. */
+export function fits(search, { title, snippet }) {
+  if (SHOPPING.test(search)) return false;
+  const want = [...stems(search)], there = stems(`${title} ${snippet}`);
+  return !want.length || want.filter(word => there.has(word)).length >= Math.max(1, Math.ceil(want.length * 0.6));
+}
 /** Results of Wikipedia's own search, in the shape of the web results. */
 export function wikipediaHits(raw) {
   try {
@@ -46,11 +58,19 @@ export function createJobRunner(host, jobs = []) {
   const turns = createTurns(host, { live, stopped: STOPPED, changed: () => changed(false) }), { think } = turns;
   const allowed = url => gateToolCall("web-fetch", { url }, host.permissions()).decision !== "deny";
 
-  async function find(search) {
+  // A search engine turns away whoever asks several things at once, so the
+  // helpers take turns there and pause in between. Reading goes side by side.
+  let line = Promise.resolve();
+  function inLine(work) { const mine = line.then(work); line = mine.catch(() => {}).then(() => host.wait(BETWEEN)); return mine; }
+  const find = search => inLine(() => look(search));
+  async function look(search) {
     // The plan was checked when it was approved; check again as it leaves.
     if (searchProblem(search)) throw new Error("Aegis stopped this search.");
-    let reason = "";
-    for (const [address, read] of [[webSearchUrl(search), host.hits], [wikipediaSearchUrl(search), wikipediaHits]]) {
+    let reason = "", again = false;
+    const web = [webSearchUrl(search), host.hits], wiki = [wikipediaSearchUrl(search), raw => wikipediaHits(raw).filter(hit => fits(search, hit))];
+    for (const [address, read] of [web, web, wiki]) {
+      if (address === web[0] && again) await host.wait(BETWEEN * 2);
+      again = true;
       if (!allowed(address)) throw new Error("Web access was turned off in Tool permissions.");
       try {
         const hits = read(await host.fetchText(address), address).filter(hit => safe(`${hit.title}\n${hit.snippet}`));
@@ -116,7 +136,7 @@ export function createJobRunner(host, jobs = []) {
           sources = sources.slice(0, -1);
         }
       }
-      const known = new Set(sources.map(s => s.n)), clean = text => readCites(text.slice(0, JOB_LIMITS.text), known);
+      const known = new Set(sources.map(s => s.n)), clean = text => readCites(nameSources(text, sources).slice(0, JOB_LIMITS.text), known);
       let read = clean(written);
       Object.assign(part, { sent: [], doubts: [] });
       if (sources.length && job.check && read.text) {
@@ -169,7 +189,7 @@ export function createJobRunner(host, jobs = []) {
     }
     if (!job.summary && job.parts.some(part => part.state === "done")) {
       const written = await think(job, summaryPrompt(job, host.room()), "low").catch(error => { if (error === STOPPED || !/Aegis/.test(words(error))) throw error; return ""; });
-      job.summary = readCites(written.slice(0, JOB_LIMITS.text), new Set(job.sources.map(s => s.n))).text;
+      job.summary = readCites(nameSources(written, job.sources).slice(0, JOB_LIMITS.text), new Set(job.sources.map(s => s.n))).text;
     }
     Object.assign(job, { state: "done", reason: "", finished: host.now().toISOString() });
     changed(); host.finished(job);
@@ -201,8 +221,9 @@ export function createJobRunner(host, jobs = []) {
       if (quick) use(standardPlan(job.topic, host.now().getFullYear()));
       else {
         changed(false);
-        void think(job, planPrompt(job.topic), "off").then(answer => {
-          const parts = parsePlan(answer);
+        const draw = () => think(job, planPrompt(job.topic, host.now().getFullYear()), "off").then(parsePlan);
+        // Now and then she answers that she cannot search. Asked again, she plans.
+        void draw().then(parts => parts.length >= 2 ? parts : draw()).then(parts => {
           use(parts.length >= 2 ? parts : standardPlan(job.topic, host.now().getFullYear()));
         }).catch(error => { if (error !== STOPPED) use(standardPlan(job.topic, host.now().getFullYear())); });
       }

@@ -71,21 +71,34 @@ export function taskProblem({ task, details = "", sites }) {
 
 // ── The step she proposes ─────────────────────────────────────
 const KINDS = Object.freeze({ press: ["link", "button", "tick"], type: ["field"], choose: ["choice"], enter: ["field"] });
+/** The field that searches the site, or undefined. */
+export const searchField = controls => controls.find(c => c.kind === "field" && !c.secret && c.form?.search) ?? controls.find(c => c.kind === "field" && !c.secret && /\bsearch\b|looking for/i.test(c.label));
+// A small model copies the form it is shown: "type 14 the words electric kettle".
+const own = text => text.replace(/^<([^<>]*)>$/, "$1").replace(/^(?:the )?(?:words|choice)\b[\s:]*/i, "").replace(/^["“'](.*)["”']$/s, "$1").trim();
+const COPIED = /^(?:your |a |the )?(?:real )?(?:question|answer|words?)(?: for the owner)?\b\s*(?:\(.*)?$|when a detail you need|never invent one/i;
 /** Read one step from her reply. Anything else is {step:"unclear"}. */
 export function parseStep(reply, controls) {
+  const finder = searchField(controls), look = text => finder && own(text).length > 1 ? { step: "search", control: finder, text: own(text).slice(0, 200) } : null;
   for (const raw of String(reply ?? "").split("\n")) {
     const line = raw.replace(/^[\s>*`-]+|[`*\s]+$/g, "").replace(/^(?:step|action|next)\s*:\s*/i, "");
     const told = /^(done|ask|stuck)\b[\s:,*-]*(.*)$/is.exec(line);
     if (told) {
       const from = String(reply).indexOf(raw), rest = told[1].toLowerCase() === "done" ? String(reply).slice(from).replace(/^[\s>*`-]*(?:\w+\s*:\s*)??done\b[\s:,*-]*/i, "") : told[2];
+      if (told[1].toLowerCase() !== "stuck" && COPIED.test(rest.trim())) return { step: "unclear", why: `Do not repeat the form. After “${told[1].toLowerCase()}” write your own words, or take another step.` };
       return { step: told[1].toLowerCase(), text: rest.trim().slice(0, SITE_LIMITS.answer) };
     }
     if (/^(?:more|scroll|back)\b/i.test(line)) return { step: /^back/i.test(line) ? "back" : "more" };
+    const find = /^search(?: for)?\b[\s:=-]*(.*\p{L}.*)$/iu.exec(line);
+    if (find) return look(find[1].replace(/^\[?\d{1,3}\]?\s+(?=\p{L})/u, "")) ?? { step: "unclear", why: "This page has no search field. Use a link or a button." };
+    const into = /^(?:type|enter|fill) (.*\p{L}.*?) (?:in|into|in the|into the) (?:field |box )?\[?(\d{1,3})\]?\b/iu.exec(line);
+    if (into) return parseStep(`type ${into[2]} ${into[1]}`, controls);
     const act = /^(press|click|open|type|fill|choose|select|enter|search|tick)\s*\[?(\d{1,3})\]?\s*(?:[:=,-]\s*|with\s+)?(.*)$/i.exec(line);
     if (!act) continue;
     const word = act[1].toLowerCase(), step = { click: "press", open: "press", tick: "press", fill: "type", select: "choose", search: "enter" }[word] ?? word;
     const control = controls.find(each => each.id === Number(act[2]));
-    const text = act[3].trim().replace(/^["“'](.*)["”']$/s, "$1").trim().slice(0, 1000);
+    const text = own(act[3].trim()).slice(0, 1000);
+    // Words meant for the search, put beside the number of something else.
+    if (step === "type" && control?.kind !== "field" && look(text)) return look(text);
     if (!control) return { step: "unclear", why: `There is no ${act[2]} on this page.` };
     // A small model often says "press" for a list or "type" for a tick box.
     if (!KINDS[step].includes(control.kind)) return { step: "unclear", why: `${act[2]} is a ${control.kind}, so it cannot be used that way.` };
@@ -108,6 +121,8 @@ const SIGN_IN = /\b(?:log ?in|sign ?in)\b/i;
 export function judgeStep({ step, control, text = "" }, { said = "", allowed = new Set(), typed = false } = {}) {
   const verdict = (decision, reason = "") => Object.freeze({ decision, reason });
   if (["more", "back", "done", "ask", "stuck"].includes(step)) return verdict("go");
+  // Searching a site is typing into its search field and pressing Enter there.
+  if (step === "search") { const typing = judgeStep({ step: "type", control, text }, { said, allowed, typed }); return typing.decision === "go" ? judgeStep({ step: "enter", control }, { said, allowed, typed: true }) : typing; }
   if (control.secret) return verdict("hand", `“${control.label || "This field"}” is for a password, a card or a code. Fill it in yourself in the website window.`);
   if (control.kind === "file") return verdict("hand", "Choose the file yourself in the website window.");
   if (step === "type" || step === "choose") {
@@ -138,7 +153,7 @@ export function judgeStep({ step, control, text = "" }, { said = "", allowed = n
 export const stepWords = ({ step, control, text }) => ({
   press: control && (control.kind === "link" ? `Opened “${control.label}”` : control.kind === "tick" ? `Ticked “${control.label}”` : `Pressed “${control.label}”`),
   type: control && `Typed “${flat(text).slice(0, 160)}” into ${control.label || "a field"}`, choose: control && `Chose “${text}” for ${control.label || "a list"}`,
-  enter: control && `Pressed Enter in ${control.label || "a field"}`, more: "Scrolled down", back: "Went back",
+  search: `Searched the site for “${flat(text).slice(0, 160)}”`, enter: control && `Pressed Enter in ${control.label || "a field"}`, more: "Scrolled down", back: "Went back",
 })[step] ?? "";
 
 // ── What she is shown ─────────────────────────────────────────
@@ -170,15 +185,13 @@ ${text}
 What you can use on it:
 ${lines.map(([, line]) => line).join("\n") || "nothing"}
 
-Answer with one line and nothing else, the single best next step:
-press NUMBER
-type NUMBER the words
-choose NUMBER the choice
-enter NUMBER (presses Enter in a search field)
-more (scrolls down)
+Reply with one line only: your single best next step. These show the forms, with numbers and words from another page:
+${searchField(page.controls) ? "search blue desk lamp\n" : ""}press 41
+${page.controls.some(c => c.kind === "field") ? "type 17 Anna Berg\n" : ""}${page.controls.some(c => c.kind === "choice") ? "choose 8 Large\n" : ""}more
 back
-ask your question for the owner (when a detail you need is missing; never invent one)
-done the answer (when this site's part of the task is finished: say what you found or did, with exact prices and times from the page)`;
+ask Which size do you want?
+done The blue desk lamp costs $9.99 and is in stock.
+${searchField(page.controls) ? "“search” uses the site's own search. It is the quickest way to a product or a page. " : ""}“more” scrolls down. “ask” is only for a detail that you need and the site cannot tell you. “done” ends it: check that it is really what the task asks for, then say what you found or did, with exact prices and times from this page.`;
 }
 export const comparePrompt = (task, legs) => `The owner asked: ${flat(task)}
 

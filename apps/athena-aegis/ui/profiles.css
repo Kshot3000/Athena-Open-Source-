@@ -15,3 +15,5 @@
 .who-door::backdrop {background:#03070d}
 .who-door h1 {margin:0 0 18px;font:500 30px/1.2 "Cinzel",Georgia,serif;color:#f3e3c0;text-align:center}
 .profiles [hidden] {display:none!important}
+.profiles [data-profiles=mypin] .who-remove {display:block;margin-top:16px}
+[data-empty=true],.oly-orb[hidden],.oly-tab[hidden] {display:none!important}
