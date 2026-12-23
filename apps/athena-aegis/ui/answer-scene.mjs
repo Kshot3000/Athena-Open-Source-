@@ -8,6 +8,7 @@
 // only light the line that is already there.
 
 import { aheadLabel, changeText, dayAhead, dayDetail, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
+import { bothWays, figure, inWords, moneyName, sharedWords } from "./money-abroad.mjs";
 import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
 
 export const RIBBON = 128;    // points of the line her stars follow
@@ -39,6 +40,15 @@ export function sceneOf({ kind, data, when = "now" } = {}) {
       source: `${from(item.source)}. Prices can be delayed. Not financial advice.`,
       line: { name: `${item.name}, ${item.span}`, values: item.line, rest: last, format: money,
         label: i => i === last ? "Latest" : coin ? `${((last - i) / last * 7).toFixed(1)} days ago` : "Latest session", ends: coin ? ["7 days ago", "Now"] : ["Latest session", ""] },
+      days: [],
+    };
+  }
+  if (kind === "fx") {
+    return {
+      kind, sky: null, title: inWords(item.amount, item.from), note: "", big: figure(item.value, item.to), under: moneyName(item.to, item.value), way: "",
+      facts: [...bothWays(item), ["As of", stamp(item.time)]], source: `${from(item.source)}.${sharedWords(item) || " Banks and card companies usually give a little less."}`,
+      line: { name: `1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}`, values: item.line, rest: item.line.length - 1, format: value => figure(value, item.other),
+        label: i => i === item.line.length - 1 ? "Latest" : "Latest session", ends: [`1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}, latest session`, ""] },
       days: [],
     };
   }

@@ -129,6 +129,8 @@ pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f6
             ("vs_currency", "usd"), ("order", "market_cap_desc"), ("per_page", "100"), ("page", "1"),
             ("sparkline", "true"), ("price_change_percentage", "24h")], 60),
         "coin" => build(&format!("https://api.coinbase.com/v2/prices/{}-USD/spot", symbol(query, "", 10)?), &[], 30),
+        // Every currency against the US dollar, for when Yahoo has no pair.
+        "rates" if query.is_empty() => build("https://api.coinbase.com/v2/exchange-rates", &[("currency", "USD")], 300),
         "quote" => {
             let mut url = reqwest::Url::parse("https://query1.finance.yahoo.com/v8/finance/chart/").map_err(|e| e.to_string())?;
             url.path_segments_mut().map_err(|_| "Athena could not build that lookup.")?.pop_if_empty().push(&symbol(query, "^.-=", 12)?);
@@ -226,7 +228,7 @@ mod tests {
             ("news", "top", "news.google.com"), ("news", "politics", "news.google.com"), ("news", "war", "news.google.com"),
             ("news", "business", "news.google.com"), ("search", "a&ceid=evil#x", "news.google.com"),
             ("scores", "nfl", "site.api.espn.com"), ("yesterday", "nba", "site.api.espn.com"), ("day", "epl:20261226", "site.api.espn.com"),
-            ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"),
+            ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"), ("rates", "", "api.coinbase.com"), ("quote", "USDMXN=X", "query1.finance.yahoo.com"),
             ("quote", "^GSPC", "query1.finance.yahoo.com"), ("company", "Apple", "query1.finance.yahoo.com"),
             ("place", "Denver", "geocoding-api.open-meteo.com"), ("weather", "", "api.open-meteo.com"),
         ] {
@@ -238,7 +240,7 @@ mod tests {
         }
         for (kind, query) in [("", ""), ("https://example.com", ""), ("news", "https://example.com"), ("news", "TOP"),
             ("scores", "../nfl"), ("yesterday", ""), ("day", "epl"), ("day", "epl:2026122"), ("day", "epl:20261226&x"), ("day", "x:20261226"), ("schedule", "nba"), ("schedule", "nba:"), ("schedule", "nba:1/../2"),
-            ("schedule", "nba:1:x"), ("schedule", "nba:1:next:x"), ("schedule", "nba:12345678"), ("coin", "btc"), ("coin", "BTC/../x"), ("quote", ""), ("quote", "^"), ("quote", "AAPL/.."), ("quote", "AAPL?x=1"),
+            ("schedule", "nba:1:x"), ("schedule", "nba:1:next:x"), ("schedule", "nba:12345678"), ("coin", "btc"), ("rates", "EUR"), ("coin", "BTC/../x"), ("quote", ""), ("quote", "^"), ("quote", "AAPL/.."), ("quote", "AAPL?x=1"),
             ("search", ""), ("search", "password = Sup3rS3cretValue99"), ("place", "a\u{200b}b")] {
             assert!(plan(kind, query, None, None, NOW).is_err(), "{kind} {query}");
         }
