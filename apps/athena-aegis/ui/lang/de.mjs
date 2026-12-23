@@ -4461,4 +4461,5 @@ export default {
   "All of them": "Alle",
   "Should I remove all of them? They stay until you press All of them.": "Soll ich alle entfernen? Sie bleiben, bis du auf „Alle“ drückst.",
   "It repeats. Should I remove only this one, or all of them? Nothing is gone until you press one.": "Er wiederholt sich. Soll ich nur diesen entfernen oder alle? Nichts verschwindet, bevor du drückst.",
+  "Open this screen": "Diese Ansicht öffnen",
 };
