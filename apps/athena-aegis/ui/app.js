@@ -38,7 +38,7 @@ import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
+import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, NOTHING_TO_KEEP } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
@@ -170,6 +170,7 @@ import { groupOf } from "./groups.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
+import { byDay, litPieces, newestWords, plainLine, usedLast, watchEdges, whenFull, whenShort } from "./chat-days.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -724,40 +725,49 @@ function glowOnce(node){
   node.dataset.found="";glowing=setTimeout(()=>{delete node.dataset.found;},2400);
 }
 function renderSearch(){
-  const query=el.searchQuery.value.trim();
+  const query=el.searchQuery.value.trim(),now=Date.now();
+  // CHATS-BY-DAY-1: an empty chat is the home screen, not a chat to go back to.
   const {results,truncated}=query?findConversationMatches(state.threads,query):
-    {results:state.threads.filter(thread=>thread.messages.length||thread===current()).map(thread=>({thread,messageIndex:null}))};
+    {results:state.threads.filter(thread=>thread.messages.length).map(thread=>({thread,messageIndex:null}))};
   el.searchResults.replaceChildren();
   el.searchResults.hidden=results.length===0;
+  el.searchResults.dataset.sorted=query?"found":"days";
   el.searchStatus.textContent=!query?(state.keepConversations?(state.historyProblem?"Saving paused":"Kept on this device"):"Chats clear when the app closes"):
     truncated?`Showing the first ${results.length} matches. Refine your search to see fewer.`:
     results.length?results.length+(results.length===1?" match":" matches"):"No matches in this chat.";
-  for(const result of results){
+  const told=new Set();
+  // What was looked for is lit where it stands, as in Find.
+  const lit=(node,text)=>{for(const piece of litPieces(text,query)){if(piece.found){const mark=document.createElement("mark");mark.textContent=piece.text;node.append(mark);}else node.append(piece.text);}};
+  const row=result=>{
+    const t=result.thread,first=!told.has(t);told.add(t);
     const item=document.createElement("li");
     const button=document.createElement("button");
     button.type="button";
     button.className="search-result";
     const title=document.createElement("strong");
-    title.textContent=result.thread.title;
+    lit(title,t.title==="New conversation"?chatName(t.title,t.messages):t.title);title.translate=false;
     button.append(title);
-    if(!query){
-      const detail=document.createElement("span");
-      const count=result.thread.messages.length;
-      detail.textContent=(result.thread===current()?"Current · ":"")+count+(count===1?" message":" messages");
-      if(result.thread===current())button.setAttribute("aria-current","true");
-      button.append(detail);
-    }
-    if(result.preview){
-      const message=result.thread.messages[result.messageIndex];
-      const author=message.role==="user"?"You":message.mode==="aegis"?"Aegis":"Athena";
-      const preview=document.createElement("span");
-      preview.textContent=author+" · "+result.preview;
-      button.append(preview);
+    // A match says when it was written, a chat when it was used last.
+    const at=result.messageIndex===null?usedLast(t):+new Date(t.messages[result.messageIndex].ts)||0;
+    if(at){const when=document.createElement("time");when.className="chat-when";when.dateTime=new Date(at).toISOString();when.textContent=whenShort(at,now,LOCALE);when.title=whenFull(at,LOCALE);when.translate=false;button.append(when);}
+    if(!query&&t===current())button.setAttribute("aria-current","true");
+    const message=result.preview?t.messages[result.messageIndex]:null;
+    const said=message?{by:message.role==="user"?"You":message.mode==="aegis"?"Aegis":"Athena",words:plainLine(result.preview,220)}:query?null:newestWords(t);
+    if(said){
+      const words=document.createElement("span"),by=document.createElement("b"),what=document.createElement("span");
+      words.className="chat-words";by.textContent=said.by;lit(what,said.words);what.translate=false;
+      words.append(by,what);button.append(words);
     }
     button.addEventListener("click",()=>openSearchResult(result));
     item.append(button);
-    if(!childHere&&result.thread.messages.length&&results.find(r=>r.thread===result.thread)===result)item.append(deleteButton(result.thread,()=>el.searchResults));
-    el.searchResults.append(item);
+    if(!childHere&&t.messages.length&&first)item.append(deleteButton(t,()=>el.searchResults));
+    return item;
+  };
+  if(query)for(const result of results)el.searchResults.append(row(result));
+  else for(const {name,chats} of byDay(results.map(result=>result.thread),now)){
+    const day=document.createElement("li"),words=document.createElement("h3");
+    day.className="chat-day";words.textContent=name;day.append(words);el.searchResults.append(day);
+    for(const thread of chats)el.searchResults.append(row({thread,messageIndex:null}));
   }
   if(state.dropped){el.searchResults.hidden=false;el.searchResults.prepend(droppedRow("li"));}
   $("delete-chats").hidden=childHere||!state.threads.some(t=>t.messages.length);
@@ -2454,7 +2464,8 @@ async function loadRegistry(){
 }
 // ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
 function renderGreeting(){
-  const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
+  // The chat used last, not the one that is kept at the top of the list.
+  const kept=state.threads.filter(t=>t.messages.length&&t!==current()&&!isPrivate(t)).reduce((last,t)=>!last||usedLast(t)>usedLast(last)?t:last,null);
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
   const facts={now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel||openingUp()?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
@@ -2717,11 +2728,23 @@ function rejectLocalCommand(plan,t,options){
   renderAll();
   info(plan.reply);refusedLine=plan.reply;
 }
+// NOTE-WORDS-1: the note her last answer says she kept, so that "forget that"
+// right after it removes that note and no other.
+const noteKept=new WeakMap();
+const justKept=t=>noteKept.get(t?.messages.at(-1));
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
-  let reply;
+  let reply,kept;
   if(command.action==="remember"){
-    const plan=planRemember(state.memory,command.note,{findings:screenInput(command.note)});
+    // "Remember that." alone keeps what the owner said just before.
+    const note=command.from?noteFromChat(t.messages,isLocalCommandText):command.note;
+    if(!note)return rejectLocalCommand(NOTHING_TO_KEEP,t,options);
+    const plan=planRemember(state.memory,note,{findings:screenInput(note)});
+    if(!plan.ok)return rejectLocalCommand(plan,t,options);
+    state.memory=plan.notes;reply=plan.reply;
+    if(plan.reason==="stored")kept=plan.notes.at(-1).id;
+  }else if(command.action==="forget_last"){
+    const plan=planForgetLast(state.memory,command.just?justKept(t)??"":undefined);
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget"){
@@ -2741,7 +2764,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
-  t.messages.push(message);
+  t.messages.push(message);if(kept)noteKept.set(message,kept);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
@@ -4984,7 +5007,8 @@ async function sendMessage(options={}){
       state.busy=true;
       try{score=await meaning.ask(memoryCommand.query);}finally{state.busy=false;}
     }
-    handleMemoryCommand(memoryCommand,content,mt,options,score);return;
+    // "Forget it" is ordinary talk unless she has just kept a note.
+    if(!memoryCommand.loose||justKept(mt)){handleMemoryCommand(memoryCommand,content,mt,options,score);return;}
   }
   // Asked again or edited, a question keeps the picture it was asked with.
   const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(said):null;
@@ -6098,6 +6122,8 @@ createOwnWindow($("own-ways"),{
   },
 });
 // ANSWER-READY-1: an answer that is ready while the owner is in another window makes her taskbar button glow.
+// CHATS-BY-DAY-1: both lists of chats fade where more lies beyond their edge.
+watchEdges(el.threads);watchEdges(el.searchResults);
 createAnswerReady(el.messages,{away:()=>!document.hasFocus(),call:()=>{if(nativeAvailable())void nativeInvoke("window_attention").catch(()=>{});}});
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
 $("nav-anywhere").hidden=!anywhere;

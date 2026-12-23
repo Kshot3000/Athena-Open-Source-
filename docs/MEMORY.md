@@ -9,6 +9,27 @@ Ask "when is my sister's trip?" and she finds "Maya flies to Lisbon on the
   this device. Up to 3 go to the model with the date you said them, and they
   are shown under her answer. Press one to open that chat.
 
+## Asking for a note in your own words (NOTE-WORDS-1)
+
+Her model has no tool for notes, so the app itself reads these, in English:
+
+- **Keep:** "take a note: …", "note to self …", "write this down: …", "jot
+  down that …", "make a note: …", "save this: …", "for future reference, …",
+  besides "remember that …". "Remember that." alone keeps what you said just
+  before, and her answer shows the words, so you see what was kept. It never
+  keeps a question. "Take a note" with nothing after it stays in the Ask bar
+  with a line asking for the words.
+- **Read:** "read me my notes", "what did I ask you to remember", "what notes
+  do you have", "how many notes do you have".
+- **Remove:** "delete my last note" removes the newest and names it. "Forget
+  that" right after a note removes that note and no other; at any other moment
+  it is ordinary talk. "Delete the note about the gate code" removes by words.
+- **Left alone:** "take notes" is the meeting tool, a sentence with "remind
+  me" is a reminder, and a note for somebody or somewhere else ("write a note
+  to my landlord", "add a note to the whiteboard") is not hers to keep.
+
+Proof: `tests/note-words.test.mjs`, `tests/note-words-browser.mjs`.
+
 ## How it works
 
 A small sentence model, all-MiniLM-L6-v2 (Apache-2.0), runs inside the app

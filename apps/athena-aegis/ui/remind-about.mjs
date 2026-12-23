@@ -39,13 +39,23 @@ function happens(lead, now) {
  * `taken(words)` says that the words before are an errand of the app's own (a timer, a note, a list).
  */
 export function remindAbout(text, now = new Date(), { taken = () => false } = {}) {
-  const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+  const typed = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+  // "..., don't let me forget" asks for the same, and can only mean later.
+  const said = typed.replace(/\s+((?:(?:and|so|please)[, ]+)*)(?:don't|do not) let me forget(?: (?:about )?(?:it|that|this))?$/i, " $1remind me"), later = said !== typed;
   // A message that is a reminder as it stands goes the usual way.
   if (!/\bremind me\b/i.test(said) || parseReminderCommand(said, now)) return null;
   const m = SHAPE.exec(said); if (!m) return null;
   const lead = m[1].trim(), tail = m[4];
   if (ASKS.test(lead) || RUNS_ON.test(lead) || /^remind me of\b/i.test(tail) || !m[2] && !m[3] && !STANDS.test(lead) || taken(lead)) return null;
   const what = lead.replace(OPENERS, "").replace(/[\s,;:.]+$/, "").trim(); if (what.length < 2) return null;
+  if (/^remind me$/i.test(tail)) {
+    // "I have to call the bank at 3, don't let me forget": the time stands with the thing.
+    const whole = parseReminderCommand(`remind me to ${what}`, now);
+    if (whole?.action !== "set" || whole.reason === "repeats") return null;
+    if (whole.due || ["past", "too_soon", "too_far"].includes(whole.reason)) return whole;
+    // "Sorry, remind me" asks her to say something again. "..., don't let me forget" with no time gets "tell me when".
+    return later ? { action: "set", text: what, due: null, reason: ["which_day", "event"].includes(whole.reason) ? whole.reason : "no_time" } : null;
+  }
   const own = parseReminderCommand(tail, now); if (own?.action !== "set" || own.reason === "repeats") return null;
   let command;
   if (own.reason === "no_text" || IT.test(own.text ?? "")) {

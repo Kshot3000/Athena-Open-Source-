@@ -1269,3 +1269,17 @@ chat | what are the symptoms of a peanut allergy
 quick | is mayonnaise egg free
 chat | are eggs free range better
 chat | where can i buy egg free cake
+# NOTE-WORDS-1: a note asked for in everyday words. Her model has no tool for notes.
+memory | take a note: the spare key is under the blue pot
+memory | note to self buy stamps
+memory | write this down: locker 14 at the gym
+memory | jot down that the car is on level 3
+memory | make a note: the gate code is in my wallet
+memory | what did I ask you to remember
+memory | read me my notes
+memory | how many notes do you have
+memory | delete my last note
+memory | delete the note about the gate code
+memory | remember that
+meeting | take notes
+chat | write a note to my landlord about the heating

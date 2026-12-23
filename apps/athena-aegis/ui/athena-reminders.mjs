@@ -24,7 +24,7 @@ import { deviceStorage } from "./device-storage.mjs";
 //   data loads as empty and says so.
 
 import { looksSecret } from "./athena-memory.mjs";
-import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
+import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, isClock, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
 export { parseClock, resolveTime };
 
 export const REMINDER_LIMITS = Object.freeze({
@@ -66,24 +66,84 @@ const LISTS = /^(?:do i have any (?:reminder|timer|alarm)s?|(?:are there |have i
 const hasTime = body => TIME_FIRST.test(body) || TIME_LAST.test(body);
 const CLOCK_START = new RegExp(`^${CLOCK_WORDS}(?![\\w:.])`, "i"), SPAN_ONLY = new RegExp(`^${SPAN}$`, "i");
 const atClock = text => (CLOCK_START.test(text) && !new RegExp(`^${SPAN}\\b`, "i").test(text) ? `at ${text}` : text);
+// REMIND-WORDS-1: the thing after "a reminder", as the words after "remind me".
+const TIME_THEN = new RegExp(`^(${TIME})[,]?\\s+(?!(?:to|about|of|that)\\s)(.+)$`, "i");
+function afterReminder(rest) {
+  // "for 5pm: pick up kids", "tomorrow at 9 - dentist": the time, a sign, the thing.
+  const cut = /^(?:for |on )?(.{1,40}?)\s*(?::|\s[-–—])\s+(.+)$/i.exec(rest), when = cut && [`at ${cut[1]}`, cut[1], `in ${cut[1]}`].find(isWhole);
+  if (when) return `${when} ${/^(?:to|about|that)\s/i.test(cut[2]) ? "" : "to "}${cut[2]}`;
+  const body = rest.replace(/^(?:for|on) (?=(?:to|about|that)\b)/i, "").replace(/^for (.+)$/i, (all, when) => (STARTS_WHEN.test(when) ? when : atClock(when) === when && !/^(?:on|in|this|next) /i.test(when) ? `about ${when}` : all)).replace(/\bfor (.+)$/i, (all, when) => (atClock(when) === when ? all : atClock(when))).replace(/\bfor (?=today|tonight|tomorrow|this|next|on |in |(?:mon|tues|wednes|thurs|fri|satur|sun)day)/i, "");
+  if (hasTime(body)) return body;
+  // "at 5pm pick up kids": the time stands first with no joining word.
+  const first = TIME_THEN.exec(body);
+  if (first) return `${first[1]} to ${first[2]}`;
+  // "dentist friday 2pm": the thing, then the time.
+  return !/^(?:to|about|that|of)\s/i.test(body) && hasTime(`to ${body}`) ? `to ${body}` : body;
+}
+// Other words for "remind me". "Tell me" and "let me know" also begin questions, so they need more.
+const NUDGE = "(?:notify|ping|alert|nudge|buzz|poke|prompt)\\s+me|give\\s+me\\s+(?:a\\s+|an\\s+)?(?:heads[\\s-]?up|shout|nudge|ping|buzz|poke|holler)";
+const TELL = "tell\\s+me|let\\s+me\\s+know";
+const SAID_BY = new RegExp(`^(?:(${NUDGE})|(${TELL})|(check\\s+(?:in\\s+|back\\s+)?(?:on|with)\\s+me))\\s+(.+)$`, "i");
+const TIME_AHEAD = new RegExp(`^(${TIME}),?\\s+(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+)?(remind\\s+me|${NUDGE}|${TELL})\\s+(.+)$`, "i");
+const WHEN_CLOCK = new RegExp(`^when\\s+it(?:'s|\\s+is|\\s+gets\\s+to|\\s+hits|\\s+turns)\\s+(${CLOCK_WORDS})$`, "i");
+const WHEN_SPAN = new RegExp(`^when\\s+(?:(${SPAN})\\s+(?:is|are|has|have)\\s+(?:up|over|passed|gone(?:\\s+by)?|elapsed|done)|it(?:'s|\\s+has)\\s+been\\s+(${SPAN}))$`, "i");
+const IN_SPAN = new RegExp(`^in\\s+(?:(?:about|around|roughly|approximately|like|maybe)\\s+)?${SPAN}(?:\\s+or\\s+so)?$`, "i");
+const timeFirst = body => TIME_FIRST.test(body);
+/** "ping me at 4 about the call", "tell me in 20 minutes to check the oven", "let me know when it's 5". */
+function nudged(ask) {
+  const m = SAID_BY.exec(ask);
+  if (!m) return null;
+  const rest = m[4], sure = Boolean(m[1]);
+  let w = WHEN_CLOCK.exec(rest);
+  if (w && !m[3]) return `remind me about your alarm at ${w[1]}`;
+  w = WHEN_SPAN.exec(rest);
+  if (w && !m[3]) return `remind me about your timer in ${w[1] ?? w[2]}`;
+  // Only a time: "buzz me in 15 minutes" is a timer, "let me know at 5" an alarm.
+  if (isWhole(rest) && !m[2]?.startsWith("tell")) {
+    if (IN_SPAN.test(rest)) return `remind me about your ${m[3] ? "check-in " : ""}timer ${rest}`;
+    if (isClock(rest)) return `remind me about your ${m[3] ? "check-in " : ""}alarm ${rest}`;
+    return null;
+  }
+  if (m[3]) return null;
+  // "Tell me about the meeting at 5" is a question: the time has to stand first, or the thing begin with "to".
+  return (sure ? hasTime(rest) : timeFirst(rest) || /^to\s/i.test(rest) && hasTime(rest)) ? `remind me ${rest}` : null;
+}
+// Said without "to": "remind me call mom at 5". Not "remind me again at 5" or "remind me when I get home".
+const NOT_A_THING = /^(?:again|later|when|whenever|if|once|as soon as|every|each|not|never|please|next time|too|also|soon|in a|sometime)\b/i;
 function plainAsk(text) {
   const flat = flatten(text).replace(/[’]/g, "'"), ask = flat.replace(/[?.!\s]+$/, "")
     .replace(/^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
   if (aboutKind(ask) || CANCEL_BARE.test(ask)) return ask;
   if (LISTS.test(ask)) return `list my ${/\b(timer|alarm)s?\b/i.exec(ask)?.[1].toLowerCase() ?? "reminder"}s`;
-  let m = /^remind me (.+)$/i.exec(ask);
-  // "Can you remind me how streaming works?" is a question.
-  if (m) return /^(?:how|what|why|who|where|which|if|whether)\b/i.test(m[1]) ? flat : ask;
-  m = /^(?:set|create|add|make|give me)(?: me)?(?: up)? an? reminder (.+)$/i.exec(ask);
-  if (m) return `remind me ${m[1].replace(/^(?:for|on) (?=(?:to|about|that)\b)/i, "").replace(/^for (.+)$/i, (all, when) => (STARTS_WHEN.test(when) ? when : atClock(when) === when && !/^(?:on|in|this|next) /i.test(when) ? `about ${when}` : all)).replace(/\bfor (.+)$/i, (all, when) => (atClock(when) === when ? all : atClock(when))).replace(/\bfor (?=today|tonight|tomorrow|this|next|on |in |(?:mon|tues|wednes|thurs|fri|satur|sun)day)/i, "")}`;
-  m = /^(?:don't|do not|never) let me forget (?:to |about |that )?(.+)$/i.exec(ask);
+  let m = /^remind me\s*(?::|\s[-–—])?\s+(.+)$/i.exec(ask);
+  // "Remind me how streaming works" and "remind me when the meeting is" ask her to say something again.
+  if (m) {
+    if (/^(?:how|what|what's|why|who|who's|where|where's|which|if|whether)\b/i.test(m[1]) || /^when\b.*\b(?:is|are|was|were|starts?|started|begins?|ends?|ended|opens?|closes?|happens|happened)$/i.test(m[1])) return "";
+    const body = m[1];
+    return `remind me ${!hasTime(body) && !isWhole(body) && !NOT_A_THING.test(body) && !/^(?:to|about|that|of|at|in|on|by|around)\s/i.test(body) && hasTime(`to ${body}`) ? "to " : ""}${body}`;
+  }
+  // "In 20 minutes tell me to check the oven", "at 5 remind me to call mom".
+  m = TIME_AHEAD.exec(ask);
+  if (m) { const turned = plainAsk(`${m[2]} ${m[1]} ${m[3]}`); if (REMIND.test(turned) && hasTime(turned.match(REMIND)[1])) return turned; }
+  m = /^(?:(set|create|add|make|give me)(?: me)?(?: up)? |(?:i need|i want|i'd like|i would like) )?((?:an? |another |one more )?)(?:new |quick )?reminder\b\s*([:,–—-])?\s*(.+)$/i.exec(ask);
+  if (m) {
+    const body = afterReminder(m[4]);
+    // Without "set a" or a colon it may be talk about reminders: "reminder emails are annoying".
+    if (m[1] && m[2] || m[3] || hasTime(body) || isWhole(body)) return `remind me ${body}`;
+  }
+  m = nudged(ask);
+  if (m) return m;
+  m = /^(?:don't|do not|never) let me forget[,:]? (?:to |about |that )?(.+)$/i.exec(ask);
   if (m) return `remind me to ${m[1]}`;
   m = /^(?:i (?:need|have|want) to remember to|i (?:must|can't|cannot)(?: not)? forget to|don't forget to) (.+)$/i.exec(ask);
   if (m) return hasTime(`to ${m[1]}`) ? `remind me to ${m[1]}` : flat;
-  m = /^wake me(?: up)? (.+)$/i.exec(ask);
+  m = /^(?:wake me(?: up)?|get me up) (.+)$/i.exec(ask);
   if (m) return hasTime(`to wake up ${m[1]}`) ? `remind me to wake up ${morning(m[1])}` : flat;
   m = /^(?:set|create|make)(?: me)?(?: up)? (?:an? |my )?alarm (?:for |at )?(.+)$/i.exec(ask);
   if (m) return `remind me about your alarm ${SPAN_ONLY.test(m[1]) ? `in ${m[1]}` : morning(atClock(m[1]))}`;
+  // "Alarm 7am", "alarm for 6:30": said in a hurry, and only with a time after it.
+  m = /^(?:an? |new )?alarm[:,]? (?:for |at )?(.+)$/i.exec(ask);
+  if (m && (SPAN_ONLY.test(m[1]) || isWhole(atClock(m[1])))) return `remind me about your alarm ${SPAN_ONLY.test(m[1]) ? `in ${m[1]}` : morning(atClock(m[1]))}`;
   m = new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?timer (?:for )?(${SPAN})(?: (?:for|to) (.+))?$`, "i").exec(ask) ??
     new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?(${SPAN})[ -]timer(?: (?:for|to) (.+))?$`, "i").exec(ask);
   if (!m) {
@@ -133,6 +193,16 @@ const CANCEL_BARE = new RegExp(String.raw`^(?:${STOP}\s+(timer|alarm)|(?:turn|sw
 const TIME_LEFT = /^(?:how (?:much(?: more)? time|long|many (?:more )?minutes)(?: is| are| do (?:i|we) have|'?s)? ?(?:left|to go|remaining)(?: (?:on|for) (?:it|that|this))?|how much longer(?: (?:is it|do i have))?|(?:what(?:'s| is) the )?time (?:left|remaining))$/i;
 export const asksTimeLeft = (text, open) => TIME_LEFT.test(flatten(text).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |and |so )?(?:athena[,:]? )?/i, "")) && open.some(r => isKind(r, "timer"));
 
+// "Remind me by 5 to call the bank": no later than five, so at five. Only at the
+// start: "remind me to be home by 5" names when to be home, not when to say so.
+const BY_CLOCK = new RegExp(`^by\\s+(?=${CLOCK_WORDS}(?![\\w:.]))`, "i");
+const byThen = body => { const at = body.replace(BY_CLOCK, "at "), day = body.replace(/^by\s+/i, ""); return [at, day].find(tried => tried !== body && TIME_FIRST.test(tried)) ?? body; };
+/** "Sometime tomorrow", "at some point this afternoon": the day or its part is the time. Not "sometime today". */
+const SOMETIME = new RegExp(`\\b(?:sometime|some time|at some point)\\s+(?=(?:tonight|tomorrow|this\\s+(?:${PART}|weekend)|(?:on\\s+|next\\s+)?(?:${WEEKDAYS.join("|")}))\\b)`, "i");
+/** A fact with its own time: "the meeting is", "the bank closes", "my flight leaves". */
+const HAPPENS = /\S\s+(?:is|are|starts|begins|opens|closes|leaves|departs|arrives|lands|ends|kicks off|runs out)$|\w's$/i;
+/** "When I get home", "as soon as he calls": she has a clock and nothing else to go by. */
+const UNTIMED = /\b(?:when(?:ever)?\s+(?:i|i'm|we|we're|he|she|they|you|it|my|the)\b|as\s+soon\s+as\b|once\s+(?:i|i'm|we|he|she|they|it|my|the)\b|next\s+time\b|(?:before|after)\s+(?:i|we)\s+(?:leave|go|get|arrive|finish|come|wake|eat|start)\b)/i;
 const NIGHT = /\b(?:wake|alarm|timer|baby|feed\w*|bottle|pump|pills?|meds?|medicine|medication|dose|oven|turkey|smoker|brisket|roast|night|sleep|bed|shift|check on|laundry|dryer|washer)\b/i;
 /** Parse an owner command. Returns null for ordinary chat. */
 export function parseReminderCommand(text, now) {
@@ -152,7 +222,7 @@ export function parseReminderCommand(text, now) {
   if (m && !OTHER_ALARM.test(m[1] ?? "")) return { action: "cancel", query: m[1] ?? "", kind: m[2].toLowerCase() };
   m = flat.match(REMIND);
   if (!m) return null;
-  const body = m[1].replace(/[.]+$/, "").trim();
+  const body = byThen(m[1].replace(/[.]+$/, "").trim().replace(SOMETIME, ""));
   let phrase = null, what = null;
   const first = body.match(TIME_FIRST);
   const last = body.match(TIME_LAST);
@@ -160,8 +230,10 @@ export function parseReminderCommand(text, now) {
   else if (last) { what = last[1]; phrase = last[2]; }
   else if (isWhole(body)) return { action: "set", text: "", due: null, reason: "no_text" };
   else {
-    return { action: "set", text: body.replace(/^(?:to|about|that)\s+/i, ""), due: null, reason: OPEN_DAY.test(body) ? "which_day" : "no_time" };
+    return { action: "set", text: body.replace(/^(?:to|about|that)\s+/i, ""), due: null, reason: OPEN_DAY.test(body) ? "which_day" : UNTIMED.test(body) ? "event" : "no_time" };
   }
+  // "Remind me that the meeting is at 3": the time is part of what she says then.
+  if (!first && HAPPENS.test(what)) what = `${what} ${phrase}`;
   // "Remind me tomorrow to call mom at 5" gives the day first and the hour last.
   const later = first && `to ${what}`.match(TIME_LAST), joined = later && addDayTo(phrase, later[2]);
   if (joined) { phrase = joined; what = later[1]; }
@@ -226,6 +298,7 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
     if (command.reason === "past") return refuse("past", "That time has already passed. Give me a later one.");
     if (command.reason === "too_soon") return refuse("too_soon", "My shortest timer is five seconds.");
     if (command.reason === "too_far") return refuse("too_far", "I hold reminders for up to a year ahead.");
+    if (command.reason === "event") return refuse("event", `I cannot tell when that happens: I only go by the clock. ${TIME_HELP}`);
     return refuse(command.reason === "no_time" ? "no_time" : "bad_time", `I could not read a time in that. ${TIME_HELP}`);
   }
   if (reminders.length >= REMINDER_LIMITS.maxOpen) {
