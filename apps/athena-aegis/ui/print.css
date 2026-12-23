@@ -9,6 +9,8 @@ body > :not(#print-sheet) { display: none !important; }
 #print-sheet table { width: 100%; border-collapse: collapse; }
 #print-sheet th, #print-sheet td { padding: 1.5mm 2mm; border: 1px solid #999; text-align: left; }
 #print-sheet pre { white-space: pre-wrap; }
+/* A poem or an address keeps its lines, as in the chat. */
+#print-sheet :is(p, li, blockquote) { white-space: pre-wrap; }
 #print-sheet li, #print-sheet tr, #print-sheet pre { break-inside: avoid; }
 #print-sheet h2, #print-sheet h3 { break-after: avoid; }
 #print-sheet .print-list { margin: 0; padding: 0; list-style: none; font-size: 14pt; line-height: 1.9; }

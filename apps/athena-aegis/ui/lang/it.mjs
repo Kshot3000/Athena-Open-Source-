@@ -5360,4 +5360,6 @@ export default {
   "How long she thinks before she answers": "Quanto pensa prima di rispondere",
   "Greetings and simple facts are answered at once": "Saluti e fatti semplici ricevono risposta subito",
   "Open setting: {}. {}": "Apri impostazione: {}. {}",
+  "I keep your chats on this device already.": "Conservo già le tue chat su questo dispositivo.",
+  "My thinking is back on {}, where you had it.": "Il mio modo di pensare è di nuovo su {}, come l'avevi impostato.",
 };

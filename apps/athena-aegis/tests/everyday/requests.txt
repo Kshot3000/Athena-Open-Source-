@@ -294,11 +294,11 @@ chat | help me with my homework
 chat | thank you
 quick | tell me a joke
 chat | I'm feeling down today
-chat | write a birthday message for my dad
+quick | write a birthday message for my dad
 chat/mail | write an email to my boss asking for Friday off
 chat | what's a good name for a black cat
 chat | give me three dinner ideas with chicken
-chat | how do I boil an egg
+quick | how do I boil an egg
 chat | how long do I cook rice
 quick | what's 15% of 80
 quick | what is 347 times 29
@@ -318,7 +318,7 @@ chat | help me decide between a dog and a cat
 chat | give me a workout for my back
 quick | how do I get a red wine stain out of carpet
 chat | what should I watch tonight
-chat | I can't sleep, any tips
+quick | I can't sleep, any tips
 chat | write a haiku about winter
 chat | write a python function that reverses a string
 chat | what are some good questions for a job interview
@@ -568,7 +568,7 @@ physics/chat | why do heavy and light things fall at the same speed
 physics | I want to play with gravity
 physics | let me throw balls at a tower on Mars
 chat | how much water should I drink
-water/chat | I can't sleep
+quick | I can't sleep
 water | show me something calming to look at
 places | I wish I could be in a forest right now
 places/chat | show me somewhere peaceful to walk
@@ -670,7 +670,7 @@ app | delete all my chats
 app | rename this chat to Trip to Rome
 chat | how do I delete my history in Chrome
 chat | write my landlord a letter, the heating is broken since friday and he doesnt answer my calls
-chat | can you write a birthday message for my sister
+quick | can you write a birthday message for my sister
 
 # LISTS-2: the same lists on the phone.
 app | put my shopping list on my phone
@@ -782,7 +782,7 @@ chat | im bored
 chat | i had a fight with my husband
 chat | whats a good gift for my mom shes 70 and likes gardening
 chat | what should we have for dinner
-chat | make a birthday card for my dad
+quick | make a birthday card for my dad
 chat | my dog ate chocolate
 howto | whats my wifi password
 howto | how do i take a screenshot
@@ -794,7 +794,8 @@ howto | excel is frozen how do i close it
 howto | how do i uninstall a program
 howto | i deleted a file by accident
 howto | how do i copy photos to a usb stick
-howto | how do i connect my airpods
+quick | how do i connect my airpods
+howto | how do i connect my airpods to my computer
 howto | my computer has a virus what do i do
 howto | i forgot my computer password
 settingspage | open wifi settings
@@ -829,7 +830,7 @@ play | play some christmas music
 chat | toilet keeps running
 chat | how do reindeer fly my daughter wants to know
 chat | is santa real
-chat | 5 vegetarian dinners for the week
+quick | 5 vegetarian dinners for the week
 chat | can i bring my dog on the plane
 quick | can i mix bleach and vinegar
 quick | how many ounces of formula for a 10 pound baby
@@ -1015,3 +1016,87 @@ chat | cat stuck in a tree
 chat | which slow cooker should i buy
 chat | first christmas without mom
 quick | how do i say no to hosting
+
+# OWN-HOWTO-1: how her own app is used. The app answers with the real steps.
+ownhowto | how do i print an answer
+ownhowto | how do i attach a photo
+ownhowto | how do i send you a photo
+ownhowto | how do i save this as a pdf
+ownhowto | how do i copy your answer
+ownhowto | how do i get a shorter answer
+ownhowto | how do i edit my question
+ownhowto | how do i stop you
+ownhowto | how do i delete a chat
+ownhowto | how do i rename a chat
+ownhowto | how do i search my chats
+ownhowto | how do i talk to you
+ownhowto | how do i turn off your voice
+ownhowto | how do i set a reminder
+ownhowto | how do i make a shopping list
+ownhowto | how do i add something to my calendar
+ownhowto | how do i make you remember something
+ownhowto | how do i change your brain
+ownhowto | how do i update athena
+ownhowto | how do i back up athena
+ownhowto | how do i set up a kids profile
+ownhowto | how do i get back to the chat
+ownhowto | where are my reminders
+ownhowto | where is my shopping list
+ownhowto | why can't you hear me
+ownhowto | why are you not talking
+ownhowto | what does the orb do
+ownhowto | what are the stars for
+ownhowto | do you work offline
+ownhowto | keyboard shortcuts
+ownhowto | hide athena
+ownhowto | make the orb smaller
+talk | start voice mode
+talk | can we talk out loud
+talk | stop listening
+# Left to Windows or to her
+howto | how do i change the language
+howto | how do i make the text bigger
+chat | can i talk to you
+chat | how do i talk to her
+chat | how do i make an appointment
+chat | how do i create an account
+chat | how do i play chess
+
+# CHRISTMAS-MORNING-1: new things out of the paper, cards, gifts, dinners, the days until New Year.
+quick | set up ipad for my 6 year old
+quick | my kid got a nintendo switch how do i set parental controls
+quick | the tv wont connect to wifi
+quick | the toy came with a missing piece
+quick | plan a week of dinners
+quick | what do i write in a card for my boss
+chat | write a card for my best friends mom she has cancer
+quick | what do i get my mother in law
+chat | what do i get my dad who loves fishing
+quick | whats a good side w ham
+quick | leftover turkey ideas
+quick | what do i do with the christmas tree after christmas
+quick | dog is scared of fireworks
+quick | what time does the ball drop
+quick | i forgot our anniversary
+quick | im lonely this christmas
+quick | my 9 year old asked if santa is real
+quick | do i need a passport for mexico
+quick | half the lights in my house are out
+quick | how long do sweet potatoes take
+quick | got a text my package cant be delivered click here
+chat | the ham radio wont connect with my pc
+# SMALL-WORRIES-1: a roof that leaks is not a burst pipe, and what else goes wrong on an ordinary day.
+quick | my roof is leaking
+quick | ice on my roof is dripping inside
+quick | my phone fell in water
+quick | someone hacked my facebook
+quick | i cant log in to my email
+quick | how do i dispute a charge on my card
+quick | lost my luggage
+quick | my son has lice
+quick | my baby is teething what helps
+quick | what time should a 7 year old go to bed
+quick | how do i get rid of mice
+quick | how do i unclog the toilet without a plunger
+quick | how do i boil eggs
+chat | should i pay off my credit card or save
