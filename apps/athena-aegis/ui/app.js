@@ -48,7 +48,7 @@ import { splitAsks } from "./two-asks.mjs";
 import { parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
 import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
-import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
+import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
@@ -142,8 +142,9 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp } from "./everyday-help.mjs";
-import { beforeDue } from "./before-due.mjs";
+import { beforeDue, beforeEvent } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
@@ -2219,7 +2220,7 @@ async function loadRegistry(){
 }
 // ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
 function renderGreeting(){
-  const kept=state.threads.find(t=>t.messages.length&&t!==current());
+  const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
   const plan=greetingPlan({now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
@@ -3232,7 +3233,9 @@ function pcContext(){
   return {folders:state.pcFolders.map(f=>f.name),found:last?.found??[],tidied:last?.source==="pc"&&last.tidied===true};
 }
 function handleCare(kind,content,t,options={}){
-  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" "),mode:"athena",ts:new Date(),source:"care",care:kind};
+  // What to do with your hands until help comes stands below it.
+  const steps=kind==="urgent"?firstAidSteps(content):"";
+  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" ")+(steps&&"\n\n"+steps),mode:"athena",ts:new Date(),source:"care",care:kind};
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4402,7 +4405,7 @@ async function sendMessage(options={}){
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
-  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeEvent(said,new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
   const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list"}:null));
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
