@@ -4,7 +4,10 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 
 - "Add milk and eggs to my shopping list", "We're out of coffee", "Put call the plumber on my to-do list"
 - "And bread", right after an answer about a list
-- "Add the ingredients to my shopping list", "Save that as a list", after an answer that holds one
+- "Plan dinners for the week and put what I need on my shopping list", "Give me a recipe for lasagna and add the ingredients to my shopping list", "What do I need to buy for all that? Put it on my list"
+- "Add the ingredients to my shopping list", "Save that as a list", after an answer that holds one. Under a recipe, **Put on shopping list** does the same
+- "No cod", "Make that 2 chickens", "Change milk to oat milk", right after an answer about a list
+- "Remove milk from my shopping list", "Move the tent to my camping list"
 - "What's on my shopping list?", "Do we need milk?", "What do I have to do today?"
 - "I got the eggs", "I called the plumber", "Cross off the second one"
 - "Start a list called Camping with tent and lamp", "Rename my camping list to Lake trip", "Clear my shopping list", "Put it back"
@@ -28,6 +31,8 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 - "We're out of eggs" adds eggs. "We're out of time" does not: the last word has to be something a shop sells (`ui/list-aisles.mjs`).
 - "Eggs" and "2 large eggs" become one line that says how many. "200 g butter" and "50 g butter" stay two lines.
 - When two things fit, she asks which one.
+- "Plan dinners for the week and put what I need on my shopping list" is two things. Her model is asked only to plan the dinners and to end with what they need. The app then takes that part out of the answer (`ui/list-from-answer.mjs`), puts it on the list and says what it did. When the answer holds no list, or was cut off, it says that nothing was added.
+- From an answer to the shopping list, "Eggs: 2 large" becomes "2 large eggs", "Dairy: milk, butter" becomes two things, and water stays off.
 - Her model sees a list only when a question is about it, such as "what can I cook with my shopping list?". It can't change one.
 
 ## Where it is kept
@@ -36,7 +41,7 @@ On this device, and on any you connect, under `athena.lists.v1`, one set for eac
 
 ## Checking it
 
-- `node --test tests/lists.test.mjs`
+- `node --test tests/lists.test.mjs tests/list-from-answer.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/lists-browser.mjs` (chat and screen, on a laptop, a large screen and a phone)
 
 Not yet: changing the order by hand, and other languages in the chat.

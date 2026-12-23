@@ -1,7 +1,8 @@
 // LISTS-1: what counts as something for a list, what is kept, and what is not.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LISTS_KEY, LIST_LIMITS, SHOPPING, TODO, answerList, createLists, linesOf, listGreeting, listsForModel, nameFor, parseListRequest, readLists } from "../ui/lists.mjs";
+import { linesOf } from "../ui/list-from-answer.mjs";
+import { LISTS_KEY, LIST_LIMITS, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest, readLists } from "../ui/lists.mjs";
 import { aisleOf, isGrocery, AISLES } from "../ui/list-aisles.mjs";
 import { noAmount, sameThing, splitItems, stems } from "../ui/list-words.mjs";
 import { starsOf } from "../ui/lists-view.mjs";
@@ -117,7 +118,7 @@ test("the lines of her answer become a list", () => {
   assert.deepEqual(linesOf(recipe, "ingredients"), ["200 g spaghetti", "Eggs: 2 large", "100 g guanciale", "Pecorino"]);
   assert.deepEqual(linesOf("1. Socks\n2) Charger", "all"), ["Socks", "Charger"]); assert.deepEqual(linesOf("No list here."), []);
   const { say, texts, book } = desk();
-  assert.equal(say("add the ingredients to my shopping list", { answer: recipe }), "I put 200 g spaghetti, Eggs: 2 large, 100 g guanciale and Pecorino on your shopping list."); assert.equal(texts().length, 4);
+  assert.equal(say("add the ingredients to my shopping list", { answer: recipe }), "I put 200 g spaghetti, 2 large eggs, 100 g guanciale and Pecorino on your shopping list."); assert.equal(texts().length, 4);
   assert.equal(say("save that as a list", { answer: "- Passport\n- Socks", question: "Can you make me a packing list for a trip to Rome?" }), "I started a list called Packing for trip to Rome and put Passport and Socks on it."); assert.equal(book.names().length, 3);
   assert.equal(say("add those to my shopping list", { answer: "Sure." }), "I can't see a list in my last answer. Tell me what to put on it.");
   // Asking her to write differently is not asking to keep something.

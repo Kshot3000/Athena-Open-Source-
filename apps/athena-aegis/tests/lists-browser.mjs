@@ -6,8 +6,9 @@ import { PHONE, launch, tooWide } from "./view-harness.mjs";
 import { openAbility } from "./open-ability.mjs";
 
 const RECIPE = "## Simple carbonara\n\n**Ingredients**\n- 200 g spaghetti\n- 2 large eggs\n- 100 g bacon\n\n**Instructions**\n1. Boil the pasta.\n2. Mix it all.";
+const DINNERS = "Five easy dinners:\n\n- **Monday:** Tomato soup\n- **Tuesday:** Baked cod with rice\n\n## Shopping list\n- 6 tomatoes\n- 2 cod fillets\n- 1 bag of rice\n- 2 cups water";
 let asked = [];
-const { open, close, out } = await launch(process.argv[2] ?? "/tmp/lists-proof", { answer: (prompt, request) => { asked.push(request); return /carbonara/.test(prompt) ? RECIPE : "Try an omelette with the milk and eggs."; } });
+const { open, close, out } = await launch(process.argv[2] ?? "/tmp/lists-proof", { answer: (prompt, request) => { asked.push(request); return /carbonara/.test(prompt) ? RECIPE : /dinners for the week/.test(prompt) ? DINNERS : "Try an omelette with the milk and eggs."; } });
 const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("athena.lists.v1") ?? "null"));
 const left = async (page, list) => (await stored(page)).items.filter(i => i.list === list && !i.done).map(i => i.text);
 const only = process.env.ONLY?.split(",");
@@ -27,8 +28,20 @@ for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(ea
   assert.match(await tell("and eggs", "eggs"), /^I put eggs on your shopping list/);
   assert.match(await tell("we're out of coffee", "coffee"), /^I put coffee on your shopping list/);
   assert.equal(asked.length, 0, "the model is not asked to keep a list");
+  // A recipe is one press away from the list, and no more than one.
   await tell("how do I make carbonara for two?", "spaghetti");
-  assert.match(await tell("add the ingredients to my shopping list", "on your shopping list"), /200 g spaghetti/);
+  const shop = page.getByRole("button", { name: "Put on shopping list" }); await shop.waitFor(); await shot(`${name}-0-recipe`); await shop.click();
+  await page.waitForFunction(() => /I put 200 g spaghetti, 2 large eggs and 100 g bacon on your shopping list/.test(document.querySelector("#messages").textContent)); assert.equal(await shop.count(), 0);
+  assert.match(await tell("add the ingredients to my shopping list", "already on your shopping list"), /200 g spaghetti/);
+  // LISTS-3: asked in one breath. Her model hears only the question, and the app keeps the list.
+  const count = asked.length;
+  assert.equal(await tell("ok now plan 2 dinners for the week and put what I need on my shopping list", "I put 6 tomatoes"), "I put 6 tomatoes, 2 cod fillets and 1 bag of rice on your shopping list.");
+  assert.equal(asked.length, count + 1); const heard = asked.at(-1).messages.at(-1).content; assert.match(heard, /^plan 2 dinners for the week\n\n.*"Shopping list"/s); assert.doesNotMatch(heard, /my shopping list|what I need/);
+  assert.ok(!asked.at(-1).views, "no view opens over it"); assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), "ok now plan 2 dinners for the week and put what I need on my shopping list"); await shot(`${name}-0-dinners`);
+  assert.match(await tell("just add a lemon to the list then", "lemon"), /^I put a lemon|^I put lemon/); assert.match(await tell("nvm no lemon", "lemon"), /^I took lemon off/);
+  assert.match(await tell("remove the rice from my shopping list", "rice"), /^I took 1 bag of rice off/); await tell("take the tomatoes and the cod off", "off your");
+  // Nothing on a list when her answer holds none.
+  assert.match(await tell("what should I cook tonight? put it on my shopping list", "no list in that answer"), /so I put nothing on your shopping list/);
   assert.match(await tell("I got the bacon", "Done"), /^Done: 100 g bacon/i);
   assert.match(await tell("add call the plumber to my to-do list", "to-do"), /“call the plumber”/);
   assert.match(await tell("what's on my shopping list?", "Milk"), /things/);

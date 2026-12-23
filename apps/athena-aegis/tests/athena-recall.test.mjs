@@ -54,7 +54,8 @@ test("the chat request passes the owner's message and the last four turns to rec
   // A turn is an owner/assistant exchange: the last four turns are the
   // last eight messages, not the last four messages.
   // A taught task asks the owner's original question again (TEACH-ONCE-APP-1).
-  assert.match(app, /const question=task\?task\.ask:content;/);
+  // What goes on a list is asked without that part (LISTS-3).
+  assert.match(app, /const question=task\?task\.ask:toList\?toList\.ask:content;/);
   assert.match(app, /memoryPromptNotes\(state\.memory,\{query:question,context:baseMessages\.slice\(-8\)/);
 });
 
