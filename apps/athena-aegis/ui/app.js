@@ -188,6 +188,8 @@ import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { WEB_OFF_SEEN, lookUpAsk, lookUpCall, withWebOffHint } from "./look-up.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
+import { answerInTongue, reminderInTongue, undoInTongue } from "./reminder-tongues.mjs";
+import { dueWords, reminderWords } from "./due-words.mjs";
 import { openReminder } from "./remind-ask.mjs";
 import { reminderSteps } from "./reminder-steps.mjs";
 import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
@@ -1453,7 +1455,7 @@ const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseCha
 const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),state.reminders)||toOpenAsk(text);
 // Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
 const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
-const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
+const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks)||reminderInTongue(raw,new Date(),language));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -2634,7 +2636,7 @@ function persistReminders(){
 // while the switch is on; an empty list cancels any pending notice.
 function syncReminderNotices(){
   if(!nativeAvailable())return Promise.resolve();
-  const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()});
+  const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()}).map(one=>/^(?:your (?:.+ )?(?:timer|alarm)|wake up)$/i.test(one.text)?{...one,text:inLanguage(one.text)}:one);
   // One-time reminders always have their place; the soonest of the rest fill
   // the 32 the native side holds.
   if(state.reminderNotices)notices.push(...[...routineNotices(state.routines,new Date()),...(childHere?[]:eventNotices(book.events(),{now:new Date(),lead:book.settings.lead}))]
@@ -2653,7 +2655,7 @@ const reachOnce=(text,reach)=>{const known=reach===reachSaid;reachSaid=reach;ret
 /** The device has answered since: put right what she said about it. */
 function reachChanged(message,reach){
   const now=reminderReach();if(now===reach)return;
-  reachSaid=now;message.content=message.content.includes(reach)?message.content.replace(reach,now):`${message.content} ${now}`;persistConversations();renderAll();
+  reachSaid=now;const was=inLanguage(reach),next=inLanguage(now);message.content=message.content.includes(was)?message.content.replace(was,next):`${message.content} ${next}`;persistConversations();renderAll();
 }
 const reminderReach=()=>whenLabel({enabled:state.reminderNotices,permission:state.noticesPermission,whenClosed:state.noticesClosed});
 function renderNoticeHint(){
@@ -2830,7 +2832,7 @@ function handleReminderCommand(command,content,t,options={}){
     const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
     if(!plan.ok){
       // REMIND-ASK-1: only the time or the thing is missing, so she asks for it.
-      const open=["empty","no_time","event","past","which_day"].includes(plan.reason)?openReminder(command):null;
+      const open=["empty","no_time","event","past","which_day"].includes(plan.reason)?openReminder(command):null;if(open&&command.own)Object.assign(open,{own:true,code:command.code});
       if(!open)return rejectLocalCommand(plan,t,options);
       return sayReminder(answerReminder(content,openQuestion(open),{kind:"open",open},t,options));
     }
@@ -2872,7 +2874,7 @@ function handleReminderCommand(command,content,t,options={}){
 }
 /** Puts an answer about reminders in the chat; `about` is what "it" means next. */
 function answerReminder(content,reply,about,t,options){
-  const now=new Date(),message={role:"assistant",content:reply,mode:"athena",ts:now,source:"reminder"};
+  const now=new Date(),message={role:"assistant",content:reminderWords(reply,language,inLanguage),mode:"athena",ts:now,source:"reminder"};
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(about)reminderAbout.set(message,about);
@@ -5088,7 +5090,7 @@ async function sendMessage(options={}){
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
   // TIMER-ASK-1: "10 minutes", right after she asked how long.
-  const openAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open,filled=openAsk&&completeOpen(openAsk,said);
+  const openAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open,filled=openAsk&&completeOpen(openAsk,answerInTongue(content,openAsk.code??language,openAsk.kind)||said);
   if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind!=="repeat"?openAsk.kind:openAsk.look?"routine":"reminder"}.`,null,rt,options));return;}
   if(filled)said=filled;
   // Before one-time reminders, which would only say that they can't repeat.
@@ -5111,20 +5113,24 @@ async function sendMessage(options={}){
   const cooking=!cookRequest||!current()?null:!again?handleCookRequest(cookRequest,content,current(),options):cookRequest.dish?{ask:`Give me a recipe for ${cookRequest.dish}`}:null;
   if(cooking===true)return;
   const toCook=cooking?.ask??"";if(toCook)said="";
-  const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
+  const undone=reminderLately()?undoInTongue(content,language):"";
+  const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(undone?parseMoveRequest(undone,new Date(),reminderLately(),state.reminders):null)??parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
   const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeEvent(said,new Date())??beforeNamed(said)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
+  // REMIND-TONGUES-1: "recuérdame mañana a las 9 llamar al banco". Read from the owner's own letters, since `said` is tidied as English.
+  const inTongue=!task&&said&&!filled&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?reminderInTongue(content,new Date(),language):null;
   // REMIND-ABOUT-1: "dinner is at 6, remind me at 5". The thing stands before "remind me", and only the time after it.
-  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(!state.editing&&!options.replaceTail&&!options.restoreOnFailure?remindAbout(said,new Date(),{taken:isLocalCommandText}):null)??(asksTimeLeft(said,state.reminders)?{action:"list",kind:"timer",query:""}:null));
+  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(!state.editing&&!options.replaceTail&&!options.restoreOnFailure?remindAbout(said,new Date(),{taken:isLocalCommandText}):null)??(asksTimeLeft(said,state.reminders)?{action:"list",kind:"timer",query:""}:null)??inTongue?.command);
+  if(filled&&openAsk.own&&reminderCommand)Object.assign(reminderCommand,{own:true,code:openAsk.code});
   if(reminderCommand){
     // "Remind me an hour before", and then "rename it to Dr. Lee": it is still the same entry.
     const rt=current(),about=dueSoon&&calendarAbout.get(rt?.messages.at(-1));if(rt)handleReminderCommand(reminderCommand,content,rt,options);
     if(about&&rt.messages.at(-1)?.role==="assistant")calendarAbout.set(rt.messages.at(-1),about);
     return;
   }
-  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
+  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said)??inTongue?.open??null:null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately()}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
@@ -5525,7 +5531,7 @@ async function sendMessage(options={}){
     }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
-    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date()),inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>{const at=dueLabel(due,new Date());return dueWords(at,language)??at;},inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(leaned.length?{recalled:leaned}:{}),...(from.length?{web:from}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     const reply=reading?.message?Object.assign(reading.message,written):written;
@@ -6559,5 +6565,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said)
 ]),3000);

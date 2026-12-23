@@ -294,7 +294,8 @@ export const OPEN_ONLY = "Reminders appear while Athena is open; if the app is c
 /** Decide a set request. Returns {ok, reminders, reply, reason}. */
 export function planReminder(reminders, command, { findings = [], now, whenClosed = OPEN_ONLY } = {}) {
   if (!(now instanceof Date)) throw new Error("now must be a Date");
-  const text = cleanText(command?.text);
+  // Other languages keep their capitals: "Wäsche aufhängen".
+  const text = command?.own ? flatten(command.text).replace(/[.!]+$/, "") : cleanText(command?.text);
   const refuse = (reason, reply) => ({ ok: false, reminders, reason, reply });
   if (!text) return refuse("empty", "Tell me what to remind you of, and when.");
   if (findings.length) return refuse("aegis", "Aegis refused that reminder. It reads as an instruction to me, not something for you.");

@@ -45,11 +45,23 @@ A line under the Ask bar that says why something could not be done ("That time h
 - These live in `ui/reminder-times.mjs`, the one place every tool reads a time from, so moving works with them ("move it to after dinner", "push it to 6ish"), and so do reminders that come back ("remind me every day after lunch to stretch", which used to be set for 9 in the morning with "after lunch" in its words) and two asks in one sentence ("what's the weather and remind me after work to buy milk").
 - Proofs: `tests/remind-words.test.mjs` (210 sentences, 55 of them talk that must stay with her), `tests/remind-words-browser.mjs` (the real page with its clock set). Not seen on a real PC (PC_TEST 4.171).
 
+## In Spanish, French, German, Italian and Portuguese
+
+**REMIND-TONGUES-1, 2026-12-23.** One-time reminders, timers and alarms can be asked for in these languages too. Before, "recuérdame mañana a las 9 llamar al banco" went to her model, which can set nothing.
+
+- "Recuérdame mañana a las 9 llamar al banco", "rappelle-moi dans 1h30 de sortir le gâteau", "erinnere mich um halb sechs an den Termin", "ricordami alle 7 meno un quarto di uscire", "me lembre quinze para as cinco de sair". The time may stand first, last or in the middle, and accents may be missing.
+- Timers and alarms: "pon un temporizador de 10 minutos para la pasta", "stell den Wecker auf halb sieben", "réveille-moi à 7 h demain".
+- What is set, how long is left, and cancelling: "¿qué recordatorios tengo?", "wie lange läuft der Timer noch?", "annule tous mes rappels", and "cancélalo" right after one was set.
+- She asks for a missing time or thing in that language, and "a las 5", "in einer Stunde" or "olvídalo" answers her. "Next week at 5" is asked about, never taken as today.
+- Her answer is in the language of the menus, with the day and the time, and a notice names a timer in it. The sentence itself may be in any of the five, whatever the menus are in.
+- Not yet: reminders that repeat ("todos los días"), moving one to another time, snoozing by words, and two asks in one sentence. Those stay with her model, which is held to saying that nothing was set. The words were chosen by an AI and not checked by native speakers.
+- `ui/reminder-tongues.mjs` turns only the time into English, for the one place that reads times (`ui/reminder-times.mjs`); the thing stays as the owner wrote it. Proofs: `tests/reminder-tongues.test.mjs`, `tests/reminder-tongues-browser.mjs`. Not seen on a real PC (PC_TEST 4.201).
+
 ## Another time
 
 - "Move my dentist reminder to Friday at 3", "push it back an hour", "change my alarm to 6:30", "add 5 minutes to my timer", "start the timer again", "move all my reminders to tomorrow".
 - Right after she speaks of one, "make it 6 instead", "tomorrow instead", "an hour later" and "cancel that" mean that one. "Undo" puts a moved one back. Later in the chat those words are ordinary conversation.
-- Her model cannot set, move or cancel anything. When an answer of its says a reminder, list, calendar entry or email is done and nothing did it, that answer is not shown. She says that nothing has changed and which reminder is really set (`ui/true-done.mjs`). This holds in all six languages she writes (`ui/true-done-words.mjs`): asked in Spanish, French, German, Italian or Portuguese, her model has to answer, because the commands themselves are read in English only, so there the guard matters most. She answers in that language and gives the English words that work.
+- Her model cannot set, move or cancel anything. When an answer of its says a reminder, list, calendar entry or email is done and nothing did it, that answer is not shown. She says that nothing has changed and which reminder is really set (`ui/true-done.mjs`). This holds in all six languages she writes (`ui/true-done-words.mjs`): asked in Spanish, French, German, Italian or Portuguese, her model has to answer, because most commands are read in English only (one-time reminders, timers and alarms are not), so there the guard matters most. She answers in that language and gives the words that work.
 - A new clock time keeps the day, and a new day keeps the clock time. "Move the dentist reminder to 2" is 2 in the afternoon, not at night. She always says the new time back.
 - If several fit, she asks which one, and "the dentist one", "the 5pm one" or "both" answers her. "My reminder" never means a timer or an alarm. Without a time she asks for one, and nothing changes until she has it.
 - A [routine](ROUTINES.md) that reminds you keeps its days: "move my pills reminder to 9".

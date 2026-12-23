@@ -19,7 +19,7 @@ Hearing and speaking use the translator's native half: see [TRANSLATOR.md](TRANS
 
 - Some ready-made answers, a few credits, and add-ons made by other people. Ours are translated.
 - Example sentences for typed commands and code, because the commands themselves are English.
-- Typed commands such as "remember that" and "remind me to". Asked for a reminder, a list or a note in another language, she says in that language that nothing was set, and which English words set it. An answer of her model that claims it was done is not shown (`ui/true-done-words.mjs`).
+- Typed commands such as "remember that". One-time reminders, timers and alarms are the exception: they are read in all six languages (see [REMINDERS.md](REMINDERS.md)). Asked for a list, a note or a reminder that repeats in another language, she says in that language that nothing was set, and which English words set it. An answer of her model that claims it was done is not shown (`ui/true-done-words.mjs`).
 - The screen that asks for a profile's PIN before the app opens.
 - Whatever you or she wrote. Names, chats, notes and files are never translated.
 
@@ -30,6 +30,7 @@ The translations were made by an AI. No native speaker has read them yet; correc
 - `ui/lang/<code>.mjs` maps each English text to its translation. `{}` is a gap for a name or number.
 - `ui/language.mjs` translates texts as they appear on the page, before they are drawn. A text it does not know stays English, so a new screen works at once and can be translated later.
 - Words of the owner or of other people, such as an email or a calendar event, go in a node with `translate = false`.
+- Days and lengths of time inside an answer ("tomorrow at 9:00 am", "10 minutes left") are said by `ui/due-words.mjs`. An answer about a reminder is kept and spoken in the chosen language, not only shown in it.
 - To add a text, add the same English line to all five files. `tests/language.test.mjs` checks that the files match and that no gap is lost.
 - Code that redraws a text many times a second uses `setWords(node, words)`, so the page is not translated over and over.
 - Code must not ask the page what a text says: in another language the page shows the translation. A line under the Ask bar that leaves after a moment ("Copied to the clipboard.") was compared with what stood on the screen, so in the five other languages it stayed until something else was said. `info` in `ui/app.js` now keeps what it wrote in `hintNow`, and `tests/brief-line-browser.mjs` holds it to that in German.
