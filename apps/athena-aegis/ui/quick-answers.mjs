@@ -42,7 +42,9 @@ import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
 import { isOnceMore, parseChance } from "./chance.mjs";
-import { dateSum } from "./date-sums.mjs";
+import { dateSum, dayOf } from "./date-sums.mjs";
+import { calendarAsk } from "./calendar-asks.mjs";
+import { placeTimes, wall } from "./time-places.mjs";
 import { aboutApp, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
 // The model spells letter by letter badly. These are the words people ask
 // about; a near miss ("neccessary") finds the right one, any other word goes
@@ -93,8 +95,6 @@ function timeIn(place, now) {
   return `It is ${at({ hour: "numeric", minute: "2-digit" })} on ${at({ weekday: "long" })} in ${name}.`;
 }
 
-/** What the clock on the wall shows there, as a number that can be taken away from another. */
-const wall = (date, timeZone) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(date).map(({ type, value }) => [type, Number(value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); };
 /** "If it's 3pm here, what time is it in London", and "what time is 3pm London time here". */
 function timeThere(text, now) {
   // "What time is it in London when it's 3pm here" is the same question, turned around.
@@ -283,6 +283,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (word) return { answer: word, source: "" };
   const own = aboutApp(text);
   if (own) return { answer: own, source: "" };
-  const answer = ask && (clock(ask, now) ?? sums(ask) ?? sharedSum(text) ?? units(ask) ?? dateSum(ask, now));
+  // DATE-ASKS-2: "how many sleeps" are days, and the looser dates and the clocks of two places come first.
+  const days = ask.replace(/^how many (?:more )?sleeps\b/i, "how many days");
+  const answer = ask && (calendarAsk(days, now, dayOf) ?? placeTimes(ask, now, zoneOf) ?? clock(days, now) ?? sums(ask) ?? sharedSum(text) ?? units(ask) ?? dateSum(ask, now));
   return answer ? { answer } : null;
 }
