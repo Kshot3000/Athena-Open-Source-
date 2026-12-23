@@ -68,6 +68,7 @@ import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
 import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun, planTeach, saveTasks, stepStopped, stoppedReply, taskListReply, taskReply, taskWindow, unknownTaskReply } from "./taught-tasks.mjs";
 import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
+import { GO_ON, withCutEnd } from "./go-on.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
@@ -889,7 +890,7 @@ function cutRow(){
   more.addEventListener("click",()=>{
     if(state.busy||state.model.state!=="ready")return;
     const keepDraft=el.prompt.value;
-    el.prompt.value="Go on from where you stopped.";
+    el.prompt.value=GO_ON;
     void sendMessage({keepDraft});
   });
   const why=document.createElement("span");why.className="reply-stats";why.textContent="She reached the length limit for one answer.";
@@ -3972,7 +3973,7 @@ async function sendMessage(options={}){
   }
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=withPhoto(withDiagramHint(plan.messages,diagram),photo);
+  plan.messages=withPhoto(withDiagramHint(withCutEnd(plan.messages,baseMessages),diagram),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};

@@ -98,11 +98,13 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
   camera.position.copy(goal.pos);
   const clampZ = z => Math.min(30, Math.max(-depth + 4, z));
 
+  const names = new Map(), sizes = new Map();
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
     const ratio = pace.sharpness * pixelsFor(phone, 2);
     renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio);
+    sizes.clear(); for (const node of names.values()) node.hidden = false;
     renderer.setSize(w, h, false); composer?.setSize(w, h);
     camera.aspect = w / h; camera.fov = w < h ? 66 : 52; camera.updateProjectionMatrix();
     dirty = true;
@@ -167,9 +169,8 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
     paintMood();
   }
 
-  const names = new Map();
   function buildLabels(stories) {
-    labels.replaceChildren(); names.clear();
+    labels.replaceChildren(); names.clear(); sizes.clear();
     for (const story of stories.slice(0, phone ? 5 : 12)) {
       const node = document.createElement("span"); node.textContent = story.title;
       node.style.setProperty("--source", LANE.get(story.items[0].source).color);
@@ -193,13 +194,16 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
       const entry = entries.find(e => e.lead && e.story.id === id);
       spot.copy(entry.at).project(camera);
       const x = (spot.x + 1) / 2 * w, y = (1 - spot.y) / 2 * h, away = camera.position.distanceTo(entry.at);
-      const box = { x: x - 95, y: y + 6, w: 190, h: 40 };
+      // Names are as large as the owner's text size and screen make them.
+      if (!sizes.has(id) && node.offsetWidth) sizes.set(id, { w: node.offsetWidth + 8, h: node.offsetHeight + 4 });
+      const { w: wide, h: high } = sizes.get(id) ?? { w: 190, h: 40 };
+      const drop = entry.size / away / Math.tan(camera.fov * Math.PI / 360) * h / 2 + 8;
+      const box = { x: x - wide / 2, y: y + drop, w: wide, h: high };
       const show = spot.z < 1 && away < 120 && x > 40 && x < w - 40 && y > 10 && y < h - 50 && (selected === null || id === selected) &&
         !taken.some(t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h);
       node.hidden = !show;
       if (!show) continue;
       taken.push(box);
-      const drop = entry.size / away / Math.tan(camera.fov * Math.PI / 360) * h / 2 + 8;
       node.style.transform = `translate(${x.toFixed(1)}px,${(y + drop).toFixed(1)}px) translateX(-50%)`;
       node.style.opacity = String(Math.min(1, Math.max(0.35, 1.5 - away / 80)));
     }

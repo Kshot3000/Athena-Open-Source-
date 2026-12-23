@@ -7,8 +7,9 @@
  * results, quoted from a screened headline, or her model's own read,
  * labelled as that. A source that fails is named with its reason.
  */
-import { PULSE_SOURCES, WINDOW_DAYS, admitFeed, briefPrompt, dateText, engagementText, parseBrief, pulseSource, rankPulse, tourScript } from "./pulse-rank.mjs";
+import { PULSE_SOURCES, WINDOW_DAYS, admitFeed, briefPrompt, dateText, engagementText, groundBrief, parseBrief, pulseSource, rankPulse, tourScript } from "./pulse-rank.mjs";
 import { screenInput } from "./aegis-screen.mjs";
+import { language } from "./language.mjs";
 import { createPulseScene } from "./pulse-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 
@@ -170,7 +171,7 @@ export function createPulse(root, host) {
     ui.read.replaceChildren(make("h3", "", "Athena's read"));
     if (reading && !read) ui.read.append(make("p", "pulse-note", "Reading the strongest posts on this device…"));
     if (read) {
-      const body = make("p");
+      const body = make("p", "pulse-lines");
       for (const part of read.parts) {
         if (part.text) { body.append(part.text); continue; }
         const cite = make("button", "pulse-cite", String(part.cite)); cite.type = "button";
@@ -178,7 +179,7 @@ export function createPulse(root, host) {
         cite.addEventListener("click", () => select(part.cite, { byOwner: true }));
         body.append(cite);
       }
-      ui.read.append(body, make("p", "pulse-note", `Written by the model on this device from unverified posts.${read.cited ? "" : " It cited no source, so check the list."}${read.invented ? " A citation to a post that does not exist was removed." : ""}`));
+      ui.read.append(body, make("p", "pulse-note", `Written by the model on this device from unverified posts.${read.dropped ? " Sentences the posts do not back up were left out." : ""}`));
     }
     ui.read.hidden = selected !== null || !(read || reading);
   }
@@ -236,7 +237,10 @@ export function createPulse(root, host) {
     const answer = await host.ask(briefPrompt(topic, stories)).catch(() => null);
     if (mine !== run) return;
     reading = false;
-    if (answer) read = parseBrief(answer, stories);
+    if (answer) {
+      const checked = groundBrief(answer, topic, stories, { sameLanguage: language === "en" });
+      if (checked.text) read = { ...parseBrief(checked.text, stories), dropped: checked.dropped };
+    }
     renderRead();
   }
 
