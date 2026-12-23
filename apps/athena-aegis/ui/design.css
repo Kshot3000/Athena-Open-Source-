@@ -1,0 +1,23 @@
+/* CALM-HOME-1: Athena's design system. Every screen takes its type, spacing,
+   colours, panels, buttons and motion from here (owner, 2026-12-23: "make her
+   Application top tier professional grade"). Rules: one gold thing on a
+   screen, the one to press; blue is light, never a box round text; four sizes
+   of type; nothing moves behind words. docs/GUI_BASE_DESIGN.md says why. */
+:root{
+ /* Grows a little with the window: 16px on a laptop, 20px at 2560. */
+ --u:clamp(16px,.42vw + 9.6px,21px);
+ --text-small:calc(var(--u)*.875);--text:var(--u);--text-lead:calc(var(--u)*1.125);--text-title:calc(var(--u)*1.9);
+ --face:"DM Sans",system-ui,sans-serif;--face-title:"Cinzel",Georgia,serif;
+ --gap-1:calc(var(--u)*.25);--gap-2:calc(var(--u)*.5);--gap-3:calc(var(--u)*.875);--gap-4:calc(var(--u)*1.25);--gap-5:calc(var(--u)*2);--gap-6:calc(var(--u)*3.25);
+ /* The night, from far to near. */
+ --night:#050b18;--deep:#081733;--glow:#0c2450;--rail:#060e1f;--panel:#0d1c38;--card:#0e1f3e;--raised:#17305c;--mine:#1c3c70;
+ --ink:#eaf4ff;--ink-2:#c3d6ec;--ink-3:#9db4d0;                 /* all at least 7:1 on --panel */
+ --gold:#f1cc74;--gold-ink:#1b1403;--light:#8fe0ff;--line:#9cc8ff26;--line-strong:#9cc8ff59;--bad:#ffb3a1;--good:#8fe3b8;
+ --round-s:calc(var(--u)*.6);--round-m:calc(var(--u)*.95);--round-l:calc(var(--u)*1.25);--pill:999px;
+ --shade:0 .8em 2.6em #02061080;
+ --tap:max(44px,calc(var(--u)*2.6));                             /* the smallest thing to press */
+ --quick:.16s ease-out;--calm:.32s cubic-bezier(.2,.8,.2,1);
+ --rail-w:calc(var(--u)*15.5);--her-w:clamp(calc(var(--u)*13),17vw,calc(var(--u)*19));
+}
+@media (max-width:820px){:root{--rail-w:0px;--her-w:0px}}
+@media (max-width:1120px){:root{--her-w:0px}}
