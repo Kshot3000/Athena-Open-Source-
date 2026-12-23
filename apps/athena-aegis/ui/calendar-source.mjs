@@ -441,8 +441,8 @@ export function movedFile(event, when, now, words = null) {
 export function movedTo(event, when) {
   const length = event.end - event.start; if (when.dayOnly) { if (event.allDay) return { start: when.start, end: new Date(when.start.getTime() + length), allDay: true }; const start = at(when.start, event.start.getHours() * 60 + event.start.getMinutes()); return { start, end: new Date(start.getTime() + length), allDay: false }; }
   const was = event.start.getHours() * 60 + event.start.getMinutes(), said = when.start.getHours() * 60 + when.start.getMinutes(), other = (said + 720) % 1440;
-  // Dinner at 7 in the evening that goes "to 8" stays in the evening.
-  const start = when.timeOnly ? at(event.start, when.near && !event.allDay && Math.abs(other - was) < Math.abs(said - was) ? other : said) : when.start;
+  // Dinner at 7 in the evening that goes "to 8" stays in the evening. A call at 9 that goes "to 5" is not at 5 in the morning.
+  const start = when.timeOnly ? at(event.start, when.near && !event.allDay && Math.abs(other - was) < Math.abs(said - was) && (other >= 420 || was < 420) ? other : said) : when.start;
   return { start, end: new Date(start.getTime() + (when.exact ? when.end - when.start : event.allDay ? HOUR : length)), allDay: false };
 }
 
