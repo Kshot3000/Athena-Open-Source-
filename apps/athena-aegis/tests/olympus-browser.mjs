@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openAbility } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url));
@@ -102,8 +103,7 @@ async function constellation(label, options, phone) {
   // before the test gets to look.
   await page.evaluate(() => { window.flights = 0; const fly = Element.prototype.animate; Element.prototype.animate = function (...how) { if (this.id === "solar" || this.id === "oly-stage") window.flights++; return fly.apply(this, how); }; });
   const flights = async () => { await page.waitForTimeout(100); return page.evaluate(() => { const seen = window.flights; window.flights = 0; return seen === 2 || document.querySelector("#olympus").dataset.strained === "true"; }); };
-  await page.click("#mobile-menu");
-  await page.click("#nav-solar");
+  await openAbility(page, "nav-solar");
   assert.equal(await flights(), true, "opening a view is a flight");
   await page.waitForFunction(() => !document.querySelector(".flying"));
   await page.click("#solar [data-solar=close]");

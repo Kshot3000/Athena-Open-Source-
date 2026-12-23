@@ -1,11 +1,16 @@
-// Opens an ability the way a person does: its tab, then its card. On a phone
-// the menu comes first.
+// For the browser proofs: go to something she can do the way a person does it,
+// by its tab (behind the menu button on a narrow window) and then its card.
 import { GROUPS } from "../ui/groups.mjs";
 
+/** Show one page: "chat", "explore", "settings" or a group from groups.mjs. */
+export async function openPage(page, group) {
+  if (await page.isVisible("#mobile-menu")) await page.click("#mobile-menu");
+  await page.click(`.oly-tab[data-group="${group}"]`);
+  if (group !== "chat") await page.waitForSelector(".oly-pages", { state: "visible" });
+}
+
+/** Press the card with this id, such as "nav-chess". */
 export async function openAbility(page, id) {
-  const group = GROUPS.find(({ abilities }) => abilities.includes(id));
-  const menu = page.locator("#mobile-menu"), card = page.locator(`#${id}`);
-  if (await menu.isVisible()) { await menu.click(); await page.waitForTimeout(350); }
-  await page.locator(".sidebar").getByRole("button", { name: group.name, exact: true }).click();
-  await card.click();
+  await openPage(page, GROUPS.find(({ abilities }) => abilities.includes(id)).id);
+  await page.click(`#${id}`);
 }

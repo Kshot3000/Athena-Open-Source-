@@ -12,6 +12,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as F from "./now-fixtures.mjs";
+import { openAbility } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "now-captures");

@@ -11,6 +11,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openAbility } from "./open-ability.mjs";
 
 const server = process.env.ATHENA_SPEECH_URL;
 if (!server) { console.log("Set ATHENA_SPEECH_URL to a running eval/speech_server.py."); process.exit(1); }

@@ -8,6 +8,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openPage } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "packs-captures");
@@ -52,7 +53,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await page.waitForSelector("#pack-list .pack-row", { state: "attached" });
   assert.equal(await page.locator("#pack-settings").getAttribute("hidden"), null);
   await page.locator('#first-run [data-first="later"]').click(); // The set-up window has its own proof.
-  await page.click("#mobile-menu");
+  await openPage(page, "settings");
   await page.locator("#pack-settings").scrollIntoViewIfNeeded();
   const row = title => page.locator(".pack-row", { hasText: title });
   await row("everyday brain").getByRole("button").click();

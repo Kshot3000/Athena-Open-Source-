@@ -12,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), axe = await readFile(process.argv[2], "utf8");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 // Every menu button that opens a screen of its own.
-const views = ["", ...[...(await readFile(join(ui, "index.html"), "utf8")).matchAll(/id="([\w-]+)" class="sidebar-link" aria-haspopup="dialog"/g)].map(m => m[1])];
+const views = ["", ...[...(await readFile(join(ui, "index.html"), "utf8")).matchAll(/id="([\w-]+)" class="ability" aria-haspopup="dialog"/g)].map(m => m[1])];
 const browser = await chromium.launch(), problems = [];
 
 async function page(options) {
