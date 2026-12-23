@@ -219,7 +219,10 @@
 .olympus .message{position:relative;display:block;margin:0}
 /* FIND-1: what a search led to glows once. */
 @keyframes oly-found{0%,45%{background:#f1cc7417;box-shadow:0 0 0 12px #f1cc7417,0 0 44px 12px #f1cc7422}}
-[data-found]{border-radius:var(--a-round-m);animation:oly-found 2.4s ease-out}
+[data-found]{animation:oly-found 2.4s ease-out}
+.olympus .message[data-found]{border-radius:var(--a-round-m)}
+/* Where nothing may move, a still ring says the same for as long. */
+@media (prefers-reduced-motion:reduce){[data-found]{outline:2px solid var(--a-gold);outline-offset:4px}}
 .olympus .message[data-found]:focus .message-body{outline:none}
 .olympus .message-avatar{display:none}
 .olympus .message-body{padding:0;border:0;background:none;box-shadow:none}
@@ -440,7 +443,7 @@
 /* The Ask bar, and what needs an answer right above it. */
 .oly-console{position:relative;z-index:5;flex:none;width:min(calc(var(--a-u)*48),calc(100% - var(--a-gap-5)));margin:0 auto var(--a-gap-4);display:grid;gap:var(--a-gap-3)}
 .oly-console>*{min-width:0}
-.oly-ask{display:flex;align-items:center;gap:var(--a-gap-2);padding:calc(var(--a-u)*.42);border-radius:calc(var(--a-u)*1.9);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);transition:border-color var(--a-quick)}
+.oly-ask{position:relative;display:flex;align-items:center;gap:var(--a-gap-2);padding:calc(var(--a-u)*.42);border-radius:calc(var(--a-u)*1.9);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);transition:border-color var(--a-quick)}
 .oly-ask:focus-within{border-color:var(--a-light)}
 .oly-ask textarea{flex:1;min-width:0;min-height:var(--a-tap);max-height:min(30vh,240px);padding:calc((var(--a-tap) - 1.45em)/2) var(--a-gap-2);border:0;outline:none!important;background:none;color:var(--a-ink);font:400 var(--a-type-lead)/1.45 var(--a-face);resize:none;field-sizing:content}
 .oly-ask textarea::placeholder{color:var(--a-ink-3);white-space:nowrap}
@@ -458,7 +461,7 @@
 /* The card or the orb already says it. */
 :is(.oly-console:has(>:is(.oly-aegis,.oly-fault):not([hidden])),.olympus[data-view=voice]) .oly-note{visibility:hidden}
 .olympus[data-view=voice] .oly-note{white-space:nowrap;overflow:hidden}
-.oly-more{position:relative;flex:none}
+.oly-more{flex:none}
 .oly-more summary.oly-button{display:grid;place-items:center;width:var(--a-tap);padding:0;border-color:transparent;font-size:24px;font-weight:400;list-style:none}
 .oly-more summary::-webkit-details-marker{display:none}
 .oly-more-list{position:absolute;left:0;bottom:calc(100% + var(--a-gap-3));display:grid;width:max-content;max-width:min(calc(var(--a-u)*24),88vw);max-height:calc(100dvh - var(--a-u)*9);overflow:auto;padding:var(--a-gap-2);border-radius:var(--a-round-l);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade)}

@@ -1016,6 +1016,52 @@ chat | cat stuck in a tree
 chat | which slow cooker should i buy
 chat | first christmas without mom
 quick | how do i say no to hosting
+
+# OWN-HOWTO-1: how her own app is used. The app answers with the real steps.
+ownhowto | how do i print an answer
+ownhowto | how do i attach a photo
+ownhowto | how do i send you a photo
+ownhowto | how do i save this as a pdf
+ownhowto | how do i copy your answer
+ownhowto | how do i get a shorter answer
+ownhowto | how do i edit my question
+ownhowto | how do i stop you
+ownhowto | how do i delete a chat
+ownhowto | how do i rename a chat
+ownhowto | how do i search my chats
+ownhowto | how do i talk to you
+ownhowto | how do i turn off your voice
+ownhowto | how do i set a reminder
+ownhowto | how do i make a shopping list
+ownhowto | how do i add something to my calendar
+ownhowto | how do i make you remember something
+ownhowto | how do i change your brain
+ownhowto | how do i update athena
+ownhowto | how do i back up athena
+ownhowto | how do i set up a kids profile
+ownhowto | how do i get back to the chat
+ownhowto | where are my reminders
+ownhowto | where is my shopping list
+ownhowto | why can't you hear me
+ownhowto | why are you not talking
+ownhowto | what does the orb do
+ownhowto | what are the stars for
+ownhowto | do you work offline
+ownhowto | keyboard shortcuts
+ownhowto | hide athena
+ownhowto | make the orb smaller
+talk | start voice mode
+talk | can we talk out loud
+talk | stop listening
+# Left to Windows or to her
+howto | how do i change the language
+howto | how do i make the text bigger
+chat | can i talk to you
+chat | how do i talk to her
+chat | how do i make an appointment
+chat | how do i create an account
+chat | how do i play chess
+
 # CHRISTMAS-MORNING-1: new things out of the paper, cards, gifts, dinners, the days until New Year.
 quick | set up ipad for my 6 year old
 quick | my kid got a nintendo switch how do i set parental controls

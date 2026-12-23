@@ -99,6 +99,9 @@ export async function answerSetting({ set, to, name = "" }, host) {
   if (host.child && !FOR_A_CHILD.has(set) && !["wake", "language"].includes(set)) return host.childAnswer;
   if (CHOICES.has(set)) {
     const refused = host.choose(set, to); if (refused) return refused;
+    // "Think normally" goes back to what the owner had, which need not be automatic.
+    const back = set === "think" && to === "default" ? host.thinking?.() : null;
+    if (back && back.level !== "default") return `My thinking is back on ${back.name}, where you had it.`;
     return typeof to === "boolean" ? SAYS[set][to ? 0 : 1] : SAYS[set][to];
   }
   const brain = () => { const { model, server } = host.brain(); return !model ? "" : server ? `I think with ${model}, on the model server this app was started with.` : `I think with ${model}, and it runs on this device.`; };
@@ -115,11 +118,14 @@ export async function answerSetting({ set, to, name = "" }, host) {
       const silent = host.voiceProblem(); if (silent) return silent;
       const next = nextPace(host.pace(), to); host.setPace(next.rate);
       if (next.end) return to < 0 ? "This is as slow as my voice stays clear." : "This is as fast as my voice stays clear.";
-      return !to ? "I speak at my normal speed again." : next.rate === 1 ? "I speak at my normal speed now." : to < 0 ? "I speak slower now. Say “speak slower” again for even slower." : "I speak faster now. Say “speak faster” again for even faster.";
+      // At the last step there is no "again".
+      const last = next.rate === PACES[0] || next.rate === PACES.at(-1);
+      return !to ? "I speak at my normal speed again." : next.rate === 1 ? "I speak at my normal speed now." : to < 0 ? `I speak slower now. ${last ? "This is as slow as my voice stays clear." : "Say “speak slower” again for even slower."}` : `I speak faster now. ${last ? "This is as fast as my voice stays clear." : "Say “speak faster” again for even faster."}`;
     }
     case "voice": return "I have one voice, and it is always this one. I can speak slower or faster, if you like.";
     case "keep": {
       const kept = host.keepsChats();
+      if (to && kept) return "I keep your chats on this device already.";
       if (to) { const problem = host.keepChats(); return problem || "I keep your chats on this device from now on."; }
       if (!kept) return "I don't keep them. Your chats go when Athena closes.";
       host.showKeep(); return "Turning that off also deletes the chats kept on this device, so I leave that to you. The switch is here in Memory.";
