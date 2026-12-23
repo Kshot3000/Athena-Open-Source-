@@ -160,6 +160,7 @@ import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
+import { remindAbout } from "./remind-about.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./settings-asks.mjs";
@@ -499,6 +500,9 @@ watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
 const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow === message) info(""); }, 8000); };
+// REFUSED-LINE-1: why something could not be done ("That time has already passed.") is about the
+// words that were refused. It leaves when the next message goes out, unless that one is refused too.
+let refusedLine = "";
 // The line that names the Replay button belongs to the chat it was said in: it
 // goes when that chat leaves the screen, where no such button is (REPLAY-LINE-2).
 let replayLine = "", readAlong = null;
@@ -2711,7 +2715,7 @@ function rejectLocalCommand(plan,t,options){
     if(state.voice.autoSpeak)playClip("aegisBlocked");
   }
   renderAll();
-  info(plan.reply);
+  info(plan.reply);refusedLine=plan.reply;
 }
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
@@ -4872,6 +4876,7 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.pendingSend)return;
+  if(refusedLine){if(hintNow===refusedLine)info("");refusedLine="";}
   // "Next" and "stop", said while she shows someone around, are for the tour.
   if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
   if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
@@ -4957,7 +4962,8 @@ async function sendMessage(options={}){
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
   const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeEvent(said,new Date())??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
-  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list",kind:"timer",query:""}:null));
+  // REMIND-ABOUT-1: "dinner is at 6, remind me at 5". The thing stands before "remind me", and only the time after it.
+  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(!state.editing&&!options.replaceTail&&!options.restoreOnFailure?remindAbout(said,new Date(),{taken:isLocalCommandText}):null)??(asksTimeLeft(said,state.reminders)?{action:"list",kind:"timer",query:""}:null));
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
