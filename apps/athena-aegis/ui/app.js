@@ -219,7 +219,7 @@ import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
 import { createTour, parseTourRequest } from "./tour.mjs";
-import { createDrop } from "./drop.mjs";
+import { createDrop, kindOf } from "./drop.mjs";
 import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel } from "./skill-library.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
@@ -5840,6 +5840,8 @@ document.addEventListener("athena:document",event=>void attachDocument(event.det
 document.addEventListener("athena:skill",event=>{const refused=takeSkill(event.detail);info(refused||`${event.detail.name} is on. Ask your question.`);closeMenu();el.prompt.focus();});
 // DROP-1: files dropped anywhere on the window, or pasted into the box.
 function takeFiles({to,files}){
+  // Photos is open: photos dropped on it are looked at there.
+  if(files.every(file=>kindOf(file)==="photo")&&photos.take(files))return;
   if(to==="nowhere"){info("I can take PDF, Word and text files, photos, songs and 3D scans. This is something else.");return;}
   if(to==="songs"){music.open();music.choose(files);return;}
   if(to==="scan"){places.open({scan:true});void places.openScan(files[0]);return;}
@@ -6169,7 +6171,7 @@ document.addEventListener("visibilitychange",()=>{
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
 const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
-  canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,
+  canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,canDrop:()=>!childHere,phone:platform==="android",
   canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>(!childHere||CHILD_SCREENS.includes(tool.target))&&(platform!=="android"||!TOO_HEAVY.includes(tool.target)));
 const showManual=manualDialog({

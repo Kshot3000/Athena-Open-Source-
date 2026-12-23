@@ -1,7 +1,7 @@
 # Asking about a photo (PHOTO-SEE-1)
 
 Press **+**, then **Ask about a photo**, or paste a picture into the message
-box, or press **Ask Athena about this photo** in the Photos window. Ask in
+box, or press **Ask Athena about this photo** on the Photos page. Ask in
 plain words: "what is this?", "read this receipt". The photo stays with the
 conversation for follow-up questions until **×** is pressed.
 
@@ -10,6 +10,17 @@ is also **Seeing photos** under Downloads. Muse Glimmer has its own, 1.7 GB; the
 Studio already has is used where it is. The file takes 1 to 2 GB more memory
 while she runs, PC only. The other two big brains cannot see photos. Without it the app offers no photo questions, and never pretends to
 have looked.
+
+## The Photos page (PHOTO-VIEW-1)
+
+Files, then **Photos**. A first page says what it is for; photos are chosen
+there or, on a wide window, dropped on it. One photo has the page and the
+others wait in a strip below. The arrow keys, the arrows, the strip and a
+finger drawn sideways lead to the next one. **Turn** is remembered for each
+photo until the page is closed, and changes no file. Every photo passes the
+file permission first. On **Ask** each one waits for its own yes, and its small
+picture is not read before that. Closing the page lets go of all of them.
+`ui/photo-view.mjs`, `ui/photos.css`; `tests/photos-page-browser.mjs` drives it.
 
 ## What happens to the photo
 

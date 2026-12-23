@@ -13,12 +13,12 @@ const view = id => html.match(new RegExp(`<dialog id="${id}"[\\s\\S]*?</dialog>`
 const known = text => { for (const [code, pack] of packs) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), `${code}: ${text}`); };
 
 test("each of the six has its picture, and it is a small file", () => {
-  for (const [id, name, where] of [["cook", "cook", html], ["room", "room", html], ["map", "map", html], ["lists", "lists", html], ["track", "track", html], ["home", "home", read("home-view.mjs")]]) {
+  for (const [id, name, where] of [["cook", "cook", html], ["room", "room", html], ["map", "map", html], ["lists", "lists", html], ["track", "track", html], ["photo-dialog", "photos", html], ["home", "home", read("home-view.mjs")]]) {
     assert.ok((where === html ? view(id) : where).includes(`./assets/start/${name}.webp`), id);
     const file = new URL(`../ui/assets/start/${name}.webp`, import.meta.url); assert.ok(existsSync(file), name); assert.ok(statSync(file).size < 130_000, `${name}: ${statSync(file).size} bytes`);
   }
   // Made again by one command, which names them all.
-  assert.match(readFileSync(new URL("../release/ability_pictures.mjs", import.meta.url), "utf8"), /CLEAR=1 .*cook lists track home room map/);
+  assert.match(readFileSync(new URL("../release/ability_pictures.mjs", import.meta.url), "utf8"), /CLEAR=1 .*cook lists track home room map lessons photos/);
 });
 
 test("Cook with me, In your room and Maps say what will happen, in every language", () => {
@@ -74,4 +74,11 @@ test("Studio, Lessons and Last 30 days offer something to begin with, in every l
   // A topic is looked up as it stands on the button, and a press is a press on Search beside the words on where it goes.
   for (const [, topic, name] of view("pulse").matchAll(/data-topic="([^"]+)">.*?<strong>([^<]+)</g)) assert.equal(topic, name);
   assert.match(read("pulse-view.mjs"), /ui\.topic\.value = node\.dataset\.topic; ui\.form\.requestSubmit\(\)/);
+});
+
+test("Photos is a page with a first page, and its words are there in every language", () => {
+  const page = view("photo-dialog"); assert.match(page, /class="pulse photos"/); assert.match(page, /id="photo-files"[^>]* hidden>/, "the system's own file field is not shown");
+  for (const [, words] of page.matchAll(/<(?:h2|h3|p|li|button)\b[^>]*>([A-Za-z][^<]+)</g)) known(words);
+  for (const [, words] of page.matchAll(/aria-label="([^"]+)"/g)) known(words);
+  for (const words of ["On a phone she cannot see photos yet.", "The brain she uses now cannot see photos yet. Seeing photos is in Settings, under Models.", "Opening photo…"]) { assert.ok(read("photo-view.mjs").includes(words)); known(words); }
 });
