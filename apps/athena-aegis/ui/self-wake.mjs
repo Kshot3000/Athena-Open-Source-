@@ -23,6 +23,6 @@ export function createSelfWake({ now = Date.now } = {}) {
   };
 }
 /** What she says about it, in one line. */
-export const wakeWords = (model, again) => `${/photo file/.test(String(model.description)) ? "Her brain ran out of memory with its photo file loaded. She is waking up without it" : "Her brain stopped by itself. She is waking up again"}${again ? " and will answer then." : "."}`;
+export const wakeWords = (model, again) => `${/photo file/.test(String(model.description)) ? "Her brain stopped with its photo file loaded. She is waking up without it" : "Her brain stopped by itself. She is waking up again"}${again ? " and will answer then." : "."}`;
 /** Did a turn fail because her brain was gone? Then asking again is worth it. */
 export const brainGone = message => /Qwen (?:did not respond|has not started)|Local model response interrupted/i.test(String(message ?? ""));

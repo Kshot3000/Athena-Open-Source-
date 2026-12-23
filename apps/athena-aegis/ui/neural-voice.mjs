@@ -274,6 +274,8 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
         try { node.start(); playing = { index, sound: result.buffer, began: audioCtx.currentTime }; } catch (error) { complete(false, error); }
       });
     },
+    /** The plan being read has grown (SPEAK-EARLY-1): make the next chunk ready now. */
+    more() { if (plan) kick(plan); },
     /** Lower her voice while someone may be speaking to her. */
     soften(on) {
       soft = on === true;

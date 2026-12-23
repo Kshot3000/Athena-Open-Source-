@@ -305,8 +305,9 @@ The program that holds her model can end by itself, for example after the comput
 She starts it again without being asked (`ui/self-wake.mjs`, WAKE-SELF-1), says so in one
 line, and a question that lost its answer goes out once more. Nothing is asked again when a
 tool already did something for it, or when the owner changed the words. After two times in ten
-minutes she stops trying, and the reason stands on the screen with **Wake her up**. A question
-asked while she sleeps wakes her too.
+minutes she stops trying, and the reason stands on the screen with **Wake her up**, which takes
+a question she never answered along. A question asked while she sleeps wakes her too. Just after
+the program ended it can still look as if it were loading; the question is kept until that is clear.
 
 ### Small things that keep it calm
 

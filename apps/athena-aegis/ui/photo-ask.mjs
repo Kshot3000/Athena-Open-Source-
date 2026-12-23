@@ -10,6 +10,9 @@ export const PHOTO_SIDE = 2400;
 export const PHOTO_TOKENS = 1040;
 export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
 export const PHOTO_BLIND = "Athena cannot see photos yet. In Settings under Models, get Seeing photos for the brain she uses: Qwen3.5 4B or Muse Glimmer.";
+export const PHOTO_OFF = "She cannot look at photos right now: her brain stopped with its photo file loaded, so she runs without it. Close other programs, then close Athena and open her again.";
+/** Why she cannot see a photo now: the file is missing, or it was too much for this computer. */
+export const photoBlind = model => model?.photos_off ? PHOTO_OFF : PHOTO_BLIND;
 
 /** The size to draw a photo at. A small one is never enlarged. */
 export function photoSize(width, height) {

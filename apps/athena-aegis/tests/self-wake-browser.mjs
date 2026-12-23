@@ -9,10 +9,10 @@ const app = await launch(process.argv[2] ?? "/tmp/wake", { answer: prompt => `Yo
 const init = () => {
   const core = globalThis.__TAURI__.core, invoke = core.invoke, brain = globalThis.brain = { state: "ready", why: "", starts: 0, takes: 900, broken: false, asked: 0 };
   core.invoke = async (command, args) => {
-    const status = async () => ({ ...await invoke("qwen_status", {}), state: brain.state, description: brain.why });
+    const status = async () => ({ ...await invoke("qwen_status", {}), state: brain.state, description: brain.why, vision: false, photos_off: !!brain.blind });
     if (command === "qwen_status") return status();
     if (command === "start_qwen") { brain.starts++; if (brain.broken) { brain.state = "error"; brain.why = "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."; return status(); } brain.state = "starting"; brain.why = ""; setTimeout(() => { brain.state = "ready"; }, brain.takes); return status(); }
-    if (/^qwen_chat/.test(command)) { brain.asked++; if (brain.state !== "ready") throw "Qwen did not respond on this device"; }
+    if (/^qwen_chat/.test(command)) { brain.asked++; if (brain.midway) { brain.midway = false; brain.state = "starting"; brain.why = "Loading"; setTimeout(brain.end, 1100); throw "Local model response interrupted"; } if (brain.state !== "ready") throw "Qwen did not respond on this device"; }
     return invoke(command, args);
   };
   brain.end = () => { brain.state = "error"; brain.why = "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."; };
@@ -35,10 +35,23 @@ try {
   assert.equal(await page.isDisabled("#send-button"), true, "nothing typed yet"); await page.fill("#prompt", "tell me about owls please"); assert.equal(await page.isDisabled("#send-button"), false); await page.click("#send-button"); assert.match(await hint(), /^She is waking up\. Your message goes out as soon as she is awake\./);
   await answered("owls", 6);
 
+  // As on a real PC: she ends in the middle of an answer, and for a moment still
+  // looks as if she were loading. The question is not forgotten, and no alarm comes up.
+  await brain(() => { globalThis.brain.starts = 0; globalThis.brain.takes = 1500; globalThis.brain.midway = true; globalThis.alarms = 0; new MutationObserver(() => { if (/That didn.t finish/.test(document.body.innerText)) globalThis.alarms++; }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
+  await ask("why is the sea salty"); await page.waitForFunction(() => /She is waking up again and will answer then\./.test(document.querySelector("#composer-hint").textContent));
+  await answered("sea salty", 8); assert.deepEqual(await brain(() => [globalThis.brain.starts, globalThis.alarms]), [1, 0]); assert.equal(await page.inputValue("#prompt"), "");
+
   // One that keeps stopping is not started for ever: the reason and the button stand there.
   await brain(() => { globalThis.brain.starts = 0; globalThis.brain.broken = true; globalThis.brain.end(); });
-  await ask("how tall is the eiffel tower"); await page.waitForFunction(() => /Her brain stopped/.test(document.body.innerText) && /Wake her up/.test(document.body.innerText), null, { timeout: 40_000 }); await page.waitForTimeout(500);
-  assert.ok(await brain(() => globalThis.brain.starts) <= 1, "one more try at most"); assert.equal(await page.inputValue("#prompt"), "how tall is the eiffel tower"); assert.equal(await count(), 6); await shot("told");
-  await brain(() => { globalThis.brain.broken = false; }); await page.locator("button:visible", { hasText: "Wake her up" }).first().click(); await page.waitForFunction(() => /Standing by/.test(document.body.innerText)); await page.press("#prompt", "Enter"); await answered("eiffel", 8);
+  await ask("how tall is the eiffel tower"); const told = () => page.waitForFunction(() => /Her brain stopped/.test(document.body.innerText) && /Wake her up/.test(document.body.innerText), null, { timeout: 40_000 }), wake = () => page.locator("button:visible", { hasText: "Wake her up" }).first().click();
+  await told(); await page.waitForTimeout(500);
+  assert.equal(await brain(() => globalThis.brain.starts), 0, "twice in ten minutes was enough"); assert.equal(await page.inputValue("#prompt"), "how tall is the eiffel tower"); assert.equal(await count(), 8); await shot("told");
+  // The button takes the question along, also when it did not work the first time.
+  await wake(); await page.waitForFunction(() => /could not finish loading/.test(document.querySelector("#composer-hint").textContent)); await told(); assert.equal(await page.inputValue("#prompt"), "how tall is the eiffel tower");
+  await brain(() => { globalThis.brain.broken = false; }); await wake(); await answered("eiffel tower", 10); assert.equal(await page.inputValue("#prompt"), "");
+
+  // Her photo file was too much for this computer: that is what she says, not "get it in Settings".
+  await brain(() => { globalThis.brain.blind = true; }); await ask("why do owls turn their heads"); await answered("turn their heads", 12);
+  await page.evaluate(() => document.getElementById("nav-photos").click()); await page.waitForSelector("#photo-dialog[open]"); assert.match(await page.textContent("#photo-note"), /^She cannot look at photos right now: .* open her again\.$/); await shot("photos-off");
   assert.deepEqual(errors, []); console.log("Her brain stops, she wakes it herself, and the question gets its answer. ", (await lastReply()).slice(0, 40));
 } finally { await app.close(); }
