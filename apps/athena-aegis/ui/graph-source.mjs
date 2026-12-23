@@ -192,7 +192,7 @@ export function frameFor(graphs, sliders = {}) {
 
 /** { formula } for "plot sin(x)", { problem } when it was clearly a
  * formula that cannot be read, { formula: "" } to just open, else null. */
-export function parseGraphRequest(content) {
+export function parseFormulaRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 200 || /[\n\r]/.test(raw)) return null;
   const text = raw.replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/i, "").replace(/ please$/i, "").replace(/ (?:in 3d|for me)$/i, "");
   if (/^\/(?:graph|plot)$/i.test(text) || /^(?:open|show(?: me)?|pull up|bring up) (?:the |a )?(?:graphs|graph view|graphing calculator|grapher|plotter)$/i.test(text)) return { formula: "" };

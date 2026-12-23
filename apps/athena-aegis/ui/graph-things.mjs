@@ -4,7 +4,7 @@
  */
 import { LIFE } from "./graph-life.mjs";
 import { FLOWS, SHAPES } from "./graph-space.mjs";
-import { EXAMPLES, graphAnswer, parseGraphRequest, readFormulas } from "./graph-source.mjs";
+import { EXAMPLES, graphAnswer, parseFormulaRequest, readFormulas } from "./graph-source.mjs";
 import { parseNumbersRequest } from "./graph-numbers.mjs";
 import { language } from "./language.mjs";
 
@@ -27,9 +27,9 @@ const ASKED = [
   ["savings", "(?:my |the )?(?:savings|compound interest)(?: (?:graph|chart|curve|calculator))?"], ["loan", "(?:my |the |a )?loan (?:graph|chart|curve|calculator)"],
 ];
 const LEAD = /^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?(?:show(?: me)?|open|draw(?: me)?|graph|plot|fly(?: me)? into|dive into|zoom into|take me into|let me see|i want to see) /i;
-/** What parseGraphRequest finds, or { thing } or { numbers }, or null. */
-export function parseGraphs(content) {
-  const own = parseGraphRequest(content); if (own) return own; const raw = String(content ?? "").trim(); if (raw.length <= 120 && LEAD.test(raw)) { const text = raw.replace(LEAD, "").replace(/[’]/g, "'").replace(/ (?:please|for me|in 3d)$/i, "").replace(/[?.!\s]+$/, ""), hit = ASKED.find(([, words]) => new RegExp(`^(?:${words})$`, "i").test(text)); if (hit) return { thing: hit[0], fly: /\b(?:fly|dive|zoom|take me)\b/i.test(raw) }; }
+/** What parseFormulaRequest finds, or { thing } or { numbers }, or null. */
+export function parseGraphRequest(content) {
+  const own = parseFormulaRequest(content); if (own) return own; const raw = String(content ?? "").trim(); if (raw.length <= 120 && LEAD.test(raw)) { const text = raw.replace(LEAD, "").replace(/[’]/g, "'").replace(/ (?:please|for me|in 3d)$/i, "").replace(/[?.!\s]+$/, ""), hit = ASKED.find(([, words]) => new RegExp(`^(?:${words})$`, "i").test(text)); if (hit) return { thing: hit[0], fly: /\b(?:fly|dive|zoom|take me)\b/i.test(raw) }; }
   return parseNumbersRequest(raw);
 }
 export function graphsAnswer(request) {

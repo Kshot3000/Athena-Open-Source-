@@ -212,7 +212,7 @@ export function createGraphs(root, host) {
       const blob = await new Promise(done => sheet.toBlob(done, "image/png")), name = `${(thing?.name ?? "graph").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "graph"}.png`; if (await host.save(name, new Uint8Array(await blob.arrayBuffer()))) tell("Saved as a picture.");
     } catch (error) { tell(String(error?.message ?? error)); }
   }
-  /** Open on a request from parseGraphs; returns the words that stay in the
+  /** Open on a request from parseGraphRequest; returns the words that stay in the
    *  conversation. */
   function open(request = { formula: "" }, { tell: talk = false, aloud = host.autoSpeak() } = {}) {
     if (!ui.list.children.length) fillList(); if (!root.open) root.showModal(); endTour(); browse(false);

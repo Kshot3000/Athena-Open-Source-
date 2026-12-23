@@ -7,7 +7,7 @@ import { JULIAS, NARROW, PLACES, bigWords, eyeOf, fixed, pathOf, plain, sizeOf, 
 import { LIFE, lifeById, lifeStart, paidOff, saved, throwPath } from "../ui/graph-life.mjs";
 import { lineThrough, numberFacts, parseNumbersRequest, readNumber, readNumbers } from "../ui/graph-numbers.mjs";
 import { FLOWS, SHAPES, createPair, flowById, flowPath, shapeById } from "../ui/graph-space.mjs";
-import { TABS, THINGS, graphsAnswer, parseGraphs, thingById } from "../ui/graph-things.mjs";
+import { TABS, THINGS, graphsAnswer, parseGraphRequest, thingById } from "../ui/graph-things.mjs";
 
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -77,9 +77,9 @@ test("chaos stays in the room, and a hair's breadth grows until it fills it", ()
 });
 
 test("what the owner says opens the right thing, and ordinary talk opens nothing", () => {
-  for (const [text, thing, fly] of [["show me the Mandelbrot set", "mandelbrot", false], ["fly into the mandelbrot set", "mandelbrot", true], ["Fly into the Mandelbrot set", "mandelbrot", true], ["Athena, can you show me a fractal?", "mandelbrot", false], ["show me a Möbius strip", "strip"], ["draw a klein bottle please", "bottle"], ["show me the butterfly effect", "butterfly"], ["open the julia sets", "julia"]]) { const got = parseGraphs(text); assert.equal(got?.thing, thing, text); if (fly !== undefined) assert.equal(got.fly, fly, text); }
-  assert.deepEqual(parseGraphs("plot sin(x)"), { formula: "sin(x)" }); assert.deepEqual(parseGraphs("make a bar chart of rent 900, food 450"), { numbers: "rent 900, food 450" }); assert.deepEqual(parseNumbersRequest("chart 12, 15, 18"), { numbers: "12, 15, 18" });
-  for (const text of ["who was Mandelbrot", "what is the butterfly effect", "show me a butterfly", "show me the ring", "my loan is killing me", "draw a chart of my 3 best ideas", "plot 3 heroes and 2 villains in a story", "draw a diagram of how 2 pumps work", "show me my savings goals", "tell me about the Möbius strip", "chart my 2024 goals", "the apple is on the table", "show me a knot for my tie"]) assert.equal(parseGraphs(text), null, text);
+  for (const [text, thing, fly] of [["show me the Mandelbrot set", "mandelbrot", false], ["fly into the mandelbrot set", "mandelbrot", true], ["Fly into the Mandelbrot set", "mandelbrot", true], ["Athena, can you show me a fractal?", "mandelbrot", false], ["show me a Möbius strip", "strip"], ["draw a klein bottle please", "bottle"], ["show me the butterfly effect", "butterfly"], ["open the julia sets", "julia"]]) { const got = parseGraphRequest(text); assert.equal(got?.thing, thing, text); if (fly !== undefined) assert.equal(got.fly, fly, text); }
+  assert.deepEqual(parseGraphRequest("plot sin(x)"), { formula: "sin(x)" }); assert.deepEqual(parseGraphRequest("make a bar chart of rent 900, food 450"), { numbers: "rent 900, food 450" }); assert.deepEqual(parseNumbersRequest("chart 12, 15, 18"), { numbers: "12, 15, 18" });
+  for (const text of ["who was Mandelbrot", "what is the butterfly effect", "show me a butterfly", "show me the ring", "my loan is killing me", "draw a chart of my 3 best ideas", "plot 3 heroes and 2 villains in a story", "draw a diagram of how 2 pumps work", "show me my savings goals", "tell me about the Möbius strip", "chart my 2024 goals", "the apple is on the table", "show me a knot for my tie"]) assert.equal(parseGraphRequest(text), null, text);
   assert.equal(graphsAnswer({ thing: "mandelbrot" }), "Here you are: the Mandelbrot set. Fly in as deep as you like."); assert.match(graphsAnswer({ numbers: "1, 2, 3" }), /as a chart/);
 });
 test("the list, its pictures and its texts are whole", () => {
