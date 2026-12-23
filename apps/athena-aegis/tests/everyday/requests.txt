@@ -501,7 +501,7 @@ privacy | what did you send online today
 access | make the text bigger
 anywhere | how do I ask you from another program
 anywhere | turn off the hotkey
-chat | what's the shortcut for screenshot
+howto | what's the shortcut for screenshot
 chat/web/site | order me a pizza online
 page | open Spotify
 pc | clean up my downloads folder
@@ -725,3 +725,21 @@ chat | whats a good gift for my mom shes 70 and likes gardening
 chat | what should we have for dinner
 chat | make a birthday card for my dad
 chat | my dog ate chocolate
+howto | whats my wifi password
+howto | how do i take a screenshot
+howto | how do i make the text bigger
+howto | how do i copy and paste
+howto | how do i get rid of this popup
+howto | no sound on my computer
+howto | excel is frozen how do i close it
+howto | how do i uninstall a program
+howto | i deleted a file by accident
+howto | how do i copy photos to a usb stick
+howto | how do i connect my airpods
+howto | my computer has a virus what do i do
+howto | i forgot my computer password
+settingspage | open wifi settings
+settingspage | open the bluetooth settings please
+chat | how do i take a screenshot on my iphone
+chat | how do i clean my computer screen
+chat | how do i find a good dentist

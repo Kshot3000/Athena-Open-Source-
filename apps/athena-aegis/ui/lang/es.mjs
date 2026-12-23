@@ -176,6 +176,8 @@ export default {
   "Copy this answer": "Copiar esta respuesta",
   "Snooze 10 minutes": "Posponer 10 minutos",
   "Put on shopping list": "Poner en la lista de la compra",
+  "Open it in Windows Settings": "Abrir en Configuración de Windows",
+  "Regenerate": "Otra respuesta",
   "Ask again for a new answer to the same message": "Pedir otra respuesta al mismo mensaje",
   "Menu": "Menú",
   "Default · Not loaded": "Normal · Sin cargar",
