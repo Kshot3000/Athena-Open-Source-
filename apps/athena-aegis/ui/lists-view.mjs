@@ -141,8 +141,11 @@ export function createListsView(root, host) {
 
   return {
     render,
-    /** @param {string} [to] the list to open; the last one otherwise */
-    open(to) { if (to) list = to; writing = null; settling = 0; if (!root.open) root.showModal(); render(); },
+    /**
+     * @param {string} [to] the list to open; the last one otherwise
+     * @param {string} [words] what was just put on it, with a way back
+     */
+    open(to, words) { if (to) list = to; writing = null; settling = 0; if (!root.open) root.showModal(); render(); if (words) { say(words, { undo: book().canUndo }); kept(); } },
     get isOpen() { return root.open; },
   };
 }

@@ -11,7 +11,10 @@
  * text, so Word and an email get real headings and tables, not ** and |.
  */
 import { onlyTheText, sheetFrom } from "./answer-document.mjs";
-import { parseMarkdown } from "./markdown.mjs";
+import { isGrocery } from "./list-aisles.mjs";
+import { linesOf, toBuy } from "./list-from-answer.mjs";
+import { noAmount } from "./list-words.mjs";
+import { boxesOf, parseMarkdown } from "./markdown.mjs";
 
 const said = pieces => pieces.map(piece => piece.inside ? said(piece.inside) + (piece.url && said(piece.inside) !== piece.url ? ` (${piece.url})` : "") : piece.text).join("");
 const lines = (text, by) => text.split("\n").map(line => by + line).join("\n");
@@ -71,12 +74,35 @@ export function letterFrom(answer, title = "") {
   return { subject: line ? line[1].trim() : title, text: answerText(line ? own.slice(line[0].length) : own) };
 }
 
+/** The lines of an answer that make a list to cross off, or none. What is ticked already stays behind. */
+export function listFrom(answer) {
+  const boxes = boxesOf(answer); if (boxes.length > 2) return boxes.filter(box => !box.done && box.text).map(box => box.text);
+  const lines = linesOf(onlyTheText(String(answer ?? "").replace(/^ *(```|~~~)[\s\S]*?(?:^ *\1|(?![\s\S]))/gm, "").replace(/^\s*[-*•+]\s+\[[xX]\]\s.*$/gm, "")), "asked");
+  // Three things or more, and things: not paragraphs with a dot in front.
+  return lines.length > 2 && lines.filter(line => line.length <= 90).length * 4 >= lines.length * 3 ? lines : [];
+}
+
+const FOR_THE_SHOP = /^\W*(?:(?:your|the|full|complete|weekly) )*(?:ingredients?|(?:shopping|grocery)(?: list)?|groceries|(?:things |what )?to buy)\b/im;
+/**
+ * Where those lines go: { list, name, things }. Food under "Ingredients" is for the
+ * shopping list; anything else becomes a list with the name of the answer.
+ * @param {(name: string) => string|null} find the list the owner has under a name
+ */
+export function listPlan(answer, title, find = () => null) {
+  const lines = listFrom(answer), buy = toBuy(lines), food = buy.filter(thing => isGrocery(noAmount(thing))).length * 2 > buy.length;
+  const list = food && (FOR_THE_SHOP.test(answer) || FOR_THE_SHOP.test(title)) ? "shopping" : find(title);
+  let name = title.replace(/ (?:check)?list$/i, "") || "List";
+  if (name.length > 40) name = name.slice(0, 41).replace(/\s+\S*$/, "").replace(/(?:[\s,;:–-]+|\s(?:and|or|the|an?|for|to|of|with|in|on))+$/i, "");
+  return { list, name, things: list === "shopping" ? buy : lines };
+}
+
 /** What works for this answer here, in the order most people want it. None for a word or two, or for the app's own "I set your timer". */
 export function waysFor(answer, { pc = false, child = false, app = false } = {}) {
   if (String(answer ?? "").trim().length <= (app ? 200 : 40)) return [];
   return [
     { id: "word", name: "Word document", line: "Opens in the Studio, ready to change and save" },
     ...(sheetFrom(answer) ? [{ id: "sheet", name: "Excel sheet", line: "The table, with cells you can change" }] : []),
+    ...(listFrom(answer).length ? [{ id: "list", name: "My lists", line: "Each line gets a star to cross off" }] : []),
     ...(pc ? [{ id: "print", name: "Print or save as PDF", line: "Opens the print window" }] : []),
     ...(child ? [] : [{ id: "mail", name: "Email", line: "You choose who gets it and press Send" }]),
   ];
@@ -92,6 +118,7 @@ const SIGNS = {
   edit: "m5 19 .9-3.9L16 5l3 3L8.9 18.1Z",
   word: "M7 3.8h6.8L18 8v12.2H7ZM13.6 4v4.2h4.2M9.6 12.2h5.6M9.6 15.8h5.6",
   sheet: "M4.5 5.5h15v13h-15ZM4.5 9.9h15M4.5 14.2h15M10 5.5v13",
+  list: "m4.5 7 1.5 1.5L8.500 5.500M4.500 13.500 6 15l2.500-3M4.800 19.500h2.400M12 7.200h7.500M12 13.500h7.500M12 19.500h7.500",
   print: "M7.5 9V4h9v5M7.5 16.5H6A1.5 1.5 0 0 1 4.5 15v-4.5A1.5 1.5 0 0 1 6 9h12a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5h-1.5M7.5 14h9v6h-9Z",
   mail: "M4 6.5h16v11H4ZM4 7.2l8 6 8-6",
 };
