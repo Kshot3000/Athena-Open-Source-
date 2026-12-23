@@ -46,7 +46,7 @@ const BARE = `(?<!\\b(?:the|a|an|my|his|her|our|this|that|by|before|until|till|f
 const NTH = "(?:st|nd|rd|th)";
 const HOLIDAY = "(?:christmas(?:\\s+(?:eve|day))?|new\\s+year's?(?:\\s+(?:eve|day))?|halloween|thanksgiving|valentine's\\s+day|mother's\\s+day|father's\\s+day)";
 const BEFORE_DATE = "(?<!\\b(?:the|by|before|until|till|from|for|of|since|after|and|or|about)\\s)";
-const DATE = `(?:(?:on\\s+)?(?:(?:${WEEKDAYS.join("|")}),?\\s+)?(?:the\\s+)?(?:(?:${BEFORE_DATE})${MONTHS}\\.?\\s+(?:the\\s+)?\\d{1,2}${NTH}?(?![\\d:])(?!\\s*${AP})|\\b\\d{1,2}${NTH}?\\s+(?:of\\s+)?${MONTHS}\\b)(?:,?\\s+20\\d{2})?|on\\s+the\\s+\\d{1,2}${NTH}|on\\s+${HOLIDAY})`;
+const DATE = `(?:(?:on\\s+)?(?:(?:${WEEKDAYS.join("|")}),?\\s+)?(?:the\\s+)?(?:(?:${BEFORE_DATE})${MONTHS}\\.?\\s+(?:the\\s+)?\\d{1,2}${NTH}?(?![\\d:])(?!\\s*${AP})|\\b\\d{1,2}${NTH}?\\s+(?:of\\s+)?${MONTHS}\\b)(?:,?\\s+20\\d{2})?|on\\s+the\\s+\\d{1,2}(?:${NTH}|(?![\\w:/.-])(?=$|,|\\s+(?:to|about|that|at|around|in|noon|\\d{1,2}(?::\\d{2})?\\s*[ap]\\.?m)\\b))|on\\s+${HOLIDAY})`;
 const NAMED_DAY = `(?:today|tonight|(?:the\\s+)?day\\s+after\\s+tomorrow(?:\\s+${PART})?|tomorrow(?:\\s+${PART})?|this\\s+${PART}|in\\s+the\\s+${PART}|(?:on\\s+)?(?:next\\s+)?(?:${WEEKDAYS.join("|")})(?:\\s+${PART})?)`;
 const WHICH = `(?:first\\s+thing\\s+)?(?:${DATE}|${NAMED_DAY})`;
 export const TIME = `(?:${REL}|${WHICH}(?:,?\\s+(?:${CLOCK}|${BARE}|noon|midday|midnight))?|(?:${CLOCK}|${BARE})(?:,?\\s+${WHICH})?)`;
@@ -161,7 +161,7 @@ function daysToDate(said, now) {
   const name = (weekday ? text.slice(weekday[0].length) : text).replace(/^the /, "").replace(/\./g, "").replace(/\bsept\b/, "sep")
     .replace(new RegExp(`(${MONTHS}) the (?=\\d)`), "$1 ").replace(/ of (?=[a-z])/, " ");
   let date;
-  const nth = /^(\d{1,2})(?:st|nd|rd|th)$/.exec(name);
+  const nth = /^(\d{1,2})(?:st|nd|rd|th)?$/.exec(name);
   if (nth) {
     const day = Number(nth[1]);
     for (let ahead = 0; !date && ahead < 3; ahead++) {

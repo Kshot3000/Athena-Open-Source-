@@ -64,17 +64,17 @@ export function beforeBooked(text, event, now = new Date()) {
 
 // "Dentist on january 5 at 2pm, remind me the day before": the day and the reminder in one message.
 const EVENT = new RegExp(`^(?:(?:hey|ok|okay|so|athena)[, ]+)*(.{3,120}?)[,.;:!]* (?:(?:and|so|but|please|pls|can you|could you|then)[, ]+)*remind me (?:about (?:it|that) )?(?:the (day|night|evening|morning) (before|of)|${AMOUNT} (?:before|ahead|early))(?:hand)?(?: (?:it|that))?$`, "i");
-const DAY = new RegExp(`\\b(?:on |this |is |for )*((?:(?:${MONTHS.map(m => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join("|")}|sept)\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\\b`, "i");
-const HOUR = /\b(?:at |@ ?)(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)?(?=$|[\s,.])/i;
+const DAY = new RegExp(`\\b(?:on |this |is |for )*((?:(?:${MONTHS.map(m => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join("|")}|sept)\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|(?:the )?\\d{1,2}(?:st|nd|rd|th)(?= (?:at |@ ?|\\d)|$))\\b`, "i");
+const HOUR = /\b(?:at |@ ?)(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)?(?=$|[\s,.])|\b(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)(?=$|[\s,.])/i;
 /** { action: "set", ... } like above, { reply }, or null. */
 export function beforeEvent(text, now = new Date()) {
   const m = EVENT.exec(String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")); if (!m || /^(?:can|could|will|would|do|does|is|what|when|how|why)\b/i.test(m[1])) return null;
   const day = DAY.exec(m[1]); if (!day) return null;
-  const word = day[1].toLowerCase(), slash = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(word), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const word = day[1].toLowerCase().replace(/^(?:the )?(?=\d+(?:st|nd|rd|th)$)/, "on the "), slash = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(word), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   let date = daysIn(day[1], now)[0]?.date ?? null;
   if (slash && !slash[3]) { date = new Date(now.getFullYear(), slash[1] - 1, Number(slash[2])); if (date < today) date.setFullYear(date.getFullYear() + 1); if (date.getMonth() !== slash[1] - 1) return null; }
   if (!date) { const due = resolveTime(`${word} at 11:59 pm`, now).due; if (!due) return null; date = new Date(due); date.setHours(0, 0, 0, 0); }
-  const hour = HOUR.exec(m[1]), h = hour ? Number(hour[1]) : null; if (hour && (h < 1 || h > 12 || Number(hour[2] ?? 0) > 59)) return null;
+  const clocked = HOUR.exec(m[1]), hour = clocked && [clocked[0], clocked[1] ?? clocked[4], clocked[2] ?? clocked[5], clocked[3] ?? clocked[6]], h = hour ? Number(hour[1]) : null; if (hour && (h < 1 || h > 12 || Number(hour[2] ?? 0) > 59)) return null;
   // A bare 2 is the afternoon, a bare 9 the morning.
   const at = hour ? (h % 12 + (/^p/i.test(hour[3] ?? "") || !hour[3] && (h < 7 || h === 12) ? 12 : 0)) * 60 + Number(hour[2] ?? 0) : null;
   const n = m[4] ? NUMBER[m[4].toLowerCase()] ?? Number(m[4]) : 0, unit = m[5]?.[0].toLowerCase(), clock = new Date(date); clock.setMinutes(at ?? 0);
@@ -85,4 +85,18 @@ export function beforeEvent(text, now = new Date()) {
   const when = `${long(date)}${at === null ? "" : ` at ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(clock)}`}`;
   if (due <= now) return { reply: `${what[0].toUpperCase()}${what.slice(1)} is on ${when}, so that time has gone by already. Tell me another one, such as “remind me in an hour”.` };
   return { action: "set", text: `${what} (${when})`, due, reason: null };
+}
+
+/**
+ * The dentist is moved or taken off the calendar, and "remind me an hour
+ * before" was asked for: that reminder goes along. { reminders, say }, or null
+ * when none of them is about it. `to` is null when the event is gone.
+ */
+export function remindersAlong(reminders, event, to, now = new Date()) {
+  const about = reminders.filter(r => r.text.toLowerCase().startsWith(`${event.title.toLowerCase()} (`) && r.text.includes(long(new Date(event.start)))); if (!about.length) return null;
+  const rest = reminders.filter(r => !about.includes(r)), many = about.length > 1;
+  if (!to) return { reminders: rest, say: ` I took away ${many ? "the reminders" : "the reminder"} for it too.` };
+  const start = new Date(to.start), shift = start - new Date(event.start), when = `${long(start)}${to.allDay ? "" : ` at ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(start)}`}`;
+  const moved = about.map(r => ({ ...r, text: `${to.title} (${when})`, due: new Date(Date.parse(r.due) + shift).toISOString() })).filter(r => Date.parse(r.due) > +now + 60000);
+  return { reminders: [...rest, ...moved].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), say: moved.length ? ` ${many ? "The reminders" : "The reminder"} moved along with it.` : ` The time to remind you has gone by now, so I took ${many ? "those reminders" : "that reminder"} away.` };
 }

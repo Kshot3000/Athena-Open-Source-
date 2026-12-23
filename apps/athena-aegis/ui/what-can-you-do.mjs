@@ -11,6 +11,7 @@ const LINES = [
   ["Answer, write and explain", null, "help me write a short thank-you note"],
   ["Remember things and remind you", null, "remind me at 5 to call Sam"],
   ["Keep your shopping list and your to-dos", ["nav-lists"], "add milk to my shopping list"],
+  ["Keep track of spending, water, weight and a journal", ["nav-track"], "I spent 12 dollars on lunch"],
   ["Cook with you, one step at a time, hands free", ["nav-cook"], "cook pancakes with me"],
   ["Tell you what is going on in the world, on a live globe", ["nav-world"], "what's going on in the world?"],
   ["Look things up and write reports with sources", ["nav-jobs"], "research quiet fans and write me a report"],
