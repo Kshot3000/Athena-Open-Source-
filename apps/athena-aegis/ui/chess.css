@@ -21,7 +21,7 @@
 .chess :is(.chess-side,.pulse-tools) button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
 .chess .chess-side button {min-height:44px;padding:4px}
 .chess button:disabled {opacity:.45;cursor:default}
-.chess-promote {position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:14px 18px;max-width:calc(100vw - 32px)}
+.chess-promote {position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:14px 18px;max-width:calc(var(--view-w) - 32px)}
 .chess-promote[hidden] {display:none}
 .chess-promote span {flex-basis:100%;text-align:center}
 .chess-promote button::first-letter {text-transform:uppercase}

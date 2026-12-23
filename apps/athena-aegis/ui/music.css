@@ -5,14 +5,14 @@
 .music[data-song] [data-music=canvas] {opacity:1}
 .music[data-scene=off] [data-music=canvas] {display:none}
 .music .pulse-bar {justify-content:space-between}
-.music-welcome {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));padding:28px;text-align:center}
+.music-welcome {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(var(--view-w) - 32px));padding:28px;text-align:center}
 .music-welcome[hidden] {display:none}
 .music-welcome img {width:96px;height:96px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px #c5a66b,0 0 30px #62e5ff55}
 .music-welcome h3 {margin:16px 0 6px;font:500 22px/1.25 "Cinzel",Georgia,serif;color:#f3e3c0}
 .music-welcome p {margin:0;font-size:15px;line-height:1.55}
 .music-welcome .pulse-actions {justify-content:center}
 .pulse .music-gold {background:linear-gradient(180deg,#f0d9a6,#c5a66b);color:#101a26;border-color:#f3e3c0}
-.music .pulse-foot {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:min(860px,calc(100vw - 36px));margin-inline:auto}
+.music .pulse-foot {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:min(860px,calc(var(--view-w) - 36px));margin-inline:auto}
 .music:not([data-song]) .pulse-foot {display:none}
 .music-now {display:flex;justify-content:space-between;gap:16px;margin:0;font-size:15px;text-shadow:0 1px 6px #020812}
 .music-now strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#fff}
@@ -22,7 +22,7 @@
 .music .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#1b4a62e6}
 .music-volume {display:flex;align-items:center;gap:8px;font-size:13px;min-height:44px;text-shadow:0 1px 6px #020812}
 .music-volume input {width:110px;accent-color:#e2bf7c}
-.music [data-music=status] {position:absolute;left:50%;top:78px;transform:translateX(-50%);margin:0;max-width:calc(100vw - 32px);font-size:14px;color:#ffe2a8;text-align:center;text-shadow:0 1px 6px #020812}
+.music [data-music=status] {position:absolute;left:50%;top:78px;transform:translateX(-50%);margin:0;max-width:calc(var(--view-w) - 32px);font-size:14px;color:#ffe2a8;text-align:center;text-shadow:0 1px 6px #020812}
 /* Heard by a screen reader; the song name is already on screen. */
 .music [data-quiet] {width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .music .pulse-foot::before {content:"";position:absolute;inset:-60px -100vw calc(-1*max(14px,env(safe-area-inset-bottom)));z-index:-1;background:linear-gradient(transparent,#030a14d9 45%);pointer-events:none}

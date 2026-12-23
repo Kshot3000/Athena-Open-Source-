@@ -6,7 +6,7 @@
 .instruments [data-play=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
 .instruments [data-play=canvas]:focus-visible {outline:2px solid var(--energy);outline-offset:-4px}
 .instruments[data-scene=off] [data-play=canvas] {opacity:0}
-.instruments-status {position:absolute;left:50%;top:66px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));margin:0;text-align:center;text-wrap:balance;font-size:17px;line-height:1.45;color:#eaf4fa;text-shadow:0 1px 6px #020812,0 0 18px #020812;pointer-events:none}
+.instruments-status {position:absolute;left:50%;top:66px;transform:translateX(-50%);width:min(620px,calc(var(--view-w) - 32px));margin:0;text-align:center;text-wrap:balance;font-size:17px;line-height:1.45;color:#eaf4fa;text-shadow:0 1px 6px #020812,0 0 18px #020812;pointer-events:none}
 .instruments .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px}
 .instruments .pulse-tools {flex-wrap:nowrap}
 .instruments [hidden] {display:none!important}
@@ -14,7 +14,7 @@
 .instruments .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
 .instruments [data-play=modes] button[aria-pressed=true] {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
 .instruments select {min-height:40px;padding:6px 12px;border:1px solid #2f6078;border-radius:10px;background:#0b1f31;color:#eaf4fa;font:inherit;font-size:14px}
-.instruments-pads {position:absolute;left:0;right:0;bottom:128px;display:flex;gap:10px;width:min(980px,calc(100vw - 32px));height:clamp(120px,24vh,210px);margin:0 auto}
+.instruments-pads {position:absolute;left:0;right:0;bottom:128px;display:flex;gap:10px;width:min(980px,calc(var(--view-w) - 32px));height:clamp(120px,24vh,210px);margin:0 auto}
 .instruments .instruments-pads button {flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 14px;border:1.5px solid color-mix(in srgb,var(--tint) 75%,transparent);border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 12%,#071421e8),color-mix(in srgb,var(--tint) 34%,#071421e8));box-shadow:inset 0 0 22px color-mix(in srgb,var(--tint) 22%,transparent),0 0 18px color-mix(in srgb,var(--tint) 18%,transparent);color:#f4fbff;font:600 16px/1 "DM Sans",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 .instruments .instruments-pads button.on {background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 55%,#071421),var(--tint));box-shadow:0 0 44px color-mix(in srgb,var(--tint) 70%,transparent);color:#071421;transform:translateY(3px)}
 @media (max-width:760px) {
@@ -23,6 +23,6 @@
  .instruments .pulse-tools button {flex:none;min-height:44px;padding:6px 11px;font-size:14px}
  .instruments select {flex:1;min-width:0;max-width:220px}
  .instruments-status {top:62px;font-size:16px}
- .instruments-pads {bottom:176px;gap:5px;width:calc(100vw - 14px);height:30vh}
+ .instruments-pads {bottom:176px;gap:5px;width:calc(var(--view-w) - 14px);height:30vh}
  .instruments .instruments-pads button {border-radius:11px}
 }

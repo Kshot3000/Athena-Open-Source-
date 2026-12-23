@@ -7,7 +7,7 @@
 .physics [data-physics=canvas].over {cursor:grab}
 .physics [data-physics=canvas].holding {cursor:grabbing}
 .physics[data-scene=off] [data-physics=canvas] {display:none}
-.physics-status {position:absolute;left:50%;top:66px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));margin:0;text-align:center;text-wrap:balance;font-size:15px;line-height:1.5;color:#eaf4fa;text-shadow:0 1px 6px #020812,0 0 18px #020812;pointer-events:none}
+.physics-status {position:absolute;left:50%;top:66px;transform:translateX(-50%);width:min(620px,calc(var(--view-w) - 32px));margin:0;text-align:center;text-wrap:balance;font-size:15px;line-height:1.5;color:#eaf4fa;text-shadow:0 1px 6px #020812,0 0 18px #020812;pointer-events:none}
 .physics .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px}
 .physics-readout {flex-basis:100%;margin:0;min-height:1.5em;text-align:center;font-size:15px;color:#ffe2a8;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #020812,0 0 14px #020812}
 .physics .pulse-tools[hidden],.physics button[hidden] {display:none}

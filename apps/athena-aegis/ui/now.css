@@ -139,7 +139,7 @@
 .now-athena p[data-tone=aegis] {color:#ffb4a8}
 .now-athena div {display:flex;gap:8px}
 .now .now-gold {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
-.now-consent {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 32px));padding:22px;z-index:3}
+.now-consent {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(460px,calc(var(--view-w) - 32px));padding:22px;z-index:3}
 .now-consent p {font-size:15px;line-height:1.55;margin-bottom:16px}
 @media (max-width:1100px) {.now[data-layout=all] .now-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.now[data-layout=all] .now-col:last-child {grid-column:1/-1}}
 @media (max-width:760px) {

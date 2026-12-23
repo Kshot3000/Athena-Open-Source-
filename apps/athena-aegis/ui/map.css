@@ -37,7 +37,7 @@
 .streets .pulse-story[data-mark] {padding-left:46px}
 .streets .pulse-story[data-mark]::before {content:attr(data-mark);left:10px;top:11px;width:26px;height:26px;border-radius:50%;background:#0e2438;border:1px solid #f0d9a6;color:#f6e8c8;display:grid;place-items:center;font-size:13px}
 .streets .map-gone {margin:0 0 8px 14px;min-height:32px;padding:4px 12px;font-size:13px;font-weight:400}
-.streets-card {left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100vw - 28px));padding:16px 20px;z-index:1}
+.streets-card {left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(var(--view-w) - 28px));padding:16px 20px;z-index:1}
 .streets-card h3 {margin:0;font:500 22px/1.25 "Cinzel",Georgia,serif;color:#f6e8c8;overflow-wrap:anywhere}
 .streets-card p {margin:4px 0 0;font-size:14px;color:#cfe0ea}.streets-card small {font-size:13px;color:#a9c0cf;font-variant-numeric:tabular-nums}
 .streets-card .pulse-tools {margin-top:12px}
