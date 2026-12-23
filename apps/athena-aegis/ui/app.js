@@ -5086,5 +5086,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk
 ]),3000);
