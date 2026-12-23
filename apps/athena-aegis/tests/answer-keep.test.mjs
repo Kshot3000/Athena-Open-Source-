@@ -82,7 +82,7 @@ test("an all-bold line is a small heading, a bold sentence is not", () => {
 test("the buttons under an answer say what they do", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(app, /"Save or send"/); assert.doesNotMatch(app, /"Regenerate"/);
-  assert.match(app, /menu\(\)\{if\(answerWays\.close\(\)\)return true;/, "the back gesture closes the list first");
+  assert.match(app, /menu\(\)\{if\(answerWays\.close\(\)\|\|againWays\.close\(\)\|\|chatWays\.close\(\)\)return true;/, "the back gesture closes the list first");
 });
 
 /** One part of a zip as text. */

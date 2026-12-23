@@ -231,9 +231,14 @@
 .olympus .message-user:not(:hover,:focus-within) .message-actions{opacity:0}
 .olympus :is(.message-action,.message-listen,.md-code-copy){min-height:max(30px,calc(var(--a-u)*1.9));padding:0 .8em;border:0;border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face)}
 .olympus :is(.message-action,.message-listen):has(>.act-sign){display:inline-flex;align-items:center;gap:.45em}
+/* The other answers to the same question: "2 of 3" between two arrows. */
+.message-takes{display:inline-flex;align-items:center;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face);font-variant-numeric:tabular-nums;white-space:nowrap}
+.olympus .message-takes .message-action{min-width:max(30px,calc(var(--a-u)*1.9));padding:0;justify-content:center}
+.olympus .message-takes .message-action:disabled{opacity:.35}
+@media(pointer:coarse){.olympus .message-takes .message-action{min-width:var(--a-tap);min-height:var(--a-tap)}}
 .act-sign{flex:none;width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* On a phone the words alone fit in one row. */
-@media(max-width:480px){.message-actions .act-sign{display:none}}
+@media(max-width:480px){.message-actions .act-sign{display:none}.message-takes .act-sign{display:block}}
 /* "Save or send": the ways to take an answer along, in one small list by the button. */
 .answer-ways{position:fixed;inset:auto;width:max-content;max-width:calc(100vw - 16px);margin:0;padding:var(--a-gap-2);border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel);box-shadow:var(--a-shade);color:var(--a-ink)}
 .answer-ways:popover-open{animation:ways-in .16s ease-out}
