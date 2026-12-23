@@ -589,6 +589,11 @@ map | open maps
 map | download a map of Chicago
 map | save a map of Denver for offline use
 map | show me a street map of Boston
+map | directions from Navy Pier to Wrigley Field
+map | give me walking directions to the Art Institute
+map | show me the route from Union Station to Millennium Park by bike
+chat | how far is it from the earth to the moon
+chat | what is the best way to learn piano
 chat | who made the first map of America
 draw | open the whiteboard
 draw | sketch the water cycle
@@ -1107,3 +1112,8 @@ quick | cookies without eggs
 quick | my daughter has an egg allergy what can i bake for her birthday
 chat | dinner ideas, my son is allergic to eggs
 chat | vegan cake recipe
+# Round 3 on the test PC: said by someone at the end of a long day.
+quick | so tired of cooking lol
+quick | i dont feel like cooking tonight
+quick | windshield is iced over no scraper
+quick | my husband and my uncle always fight about politics at dinner

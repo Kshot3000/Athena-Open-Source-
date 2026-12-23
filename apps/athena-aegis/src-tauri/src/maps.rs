@@ -23,7 +23,7 @@ const MAGIC: &[u8; 8] = b"ATHMAP01";
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Entry { pub tile: u64, pub run: u32, pub at: u64, pub bytes: u32 }
 
-fn number(raw: &[u8], i: &mut usize) -> Option<u64> {
+pub(crate) fn number(raw: &[u8], i: &mut usize) -> Option<u64> {
     let (mut out, mut shift) = (0u64, 0);
     loop {
         let byte = *raw.get(*i)?;
@@ -248,10 +248,10 @@ pub struct Name { pub name: String, pub kind: String, pub lat: f64, pub lon: f64
 #[derive(Default)]
 struct Names(BTreeMap<(String, String, i64, i64), Name>);
 
-struct Wire<'a> { raw: &'a [u8], at: usize }
-enum Field<'a> { Number(u64), Bytes(&'a [u8]), Other }
+pub(crate) struct Wire<'a> { raw: &'a [u8], at: usize }
+pub(crate) enum Field<'a> { Number(u64), Bytes(&'a [u8]), Other }
 impl<'a> Wire<'a> {
-    fn new(raw: &'a [u8]) -> Self { Self { raw, at: 0 } }
+    pub(crate) fn new(raw: &'a [u8]) -> Self { Self { raw, at: 0 } }
 }
 impl<'a> Iterator for Wire<'a> {
     type Item = (u64, Field<'a>);
@@ -323,9 +323,9 @@ impl Names {
 }
 
 /// Lower case, without accents or punctuation, for comparing names.
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
-    let flat: String = text.nfkd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)).collect::<String>().to_lowercase()
+    let flat: String = text.nfkd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)).collect::<String>().to_lowercase().replace('ß', "ss")
         .chars().filter(|c| *c != '\'' && *c != '\u{2019}').map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
     flat.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -364,32 +364,90 @@ impl Saved {
     /// Where towns are, as longitude and latitude: the lights of the globe.
     pub fn lights(&self) -> Vec<(f64, f64)> { self.names.iter().map(|(_, n)| n).filter(|n| !matches!(n.kind.as_str(), "country" | "region" | "continent" | "state" | "province")).map(|n| ((n.lon * 100.0).round() / 100.0, (n.lat * 100.0).round() / 100.0)).collect() }
     pub fn count(&self) -> usize { self.names.len() }
+    /// Every name in this area, and the same in plain letters for comparing.
+    pub(crate) fn named(&self) -> &[(String, Name)] { &self.names }
 }
 
-/// Words for a kind of place, as people say them, and the map's own names.
-const KINDS: [(&str, &[&str]); 24] = [("coffee", &["cafe", "coffee_shop"]), ("cafe", &["cafe"]), ("food", &["restaurant", "fast_food"]), ("restaurant", &["restaurant"]), ("pharmacy", &["pharmacy"]), ("drugstore", &["pharmacy"]), ("hospital", &["hospital"]), ("doctor", &["doctors", "clinic"]),
-    ("school", &["school"]), ("university", &["university", "college"]), ("library", &["library"]), ("museum", &["museum"]), ("park", &["park"]), ("hotel", &["hotel"]), ("gas station", &["fuel"]), ("fuel", &["fuel"]), ("supermarket", &["supermarket"]), ("grocery", &["supermarket", "grocery"]), ("bank", &["bank"]),
-    ("airport", &["aerodrome"]), ("station", &["station", "train_station", "subway_station"]), ("beach", &["beach"]), ("bar", &["bar", "pub"]), ("post office", &["post_office"])];
+/// How people shorten a street's kind, where its beginning is not enough.
+const SHORT: [(&str, &str); 7] = [("blvd", "boulevard"), ("pkwy", "parkway"), ("hwy", "highway"), ("rd", "road"), ("ln", "lane"), ("ct", "court"), ("mt", "mount")];
 
-/// Places that fit the words, nearest to `near` first among equals.
+/// Places that fit the words, nearest to `near` first among equals: a kind of
+/// place, a house number with its street, or a name.
 pub fn find(maps: &[&Saved], words: &str, near: (f64, f64), most: usize) -> Vec<Name> {
-    let asked = plain(words);
+    let asked = plain(words).split(' ').map(|w| SHORT.iter().find(|s| s.0 == w).map_or(w, |s| s.1)).collect::<Vec<_>>().join(" ");
     if asked.is_empty() { return vec![]; }
-    let one = asked.strip_suffix("ies").map(|s| format!("{s}y")).or_else(|| asked.strip_suffix('s').map(String::from)).unwrap_or_else(|| asked.clone());
-    let kinds: &[&str] = KINDS.iter().find(|(w, _)| *w == asked || *w == one).map_or(&[], |(_, k)| k);
+    let kinds = crate::map_near::kinds(&asked);
+    if !kinds.is_empty() { let found = crate::map_near::nearest(maps, kinds, near, most); if !found.is_empty() { return found; } }
     let far = |n: &Name| { let dx = (n.lon - near.1) * near.0.to_radians().cos(); (n.lat - near.0).hypot(dx) };
-    let mut found: Vec<(u8, u8, f64, &Name)> = maps.iter().flat_map(|m| &m.names).filter_map(|(plain, n)| {
-        let fit = if kinds.contains(&n.kind.as_str()) { 0 } else if *plain == asked { 0 } else if plain.starts_with(&asked) { 1 } else if asked.split(' ').all(|w| plain.split(' ').any(|p| p.starts_with(w))) { 2 } else { return None };
-        Some((fit, if kinds.is_empty() { n.rank } else { 0 }, far(n), n))
+    // Someone who writes "avenue" wants the avenue, not the shop named after it.
+    let street = asked.split(' ').skip(1).any(|w| ["st", "street", "ave", "avenue", "boulevard", "road", "drive", "dr", "lane", "court", "parkway", "highway"].contains(&w));
+    let mut found: Vec<(u8, u8, f64, &Name)> = maps.iter().flat_map(|m| &m.names).filter(|(_, n)| n.kind != "ferry").filter_map(|(plain, n)| {
+        let fit = if *plain == asked { 0 } else if plain.starts_with(&asked) { 1 } else if asked.split(' ').all(|w| plain.split(' ').any(|p| p.starts_with(w))) { 2 } else { return None };
+        Some((fit, if street && n.rank == 2 { 0 } else { n.rank }, far(n), n))
     }).collect();
-    found.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.total_cmp(&b.2)));
-    let mut seen: Vec<&Name> = vec![];
-    for (.., n) in found { if seen.len() >= most { break; } if !seen.iter().any(|s| s.name == n.name && s.kind == n.kind && (s.lat - n.lat).abs() < 0.004 && (s.lon - n.lon).abs() < 0.004) { seen.push(n); } }
-    seen.into_iter().cloned().collect()
+    found.sort_by(|a, b| (if street { a.1.cmp(&b.1).then(a.0.cmp(&b.0)) } else { a.0.cmp(&b.0).then(a.1.cmp(&b.1)) }).then(a.2.total_cmp(&b.2)));
+    let mut seen = if found.first().is_some_and(|f| f.0 == 0) { vec![] } else { crate::map_near::house(maps, &asked, near) };
+    for (.., n) in found { if seen.len() >= most { break; } if !seen.iter().any(|s| s.name == n.name && s.kind == n.kind && (s.lat - n.lat).abs() < 0.004 && (s.lon - n.lon).abs() < 0.004) { seen.push(n.clone()); } }
+    seen
 }
 
 pub fn file_of(folder: &Path, id: &str) -> PathBuf { folder.join(format!("{id}.map")) }
 pub fn world_area() -> Area { Area { id: "world".into(), name: "The world".into(), lat: 0.0, lon: 0.0, km: 100.0, zoom: WORLD_ZOOM } }
+
+/// Saved areas made up for tests: squares with streets, houses and places.
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::*;
+    pub struct Folder(pub PathBuf);
+    impl Folder { pub fn new() -> Self { let p = std::env::temp_dir().join(format!("athena-maps-{}", uuid::Uuid::new_v4())); std::fs::create_dir_all(&p).unwrap(); Self(p) } }
+    impl Drop for Folder { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+
+    pub fn put(out: &mut Vec<u8>, mut n: u64) { while n > 127 { out.push(n as u8 | 128); n >>= 7; } out.push(n as u8); }
+    pub fn field(out: &mut Vec<u8>, n: u64, bytes: &[u8]) { put(out, n << 3 | 2); put(out, bytes.len() as u64); out.extend(bytes); }
+    /// One layer. Each thing is its tags and its points: one point, or a line.
+    pub fn layer(title: &str, things: &[(&[(&str, &str)], &[(i32, i32)])]) -> Vec<u8> {
+        let (mut l, mut words) = (vec![], vec![]);
+        field(&mut l, 1, title.as_bytes());
+        for (tags, points) in things {
+            let (mut f, mut pairs, mut shape) = (vec![], vec![], vec![]);
+            for (key, value) in *tags { for word in [key, value] { put(&mut pairs, words.len() as u64 / 2); words.push(*word); } }
+            let bent = |v: i32| u64::from(((v << 1) ^ (v >> 31)) as u32);
+            let (mut x, mut y) = (0, 0);
+            for (i, p) in points.iter().enumerate() {
+                if i < 2 { put(&mut shape, if i == 0 { 9 } else { (points.len() as u64 - 1) << 3 | 2 }); }
+                put(&mut shape, bent(p.0 - x)); put(&mut shape, bent(p.1 - y));
+                (x, y) = *p;
+            }
+            field(&mut f, 2, &pairs); field(&mut f, 4, &shape); field(&mut l, 2, &f);
+        }
+        // A tag is the place of its key in one list and of its value in the other.
+        for pair in words.chunks(2) { field(&mut l, 3, pair[0].as_bytes()); }
+        for pair in words.chunks(2) { let mut v = vec![]; field(&mut v, 1, pair[1].as_bytes()); field(&mut l, 4, &v); }
+        let mut out = vec![];
+        field(&mut out, 3, &l);
+        out
+    }
+    /// The square in the middle of the made-up town; the one east of it is in the area too.
+    pub fn middle() -> (u32, u32) { let all: Vec<_> = town().tiles().into_iter().filter(|t| t.0 == 15).collect(); let t = all[all.len() / 2]; (t.1, t.2) }
+    pub fn town() -> Area { Area { id: "town".into(), name: "Town".into(), lat: 41.88, lon: -87.63, km: 1.0, zoom: 15 } }
+    /// A saved area that holds these squares.
+    pub fn saved(folder: &Path, squares: &[((u32, u32), Vec<u8>)]) -> Saved {
+        let (area, to) = (town(), file_of(folder, "town"));
+        let part = to.with_extension("part");
+        let mut body = std::fs::File::create(&part).unwrap();
+        let (mut entries, mut at) = (vec![], 0u64);
+        for ((x, y), raw) in squares {
+            let mut z = flate2::write::GzEncoder::new(vec![], flate2::Compression::fast());
+            z.write_all(raw).unwrap();
+            let packed = z.finish().unwrap();
+            body.write_all(&packed).unwrap();
+            entries.push(Entry { tile: tile_number(15, *x, *y), run: 1, at, bytes: packed.len() as u32 });
+            at += packed.len() as u64;
+        }
+        finish(body, &part, &to, &area, &entries, at).unwrap();
+        Saved::open(&to).unwrap()
+    }
+}
 
 #[cfg(test)]
 mod tests {

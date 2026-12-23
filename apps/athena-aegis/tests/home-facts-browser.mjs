@@ -19,6 +19,8 @@ const before = asked.length;
 for (const [text, words, name] of [["my brakes arent working!!", /Driving right now\?[^]*Foot off the gas/, "brakes"], ["my teenager is drunk", /slow breathing[^]*No coffee, no cold shower/, "drunk"], ["my kids school is on lockdown", /Don't drive there/, "lockdown"], ["my baby wont stop crying and im losing it", /Put your child down somewhere safe[^]*988/, "worn"]]) {
   await say(text); assert.match(await lastReply(), words); await shot(name);
 }
+// After the answer to a worn-out parent, the next words come from the app as well.
+await say("ok hes in the crib"); assert.match(await lastReply(), /^Good\. That was the right thing to do[^]*every 5 to 10 minutes/); await shot("rest");
 // KITCHEN-HELP-1, HOLIDAY-TROUBLE-1, FAMILY-EVENING-1, FAMILY-PEACE-1: the holidays, hurried.
 for (const [text, words, name] of [["gravys all lumpy", /fine sieve/, "gravy"], ["oven broke on christmas eve", /never a whole bird/, "oven"], ["my kids wont stop fighting", /No judge/, "peace"], ["christmas trivia for the kids", /Christmas quiz, for the children/, "quiz"], ["answers", /^1\. |Say "more Christmas trivia"/, "answers"]]) {
   await say(text); assert.match(await lastReply(), words); await shot(name);

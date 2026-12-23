@@ -6,7 +6,8 @@
 const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 
 /** { action: "open"|"get"|"show"|"find", about, near } or null. `saved` says
- *  whether an area is on this device: only then is "nearest pharmacy" ours. */
+ *  whether an area is on this device: only then is "nearest pharmacy" ours.
+ *  Directions are { action: "route", about: where to, near: where from, mode }. */
 export function parseMapRequest(content, saved = false) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 200) return null;
   const plain = raw.replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/ (?:please|for me)$/i, "").replace(/[’]/g, "'"), text = fold(plain);
@@ -18,22 +19,58 @@ export function parseMapRequest(content, saved = false) {
   if (hit && !/^(?:the )?(?:world|earth|mars|moon)$/i.test(hit[0])) return act("get", hit[0]);
   hit = parts(`(?:open|show me|show) (?:an? |the )?(?:offline |street )+map (?:of|for) (.+)`) ?? parts("(?:open|show me|show|find) (.+?) on (?:the|my|your) (?:offline |street |saved )+maps?") ?? parts("/maps? (.+)");
   if (hit) return act("show", hit[0]);
+  const way = parseWay(plain, saved); if (way) return way;
   if (!saved) return null;
   hit = parts(`(?:where(?:'s| is| are) |find |show |show me |look for )(?:me )?the (?:nearest|closest) (.+?)(?: (?:to|near|by) (.+))?`) ?? parts(`(?:find|show me|look for|are there(?: any)?|is there an?) (?:an? |any |some |the )?(${PLACES})(?: (?:near|around|close to|by|next to) (.+))?`);
   return hit && !/\b(?:star|planet|galaxy|earthquake|hurricane|storm|volcano|satellite)\b/i.test(hit[0]) ? act("find", hit[0], /^(?:me|here|us|my location|where i am)$/i.test(hit[1]) ? "" : hit[1]) : null;
 }
-// Words the native search knows as kinds of place (KINDS in maps.rs).
-const PLACES = "(?:coffee(?: shops?)?|cafes?|restaurants?|food|pharmac(?:y|ies)|drugstores?|hospitals?|doctors?|schools?|universit(?:y|ies)|librar(?:y|ies)|museums?|parks?|hotels?|gas stations?|fuel|supermarkets?|grocer(?:y|ies)(?: stores?)?|banks?|airports?|(?:train |subway |metro )?stations?|beach(?:es)?|bars?|post offices?)";
+const HOW = [["walk", /\b(?:walk(?:ing)?|on foot)\b/i], ["bike", /\b(?:bike|biking|bicycle|cycl(?:e|ing))\b/i], ["drive", /\b(?:driv(?:e|ing)|by car|car)\b/i]];
+const NOT_A_PLACE = /\b(?:earth|moon|sun|mars|venus|jupiter|saturn|planet|star|galaxy|beginner|expert|zero|scratch|point [a-z]|[a-z] to z|here to there|rags|start to finish)\b/i;
+/** "directions from A to B", "directions to B", and, with a map on this
+ *  device, "how long to walk from A to B". Without one that is a question for her. */
+function parseWay(plain, saved) {
+  const lead = "(?:give me |get me |show me |show |find |i need |what are |what is )?(?:the |a )?", how = "(?:walking |driving |cycling |biking |bike )?", sure = `${lead}${how}(?:directions?|route)`;
+  const soft = `${lead}(?:best |fastest |shortest |quickest )?way|how (?:do|can|would|should) (?:i|we) (?:get|go|walk|drive|cycle|bike)|how (?:long|far)(?: is it| does it take| would it take| will it take)? (?:to |by )?(?:walk|drive|cycle|bike|foot|car|get|go)|(?:walk|drive|cycle|bike)`, by = "(?: (on foot|walking|by bike|by bicycle|cycling|by car|driving))?";
+  const both = new RegExp(`^(${sure}|${soft}) from (.+?) to (.+?)${by}$`, "i").exec(plain), one = both ? null : new RegExp(`^(${sure}) to (.+?)${by}$`, "i").exec(plain);
+  const hit = both ?? one; if (!hit || !saved && !new RegExp(`^(?:${sure})$`, "i").test(hit[1])) return null;
+  const [from, to] = both ? [both[2].trim(), both[3].trim()] : ["", one[2].trim()];
+  if (NOT_A_PLACE.test(`${from} ${to}`) || /^(?:do|make|be|use|say|cook|write|learn|get|the top|success)\b/i.test(to)) return null;
+  const mode = HOW.find(([, word]) => word.test(`${hit[1]} ${hit.at(-1) ?? ""}`))?.[0] ?? "";
+  return { action: "route", about: to.replace(/^the /i, "").replace(/^(?:nearest|closest) /i, ""), near: /^(?:me|here|my location|where i am|my place)$/i.test(from) ? "" : from.replace(/^the /i, ""), mode };
+}
+// Words the native search knows as kinds of place (KINDS in map_near.rs).
+const PLACES = "(?:coffee(?: shops?)?|cafes?|restaurants?|food|pharmac(?:y|ies)|drugstores?|hospitals?|doctors?|dentists?|schools?|universit(?:y|ies)|librar(?:y|ies)|museums?|parks?|playgrounds?|hotels?|gas stations?|fuel|charging stations?|parking(?: lots?| garages?)?|supermarkets?|grocer(?:y|ies)(?: stores?)?|baker(?:y|ies)|banks?|atms?|airports?|(?:train |subway |metro )?stations?|bus stops?|beach(?:es)?|bars?|pubs?|post offices?|toilets?|restrooms?|bathrooms?|drinking water|cinemas?|gyms?|police(?: stations?)?)";
 
 const near = (n, most) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= most;
 const words = (value, most) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "";
 export const readAreas = rows => (Array.isArray(rows) ? rows : []).filter(a => /^[a-z0-9-]{1,40}$/.test(a?.id ?? "") && words(a.name, 80) && near(a.lat, 90) && near(a.lon, 180)).map(a => Object.freeze({ id: a.id, name: words(a.name, 80), lat: a.lat, lon: a.lon, km: Number(a.km) || 10, bytes: Number(a.bytes) || 0, places: Number(a.places) || 0 }));
-export const readPlaces = rows => (Array.isArray(rows) ? rows : []).filter(p => words(p?.name, 160) && near(p.lat, 90) && near(p.lon, 180)).map(p => Object.freeze({ name: words(p.name, 160), kind: words(p.kind, 40), lat: p.lat, lon: p.lon }));
+/** A place with no name of its own, such as a bench or a toilet, is called by its kind. */
+export const readPlaces = rows => (Array.isArray(rows) ? rows : []).filter(p => (words(p?.name, 160) || words(p?.kind, 40)) && near(p.lat, 90) && near(p.lon, 180)).map(p => Object.freeze({ name: words(p.name, 160) || kindName(words(p.kind, 40)), kind: words(p.kind, 40), lat: p.lat, lon: p.lon, ...words(p.name, 160) ? {} : { unnamed: true } }));
+
+const TURNS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest", "straight", "slight left", "slight right", "left", "right", "sharp left", "sharp right", "back"], ONS = ["street", "path", "steps", "cycle", "square", "service", "ramp"];
+/** A way as the native side worked it out, or null when it is not one. */
+export function readRoute(way) {
+  const line = (Array.isArray(way?.line) ? way.line : []).filter(p => Array.isArray(p) && near(p[0], 180) && near(p[1], 90)).map(p => [p[0], p[1]]);
+  if (line.length < 2 || !(way.meters >= 0) || !(way.seconds >= 0) || !Array.isArray(way.steps)) return null;
+  const steps = way.steps.filter(s => TURNS.includes(s?.turn) && ONS.includes(s.on) && s.meters >= 0 && Number.isInteger(s.at) && s.at >= 0 && s.at < line.length).map(s => Object.freeze({ turn: s.turn, name: words(s.name, 160), on: s.on, meters: s.meters, at: s.at, along: words(s.along, 160) }));
+  return Object.freeze({ meters: way.meters, seconds: way.seconds, line, steps });
+}
+/** The streets within reach: five shares of the time, each a list of short lines. */
+export const readReach = bands => (Array.isArray(bands) ? bands : []).slice(0, 5).map(band => (Array.isArray(band) ? band : []).filter(l => Array.isArray(l) && near(l[0], 180) && near(l[1], 90) && near(l[2], 180) && near(l[3], 90)).map(l => [[l[0], l[1]], [l[2], l[3]]]));
+
+const ONTO = { straight: "Continue onto {}", left: "Turn left onto {}", right: "Turn right onto {}", "slight left": "Keep left onto {}", "slight right": "Keep right onto {}", "sharp left": "Turn sharp left onto {}", "sharp right": "Turn sharp right onto {}", back: "Turn around onto {}" };
+const WAYS = { street: "the street", path: "the path", steps: "the steps", cycle: "the cycle path", square: "the square", service: "the service road", ramp: "the ramp" };
+/** "Turn left onto Main Street". The first step says which way to set off. */
+export function stepWords(step) { const name = step.name || WAYS[step.on]; return ONTO[step.turn] ? ONTO[step.turn].replace("{}", name) : `Head ${step.turn} on ${name}`; }
+/** A pavement has no name, so it is told by the street it runs beside. */
+export const stepAlong = step => step.along && !step.name ? `Along ${step.along}` : "";
+/** "32 min", "1 h 5 min". */
+export function timeText(seconds) { const minutes = Math.max(1, Math.round(seconds / 60)); return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`; }
 
 export const readLights = rows => (Array.isArray(rows) ? rows : []).filter(p => Array.isArray(p) && near(p[0], 180) && near(p[1], 90)).map(p => [p[0], p[1]]);
 
 /** "train_station" → "Train station". */
-export const kindName = kind => { const own = { aerodrome: "airport", fuel: "gas station", locality: "place", neighbourhood: "neighborhood", minor_road: "street", major_road: "main road", highway: "highway", path: "path", rail: "railway", other: "place" }[kind] ?? kind.replace(/_/g, " "); return own ? own[0].toUpperCase() + own.slice(1) : "Place"; };
+export const kindName = kind => { const own = { __proto__: null, aerodrome: "airport", fuel: "gas station", atm: "ATM", address: "address", address_near: "nearest house number on this street", toilets: "toilet", doctors: "doctor", books: "bookshop", locality: "place", neighbourhood: "neighborhood", minor_road: "street", major_road: "main road", highway: "highway", path: "path", rail: "railway", other: "place" }[kind] ?? kind.replace(/_/g, " "); return own ? own[0].toUpperCase() + own.slice(1) : "Place"; };
 export const areaId = (name, lat, lon, km) => `${name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 20) || "area"}-${Math.round((lat + 90) * 100)}-${Math.round((lon + 180) * 100)}-${km}`;
 /** Straight-line kilometres. */
 export function apart(a, b) { const r = Math.PI / 180, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); }
@@ -61,8 +98,16 @@ export function mapStyle(kit, home, lights = []) {
   // From far away, towns are the lights of the night side.
   const size = grow => ["interpolate", ["linear"], ["zoom"], 0, 1.1 * grow, 6, 3.4 * grow];
   layers.splice(layers.findIndex(l => l.type === "symbol"), 0, ...[["town-glow", 4.2, 1, .34], ["town-light", 1, .35, .95]].map(([id, grow, blur, glow]) => ({ id, type: "circle", source: "towns", maxzoom: 9, paint: { "circle-radius": size(grow), "circle-blur": blur, "circle-color": "#ffdf9e", "circle-opacity": ["interpolate", ["linear"], ["zoom"], 6, glow, 9, 0], "circle-pitch-alignment": "map" } })));
+  // The way: a gold line in a soft light. What is within reach: lines that cool with the minutes.
+  const round = { "line-cap": "round", "line-join": "round" }, wide = (thin, thick) => ["interpolate", ["linear"], ["zoom"], 10, thin, 17, thick];
+  layers.splice(layers.findIndex(l => l.type === "symbol"), 0,
+    { id: "reach", type: "line", source: "reach", layout: round, paint: { "line-color": ["interpolate", ["linear"], ["get", "band"], 0, "#fff3d6", 2, "#f0d9a6", 4, "#62e5ff"], "line-width": wide(1.2, 5), "line-opacity": ["interpolate", ["linear"], ["get", "band"], 0, .95, 4, .6] } },
+    { id: "way-glow", type: "line", source: "way", layout: round, paint: { "line-color": "#62e5ff", "line-width": wide(9, 26), "line-blur": 12, "line-opacity": .5 } },
+    { id: "way-edge", type: "line", source: "way", layout: round, paint: { "line-color": "#04101e", "line-width": wide(5.5, 11) } },
+    { id: "way", type: "line", source: "way", layout: round, paint: { "line-color": "#f6e3b4", "line-width": wide(3.2, 7) } });
+  const none = { type: "geojson", data: { type: "FeatureCollection", features: [] } };
   return { version: 8, projection: { type: "globe" }, glyphs: `${home}fonts/{fontstack}/{range}.pbf`, sprite: `${home}sprites/dark`, layers,
     light: { anchor: "viewport", color: "#cfefff", intensity: .42, position: [1.3, 210, 34] },
     sky: { "sky-color": "#0b2c46", "horizon-color": "#2b7595", "fog-color": "#0c2438", "sky-horizon-blend": .7, "horizon-fog-blend": .6, "fog-ground-blend": .4, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 7, 0] },
-    sources: { map: { type: "vector", tiles: ["athena-map://{z}/{x}/{y}"], maxzoom: 15 }, towns: { type: "geojson", data: { type: "Feature", geometry: { type: "MultiPoint", coordinates: lights }, properties: {} } } } };
+    sources: { map: { type: "vector", tiles: ["athena-map://{z}/{x}/{y}"], maxzoom: 15 }, way: none, reach: none, towns: { type: "geojson", data: { type: "Feature", geometry: { type: "MultiPoint", coordinates: lights }, properties: {} } } } };
 }
