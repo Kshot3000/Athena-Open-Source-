@@ -69,6 +69,7 @@ mod music_folder;
 mod pictures;
 mod screen_look;
 mod window_frame;
+mod window_place;
 mod this_pc;
 mod pc_open;
 mod packs;
@@ -2935,6 +2936,8 @@ pub fn run() {
         for window in &mut config.app.windows {
             window.additional_browser_args = Some(stay::BROWSER.into());
             if quiet { (window.visible, window.focus) = (false, false); }
+            // WINDOW-KEEP-1: she opens where she was left, and as large.
+            if window.label == "main" { window_place::open(&config.identifier, window); }
         }
         quiet
     };
@@ -2975,7 +2978,7 @@ pub fn run() {
             stay::begin(app.handle(), quiet);
             // FRAME-1: the window's own frame in her night blue.
             #[cfg(target_os = "windows")]
-            if let Some(window) = app.get_webview_window("main") { window_frame::dress(&window); }
+            if let Some(window) = app.get_webview_window("main") { window_frame::dress(&window); window_place::settle(&window); }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -2989,6 +2992,9 @@ pub fn run() {
             }
             #[cfg(target_os = "windows")]
             if matches!(event, tauri::WindowEvent::Destroyed) { quick_ask::closed(window); }
+            // WINDOW-KEEP-1: before the close is weighed, so the place is kept either way.
+            #[cfg(target_os = "windows")]
+            window_place::window_event(window, event);
             #[cfg(target_os = "windows")]
             stay::window_event(window, event);
             let _ = (window, event);
