@@ -39,6 +39,9 @@ test("the everyday ways to put something on a list", () => {
     ["to-do: water the plants", TODO, ["water the plants"]],
     ["add buy stamps to my to-do list by Friday", TODO, ["buy stamps by Friday"]],
   ]) { const ask = parseListRequest(said, undefined, null, now); assert.deepEqual([ask?.do, ask?.list, ask?.items], ["add", list, items], said); }
+  // The way speech recognition writes it.
+  for (const [said, list, items] of [["Um, add milk to my shopping-list.", SHOPPING, ["milk"]], ["Okay, uh, put eggs on the grocery list please.", SHOPPING, ["eggs"]], ["So add laundry to my to do list", TODO, ["laundry"]]]) { const ask = parseListRequest(said, undefined, null, now); assert.deepEqual([ask?.do, ask?.list, ask?.items], ["add", list, items], said); }
+  for (const said of ["whats on my shopping list", "What's my shopping list?", "Well, what is on our shopping list"]) assert.deepEqual([parseListRequest(said)?.do, parseListRequest(said)?.list], ["read", SHOPPING], said);
   assert.deepEqual(parseListRequest("add a tent and a lamp to our camping list"), { do: "add", fresh: "Camping", items: ["a tent", "a lamp"] });
 });
 
@@ -46,7 +49,7 @@ test("what only sounds like one stays a conversation", () => {
   const { book } = desk(); book.add(TODO, ["call the plumber"]); book.add(SHOPPING, ["milk"]);
   for (const said of ["we're out of time", "I'm out of ideas", "we need a plan", "I need to buy a car, any advice?", "let's get coffee", "make a list of the planets", "make me a packing list for Rome", "give me a list of dog breeds", "what's on the UNESCO list",
     "add me to the mailing list", "put him on the wait list", "take me off the list", "add 2 and 2", "add a comma after hello", "remove the last sentence", "put the kettle on", "what do I have to do to renew a passport", "what should I do about my knee", "is milk good for cats",
-    "mark my words", "check the weather", "check my spelling", "I called my mother yesterday", "I got a dog", "I finished school in 2004", "who is on the list of presidents", "delete everything", "add bread crumbs and stir", "tell me about shopping lists", "how do I make a to-do list", "clear the chat", "undo", "put it back", "call the plumber", "milk"])
+    "mark my words", "check the weather", "check my spelling", "I called my mother yesterday", "I got a dog", "I finished school in 2004", "who is on the list of presidents", "delete everything", "add bread crumbs and stir", "what's my name", "what is my best option", "what's my list price", "tell me about shopping lists", "how do I make a to-do list", "clear the chat", "undo", "put it back", "call the plumber", "milk"])
     for (const last of [null, SHOPPING]) { if (last && /^(?:undo|put it back|add bread crumbs and stir)$/.test(said)) continue; assert.equal(parseListRequest(said, book, last, now), null, `${said} (${last})`); }
 });
 

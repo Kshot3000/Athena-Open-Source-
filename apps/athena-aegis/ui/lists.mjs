@@ -135,7 +135,7 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
 export const lower = text => /^(?:I\b|\p{Lu}{2}|\p{Lu}\p{L}*\p{Lu}|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
 
 // ---- what the owner says ----
-const LEAD = /^(?:(?:hey|hi|ok|okay|oh)[, ]+)?(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i(?:'d| would) like (?:you )?to|i want (?:you )?to|don't forget to|remember to) )?(?:please )?/i;
+const LEAD = /^(?:(?:hey|hi|ok|okay|oh|um+|uh+|erm?|so|well|yeah)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i(?:'d| would) like (?:you )?to|i want (?:you )?to|don't forget to|remember to) )?(?:please )?/i;
 const TAIL = /(?:,? (?:please|for me|thanks|thank you|now|right now|too|as well))+$/i;
 const NAME = String.raw`[\p{L}\p{N}][\p{L}\p{N}&'-]*(?: [\p{L}\p{N}&'-]+){0,4}?`;
 /** Which list: "my camping list", "the list", "our groceries", "it". Four groups. */
@@ -152,7 +152,7 @@ const TO_BUY = rule("(?:(?:(?:i|we)(?: still| also| really)* (?:(?:need|have|got
 const FROM_ANSWER = "(?:all )?(?:of )?(?:(?:that|this|it|these|those|them|everything|the (?:list|steps|items|things|lot))(?: list| items| things| steps)?|(?:the|all the|those|these) ingredients(?: (?:for|of|from) .{2,40})?)";
 const TAKE = rule(`(?:add|put|stick|throw|write|copy|get)(?: down)? (${FROM_ANSWER}) (?:to|on|onto|in|into) (?:PLACE)`);
 const KEEP = rule(`(?:save|keep|store|turn|make) (${FROM_ANSWER}) (?:as|into|to|in) (?:a|an|my|the|our) (?:new )?(?:(NAME) )?(?:check)?list(?: (?:called|named) (NAME))?`), KEEP_IT = rule("(?:save|keep) (?:that|this|the) (?:check)?list");
-const READ = rule("(?:what(?:'s| is| do i have| do we have| have i got)?(?: left| still| else| all| currently| next| first)* on|(?:read|tell|give)(?: me)?(?: out)?(?: what's on)?|what(?:'s| is) (?:in|left on)|how many (?:things|items)(?: are)?(?: left| still)*(?: on| do i have on)|how long is|check what's on) (?:PLACE)(?: (?:today|now|right now|so far|for today|to me|again|out))*");
+const READ = rule("(?:what(?:'s| is| do i have| do we have| have i got)?(?: left| still| else| all| currently| next| first)* on|(?:read|tell|give)(?: me)?(?: out)?(?: what's on)?|what(?:'s| is)(?: in| left on|(?= (?:my|our) ))|how many (?:things|items)(?: are)?(?: left| still)*(?: on| do i have on)|how long is|check what's on) (?:PLACE)(?: (?:today|now|right now|so far|for today|to me|again|out))*");
 const READ_BUY = /^what(?: else)? do (?:i|we)(?: still| also)* need (?:from|at) the (?:store|shop|supermarket|market|grocery store)$|^what(?: else)? (?:do|did|should) (?:i|we)(?: still| also)* (?:need|have|want)?(?: ?to)? ?(?:buy|get|pick up)(?: (?:at|from) the (?:store|shop|supermarket|market|grocery store))?(?: today| tomorrow)?$/i;
 const READ_TODO = /^(?:what(?: else| all)? (?:do|should) (?:i|we)(?: still)?(?: need| have)?(?: to)? (?:do|get done)(?: today| now| next| tomorrow| this week)*|what(?:'s| is| are)(?: left on| on)? my (?:to-dos?|tasks)(?: for today| today| for tomorrow)?|(?:do i have|are there|have i got) any(?:thing)?(?: left)? (?:to-dos?|tasks|to do)(?: today| left)*)$/i;
 const OPEN = rule("(?:open|show|bring up|pull up|see|go to|look at|let me see|display)(?: me)?(?: up)? (?:PLACE)"), NAMES = /^(?:(?:what|which|how many) lists (?:do i have|have i got|are there|do you have|have i made)|(?:show|open|list|read|see|what are)(?: me)?(?: all)?(?: of)? ?(?:my|our|the)? ?lists)$/i;
@@ -172,7 +172,7 @@ const LOOSE = /^(?:i|we|i've|we've|i have|we have)(?: just| already| finally| no
 /** Said the plain way: "to do list" is "to-do list". */
 function plain(content) {
   return flat(String(content ?? "").replace(/[’]/g, "'").replace(/\r?\n+/g, "\n").replace(/:\s*\n\s*/g, ": ").replace(/\n\s*(?:[-*•]\s+)?/g, ", ")).replace(LEAD, "").replace(/[.?!\s]+$/, "").replace(TAIL, "")
-    .replace(/\b(my|our|the|an?|new|another) to ?do(s?)\b/gi, "$1 to-do$2").replace(/\bto ?do(?= (?:check)?lists?\b)/gi, "to-do").replace(/\btodo(s?)\b/gi, "to-do$1");
+    .replace(/\b(my|our|the|an?|new|another) to ?do(s?)\b/gi, "$1 to-do$2").replace(/\bto ?do(?= (?:check)?lists?\b)/gi, "to-do").replace(/\btodo(s?)\b/gi, "to-do$1").replace(/-(?=(?:check)?lists?\b)/gi, " ").replace(/^(what|how)s\b/i, "$1's");
 }
 
 /**
