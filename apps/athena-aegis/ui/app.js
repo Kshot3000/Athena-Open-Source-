@@ -434,7 +434,11 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{};
-const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
+const info = message => {
+  $("composer-hint").textContent = message; syncOlympus();
+  // True only while that window is open, and nothing says when it closed.
+  if (/A file window is already open/.test(message)) setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 6000);
+};
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
 const infoBriefly = message => { info(message); setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 8000); };

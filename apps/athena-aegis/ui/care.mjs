@@ -113,7 +113,7 @@ export function withCareHint(messages, before, numbers = helpNumbers()) {
   const last = messages.at(-1), kind = careNeeded(last?.content) || before.slice(-12).findLast(m => m.care)?.care;
   if (["hurt", "assault"].includes(kind) && last?.role === "user") {
     const [emergency, line] = numbersFor(kind);
-    return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person said that someone hurt them. Believe them. Answer in two to four warm, plain sentences, then ask one open question. Never blame them, never ask what they did, do not tell them to talk it out with that person, and leave each decision to them. If it sounds as if they are in danger now, ask them to call ${emergency}. People who help: ${line}.)` }];
+    return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person said that someone hurt them. Believe them. Answer in two to four warm, plain sentences, then ask one open question. Never blame them, never ask what they did, never suggest talking it out with that person, and leave each decision to them. If it sounds as if they are in danger now, ask them to call ${emergency}. People who help: ${line}.)` }];
   }
   if (!["self", "other", "pills", "now"].includes(kind) || last?.role !== "user") return messages;
   const who = kind === "other" ? "Someone close to this person may be thinking of suicide." : "This person may be thinking of suicide.";

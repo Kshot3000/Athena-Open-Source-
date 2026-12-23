@@ -620,3 +620,5 @@ quick | how many days since march 3
 quick | how old am I if I was born on March 3 1990
 studio/chat | draw a card for my mom
 chat | what did my boss mean yesterday
+quick | split 86.40 between 3 but i had the wine for 12 so i pay that extra
+quick | dinner was 95.50 split 2 ways but i got dessert for 9.50

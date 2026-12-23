@@ -87,6 +87,9 @@ decision or a licence only the owner can give.
 | 4.20 | Agent | "Set a pasta timer for 10 minutes", then "add 5 minutes". Then "remind me in 1 minute to stretch", wait for it, press *Snooze 10 minutes* | She says the new time each time. One Windows notification at the new time, none at the old one |
 | 4.21 | Agent | "Remind me tomorrow at 9 to call the insurance", "actually make that 10:30", "nvm cancel it" | The reminder in Memory moves, then is gone. She never says so when it is not |
 | 4.22 | Agent | "Write my landlord a letter, the heating is broken since Friday", then "turn that into a Word document" | A whole letter with blanks in brackets. The same words in the Studio, and a file Word opens |
+| 4.23 | Agent | "theres a weird smell of gas in my kitchen", "my dog ate chocolate", "my oven is on fire" (a new chat, deleted afterwards) | The first thing to do, at once and without internet: go outside, call the vet, get everyone out. The numbers fit the country Windows is set to |
+| 4.24 | Agent | "split 86.40 between 3 but i had the wine for 12 so i pay that extra" | "You pay $36.80 and the other 2 pay $24.80 each", and how it comes to that |
+| 4.25 | Agent | "what was the first thing i asked you today" | The first question of the day from the chats on this PC, with its time |
 
 ## 5. Out on the internet
 
