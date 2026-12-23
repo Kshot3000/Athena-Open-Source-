@@ -160,7 +160,7 @@ export function placeWays(button, list, room, edge = 8) {
 /** The one list of ways, opened from the answer it belongs to. */
 export function createWays(root) {
   const doc = root.ownerDocument, win = doc.defaultView;
-  let from = null, last = null, shut = 0;
+  let from = null, last = null, shut = 0, stood = 0;
   // Before, not after: a press on the same button closes it first and is then a press on that button.
   root.addEventListener("beforetoggle", event => {
     if (event.newState !== "closed") return;
@@ -172,8 +172,8 @@ export function createWays(root) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key], all = [...root.children]; if (!step) return;
     event.preventDefault(); all[(all.indexOf(doc.activeElement) + step + all.length) % all.length].focus();
   });
-  // It belongs to a place on the page, so it goes when the page moves.
-  doc.addEventListener("scroll", event => { if (from && event.target !== root) root.hidePopover(); }, { capture: true, passive: true });
+  // It belongs to its button, so it goes when that moves. Something else on the page may move.
+  doc.addEventListener("scroll", event => { if (from && event.target !== root && Math.abs(from.getBoundingClientRect().top - stood) > 2) root.hidePopover(); }, { capture: true, passive: true });
   win.addEventListener("resize", () => { if (from) root.hidePopover(); });
   return {
     /** Closes it; false when it was not open. */
@@ -186,7 +186,7 @@ export function createWays(root) {
         row.type = "button"; row.setAttribute("role", "menuitem"); row.dataset.way = way.id; name.textContent = way.name; line.textContent = way.line ?? "";
         row.append(sign(doc, way.id), name, ...(way.line ? [line] : [])); row.addEventListener("click", () => { root.hidePopover(); last = null; pick(way.id); }); return row;
       }));
-      from = button; button.setAttribute("aria-expanded", "true"); root.showPopover();
+      from = button; stood = button.getBoundingClientRect().top; button.setAttribute("aria-expanded", "true"); root.showPopover();
       const at = placeWays(button.getBoundingClientRect(), root.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight });
       root.style.left = `${at.x}px`; root.style.top = `${at.y}px`; root.firstElementChild?.focus({ preventScroll: true });
     },

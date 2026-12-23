@@ -5365,6 +5365,8 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"){
     // Escape leaves a view that stands beside the tabs.
     if(document.querySelector("dialog[open]"))return;
+    // A small list closes by itself, also when the keyboard is somewhere else.
+    if(document.querySelector(".answer-ways:popover-open"))return;
     // An open edit is cancelled by Esc outside the composer (the
     // composer's own handler covers the composer and stops
     // propagation). A handler that already claimed this Esc keeps

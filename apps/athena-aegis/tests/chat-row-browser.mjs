@@ -28,7 +28,9 @@ try {
 
   // At the top it stays there, whatever else is used, and after a restart.
   await way("Sunday bread", "pin"); assert.equal((await rows())[0], "Sunday bread"); await page.click("#new-chat"); await ask("what do bees eat in spring"); assert.equal((await rows())[0], "Sunday bread"); await page.mouse.move(700, 300); await shot("pinned");
-  await row("A trip to Rome").click({ button: "right" }); assert.ok(await page.isVisible("#chat-ways")); await shot("more"); await page.keyboard.press("Escape"); assert.equal(await page.isVisible("#chat-ways"), false);
+  await row("A trip to Rome").click({ button: "right" }); assert.ok(await page.isVisible("#chat-ways")); await shot("more");
+  // Her answer moving in the middle of the window does not take the list away.
+  await page.evaluate(() => { const box = document.querySelector("#workspace-body"); box.dispatchEvent(new Event("scroll")); }); assert.ok(await page.isVisible("#chat-ways")); await page.keyboard.press("Escape"); assert.equal(await page.isVisible("#chat-ways"), false);
 
   // The whole chat on paper: each question over its answer.
   await way("A trip to Rome", "print"); await page.waitForFunction(() => globalThis.printed.length === 1);
