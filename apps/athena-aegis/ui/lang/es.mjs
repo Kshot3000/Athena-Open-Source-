@@ -867,6 +867,7 @@ export default {
   "Unload": "Descargar de la memoria",
   "Make default": "Usar siempre",
   "Placed at the centre of the first country each headline names.": "En el centro del primer país que nombra cada titular.",
+  "About this layer": "Sobre esta capa",
   "League games": "Partidos de liga",
   "Credits": "Créditos",
   "Happening now": "Ahora mismo",
