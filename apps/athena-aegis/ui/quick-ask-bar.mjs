@@ -15,7 +15,7 @@ const words = $("quick-words"), body = document.body, access = loadAccess(device
 const COPY = /^(?:please )?copy (?:that|it|this|(?:the|your)(?: last)? answer)(?: please)?[.!]?$/i;
 // What she is doing, when there is no answer to look at yet.
 const DOING = { think: "Thinking…", listening: "I'm listening.", hearing: "I'm listening.", transcribing: "One moment…" };
-const PLACE = { rest: "Ask Athena anything", other: "Ask something else" };
+const PLACE = { rest: "Ask Athena anything", other: "Ask something else", picked: "What should I do with it?" };
 let now = { phase: "rest" }, sent = "", high = 0, drawn = null;
 
 // The bar stays loaded, so a change of the text size reaches it with what she shows.
@@ -28,25 +28,31 @@ function look({ text, contrast }) {
 /** The window is as high as what is in it. While she writes it only grows. */
 function fit() {
   words.style.height = "28px"; words.style.height = `${Math.min(140, Math.max(28, words.scrollHeight))}px`;
-  const parts = [$("quick-form").offsetHeight, $("quick-out").hidden ? 0 : $("quick-inside").offsetHeight + 1, $("quick-foot").hidden ? 0 : $("quick-foot").offsetHeight];
+  const parts = [$("quick-form").offsetHeight, $("quick-picked").hidden ? 0 : $("quick-picked").offsetHeight, $("quick-out").hidden ? 0 : $("quick-inside").offsetHeight + 1, $("quick-foot").hidden ? 0 : $("quick-foot").offsetHeight];
   let height = Math.ceil(parts.reduce((sum, part) => sum + part, 0) * size / 100);
   if (now.phase === "write") height = Math.max(high, Math.ceil(height / 48) * 48);
   if (height !== high) { high = height; void run("quick_ask_size", { height, zoom: size / 100 }); }
 }
+const busyNow = next => ["think", "write", "wait", "ok"].includes(next.phase);
 function draw(next) {
   const before = now, out = $("quick-out"), follow = out.scrollTop + out.clientHeight > out.scrollHeight - 40;
   now = next; if (next.look) look(next.look);
   body.dataset.phase = next.phase; body.toggleAttribute("data-still", !!next.still);
-  if (drawn !== next.text) { drawn = next.text; $("quick-answer").replaceChildren(renderMarkdown(document, next.text ?? "", { onCopy: copy, onLink: url => tell("link", url) })); }
+  if (drawn !== `${!!next.plain}${next.text}`) {
+    drawn = `${!!next.plain}${next.text}`; const answer = $("quick-answer"); answer.toggleAttribute("data-plain", !!next.plain);
+    // The owner's own text, changed: it is shown the way it will stand there.
+    if (next.plain) answer.textContent = next.text; else answer.replaceChildren(renderMarkdown(document, next.text ?? "", { onCopy: copy, onLink: url => tell("link", url) }));
+  }
+  $("quick-picked").hidden = !next.picked || busyNow(next); $("quick-start").textContent = next.picked ?? ""; $("quick-put").hidden = !next.put;
   $("quick-you").textContent = next.you ?? "";
   $("quick-note").textContent = next.note || (next.text ? "" : DOING[next.ear] ?? DOING[next.phase] ?? "");
-  const busy = ["think", "write", "wait", "ok"].includes(next.phase), any = !!(next.you || next.text || $("quick-note").textContent);
+  const busy = busyNow(next), any = !!(next.you || next.text || $("quick-note").textContent);
   out.hidden = !any; out.setAttribute("aria-busy", String(busy));
   $("quick-foot").hidden = !any || !!next.ear && !next.text; $("quick-copy").hidden = busy || !next.text; $("quick-fresh").hidden = busy;
   $("quick-open").textContent = next.phase === "ok" ? "Look at it in Athena" : "Open in Athena"; $("quick-open").classList.toggle("primary", next.phase === "ok");
   $("quick-stop").hidden = !busy;
   $("quick-talk").hidden = !next.canTalk || busy; $("quick-talk").setAttribute("aria-pressed", String(!!next.ear)); $("quick-talk").textContent = next.ear ? "Stop listening" : "Talk";
-  words.placeholder = any ? PLACE.other : PLACE.rest;
+  words.placeholder = any ? PLACE.other : next.picked ? PLACE.picked : PLACE.rest;
   // Not taken: the words go back where they can be changed.
   if (next.refused && sent && !words.value) words.value = sent;
   if (next.refused || next.phase === "done") sent = "";
@@ -58,11 +64,11 @@ async function copy(text, button = $("quick-copy")) {
   try { await navigator.clipboard.writeText(text); const label = button.textContent; button.textContent = "Copied"; setTimeout(() => { button.textContent = label; }, 1400); }
   catch { $("quick-note").textContent = "This device did not allow copying to the clipboard."; fit(); }
 }
-function ask() {
-  const text = words.value.trim(); if (!text || !$("quick-stop").hidden) return;
+function ask(text = words.value.trim(), what = "ask") {
+  if (!text || !$("quick-stop").hidden) return;
   words.value = "";
   if (now.text && COPY.test(text)) { typed(); return void copy(now.text); }
-  sent = text; void tell("ask", text); draw({ ...now, phase: "think", you: text, text: "", note: "", refused: false });
+  sent = what === "ask" ? text : ""; void tell(what, text); draw({ ...now, phase: "think", you: text, text: "", note: "", refused: false, picked: "", put: false });
 }
 const close = () => run("quick_ask_hide", { back: true });
 
@@ -70,6 +76,9 @@ $("quick-form").addEventListener("submit", event => { event.preventDefault(); as
 words.addEventListener("input", typed);
 words.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); ask(); } });
 addEventListener("keydown", event => { if (event.key === "Escape" && !event.isComposing) { event.preventDefault(); void close(); } });
+for (const button of document.querySelectorAll("[data-do]")) button.addEventListener("click", () => ask(button.textContent, button.dataset.do));
+$("quick-drop").addEventListener("click", () => { void tell("unselect"); words.focus(); });
+$("quick-put").addEventListener("click", () => tell("put"));
 $("quick-talk").addEventListener("click", () => tell("talk"));
 $("quick-stop").addEventListener("click", () => tell("stop"));
 $("quick-fresh").addEventListener("click", () => { words.value = ""; void tell("fresh"); words.focus(); });

@@ -14,6 +14,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 // Tauri sends the policy with pages only, so a worker is not held to it.
 const csp = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8")).app.security.csp;
 const system = /"athena" => Ok\(\s*"([\s\S]*?)"\),/.exec(readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8"))[1].replace(/\\\n\s*/g, "");
+const editor = /EDITOR_PROMPT: &str = "([\s\S]*?)";/.exec(readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8"))[1].replace(/\\\n\s*/g, "");
 // ATHENA_SHARP=1 draws the 3D views with every pixel, as a strong graphics card
 // does, however slow the machine that runs the proof is.
 const sharp = process.env.ATHENA_SHARP === "1", served = (file, body) => sharp && file.endsWith("pace.mjs") ? String(body).replace("get sharpness() { return SHARPNESS[step]; }", "get sharpness() { return 1; }").replaceAll("return SHARPNESS[step];", "return 1;") : body;
@@ -21,8 +22,8 @@ export const llm = process.env.ATHENA_LLM;
 export const DESKTOP = { viewport: { width: 1440, height: 860 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" };
 
 /** One non-thinking answer with the app's own system prompt and limits. */
-export async function realAnswer(messages, max = 768) {
-  const reply = await fetch(`${llm}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: system }, ...messages], max_tokens: max, temperature: .65, chat_template_kwargs: { enable_thinking: false } }) });
+export async function realAnswer(messages, max = 768, edit = false) {
+  const reply = await fetch(`${llm}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: edit ? editor : system }, ...messages], max_tokens: max, temperature: edit ? .2 : .65, chat_template_kwargs: { enable_thinking: false } }) });
   return (await reply.json()).choices[0].message.content;
 }
 /**
@@ -49,7 +50,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.exposeFunction("athenaNative", async (command, args) => {
       calls.push([command, args]);
       try {
-        if (/^qwen_chat/.test(command)) { const said = llm ? await realAnswer(args.request.messages) : await answer(args.request.messages.at(-1).content, args.request); return { ok: typeof said === "object" ? said : { content: said } }; }
+        if (/^qwen_chat/.test(command)) { const said = llm ? await realAnswer(args.request.messages, 768, args.request.edit) : await answer(args.request.messages.at(-1).content, args.request); return { ok: typeof said === "object" ? said : { content: said } }; }
         return { ok: await native(command, args) ?? null };
       } catch (error) { return { error: String(error?.message ?? error) }; }
     });
