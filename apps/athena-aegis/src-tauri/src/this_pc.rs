@@ -131,6 +131,51 @@ mod speakers {
     }
 }
 
+/// PC-HOWTO-1: the pages of Windows Settings that belong to an answer in
+/// ui/pc-howto.mjs. Opening one changes nothing. The addresses are the ones in
+/// Microsoft's list, learn.microsoft.com, "Launch Windows Settings".
+const PAGES: [(&str, &str); 29] = [
+    ("home", "ms-settings:"),
+    ("wifi", "ms-settings:network-wifi"),
+    ("network", "ms-settings:network-status"),
+    ("display", "ms-settings:display"),
+    ("nightlight", "ms-settings:nightlight"),
+    ("textsize", "ms-settings:easeofaccess-display"),
+    ("pointer", "ms-settings:easeofaccess-mousepointer"),
+    ("notifications", "ms-settings:notifications"),
+    ("apps", "ms-settings:appsfeatures"),
+    ("defaultapps", "ms-settings:defaultapps"),
+    ("startup", "ms-settings:startupapps"),
+    ("bluetooth", "ms-settings:bluetooth"),
+    ("printers", "ms-settings:printers"),
+    ("background", "ms-settings:personalization-background"),
+    ("colors", "ms-settings:personalization-colors"),
+    ("taskbar", "ms-settings:taskbar"),
+    ("signin", "ms-settings:signinoptions"),
+    ("storage", "ms-settings:storagesense"),
+    ("cleanup", "ms-settings:storagerecommendations"),
+    ("update", "ms-settings:windowsupdate"),
+    ("recovery", "ms-settings:recovery"),
+    ("security", "ms-settings:windowsdefender"),
+    ("power", "ms-settings:powersleep"),
+    ("time", "ms-settings:dateandtime"),
+    ("language", "ms-settings:regionlanguage"),
+    ("camera", "ms-settings:privacy-webcam"),
+    ("microphone", "ms-settings:privacy-microphone"),
+    ("sound", "ms-settings:sound"),
+    ("about", "ms-settings:about"),
+];
+
+/// Open one of those pages. The name comes from the list, never an address.
+#[tauri::command]
+pub async fn pc_settings(page: String) -> Result<(), String> {
+    let address = settings_page(&page).ok_or("Windows Settings has no such page.")?;
+    tauri::async_runtime::spawn_blocking(move || crate::pc_open::launch(address)).await.map_err(|_| "Windows Settings did not open.".to_string())?
+}
+fn settings_page(name: &str) -> Option<&'static str> {
+    PAGES.iter().find(|(known, _)| *known == name).map(|(_, address)| *address)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -143,6 +188,15 @@ mod tests {
         let (disk, left) = (state.disk_bytes.unwrap(), state.disk_free_bytes.unwrap());
         assert!(disk > 0 && left <= disk);
         assert!(state.up_seconds.unwrap() > 0);
+    }
+
+    #[test]
+    fn only_the_pages_on_the_list_open() {
+        for (name, address) in PAGES {
+            assert!(address.starts_with("ms-settings:"), "{address}");
+            assert_eq!(settings_page(name), Some(address));
+        }
+        for other in ["", "ms-settings:display", "https://example.com", "cmd.exe", "display&calc", "Display"] { assert_eq!(settings_page(other), None); }
     }
 
     #[test]
