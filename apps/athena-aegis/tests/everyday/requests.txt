@@ -592,3 +592,18 @@ app | delete the chat about the landlord
 app | delete all my chats
 app | rename this chat to Trip to Rome
 chat | how do I delete my history in Chrome
+# CHANCE-1: real draws and date sums, never the model's guess
+quick | flip a coin
+quick | roll two dice
+quick | pick a number between 1 and 10
+quick | pick one: pizza or tacos
+quick | who goes first, Sam or Ann
+quick | split Sam, Ann, Joe and Bo into two teams
+chat | should I have pizza or tacos
+chat | help me choose between leasing and buying a car
+quick | what day of the week was July 4 1976
+quick | what's the date 90 days from now
+quick | how many hours between 9am and 5:30pm
+quick | how many days since march 3
+quick | how old am I if I was born on March 3 1990
+studio/chat | draw a card for my mom
