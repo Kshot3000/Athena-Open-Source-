@@ -110,12 +110,18 @@ function desk({ heard = [], stored = null, taken = [] } = {}) {
   return d;
 }
 const soon = (ms = 20) => new Promise(done => setTimeout(done, ms));
+/** Wait for a state, not a duration: under a loaded full-suite run the fixed
+ *  20 ms beat can elapse while the write is still finishing (the line still
+ *  reads "Writing…"), which failed this file's release case on main 4cf27e7
+ *  while it passed standalone. Polls the real condition, bounded, and the
+ *  caller's assertions still decide pass/fail. */
+const until = async (done, ms = 2000) => { const end = Date.now() + ms; while (!done() && Date.now() < end) await soon(10); };
 
 test("hold the key, speak, let go", async () => {
   const d = desk(); await d.dictation.start(); assert.equal(d.dictation.key, "Alt+Shift+D");
   d.press("start"); await soon(); assert.match(d.last().text, /^Speak\. Press Alt \+ Shift \+ D when/); assert.ok(d.dictation.listening);
   d.press("held"); await soon(); assert.equal(d.last().text, "Speak, then let go."); assert.ok(d.held);
-  d.say("um, hello Ann.", true); d.press("release"); await soon();
+  d.say("um, hello Ann.", true); d.press("release"); await until(() => d.last() === null && !d.dictation.listening);
   assert.equal(d.typed, "Hello Ann."); assert.equal(d.last(), null, "the line goes away"); assert.ok(!d.dictation.listening && !d.ear.active); assert.deepEqual(d.calls, ["begin", "end", "done"]);
   assert.equal(d.dictation.last, "Hello Ann."); assert.deepEqual(JSON.parse(d.kept.get(DICTATE_KEY)), { on: true, key: "", used: true });
   d.press("release"); await soon(); assert.equal(d.typed, "Hello Ann.", "a late release does nothing");
