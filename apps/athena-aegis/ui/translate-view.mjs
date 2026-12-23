@@ -97,7 +97,8 @@ export function createTranslator(root, host) {
   }
   function renderState() {
     root.toggleAttribute("data-on", !!ear); root.dataset.doing = doing;
-    sides.forEach((side, i) => { const l = LANGUAGES[pair[i]]; side.speak.textContent = l.speak; side.speak.lang = l.code; side.speak.setAttribute("aria-label", `${l.speak} (${l.name})`); side.speak.setAttribute("aria-pressed", String(only === l.code)); side.root.dataset.flow = flow?.to === l.code ? "in" : flow?.from === l.code ? "out" : "";
+    // Before anything is said, each side greets in its language, so two empty panels show whose side is whose.
+    sides.forEach((side, i) => { const l = LANGUAGES[pair[i]]; side.log.dataset.hello = l.hello; side.log.lang = l.code; side.speak.textContent = l.speak; side.speak.lang = l.code; side.speak.setAttribute("aria-label", `${l.speak} (${l.name})`); side.speak.setAttribute("aria-pressed", String(only === l.code)); side.root.dataset.flow = flow?.to === l.code ? "in" : flow?.from === l.code ? "out" : "";
       side.state.textContent = !ear && !doing ? "" : doing === "translating" ? l.translating : doing === "speaking" ? "" : only && only !== l.code ? "" : l.listening; side.state.lang = l.code; side.silent.hidden = !can.ready || can.speaks.includes(l.code); });
     ui.start.textContent = ear ? "Stop listening" : "Start listening"; ui.start.setAttribute("aria-pressed", String(!!ear));
   }
