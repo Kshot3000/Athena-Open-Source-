@@ -46,9 +46,10 @@ async function programs(gl, list) {
 export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = () => {} }) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" }); if (!gl || !gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) throw new Error("No WebGL 2");
   const [work, show] = await programs(gl, [[FLAT, WORK], [FLAT, SHOW]]), sheet = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const KEPT = phone ? 3 : 5; let sharp = 1, W = 0, H = 0, live = false, frame = 0, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null;
+  const KEPT = phone ? 3 : 5; let sharp = 1, W = 0, H = 0, live = false, frame = 0, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null, unseated = null;
   let view = { re: fixed("-0.7"), im: 0n, w: 3.7 }, free = { left: 0, right: 0, top: 0, bottom: 0 };
-  const tall = () => H / W, far = (a, b) => ({ x: plain(a.re - b.re), y: plain(a.im - b.im) }), moved = (at, x, y) => ({ re: at.re + fixed(x), im: at.im + fixed(y), w: at.w });
+  // DEEP-UNSIZED-1: asked for before the screen has a size (the owner left Graphs while it loaded), there is no shape yet. 0 / 0 made every number of the view NaN.
+  const tall = () => W ? H / W : 0.72, far = (a, b) => ({ x: plain(a.re - b.re), y: plain(a.im - b.im) }), moved = (at, x, y) => ({ re: at.re + fixed(x), im: at.im + fixed(y), w: at.w });
 
   // --- Pictures and where they belong.
   function picture(w, h) {
@@ -119,7 +120,7 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
     if (fence) { waited++; if (gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(fence); fence = null; strip = waited <= 1 ? Math.min(1, strip * 1.35) : waited > 2 ? Math.max(1 / 400, strip * 0.6) : strip; if (job && job.y >= job.picture.h) finished(); } }
     if (!fence) { if (stale()) giveUp(); if (!job && !slide) next(); if (job) work_(); } if (dirty) { dirty = false; draw(); }
   }
-  function resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; sharp = pace.sharpness; const ratio = sharp * pixelsFor(phone, 2), x = Math.round(w * ratio), y = Math.round(h * ratio); if (x === W && y === H) return; W = canvas.width = x; H = canvas.height = y; empty(); for (const p of spare.splice(0)) drop(p); strip = 1 / 12; dirty = true; }
+  function resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; sharp = pace.sharpness; const ratio = sharp * pixelsFor(phone, 2), x = Math.round(w * ratio), y = Math.round(h * ratio); if (x === W && y === H) return; W = canvas.width = x; H = canvas.height = y; empty(); for (const p of spare.splice(0)) drop(p); strip = 1 / 12; dirty = true; if (unseated) { const again = unseated; unseated = null; scene.whole(again); } }
 
   // --- Hands.
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map(); let pinch = 0;
@@ -132,9 +133,9 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
   canvas.addEventListener("dblclick", e => { const at = spot(e.offsetX, e.offsetY); goTo({ ...moved(view, at.x, at.y), w: Math.max(NARROW, view.w / 6) }, 1.1); }, on);
   const watcher = new ResizeObserver(resize); watcher.observe(canvas); resize();
 
-  return Object.freeze({
-    /** Everything at once: the set itself, or the Julia set of a point. */
-    whole({ point = null, instant = true } = {}) { if (point?.x !== julia?.x || point?.y !== julia?.y || Boolean(point) !== Boolean(julia)) { julia = point; path = null; empty(); } const to = point ? { re: 0n, im: 0n, w: 4.4 } : { re: fixed("-0.7"), im: 0n, w: 3.7 }; to.w *= Math.max(1, 0.72 / tall()) * Math.max(1, 1 / (1 - (free.left + free.right) / Math.max(1, canvas.clientWidth))) * 0.9; to.re += fixed((free.right - free.left) / 2 / Math.max(1, canvas.clientWidth) * to.w); if (instant) { flight = slide = null; view = to; } else goTo(to, Math.min(6, 0.6 + Math.abs(Math.log2(to.w / view.w)) * 0.07)); dirty = true; onMove(view); },
+  const scene = Object.freeze({
+    /** Everything at once: the set itself, or the Julia set of a point. Without a size yet it is seated again when the screen gets one. */
+    whole({ point = null, instant = true } = {}) { unseated = W ? null : { point }; if (point?.x !== julia?.x || point?.y !== julia?.y || Boolean(point) !== Boolean(julia)) { julia = point; path = null; empty(); } const to = point ? { re: 0n, im: 0n, w: 4.4 } : { re: fixed("-0.7"), im: 0n, w: 3.7 }; to.w *= Math.max(1, 0.72 / tall()) * Math.max(1, 1 / (1 - (free.left + free.right) / Math.max(1, canvas.clientWidth))) * 0.9; to.re += fixed((free.right - free.left) / 2 / Math.max(1, canvas.clientWidth) * to.w); if (instant) { flight = slide = null; view = to; } else goTo(to, Math.min(6, 0.6 + Math.abs(Math.log2(to.w / view.w)) * 0.07)); dirty = true; onMove(view); },
     fly({ re, im, wide, name }, rate = 0.62) { slide = null; const to = { re: fixed(re), im: fixed(im) }, d = far(view, to); flight = { ...to, x: d.x / view.w, y: d.y / view.w, w0: view.w, wide, rate, speed: 0, name }; for (const l of layers.filter(l => l.at.w < view.w * 0.99)) { layers.splice(layers.indexOf(l), 1); spare.push(l.picture); } giveUp(); },
     halt() { flight = null; }, at(place) { flight = slide = null; view = { re: fixed(place.re), im: fixed(place.im), w: place.wide }; dirty = true; onMove(view); }, zoom, move(x, y) { flight = slide = null; view = { ...moved(view, x * view.w, y * view.w), w: view.w }; dirty = true; onMove(view); },
     setPanels(next) { free = next; }, get flying() { return Boolean(flight); }, get view() { return view; }, get zoomed() { return 3.7 / view.w; }, get ready() { return !job?.pass ? 0 : job.pass; }, get settled() { return !job && !flight && !slide && layers.some(l => l.scale === 1 && same(l.at, view)); },
@@ -145,4 +146,5 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
     start() { if (live) return; live = true; resize(); dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
     dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); empty(); for (const p of spare.splice(0)) drop(p); gl.deleteTexture(reader); gl.deleteBuffer(sheet); for (const { p } of [work, show]) gl.deleteProgram(p); },
   });
+  return scene;
 }

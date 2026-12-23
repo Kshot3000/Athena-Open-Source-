@@ -19,6 +19,8 @@
 .translate-head small {font-size:var(--a-type-small);color:#a9c0cf}
 .translate-log {list-style:none;flex:1;min-height:0;overflow:auto;margin:0;padding:calc(6*var(--a-px)) calc(22*var(--a-px)) calc(16*var(--a-px));display:flex;flex-direction:column;gap:calc(14*var(--a-px));}
 .translate-log li:first-child {margin-top:auto}
+/* TRANSLATE-HELLO-1: nothing said yet. A greeting in the language of each side, large and faint. */
+.translate-log:empty::before {content:attr(data-hello) / "";margin:auto;font:500 clamp(calc(40*var(--a-px)),5.4vw,calc(84*var(--a-px)))/1.1 var(--a-face-title);letter-spacing:.02em;color:var(--a-light);opacity:.2;text-align:center;overflow-wrap:anywhere}
 .translate-log li {display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px calc(10*var(--a-px));font-size:var(--a-type-lead);line-height:1.4;color:#dce8f0;overflow-wrap:anywhere}
 .translate-log li>span:first-child {flex:1 1 60%}
 .translate-log li[data-own=true] {color:#a9c0cf;font-size:var(--a-type)}

@@ -5,25 +5,25 @@
 export const PAIR_KEY = "athena.translator.pair.v1";
 export const LIMITS = Object.freeze({ words: 1200, turns: 200, chunk: 220 });
 
-/** code: [English name, own name, "Speak", "Listening", "Translating"]. The last three face the person who reads that language. */
+/** code: [English name, own name, "Speak", "Listening", "Translating", "Hello"]. The last four face the person who reads that language. */
 const TABLE = {
-  en: ["English", "English", "Speak", "Listening", "Translating"],
-  es: ["Spanish", "Español", "Hablar", "Escuchando", "Traduciendo"],
-  fr: ["French", "Français", "Parler", "J'écoute", "Je traduis"],
-  de: ["German", "Deutsch", "Sprechen", "Ich höre zu", "Ich übersetze"],
-  it: ["Italian", "Italiano", "Parla", "In ascolto", "Sto traducendo"],
-  pt: ["Portuguese", "Português", "Falar", "Ouvindo", "Traduzindo"],
-  nl: ["Dutch", "Nederlands", "Spreken", "Ik luister", "Ik vertaal"],
-  pl: ["Polish", "Polski", "Mów", "Słucham", "Tłumaczę"],
-  ru: ["Russian", "Русский", "Говорить", "Слушаю", "Перевожу"],
-  uk: ["Ukrainian", "Українська", "Говорити", "Слухаю", "Перекладаю"],
-  tr: ["Turkish", "Türkçe", "Konuş", "Dinliyorum", "Çeviriyorum"],
-  zh: ["Chinese", "中文", "说话", "正在听", "正在翻译"],
-  ja: ["Japanese", "日本語", "話す", "聞いています", "翻訳中"],
-  ko: ["Korean", "한국어", "말하기", "듣고 있어요", "번역 중"],
-  id: ["Indonesian", "Bahasa Indonesia", "Bicara", "Mendengarkan", "Menerjemahkan"],
+  en: ["English", "English", "Speak", "Listening", "Translating", "Hello"],
+  es: ["Spanish", "Español", "Hablar", "Escuchando", "Traduciendo", "Hola"],
+  fr: ["French", "Français", "Parler", "J'écoute", "Je traduis", "Bonjour"],
+  de: ["German", "Deutsch", "Sprechen", "Ich höre zu", "Ich übersetze", "Hallo"],
+  it: ["Italian", "Italiano", "Parla", "In ascolto", "Sto traducendo", "Ciao"],
+  pt: ["Portuguese", "Português", "Falar", "Ouvindo", "Traduzindo", "Olá"],
+  nl: ["Dutch", "Nederlands", "Spreken", "Ik luister", "Ik vertaal", "Hallo"],
+  pl: ["Polish", "Polski", "Mów", "Słucham", "Tłumaczę", "Cześć"],
+  ru: ["Russian", "Русский", "Говорить", "Слушаю", "Перевожу", "Привет"],
+  uk: ["Ukrainian", "Українська", "Говорити", "Слухаю", "Перекладаю", "Привіт"],
+  tr: ["Turkish", "Türkçe", "Konuş", "Dinliyorum", "Çeviriyorum", "Merhaba"],
+  zh: ["Chinese", "中文", "说话", "正在听", "正在翻译", "你好"],
+  ja: ["Japanese", "日本語", "話す", "聞いています", "翻訳中", "こんにちは"],
+  ko: ["Korean", "한국어", "말하기", "듣고 있어요", "번역 중", "안녕하세요"],
+  id: ["Indonesian", "Bahasa Indonesia", "Bicara", "Mendengarkan", "Menerjemahkan", "Halo"],
 };
-export const LANGUAGES = Object.freeze(Object.fromEntries(Object.entries(TABLE).map(([code, [name, own, speak, listening, translating]]) => [code, Object.freeze({ code, name, own, speak, listening, translating })])));
+export const LANGUAGES = Object.freeze(Object.fromEntries(Object.entries(TABLE).map(([code, [name, own, speak, listening, translating, hello]]) => [code, Object.freeze({ code, name, own, speak, listening, translating, hello })])));
 const known = code => Object.hasOwn(LANGUAGES, code);
 const squeeze = text => String(text ?? "").replace(/\s+/g, " ").trim();
 

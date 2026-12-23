@@ -105,3 +105,13 @@ test("a flight always has a sharp picture around what is seen, however fast the 
   }
   assert.equal(aheadInFlight([], 2, 1e-9, 5), 2); assert.equal(aheadInFlight([2, 2 * GROW], 2, 2 * GROW, 5), 0); assert.equal(behindInFlight([4, 3, 1], 2), 0); assert.equal(behindInFlight([4, 1], 2), -1);
 });
+
+// DEEP-UNSIZED-1: the owner left Graphs while the endless pattern loaded, so it was seated on a screen without a
+// size. 0 / 0 made its width NaN, and the sentence about how big the figure is threw "undefined is not iterable".
+test("a pattern asked for before its screen has a size keeps real numbers", () => {
+  assert.equal(sizeOf(NaN), null); assert.equal(sizeOf(undefined), null); assert.equal(sizeOf(-5), null); assert.equal(sizeOf(0), null); assert.ok(sizeOf(Infinity) === null || sizeOf(Infinity).name);
+  const scene = read("../ui/graph-deep-scene.mjs");
+  assert.match(scene, /const tall = \(\) => W \? H \/ W : 0\.72/, "no shape yet is not 0 / 0");
+  assert.match(scene, /whole\(\{ point = null, instant = true \} = \{\}\) \{ unseated = W \? null : \{ point \};/, "it remembers that it was seated without a size");
+  assert.match(scene, /if \(unseated\) \{ const again = unseated; unseated = null; scene\.whole\(again\); \}/, "and is seated again when the screen gets one");
+});

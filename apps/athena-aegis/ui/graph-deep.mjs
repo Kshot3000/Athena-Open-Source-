@@ -64,7 +64,7 @@ export const JULIAS = Object.freeze([["Lightning", -0.4, 0.6], ["Dragon", -0.8, 
 /** If the screen is 30 cm wide, how big has the whole figure become? */
 const SIZES = [[10, "a house"], [110, "a football field"], [8849, "the height of Mount Everest"], [21600, "Manhattan"], [446e3, "the Grand Canyon"], [3474e3, "the Moon"], [12742e3, "the Earth"], [139820e3, "Jupiter"], [1.3927e9, "the Sun"], [1.496e11, "the way to the Sun"], [9.01e12, "the orbit of Neptune"], [4.02e16, "the way to the nearest star"], [9.5e20, "the Milky Way"], [2.4e22, "the way to the Andromeda galaxy"], [8.8e26, "all we can see of the universe"]];
 export function sizeOf(zoom) {
-  const metres = 0.3 * zoom; if (metres < SIZES[0][0]) return null; const [size, name] = SIZES.findLast(([size]) => size <= metres * 1.15), times = metres / size;
+  const metres = 0.3 * zoom; if (!(metres >= SIZES[0][0])) return null; const [size, name] = SIZES.findLast(([size]) => size <= metres * 1.15), times = metres / size;
   return { name, times: times < 1.5 ? 1 : times < 10 ? Math.round(times) : Number(times.toPrecision(2)) };
 }
 const NAMES = [[1e30, "nonillion"], [1e27, "octillion"], [1e24, "septillion"], [1e21, "sextillion"], [1e18, "quintillion"], [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"], [1e6, "million"]];
