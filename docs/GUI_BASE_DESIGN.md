@@ -123,6 +123,13 @@ words or no picture. Do not add a star or a tab without asking the owner.
   frame's rule for every button outweighs it, so the button is named in the
   gold list of `view-frame.css`, and `tests/gold-browser.mjs` reads the
   colours from the real page.
+  **A first page says what the tool makes** (START-1, FIRST-PAGES-2 and -3,
+  `start-page.css`): a picture, one sentence, the field, a few things to press
+  and what will happen. Studio shows a picture card for each thing it makes
+  (`.start-kind`), Lessons six subjects, Last 30 days six topics under the empty
+  month. While nothing has been made there is no empty list beside the page.
+  Every line in `TRY` (`groups.mjs`) is sent to the app itself, not to the
+  model; `tests/groups.test.mjs` checks each.
   **Full view** (FULL-VIEW-1): the nine views that are a picture with panels
   beside it (`PICTURES` in `view-frame.mjs`) have a button at the right end of
   the bar. One press clears the panels and the picture takes their place; what

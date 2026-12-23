@@ -40,8 +40,8 @@ dialog:is(.pulse,.world) :is(input,select,textarea):focus-visible {outline:2px s
 dialog:is(.pulse,.world) :is(.pulse-panel,.w-panel,.w-card,.w-athena) {background:var(--a-panel);border-color:var(--a-line);box-shadow:none;border-radius:var(--a-round-m);-webkit-backdrop-filter:none;backdrop-filter:none}
 dialog.pulse :is(.now-card,.now-athena,.privacy-switch,.translate-side) {background:var(--a-panel);border-color:var(--a-line);box-shadow:none;border-radius:var(--a-round-m)}
 dialog.pulse .now-card[data-on] {border-color:var(--a-gold)}
-dialog.pulse :is(.studio-welcome,.meeting-welcome,.music-welcome) img {box-shadow:0 0 0 1px var(--a-gold)}
-dialog.pulse :is(h3,.studio-welcome p,.meeting-welcome p) {text-shadow:none}
+dialog.pulse :is(.meeting-welcome,.music-welcome) img {box-shadow:0 0 0 1px var(--a-gold)}
+dialog.pulse :is(h3,.meeting-welcome p) {text-shadow:none}
 /* With no list yet, what is in the middle stands in the middle. */
 .jobs .jobs-side:has(.jobs-list:empty):has(>p:empty):not(:has(.sites-forget:not([hidden]))) {display:none}
 .jobs .jobs-side:has(.jobs-list:empty):has(>p:empty):not(:has(.sites-forget:not([hidden])))~.jobs-body {grid-column:1/-1}
@@ -53,11 +53,11 @@ dialog.pulse .pulse-story {box-shadow:none}
 dialog.pulse .pulse-story::before {top:calc(10px + var(--a-type)*.45)}
 
 /* FULL-VIEW-1: a picture with panels beside it can have the whole page. What is seen keeps its name, top right, so a
-   press on a part still says what it is. A quiz stays: its answers are in the panel. */
+   press on a part still says what it is; in Graphs also which line is which. A quiz stays: its answers are in the panel. */
 dialog.pulse .view-full {flex:none;display:inline-flex;align-items:center;gap:var(--a-gap-2);padding:0 var(--a-gap-3)}
 .view-full[aria-pressed=true] .view-out,.view-full:not([aria-pressed=true]) .view-in {display:none}
 @media (min-width:761px) {
- dialog.pulse[data-full]>:is(.pulse-side,.physics-toys,.physics-worlds),dialog.pulse[data-full]:not([data-quiz])>.pulse-info>:not(h3,.chess-words) {display:none}
+ dialog.pulse[data-full]>:is(.pulse-side,.physics-toys,.physics-worlds),dialog.pulse[data-full]:not([data-quiz])>.pulse-info>:not(h3,.chess-words,.graph-key) {display:none}
  dialog.pulse[data-full]:not([data-quiz])>.pulse-info:not([data-brief]) {width:auto;min-width:0;max-width:min(calc(340*var(--a-px)),36vw);padding:calc(10*var(--a-px)) calc(16*var(--a-px));gap:calc(6*var(--a-px))}
  dialog.pulse[data-full]:not([data-quiz])>.pulse-info>h3 {margin:0}
  /* Her words at the board fit into the corner that the far side of the board leaves free. */

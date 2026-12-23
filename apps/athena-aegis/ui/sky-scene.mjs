@@ -211,7 +211,8 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
       if (tag.kind === "moonlet" && taken.some(crosses)) box.y = y - 29;
       if (show) show = spot.z < 1 && box.x > panel.left && box.x + box.w < w - panel.right && box.y > high && box.y + box.h < low && !taken.some(crosses);
       tag.node.style.visibility = show ? "visible" : "hidden"; tag.node.toggleAttribute("data-on", show && mine);
-      if (!show) continue;
+      // A name out of sight goes home: in a window made narrower its old place lay past the edge.
+      if (!show) { tag.node.style.transform = ""; continue; }
       taken.push(box); tag.node.style.transform = `translate(${x.toFixed(1)}px,${box.y.toFixed(1)}px) translateX(-50%)`;
     }
   }

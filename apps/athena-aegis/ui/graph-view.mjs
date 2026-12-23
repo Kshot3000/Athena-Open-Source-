@@ -41,7 +41,7 @@ export function createGraphs(root, host) {
   const browse = on => { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Examples"; ui.browse.setAttribute("aria-pressed", String(on)); };
   function panels() {
     const wide = root.clientWidth > 760, free = wide ? { left: root.querySelector(".pulse-side").offsetWidth + 34, right: beside(root, ui.detail) + 34, top: 84, bottom: 84 } : { left: 0, right: 0, top: 8, bottom: 8 };
-    plane?.setPanels(free); space?.setPanels(free); deep?.setPanels(free, { instant: !host.motion() });
+    plane?.setPanels(free); space?.setPanels({ ...free, bottom: free.bottom + (wide ? 22 : 0) }); /* the numbers at its near corner stand clear of the buttons */ deep?.setPanels(free, { instant: !host.motion() });
   }
   /** Numbers beside the pointer. The text stays in the text colour. */
   function readings(at) {
@@ -85,7 +85,10 @@ export function createGraphs(root, host) {
   }
   /** Draw what was typed. Returns false, and says why, if it cannot be read. */
   function draw(text, { byOwner = false, arriving = host.motion() } = {}) {
-    if (byOwner) endTour(); let next; try { next = readFormulas(text); } catch (error) { const numbers = readNumbers(text); if (numbers) { typed = text; own = true; return choose("numbers", { byOwner, arriving }); } refuse(error instanceof GraphError ? error.message : "I could not read that."); ui.find.setAttribute("aria-invalid", "true"); return false; }
+    if (byOwner) endTour(); let next; const asNumbers = () => { if (!readNumbers(text)) return false; typed = text; own = true; return choose("numbers", { byOwner, arriving }); };
+    // "12, 15, 18" can be read as three flat lines too, but the field asks for numbers: they are a chart.
+    if (/^[-−+\d.,;\s]+$/.test(text) && readNumbers(text)) return asNumbers();
+    try { next = readFormulas(text); } catch (error) { if (readNumbers(text)) return asNumbers(); refuse(error instanceof GraphError ? error.message : "I could not read that."); ui.find.setAttribute("aria-invalid", "true"); return false; }
     begin(thingById(text) ?? { id: text, kind: "formula", tab, formula: text, name: next.map(g => g.label).join(" and ") }); graphs = next; root.dataset.stage = stage(); formula = text; values = startValues(next); show({ arriving });
     ui.status.textContent = `${graphs.map(g => g.label).join(" and ")}`; renderDetail(); playing = "t" in values && host.motion(); wake(); return true;
   }

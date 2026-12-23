@@ -441,6 +441,7 @@ memory | forget everything you know about me
 
 # Screens by name (more in screen-names.test.mjs)
 screenname | open your voice settings
+screenname | open my photos
 screenname | is there an update
 setting | change your voice
 setting | talk slower please
@@ -544,6 +545,7 @@ screen | what's on my screen
 screen | look at my screen and tell me what this error means
 screen | can you see what I'm looking at
 hands | let me control you with my hands
+hands | open hand control
 backup | back up my chats
 privacy | what did you send online today
 access | make the text bigger

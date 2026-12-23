@@ -5,6 +5,7 @@
  */
 import { LIMITS, dayWords, dueNow, findLesson, finished, loadLessons, mark, nextDue, parseLessonRequest, resumeAt, saveLessons, shuffled } from "./lessons-source.mjs";
 import { createTeacher } from "./lessons-teacher.mjs";
+import { seatForm } from "./start-page.mjs";
 
 const NOTE = "Written by the model on this device, from what it knows. It can be wrong, so check anything that matters.";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -18,7 +19,7 @@ export function figure(id, count) {
 export function createLessons(root, host) {
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries([...root.querySelectorAll("[data-lessons]")].map(node => [node.dataset.lessons, node]));
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-lessons]")].map(node => [node.dataset.lessons, node])), bar = root.querySelector(".pulse-bar");
   const extras = new WeakMap(), orders = new WeakMap(), practice = new WeakSet();
   let lesson = null, at = 0, review = null, drawn = "", talk = 0, talking = false, confirming = false, unsaved = false;
 
@@ -207,13 +208,13 @@ export function createLessons(root, host) {
     renderSide();
     if (lesson && !teacher.lessons.includes(lesson)) { lesson = null; at = 0; }
     if (review) review.items = review.items.filter((item, i) => i < review.at || teacher.lessons.includes(item.lesson));
-    const page = review ? "review" : lesson ? "lesson" : "welcome"; root.dataset.page = page;
+    const page = review ? "review" : lesson ? "lesson" : "welcome"; root.dataset.page = page; root.dataset.any = String(teacher.lessons.length > 0);
     // Redraw the page only when it changed: the owner may be typing in it.
     const stamp = JSON.stringify([page, lesson?.id, at, lesson?.title, lesson?.problem, lesson?.reason, lesson?.steps.map(s => [s.state, s.seen, s.last]), talking, confirming]);
     if (!force && stamp === drawn) return;
     drawn = stamp;
     if (unsaved) { unsaved = false; say("This device would not keep your lessons. They last until the app closes.", "error"); }
-    ui.welcome.hidden = page !== "welcome"; ui.body.hidden = page === "welcome"; ui.sky.hidden = page !== "lesson" || !lesson.steps.length; ui.head.hidden = page !== "lesson";
+    ui.welcome.hidden = page !== "welcome"; seatForm(ui.form, bar, page === "welcome" ? ui.welcome : null); ui.body.hidden = page === "welcome"; ui.sky.hidden = page !== "lesson" || !lesson.steps.length; ui.head.hidden = page !== "lesson";
     if (page === "welcome") return;
     if (page === "lesson") {
       ui.title.textContent = lesson.title;
