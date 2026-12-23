@@ -89,6 +89,16 @@ the chat with its sources.
   goes low: Sentinel-2 cloudless 2016 by EOX, the one year under CC BY 4.0.
   They are not live, and the layer says so. The native side fetches each
   tile by number, so the page still has no network of its own.
+- **A real Earth.** NASA's Blue Marble by day and its Black Marble, with the
+  lights of the cities, by night, split where the sun stands at the moment
+  shown. Its pictures are bundled and work offline.
+- **Live clouds.** Once an hour the native side fetches NOAA's infrared
+  mosaic of the weather satellites (open data, no key). Cold is not always
+  cloud, so each place is compared with its own clear view for that month and
+  hour, which is bundled. The layer says when the picture was taken. Without
+  it the globe shows the bundled clouds of December 22, 2026, named as not
+  live, and a replay of past days shows none. The poles have no clouds,
+  because the satellites do not see them.
 - **Follow and ride.** "Follow the space station", "follow a plane" or the
   buttons on a card put the camera behind a satellite or aircraft, or on
   board it. Satellites are computed from their orbits. An aircraft is

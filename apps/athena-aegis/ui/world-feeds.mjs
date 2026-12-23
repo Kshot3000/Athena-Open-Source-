@@ -18,6 +18,7 @@ export const LAYERS = Object.freeze([
   { id: "stations", label: "Space stations", feeds: ["stations"], color: "#c5a66b", hosts: "celestrak.org", note: "Positions computed from CelesTrak orbits.", refresh: 21600, core: true },
   { id: "aurora", label: "Aurora forecast", feeds: ["aurora"], color: "#4ade9b", hosts: "services.swpc.noaa.gov", note: "NOAA forecast for the next 30 to 90 minutes.", refresh: 600, core: true },
   { id: "imagery", label: "Satellite close-ups", feeds: [], color: "#8fc7a0", hosts: "tiles.maps.eox.at", note: "Zoom in to see the ground. Pictures from 2016 and 2017, not live.", refresh: 0, core: true },
+  { id: "clouds", label: "Live clouds", feeds: [], color: "#eef4fa", hosts: "noaa-gmgsi-pds.s3.amazonaws.com", note: "What NOAA's weather satellites see, a new picture every hour.", refresh: 1800, core: true },
   { id: "wind", label: "Wind", feeds: [], color: "#5fd6ff", hosts: "noaa-gfs-bdp-pds.s3.amazonaws.com", note: "Wind ten metres up, from NOAA's GFS forecast. The streams show direction and relative strength, not true speed.", refresh: 3600 },
   { id: "jet", label: "Jet stream", feeds: [], color: "#ffc46b", hosts: "noaa-gfs-bdp-pds.s3.amazonaws.com", note: "Wind about ten kilometres up, from NOAA's GFS forecast.", refresh: 3600 },
   { id: "starlink", label: "Starlink shell", feeds: ["starlink"], color: "#62e5ff", hosts: "celestrak.org", note: "Every Starlink satellite, computed from CelesTrak orbits.", refresh: 21600 },
