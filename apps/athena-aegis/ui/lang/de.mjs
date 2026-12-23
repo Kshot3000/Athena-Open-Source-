@@ -3178,4 +3178,9 @@ export default {
   "Your turn.": "Du bist dran.",
   "Press the eight colors in any order. I choose keys that fit.": "Drücke die acht Farben in beliebiger Reihenfolge. Ich wähle passende Tasten.",
   "Play with your fingers, the mouse or the letter keys A to K.": "Spiele mit den Fingern, der Maus oder den Tasten A bis K.",
+  // PHONE-ORB-1
+  "Tap to talk": "Zum Sprechen tippen",
+  "Tap to stop her": "Tippen, damit sie aufhört",
+  "Tap when you are done": "Tippen, wenn du fertig bist",
+  "Write to Athena": "Athena schreiben",
 };
