@@ -9,9 +9,27 @@
 export const TOP_FPS = 100;
 /** Behind an open panel, and while nobody is there. */
 export const IDLE_FPS = 30;
-export function heroFrameRate({ platform, busy }) {
+export function heroFrameRate({ platform, busy, graphics = "standard" }) {
   if (platform === "android") return busy ? 30 : 60;
-  return busy ? 30 : TOP_FPS;
+  return busy ? graphics === "ultra" ? 60 : 30 : TOP_FPS;
+}
+
+// ULTRA-1 (owner, 2026-12-23: "the pc can handle extreme graphics"). A strong
+// graphics card gets the orb you can see into and every layer at full size.
+// It turns itself on, and off again for as long as frames come late.
+export const GRAPHICS_KEY = "athena.graphics.v1";
+export const GRAPHICS = Object.freeze(["auto", "ultra", "light"]);
+/** Whether the name a browser gives for the graphics card is a strong one. */
+export function strongCard(name = "") {
+  const card = String(name);
+  if (/laptop|mobile|max-q/i.test(card)) return /RTX (?:[345]0[89]0|A[45]\d00)/i.test(card);
+  return /RTX (?:20[78]0|[3-9]0[6-9]0|A[4-6]\d00|[4-6]000)|GTX 1080 Ti|TITAN (?:RTX|V)|\bRX (?:6[789]\d0|7[6-9]\d0|9\d{3})|\bArc\W+(?:\(TM\) )?B\d{3}|Apple M\d+ (?:Max|Ultra)/i.test(card);
+}
+/** "ultra", "standard" or "light" for a choice, a card and how it is coping. */
+export function graphicsLevel({ choice = "auto", card = "", sharpness = 1 } = {}) {
+  if (choice === "light") return "light";
+  if (choice === "ultra") return "ultra";
+  return strongCard(card) && sharpness === 1 ? "ultra" : "standard";
 }
 export function frameDue(now, last, fps) {
   if (!(fps > 0)) return true;

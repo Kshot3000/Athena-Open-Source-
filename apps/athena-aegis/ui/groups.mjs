@@ -14,10 +14,14 @@ export const GROUPS = Object.freeze([
   group("day", "My day", "calendar", ["nav-calendar", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "nav-privacy", "nav-backup",
     "nav-model", "nav-skills", "nav-tools", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
-    "drawer-motion", "drawer-sounds", "mic-motion", "float-athena"]),
+    "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
 ]);
 /** The groups that also float round the orb. */
 export const ORB_GROUPS = Object.freeze(GROUPS.filter(({ id }) => id !== "settings"));
+
+/** The small stars beside each big one: straight to what people open most. */
+export const STARS = Object.freeze({ files: ["nav-photos", "nav-pc"], world: ["nav-sky", "nav-now"], create: ["nav-studio", "nav-draw"],
+  learn: ["nav-wiki", "nav-body"], play: ["nav-chess", "nav-music"], day: ["nav-calendar", "nav-mail"] });
 
 // Her tools, by the group whose orb lights up while she uses one.
 const TOOLS = Object.freeze({ get_weather: "world", show_on_globe: "world", web_fetch: "world",
@@ -44,3 +48,35 @@ export const TRY = Object.freeze({
   "nav-physics": "Open the physics playground", "nav-chess": "Let's play chess", "nav-music": "Open music", "nav-water": "Breathe with me",
   "nav-calendar": "What's on my calendar?", "nav-jobs": "Research the best telescopes", "nav-translate": "Open the translator",
 });
+
+/** The cards with a picture of the real screen, assets/abilities/<name>.webp. The others show their icon. */
+export const PICTURED = Object.freeze(["world", "map", "places", "sky", "solar", "pulse", "draw", "graphs", "play", "lessons", "wiki", "body", "molecules", "physics", "chess", "music", "water"]);
+
+// Other words people use for the same thing, so Explore finds the card.
+export const WORDS = Object.freeze({
+  "nav-files": "pdf word document upload attach read text", "nav-folders": "directory project many files", "nav-photos": "picture image camera gallery crop rotate",
+  "nav-pc": "computer desktop windows launch program application organize clean search disk", "nav-now": "forecast rain temperature headlines score game football stocks bitcoin crypto price today",
+  "nav-world": "globe gods eye god's map satellite earthquake plane flight aircraft storm wind war country", "nav-map": "directions address road city navigate route",
+  "nav-places": "scan visit travel walk tour room", "nav-sky": "constellation astronomy star moon space telescope", "nav-solar": "space planet mars moon sun saturn orbit astronomy",
+  "nav-pulse": "research trend reddit news topic opinions internet month recent", "nav-studio": "powerpoint presentation word excel spreadsheet image photo draw art generate write create letter pdf",
+  "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra",
+  "nav-play": "music keyboard synth song learn", "nav-lessons": "teach study school course quiz homework tutor teacher", "nav-wiki": "encyclopedia facts search article offline",
+  "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",
+  "nav-physics": "gravity simulation science experiment blocks", "nav-chess": "board opponent strategy", "nav-music": "song player visualizer sound mp3 audio listen",
+  "nav-water": "relax meditation calm breathing stress sleep", "nav-room": "ar augmented reality camera hologram", "nav-hands": "gesture camera wave touchless",
+  "nav-calendar": "appointment schedule event meeting date reminder", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
+  "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
+  "nav-voice": "speak talk sound kokoro mute", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
+  "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes reminders",
+  "nav-privacy": "data delete internet network security online", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer ai llm faster smarter brain",
+  "nav-skills": "teach instructions prompt custom", "nav-tools": "permissions allow deny features", "nav-links": "mcp server github integration connector",
+  "nav-addons": "plugin extension community install", "nav-updates": "upgrade release download", "nav-diagnostics": "problem error check help broken health",
+  "nav-license": "key legal terms", "drawer-motion": "animation stop still battery", "drawer-graphics": "quality fps performance slow gpu ultra",
+  "drawer-sounds": "quiet volume silent tones", "mic-motion": "microphone", "float-athena": "widget overlay launcher window",
+});
+const SMALL = new Set("a an the i my me to do how can is of for on in with and you she her athena please want".split(" "));
+/** The words of a search that say something: "how do I make a picture" is about "make picture". */
+export function wordsOf(search) {
+  const words = search.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean), telling = words.filter(word => !SMALL.has(word));
+  return telling.length ? telling : words;
+}

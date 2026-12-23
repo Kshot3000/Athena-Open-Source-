@@ -9,13 +9,14 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
-import { GROUPS, ORB_GROUPS, TRY, groupOf } from "./groups.mjs";
+import { GROUPS, ORB_GROUPS, PICTURED, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
+import { createNight } from "./night.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, gestureOf, headPose, statuePose } from "./statue.mjs";
 import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
-import { createDetail, createPace, IDLE_FPS } from "./pace.mjs";
+import { createDetail, createPace, graphicsLevel, IDLE_FPS } from "./pace.mjs";
 import { rekindle } from "./kindle.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
@@ -28,8 +29,17 @@ const TRAVEL = 150;           // the same for the orb's place on the screen
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const SUGGEST = 14000;        // milliseconds each idea stays on the home screen
 export const HORIZON = .62;   // where the temple's roof is on a phone, the same as in olympus.css
-/** Where the orbs stand round the middle one, as shares of the free width and height. */
-export const RING = Object.freeze([[-.82, -.68], [-1, .04], [-.76, .74], [.82, -.68], [1, .04], [.76, .74]]);
+/**
+ * Where the stars stand beside the orb, as shares of the free space on the
+ * left (the right mirrors it): three groups of one big star and two small.
+ */
+export const SKY = Object.freeze([
+  { big: [.72, .13], small: [[.22, .03], [.20, .25]] },
+  { big: [.22, .48], small: [[.68, .37], [.64, .60]] },
+  { big: [.70, .84], small: [[.20, .72], [.26, .96]] },
+]);
+/** The same with the big ones alone, for a small window. */
+export const FEW = Object.freeze([[.60, .10], [.25, .48], [.62, .86]]);
 
 function make(tag, className, text) {
   const node = document.createElement(tag);
@@ -47,16 +57,19 @@ function action(label, run, className = "oly-button") {
 /**
  * Where the orb and its ring go in a free space. Pure, so a test can prove that
  * nothing ever overlaps. `below` is the height of the words under the orb and
- * `u` the size of the type. `ring` is empty where the orbs would crowd it.
+ * `u` the size of the type. `ring` holds the big stars and `small` the small
+ * ones; both are empty where they would crowd the orb.
  */
 export function placeHome({ width, height, below = 0, u = 16, phone = false }) {
   const free = height - below - u * 3, across = Math.max(u * 6, Math.min(free * (phone ? .86 : .74), width * (phone ? .74 : .40), u * 44));
   const x = width / 2, y = Math.max(u + across / 2, (height - across - below - u * 1.5) * .46 + across / 2);
-  const wide = Math.min(width * .43, width / 2 - u * 4.6), tall = Math.min(height * .40, Math.min(y - u * 3, height - y - u * 5.4) / .74);
-  const ring = RING.map(([right, down]) => ({ x: x + right * wide, y: y + down * tall }));
-  const clear = !phone && tall > 0 && ring.every(spot => Math.hypot(spot.x - x, spot.y - y) > across / 2 + u * 5) &&
-    ring.every((spot, i) => ring.every((other, j) => i === j || Math.abs(spot.x - other.x) > u * 8 || Math.abs(spot.y - other.y) > u * 8.4));
-  return { x, y, across, ring: clear ? ring : [] };
+  // The sky beside it: what is left of the orb, and nearly the whole height.
+  const zone = x - across / 2 - u * 1.2, top = u * 2.8, deep = height - top - u * 4.2;
+  const put = ([right, down], left) => ({ x: left ? u * .4 + right * zone : width - u * .4 - right * zone, y: top + down * deep });
+  const both = pick => [true, false].flatMap(left => pick.map(at => put(at, left)));
+  if (phone || zone < u * 9 || deep < u * 18.5) return { x, y, across, ring: [], small: [] };
+  const roomy = zone >= u * 14.5 && deep >= u * 27;
+  return { x, y, across, ring: both(roomy ? SKY.map(({ big }) => big) : FEW), small: roomy ? both(SKY.flatMap(({ small }) => small)) : [] };
 }
 
 export function createOlympus(root, host) {
@@ -94,23 +107,58 @@ export function createOlympus(root, host) {
   // Where it is, and where it is going: its middle and width, in the middle part.
   const spot = { x: 0, y: 0, across: 0 }, goal = { x: 0, y: 0, across: 0 };
 
+  // ── Olympus behind it ───────────────────────────────────────
+  const sky = $("night"), gaze = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
+  let night = null, painted = false;
+  const wakeNight = () => {
+    night = createNight(sky); painted = false;
+    void night?.ready.then(() => { sky.hidden = night.lost; root.dataset.night = night.lost ? "still" : "alive"; if (!frame) draw(); });
+  };
+  if (!simple) { rekindle(sky, wakeNight); wakeNight(); }
+  /** How much may be drawn: the owner's choice, his card and how it copes. */
+  const graphicsNow = () => graphicsLevel({ choice: host.graphics?.() ?? "auto", card: core?.card, sharpness: detail.sharpness });
+
   // ── Tabs, orbs and pages ────────────────────────────────────
   for (const tab of document.querySelectorAll(".oly-tab[data-group]")) {
     tabs.set(tab.dataset.group, tab);
     tab.addEventListener("click", () => { host.closeMenu(); open(tab.dataset.group); });
   }
-  if (!simple) for (const { id, name, icon } of ORB_GROUPS) {
-    const orb = action("", () => open(id), "oly-orb"), glass = make("span", "oly-glass"), mark = make("i", "oly-glyph");
+  if (!simple) for (const { id, name } of ORB_GROUPS) {
+    const orb = action("", () => open(id), "oly-orb"), star = make("span", "oly-star");
     orb.dataset.group = id;
-    mark.style.setProperty("--icon", `url("./assets/olympus/app-${icon}.svg")`);
-    glass.setAttribute("aria-hidden", "true");
-    glass.append(mark);
-    orb.append(glass, make("span", "oly-name", name));
+    star.setAttribute("aria-hidden", "true");
+    orb.append(star, make("span", "oly-name", name));
     orbs.set(id, orb);
     $("nodes").append(orb);
     const wire = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    wire.dataset.group = id;
     wires.set(id, wire);
     $("links").append(wire);
+  }
+  // Two small stars beside each: one press opens the thing itself. A thin
+  // line joins them to theirs, as in a chart of the sky.
+  const minor = simple ? [] : ORB_GROUPS.flatMap(({ id }, from) => STARS[id].map(target => {
+    const button = document.getElementById(target), star = make("span", "oly-star"), line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    const node = action("", () => button.click(), "oly-orb oly-minor");
+    star.setAttribute("aria-hidden", "true");
+    node.append(star, make("span", "oly-name", button.querySelector("b").textContent));
+    $("nodes").append(node);
+    $("links").append(line);
+    return { from, button, node, line };
+  }));
+
+  // A card shows the screen it opens, or its icon where the screen is mostly text.
+  for (const { abilities } of ORB_GROUPS) for (const id of abilities) {
+    const ability = document.getElementById(id), name = id.slice(4), look = make("span", "ability-look");
+    look.setAttribute("aria-hidden", "true");
+    if (PICTURED.includes(name)) {
+      const picture = make("img", "");
+      Object.assign(picture, { alt: "", loading: "lazy", decoding: "async", width: 640, height: 400, src: `./assets/abilities/${name}.webp` });
+      look.append(picture);
+      ability.querySelector(".oly-glyph").remove();
+    } else look.append(ability.querySelector(".oly-glyph"));
+    ability.classList.add("ability-tall");
+    ability.prepend(look);
   }
   // Each card also offers words to try, so people learn that they can just ask.
   for (const [id, words] of Object.entries(TRY)) {
@@ -134,13 +182,13 @@ export function createOlympus(root, host) {
   const explore = $("explore"), allPages = [...pages.querySelectorAll(".oly-page")];
   /** Everyday words find a card by its name, its line, its page or its example. */
   function filterCards() {
-    const terms = explore.value.trim().toLowerCase().split(/\s+/).filter(Boolean), all = group === "explore";
+    const terms = wordsOf(explore.value), all = group === "explore";
     let found = 0;
     for (const page of allPages) {
       const title = page.querySelector("h2").textContent;
       let any = 0;
       for (const card of page.querySelectorAll(".oly-abilities>*")) {
-        const words = `${title} ${card.textContent} ${card.dataset.words ?? card.querySelector("[data-words]")?.dataset.words ?? ""}`.toLowerCase();
+        const words = `${title} ${card.textContent} ${WORDS[(card.matches(".ability") ? card : card.firstElementChild).id] ?? ""}`.toLowerCase();
         const hit = !all || terms.every(term => words.includes(term)), usable = !(card.matches(".ability") ? card : card.firstElementChild).hidden;
         card.classList.toggle("oly-away", !hit || !usable);
         if (hit && usable) any++;
@@ -166,7 +214,7 @@ export function createOlympus(root, host) {
     root.dataset.talk = talk.hidden ? "closed" : "open";
     root.dataset.fresh = String(!filled);
     root.dataset.view = view = next;
-    if (before !== next) arrange();
+    if (before !== next) { arrange(); if (next === "chat") host.talkOpened?.(); }
   }
 
   /** Work out where the orb and the ring go. Runs when something changed size, never per frame. */
@@ -191,6 +239,18 @@ export function createOlympus(root, host) {
         const [x1, y1] = at(from), [x2, y2] = at(to);
         for (const [name, value] of Object.entries({ x1, y1, x2, y2 })) wire.setAttribute(name, value);
       });
+      if (view === "home") minor.forEach(({ from, button, node, line }, i) => {
+        const at = home.small[i], a = home.ring[from], shown = Boolean(at) && !button.hidden && !button.disabled;
+        node.hidden = !shown;
+        line.style.display = shown ? "" : "none";
+        if (!shown) return;
+        node.style.left = at.x + "px"; node.style.top = at.y + "px";
+        // It leaves room for each star's rays, and for the name under the upper one.
+        const far = Math.hypot(at.x - a.x, at.y - a.y), away = [(at.x - a.x) / far, (at.y - a.y) / far];
+        const start = away[1] > .2 ? u * 4 : u * 2.6, end = far - (away[1] < -.2 ? u * 3.4 : u * 1.7);
+        for (const [name, value] of Object.entries({ x1: a.x + away[0] * start, y1: a.y + away[1] * start, x2: a.x + away[0] * end, y2: a.y + away[1] * end })) line.setAttribute(name, value.toFixed(1));
+      });
+      stage.style.setProperty("--under", home.small.length ? Math.max(u * 17, 2 * (home.x - home.ring[2].x - u * 4)) + "px" : "100%");
     } else {
       // It waits in the Ask bar, where the Talk button is.
       const box = seat.getBoundingClientRect(), from = middle.getBoundingClientRect();
@@ -503,7 +563,13 @@ export function createOlympus(root, host) {
     core_.style.width = core_.style.height = size.toFixed(1) + "px";
     core_.style.transform = `translate3d(${(spot.x - size / 2).toFixed(2)}px,${(spot.y - size / 2).toFixed(2)}px,0)`;
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
-    core?.draw({ ...look, size, sharpness: detail.sharpness, seconds, heat, sound, level });
+    const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
+    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && !simple && size > 300, phone: simple, seconds, heat, sound, level });
+    // Olympus rests while there are words to read, and on the light setting.
+    const awake = view === "home" || view === "voice";
+    if (night && (!painted || awake && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))
+      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse,
+        orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: awake ? spot.across : goal.across } });
     if (scene.open) scene.paint(performance.now());
     // She is small and calm, so every second picture of her is enough.
     if (!running() || turn++ % 2 === 0) drawAthena(level);
@@ -568,7 +634,7 @@ export function createOlympus(root, host) {
   function step(now) {
     frame = 0;
     if (!running()) return;
-    const { fps: usual, busy } = host.pace();
+    const { fps: usual, busy } = host.pace(core?.card);
     // After a while with nobody there and nothing going on, half the pictures do.
     if (busy || mood.state !== "standby" || working.length) stirred = now;
     const covered = document.querySelector("dialog[open]");
@@ -590,6 +656,7 @@ export function createOlympus(root, host) {
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!simple) lookAbout(now, elapsed);
+    for (const axis of ["x", "y"]) gaze[axis] += (aim[axis] - gaze[axis]) * (1 - Math.exp(-elapsed / 420));
     draw();
     frame = requestAnimationFrame(step);
   }
@@ -626,6 +693,7 @@ export function createOlympus(root, host) {
     glance.x = reach((event.clientX - box.x - box.width / 2) / (innerWidth * .5));
     glance.y = reach((box.y + box.height * .5 - event.clientY) / (innerHeight * .6));
     glance.until = performance.now() + 2500;
+    aim.x = event.clientX / innerWidth * 2 - 1; aim.y = event.clientY / innerHeight * 2 - 1;
   });
   touch.addEventListener("click", () => host.touch());
   $("voice-close").addEventListener("click", () => { showTalk(); host.focusAsk(); });
@@ -724,7 +792,7 @@ export function createOlympus(root, host) {
   const fit = new ResizeObserver(() => {
     arrange();
     // A new window size is a new screen: the orb is in its place at once.
-    if (shape.width !== root.clientWidth || shape.height !== root.clientHeight) { shape.width = root.clientWidth; shape.height = root.clientHeight; Object.assign(spot, goal); }
+    if (shape.width !== root.clientWidth || shape.height !== root.clientHeight) { shape.width = root.clientWidth; shape.height = root.clientHeight; painted = false; Object.assign(spot, goal); }
     draw();
   });
   for (const box of [root, stage, consoleBox, her, greeting, seat]) fit.observe(box);

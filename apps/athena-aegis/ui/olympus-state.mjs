@@ -42,6 +42,7 @@ const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/
  * @param {string}  [s.activity]  resolvePresence activity
  * @param {string}  [s.voiceIn]   voice-in state while the owner is talking to her
  * @param {boolean} [s.waking]    the microphone is open for her name
+ * @param {boolean} [s.writing]   words of her answer are arriving
  * @param {string}  [s.step]      the tool step running now
  * @param {object}  [s.model]     { state, description }
  * @param {boolean} [s.loading]   the model is being loaded
@@ -59,7 +60,7 @@ export function olympusState(s = {}) {
     case "listening": return result("listening", "Listening", s.voiceIn === "transcribing" ? "Working out what you said."
       : s.voiceIn === "listening" || s.voiceIn === "hearing" ? "Go ahead. Your voice stays on this device."
         : "Mic motion reacts to how loud you are. It doesn't understand words.");
-    case "thinking": return result("thinking", "Thinking", words(s.step));
+    case "thinking": return s.writing && !words(s.step) ? result("thinking", "Answering") : result("thinking", "Thinking", words(s.step));
   }
   const model = s.model ?? {}, description = words(model.description);
   if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her model is loading on this device.");

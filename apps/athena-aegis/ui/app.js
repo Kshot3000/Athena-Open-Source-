@@ -26,7 +26,7 @@ import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
-import { heroFrameRate, paceViews, viewFrameRate } from "./pace.mjs";
+import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
 import { frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
@@ -413,12 +413,25 @@ const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{};
 const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
-const nearLatest = () => el.workspace.scrollHeight-el.workspace.clientHeight-el.workspace.scrollTop<=32;
+// CHAT-READ-1: an answer is read from its first line. The view follows it only
+// until the question reaches the top; from there the owner scrolls.
+const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
+function latestTop(){
+  const asked=[...el.messages.querySelectorAll(".message-user")].at(-1);
+  if(!asked)return endOfChat();
+  const top=asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop;
+  return Math.max(0,Math.min(endOfChat(),top-20));
+}
+const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
+let scrolledIn=null;
 function updateLatestControl(){
-  el.jumpLatest.hidden=!el.messages.children.length||nearLatest();
+  el.jumpLatest.hidden=!el.messages.children.length||endOfChat()-el.workspace.scrollTop<=32;
 }
 function scrollToLatest(){
-  el.workspace.scrollTop=el.workspace.scrollHeight;
+  // Never back up in the conversation he is reading.
+  const top=latestTop();
+  if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
+  scrolledIn=state.selectedId;
   updateLatestControl();
 }
 
@@ -1196,7 +1209,7 @@ function renderStatus(){
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
   $("about-runtime").textContent=server
     ?"This PC app uses the local Qwen server from its launch environment. Run athena doctor if the connection fails."
-    :"The Windows installer requires a verified Qwen3.5-4B bundle; Android standard requires the verified 4B on Hexagon, Lite the verified Qwen3.5-0.8B on CPU.";
+    :ready?"Her model is running on this device.":"Her model is not running yet. System readiness shows what is missing.";
   renderPanel();
   renderComposer();
 }
@@ -1836,10 +1849,11 @@ function renderModels(){
   for(const row of platform==="windows"?pcFirst(rows):rows){
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
-    title.textContent=row.name+(row.isActive?" · ACTIVE":"")+(row.isDefault?" · DEFAULT":"")
-      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · RECOMMENDED BIG BRAIN":"");
+    title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?" · in use":"")
+      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · recommended for a strong PC":"");
     const meta=document.createElement("small");
-    meta.textContent=`${row.status} · ${row.tier} tier · ${row.size} ${row.quant} · ${row.licence||"licence unlisted"} · `
+    meta.textContent=[row.isDefault?"Comes with Athena":"",`${row.size} ${row.quant}`,row.licence||"licence unlisted"].filter(Boolean).join(" · ");
+    meta.title=`${row.status} · ${row.tier} tier · `
       +(row.scores?`eval mean ${row.scores.mean} across ${row.scores.splits} splits`:"no eval scores logged");
     card.append(title,meta);
     if(platform==="windows"&&row.id===BIG_MODEL_ID){
@@ -1858,7 +1872,7 @@ function renderModels(){
       }else{
         // GLIMMER-APP-1: a PC brain shows what the owner can do with it now;
         // its download is offered below, beside where its file goes.
-        if(key!=="select"&&isPcChoice(row.id,platform))continue;
+        if(key!=="select"&&isPcChoice(row.id,platform)||key==="select"&&row.isActive)continue;
         const reason=plan?plan.reason:row.actions[key].reason;
         button.disabled=true;
         button.textContent=`${label} — ${reason}`;
@@ -3607,12 +3621,12 @@ function selectConversation(thread){
   }
   state.selectedId=thread.id;
   el.prompt.value=thread.draft;
-  renderAll();
-  if(thread.followLatest) scrollToLatest();
+  renderAll();olympus.showTalk();
+  if(thread.followLatest??true) scrollToLatest();
   else el.workspace.scrollTop=thread.scrollTop??0;
   updateLatestControl();
   const wasOpen=body.classList.contains("menu-open");
-  closeMenu();olympus.showTalk();
+  closeMenu();
   if(wasOpen) $("conversation").focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
@@ -4260,8 +4274,9 @@ $("quick-replies").addEventListener("change",event=>{
   renderQuickReplies();prepareModel();
   info(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
-$("nav-model").addEventListener("click",()=>{closeMenu();el.dialog.showModal();});
-$("info-button").addEventListener("click",()=>$("nav-model").click());
+// Models: the real list, on the Settings page.
+$("nav-model").addEventListener("click",()=>{closeMenu();olympus.open("settings");$("model-settings").scrollIntoView({block:"start"});$("model-settings").focus({preventScroll:true});});
+$("info-button").addEventListener("click",()=>el.dialog.showModal());
 $("dialog-close").addEventListener("click",()=>el.dialog.close());
 $("about-done").addEventListener("click",()=>el.dialog.close());
 el.menu.addEventListener("click",()=>{
@@ -4278,7 +4293,7 @@ for(const node of [el.backdrop,$("menu-close")])node.addEventListener("click",()
 el.workspace.addEventListener("scroll",updateLatestControl,{passive:true});
 el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
-  scrollToLatest();
+  el.workspace.scrollTop=endOfChat();updateLatestControl();
 });
 window.addEventListener("resize",updateLatestControl);
 document.addEventListener("keydown",event=>{
@@ -4439,10 +4454,19 @@ const renderSounds=()=>{
 };
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();
+// ULTRA-1: how richly the main screen is drawn. Automatic reads the graphics card.
+let graphics=GRAPHICS.find(choice=>choice===deviceStorage()?.getItem(GRAPHICS_KEY))??"auto";
+const renderGraphics=()=>{$("graphics-choice").textContent={auto:"Automatic",ultra:"Ultra",light:"Light"}[graphics];};
+$("drawer-graphics").addEventListener("click",()=>{
+  graphics=GRAPHICS[(GRAPHICS.indexOf(graphics)+1)%GRAPHICS.length];
+  try{deviceStorage()?.setItem(GRAPHICS_KEY,graphics);}catch{/* It holds until the app closes. */}
+  renderGraphics();
+});
+renderGraphics();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
 function olympusSignals(){return{
-  activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
+  activity:state.looking?"thinking":presence?.activity,writing:!!state.progress?.draft,refusal:state.aegisBlock?state.aegisReason:"",
   approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
   voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
   step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
@@ -4455,6 +4479,7 @@ function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
 const olympus=createOlympus($("olympus"),{
   tone:name=>tones.play(name),
+  talkOpened:()=>scrollToLatest(),
   platform,closeMenu,
   // A taught task answers to the first of its permissions that is off.
   toolIdFor:runner=>{
@@ -4464,7 +4489,8 @@ const olympus=createOlympus($("olympus"),{
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:olympusSignals,
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
-  pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
+  graphics:()=>graphics,
+  pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
   // The words she is saying aloud right now, so her face can fit them.
   saying:spokenWords,
   soundLevel:olympusSound,

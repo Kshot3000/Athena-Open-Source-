@@ -20,6 +20,11 @@
  -webkit-mask:linear-gradient(90deg,transparent,#000 55%),linear-gradient(transparent 25%,#000 60%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 55%) intersect,linear-gradient(transparent 25%,#000 60%)}
 .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.22}
 .olympus>*{position:relative;z-index:1}
+/* The same night, alive (night.mjs). It dims and stops behind words. */
+.olympus>.oly-night{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;transition:opacity .6s}
+.olympus[data-night=alive]:is(::before,::after){opacity:0}
+.olympus[data-night=alive]::after{display:none}
+.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.42}
 
 /* The tabs. */
 .sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:var(--a-rail-w);display:flex;flex-direction:column;gap:2px;padding:var(--a-gap-4) var(--a-gap-3) var(--a-gap-3);background:var(--a-rail);border-right:1px solid var(--a-line);box-shadow:none}
@@ -75,19 +80,39 @@
 .oly-core[data-still=true] canvas{display:none}
 .oly-touch{position:absolute;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .oly-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.oly-links line{stroke:#8fd0ff;stroke-width:1.5;opacity:.3;transition:opacity .3s,stroke-width .3s}
+.oly-links line{stroke:#8fd0ff;stroke-width:1.2;opacity:.26;transition:opacity .3s,stroke-width .3s}
+/* The way to the orb shows only while light travels it. */
+.oly-links line[data-group]:not([data-working=true]){opacity:0}
 .oly-links line[data-working=true]{opacity:1;stroke-width:2.5;stroke-dasharray:3 9;stroke-linecap:round;animation:oly-run .8s linear infinite}
 @keyframes oly-run{to{stroke-dashoffset:-12}}
-.oly-orb{position:absolute;translate:-50% calc(var(--a-u)*-2.3);display:grid;justify-items:center;gap:var(--a-gap-2);padding:0;border:0;border-radius:var(--a-round-l);background:none;color:var(--a-ink);font:600 calc(var(--a-u)*1.05)/1.3 var(--a-face);cursor:pointer}
-.oly-glass{display:grid;place-items:center;width:calc(var(--a-u)*4.6);height:calc(var(--a-u)*4.6);border-radius:50%;
- background:radial-gradient(circle at 34% 26%,#cfeaff66,transparent 34%),radial-gradient(circle at 50% 60%,#1b5fc0,#0c2c69 55%,#071a43 78%);
- box-shadow:inset 0 0 1.1em #7fd2ff88,0 0 0 1px #9fdcff77,0 0 1.8em #3b9dff55;transition:scale var(--a-calm),box-shadow var(--a-calm)}
-.oly-glass .oly-glyph{width:1.6em;height:1.6em;color:#fff}
-.oly-orb:is(:hover,:focus-visible,[data-working=true]) .oly-glass{scale:1.08;box-shadow:inset 0 0 1.3em #a5e4ff,0 0 0 2px #cdefff,0 0 2.6em #4fb0ffaa}
+.oly-orb{position:absolute;translate:-50% calc(var(--a-u)*-2.3);display:grid;justify-items:center;gap:0;padding:0;border:0;border-radius:var(--a-round-l);background:none;color:var(--a-ink);font:600 calc(var(--a-u)*1.05)/1.3 var(--a-face);cursor:pointer}
+/* Each group is a star (owner, 2026-12-23: "instead of floating orbs we use
+   stars"): a white heart, a halo in its own colour and rays, four long and
+   four short. It twinkles slowly, and flares for what she is really using. */
+.oly-star{position:relative;display:block;width:calc(var(--a-u)*4.6);height:calc(var(--a-u)*4.6);transition:scale var(--a-calm),filter var(--a-calm)}
+.oly-star::before,.oly-star::after{content:"";position:absolute;inset:-44%;border-radius:50%;pointer-events:none}
+.oly-star::before{background:radial-gradient(circle,#fff 0 4%,color-mix(in srgb,var(--star) 70%,#fff) 7%,color-mix(in srgb,var(--star) 46%,transparent) 12%,color-mix(in srgb,var(--star) 17%,transparent) 24%,color-mix(in srgb,var(--star) 5%,transparent) 36%,transparent 50%),
+ radial-gradient(50% 1.15% at 50% 50%,#fff,color-mix(in srgb,var(--star) 65%,transparent) 32%,transparent 88%),radial-gradient(1.15% 50% at 50% 50%,#fff,color-mix(in srgb,var(--star) 65%,transparent) 32%,transparent 88%)}
+.oly-star{margin-bottom:calc(var(--a-u)*.75)}
+.oly-star::after{rotate:45deg;scale:.5;opacity:.75;background:radial-gradient(50% 1.7% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%),radial-gradient(1.7% 50% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%)}
+.oly-orb{--star:#8fd4ff}
+.oly-minor{translate:-50% calc(var(--a-u)*-1.4);font-size:var(--a-type);font-weight:500;color:var(--a-ink-2)}
+.oly-minor .oly-star{width:calc(var(--a-u)*2.8);height:calc(var(--a-u)*2.8);margin-bottom:calc(var(--a-u)*.15)}
+.oly-orb:nth-child(3n+2){--star:#ffd98a}
+.oly-orb:nth-child(3n){--star:#b9ccff}
+.olympus[data-live=true][data-view=home] .oly-star::before{animation:oly-twinkle 5.5s ease-in-out infinite alternate}
+.olympus[data-live=true][data-view=home] .oly-star::after{animation:oly-glint 4.1s ease-in-out infinite alternate}
+.oly-orb:nth-child(2n) .oly-star:is(::before,::after){animation-delay:-2.3s!important}
+.oly-orb:nth-child(3n) .oly-star:is(::before,::after){animation-delay:-3.7s!important}
+@keyframes oly-twinkle{from{scale:.94;opacity:.86}to{scale:1.05;opacity:1}}
+@keyframes oly-glint{from{scale:.42;opacity:.45}to{scale:.56;opacity:.9}}
+.oly-orb:is(:hover,:focus-visible) .oly-star{scale:1.22}
+.oly-orb[data-working=true] .oly-star{scale:1.4;filter:brightness(1.35)}
+.oly-name{text-shadow:0 0 .4em var(--a-night),0 0 .8em var(--a-night)}
 .oly-orb:hover .oly-name{color:#fff}
 :is(.oly-orb,.oly-links){transition:opacity .35s}
 .oly-stage:not([data-ring=true]) :is(.oly-orb,.oly-links){opacity:0;visibility:hidden}
-.oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),calc(100% - var(--a-u)*2));display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
+.oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),var(--under,100%),calc(100% - var(--a-u)*2));display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
 .olympus:not([data-view=home]) .oly-under{visibility:hidden}
 .olympus .athena-greeting{margin:0;padding:0;max-width:none;text-align:center;color:var(--a-ink-2)}
 .olympus #athena-greeting-line{font:500 var(--a-type-title)/1.2 var(--a-face-title);letter-spacing:.03em;color:var(--a-gold)}
@@ -109,16 +134,34 @@
 .oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent;background:none}
 .oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}
 .olympus .messages{display:grid;gap:var(--a-gap-5)}
-.olympus .message{display:block;margin:0}
+.olympus .message{position:relative;display:block;margin:0}
 .olympus .message-avatar{display:none}
 .olympus .message-body{padding:0;border:0;background:none;box-shadow:none}
 .olympus .message-user{justify-self:end;max-width:82%}
 .olympus .message-user .message-body{padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-round-l) var(--a-round-l) calc(var(--a-u)*.3);background:var(--a-mine)}
 .olympus .message-content{font-size:calc(var(--a-u)*1.06);line-height:1.65;color:var(--a-ink)}
+.olympus .message-heading{margin:0 0 var(--a-gap-1);min-height:max(28px,calc(var(--a-u)*1.9))}
+.olympus .message-heading :is(strong,small){font-size:var(--a-type-small)}
+.olympus .message-heading strong{color:var(--a-ink-2);font-weight:600}
 .olympus .message-heading small{color:var(--a-ink-3)}
+/* His own words stand by themselves: the side and the colour say whose they are. */
+.olympus .message-user .message-heading{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+.olympus .message-user .message-actions{position:absolute;right:0;top:100%;margin:2px 0 0}
+.olympus .message-user:not(:hover,:focus-within) .message-actions{opacity:0}
+.olympus :is(.message-action,.message-listen,.md-code-copy){min-height:max(30px,calc(var(--a-u)*1.9));padding:0 .8em;border:0;border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face)}
+.olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
+.olympus .message-athena .message-actions{margin:var(--a-gap-1) 0 0 -.8em}
+/* An answer reads like a good page. */
+.olympus .message-content.md .md-heading{margin:1.3em 0 .4em;color:var(--a-ink);font:600 calc(var(--a-u)*1.22)/1.35 var(--a-face);letter-spacing:0;text-transform:none;font-variant:normal}
+.olympus .message-content.md .md-heading:first-child{margin-top:0}
+.olympus .message-content.md li::marker{color:var(--a-ink-3)}
+.olympus .message-content.md :is(th,td){font-size:var(--a-type);padding:.55em .9em}
+.olympus .message-content.md th{color:var(--a-ink-2);font-weight:600}
 /* What waits for his yes is asked once, on the card above the Ask bar. */
 .olympus :is(.agent-step-ask,.agent-step-preview){display:none}
-.olympus .jump-latest{bottom:12px;background:var(--a-panel);border-color:var(--a-line-strong);color:var(--a-ink)}
+/* Beside the words, never on them. */
+.olympus .jump-latest{bottom:var(--a-gap-2);left:min(calc(50% + var(--a-u)*23.5),calc(100% - 52px));display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:50%;transform:none;background:var(--a-panel);border-color:var(--a-line-strong);color:var(--a-ink);font-size:20px}
+.olympus .jump-latest span{margin:0;color:inherit}
 
 /* The pages: every ability is a card with a picture, one line and words to try. */
 .oly-pages{flex:1;min-height:0;overflow:auto;padding:var(--a-gap-5) max(var(--a-gap-4),calc((100% - var(--a-u)*68)/2)) var(--a-gap-5);scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent;outline:none;animation:oly-in var(--a-calm)}
@@ -141,6 +184,12 @@
 .ability-box .ability:hover{background:#ffffff08}
 .ability:disabled{opacity:.55;cursor:default}
 .ability .oly-glyph{width:1.6em;height:1.6em;color:var(--a-light)}
+.ability-tall{flex-direction:column;gap:0;padding:0;overflow:hidden}
+.ability-tall .ability-copy{padding:var(--a-gap-3) var(--a-gap-4)}
+.ability-look{display:grid;place-items:center;width:100%;aspect-ratio:2;overflow:hidden;background:radial-gradient(circle at 50% 45%,#16397a,#0b1b41 72%)}
+.ability-look img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--a-calm)}
+.ability-look .oly-glyph{width:calc(var(--a-u)*3.2);height:calc(var(--a-u)*3.2)}
+.ability:hover .ability-look img{transform:scale(1.03)}
 .ability-copy{display:grid;min-width:0}
 .ability-copy strong{font-weight:600;font-size:calc(var(--a-u)*1.1);line-height:1.4}
 .ability-copy b{font:inherit}
@@ -156,6 +205,9 @@
 .oly-prefs :is(small,label){font-size:var(--a-type);color:var(--a-ink-2);line-height:1.5}
 .oly-brain{display:flex;align-items:center;gap:var(--a-gap-4)}
 .oly-brain .model-status{flex:1;display:grid;margin:0;justify-items:start;text-align:left}
+.oly-sub{margin-top:var(--a-gap-5)!important;color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
+.oly-page-head+.oly-sub{margin-top:var(--a-gap-4)!important}
+.olympus[data-group=explore] .oly-sub{display:none}
 .oly-page-foot{margin-top:var(--a-gap-5);color:var(--a-ink-3)}
 .oly-page-foot p{font-size:var(--a-type-small)}
 
@@ -316,6 +368,7 @@
 }
 @media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
 @media (prefers-reduced-motion:reduce){.olympus *,.sidebar{animation:none!important;transition:none!important}}
+:root:not([data-motion=running],[data-motion=resting]) :is(.olympus *,.sidebar){animation:none!important}
 .olympus:not([data-live=true]) *{animation-play-state:paused!important}
 @media (forced-colors:active){.oly-glyph{background:ButtonText}.oly-glass{border:1px solid ButtonText}}
 
