@@ -8,6 +8,7 @@ import { CREDIT, LAYER_NAMES, LOOKS, SCOPE, STOPS, belongsTo, bodyAnswer, bodyTo
 import { createBodyScene } from "./body-scene.mjs";
 import { JOURNEYS, journeyOf, quizFor, quizOf } from "./body-paths.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { beside } from "./view-frame.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 /** The two files of the model, unpacked by the browser itself. */
@@ -39,7 +40,7 @@ export function createBody(root, host) {
   }
   /** Keep the body clear of the panels on a wide window. */
   function panels() {
-    const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar"), left = side.offsetWidth ? side.offsetWidth + 18 : 0, right = ui.detail.offsetWidth + 18;
+    const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar"), left = side.offsetWidth ? side.offsetWidth + 18 : 0, right = beside(root, ui.detail) + 18;
     root.style.setProperty("--foot", `${foot.offsetHeight}px`);
     root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`); const low = ui.caption.hidden ? foot : ui.caption;
     scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight + 6, bottom: root.clientHeight - low.offsetTop + 8 } : { left: 0, right: 0, top: 0, bottom: 0 });

@@ -44,6 +44,10 @@ from it. This is called perturbation; the restart that keeps every dot right
 was described by Zhuoran in 2021. The picture is made strip by strip so that
 the page never waits, then smoothed twelve times once it rests.
 
+When the window changes its size, what is drawn stays on the screen, a little soft,
+until the new size has its own picture. The whole figure is made to fit between the
+panels again; a place that was flown to stays where it is (DEEP-KEEP-1).
+
 In a flight each picture is 0.62 times as wide as the one before. At most three
 are worked out ahead of what is seen, and the one left furthest behind is given
 up first (`aheadInFlight`, `behindInFlight`). Without that limit a fast card ran
