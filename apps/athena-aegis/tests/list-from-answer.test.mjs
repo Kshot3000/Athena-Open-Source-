@@ -83,6 +83,7 @@ test("the app says what it did with her answer, and what it could not", () => {
   const { book, parse, texts } = desk("milk"), ask = parse("give me a recipe for lasagna and put the ingredients on my shopping list");
   assert.equal(answerList({ ...ask, heading: "Shopping list" }, book, { answer: LASAGNA }).reply, "I put 1 lb ground beef, 2 cloves garlic and Salt and pepper on your shopping list."); assert.equal(texts().length, 4);
   assert.equal(answerList({ ...ask, heading: "Shopping list" }, book, { answer: "I don't know that one." }).reply, "There was no list in that answer, so I put nothing on your shopping list."); assert.equal(texts().length, 4);
+  assert.match(answerList({ ...ask, heading: "Shopping list" }, book, { answer: "Try an omelette with the milk and eggs." }).reply, /^There was no list/); assert.match(answerList({ ...ask, heading: "Shopping list" }, desk().book, { answer: "For that you need rice, cod fillets and lemons." }).reply, /^I put rice, cod fillets and lemons on your shopping list/);
   assert.match(askForList("give me a recipe for lasagna", "Shopping list"), /^give me a recipe for lasagna\n\n.*"Shopping list"/s);
 });
 

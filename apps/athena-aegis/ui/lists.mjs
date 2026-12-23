@@ -417,6 +417,8 @@ export const LIST_REFUSED = Object.freeze({
 /** Null when these words may be kept, or why not. */
 export const refusal = (texts, screen = () => []) => texts.some(looksSecret) ? "secret" : texts.some(text => screen(text).length) ? "aegis" : null;
 
+// "You need rice, cod and lemons" is a list. "Try an omelette with milk and eggs" is an idea.
+const threeUp = items => items.length > 2 ? items : [];
 /** Carries out what was asked and says so: { reply, list, open, refused }. `remind` sets a reminder and says how. */
 export function answerList(ask, book, { screen = () => [], answer = "", question = "", remind = () => "", also = () => "", photos = true } = {}) {
   const asking = ask.unsure?.length ? { do: ask.do, list: ask.list ?? null, ...(ask.fresh && { fresh: ask.fresh }), ids: [...new Set(ask.unsure.flatMap(([, , ids]) => ids ?? []))] } : null;
@@ -446,7 +448,7 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
   if (ask.do === "take" && ask.from && !ask.ask && !(new RegExp(`\\b${ask.from}`, "i").test(`${question} ${answer}`) && fromPaper(answer).items.length) && !readBefore({ question, answer, food: ask.food }).length) return say(`I don't see a ${ask.from === "pdf" ? "PDF" : ask.from} in this chat. ${photos || !/^(?:receipt|bill|photo|pic|image|screenshot|flyer|leaflet|cookbook)/.test(ask.from) ? `Press + beside the Ask bar and add ${/^(?:receipt|bill|flyer|leaflet|cookbook)/.test(ask.from) ? "a photo of it" : "it"}` : "This brain can't read photos yet, but it reads a PDF. Press + beside the Ask bar and add it"}, then say that again.`);
   if (ask.do === "take") {
     const shop = ask.list === SHOPPING, paper = ask.from && fromPaper(answer, { shop, food: ask.food, name: ask.heading }), lines = paper ? [] : linesOf(answer, ask.which, ask.heading);
-    const items = paper ? paper.items.length ? paper.items : ask.had ?? [] : shop ? toBuy(lines.length || !ask.ask ? lines : fromPaper(answer).items) : lines;
+    const items = paper ? paper.items.length ? paper.items : ask.had ?? [] : shop && !lines.length && ask.ask ? threeUp(fromPaper(answer).items) : shop ? toBuy(lines) : lines;
     if (!items.length && paper) return say(`I can't make out ${ask.food ? "any food" : "what is"} on ${/^(?:photo|picture|pic|image|screenshot|scan)$/.test(ask.from) ? "it" : `that ${ask.from === "pdf" ? "PDF" : ask.from}`}. Tell me what to put on ${ask.list ? book.called(ask.list) : "the list"}, or add a closer photo.`);
     if (!items.length && ask.ask) return say(`There was no list in that answer, so I put nothing on ${ask.list ? book.called(ask.list) : "a list"}.`);
     if (!items.length) return ask.soft ? null : say(ask.which === "ingredients" ? "I can't see any ingredients in my last answer. Tell me what to put on the list." : "I can't see a list in my last answer. Tell me what to put on it.");
