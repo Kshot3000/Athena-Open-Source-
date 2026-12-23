@@ -11,12 +11,13 @@ function harness(){
   let resume, sent=0, timer;
   const document={hidden:true,addEventListener:(_,fn)=>resume=fn};
   const noop=()=>{};
-  const env={state,document,quickAsk:{waits:false,sync:noop},el:{prompt:{value:'hello'}},current:()=>thread,
+  const env={state,document,quickAsk:{waits:false,sync:noop},stay:{hidden:false},el:{prompt:{value:'hello'}},current:()=>thread,
     syncMotion:noop,prepareModel:noop,nativeAvailable:()=>true,createSelfWake:()=>({may:()=>false}),renderStatus:noop,renderModels:noop,renderComposer:noop,info:noop,
     sendComposerMessage:()=>sent++,getQwenStatus:async()=>({state:'ready'}),
     clearTimeout:noop,setTimeout:fn=>timer=fn,STARTING_POLL_MS:750,IDLE_POLL_MS:12000};
   const start=src.indexOf('document.addEventListener("visibilitychange",()=>{\n  syncMotion();');
-  runInNewContext(src.slice(src.indexOf('function queuedDraftMatches'),src.indexOf('function renderComposer'))+
+  const unseen=src.indexOf('const unseen=');
+  runInNewContext(src.slice(unseen,src.indexOf('\n',unseen)+1)+src.slice(src.indexOf('function queuedDraftMatches'),src.indexOf('function renderComposer'))+
     src.slice(src.indexOf('function flushPendingSend'),src.indexOf('async function startModel'))+
     src.slice(start,src.indexOf('\n});',start)+4),env);
   return {env,sent:()=>sent,show:async()=>{document.hidden=false;resume();await new Promise(setImmediate);assert.equal(typeof timer,'function');}};

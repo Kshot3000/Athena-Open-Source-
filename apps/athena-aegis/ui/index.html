@@ -203,6 +203,7 @@
           <div class="oly-set">
             <h3 class="oly-sub">This app</h3>
             <div class="oly-abilities">
+              <button type="button" id="nav-stay" class="ability" aria-haspopup="dialog" aria-controls="stay" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-stay.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Always ready</b> <small id="stay-state">Off</small></strong><span class="ability-line">By the clock when you close her</span></span></button>
               <button type="button" id="nav-updates" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-updates.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Updates &amp; versions</b> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></strong><span class="ability-line">Check for a newer version</span></span></button>
               <button type="button" id="nav-diagnostics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">System readiness</b></strong><span class="ability-line">See if everything works</span></span></button>
               <button type="button" id="nav-license" class="ability" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">License</b></strong><span class="ability-line" id="license-row">Checking this device for a license…</span></span></button>
@@ -1608,7 +1609,7 @@
   <p data-quick="keys" class="quick-keys"></p>
   <p data-quick="status" role="status"></p>
   <p class="quick-row"><button type="button" data-quick="try" class="primary">Try it now</button><button type="button" data-quick="change">Change the key</button></p>
-  <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena is open, minimized too. She sees this key and no other, and she reads selected text only when you press it.</span></div>
+  <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena runs, minimized or by the clock too. She sees this key and no other, and she reads selected text only when you press it.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="anywhere-switch-label" aria-describedby="anywhere-switch-hint" data-quick="switch"><i></i></button></div>
 </dialog>
 <dialog id="dictate" class="about-dialog access-dialog anywhere" aria-labelledby="dictate-title" closedby="any">
@@ -1623,6 +1624,26 @@
   <p class="quick-row"><button type="button" data-quick="change">Change the key</button><button type="button" data-quick="copy" hidden>Copy what you said last</button></p>
   <div class="access-row"><div><strong id="dictate-switch-label">Listen for the dictation key</strong><span id="dictate-switch-hint">To dictate, the microphone is on only while a line at the bottom of the screen says so. Your voice stays on this PC and isn't kept.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="dictate-switch-label" aria-describedby="dictate-switch-hint" data-quick="switch"><i></i></button></div>
+</dialog>
+<dialog id="stay" class="about-dialog access-dialog stay" aria-labelledby="stay-title" closedby="any">
+  <div class="dialog-head"><h2 id="stay-title" tabindex="-1" autofocus>Always ready</h2><button type="button" data-stay="close" aria-label="Close always ready">×</button></div>
+  <p>Close her window, and she stays by the clock at the bottom right of your screen. One click on her icon opens her again. Windows may keep it behind the small arrow there.</p>
+  <div class="access-row"><div><strong id="stay-on-label">Stay ready when the window closes</strong><span id="stay-on-hint">Your keys, reminders, routines and long jobs go on. Her voice, a talk, music and the camera stop.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="stay-on-label" aria-describedby="stay-on-hint" data-stay="on"><i></i></button></div>
+  <p data-stay="hears" hidden>The microphone goes on listening for her name. What it hears stays on this PC and isn't kept.</p>
+  <div class="access-row" data-stay="with"><div><strong id="stay-login-label">Start with Windows</strong><span id="stay-login-hint">She starts straight to the clock and opens no window.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="stay-login-label" aria-describedby="stay-login-hint" data-stay="login"><i></i></button></div>
+  <div data-stay="blocked" hidden><p>Windows has her switched off in its own list of startup apps.</p><p class="quick-row"><button type="button" data-stay="startup">Open that list</button></p></div>
+  <p>After ten minutes with nothing to do she gives the memory of your graphics card back. Call her, and she is awake again in a few seconds.</p>
+  <p data-stay="status" role="status"></p>
+</dialog>
+<dialog id="stay-ask" class="about-dialog access-dialog stay" aria-labelledby="stay-ask-title">
+  <div class="dialog-head"><h2 id="stay-ask-title">Stay ready for you?</h2></div>
+  <p>This only works while Athena runs: <strong data-stay="uses" translate="no"></strong>.</p>
+  <p>She can stay by the clock at the bottom right of your screen. One click on her icon opens this window again.</p>
+  <p data-stay="hears" hidden>The microphone goes on listening for her name. What it hears stays on this PC and isn't kept.</p>
+  <p class="quick-row"><button type="button" class="primary" data-stay="stay">Stay ready</button><button type="button" data-stay="end">Close Athena</button></p>
+  <p><small>You can change this under Settings, Always ready.</small></p>
 </dialog>
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>

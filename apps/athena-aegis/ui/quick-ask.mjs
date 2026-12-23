@@ -60,7 +60,7 @@ export function snapshotOf({ messages = [], waiting = null, note = "", busy = fa
  * `fresh()` starts one, `select(chat)`, `has(chat)`, `send(words)`, `stop()`, `talk()`,
  * `about(chat, what)` holds the selected text for the next question, `attach(text)` a long one as a document,
  * `language()` of the menus, `quiet()` ends talk and voice, `view()` names what lies over the chat (a list), `page(url)`,
- * `look()` the owner's text size in percent and contrast, `typed()` and `clear()` its Ask bar, `focus()`, `show(chat)`, `invoke`, `listen`, `storage()`, `now()`
+ * `woken()` the key was pressed, `look()` the owner's text size in percent and contrast, `typed()` and `clear()` its Ask bar, `focus()`, `show(chat)`, `invoke`, `listen`, `storage()`, `now()`
  */
 export function createQuickAsk(host) {
   const now = () => host.now?.() ?? Date.now();
@@ -180,6 +180,7 @@ export function createQuickAsk(host) {
       if (chat && (!host.has(chat) || now() - asked > GO_ON) && !host.state().busy) reset();
       over = host.view();
       if (!settings.used) { settings.used = true; keep(); }
+      host.woken?.();
       sync();
     },
     hello() { sent = ""; sync(); },

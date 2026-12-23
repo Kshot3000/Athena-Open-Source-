@@ -59,7 +59,7 @@ test("loading queue sends once and never sends a different draft or session",()=
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"},tasks:[]};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>true,document:{hidden:false},parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>true,document:{hidden:false},unseen:()=>false,parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+

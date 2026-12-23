@@ -7,7 +7,7 @@ Windows only. Press **Alt + Shift + Space** in any program. A small bar opens ov
 - It is a real chat with her: "add milk to my shopping list", "remind me at 5 to call Sam", "what's on my calendar tomorrow". Another question within ten minutes goes on in the same chat.
 - An empty bar goes away when you click elsewhere. One with an answer stays, so that you can read it beside your work.
 - What she opens (a map, a game, the settings) is in her own window, so that comes to the front. The same when she needs your OK for something.
-- The key works while Athena is open, minimized too. When she is closed, nothing listens.
+- The key works while Athena runs, minimized or [by the clock](STAY_READY.md) too. When she is closed, nothing listens.
 
 Ask "how do I ask you from another program?", or open **Ask from anywhere** under **Files**, to see the key, change it or switch it off. "Turn off the hotkey" does it too.
 
@@ -54,4 +54,4 @@ In a child's profile there is no key. When another person takes over, the key an
 
 To have her write what you say in another program, see [Dictate anywhere](DICTATE.md).
 
-Not yet: starting with Windows, and keeping bold words or links in a text she puts in place.
+Not yet: keeping bold words or links in a text she puts in place.

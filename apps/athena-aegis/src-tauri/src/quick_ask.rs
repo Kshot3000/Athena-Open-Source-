@@ -164,6 +164,7 @@ mod windows {
         if let Some(bar) = app.get_webview_window(LABEL) { return Ok(bar); }
         PLACED.store(false, Ordering::SeqCst);
         WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("quick-ask.html".into()))
+            .additional_browser_args(crate::stay::BROWSER)
             .title("Ask Athena")
             .inner_size(WIDTH, LOW)
             .decorations(false)
@@ -222,14 +223,11 @@ mod windows {
     }
 
     fn open_main(app: &AppHandle) -> Result<(), String> {
-        let main = app.get_webview_window("main").ok_or("Athena's window is not open.")?;
         for label in [LABEL, crate::obelisk_window::LABEL] { if let Some(small) = app.get_webview_window(label) { let _ = small.hide(); } }
-        main.unminimize().map_err(say)?;
-        main.show().map_err(say)?;
-        main.set_focus().map_err(say)
+        crate::stay::in_sight(app)
     }
 
-    fn pressed(app: &AppHandle) {
+    pub fn pressed(app: &AppHandle) {
         let front = in_front();
         let main = app.get_webview_window("main").map_or(null_mut(), |main| handle(&main));
         // Someone still has to say who they are, or she is in front already.

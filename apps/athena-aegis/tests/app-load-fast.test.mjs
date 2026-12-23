@@ -33,7 +33,8 @@ test("Ask stays usable while she loads, and the message waits instead of being r
 
 test("a queued message is sent once on ready and never dropped silently", () => {
   const flush = app.slice(app.indexOf("function flushPendingSend(){"), app.indexOf("async function refreshStatus("));
-  assert.match(flush, /if\(!state\.pendingSend\|\|state\.busy\|\|document\.hidden&&!quickAsk\.waits\)return;/);
+  assert.match(flush, /if\(!state\.pendingSend\|\|state\.busy\|\|unseen\(\)\)return;/);
+  assert.match(app, /const unseen=\(\)=>document\.hidden&&!quickAsk\.waits&&!stay\.hidden;/);
   assert.match(flush, /state\.model\.state==="ready"\)\{state\.pendingSend=false;renderComposer\(\);sendComposerMessage\(\);\}/);
   assert.match(flush, /could not finish loading, so your message was not sent\. It is still here/);
   const refresh = app.slice(app.indexOf("async function refreshStatus("), app.indexOf("async function startModel("));

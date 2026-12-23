@@ -148,7 +148,7 @@ export function createDictation(host) {
     hello() { if (line) show(line); },
   };
   return {
-    get key() { return key; }, get on() { return settings.on; }, get failed() { return failed; }, get listening() { return on; }, get last() { return last; },
+    get key() { return key; }, get on() { return settings.on; }, get failed() { return failed; }, get listening() { return on; }, get used() { return settings.used; }, get last() { return last; },
     async start() { await host.listen("dictate", ({ payload }) => did[payload?.do]?.(payload)); await hold().catch(() => {}); },
     async turn(yes) { settings.on = yes; const kept = keep(); if (!yes) drop(); await hold().catch(() => {}); return kept; },
     rest: () => host.invoke("dictate_keys", { keys: [], ready: false }),

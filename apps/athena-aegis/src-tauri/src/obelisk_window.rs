@@ -39,6 +39,7 @@ pub async fn show_obelisk_launcher(app: AppHandle, window: WebviewWindow) -> Res
                 LABEL,
                 WebviewUrl::App("obelisk-launcher.html".into()),
             )
+            .additional_browser_args(crate::stay::BROWSER)
             .title("Athena Obelisk")
             .inner_size(WIDTH, HEIGHT)
             .decorations(false)
@@ -86,9 +87,7 @@ pub fn hide_obelisk_launcher(app: AppHandle, window: WebviewWindow) -> Result<()
         miniature.hide().map_err(|error| error.to_string())?;
     }
     if window.label() == LABEL {
-        let main = main_window(&app)?;
-        main.unminimize().map_err(|error| error.to_string())?;
-        main.set_focus().map_err(|error| error.to_string())?;
+        crate::stay::in_sight(&app)?;
     }
     Ok(())
 }
@@ -97,10 +96,8 @@ pub fn hide_obelisk_launcher(app: AppHandle, window: WebviewWindow) -> Result<()
 pub fn open_obelisk_workspace(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
     require_window(&window, LABEL)?;
     let main = main_window(&app)?;
-    main.unminimize().map_err(|error| error.to_string())?;
-    main.show().map_err(|error| error.to_string())?;
     window.hide().map_err(|error| error.to_string())?;
-    main.set_focus().map_err(|error| error.to_string())?;
+    crate::stay::in_sight(&app)?;
     main.emit("obelisk-launcher-open", ())
         .map_err(|error| error.to_string())
 }
