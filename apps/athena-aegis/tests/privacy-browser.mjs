@@ -7,6 +7,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openAbility } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "privacy-captures");
@@ -46,7 +47,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     } } };
   });
   await page.goto("http://localhost/");
-  await page.click("#mobile-menu"); await page.click("#nav-privacy");
+  await openAbility(page, "nav-privacy");
   await page.waitForSelector(".privacy-online summary");
   assert.match(await page.locator(".privacy-online").textContent(), /DuckDuckGoWeb search: “quiet family tents”/);
   assert.match(await page.locator(".privacy-online").textContent(), /64 times/);

@@ -2,6 +2,7 @@
 // The painter is a stand-in that returns drawn test pictures; pictures.rs runs the real one.
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
+import { openAbility } from "./open-ability.mjs";
 
 const saved = [], painted = [], removed = [], files = new Map();
 let ready = true, wait = null, refuse = "", draw;
@@ -50,7 +51,7 @@ const spill = await page.evaluate(() => [...document.querySelectorAll(".studio-m
 await page.click("[data-studio=tools] .studio-gold"); await settled("^Saved"); assert.ok(saved.at(-1)[1].includes("ppt/media/"), "the picture is in the file"); (await import("node:fs")).writeFileSync(`${app.out}/The Sea.pptx`, saved.at(-1)[1]);
 // Deleting the work deletes its file.
 await page.click("#studio button:text-is('Delete')"); await page.click("#studio button:text-is('Delete for good?')"); await page.waitForTimeout(100); assert.equal(removed.length, 1);
-await page.reload(); await page.waitForTimeout(800); await page.click("#mobile-menu"); await page.click("#nav-studio"); await page.click("[data-studio=list] button"); await page.waitForFunction(() => document.querySelector(".studio-canvas img")?.naturalWidth > 0);
+await page.reload(); await page.waitForTimeout(800); await openAbility(page, "nav-studio"); await page.click("[data-studio=list] button"); await page.waitForFunction(() => document.querySelector(".studio-canvas img")?.naturalWidth > 0);
 assert.deepEqual(errors, []); await context.close();
 
 // Without the download she says what is missing; a phone says where it works.

@@ -4,6 +4,7 @@
 // with ATHENA_LLM set (see view-harness.mjs) they are the real model's.
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
+import { openAbility } from "./open-ability.mjs";
 
 const STEPS = [
   ["Gravity pulls on everything", "Everything with mass pulls on everything else. You feel it as weight: the whole Earth is pulling you down.\n\nThe more matter is packed into a place, the harder it pulls. Get closer to it, and the pull grows stronger still.\n\nExample: on the Moon you would weigh about a sixth of what you weigh here, because the Moon has far less matter.",
@@ -31,7 +32,7 @@ const option = (page, words) => page.locator(".lessons-options button", { hasTex
 
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   const { page, errors, shot, say, lastReply, context } = await app.open(options);
-  await page.click("#mobile-menu"); await page.click("#nav-lessons"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(2500); await shot(`${label}-welcome`);
+  await openAbility(page, "nav-lessons"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(2500); await shot(`${label}-welcome`);
   await page.click("[data-lessons=close]"); await page.waitForTimeout(800);
   let release; if (!llm) hold = new Promise(go => { release = go; });
   await say("Teach me about black holes in four steps"); await page.waitForSelector("#lessons[open]");

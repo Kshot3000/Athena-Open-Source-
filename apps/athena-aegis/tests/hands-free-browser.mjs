@@ -10,6 +10,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openAbility } from "./open-ability.mjs";
 
 const server = process.env.ATHENA_SPEECH_URL;
 if (!server) { console.log("Set ATHENA_SPEECH_URL to a running eval/speech_server.py."); process.exit(1); }
@@ -111,7 +112,7 @@ const passed = text => { checks.push(text); console.log("ok", text); };
 await page.waitForSelector("#voice-in:visible");
 assert.equal(await mics(), 0);
 passed("off until switched on");
-await page.click("#mobile-menu"); await page.waitForTimeout(400); await page.click("#nav-wake");
+await openAbility(page, "nav-wake");
 await calm(); assert.equal(await mics(), 1); assert.equal(await page.textContent("#wake-state"), "On");
 await page.waitForTimeout(900); await shot("waiting-for-her-name");
 passed("switched on, and the screen says the microphone is on");
@@ -188,7 +189,7 @@ assert.ok(await page.isVisible("#oly-aegis >> text=Allow once"));
 passed("a voice cannot approve a request");
 await say("Athena, stop."); await calm();
 
-await page.click("#mobile-menu"); await page.waitForTimeout(400); await page.click("#nav-wake");
+await openAbility(page, "nav-wake");
 await page.waitForFunction(() => rig.openMics() === 0);
 passed("switched off, the microphone is closed");
 assert.deepEqual(errors, []);

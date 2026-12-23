@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
+import { openAbility } from "./open-ability.mjs";
 
 const SAID = ["Okay, let's start with the launch date.", "Testing is running late, so I think we should move the launch to March 14th.", "Agreed. March 14th it is.", "Priya, can you update the website by Friday?", "Sure, I'll have the website done by Friday.",
   "What about the printing budget? Do we know who pays for it?", "It came to 2,400 dollars last year.", "Nobody knows yet, so let's come back to that.", "The caterer wants forty percent up front, and they need an answer this week.", "I can call the caterer tomorrow morning."];
@@ -60,7 +61,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.evaluate(() => { const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); globalThis.tracks = []; navigator.mediaDevices.getUserMedia = async want => { const stream = await real({ audio: { ...want.audio, noiseSuppression: false, autoGainControl: false } }); tracks.push([want, stream.getTracks()[0]]); return stream; }; });
   const open = () => page.evaluate(() => tracks.filter(([, track]) => track.readyState === "live").length);
   if (label === "desktop") {
-    await page.click("#mobile-menu"); await page.click("#nav-meeting"); await page.waitForSelector("#meeting[open]"); await shot(`${label}-welcome`); assert.equal(await open(), 0, "opening the view leaves the microphone closed");
+    await openAbility(page, "nav-meeting"); await page.waitForSelector("#meeting[open]"); await shot(`${label}-welcome`); assert.equal(await open(), 0, "opening the view leaves the microphone closed");
     await page.click("[data-meeting=start]");
   } else await say("Athena, take notes of this meeting");
   await page.waitForFunction(() => document.querySelectorAll(".meeting-lines li").length >= 3, null, { timeout: 25000 });
@@ -68,7 +69,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.click("#meeting [data-meeting=tools] >> text=Mark this"); await shot(`${label}-live`);
   // Over every other screen a badge says the microphone is open.
   await page.click("[data-meeting=close]"); assert.equal(await page.isVisible("#meeting-badge"), true); assert.match(await page.textContent("#meeting-badge"), /Taking notes/); await shot(`${label}-badge`);
-  if (label === "desktop") { await page.click("#mobile-menu"); await page.click("#nav-studio"); await page.waitForTimeout(200); assert.equal(await page.evaluate(() => document.querySelector("#studio").contains(document.querySelector("#meeting-badge"))), true); await shot(`${label}-badge-over`); }
+  if (label === "desktop") { await openAbility(page, "nav-studio"); await page.waitForTimeout(200); assert.equal(await page.evaluate(() => document.querySelector("#studio").contains(document.querySelector("#meeting-badge"))), true); await shot(`${label}-badge-over`); }
   await page.click("[data-badge=open]"); await page.waitForSelector("#meeting[open]"); assert.equal(await page.isVisible("#meeting-badge"), false);
   await page.click("#meeting [data-meeting=tools] >> text=Pause"); await wait(page, "Paused"); assert.equal(await open(), 0, "Pause closes the microphone");
   const held = await page.textContent("[data-meeting=time]"); await page.waitForTimeout(1300); assert.equal(await page.textContent("[data-meeting=time]"), held);

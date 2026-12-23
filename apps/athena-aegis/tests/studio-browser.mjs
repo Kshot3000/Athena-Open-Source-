@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
 import { DOCUMENT, SHEET, SLIDES } from "./studio-fixture.mjs";
 import { pieceText } from "../ui/studio-source.mjs";
+import { openAbility } from "./open-ability.mjs";
 
 const layoutWords = { points: p => pieceText(p), steps: p => pieceText(p), table: p => pieceText(p), idea: p => `Idea: ${p.line}\nNotes: ${p.notes}`,
   compare: p => `Left: ${p.left.name}\n${p.left.points.map(x => `- ${x}`).join("\n")}\nRight: ${p.right.name}\n${p.right.points.map(x => `- ${x}`).join("\n")}\nNotes: ${p.notes}` };
@@ -30,7 +31,7 @@ const done = page => page.waitForFunction(() => /^Done|could not/.test(document.
 
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   const { page, errors, shot, say, lastReply, context } = await app.open(options);
-  await page.click("#mobile-menu"); await page.click("#nav-studio"); await page.waitForSelector("#studio[open]"); await shot(`${label}-welcome`);
+  await openAbility(page, "nav-studio"); await page.waitForSelector("#studio[open]"); await shot(`${label}-welcome`);
   await page.click("[data-studio=close]");
   let release; hold = llm ? null : new Promise(go => { release = go; });
   await say("Make slides about how black holes form, for a high school class"); await page.waitForSelector("#studio[open]");
@@ -64,7 +65,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     await page.click("[data-studio=close]");
   }
   // Kept on this device: a new window still has all three.
-  await page.reload(); await page.waitForTimeout(800); await page.click("#mobile-menu"); await page.click("#nav-studio");
+  await page.reload(); await page.waitForTimeout(800); await openAbility(page, "nav-studio");
   assert.equal(await page.locator("[data-studio=list] li").count(), 3);
   if (!llm) { // Stopping leaves what was written and offers to go on.
     let go; hold = new Promise(r => { go = r; });

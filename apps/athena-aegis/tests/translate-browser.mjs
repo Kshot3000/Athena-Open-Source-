@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
+import { openAbility } from "./open-ability.mjs";
 
 const TALK = [["en", "Good morning. Do you have a room for two nights?", "Buenos días. ¿Tiene una habitación para dos noches?"], ["es", "Sí, cuesta 85 euros por noche, con desayuno.", "Yes, it is 85 euros a night, with breakfast."], ["en", "Perfect. What time is breakfast?", "Perfecto. ¿A qué hora es el desayuno?"], ["es", "De 7 a 10, en la terraza.", "From 7 to 11, on the terrace."]];
 const wavOf = (seconds, tone) => {
@@ -48,7 +49,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   const { page, errors, shot, say, lastReply } = await app.open(options, { permissions: ["microphone"] });
   await page.evaluate(() => { const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); globalThis.tracks = []; navigator.mediaDevices.getUserMedia = async want => { const stream = await real({ audio: { ...want.audio, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); tracks.push(stream.getTracks()[0]); return stream; }; });
   const open = () => page.evaluate(() => tracks.filter(track => track.readyState === "live").length);
-  await page.click("#mobile-menu"); await page.click("#nav-translate"); await page.waitForSelector("#translate[open]"); await page.waitForSelector("[data-translate=get]:not([hidden])"); assert.match(await page.textContent("[data-translate=status]"), /needs one download first/);
+  await openAbility(page, "nav-translate"); await page.waitForSelector("#translate[open]"); await page.waitForSelector("[data-translate=get]:not([hidden])"); assert.match(await page.textContent("[data-translate=status]"), /needs one download first/);
   await page.click("[data-translate=start]"); assert.equal(await open(), 0, "nothing listens before the download is there"); await page.click("[data-translate=close]"); pack = true;
   await say("I need to talk to someone who speaks Spanish"); await page.waitForSelector("#translate[open]"); assert.match(await lastReply(), /English and Spanish/); await page.waitForTimeout(300); await shot(`${label}-start`); assert.equal(await open(), 0, "opening it leaves the microphone closed");
   await page.click("[data-translate=start]"); await turns(page, 1); await shot(`${label}-first`); await turns(page, 4); quiet = true;
