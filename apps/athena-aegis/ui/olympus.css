@@ -54,11 +54,22 @@
 .sidebar .thread:hover{background:#ffffff0d;color:var(--a-ink)}
 .sidebar .thread.selected{background:#ffffff14;color:#fff}
 .oly-tabs-end{padding-top:var(--a-gap-2);border-top:1px solid var(--a-line)}
+/* Who made her, in small print. */
+.oly-made{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--a-gap-3);margin-top:var(--a-gap-2);padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:12px;white-space:nowrap}
+.oly-made>span{flex-basis:100%}
+.oly-made button{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.oly-made button:hover{color:var(--a-ink)}
+.oly-made svg{width:12px;height:12px;fill:currentColor}
+/* A phone has its menu closed, so the home screen carries it under the Ask bar. */
+.oly-made-here{justify-content:center;margin:0;padding:0}
+.oly-made-here>span{flex-basis:auto}
+@media (min-width:821px){.oly-made-here{display:none}}
+.olympus:not([data-view=home]) .oly-made-here{display:none}
 .menu-backdrop{display:block;position:fixed;inset:0;z-index:20;border:0;background:#02061099}
 .menu-backdrop[hidden]{display:none}
 
 /* Athena, small on the right. */
-.oly-her{grid-column:2;overflow:hidden}
+.oly-her{grid-column:2;overflow:hidden;pointer-events:none}
 .oly-portrait,.oly-portrait canvas{position:absolute;inset:0}
 .oly-portrait canvas{display:block}
 .oly-portrait img{position:absolute;height:auto;max-width:none;translate:-50% -50%}
@@ -72,8 +83,9 @@
 .oly-stage{position:relative;flex:1;min-height:0}
 .olympus:not([data-view=home],[data-view=voice]) .oly-stage{display:none}
 .oly-core{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}
-/* In a conversation it is the Talk button, on top of the Ask bar. */
-.olympus:not([data-view=home],[data-view=voice]) .oly-core{z-index:6}
+/* In a conversation it floats above her. In a narrow window it is the Talk
+   button instead, on top of the Ask bar. */
+.olympus[data-orb=seat] .oly-core{z-index:6}
 .oly-core canvas{width:100%;height:100%;display:block}
 /* The ring fills with what the runtime reports: prompt read, reasoning used. */
 .oly-core::after{content:"";position:absolute;inset:17.6%;border-radius:50%;opacity:0;transition:opacity .4s;background:conic-gradient(var(--a-gold) calc(var(--share,0)*1turn),#c5a66b2e 0);
@@ -83,7 +95,7 @@
 [data-state=aegis] .oly-core img{opacity:1;scale:1}
 .oly-core[data-still=true]{border-radius:50%;scale:.62;background:radial-gradient(circle at 42% 38%,#f4fdff,var(--state) 22%,#123c86 56%,var(--a-deep) 74%)}
 .oly-core[data-still=true] canvas{display:none}
-.oly-touch{position:absolute;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oly-touch{position:absolute;z-index:4;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .oly-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .oly-links line{stroke:#8fd0ff;stroke-width:1.2;opacity:.26;transition:opacity .3s,stroke-width .3s}
 /* The way to the orb shows only while light travels it. */
@@ -123,7 +135,7 @@
 .olympus .athena-greeting{margin:0;padding:0;max-width:none;text-align:center;color:var(--a-ink-2)}
 .olympus #athena-greeting-line{font:500 var(--a-type-title)/1.2 var(--a-face-title);letter-spacing:.03em;color:var(--a-gold)}
 .olympus :is(#athena-greeting-detail,#athena-brief-lines,.athena-follow-ups){font-size:var(--a-type-lead);line-height:1.45;color:var(--a-ink-2)}
-.olympus #athena-greeting-detail{margin-top:var(--a-gap-1)}
+.olympus #athena-greeting-detail{margin-top:var(--a-gap-1);text-wrap:balance}
 .olympus .athena-brief{margin:var(--a-gap-3) 0 0;padding:0;border:0;text-align:center}
 .olympus .athena-brief-heading{font:600 var(--a-type-small)/1.4 var(--a-face);letter-spacing:0;text-transform:none;color:var(--a-gold)}
 .oly-try{min-height:var(--a-tap);padding:0 var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:#0d1c3899;color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face);cursor:pointer;transition:border-color var(--a-quick)}
@@ -138,6 +150,8 @@
 .oly-talk{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;animation:oly-in var(--a-calm)}
 @keyframes oly-in{from{opacity:0;translate:0 12px}}
 .oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:rgb(157 180 208/.2) transparent;background:none}
+/* Words fade out above the Ask bar instead of being cut in half there. */
+@media (min-width:821px){.oly-talk .workspace-body{mask-image:linear-gradient(#000 calc(100% - var(--a-gap-5)),transparent)}}
 .oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}
 .olympus .messages{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--a-gap-5)}
 .olympus .message{position:relative;display:block;margin:0}
@@ -315,9 +329,9 @@
 .oly-ask #send-button{background:var(--a-gold);border-color:var(--a-gold);color:var(--a-gold-ink)}
 .oly-ask #send-button:disabled{background:none;border-color:transparent;color:var(--a-ink-3);opacity:1;cursor:default}
 .oly-seat{flex:none;position:relative;min-width:var(--a-tap);height:var(--a-tap);display:grid}
-.olympus:is([data-view=home],[data-view=voice]) .oly-seat:not(:has(#voice-in:not([hidden]))){display:none}
-.olympus:not([data-view=home],[data-view=voice]) .oly-seat{width:var(--a-tap)}
-.olympus:not([data-view=home],[data-view=voice]) #voice-in{width:100%;padding:0;border-color:transparent;font-size:0;border-radius:50%}
+.olympus:not([data-orb=seat]) .oly-seat:not(:has(#voice-in:not([hidden]))){display:none}
+.olympus[data-orb=seat] .oly-seat{width:var(--a-tap)}
+.olympus[data-orb=seat] #voice-in{width:100%;padding:0;border-color:transparent;font-size:0;border-radius:50%}
 .oly-ask #voice-in[aria-pressed=true]{border-color:var(--a-gold);background:none;color:#f6dc9c;box-shadow:none}
 .oly-note{min-height:1.5em;color:var(--a-ink-3);font-size:var(--a-type-small);text-align:center;margin-top:calc(var(--a-gap-2)*-1)!important}
 #composer-model{display:none}

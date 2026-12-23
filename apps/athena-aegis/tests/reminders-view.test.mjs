@@ -1,0 +1,44 @@
+// REMINDERS-1: the Reminders window. What a typed line fills in, and that the
+// form makes the same command as the chat.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { commandOf, dateOf, fieldsOf, firstOffer, readLine, whenOf } from "../ui/reminders-view.mjs";
+
+const NOW = new Date(2026, 11, 22, 19, 12, 30);   // a Tuesday evening
+
+test("a line fills in the day, the time and how often", () => {
+  const read = line => { const r = readLine(line, NOW); return r && [r.text, fieldsOf(r.due).day, fieldsOf(r.due).time, r.repeat]; };
+  assert.deepEqual(read("Call mum tomorrow at 5"), ["Call mum", "2026-12-23", "17:00", ""]);
+  assert.deepEqual(read("remind me to call mum tomorrow at 5pm"), ["call mum", "2026-12-23", "17:00", ""]);
+  assert.deepEqual(read("dentist on Friday at 9:30"), ["dentist", "2026-12-25", "09:30", ""]);
+  assert.deepEqual(read("in 20 minutes check the oven"), ["check the oven", "2026-12-22", "19:32", ""]);
+  assert.deepEqual(read("take my pills every day at 8"), ["take my pills", "2026-12-23", "08:00", "daily"]);
+  assert.deepEqual(read("every weekday at 7 stretch"), ["stretch", "2026-12-23", "07:00", "weekdays"]);
+  assert.deepEqual(read("water the plants every Sunday at 10am"), ["water the plants", "2026-12-27", "10:00", "weekly"]);
+  for (const line of ["buy milk", "", "the 5 pillars", "every day"]) assert.equal(read(line), null, line);
+});
+
+test("the form offers a full hour that is still to come", () => {
+  assert.deepEqual(fieldsOf(firstOffer(NOW)), { day: "2026-12-22", time: "20:00" });
+  assert.deepEqual(fieldsOf(firstOffer(new Date(2026, 11, 31, 23, 40))), { day: "2027-01-01", time: "01:00" });
+  assert.equal(dateOf("", "10:00"), null);
+  assert.equal(dateOf("2026-12-24", ""), null);
+});
+
+test("the form makes the command the chat makes", () => {
+  const form = { text: "stretch", day: "2026-12-27", time: "10:30" };
+  assert.deepEqual(commandOf({ ...form, repeat: "" }), { action: "set", text: "stretch", due: new Date(2026, 11, 27, 10, 30) });
+  assert.deepEqual(commandOf({ ...form, repeat: "daily" }).days, [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(commandOf({ ...form, repeat: "weekdays" }).days, [1, 2, 3, 4, 5]);
+  const weekly = commandOf({ ...form, repeat: "weekly" });
+  assert.deepEqual([weekly.action, weekly.kind, weekly.days, weekly.times], ["add", "say", [0], [630]]);
+  assert.deepEqual(commandOf({ ...form, day: "", repeat: "weekly" }).times, []);
+});
+
+test("a day is named the way people name it", () => {
+  assert.equal(whenOf(new Date(2026, 11, 22, 21, 0), NOW, "en-US"), "Today, 9:00 PM");
+  assert.equal(whenOf(new Date(2026, 11, 23, 0, 5), NOW, "en-US"), "Tomorrow, 12:05 AM");
+  assert.equal(whenOf(new Date(2026, 11, 25, 9, 30), NOW, "en-US"), "Friday, 9:30 AM");
+  assert.equal(whenOf(new Date(2027, 0, 5, 9, 0), NOW, "en-US"), "Tuesday, January 5, 9:00 AM");
+  assert.equal(whenOf(new Date(2026, 11, 23, 17, 0), NOW, "de-DE"), "Morgen, 17:00");
+});

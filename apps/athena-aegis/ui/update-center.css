@@ -14,7 +14,6 @@
 .update-dialog .update-buttons{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:16px}
 .update-dialog .update-buttons button{min-height:44px;border-radius:8px;padding:11px 16px;border:1px solid #cfab75;
   background:#264363;color:#f9e9cf;font-weight:700;cursor:pointer}
-.update-dialog .update-buttons button:last-child{background:#6d4b2e}
 .update-dialog .update-buttons button:disabled{cursor:not-allowed;opacity:.52}
 .update-dialog .update-buttons button:focus-visible,#nav-updates:focus-visible{outline:3px solid #f2c985;outline-offset:3px}
 .update-dialog .update-progress{margin:12px 0;color:#b1d7ee;font-size:.78rem}
