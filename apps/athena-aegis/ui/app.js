@@ -481,15 +481,22 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false},kitchen=null,stay={hidden:false,resting:false,quiet:false,gone:null,wake(){},up(){},tell(){}};
+// What the line under the Ask bar says now, as it was written here. In another
+// language the page shows its translation, so the line itself cannot be asked.
+let hintNow = "";
 const info = message => {
-  $("composer-hint").textContent = message; syncOlympus();
+  hintNow = message; $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
-  if (/A file window is already open/.test(message)) setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 6000);
+  if (/A file window is already open/.test(message)) setTimeout(() => { if (hintNow === message) info(""); }, 6000);
 };
 watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
-const infoBriefly = message => { info(message); setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 8000); };
+const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow === message) info(""); }, 8000); };
+// The line that names the Replay button belongs to the chat it was said in: it
+// goes when that chat leaves the screen, where no such button is (REPLAY-LINE-2).
+let replayLine = "";
+const leftChat = () => { if (replayLine && hintNow === replayLine) { replayLine = ""; info(""); } };
 // CHAT-READ-1: an answer is read from its first line. The view follows it only
 // until the question reaches the top; from there the owner scrolls.
 const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
@@ -2159,9 +2166,10 @@ function dropEarly(e,gently=false){
 // speaking once playback has stopped.
 function interruptSpeech(event){
   const m=state.speechMessage;
-  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0,
-    // What a view or the home screen said has no answer in the chat to press Replay under.
-    canReplay:event==="barge_in"&&$("olympus").dataset.view==="chat"&&!!current()?.messages.includes(m)});
+  // What a view or the home screen said has no answer in the chat to press Replay under.
+  const canReplay=event==="barge_in"&&$("olympus").dataset.view==="chat"&&!!current()?.messages.includes(m);
+  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0,canReplay});
+  replayLine=canReplay?decision.reason:"";
   neuralPlayer?.stop();
   state.speaking=null;state.speechPlan=null;state.speechIndex=0;
   state.speechStream=speechStreamTransition(state.speechStream,event);
@@ -4621,7 +4629,7 @@ function closeMenu(restoreFocus=false){
   if(wasOpen&&restoreFocus) el.menu.focus();
 }
 function selectConversation(thread){
-  stopSpeech();
+  stopSpeech();leftChat();
   if(state.editing)cancelEdit(false);
   const previous=current();
   if(previous){
@@ -5963,7 +5971,7 @@ tour=createTour($("tour"),{
 });
 $("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
-syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();};
+syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();if(replayLine&&$("olympus").dataset.view!=="chat")leftChat();};
 // ANYWHERE-1: one key opens a small bar over whatever program is in front, and
 // what is typed there is asked here. Off in a child's profile.
 // Her two small windows stay loaded, so they are told how the owner wants to read.

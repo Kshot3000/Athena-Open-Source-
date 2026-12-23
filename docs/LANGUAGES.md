@@ -32,6 +32,7 @@ The translations were made by an AI. No native speaker has read them yet; correc
 - Words of the owner or of other people, such as an email or a calendar event, go in a node with `translate = false`.
 - To add a text, add the same English line to all five files. `tests/language.test.mjs` checks that the files match and that no gap is lost.
 - Code that redraws a text many times a second uses `setWords(node, words)`, so the page is not translated over and over.
+- Code must not ask the page what a text says: in another language the page shows the translation. A line under the Ask bar that leaves after a moment ("Copied to the clipboard.") was compared with what stood on the screen, so in the five other languages it stayed until something else was said. `info` in `ui/app.js` now keeps what it wrote in `hintNow`, and `tests/brief-line-browser.mjs` holds it to that in German.
 - The app sends the model a language code only. The sentence that tells her which language to use is written in `src-tauri/src/persona.rs`.
 
 ## Checks

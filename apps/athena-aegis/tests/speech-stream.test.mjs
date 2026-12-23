@@ -211,7 +211,13 @@ test("barge-in stops now, marks the partial interrupted, discards the queue", ()
   assert.equal(plan.reason, "She stopped speaking. Press Replay to hear it from the start.");
   assert.equal(speechBargeIn({ spokenChunks: 1, totalChunks: 4, canReplay: false }).reason, "She stopped speaking.");
   const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.match(appJs, /canReplay:event==="barge_in"&&\$\("olympus"\)\.dataset\.view==="chat"&&!!current\(\)\?\.messages\.includes\(m\)/);
+  assert.match(appJs, /const canReplay=event==="barge_in"&&\$\("olympus"\)\.dataset\.view==="chat"&&!!current\(\)\?\.messages\.includes\(m\);/);
+  // REPLAY-LINE-2: the line goes when its chat leaves the screen, by a new chat or by the home screen.
+  assert.match(appJs, /replayLine=canReplay\?decision\.reason:"";/);
+  assert.match(appJs, /function selectConversation\(thread\)\{\n  stopSpeech\(\);leftChat\(\);/);
+  assert.match(appJs, /if\(replayLine&&\$\("olympus"\)\.dataset\.view!=="chat"\)leftChat\(\);/);
+  // A line that leaves after a moment is known by what was written, not by what the page shows: in another language the page shows its translation.
+  assert.match(appJs, /const infoBriefly = message => \{ info\(message\); setTimeout\(\(\) => \{ if \(hintNow === message\) info\(""\); \}, 8000\); \};/);
 });
 
 test("presence never claims speaking once playback has stopped", () => {
