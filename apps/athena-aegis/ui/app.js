@@ -161,6 +161,7 @@ import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
 import { remindAbout } from "./remind-about.mjs";
+import { createRecall, recallInto } from "./ask-again.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./settings-asks.mjs";
@@ -5523,8 +5524,11 @@ $("new-chat").addEventListener("click",()=>{toChat();newConversation();});
 el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
+// ASK-AGAIN-1: the up arrow in the empty box brings back what was asked in this chat.
+const askAgain=createRecall(()=>(current()?.messages??[]).filter(m=>m.role==="user").map(m=>m.content));
 el.prompt.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&state.editing&&!event.isComposing){event.preventDefault();event.stopPropagation();cancelEdit(true);return;}
+  if(!state.editing&&recallInto(askAgain,event,el.prompt))return;
   if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){
     event.preventDefault();el.form.requestSubmit();
   }
