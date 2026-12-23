@@ -86,7 +86,7 @@ test("app.js wires Edit through the replace-on-success send path", () => {
   assert.match(app, /function selectConversation\(thread\)\{\n  stopSpeech\(\);\n  if\(state\.editing\)cancelEdit\(false\);/);
   assert.match(app, /function regenerate\(thread\)\{[\s\S]{0,700}if\(state\.editing\)cancelEdit\(false\);/);
   // Owner text is still rendered literally.
-  assert.match(app, /if\(m\.role==="user"\) text\.textContent=m\.content;/);
+  assert.match(app, /if\(m\.role==="user"\|\|m\.plain\) text\.textContent=m\.content;/);
 });
 
 test("edit highlight is paint-only gold, no purple or red", () => {
