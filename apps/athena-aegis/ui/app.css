@@ -657,36 +657,36 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 @media (max-width:600px){.agent-step-ask .message-action{flex:1}}
 /* JARVIS-WATCH-CHAT-1: a recording's timeline under the answer. Bars are
    how much was said, gold is a time she gave, cyan a line she read. */
-.recording{margin:12px 0 4px;padding:14px 16px;border:1px solid #60d7ff33;border-radius:14px;background:radial-gradient(ellipse 80% 90% at 50% 0,#60d7ff17,transparent 70%),#071322e6;box-shadow:0 14px 40px #0006,inset 0 1px 0 #ffffff12}
-.recording-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.recording-head strong{color:#f8f2e7;font-weight:600;overflow-wrap:anywhere}
-.recording-head span{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
-.recording-track{position:relative;height:64px;margin:12px 0 6px}
+.recording{margin:var(--a-gap-3) 0 var(--a-gap-1);padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
+.recording-head{display:flex;justify-content:space-between;gap:var(--a-gap-3);align-items:baseline}
+.recording-head strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
+.recording-head span{color:var(--a-ink-3);font-variant-numeric:tabular-nums}
+.recording-track{position:relative;height:calc(var(--a-u)*4);margin:var(--a-gap-3) 0 var(--a-gap-2)}
 .recording-shape{position:absolute;inset:8px 0;display:flex;gap:2px;align-items:center}
-.recording-shape i{flex:1;min-width:0;border-radius:2px;background:linear-gradient(#60d7ff66,#60d7ff24)}
+.recording-shape i{flex:1;min-width:0;border-radius:2px;background:linear-gradient(#7fd0ff80,#7fd0ff2e)}
 .recording-shape b{position:absolute;pointer-events:none}
-.recording-moment{top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:#91e7fc;box-shadow:0 0 10px 1px #60d7ffb0}
-.recording-moment.cited{z-index:1;top:-8px;bottom:-8px;width:3px;background:#ffe3a0;box-shadow:0 0 14px 3px #eec96fb0}
+.recording-moment{top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--a-light);box-shadow:0 0 10px 1px #60d7ffb0}
+.recording-moment.cited{z-index:1;top:-8px;bottom:-8px;width:3px;background:var(--a-gold);box-shadow:0 0 14px 3px #eec96fb0}
 .recording.arriving .recording-moment.cited{animation:recording-lit 1.1s ease-out}
-.recording-held{top:20%;bottom:20%;border-radius:2px;background:#e06a5acc}
+.recording-held{top:20%;bottom:20%;border-radius:2px;background:var(--a-bad)}
 .recording-playhead{z-index:2;top:-8px;bottom:-8px;width:1px;background:#fff;box-shadow:0 0 8px #fff}
 .recording-track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
-.recording-track:focus-within{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}
-.recording-caption{margin:0 0 6px;color:var(--muted);font-size:12px}
-.recording-lines{list-style:none;margin:0 0 8px;padding:0;max-height:158px;overflow:auto;}
-.recording-lines li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding:3px 8px;border-left:2px solid transparent;color:#b9c7d6;font-size:13px;overflow-wrap:anywhere}
-.recording-lines li.read{border-color:#60d7ff80;color:#dbe5ef}
-.recording-lines li.cited{border-color:#eec96f;color:#f8f2e7;background:linear-gradient(90deg,#eec96f1f,transparent)}
-.recording-lines em{font-style:normal;color:#eec96f;margin-right:7px}
-.recording-time,.recording-link{border:0;background:none;color:#91e7fc;font-variant-numeric:tabular-nums;cursor:pointer}
-.recording-time{min-height:28px;padding:0 2px;font-size:12px}
-.recording-link{display:inline;padding:0;font-size:inherit;text-decoration:underline;text-decoration-color:#91e7fc66;text-underline-offset:3px}
-.recording-time:focus-visible,.recording-link:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:3px}
-.recording-note{margin:8px 0 0;color:#9fb6c9;font-size:12px}
-.recording-note[data-checked=yes]{color:#eec96f}
-.recording-note[data-checked=no]{color:#f3b0a4}
+.recording-track:focus-within{outline:2px solid var(--a-light);outline-offset:4px;border-radius:var(--a-round-s)}
+.recording-caption{margin:0 0 var(--a-gap-1);color:var(--a-ink-3)}
+.recording-lines{list-style:none;margin:0 0 var(--a-gap-2);padding:0;max-height:calc(var(--a-u)*11);overflow:auto}
+.recording-lines li{display:grid;grid-template-columns:auto 1fr;gap:var(--a-gap-2);align-items:baseline;padding:3px var(--a-gap-2);border-left:2px solid transparent;overflow-wrap:anywhere}
+.recording-lines li.read{border-color:#7fd0ff80;color:var(--a-ink)}
+.recording-lines li.cited{border-color:var(--a-gold);color:var(--a-ink);background:linear-gradient(90deg,#eec96f1f,transparent)}
+.recording-lines em{font-style:normal;color:var(--a-gold);margin-right:7px}
+.recording-time,.recording-link{border:0;background:none;color:var(--a-light);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.recording-time{min-height:28px;padding:0 2px}
+.recording-link{display:inline;padding:0;text-decoration:underline;text-decoration-color:#91e7fc66;text-underline-offset:3px}
+.recording-time:focus-visible,.recording-link:focus-visible{outline:2px solid var(--a-light);outline-offset:2px;border-radius:3px}
+.recording-note{margin:var(--a-gap-2) 0 0;color:var(--a-ink-3)}
+.recording-note[data-checked=yes]{color:var(--a-gold)}
+.recording-note[data-checked=no]{color:var(--a-bad)}
 @keyframes recording-lit{from{transform:scaleY(0);opacity:0}}
-@media (max-width:600px){.recording{padding:10px 12px}.recording-track{height:52px;margin:8px 0 4px}.recording-shape{gap:1px}.recording-time{min-height:44px}}
+@media (max-width:600px){.recording-shape{gap:1px}.recording-time{min-height:44px}}
 @media (prefers-reduced-motion:reduce){.recording.arriving .recording-moment.cited{animation:none}}
 
 /* APP-CHROME-POLISH-1 (Claude, 2026-12-08, for Kyle): chrome-only
@@ -757,14 +757,13 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 /* ATHENA-ALIVE-1 slice 2: a proposed memory note under the owner's
    message. Gold hairline (Athena's scene colour), nothing stored until
    Remember is pressed. */
-.memory-proposal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;padding-top:8px;border-top:1px solid #eec96f33;font-size:12px;color:#b7c8d7}
-.memory-proposal-ask{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#eec96f}
-.memory-proposal-note{color:#e6eef5;font-style:italic;flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
-.memory-proposal-keep{border-color:#eec96f88;color:#eec96f}
-.memory-proposal-keep:hover,.memory-proposal-keep:focus-visible{background:#eec96f1a;border-color:#eec96f}
-.memory-proposal-result{font-size:12px;color:#9fb4c9}
-.memory-proposal[data-state="kept"] .memory-proposal-result{color:#cfe8ef}
-@media (max-width:600px){.memory-proposal .message-action{flex:1}}
+/* It stands under his message, on his side. */
+.message-user:has(.memory-proposal){display:grid;grid-template-columns:minmax(0,1fr);justify-items:end}
+.memory-proposal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--a-gap-1) var(--a-gap-2);margin-top:var(--a-gap-2);font-size:var(--a-type-small);color:var(--a-ink-3)}
+.memory-proposal-result{text-align:right}
+.memory-proposal-note{margin-right:var(--a-gap-1);color:var(--a-ink);overflow-wrap:anywhere}
+.olympus .memory-proposal .message-action{border:1px solid var(--a-line);color:var(--a-ink-2)}
+.olympus .memory-proposal .memory-proposal-keep{border-color:#f1cc7499;color:var(--a-gold)}
 /* ATHENA-MEANING-1: what she looked back at for this answer. */
 .recalled{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
 .recalled button{display:block;width:100%;min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-2);background:var(--a-card);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer;overflow-wrap:anywhere}

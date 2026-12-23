@@ -2,7 +2,7 @@
  * again for every picture behind them, so a phone does without. */
 :root[data-light=on] :is(dialog,dialog *,.pulse-panel) {-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 :root[data-light=on] dialog::backdrop {-webkit-backdrop-filter:none;backdrop-filter:none}
-:root[data-light=on] dialog :is(*,*::before,*::after) {box-shadow:none!important;text-shadow:none;filter:none!important;animation-iteration-count:1!important}
+:root[data-light=on] dialog *,:root[data-light=on] dialog *::before,:root[data-light=on] dialog *::after {box-shadow:none!important;text-shadow:none;filter:none!important;animation-iteration-count:1!important}
 :root[data-light=on] dialog[open] {animation:none}
 :root[data-light=on] .pulse-labels span,:root[data-light=on] .pulse-caption {text-shadow:0 1px 3px #020812}
 :root[data-light=on] :is(.pulse-panel,.pulse-caption) {background:#0a1c2d}
