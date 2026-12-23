@@ -6,6 +6,7 @@ import { SITE_LIMITS, siteAddress } from "./site-rules.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
+import { searchGoesTo } from "./search-service.mjs";
 
 const STATE = { plan: "Waiting for you to start", finding: "Looking for shops", running: "Working", asking: "Needs you", stopped: "Stopped", done: "Finished" };
 const IDEAS = [
@@ -69,7 +70,7 @@ export function createSitesView(root, host) {
     const sheet = make("div", "sites-plan");
     sheet.append(field("What should she do?", what), field("Websites, one per line", where), field("Anything she needs to know (optional)", details, "She types only what is written here or in the task. This is not kept afterwards."));
     box.append(make("h3", "", "Use a website"), make("p", "jobs-lead", "She works in a window of her own, so you can watch every step. She stops for your yes before anything is sent, booked or bought."),
-      sheet, problem, actions, make("p", "pulse-note", "Passwords, card numbers and codes are always yours to type, in the website window. “Find websites for me” sends the task as a search to DuckDuckGo, or to Wikipedia if it does not answer."));
+      sheet, problem, actions, make("p", "pulse-note", `Passwords, card numbers and codes are always yours to type, in the website window. “Find websites for me” sends the task as a search to ${searchGoesTo()}.`));
     return box;
   }
 

@@ -9,7 +9,7 @@ import { createJobStage } from "./job-stage.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
 import { renderMarkdown } from "./markdown.mjs";
-import { REFUSED, ownSearchUrl } from "./search-service.mjs";
+import { REFUSED, ownSearchUrl, searchGoesTo } from "./search-service.mjs";
 
 const PART_WORDS = { waiting: "Waiting", searching: "Searching", reading: "Reading", ready: "Waiting to write", writing: "Writing", checking: `${CHECKER} is checking`, fixing: "Rewriting", done: "Done", failed: "Not answered" };
 const IDEAS = [
@@ -92,7 +92,7 @@ export function createJobsView(root, host) {
     const actions = make("div", "pulse-actions");
     actions.append(button("Start", () => start(true), "jobs-main"), button("Start without the web", () => start(false)), add, button("Discard", () => { runner().remove(each.id); select(null); }));
     box.append(make("h3", "", each.topic), make("p", "jobs-lead", "One helper for each question. Change anything you like, then send them out."), list, second, problem, actions,
-      make("p", "pulse-note", `Starting sends exactly these searches to DuckDuckGo, or to Wikipedia if it does not answer. Each helper then opens up to ${JOB_LIMITS.pagesPerPart + 1} of the pages their search returned. Nothing else about you is sent.`));
+      make("p", "pulse-note", `Starting sends exactly these searches to ${searchGoesTo()}. Each helper then opens up to ${JOB_LIMITS.pagesPerPart + 1} of the pages their search returned. Nothing else about you is sent.`));
     draw(-1);
     return box;
   }

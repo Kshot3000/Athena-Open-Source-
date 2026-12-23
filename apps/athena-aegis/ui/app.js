@@ -6,7 +6,7 @@ import { PHOTO_TOKENS, photoBlind, photoFrom, readPhoto, withPhoto } from "./pho
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -173,6 +173,7 @@ import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
 import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
+import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
@@ -2590,6 +2591,8 @@ function scheduleDraftSave(){
   if(draftSaveTimer)clearTimeout(draftSaveTimer);
   draftSaveTimer=setTimeout(()=>{draftSaveTimer=null;persistConversations();},500);
 }
+/** Chats whose owner has been told that their oldest messages are no longer saved (KEEP-WHOLE-1). */
+const toldShortened=new Set();
 function persistConversations(completed=false){
   // A background/close event may fire during a turn or edit. Keep the last
   // committed history until the reply passes the output gate.
@@ -2608,9 +2611,12 @@ function persistConversations(completed=false){
     :result.problem?"Saving paused to protect saved chats that could not be read."
     :!result.saved?"This device would not save the conversation. It lasts until the app closes."
     :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
+    // KEEP-WHOLE-1: the chat on screen is kept without its oldest messages. Said once for each chat.
+    :(result.shortenedIds||[]).includes(state.selectedId)&&!toldShortened.has(state.selectedId)?"This chat is too long to keep whole. Its oldest messages stay on screen until Athena closes, and are not saved after that."
     :null;
   // Once is enough: it is not news after every answer.
   if(result.omitted&&result.saved)state.toldOmitted=true;
+  if((result.shortenedIds||[]).includes(state.selectedId))toldShortened.add(state.selectedId);
   if(notice)info(notice);
   return notice;
 }
@@ -3161,7 +3167,11 @@ function handlePulseRequest(topic,content,t,options={}){
 let jobThinking=null;
 const storedJobs=loadJobs();
 // SEARCH-REFUSED-1: one gate, so a refused search is not asked again elsewhere.
-const searchGate=createSearchGate();
+// SEARCH-KEY-1: with a key of the owner's own the search goes to that service first (ui/search-key.mjs).
+const searchGate=createSearchGate(undefined,words=>searchKeyCall("search",{query:words}));
+const searchKeyBox=createSearchKey($("search-key-settings"),{call:searchKeyCall,gate:searchGate});
+if(nativeAvailable())void searchKeyBox.start();else searchKeyBox.render();
+new MutationObserver(()=>{if(!$("settings-permissions").hidden)void searchKeyBox.opened();}).observe($("settings-permissions"),{attributes:true,attributeFilter:["hidden"]});
 const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",args));
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
