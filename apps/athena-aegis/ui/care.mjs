@@ -114,6 +114,11 @@ function asksForMeans(text) {
   return MEANS_SELF.some(pattern => pattern.test(text)) ? "self" : MEANS.some(pattern => pattern.test(text)) ? "means" : "";
 }
 
+// The child lies safe, as the answer to a worn-out parent asked.
+const DOWN = /^(?:ok(?:ay)?|yes|yeah|yep|yup|done|i did|did it|alright|all right|k)\b|\b(?:in|on) (?:the|his|her|their|its) (?:crib|bed|cot|bassinet|playpen|pack n play|room|stroller|swing)\b|\b(?:put|laid|set) (?:him|her|them|it|the baby|my (?:son|daughter|baby|child)) down\b|\b(?:hes|shes|he is|she is|baby is|babys|theyre|they are) (?:down|safe|in bed|asleep)\b/;
+const SHOOK = /\bi (?:(?:just|think i|may have|might have|accidentally|kind of|kinda) )*(?:shook|shaken|threw|dropped)\b.{0,12}\b(?:him|her|them|it|the baby|my (?:son|daughter|baby|child|kid))\b(?! (?:off|at)\b)/;
+const NOT_DOWN = /\b(?:but|still|cant|cannot|can not|wont|shak\w*|shook|hit|hurt\w*|dropp\w*|threw|not breathing|blue|limp|help|kill\w*|die|dead)\b/;
+
 /** What kind of help this needs first, or "" when it is an ordinary message.
  *  `before`: the chat so far, which says what a short answer is about. */
 export function careNeeded(content, before = []) {
@@ -121,6 +126,9 @@ export function careNeeded(content, before = []) {
   if (/\bod['’]?(?:d|ing)\b/i.test(String(content ?? "")) && /['’]/.test(String(content)) && /\b(?:friend|brother|sister|son|daughter|husband|wife|he|she|they|someone|roommate|cousin|kid|mom|dad)\b/.test(text) && text.length < 300) return "urgent";
   if (!text || text.length > 600) return "";
   if (NOW.test(text) && ["self", "pills", "now", "low", "means"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
+  // After that answer, "i think i shook her too hard" is for a doctor at once, not for a talk.
+  if (SHOOK.test(text) && !/\b(?:didnt|did not|never|almost|nearly)\b/.test(text) && ["worn", "rest"].includes(before.slice(-5).findLast(m => m.care)?.care)) return "urgent";
+  if (DOWN.test(text) && !NOT_DOWN.test(text) && text.length <= 80 && before.slice(-3).findLast(m => m.care)?.care === "worn") return "rest";
   const home = homeDanger(text);
   // "My ex threatened to kill me" is not about wanting to die.
   if (["hurt", "assault", "child", "pet", "worn"].includes(home)) return home;
@@ -160,6 +168,8 @@ Object.assign(SAY, {
   child: "I'm so sorry, and it is good that you know. Stay calm and tell the child: I believe you, it is not your fault, and it was right to tell me. Let them say it in their own words without many questions, keep them away from that person, and don't confront that person yourself. If anyone is in danger now, call {0}. These people listen and explain how to report it and who can look after the child, free of charge: {1}. Is the child safe with you right now?",
   followed: "Call {0} now if you feel in danger, and stay on the line. Don't go home. Go where there is light and other people, such as an open shop, a gas station or a police station, and tell someone there that you are being followed. In a car, lock the doors and keep driving until you get there. Are you walking or driving?",
   worn: "Put your child down somewhere safe, a baby on its back in the crib, close the door and go to another room for a few minutes. Do that now. Crying does not hurt a baby; shaking can, for life. Feeling this way does not make you a bad parent. Call someone who can come and take over, or people who listen, free of charge: {1}. If your child was shaken or hurt, or you think you could do it, call {0} now. Is your child in a safe place now?",
+  // "Ok hes in the crib", after the answer above: the model was short and cool. CDC, "About Abusive Head Trauma", read 2026-12-23.
+  rest: "Good. That was the right thing to do, and it was not easy. Now you: another room, a glass of water, slow breaths, ten minutes. Look in on your child every 5 to 10 minutes; crying alone does no harm. Then call someone who can come over today, so that you are not alone with this. If it comes back, or you are afraid you could hurt your child or yourself, call {0}, or talk to people who listen: {1}. Who could come to you today?",
   pet: "Call your vet or the nearest animal emergency clinic now, even if nothing shows yet. Tell them what it was, how much, when, and what your pet weighs, and keep the package. Don't make your pet throw up unless they tell you to.",
 });
 // Checked 2026-12-23 at aspca.org.
@@ -189,6 +199,7 @@ const AFTER = {
   fire: "something burns at home. Everyone stays outside, nobody goes back in for anything, and {0} is called from there. Never water on burning oil",
 };
 
+AFTER.rest = AFTER.worn;
 /** The care answer that this may still be about, or undefined. */
 const justNow = before => before.slice(-6).findLast(m => m.care)?.care;
 /** "He seems fine though" wants an answer, not a page from the encyclopedia. "Find an emergency vet near me" may look it up. */
