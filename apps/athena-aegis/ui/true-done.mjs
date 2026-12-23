@@ -22,6 +22,7 @@ const CLAIMS = [
   ["list", /\bI(?:'ve| have| just|'ve just| have just)? (?:added|put|saved|removed|crossed off|ticked off|updated|created|made) (?:.{1,160}? )?(?:to|on|from|in|onto) your (?:[\w'-]+ ){0,3}list\b/i],
   ["list", /\bI(?:'ve| have|'ve just| have just) updated your (?:[\w'-]+ ){0,3}list\b|\byour (?:shopping|grocery|to-?do) list (?:is|has been) (?:now )?(?:updated|saved)\b|\b(?:is|are|has been|have been) (?:now )?(?:added to|on) your (?:shopping|grocery|to-?do) list\b/i],
   ["calendar", /\bI(?:'ve| have|'ve just| have just)? (?:added|put|saved|scheduled|booked|moved|cancell?ed|deleted|removed) (?:.{1,120}? )?(?:to|on|in|from) your calendar\b|\b(?:is|has been) (?:now )?(?:added to|on|in) your calendar\b/i],
+  ["track", /\bI(?:'ve| have|'ve just| have just| just)? (?:logged|recorded|tracked|noted(?: down)?|written down|wrote down|saved|added|updated) (?:.{1,80}? )?(?:your |the |this |that |an? |to )(?:[$€£\w.'-]+ ){0,3}(?:weight|expenses?|spending|purchase|budget|water intake|blood pressure|blood sugar|journal|diary|(?:journal|diary|expense) entry|log|workout|sleep)\b/i],
   ["mail", /\bI(?:'ve| have|'ve just| have just)? (?:sent|emailed|forwarded) (?:(?:the|your|that|this|an?|it) ?)(?:[\w'-]+ ){0,3}?(?:e-?mail|message|reply|letter|text)?(?= ?(?:to\b|[.!,]|$))|\b(?:your|the) (?:e-?mail|message|reply|text) (?:is|was|has been) sent\b/i],
 ];
 // "If I set a reminder", "should I add it to your list?", "you can say", and
@@ -32,7 +33,7 @@ const sentences = text => bare(text).split(/(?<=[.!?])\s+|\n+/).map(each => each
 
 /**
  * What an answer of the model's says is done though nothing did it: "reminder",
- * "list", "calendar", "mail", or "".
+ * "list", "calendar", "track", "mail", or "".
  * @param {{state:string}[]} calls the tool steps of this turn; a connection the owner linked may really have done it
  * @param {boolean} writing the owner asked for a text, where "I have sent the letter" is part of it
  */
@@ -96,6 +97,7 @@ const NOTHING = "I have not done that yet, so nothing has changed.";
 export function whatIsTrue(kind, open = [], label = due => due.toLocaleString()) {
   if (kind === "list") return `${NOTHING} Say “add milk and eggs to my shopping list”, and I will.`;
   if (kind === "calendar") return `${NOTHING} Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.`;
+  if (kind === "track") return `${NOTHING} Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.`;
   if (kind === "mail") return "I have not sent anything.";
   const next = newestReminder(open);
   if (!next) return `${NOTHING} No reminder is set. Say “remind me tomorrow at 9 to call the bank”, and I will.`;

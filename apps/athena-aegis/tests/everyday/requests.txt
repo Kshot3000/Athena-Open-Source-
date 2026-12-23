@@ -874,3 +874,31 @@ quick | is mold on bread ok if i cut it off
 quick | can i eat expired yogurt
 chat | what wine goes with ham
 chat | how do i remove mold from the bathroom
+# TRACK-1: things people have her write down, and ask about later.
+track | I spent 12 dollars on lunch
+track | spent $40 on gas yesterday
+track | log $12 for lunch
+track | i paid 60 dollars for gas
+track | how much did i spend this week
+track | what have i spent on food this month
+track | show my spending
+track | log my weight 180
+track | i weighed 181 this morning
+track | how much weight have i lost this month
+track | graph my weight
+track | i drank a glass of water
+track | how much water did i drink today
+track | log my blood pressure 120 over 80
+track | whats my average blood pressure this week
+track | i took my pills
+track | did i take my pills today
+track | log 30 minutes of walking
+track | how much did i sleep last night
+track | write in my journal that we went to the lake
+track | what did i write in my journal yesterday
+track | open my journal
+chat | i spent the whole day cleaning
+chat | how much should i spend on a gift for my boss
+chat | i spent $50 on a game that doesnt work
+chat | write a journal entry for my english class about whales
+quick | my blood pressure is 150 over 95
