@@ -17,16 +17,18 @@ const { csp } = JSON.parse(await readFile(new URL("../src-tauri/tauri.conf.json"
 const list = JSON.parse(await readFile(new URL("../src-tauri/packs.json", import.meta.url), "utf8")).packs
   .map(p => ({ id: p.id, kind: p.kind, title: p.title, model: p.model ?? null, starter: p.starter, license: p.license, state: "missing", bytes_done: 0, bytes_total: p.files.reduce((n, f) => n + f.bytes, 0), active: false }));
 
-function standIn({ list, facts, ready }) {
+function standIn({ list, facts, ready, brain }) {
   const rig = globalThis.rig = { calls: [], facts, model: ready ? "ready" : "not_installed", why: "", step: null, fail: "" };
   if (ready) for (const p of list) if (p.starter) Object.assign(p, { state: "ready", bytes_done: p.bytes_total });
+  // Only her brain is here, and it loads when the test says so (rig.wake).
+  if (brain) { const p = list.find(p => p.kind === "model"); Object.assign(p, { state: "ready", bytes_done: p.bytes_total }); }
   const status = () => ({ model: "Qwen3.5-4B", platform: "windows", state: rig.model, local_only: true, description: rig.why || "Athena's brain is not on this PC yet. Download it first.", vision: false });
   globalThis.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => {
     rig.calls.push(args?.id ? `${command} ${args.id}` : command);
     const pack = list.find(p => p.id === args?.id);
     if (command === "pc_check") return rig.facts;
     if (command === "qwen_status") return status();
-    if (command === "start_qwen") { if (list.find(p => p.kind === "model").state !== "ready") throw "Athena's brain is not on this PC yet. Download it first."; rig.model = "ready"; return status(); }
+    if (command === "start_qwen") { if (list.find(p => p.kind === "model").state !== "ready") throw "Athena's brain is not on this PC yet. Download it first."; if (brain) await new Promise(done => { rig.wake = done; }); rig.model = "ready"; return status(); }
     if (command === "stop_qwen") { rig.model = "not_installed"; return null; }
     if (command === "pack_list") return structuredClone(list);
     if (command === "pack_pause") { rig.step("pause"); return null; }
@@ -235,6 +237,40 @@ async function run(label, options) {
   assert.equal(await hello.isVisible(), false);
   assert.deepEqual(full.errors, []);
   await full.context.close();
+
+  // Her brain is here on a first launch and something else is not (FIRST-RUN-2): she loads it, the
+  // window opens, and nothing in it speaks of waking her.
+  const here = { facts: strong, brain: true }, loads = page => page.waitForFunction(() => rig.wake).then(() => page.evaluate(() => rig.wake()));
+  const calm = await open(options, here), rest = calm.page.locator("#first-run");
+  await loads(calm.page);
+  await rest.waitFor();
+  await calm.page.waitForFunction(() => document.querySelector('[data-first="title"]').textContent === "Finish setting up Athena");
+  assert.match(await rest.locator('[data-first="intro"]').textContent(), /^She is awake and answers already\. What is still missing is downloaded once\.$/);
+  assert.match(await rest.locator('[data-first="go"]').textContent(), /^Download \d[\d.]* [MG]B$/);
+  assert.equal(await rest.evaluate(node => node.scrollWidth <= node.clientWidth), true, "nothing is cut off sideways");
+  await calm.page.waitForTimeout(500);
+  await calm.page.screenshot({ path: join(out, `${label}-the-rest.png`) });
+  assert.deepEqual(calm.errors, []);
+  await calm.context.close();
+  // The home screen says "You can ask already". A question typed while she loaded is not covered by the window.
+  const typing = await open(options, here);
+  await typing.page.fill("#prompt", "What should I cook tonight?");
+  await loads(typing.page);
+  await typing.page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
+  await typing.page.waitForTimeout(900);
+  assert.equal(await typing.page.locator("#first-run").isVisible(), false, "the welcome stays away from a question being typed");
+  assert.equal(await typing.page.inputValue("#prompt"), "What should I cook tonight?");
+  assert.deepEqual(typing.errors, []);
+  await typing.context.close();
+  // The same with the question already sent: it waits for her, and the window does not open over the chat.
+  const asked = await open(options, here);
+  await asked.page.fill("#prompt", "What should I cook tonight?");
+  await asked.page.press("#prompt", "Enter");
+  await loads(asked.page);
+  await asked.page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
+  await asked.page.waitForTimeout(900);
+  assert.equal(await asked.page.locator("#first-run").isVisible(), false, "the welcome stays away from a chat that has begun");
+  await asked.context.close();
   console.log(`${label}: passed`);
 }
 try { await Promise.all([phoneApp("phone", "qwen3.5-4b", 11.2, /thinks on this phone/), phoneApp("phone-lite", "qwen3.5-0.8b", 5.6, /gets more facts wrong/), run("desktop", { viewport: { width: 1440, height: 900 } }), run("narrow", { viewport: { width: 480, height: 760 } })]); }

@@ -6114,7 +6114,10 @@ async function autoLoadModel(){
   if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
     await startModel();
   // The set-up window opens by itself on the very first launch, and while her brain is missing.
-  if(state.model.runtime_source!=="local_server"){await firstRun?.offer({first:state.lastSeenAt===null&&!state.threads.some(t=>t.messages.length)});renderStatus();}
+  // Her brain can take a while to load and the home screen says "You can ask already": the welcome
+  // stays away once a question is typed, waiting or sent, and while another window is open.
+  const untouched=()=>state.lastSeenAt===null&&!state.threads.some(t=>t.messages.length)&&!state.busy&&!state.pendingSend&&!el.prompt.value.trim()&&!document.querySelector("dialog[open]");
+  if(state.model.runtime_source!=="local_server"){await firstRun?.offer({first:untouched});renderStatus();}
 }
 void autoLoadModel();
 void refreshShared();
