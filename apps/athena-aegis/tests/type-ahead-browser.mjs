@@ -52,7 +52,7 @@ try {
   const free = () => page.waitForFunction(() => document.querySelector("#cancel-chat").hidden);
 
   // Written while she answers: the words stay hers, then the next message goes out by itself.
-  await send("Tell me a long story about a dragon"); await waitAsks(1);
+  await send("Tell me a story about a dragon"); await waitAsks(1);
   assert.equal(await page.isEnabled("#prompt"), true, "the box stays open");
   await write("Once there was a dragon who ");
   await page.focus("#prompt"); await page.keyboard.type("and what was her name?");
@@ -63,7 +63,7 @@ try {
   assert.equal(await asks(), 1, "nothing interrupts her");
   await end("Once there was a dragon who loved tea."); await waitAsks(2);
   assert.equal(await box(), "");
-  assert.deepEqual((await page.evaluate(() => rig.asked[1])).map(m => m.content).slice(-3), ["Tell me a long story about a dragon", "Once there was a dragon who loved tea.", "and what was her name?"]);
+  assert.deepEqual((await page.evaluate(() => rig.asked[1])).map(m => m.content).slice(-3), ["Tell me a story about a dragon", "Once there was a dragon who loved tea.", "and what was her name?"]);
   await end("Her name was Ember."); await free();
   assert.deepEqual((await chat()).map(([who]) => who), ["you", "her", "you", "her"]);
 
@@ -94,6 +94,26 @@ try {
   assert.equal((await page.evaluate(() => rig.asked[7])).at(-1).content, "What is a quark?");
   await end("A tiny building block."); await free();
   assert.ok(!(await chat()).some(([, text]) => text === "What is a quakr?"));
+
+  // TYPE-AHEAD-2: a long story is written part by part (LONG-STORY-1). What is typed meanwhile waits for
+  // the whole story, not for its first part, and the box and the line under it say so all the while.
+  const told = await asks(), opening = Array.from({ length: 30 }, (_, i) => `On day ${i + 1} the dragon flew over hill ${i + 1} and found tea number ${i + 1}.`).join(" ");
+  await send("Tell me a long story about a dragon"); await waitAsks(told + 1);
+  await write("On day 1 the dragon ");
+  await page.focus("#prompt"); await page.keyboard.type("and what was her name?"); await page.keyboard.press("Enter");
+  await end(opening); await waitAsks(told + 2);
+  assert.match((await page.evaluate(() => rig.asked.at(-1))).at(-1).content, /^Write the last/, "the app asks her for the rest of the story");
+  assert.equal(await box(), "and what was her name?", "the question waits in the box");
+  assert.match(await hint(), /goes out when she has finished/);
+  assert.equal(await page.textContent("#cancel-chat"), "Stop");
+  await write("At last she flew home, ");
+  await end("At last she flew home, and the kettle sang her to sleep."); await waitAsks(told + 3);
+  assert.equal(await box(), "");
+  const after = await page.evaluate(() => rig.asked.at(-1));
+  assert.equal(after.at(-1).content, "and what was her name?");
+  assert.match(after.at(-2).content, /found tea number 30\.\n\nAt last she flew home, and the kettle sang her to sleep\.$/, "the whole story stands before it");
+  await end("Her name was Ember."); await free();
+  assert.deepEqual((await chat()).slice(-4).map(([who]) => who), ["you", "her", "you", "her"]);
 
   // Her own buttons, asked for in words.
   const before = await asks();
