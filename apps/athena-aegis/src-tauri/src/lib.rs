@@ -133,17 +133,19 @@ const MAX_RESULT: usize = 2 * 1024 * 1024;
 /// DEV-COLLAPSE-1 (Kyle, 2026-12-07): there is no separate dev model.
 /// The PC app serves its one model (Qwen3.5-4B) two ways: the bundled
 /// runtime it spawns itself (customer installs), or a local Qwen server
-/// selected by the checked-in registry when the launch environment
-/// provides the server key the registry names for the product model
-/// (athena/models.json: LLM_SERVER_API_KEY) - the test rig, whose
-/// server serves the same PC model in the same serving window. The
-/// server path is inert without that key, so a customer install can
-/// never be redirected by it.
+/// selected by the checked-in registry - the test rig, whose server serves
+/// the same PC model in the same serving window. The rig's launcher asks for
+/// that by name with ATHENA_LOCAL_SERVER=1. The key alone (athena/models.json:
+/// LLM_SERVER_API_KEY) is not a request: other programs set a variable of that
+/// name for good, and on such a PC a newly installed Athena skipped her set-up
+/// and waited for a server nobody runs.
 fn local_server_mode() -> bool {
-    cfg!(target_os = "windows")
-        && std::env::var("LLM_SERVER_API_KEY")
-            .map(|key| !key.trim().is_empty())
-            .unwrap_or(false)
+    cfg!(target_os = "windows") && asks_for_local_server(|name| std::env::var(name).ok())
+}
+
+fn asks_for_local_server(var: impl Fn(&str) -> Option<String>) -> bool {
+    var("ATHENA_LOCAL_SERVER").is_some_and(|on| on.trim() == "1")
+        && var("LLM_SERVER_API_KEY").is_some_and(|key| !key.trim().is_empty())
 }
 
 #[derive(Default)]
@@ -2897,6 +2899,17 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn another_programs_server_key_does_not_take_over_a_new_install() {
+        let with = |set: &'static [(&str, &str)]| super::asks_for_local_server(
+            |name| set.iter().find(|(key, _)| *key == name).map(|(_, value)| value.to_string()));
+        assert!(!with(&[]));
+        assert!(!with(&[("LLM_SERVER_API_KEY", "set-by-another-program")]));
+        assert!(!with(&[("ATHENA_LOCAL_SERVER", "1")]));
+        assert!(!with(&[("ATHENA_LOCAL_SERVER", "0"), ("LLM_SERVER_API_KEY", "k")]));
+        assert!(with(&[("ATHENA_LOCAL_SERVER", "1"), ("LLM_SERVER_API_KEY", "k")]));
+    }
+
     #[test]
     fn phone_speed_runner_selection_args_and_body() {
         // Every core must carry the fast runner's features.

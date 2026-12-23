@@ -62,7 +62,8 @@
        verified tree stays clean. sherpa-onnx-sys links statically
        on Windows; any sherpa/onnxruntime DLL the build produced
        anyway is copied beside the exe.
-       The launch environment carries LLM_SERVER_API_KEY, so the
+       The launch environment carries LLM_SERVER_API_KEY and this
+       script sets ATHENA_LOCAL_SERVER=1, so the
        app connects to the rig's local Qwen server through the
        checked-in registry; with no key it would use its bundled
        runtime instead. Generated build files do not dirty the
@@ -400,6 +401,8 @@ if ($BuildOnly) {
   Write-AppLog 'build-only: not launching.'
   exit 0
 }
+# The app uses the rig's server only when asked by name.
+$env:ATHENA_LOCAL_SERVER = '1'
 Start-Process -FilePath $exe
 Write-AppLog "PC app launched from the verified tree $head (local Qwen via the registry endpoint; doctor was green)."
 exit 0
