@@ -5,6 +5,7 @@
  */
 import { BODIES, LINE, PLANETS, bodyById, mapPlace, mapRadius, pathOf, placeOf, stanceOf, starAt } from "./solar-source.mjs";
 import { STARS } from "./vendor/sky/sky-data.mjs";
+import { createViewPace } from "./pace.mjs";
 
 const FLAT = { jupiter: 0.935, saturn: 0.902, uranus: 0.977, neptune: 0.983 }; // pole to pole, against the equator
 const RING = { from: 74794 / 60268, to: 137035 / 60268 };
@@ -127,8 +128,9 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
   }
   function setSizes(on, opts) { sizes = on; if (!on && line === 0) return; fly(null, opts); }
   let motion = () => true, voice = () => 0, tick = () => null, live = false, frame = 0, last = 0, idle = 0; const spin = { x: 0, y: 0 };
+  const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); const moving = motion(), gone = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, gone); last = now;
+    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const moving = motion(), gone = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, gone); last = now;
     const told = tick(gone); if (told) { if (told.date.getTime() !== date.getTime()) dirty = true; date = told.date; spinDate = told.spin; }
     const wantLine = sizes ? 1 : 0; if (line !== wantLine) { line = moving ? Math.max(0, Math.min(1, line + Math.sign(wantLine - line) * gone / 2.2)) : wantLine; dirty = true; }
     const home = focus === "jupiter" || bodyById(focus)?.of === "jupiter" ? 1 : 0; if (near !== home) { near = moving ? Math.max(0, Math.min(1, near + Math.sign(home - near) * gone / 1.4)) : home; dirty = true; }
@@ -168,7 +170,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
     for (const { b, p } of all) { if (hidden(b, p, all)) continue; const d = Math.hypot(p.x - x, p.y - y), out = d - p.r; if (out < (phone ? 24 : 16) && (!best || (out <= 0 && best.out <= 0 ? p.deep < best.deep : out < best.out))) best = { id: b.id, out, deep: p.deep }; }
     return best?.id ?? null;
   }
-  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const was = wantFar(focus); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; if (goal) goal.far = wantFar(focus); else eye.far *= wantFar(focus) / was; dirty = true; }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const was = wantFar(focus); renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; if (goal) goal.far = wantFar(focus); else eye.far *= wantFar(focus) / was; dirty = true; }
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map(); let moved = 0, pinch = 0;
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const zoomBy = more => { goal = null; const least = focus ? by[focus].r * 1.35 : 8; eye.far = Math.max(least, Math.min(sizes ? 260 : 520, eye.far / more)); idle = 0; dirty = true; };

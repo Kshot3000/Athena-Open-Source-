@@ -14,6 +14,10 @@ offline.
   own things, and you can move or erase each part of it.
 - **What do you see?** puts a picture of the board into the chat as a photo, so you
   can ask about what you drew. The model must be able to see pictures.
+  The bundled 4B, on a PC's processor, named a cat, a house with a sun and a
+  tree, a bicycle, a horse and an octopus, read "2 + 3 =" in handwriting and
+  answered 5, and read a plan with a sticky note. It did not name a roller
+  coaster or a tiger.
 - **Save picture** makes a PNG. The board itself stays on the device until you
   clear it.
 

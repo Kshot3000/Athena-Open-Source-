@@ -4,6 +4,7 @@
  * It is handed a file and reports nothing but trouble.
  */
 import { clearView, floorOf, frameScan, startsUpsideDown } from "./places-source.mjs";
+import { createViewPace } from "./pace.mjs";
 
 const WALK = 1.5, LEAP = 2.6, clamp = (n, a, b) => Math.max(a, Math.min(b, n)), ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
 
@@ -71,8 +72,9 @@ export async function createPlacesScene(canvas, { phone }) {
   const HOLD = { forward: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] };
   function hold(way, on) { if (!mesh) return; if (on) { walk = glide = null; held.add(way); wake(); } else held.delete(way); }
 
+  const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); const gone = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.1, gone); last = now; if (!mesh) { if (still++ < 2) renderer.render(scene, camera); return; }
+    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.1, gone); last = now; if (!mesh) { if (still++ < 2) renderer.render(scene, camera); return; }
     if (revealing) { wave.value += gone * (1.6 + wave.value * 1.1); if (wave.value > 260) { revealing = false; wave.value = 1e4; } mesh.updateVersion(); wake(); }
     if (glide) { glide.t = Math.min(1, glide.t + gone / LEAP); const e = ease(glide.t); eye.lerpVectors(glide.from, glide.to, e); aim.lerpVectors(glide.look, a.set(0, 0, 0), e); if (glide.t >= 1) glide = null; wake(); }
     if (walk) {
@@ -85,7 +87,7 @@ export async function createPlacesScene(canvas, { phone }) {
     if (still++ > 40) return; // nothing has moved; the sorting has caught up
     camera.position.copy(eye); camera.lookAt(aim); renderer.render(scene, camera);
   }
-  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.fov = x < y * 1.1 ? 66 : 58; const left = panel.left, right = panel.right; camera.setViewOffset(x, y, (right - left) / 2, 0, x, y); camera.updateProjectionMatrix(); wake(); }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.fov = x < y * 1.1 ? 66 : 58; const left = panel.left, right = panel.right; camera.setViewOffset(x, y, (right - left) / 2, 0, x, y); camera.updateProjectionMatrix(); wake(); }
   let panel = { left: 0, right: 0 };
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map(); let pinch = 0;
   const spread = () => { const [p, q] = [...fingers.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };

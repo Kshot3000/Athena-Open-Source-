@@ -4,6 +4,7 @@
  * outline, marked, gone, and whether it can be pulled away. Drawing only: it is told what to show and
  * reports taps. Uses three.js (MIT).
  */
+import { createViewPace } from "./pace.mjs";
 const WIDE = 64, TALL = 40; // room for 2560 pieces
 const COLOURS = { skin: "#7fd8ee", muscles: "#8e4238", bones: "#e9dcc0", arteries: "#d8382f", veins: "#3f74c4", nerves: "#eac25c", heart: "#9c3b36", airways: "#9fd0d6", digestion: "#d79a72", kidneys: "#9c4438", glands: "#dcae5a", senses: "#f0eee6", reproduction: "#cf9a84" };
 const CLOSER = [[/^(?:left |right )?.*(?:tendon|iliotibial tract|linea alba|aponeurosis|retinaculum)/, "#e4d5bd", "muscles"], [/cartilage|disk|meniscus|ligament|membrane|cricoid|xiphoid/, "#c9d9d6", "bones"], [/tooth$/, "#fbf7ea", "bones"], [/gingiva/, "#d08a80", "bones"], [/liver|hepatovenous/, "#8c3d2e", "digestion"], [/gallbladder|biliary|hepatic duct|cystic duct/, "#7d9a4e", "digestion"], [/pancrea/, "#e2bd78", "digestion"], [/mesentery|mesocolon|mesoappendix/, "#d9b98f", "digestion"], [/colon|rectum|appendix|taenia/, "#c27f62", "digestion"], [/tongue/, "#c4625c", "digestion"], [/valve|leaflet|cusp/, "#f0dcc0", "heart"], [/iris/, "#4f8fb0", "senses"], [/spleen/, "#8a3a3c", "glands"], [/ureter|bladder|urethra/, "#d9b08a", "kidneys"]];
@@ -122,8 +123,9 @@ export async function createBodyScene(canvas, body, { phone, onPick }) {
     for (let k = 0; k < 3; k++) { const gap = goal.at[k] - view.at[k]; if (Math.abs(gap) > 1e-6) { view.at[k] += gap * ease; busy = true; } }
     return busy;
   }
-  function loop(now) { if (!live) return; frame = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (step(dt, motion()) || dirty || voice() > 0.01) { dirty = false; draw(); } }
-  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.6 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); frameUp(); dirty = true; }
+  const pace = createViewPace(() => resize());
+  function loop(now) { if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (step(dt, motion()) || dirty || voice() > 0.01) { dirty = false; draw(); } }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.6 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); frameUp(); dirty = true; }
   function hit(x, y) { aim(); const to = new T.Vector3(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2, 0.5).unproject(camera).sub(camera.position).normalize(); return rayMeets(body, camera.position.toArray(), to.toArray(), p => solidIds.has(p.id), shift)?.id ?? null; }
 
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map(); let moved = 0, pinch = 0, centre = null;

@@ -315,6 +315,25 @@ def check_runner(runtime):
     if head[:6] != b'\x7fELF\x02\x01' or head[16:20] != b'\x03\x00\xb7\x00':
         raise ValueError("Expected an ARM64 Android PIE executable")
 
+def stage_icon(src):
+    """PHONE-ICON-1: Athena on the phone's home screen. Tauri generates its
+    own logo; remove every size of it, so none of them wins on some screen."""
+    res = src / "res"
+    for path in res.glob("mipmap-*/ic_launcher*"):
+        path.unlink()
+    art = APP / "release/android/icon"
+    adaptive = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black" />
+    <foreground android:drawable="@drawable/athena_icon" />
+</adaptive-icon>
+"""
+    for folder in ("mipmap-xxxhdpi", "mipmap-anydpi-v26", "drawable-nodpi"):
+        (res / folder).mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(art / "ic_launcher.png", res / "mipmap-xxxhdpi/ic_launcher.png")
+    shutil.copyfile(art / "athena_icon.webp", res / "drawable-nodpi/athena_icon.webp")
+    (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive)
+
 def stage(runtime, runtime_fast=None, variant="standard"):
     if variant not in VARIANTS:
         raise ValueError(f"Unknown phone variant: {variant}")
@@ -391,6 +410,7 @@ def stage(runtime, runtime_fast=None, variant="standard"):
         xml = xml[:at] + "\n    ".join([*additions, ""]) + xml[at:]
     manifest.write_text(xml)
     shutil.copyfile(APP/"release/android/MainActivity.kt", activity)
+    stage_icon(src)
     dest = src/"jniLibs/arm64-v8a/libathena_runner.so"
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(runtime, dest)
@@ -406,6 +426,10 @@ def stage(runtime, runtime_fast=None, variant="standard"):
         config += '\n'+marker+'\nandroid.packaging.jniLibs { useLegacyPackaging = true; keepDebugSymbols.add("**/libathena_runner.so") }\n'
     if "libathena_runner_fast.so" not in config:
         config += 'android.packaging.jniLibs { keepDebugSymbols.add("**/libathena_runner_fast.so") }\n'
+    # Android 17 blocks the home network for apps that target it unless they
+    # ask at runtime (ACCESS_LOCAL_NETWORK), which would stop sharing memory
+    # with the PC without a word. Until Athena asks, target Android 16.
+    config = re.sub(r"targetSdk = 3[7-9]\b", "targetSdk = 36", config)
     if config != build.read_text():
         build.write_text(config)
     if variant == "standard":
