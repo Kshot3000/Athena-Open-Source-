@@ -66,7 +66,7 @@ export function createAccess(root, host) {
   /** The words she is saying now, over whatever is open. Empty takes them away. */
   function caption(words) {
     const box = host.captionBox; clearTimeout(hide);
-    if (!words || !settings.captions) { if (box.matches(":popover-open")) box.hidePopover(); return; }
+    if (!words || !settings.captions || host.shown?.()) { if (box.matches(":popover-open")) box.hidePopover(); return; }
     box.querySelector("span").textContent = words;
     // Shown anew each time, so it is above a view that opened since.
     if (box.matches(":popover-open")) box.hidePopover();

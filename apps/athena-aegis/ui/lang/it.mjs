@@ -4113,7 +4113,8 @@ export default {
   "Version": "Versione",
   "Tap the orb to talk": "Tocca la sfera per parlare",
   "Tap the orb to stop her": "Tocca la sfera per fermarla",
-  "Tap the orb when you are done": "Tocca la sfera quando hai finito",
+  "Tap the orb to send it now": "Tocca la sfera per inviare ora",
+  "Tap the orb to end the talk": "Tocca la sfera per finire la conversazione",
   "Back to the conversation": "Torna alla conversazione",
   "Athena, main screen": "Athena, schermata principale",
   "Done. I left the prices for you to fill in. Click any cell to change it.": "Fatto. Ho lasciato i prezzi da inserire a te. Fai clic su una cella per cambiarla.",
@@ -4363,4 +4364,8 @@ export default {
   "She is awake again.": "È di nuovo sveglia.",
   "She is waking up. Your message goes out as soon as she is awake.": "Si sta svegliando. Il tuo messaggio parte appena è sveglia.",
   "Her brain did not answer.": "Il suo cervello non ha risposto.",
+  "Speaking": "Sta parlando",
+  "Listening": "In ascolto",
+  "Asleep": "Addormentata",
+  "Asking the live source": "Interroga la fonte in tempo reale",
 };
