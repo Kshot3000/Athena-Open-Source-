@@ -63,7 +63,12 @@ pub async fn save(app: tauri::AppHandle, name: String, bytes: Vec<u8>, title: &'
             .map(|()| Some(format!("{name} to Downloads"))).ok_or_else(|| "This phone did not accept the file.".to_string()))
             .await.map_err(|_| "Saving was interrupted".to_string())?
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "ios")]
+    {
+        let _ = (app, name, title, kind);
+        Err("Saving files is not available on this device yet.".to_string())
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         tauri::async_runtime::spawn_blocking(move || {
             let _turn = crate::file_window::turn()?;
