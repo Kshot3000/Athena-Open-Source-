@@ -870,6 +870,7 @@ export default {
   "Unload": "Entladen",
   "Make default": "Als Standard",
   "Placed at the centre of the first country each headline names.": "In der Mitte des ersten Landes, das die Schlagzeile nennt.",
+  "About this layer": "Über diese Ebene",
   "League games": "Ligaspiele",
   "Credits": "Quellen",
   "Happening now": "Gerade jetzt",

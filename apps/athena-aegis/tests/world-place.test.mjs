@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { sunnySide, ahead, coordinates, countryAt, countryShapes, distanceKm, eventsIn, eventsNear, localTime, nearestCountry, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, quakeScript, quakesNear, townOf, whereIs } from "../ui/world-place.mjs";
+import { sunnySide, ahead, coordinates, countryAt, countryShapes, distanceKm, eventsIn, eventsNear, localTime, nearestCountry, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, quakeScript, quakesNear, townOf, whereIs, freeArea, standFor } from "../ui/world-place.mjs";
 import { firstSentences } from "../ui/world-brief.mjs";
 import { spokenCountry } from "../ui/world-places.mjs";
 
@@ -132,4 +132,20 @@ test("World opens on the sunny side of the Earth", () => {
   const at = hour => sunnySide(Date.UTC(2026, 11, 23, hour));
   assert.deepEqual([at(2), at(7), at(12), at(18)], [130, 80, 15, -85]);
   for (let hour = 0; hour < 24; hour++) assert.ok([-85, 15, 80, 130].includes(at(hour)));
+});
+
+test("a place is shown in the free part of the window", () => {
+  const all = { left: 0, top: 0, right: 1200, bottom: 900 }, bar = { left: 0, top: 0, right: 1200, bottom: 64 }, card = { left: 860, top: 76, right: 1184, bottom: 700 }, words = { left: 16, top: 600, right: 636, bottom: 790 };
+  assert.deepEqual(freeArea(all, []), all);
+  assert.deepEqual(freeArea(all, [bar, card, words]), { left: 0, top: 64, right: 860, bottom: 600 });
+  // On a phone the card spans the window, so the room is below it.
+  assert.deepEqual(freeArea({ left: 0, top: 0, right: 390, bottom: 844 }, [{ left: 12, top: 170, right: 378, bottom: 420 }]), { left: 0, top: 420, right: 390, bottom: 844 });
+  const focal = 600 / Math.tan(Math.PI / 6), height = 6_500_000, rad = Math.PI / 180;
+  assert.deepEqual(standFor({ lat: 39, lon: -95 }, { x: 0, y: 0 }, height, focal), { lat: 39, lon: -95 });
+  for (const [place, off] of [[{ lat: 39, lon: -95 }, { x: -170, y: -118 }], [{ lat: -33, lon: 179 }, { x: 150, y: 60 }], [{ lat: 60, lon: 10 }, { x: 0, y: -100 }]]) {
+    const s = standFor(place, off, height, focal), east = ((place.lon - s.lon + 540) % 360 - 180) * rad, a = s.lat * rad, b = place.lat * rad, R = 6_371_000;
+    // Where a camera above `s`, looking straight down with north up, sees the place.
+    const right = R * Math.cos(b) * Math.sin(east), up = R * (Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(east)), depth = R + height - R * (Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(east));
+    assert.ok(Math.abs(right / depth * focal - off.x) < 1 && Math.abs(-up / depth * focal - off.y) < 1, JSON.stringify([place, right / depth * focal, -up / depth * focal]));
+  }
 });

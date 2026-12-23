@@ -136,6 +136,9 @@ the chat with its sources.
 - **Few marks from far away.** From space each kind shows only what matters
   most; closer in, one mark per patch of land; over a country, everything.
   The Layers and Events panels stay closed until they are opened.
+  In a small window, choosing something closes the open list.
+- **Never behind the card.** Each flight aims for the free part of the window,
+  beside the card and above her words.
 - **"Any earthquakes near Tokyo today?"** counts the USGS list within 500 km,
   or inside a country's borders.
 - **The owner steers the briefing** with Back, Pause and Next.

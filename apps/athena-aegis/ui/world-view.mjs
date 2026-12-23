@@ -8,7 +8,7 @@
 import { restAfter } from "./rest.mjs";
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
-import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
+import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs, freeArea, standFor } from "./world-place.mjs";
 import { createLabels } from "./world-labels.mjs";
 import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories, thin } from "./world-live.mjs";
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
@@ -92,6 +92,25 @@ export function createWorld(dialog, deps) {
     around: () => [dialog.querySelector(".w-bar"), dialog.querySelector(".w-tabs"), $("athena"), dialog.querySelector(".w-time")],
     pick: id => { stopBriefing(); caption(""); choose(id); },
   });
+  /** Fly so that the place lands in the free part of the window, beside the
+   *  card and above her words, not behind them. */
+  async function sail({ lat, lon, height = 4_200_000 }) {
+    // The card and the words for this place are put up in the same moment.
+    await null;
+    if (!globe) return;
+    const all = $("globe").getBoundingClientRect(), taken = [".w-bar", ".w-time", ".w-card", ".w-panel.w-layers", ".w-panel.w-events", ".w-athena"].flatMap(name => {
+      const el = dialog.querySelector(name), r = el?.getBoundingClientRect();
+      if (!r?.width || !r.height) return [];
+      // Her first words are short and a place's card fills in as answers come,
+      // so the room they will need is kept from the start.
+      const beside = r.width < all.width * 0.7, grown = !beside && dialog.dataset.place === "true" ? r.top + all.height * 0.44 : 0;
+      return [{ left: r.left, right: r.right, bottom: el === $("card") ? (beside ? all.bottom : Math.max(r.bottom, grown)) : r.bottom, top: el === $("athena") ? Math.min(r.top, r.bottom - 180) : r.top }];
+    });
+    const free = freeArea(all, taken), off = { x: (free.left + free.right - all.left - all.right) / 2, y: (free.top + free.bottom - all.top - all.bottom) / 2 };
+    // Cesium's view is 60 degrees across the longer side.
+    const stand = standFor({ lat, lon }, off, height, Math.max(all.width, all.height) / 2 / Math.tan(Math.PI / 6));
+    return globe.flyTo({ ...stand, height });
+  }
   const position = e => (ORBITS.has(e.layer) ? globe?.satellite(e.id) : e.lat === null ? null : e);
 
   // ── Feeds and layers ─────────────────────────────────────────────
@@ -235,6 +254,8 @@ export function createWorld(dialog, deps) {
       count.textContent = !layer.on ? "" : layer.state === "loading" ? "…" : layer.state === "error" && !layer.at ? "!" : at !== null && LIVE_ONLY.has(spec.id) ? "live only" : total === null ? "on" : (total ?? 0).toLocaleString("en-US");
       note.textContent = [spec.note, layer.on ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
       row.dataset.state = layer.state;
+      // A layer that failed says why without being asked.
+      note.hidden = row.querySelector("button").getAttribute("aria-expanded") !== "true" && !(layer.on && layer.state === "error");
     }
   }
   function visible() {
@@ -276,11 +297,16 @@ export function createWorld(dialog, deps) {
     globe?.showOrbit(chosen && ORBITS.has(chosen.layer) ? chosen.id : null);
     for (const row of $("list").children) row.setAttribute("aria-pressed", String(row.dataset.id === chosen?.id));
     $("card").hidden = !chosen; dialog.dataset.card = String(!!chosen);
+    // A small window holds a list or a card beside the globe, not both.
+    if (chosen && dialog.dataset.panel && dialog.clientWidth < 1150) {
+      if (document.activeElement?.closest(".w-panel")) $(`${dialog.dataset.panel}-tab`).focus();
+      dialog.dataset.panel = ""; renderTabs();
+    }
     dialog.dataset.place = "false"; $("card-more").replaceChildren();
     globe?.shade(chosen?.layer === "news" ? shapes.get(chosen.country) : null);
     if (!chosen) { if (!brief) globe?.release(); return; }
     renderCard(chosen); renderRides();
-    if (fly && chosen.lat !== null) void globe?.flyTo(position(chosen) ?? chosen);
+    if (fly && chosen.lat !== null) void sail(position(chosen) ?? chosen);
   }
   function renderCard(c) {
     const layer = LAYER[c.layer] ?? { color: "#e6b85c", label: "Place" };
@@ -404,7 +430,7 @@ export function createWorld(dialog, deps) {
     };
     dialog.dataset.place = "true"; dialog.dataset.panel = ""; renderTabs();
     show(); globe?.shade(country ? shapes.get(country) : null);
-    void globe?.flyTo({ ...point, height: whole ? heightFor(centres.get(country)) : approach(known.town) });
+    void sail({ ...point, height: whole ? heightFor(centres.get(country)) : approach(known.town) });
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only show what is on the bundled map."); return; }
     if (!consented()) { await consent(() => place(point, known)); return; }
     caption(`Looking up ${info.title === "Open water" ? "this stretch of water" : info.title}…`);
@@ -523,7 +549,7 @@ export function createWorld(dialog, deps) {
     deps.record(briefingMessage(script, stops));
     $("steps").replaceChildren(...stops.map(() => document.createElement("i")));
     caption(script.opening);
-    if (country && centres.has(country)) void globe?.flyTo({ ...centres.get(country), height: heightFor(centres.get(country)) });
+    if (country && centres.has(country)) void sail({ ...centres.get(country), height: heightFor(centres.get(country)) });
     await tell(script.opening, run);
     steer = briefingWheel(); $("steer").hidden = !stops.length; renderSteer();
     for (let i = 0; i < stops.length;) {
@@ -533,7 +559,7 @@ export function createWorld(dialog, deps) {
       [...$("steps").children].forEach((dot, n) => { dot.dataset.state = n < i ? "done" : n === i ? "now" : ""; });
       choose(entity.id, { fly: false });
       caption(text, entity.layer === "news" ? spokenCountry(entity.country).replace(/^the /, "") : LAYER[entity.layer].label);
-      const flight = globe?.flyTo({ lat: entity.lat, lon: entity.lon, height: entity.span ? heightFor(entity) : 6_500_000 });
+      const flight = sail({ lat: entity.lat, lon: entity.lon, height: entity.span ? heightFor(entity) : 6_500_000 });
       // She starts talking as the globe settles, not after it stops.
       await Promise.race([flight, pause(motion() ? 1700 : 0)]);
       await tell(text, run);
@@ -631,7 +657,7 @@ export function createWorld(dialog, deps) {
     const read = wanted.filter(layer => layer.state === "ready");
     if (!read.length) { caption("I could not reach the sources for that just now."); return; }
     const { list, text } = recentScript(plan, read.flatMap(layer => layer.items), now());
-    if (list.length) { choose(list[0].id, { fly: false }); void globe?.flyTo({ lat: list[0].lat, lon: list[0].lon, height: 9_000_000 }); }
+    if (list.length) { choose(list[0].id, { fly: false }); void sail({ lat: list[0].lat, lon: list[0].lon, height: 9_000_000 }); }
     const talk = brief = Date.now() + Math.random();
     turn(); caption(text, list[0]?.title ?? ""); await tell(text, talk);
     if (talk === brief) { brief = 0; turn(); }
@@ -648,7 +674,7 @@ export function createWorld(dialog, deps) {
     if (layer.state !== "ready") { caption("I could not reach ESPN just now."); return; }
     const { list, text } = gamesScript(plan, layer.items), first = list.find(e => e.lat !== null);
     if (first) {
-      choose(first.id, { fly: false }); void globe?.flyTo({ lat: first.lat, lon: first.lon, height: 6_500_000 });
+      choose(first.id, { fly: false }); void sail({ lat: first.lat, lon: first.lon, height: 6_500_000 });
       const more = list.filter(e => e !== first).slice(0, 6);
       if (more.length) renderMore({ about: null, nearby: [], news: [], events: more.map(entity => ({ entity, km: null })), heading: "More games" });
     }
@@ -675,7 +701,7 @@ export function createWorld(dialog, deps) {
       renderMore({ about: null, nearby: [], news: [], events: list.slice(1, 6) });
     }
     if (inside) globe?.shade(shapes.get(inside));
-    void globe?.flyTo({ ...point, height: inside ? heightFor(point) : 2_600_000 });
+    void sail({ ...point, height: inside ? heightFor(point) : 2_600_000 });
     const talk = brief = Date.now() + Math.random();
     turn(); caption(words, title); await tell(words, talk);
     if (talk === brief) { brief = 0; turn(); }
@@ -701,7 +727,7 @@ export function createWorld(dialog, deps) {
         const { stops, script } = await survey(plan.country);
         caption("");
         const first = stops[0]?.entity;
-        if (first && dialog.open) { choose(first.id, { fly: false }); void globe?.flyTo({ lat: first.lat, lon: first.lon, height: 6_500_000 }); }
+        if (first && dialog.open) { choose(first.id, { fly: false }); void sail({ lat: first.lat, lon: first.lon, height: 6_500_000 }); }
         return { text: [script.opening, ...stops.map(s => s.text), script.closing].filter(Boolean).join("\n"), summary: `Read ${stops.length} events from World's sources`, target: "" };
       }
       await perform(plan);
@@ -732,7 +758,7 @@ export function createWorld(dialog, deps) {
     if (strongest) {
       chosen = { id: "wind", layer: "place", title: `Strongest ${id === "jet" ? "jet stream wind" : "wind"}`, lat: top.lat, lon: top.lon, time: null, weight: 1, url: "", source: "NOAA GFS forecast",
         facts: [`${whole(top.speed * 3.6)} km/h (${whole(top.speed * 2.23694)} mph) from the ${top.from}`, coordinates(top), `Forecast for ${new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(layer.raw.time)}`] };
-      renderCard(chosen); void globe?.flyTo({ ...top, height: 5_000_000 });
+      renderCard(chosen); void sail({ ...top, height: 5_000_000 });
     } else if (globe && globe.centre().height < 6_000_000) globe.home(globe.centre().lon);
     const talk = brief = Date.now() + Math.random();
     turn(); caption(words, title); await tell(words, talk);
@@ -758,10 +784,13 @@ export function createWorld(dialog, deps) {
 
   // ── Wiring ───────────────────────────────────────────────────────
   $("layers").replaceChildren(...LAYERS.map(spec => {
-    const row = document.createElement("label"), box = document.createElement("input"), dot = document.createElement("i"), name = document.createElement("span"), count = document.createElement("b"), note = document.createElement("small");
+    const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), dot = document.createElement("i"), name = document.createElement("span"), count = document.createElement("b"), more = document.createElement("button"), note = document.createElement("small");
     row.dataset.w = `layer-${spec.id}`; row.style.setProperty("--c", spec.color);
     box.type = "checkbox"; box.setAttribute("role", "switch"); box.addEventListener("change", () => void set(spec.id, box.checked));
-    name.textContent = spec.label; row.append(box, dot, name, count, note);
+    // One line for each layer. What it holds and where it comes from opens on ask.
+    more.type = "button"; more.className = "w-info"; more.setAttribute("aria-label", "About this layer"); more.setAttribute("aria-expanded", "false"); note.hidden = true;
+    more.addEventListener("click", () => { more.setAttribute("aria-expanded", String(more.getAttribute("aria-expanded") !== "true")); renderLayers(); });
+    name.textContent = spec.label; label.append(box, dot, name, count); row.append(label, more, note);
     return row;
   }));
   const goLive = () => { if (!consented() && !blocked()) return consent(goLive); return Promise.all(LAYERS.filter(l => l.core && !layers.get(l.id).on).map(l => set(l.id, true))); };
