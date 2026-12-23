@@ -108,7 +108,7 @@ function weigh(said) {
   let m = new RegExp(`^how (?:many|much) (grams|g|ounces|oz|weight)?(?: (?:are |is )?(?:there )?in| does| is| weighs?)? (${NUMBER}) cups?(?: of)? ([a-z' -]{3,24}?)(?: weigh| in (grams|g|ounces|oz))?$`).exec(text) ?? null, amount, unit, thing, grams;
   if (m) { [, unit, amount, thing] = m; unit = m[4] ?? unit ?? "grams"; }
   else if ((m = new RegExp(`^(?:convert |turn )?(${NUMBER}) cups?(?: of)? ([a-z' -]{3,24}?) (?:in|to|into) (grams|g|ounces|oz)$`).exec(text))) [, amount, thing, unit] = m;
-  else if ((m = /^(?:convert |turn )?(\d{1,4}) ?(?:g|grams)(?: of)? ([a-z' -]{3,24}?) (?:in|to|into) cups$/.exec(text)) || (m = /^how many cups (?:are |is )?(?:there )?(?:in )?(\d{1,4}) ?(?:g|grams)(?: of)? ([a-z' -]{3,24})$/.exec(text))) {
+  else if ((m = /^(?:convert |turn )?(\d{1,4}) ?(?:g|grams)(?: of)? ([a-z' -]{3,24}?) (?:in|to|into) cups$/.exec(text)) || (m = /^how many cups (?:are |is )?(?:there )?(?:in )?(\d{1,4}) ?(?:g|grams)(?: of)? ([a-z' -]{3,24})$/.exec(text)) || (m = /^how (?:much|many) (?:cups )?([a-z' -]{3,24}?) (?:is|are|in) (\d{1,4}) ?(?:g|grams)(?: (?:in|to|into) cups)?$/.exec(text)) && (m = [m[0], m[2], m[1].replace(/^(?:of|cups of) /, "")]) && (/\bcups?\b/.test(text)) || (m = /^(?:what is |whats )?(\d{1,4}) ?(?:g|grams)(?: of)? ([a-z' -]{3,24}?) (?:is |equals )?(?:how many|how much)(?: in)? cups$/.exec(text))) {
     const found = cupOf(m[2]); grams = Number(m[1]); if (!found || !grams) return null;
     const near = Math.max(1, Math.round(grams / found[1] * 8)); return `${grams} g of ${found[2]} is about ${many([near, 8], "cup")}. A cup is about ${found[1]} g, and it depends on how it is filled.`;
   } else return null;

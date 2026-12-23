@@ -115,8 +115,9 @@ export function pickEarlier(statements, score, { threadId, notes = [] } = {}) {
  * the question already.
  */
 export function usedEarlier(recalled, answer, question) {
-  const said = new Set(stems(answer)), asked = new Set(stems(question));
-  return recalled.filter(s => { const own = stems(s.text), fresh = own.filter(word => !asked.has(word)); return fresh.length ? fresh.some(word => said.has(word) && word.length > 2) : own.some(word => said.has(word)); });
+  // One word in common is chance: "onions" from an old chat stood under every lasagna. A long answer holds more of them.
+  const said = new Set(stems(answer)), asked = new Set(stems(question)), least = said.size > 90 ? 3 : 2;
+  return recalled.filter(s => { const own = [...new Set(stems(s.text))], fresh = own.filter(word => !asked.has(word) && word.length > 2); return fresh.length ? fresh.filter(word => said.has(word)).length >= Math.min(least, fresh.length) : own.some(word => said.has(word)); });
 }
 
 /** What one statement costs in her prompt ("\n- 3 December 2026: text"). */

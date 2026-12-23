@@ -74,14 +74,17 @@ export function parsePlayRequest(content) {
     if (new RegExp(`^(?:teach me|show me|help me (?:learn|play)|(?:i want|i'd like) to (?:learn|play)|let me (?:learn|play)|learn)(?: to play| how to play)?(?: the| to| how to play)? ?(?:song |tune )?~.{0,24}?${on}$|^how (?:do i|to) play ~.{0,24}?${on}$`).test(rest)) return { mode: "teach", instrument, tune };
     if (new RegExp(`^play(?: me| us)?(?: the| a)? ?(?:song |tune )?~.{0,24}?${on}$`).test(rest)) return { mode: "listen", instrument, tune }; return null;
   }
+  // "Play some christmas music": two carols are among her tunes.
+  if (is(`(?:play|put on|start|turn on|let's hear|let's have)(?: me| us)?(?: on)?(?: some| a| the| any)? ?(?:nice |good |more |classic )?(?:christmas|xmas|holiday)(?:sy|y)? (?:music|songs?|carols?|tunes?|jingles?|playlist)${on}|(?:play|put on)(?: me| us)?(?: some| a) carols?${on}`)) return { mode: "listen", instrument, tune: "jingle", carols: true };
   if (is(`/(?:play|piano|instruments)|(?:open|show(?: me)?|start|bring up|pull up|give me|get)(?: the| a| my| your| some)? (?:instruments|musical instruments|${KIND})|(?:let me|let's|i want to|i'd like to|can i) play (?:the |a |some |an )?(?:instruments?|${KIND})`)) return { mode: "free", instrument, tune: "" };
   if (is(`(?:let's |let us |i want to |we should )?(?:play|jam|make music|make some music|play music|play some music|play a duet|do a duet|play something)(?: a duet)? (?:together|with you)${on}|(?:let's |let us |i want to )?(?:play |do |have )?a duet(?: with (?:me|you|athena))?${on}|(?:let's |let us )jam${on}|make music with me|jam`)) return { mode: "duet", instrument, tune: "" };
   if (is(`teach me (?:to play |how to play )?(?:the |a )?(?:${KIND})|teach me (?:to play )?(?:a|an easy|an) (?:song|tune)${on}|(?:i want to )?learn (?:to play )?(?:the |a )?(?:${KIND})`)) return { mode: "teach", instrument, tune: "ode" };
   return null;
 }
-export function playAnswer({ mode, tune, instrument }) {
+export function playAnswer({ mode, tune, instrument, carols }) {
   const t = tuneById(tune), on = `the ${instrumentById(instrument).name.toLowerCase()}`;
   if (mode === "teach") return `Let's learn ${t.name}. Press the key the light falls on. It waits for you.`;
+  if (carols) return "This is Jingle Bells. I know Silent Night, Auld Lang Syne and What Child Is This too: say “play Silent Night”. For your own music files, open Music.";
   if (mode === "listen") return `This is ${t.name}, by ${t.by}.`.replace(/, by (?:a |an )?(\w+ folk tune)\.$/, (_, kind) => `, ${/^[AEIOU]/.test(kind) ? "an" : "a"} ${kind}.`);
   return { duet: "Play me a few notes, then pause. I will answer with my own.", easy: "Press the eight colors in any order. I choose keys that fit." }[mode] ?? `Here is ${on}. Play with your fingers, the mouse or the letter keys.`;
 }
