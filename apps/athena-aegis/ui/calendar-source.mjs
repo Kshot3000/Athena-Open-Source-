@@ -103,6 +103,8 @@ export function readWhen(text, now) {
   take(/\b(?:in the |at |during the )?(morning|afternoon|evening|night)\b/i, m => { if (!day && !from) return false; part = m[1].toLowerCase(); });
   // Book club at 7 is after work, at 10 it is not.
   if (!part && from && !from.sure && from.minutes >= 300 && from.minutes < 540 && /\b(?:club|choir|rehearsal|recital|pta|potluck|party|vigil|pageant|(?:grade|school|christmas|nativity|kids|class) play)\b/i.test(rest)) part = "evening";
+  // A game or a practice at 6 or 7 as well; at 8 on a saturday morning they play too.
+  if (!part && from && !from.sure && from.minutes >= 300 && from.minutes < 480 && /\b(?:games?|match|practice|meet-?up|happy hour|class)\b/i.test(rest)) part = "evening";
   // "Movie night at 7" and "dinner saturday at 8" are in the evening.
   if (!part && !/\bbreakfast\b|\bbrunch\b/i.test(rest) && /_night\b|\b(?:dinner|supper|drinks|cocktails|concert|movies?|theat(?:er|re)|fireworks|prom|gala)\b/i.test(rest)) part = "evening";
   if (!day && !from) return null;
@@ -184,7 +186,7 @@ const MOVE = new RegExp(String.raw`^(?:move|reschedule|change|push)\s+(?:my\s+|t
 // "cancel movie night" then found nothing.
 const NIGHTS = /\b(movie|game|date|family|pizza|taco|trivia|girls'?|guys'?|boys'?|ladies'?|poker|bingo|quiz|opening|school|parents'?|karaoke|craft|book|wine|comedy|bowling|board game|video game|teacher'?s?|curriculum|open mic|christmas|wedding) (night|morning)\b/gi;
 // "530 pm" is a clock too.
-const glue = text => text.replace(NIGHTS, "$1_$2").replace(/(?<![\d:$.])(1[0-2]|[1-9])([0-5]\d) ?([ap])\.?m\b/gi, "$1:$2 $3m");
+export const glue = text => text.replace(NIGHTS, "$1_$2").replace(/(?<![\d:$.])(1[0-2]|[1-9])([0-5]\d) ?([ap])\.?m\b/gi, "$1:$2 $3m");
 function clean(title) {
   const said = flat(title).replaceAll("_", " ").replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim()
     // "Moms 70th is saturday at 5" was saved as "Moms 70th is".
@@ -192,12 +194,12 @@ function clean(title) {
   return said ? cap(said).slice(0, LIMITS.title) : "";
 }
 /** "lunch with Sam at Joe's Diner tomorrow at noon" → title and place. */
-function split(rest) {
+export function split(rest) {
   const m = /^(.{2,}?)\s+(?:at|in)\s+((?:the\s+)?[A-Z0-9].{1,})$/.exec(flat(rest)); return m && !new RegExp(DAY_NAMES, "i").test(m[2]) ? { title: clean(m[1]), place: m[2].replace(/[.!?,;]+$/, "").slice(0, LIMITS.place) } : { title: clean(rest), place: "" };
 }
 
 /** "Soccer practice every tuesday at 5": the name, and the rule with its first time. Null when nothing repeats. */
-function addOften(said, now) {
+export function addOften(said, now) {
   const often = readEvery(said, now); if (!often) return null;
   const { rule } = often, strip = text => text.replace(new RegExp(String.raw`\s*\b(?:to|on|in)\s+${CAL}\b`, "i"), ""), day = hasDay(often.rest, now) ?? null;
   // "Every 6 months" and "every week" say how often, not when.
@@ -274,7 +276,8 @@ export function parseCalendarFollow(content, now = new Date(), coming = [], just
     }
     const until = just.every && endsIt(text, just.start, now); if (until) return { do: "repeat", event: just, when: { start: just.start, end: just.end, allDay: just.allDay }, every: tidyRule({ ...just.every, until }) };
     // "Move it to 3" is a clock here.
-    const bare = !just.allDay && (fixes || /^(?:make|move|change|push|switch|put) (?:it|that)\b/i.test(text)) && BARE_HOUR.exec(text), m = FIX_TO.exec(text), words = bare ? `at ${bare[1]}${bare[2] ? `:${bare[2]}` : ""}` : m?.[1];
+    // "At 3" is what she offers under an entry without an hour.
+    const bare = (/^at \d/i.test(text) || !just.allDay && (fixes || /^(?:make|move|change|push|switch|put) (?:it|that)\b/i.test(text))) && BARE_HOUR.exec(text), m = FIX_TO.exec(text), words = bare ? `at ${bare[1]}${bare[2] ? `:${bare[2]}` : ""}` : m?.[1];
     const when = m && (bare || fixes || text !== m[1] || / instead$/i.test(text)) ? readWhen(words, now) : null;
     if (when && !leftover(words, now)) return { do: "move", event: just, when: newTime(when, words, now) };
   }
@@ -293,7 +296,7 @@ export function parseCalendarFollow(content, now = new Date(), coming = [], just
 }
 /** Where something is to go: only a day, only a clock, or both. `near` is a clock without am or pm. */
 const newTime = (when, said, now) => ({ start: when.start, end: when.end, allDay: when.allDay, exact: !!when.exact, dayOnly: when.allDay, timeOnly: !hasDay(said, now), near: !!when.near });
-const hasDay = (text, now) => { for (const [pattern, use] of FINDERS) { const m = pattern.exec(` ${text} `), day = m && use(m, now); if (day) return day; } return null; };
+export const hasDay = (text, now) => { for (const [pattern, use] of FINDERS) { const m = pattern.exec(` ${text} `), day = m && use(m, now); if (day) return day; } return null; };
 /** Words left once the time and small words are gone: then it was about something else. */
 export function leftover(text, now) {
   if (MONTH_ONLY.test(flat(text))) return false;
@@ -314,7 +317,9 @@ export function timeWords(event) {
   const late = !sameDay(event.start, event.end) && event.end - dayStart(event.start, 1) > 0;
   return `${clockWords(event.start)} to ${late ? `${cap(DAYS[event.end.getDay()])} ` : ""}${clockWords(event.end)}`;
 }
-export const eventWords = (event, now) => event.every && !event.one ? `${event.title}, ${everyWords(event)}${event.allDay ? "" : ` from ${timeWords(event)}`}${untilWords(event, now)}${event.place ? `, at ${event.place}` : ""}` : `${event.title}, ${dayName(event.start, now)}${event.allDay ? ", all day" : ` from ${timeWords(event)}`}${event.place ? `, at ${event.place}` : ""}`;
+/** Whole days in a row: "from Tuesday, January 5 to Saturday, January 9, 2027". */
+const daysWords = (event, now) => { if (!event.allDay || event.end - event.start <= DAY + 2 * HOUR) return null; const [from, to] = [event.start, dayStart(event.end, -1)].map(day => dayName(day, now).replace(/^on /, "")), year = /, \d{4}$/.exec(to)?.[0]; return `from ${year && from.endsWith(year) ? from.slice(0, -year.length) : from} to ${to}`; };
+export const eventWords = (event, now) => event.every && !event.one ? `${event.title}, ${everyWords(event)}${event.allDay ? "" : ` from ${timeWords(event)}`}${untilWords(event, now)}${event.place ? `, at ${event.place}` : ""}` : `${event.title}, ${daysWords(event, now) ?? `${dayName(event.start, now)}${event.allDay ? ", all day" : ` from ${timeWords(event)}`}`}${event.place ? `, at ${event.place}` : ""}`;
 
 // ── Answers ─────────────────────────────────────────────────────
 export const within = (events, from, to) => events.filter(e => e.start < to && (e.end > from || e.start >= from)).sort((a, b) => a.start - b.start || b.allDay - a.allDay);
