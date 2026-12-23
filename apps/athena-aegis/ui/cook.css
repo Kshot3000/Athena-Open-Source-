@@ -27,7 +27,7 @@ dialog.pulse.cook button:is(.cook-need,.cook-star,.cook-off,.cook-before) {borde
 .cook-uses li {padding:calc(9*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-pill);background:#f1cc7414;box-shadow:inset 0 0 0 1px #f1cc7440;color:#f7e3b5;font-size:calc(20*var(--a-px));line-height:1.35}
 .cook-times {margin-top:calc(26*var(--a-px));display:flex;flex-wrap:wrap;gap:calc(12*var(--a-px))}
 dialog.pulse.cook button.cook-start {min-height:calc(56*var(--a-px));padding-inline:calc(24*var(--a-px));font-size:calc(20*var(--a-px));border-color:var(--a-line-strong)}
-.cook-said {margin:calc(24*var(--a-px)) 0 0;font-size:calc(22*var(--a-px));line-height:1.5;color:var(--a-light);overflow-wrap:anywhere}
+.cook-said {margin:calc(24*var(--a-px)) 0 0;font-size:calc(22*var(--a-px));line-height:1.5;color:var(--a-light);overflow-wrap:anywhere;white-space:pre-line}
 .cook-said:empty {display:none}
 .cook-said:is([data-tone=wait],[data-tone=quiet]) {color:var(--a-ink-3);font-size:var(--a-type-lead)}
 .cook-said[data-tone=error] {color:var(--a-bad);font-size:var(--a-type-lead)}
