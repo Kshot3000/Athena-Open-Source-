@@ -34,6 +34,13 @@ export const BRIEF_LIMITS = Object.freeze({
   maxTitleChars: 48,
 });
 
+// The home screen can be read by anyone who walks past, so what someone says
+// about their heart, health, family or money is never offered there.
+const PRIVATE = /\b(?:(?:i|im|ive|i'm|i've|we|me|my|hes|he's|shes|she's)\b.{0,60}\b(?:alone|lonely|sad|depress\w*|anxi\w*|panic\w*|hopeless|worthless|ashamed|scared|afraid|crying|cried|hate|heartbr\w+|overwhelmed|suicid\w*|abus\w+|hits? me|hurts? (?:me|myself)|cheat\w*|affair|divorc\w*|break(?:ing)? up|broke up|pregnan\w*|miscarr\w*|period|sex\w*|gay|trans|drunk|drinking|addict\w*|rehab|therap\w+|cancer|hiv|std|diagnos\w*|symptoms?|rash|fired|laid off|lost my job|broke|debts?|evict\w*|bankrupt\w*|owe|scammed|arrested|died|dying|funeral|grie\w+)|suicid\w*|self[- ]harm|overdose|birth control|std|erectile)\b/i;
+// "Pick up “cancel it”" says nothing to anyone.
+const THROWN = /^(?:(?:please|ok|okay|and|now|just|can you|no|actually)[, ]+)*(?:(?:cancel|delete|remove|stop|undo|do|make|put|change|move|add|save|send|read|fix|print|open) (?:it|that|this|them)\b.{0,14}|nvm|never ?mind|ok(?:ay)?|yes|no|thanks?(?: you)?|again|shorter|longer|cancel|stop|undo)[.!?]*$/i;
+const isPrivate = thread => PRIVATE.test(thread.title ?? "") || thread.messages.some(m => m.care || m.role === "user" && PRIVATE.test(String(m.content ?? "").slice(0, 600)));
+
 const APP_SOURCES = new Set(["memory", "reminder"]);
 
 /** Local calendar day as YYYY-MM-DD (the owner's own day, not UTC). */
@@ -72,7 +79,7 @@ export const followUpKey = (threadId, ts) => `${threadId}@${new Date(ts).toISOSt
 
 /**
  * Chats where her last reply asked something and the owner has not
- * answered. Newest first, capped.
+ * answered. Newest first, capped. Nothing private.
  * @param {Array} threads app threads ({id,title,messages})
  * @param {Date} now
  * @param {{excludeId?:string, dismissed?:Set<string>}} [opts]
@@ -88,7 +95,7 @@ export function openFollowUps(threads, now, { excludeId = "", dismissed = new Se
     const age = now - ts;
     if (age < 0 || age > BRIEF_LIMITS.followUpWindowMs) continue;
     const question = closingQuestion(last.content);
-    if (!question) continue;
+    if (!question || isPrivate(t) || THROWN.test(flat(t.title))) continue;
     const key = followUpKey(t.id, ts);
     if (dismissed.has(key)) continue;
     out.push({ key, threadId: t.id, title: clip(flat(t.title) || "Conversation", BRIEF_LIMITS.maxTitleChars), question, ts });

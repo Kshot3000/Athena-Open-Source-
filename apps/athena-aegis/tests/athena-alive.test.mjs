@@ -204,16 +204,17 @@ test("conversation store is bounded and reports what it left out", () => {
 
 test("the byte budget drops oldest first: a too-big thread is never skipped for an older one", () => {
   const big = n => ({ id: "big", title: "Big", messages: [{ role: "user", content: "y".repeat(n), mode: "athena", ts: new Date(1_700_000_000_000) }] });
-  // Newest first: small, huge, small. The huge thread (1,499,800 chars:
+  // Newest first: small, huge, small. The huge thread (200 under the budget:
   // fits alone, not after the first) does not fit what the first leaves
   // of the budget, so it AND the older small thread go.
-  const plan = store.encodeConversations([thread("new"), big(1_499_800), thread("old")]);
+  const plan = store.encodeConversations([thread("new"), big(store.STORE_LIMITS.maxBytes - 200), thread("old")]);
   assert.equal(plan.kept, 1);
   assert.equal(plan.omitted, 2);
   assert.deepEqual(JSON.parse(plan.json).threads.map(t => t.id), ["new"]);
-  // An oversized newest thread (1,499,950 chars: over budget alone)
+  // An oversized newest thread (50 under: over budget alone
+  // with its own few words around it)
   // leaves nothing behind it either.
-  const plan2 = store.encodeConversations([big(1_499_950), thread("old")]);
+  const plan2 = store.encodeConversations([big(store.STORE_LIMITS.maxBytes - 50), thread("old")]);
   assert.equal(plan2.kept, 0);
   assert.equal(plan2.omitted, 2);
 });

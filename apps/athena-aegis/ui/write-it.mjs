@@ -20,9 +20,14 @@ const DAY = "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)";
 /** Which date "since friday" or "next tuesday" is. The small model works it out wrongly, and it ends up in a letter. */
 export function daysMeant(text, now = new Date()) {
   const said = String(text ?? "").toLowerCase(), found = new Map();
-  for (const [words, way, name] of said.matchAll(new RegExp(`\\b(since(?: last)?|(?:this )?(?:last|past)|next|by|until|before) ${DAY}\\b`, "g"))) found.set(words, dayOf(name, now, /since|last|past/.test(way)));
+  for (const [words, way, name] of said.matchAll(new RegExp(`\\b(since(?: last)?|(?:this )?(?:last|past)|next|by|until|till?|through|before) ${DAY}\\b`, "g"))) found.set(words, dayOf(name, now, /since|last|past/.test(way)));
   for (const [word] of said.matchAll(/\b(?:today|yesterday|tomorrow)\b/g)) found.set(word, dayOf(word, now, word === "yesterday"));
-  return [...found].filter(([, date]) => date).map(([words, date]) => `"${words}" is ${new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(date)}`);
+  const long = date => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(date);
+  const days = [...found].filter(([, date]) => date).map(([words, date]) => `"${words}" is ${long(date)}`);
+  // "Sick until Friday": back on Monday, not on Friday and not on a Saturday.
+  const last = [...found].find(([words, date]) => date && /^(?:until|till?|through) /.test(words))?.[1];
+  if (last && /\b(?:sick|ill|flu|out|off|away|home|absent|vacation|leave|gone)\b/.test(said)) { const back = new Date(last); do back.setDate(back.getDate() + 1); while (back.getDay() % 6 === 0); days.push(`the first school or work day after that is ${long(back)}`); }
+  return days;
 }
 export function withWriteHint(messages, question, now = new Date()) {
   const last = messages.at(-1);

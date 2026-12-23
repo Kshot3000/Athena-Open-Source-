@@ -99,6 +99,13 @@ export function wearWords(days) {
   const wear = high >= 26 ? "Light clothes and something against the sun" : high >= 19 ? "A T-shirt is enough by day" : high >= 11 ? "Take a jacket" : high >= 4 ? "Wear a warm coat" : "Wear a warm coat, a hat and gloves";
   return `${wear}${high >= 19 && high - low >= 9 ? ", with a layer for when it cools down" : ""}${wet ? ", and take something for the rain or snow" : ""}.`;
 }
+/** When the sun rises and sets there; `asked` is "set", "rise" or "dark". */
+export function sunWords(place, w, when, asked, now = Date.now()) {
+  const day = when === "tomorrow" ? w.days[1] : w.days[0]; if (!day?.sunrise || !day.sunset) return weatherWords(place, w, when);
+  const at = seconds => placeTime(seconds * 1000, w.offset, { hour: "numeric", minute: "2-digit" }), tense = (seconds, will, was) => (seconds * 1000 < now ? was : will);
+  const rise = `${tense(day.sunrise, "rises", "rose")} at ${at(day.sunrise)}`, set = `${tense(day.sunset, "sets", "set")} at ${at(day.sunset)}`, first = asked === "rise";
+  return `${when === "tomorrow" ? "Tomorrow the" : "The"} sun ${first ? rise : set} in ${placeLabel(place)}${when === "tomorrow" ? "" : " today"}, and it ${first ? set : rise}.${asked === "dark" ? " It gets dark about half an hour after sunset." : ""}`;
+}
 export function weatherWords(place, w, when = "now", wear = false) {
   if (wear) { const asked = daysAsked(w, when); return `${weatherWords(place, w, when)} ${wearWords(asked.length ? asked.map(i => w.days[i]) : w.days.slice(0, 1))}`.trim(); }
   const f = usesFahrenheit(place), t = value => degrees(value, f), [today, tomorrow] = w.days;

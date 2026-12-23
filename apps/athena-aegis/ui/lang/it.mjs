@@ -3483,6 +3483,7 @@ export default {
   "Athena, main screen": "Athena, schermata principale",
   "Done. I left the prices for you to fill in. Click any cell to change it.": "Fatto. Ho lasciato i prezzi da inserire a te. Fai clic su una cella per cambiarla.",
   "Chat deleted": "Chat eliminata",
+  "Show older chats": "Mostra le chat più vecchie",
   "Chat deleted.": "Chat eliminata.",
   "Delete this chat": "Elimina questa chat",
   "Delete chat: {}": "Elimina chat: {}",
