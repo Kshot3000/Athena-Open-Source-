@@ -683,7 +683,7 @@ or the menu would be full of numbers. A new tab gets the next number, in
 On screen a talk with her in writing is a "chat", never a "conversation" or a
 "session". The one exception is the translator view, where two people do have a
 conversation. `"New conversation"` in the code is the mark of a chat without a
-name; it is never shown.
+name, not a text for the screen.
 
 ## The Chats window, by day (CHATS-BY-DAY-1)
 
