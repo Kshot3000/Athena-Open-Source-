@@ -105,10 +105,10 @@ try {
     await submit("Second chat");
     await prompt.fill("Draft for the second chat");
     await openNavigation();
-    await page.locator("#threads").getByRole("button",{name:"First chat"}).click();
+    await page.locator("#threads").getByRole("button",{name:"First chat",exact:true}).click();
     assert.equal(await prompt.inputValue(),"Draft for the first chat");
     await openNavigation();
-    await page.locator("#threads").getByRole("button",{name:"Second chat"}).click();
+    await page.locator("#threads").getByRole("button",{name:"Second chat",exact:true}).click();
     assert.equal(await prompt.inputValue(),"Draft for the second chat");
 
     await page.evaluate(() => { window.failNext = true; });

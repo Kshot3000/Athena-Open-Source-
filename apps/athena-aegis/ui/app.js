@@ -183,6 +183,7 @@ if(platform==="android")document.documentElement.dataset.light="on";
 // On the chat already, whatever she shows there stays.
 frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");});
 const mobileLayout = matchMedia("(max-width: 820px)");
+const KEEP_ASKED="athena.chats.keepAsked.v1";
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
 // ATHENA-ALIVE-1: the whole memory load result is kept, not just the
@@ -228,7 +229,7 @@ const state = {
   tasks:initialTasks.tasks,
   routines:initialRoutines.routines,
   reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,noticesClosed:false,
-  keepConversations:keepConversationsEnabled(),
+  keepConversations:keepConversationsEnabled(),keepAsked:(()=>{try{return deviceStorage()?.getItem(KEEP_ASKED)==="1";}catch{return false;}})(),dropped:null,
   historyProblem:null,
   // Chats too large to save at all, and the ones the owner chose to
   // keep in memory only so the rest can save. Session-only: the
@@ -471,8 +472,57 @@ function renderThreads(){
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
       toChat();selectConversation(t);
     });
-    el.threads.append(button);
+    const row=document.createElement("div");row.className="thread-row";row.hidden=button.hidden;row.append(button);
+    if(!childHere)row.append(deleteButton(t,()=>el.threads));
+    el.threads.append(row);
   }
+  if(state.dropped)el.threads.insertBefore(droppedRow("div"),el.threads.children[state.dropped.index]??null);
+  // Whoever has a chat worth keeping is asked once whether to keep them.
+  $("keep-ask").hidden=childHere||state.keepConversations||state.keepAsked||!state.threads.some(t=>t.messages.length>1);
+}
+// TIDY-CHATS-1: one chat can go without all of them. It leaves this device at
+// once; Undo lasts a few seconds and brings it back from memory only.
+const UNDO_MS=12000;
+function deleteButton(t,list){
+  const button=document.createElement("button");
+  button.type="button";button.className="thread-delete";button.textContent="×";button.title="Delete this chat";
+  button.setAttribute("aria-label",`Delete chat: ${t.title}`);
+  button.addEventListener("click",()=>{if(deleteConversation(t))list().querySelector(".thread-undo")?.focus();});
+  return button;
+}
+function droppedRow(tag){
+  const row=document.createElement(tag),undo=document.createElement("button");
+  row.className="thread-gone";row.append(Object.assign(document.createElement("span"),{textContent:"Chat deleted"}));
+  undo.type="button";undo.className="thread-undo";undo.textContent="Undo";undo.addEventListener("click",restoreConversation);
+  row.append(undo);return row;
+}
+function chatsChanged(){renderThreads();if(el.searchDialog.open)renderSearch();}
+function deleteConversation(t){
+  if(state.busy||state.pendingSend){info("She is still answering. Press Stop first.");return false;}
+  const index=state.threads.indexOf(t);if(index<0)return false;
+  const open=state.selectedId===t.id,draft=el.prompt.value;
+  if(open){stopSpeech();if(state.editing)cancelEdit(false);t.draft=draft;}
+  clearTimeout(state.dropped?.timer);
+  state.threads.splice(index,1);
+  state.dropped={thread:t,index,open,aside:state.earlier.aside.has(t.id),memoryOnly:state.memoryOnlyChatIds.delete(t.id),timer:setTimeout(()=>{state.dropped=null;chatsChanged();},UNDO_MS)};
+  state.unsavableChatIds=(state.unsavableChatIds??[]).filter(id=>id!==t.id);
+  state.statements=state.statements.filter(s=>s.threadId!==t.id);
+  saveEarlier();syncMeaning();
+  // Without a chat open the page has nothing to write into.
+  if(open){state.selectedId=null;el.prompt.value="";newConversation(false);if(!state.threads.some(x=>x.messages.length))olympus.home();}
+  infoBriefly(persistConversations()||"Chat deleted.");
+  chatsChanged();
+  return true;
+}
+function restoreConversation(){
+  const dropped=state.dropped;if(!dropped||state.busy||state.pendingSend)return;
+  clearTimeout(dropped.timer);state.dropped=null;
+  state.threads.splice(Math.min(dropped.index+(dropped.open?1:0),state.threads.length),0,dropped.thread);
+  if(dropped.aside)state.earlier.aside.add(dropped.thread.id);
+  if(dropped.memoryOnly)state.memoryOnlyChatIds.add(dropped.thread.id);
+  saveEarlier();syncMeaning();infoBriefly(persistConversations()||"The chat is back.");
+  if(dropped.open&&!current()?.messages.length&&!el.prompt.value)selectConversation(dropped.thread);
+  chatsChanged();
 }
 
 function openSearchResult({thread,messageIndex}){
@@ -499,7 +549,7 @@ function openSearchResult({thread,messageIndex}){
 function renderSearch(){
   const query=el.searchQuery.value.trim();
   const {results,truncated}=query?findConversationMatches(state.threads,query):
-    {results:state.threads.map(thread=>({thread,messageIndex:null}))};
+    {results:state.threads.filter(thread=>thread.messages.length||thread===current()).map(thread=>({thread,messageIndex:null}))};
   el.searchResults.replaceChildren();
   el.searchResults.hidden=results.length===0;
   el.searchStatus.textContent=!query?(state.keepConversations?(state.historyProblem?"Saving paused":"Kept on this device"):"Chats clear when the app closes"):
@@ -529,8 +579,11 @@ function renderSearch(){
     }
     button.addEventListener("click",()=>openSearchResult(result));
     item.append(button);
+    if(!childHere&&result.thread.messages.length&&results.find(r=>r.thread===result.thread)===result)item.append(deleteButton(result.thread,()=>el.searchResults));
     el.searchResults.append(item);
   }
+  if(state.dropped){el.searchResults.hidden=false;el.searchResults.prepend(droppedRow("li"));}
+  $("delete-chats").hidden=childHere||!state.threads.some(t=>t.messages.length);
 }
 function openSearch(query=""){
   // World and the other views stand beside the tabs; only a window on top is in the way.
@@ -2953,6 +3006,16 @@ function handleAppRequest(request,content,t,options={}){
   }
   if(request.do==="settings"){answerLocally(t,content,"Settings are open.","access",options);olympus.open("settings");return true;}
   if(request.do==="home"){done();olympus.home();return true;}
+  if(request.do==="delete"){
+    done();if(!t.messages.length)infoBriefly("This is a new chat.");else deleteConversation(t);
+    return true;
+  }
+  if(request.do==="deleteAll"){done();openSearch();$("delete-chats").focus();return true;}
+  if(request.do==="privacy"){answerLocally(t,content,"The Privacy page is open. Press Delete beside what should go.","access",options);privacy.open();return true;}
+  if(request.do==="rename"){
+    t.title=conversationTitle(request.title);done();persistConversations();chatsChanged();
+    infoBriefly(`This chat is now called “${t.title}”.`);return true;
+  }
   if(request.do==="chats"){done();openSearch(request.about);return true;}
   if(request.do==="call"){answerLocally(t,content,"I can't make calls. Your phone can.","access",options);return true;}
   if(request.do==="text"){answerLocally(t,content,`I can't send texts. Here is one to copy: “${request.words}”`,"access",options);return true;}
@@ -4366,6 +4429,24 @@ async function stopAnswering(){
   if(el.prompt.value.trim()===spokenAsk)el.prompt.value="";
 }
 el.find.addEventListener("click",openSearch);
+// Pressed twice, because nothing brings all of them back.
+let sureOfAll=0;
+const notSure=()=>{clearTimeout(sureOfAll);sureOfAll=0;$("delete-chats").textContent="Delete all chats";};
+$("delete-chats").addEventListener("click",()=>{
+  if(!sureOfAll){$("delete-chats").textContent="Delete all for good?";sureOfAll=setTimeout(notSure,4000);return;}
+  notSure();
+  const problem=forgetBusy()||forgetKept.chats();
+  if(problem){el.searchStatus.textContent=problem;return;}
+  clearTimeout(state.dropped?.timer);state.dropped=null;chatsChanged();el.searchStatus.textContent="All chats are deleted.";el.searchQuery.focus();
+});
+el.searchDialog.addEventListener("close",()=>{if(sureOfAll)notSure();});
+function answerKeep(keep){
+  state.keepAsked=true;try{deviceStorage()?.setItem(KEEP_ASKED,"1");}catch{/* Asked again next time. */}
+  if(keep){const box=$("keep-conversations");box.checked=true;box.dispatchEvent(new Event("change"));if(state.keepConversations&&!state.historyProblem)infoBriefly("Your chats stay on this device from now on.");}
+  renderThreads();
+}
+$("keep-chats").addEventListener("click",()=>answerKeep(true));
+$("drop-chats").addEventListener("click",()=>answerKeep(false));
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
@@ -4522,7 +4603,7 @@ if(childHere){
 let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
-  if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content)||parsePageRequest(content))return true;
+  if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content)||parsePageRequest(content)||["delete","deleteAll","privacy"].includes(parseAppRequest(content)?.do))return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
