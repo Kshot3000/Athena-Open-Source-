@@ -3,6 +3,7 @@
  * over the world whose gravity is on. It reports what a pointer touches and
  * drags; the view decides what that does.
  */
+import { pixelsFor, plainSurfaces } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 const AEGEAN = "#2f86a8", MARBLE = "#a3b4c0", GOLD = "#d3a95c";
 const VIEWS = { tower: { at: [0, 3.4, 0], far: 22, pitch: 0.24, yaw: 0.55, wide: 9 }, dominoes: { at: [0, 0.2, 0], far: 30, pitch: 0.72, yaw: 0.5, wide: 20 }, cradle: { at: [0, 3.2, 0], far: 19, pitch: 0.12, yaw: 0.35, wide: 11 }, wave: { at: [0, 3.5, 0], far: 21, pitch: 0.2, yaw: 0.62, wide: 14 }, race: { at: [0, 5.2, 0], far: 23, pitch: 0.1, yaw: 0, wide: 13 } };
@@ -14,7 +15,7 @@ export async function createPhysicsScene(canvas, { phone, pictures = "./vendor/p
   const T = await import("./vendor/three/three-pulse.min.js");
   const renderer = new T.WebGLRenderer({ canvas, antialias: phone, powerPreference: "high-performance" }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95; renderer.shadowMap.enabled = true;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1, 0.1, 900), studio = new T.PMREMGenerator(renderer); scene.background = new T.Color("#03070e"); scene.environment = studio.fromScene(new T.RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.32; studio.dispose();
-  const key = new T.DirectionalLight("#fff0d6", 2.2), rim = new T.DirectionalLight("#62e5ff", 0.9); key.position.set(9, 18, 8); key.castShadow = true; key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 50 }); key.shadow.radius = 4; key.shadow.normalBias = 0.04; rim.position.set(-9, 5, -11); scene.add(new T.AmbientLight("#8fb8d8", 0.3), key, rim);
+  const key = new T.DirectionalLight("#fff0d6", 2.2), rim = new T.DirectionalLight("#62e5ff", 0.9); key.position.set(9, 18, 8); key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 512 : 2048); Object.assign(key.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 50 }); key.shadow.radius = 4; key.shadow.normalBias = 0.04; rim.position.set(-9, 5, -11); scene.add(new T.AmbientLight("#8fb8d8", 0.3), key, rim);
   let composer = null, bloom = null; if (!phone) { composer = new T.EffectComposer(renderer); composer.addPass(new T.RenderPass(scene, camera)); bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), 0.4, 0.5, 1.05); composer.addPass(bloom); composer.addPass(new T.OutputPass()); }
 
   // --- Sky: stars, and the world below the plate.
@@ -80,10 +81,10 @@ export async function createPhysicsScene(canvas, { phone, pictures = "./vendor/p
     if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (tick(gone)) dirty = true;
     if (Math.abs(wantYaw - yaw) + Math.abs(wantPitch - pitch) > 0.0004) { const ease = motion() ? 1 - Math.exp(-gone * 8) : 1; yaw += (wantYaw - yaw) * ease; pitch += (wantPitch - pitch) * ease; dirty = true; }
     if (glow) for (let i = 0; i < glow.length; i++) if (glow[i]) { glow[i] = glow[i] < 0.01 ? 0 : glow[i] * Math.exp(-gone * 2.1); dirty = true; }
-    if (planet.visible && motion()) { planet.rotation.y += gone * 0.006; dirty = true; } if (voice() > 0.02) dirty = true; if (!dirty) return; dirty = false; draw();
+    if (planet.visible && !phone && motion()) { planet.rotation.y += gone * 0.006; dirty = true; } if (voice() > 0.02) dirty = true; if (!dirty) return; dirty = false; draw();
   }
-  function draw() { if (pile) syncPile(); place(); rim.intensity = 0.9 + voice() * 5; if (composer) composer.render(); else renderer.render(scene, camera); }
-  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.6 : 2); renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(x, y); } camera.aspect = x / y; camera.updateProjectionMatrix(); dirty = true; }
+  function draw() { if (phone) plainSurfaces(scene); if (pile) syncPile(); place(); rim.intensity = 0.9 + voice() * 5; if (composer) composer.render(); else renderer.render(scene, camera); }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const ratio = pace.sharpness * pixelsFor(phone, 2); renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(x, y); } camera.aspect = x / y; camera.updateProjectionMatrix(); dirty = true; }
   const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 
   // --- What is under a point.

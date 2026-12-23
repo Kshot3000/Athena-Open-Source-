@@ -5,6 +5,7 @@
  */
 import { BODIES, LINE, PLANETS, bodyById, mapPlace, mapRadius, pathOf, placeOf, stanceOf, starAt } from "./solar-source.mjs";
 import { STARS } from "./vendor/sky/sky-data.mjs";
+import { pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 
 const FLAT = { jupiter: 0.935, saturn: 0.902, uranus: 0.977, neptune: 0.983 }; // pole to pole, against the equator
@@ -23,7 +24,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor("#040b15", 1);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1, 0.1, FAR * 2), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-  const ball = new T.SphereGeometry(1, phone ? 64 : 96, phone ? 40 : 64), low = new T.SphereGeometry(1, 48, 32);
+  const ball = new T.SphereGeometry(1, phone ? 40 : 96, phone ? 26 : 64), low = new T.SphereGeometry(1, 48, 32);
   let dirty = true;
   const picture = file => {
     const blank = document.createElement("canvas"); blank.width = blank.height = 2; const map = new T.CanvasTexture(blank), image = new Image(); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
@@ -131,13 +132,13 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
   const pace = createViewPace(() => resize());
   function loop(now) {
     if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const moving = motion(), gone = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, gone); last = now;
-    const told = tick(gone); if (told) { if (told.date.getTime() !== date.getTime()) dirty = true; date = told.date; spinDate = told.spin; }
+    const told = tick(gone); if (told) { if (Math.abs(told.date - date) > (phone ? 20000 : 0)) { dirty = true; date = told.date; spinDate = told.spin; } }
     const wantLine = sizes ? 1 : 0; if (line !== wantLine) { line = moving ? Math.max(0, Math.min(1, line + Math.sign(wantLine - line) * gone / 2.2)) : wantLine; dirty = true; }
     const home = focus === "jupiter" || bodyById(focus)?.of === "jupiter" ? 1 : 0; if (near !== home) { near = moving ? Math.max(0, Math.min(1, near + Math.sign(home - near) * gone / 1.4)) : home; dirty = true; }
     // Up close, the others draw back: squeezed distances would hang Jupiter over Earth.
     const family = bodyById(focus)?.of ?? focus; for (const b of bodies) { const want = !focus || sizes || b.id === "sun" || b.id === family || b.of === family ? 1 : 0.22; if (b.full !== want) { b.full = moving ? b.full + (want - b.full) * (1 - Math.exp(-gone * 3)) : want; if (Math.abs(b.full - want) < 0.004) b.full = want; dirty = true; } }
     if (goal) { goal.t = goal.time ? Math.min(1, goal.t + gone / goal.time) : 1; dirty = true; }
-    if (moving) { time.value += dt; dirty = true; idle += dt; if (!fingers.size && !goal) { const drift = sizes ? 0 : Math.min(1, Math.max(0, idle - 2) / 3) * (focus ? 0.03 : 0.015); eye.yaw += (spin.x + drift) * dt; tilt(spin.y * dt); spin.x *= Math.exp(-dt * 3); spin.y *= Math.exp(-dt * 3); } }
+    if (moving && (!phone || Math.abs(spin.x) + Math.abs(spin.y) > 0.002)) { time.value += dt; dirty = true; idle += dt; if (!fingers.size && !goal) { const drift = sizes || phone ? 0 : Math.min(1, Math.max(0, idle - 2) / 3) * (focus ? 0.03 : 0.015); eye.yaw += (spin.x + drift) * dt; tilt(spin.y * dt); spin.x *= Math.exp(-dt * 3); spin.y *= Math.exp(-dt * 3); } }
     if (dirty) { dirty = false; draw(voice()); }
   }
   const tilt = by => { eye.pitch = Math.max(-1.45, Math.min(1.45, eye.pitch + by)); };
@@ -170,7 +171,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
     for (const { b, p } of all) { if (hidden(b, p, all)) continue; const d = Math.hypot(p.x - x, p.y - y), out = d - p.r; if (out < (phone ? 24 : 16) && (!best || (out <= 0 && best.out <= 0 ? p.deep < best.deep : out < best.out))) best = { id: b.id, out, deep: p.deep }; }
     return best?.id ?? null;
   }
-  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const was = wantFar(focus); renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; if (goal) goal.far = wantFar(focus); else eye.far *= wantFar(focus) / was; dirty = true; }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const was = wantFar(focus); renderer.setPixelRatio(pace.sharpness * pixelsFor(phone, 2)); renderer.setSize(x, y, false); camera.aspect = x / y; if (goal) goal.far = wantFar(focus); else eye.far *= wantFar(focus) / was; dirty = true; }
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map(); let moved = 0, pinch = 0;
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const zoomBy = more => { goal = null; const least = focus ? by[focus].r * 1.35 : 8; eye.far = Math.max(least, Math.min(sizes ? 260 : 520, eye.far / more)); idle = 0; dirty = true; };

@@ -2,14 +2,15 @@
 // taking the processor from Qwen. Pure logic: the caller brings the clock.
 
 // PHONE-SPEED-1: the phone runs Qwen on its CPU, so her frames are paced and
-// the render loop does not take the model's thermal budget.
+// the render loop does not take the model's thermal budget. PHONE-ORB-1: it now
+// draws one small orb, which costs a fraction of the old screen.
 // SMOOTH-2: a 60 Hz screen draws every frame, and so do screens up to 100 Hz.
 // Faster ones draw every second or third, which looks the same.
 export const TOP_FPS = 100;
 /** Behind an open panel, and while nobody is there. */
 export const IDLE_FPS = 30;
 export function heroFrameRate({ platform, busy }) {
-  if (platform === "android") return busy ? 15 : 30;
+  if (platform === "android") return busy ? 30 : 60;
   return busy ? 30 : TOP_FPS;
 }
 export function frameDue(now, last, fps) {
@@ -78,10 +79,10 @@ export function createDetail(software = false) {
 }
 
 // SMOOTH-3: the full-screen 3D views keep to the same rules as her main
-// screen. Someone who opened a view is looking at it and swiping it, so a
-// phone draws it 60 times a second until she has to think.
+// screen. A phone draws them 30 times a second at most, and holds still while
+// she answers: one picture a second, so a view opened then is not black.
 export function viewFrameRate({ platform, busy }) {
-  if (platform === "android") return busy ? 30 : 60;
+  if (platform === "android") return busy ? 1 : 30;
   return busy ? 30 : TOP_FPS;
 }
 let source = () => ({ fps: TOP_FPS, busy: false });

@@ -174,6 +174,37 @@ class StageValidation(unittest.TestCase):
         self.assertIn("compileSdk = 37", self.gradle.read_text())
         self.assertIn("targetSdk = 36\n", self.gradle.read_text())
 
+    def test_folding_the_phone_does_not_restart_the_app(self):
+        self.runtime.write_bytes(elf())
+        self.manifest.write_text(self.manifest.read_text().replace(
+            '<application android:label="Athena" />',
+            '<application android:theme="@style/Theme.athena">\n        <activity\n'
+            '            android:configChanges="orientation|screenSize"\n'
+            '            android:name=".MainActivity" />\n    </application>'))
+        module.stage(self.runtime)
+        first = self.manifest.read_text()
+        module.stage(self.runtime)
+        self.assertEqual(self.manifest.read_text(), first)
+        self.assertIn('configChanges="orientation|screenSize|density|fontScale', first)
+        self.assertEqual(first.count('windowSoftInputMode="adjustResize"'), 1)
+
+    def test_the_first_frame_is_her_night_colour_in_light_mode_too(self):
+        self.runtime.write_bytes(elf())
+        self.manifest.write_text(self.manifest.read_text().replace(
+            "<application ", '<application android:theme="@style/Theme.athena" '))
+        res = self.project / "app/src/main/res"
+        for folder in ("values", "values-night"):
+            (res / folder).mkdir(parents=True)
+            (res / folder / "themes.xml").write_text("<resources/>")
+        module.stage(self.runtime)
+        module.stage(self.runtime)
+        self.assertFalse((res / "values-night/themes.xml").exists())
+        for folder in ("values", "values-v31"):
+            text = (res / folder / "themes.xml").read_text()
+            self.assertIn('name="Theme.athena" parent="Theme.Material3.Dark.NoActionBar"', text)
+            self.assertIn("@color/athena_night", text)
+        self.assertNotIn("SplashScreen", (res / "values/themes.xml").read_text())
+
     def test_the_home_screen_icon_is_athena_in_every_size(self):
         self.runtime.write_bytes(elf())
         res = self.project / "app/src/main/res"

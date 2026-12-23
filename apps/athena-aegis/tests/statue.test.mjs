@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
+import { EARTH } from "../ui/earth-orb.mjs";
+import { HORIZON } from "../ui/olympus.mjs";
 import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, createViewPace, frameDue, heroFrameRate, paceViews, viewFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -107,8 +109,8 @@ test("a fast screen draws every second or third frame, others every one", () => 
 });
 
 test("the phone paces her frames, lower still while Qwen answers", () => {
-  assert.equal(heroFrameRate({ platform: "android", busy: false }), 30);
-  assert.equal(heroFrameRate({ platform: "android", busy: true }), 15);
+  assert.equal(heroFrameRate({ platform: "android", busy: false }), 60);
+  assert.equal(heroFrameRate({ platform: "android", busy: true }), 30);
   assert.equal(heroFrameRate({ platform: "windows", busy: true }), 30);
   assert.equal(heroFrameRate({ platform: "windows", busy: false }), TOP_FPS);
   assert.equal(frameDue(1000, -Infinity, 30), true, "the first frame waits");
@@ -169,7 +171,7 @@ test("drawing slows down only while she answers on a machine that can't keep up"
 
 // SMOOTH-3: the full-screen 3D views follow the same rules.
 test("a 3D view skips frames on a fast screen and gives way while she answers", () => {
-  assert.deepEqual([["windows", false], ["windows", true], ["android", false], ["android", true]].map(([platform, busy]) => viewFrameRate({ platform, busy })), [TOP_FPS, 30, 60, 30]);
+  assert.deepEqual([["windows", false], ["windows", true], ["android", false], ["android", true]].map(([platform, busy]) => viewFrameRate({ platform, busy })), [TOP_FPS, 30, 30, 1]);
   const second = (pace, hz, from = 1000) => { let drawn = 0; for (let i = 1; i <= hz; i++) drawn += pace.due(from + i * 1000 / hz); return drawn; };
   let now = { fps: TOP_FPS, busy: false }; paceViews(() => now);
   assert.equal(second(createViewPace(), 60), 60); assert.equal(second(createViewPace(), 144), 72);
@@ -187,4 +189,15 @@ test("her face is her own painting in one blue light, whatever she is doing", ()
   assert.match(code, /vec3 own=mix\(vec3\(\.38,\.90,1\.\),tint,\.14\)/, "her state only touches her colour");
   const light = code.slice(code.indexOf("vec3 lamp="), code.indexOf("color=lightly;"));
   assert.ok(light.length > 200 && !light.includes("tint"), "her face never takes the colour of a state");
+});
+
+// PHONE-ORB-1: the phone's home screen is one light orb over a still picture.
+test("a phone draws planet Earth and nothing else", () => {
+  const view = read("../ui/olympus.mjs"), size = name => statSync(new URL(`../ui/assets/olympus/${name}.webp`, import.meta.url)).size;
+  assert.match(view, /const simple = host\.platform === "android"/);
+  assert.match(view, /if \(simple\) \{ drawEarth\(moving\); return; \}/, "the rest of the scene is never drawn");
+  assert.match(view, /cosmos = simple \? null : makeCosmos\(\), planets = simple \? null : createWorlds\(\)/);
+  assert.match(view, /if \(!simple\) \{ rekindle\(marble, formHer\); void formHer\(\); \}/, "nor is her figure loaded");
+  assert.ok(EARTH.most <= 800 && size("earth-light") + size("olympus-night") < 150_000);
+  assert.match(read("../ui/olympus.css"), new RegExp(`calc\\(${HORIZON * 100}vh`), "the orb hangs over the temple's roof");
 });

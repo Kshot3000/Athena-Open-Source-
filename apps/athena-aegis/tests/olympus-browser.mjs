@@ -249,7 +249,7 @@ function scriptedNative() {
   } } };
 }
 
-async function coreStates(label, options, phone) {
+async function coreStates(label, options, phone, orb = false) {
   const { context, page, errors } = await launch({ ...options, init: scriptedNative });
   const shot = name => page.screenshot({ path: join(out, `${label}-state-${name}.png`) });
   const reaches = async state => {
@@ -274,6 +274,10 @@ async function coreStates(label, options, phone) {
   assert.equal(await page.evaluate(() => { const box = document.querySelector("#oly-panel"); return box.scrollHeight - box.clientHeight; }), 0);
   await page.click("#oly-panel-close");
   await shot("thinking");
+  if (orb) {
+    assert.equal(await page.getAttribute("html", "data-motion"), "resting");
+    assert.equal(await page.getAttribute("#olympus", "data-live"), "true", "the orb keeps moving while she thinks");
+  }
   await page.evaluate(() => rig.release("reply"));
   await reaches("aegis");
   assert.match(await page.textContent("#oly-aegis"), /Waiting for your approval/);
@@ -285,9 +289,10 @@ async function coreStates(label, options, phone) {
   await allow.click();
   await reaches("thinking");
   assert.match(await page.textContent("#oly-calm"), /Chicago/, "the running step is named");
+  if (orb) assert.equal(await page.locator(".oly-orb").count(), 0);
   const lit = () => page.$$eval(".oly-orb[data-working=true]", orbs => orbs.map(orb => orb.dataset.entity));
-  assert.deepEqual(await lit(), ["tool:get_weather"], "her light is on the tool she is using, and only there");
-  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth === innerWidth);   // her stars are on their way
+  if (!orb) assert.deepEqual(await lit(), ["tool:get_weather"], "her light is on the tool she is using, and only there");
+  if (!orb) await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth === innerWidth);   // her stars are on their way
   await page.waitForTimeout(900);
   await shot("tool-running");
   await page.evaluate(() => rig.release("weather"));
@@ -301,7 +306,7 @@ async function coreStates(label, options, phone) {
   await page.click("#messages >> text=Listen");
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "speaking");
   const levels = [];
-  for (let i = 0; i < 12; i++) { await page.waitForTimeout(90); levels.push(await page.$eval("#olympus", node => +node.style.getPropertyValue("--level"))); }
+  for (let i = 0; i < 12; i++) { await page.waitForTimeout(90); levels.push(await page.$eval("#oly-presence", node => +node.style.getPropertyValue("--level"))); }
   assert.ok(Math.max(...levels) - Math.min(...levels) > .08, `the core follows the playing audio: ${levels}`);
   await shot("speaking");
   // The clip is short, so play it again to have something to stop.
@@ -368,7 +373,62 @@ async function coreStates(label, options, phone) {
   await context.close();
 }
 
+// PHONE-ORB-1: on Android the home screen is planet Earth and nothing else.
+// The shape is a Galaxy Z Fold7, closed and then opened while it runs.
+const ANDROID = { userAgent: "Mozilla/5.0 (Linux; Android 16; SM-F966U) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36", hasTouch: true, isMobile: true };
+const CLOSED = { width: 411, height: 960 }, OPEN = { width: 750, height: 832 };
+async function phoneHome() {
+  const { context, page, errors } = await launch({ ...ANDROID, viewport: CLOSED, init: scriptedNative });
+  const shot = name => page.screenshot({ path: join(out, `phone-home-${name}.png`) });
+  await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
+  await page.waitForFunction(() => document.querySelector("#oly-core canvas").width > 300);
+  assert.equal(await page.getAttribute("#oly-core", "data-still"), "false", "the planet is drawn");
+  assert.equal(await page.locator(".oly-orb").count(), 0, "no orbs");
+  for (const id of ["#hero", "#oly-cosmos", "#oly-sky", "#oly-near"]) assert.equal(await page.isVisible(id), false, `${id} is not drawn on a phone`);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll(".oly-stage canvas")].filter(node => node.getClientRects().length && getComputedStyle(node).opacity !== "0").length), 1, "one picture moves");
+  const inside = async () => {
+    await page.waitForTimeout(900);
+    const { orb, foot } = await page.evaluate(() => { const box = node => document.querySelector(node).getBoundingClientRect().toJSON(); return { orb: box(".oly-touch"), foot: box("#composer") }; });
+    const { width } = page.viewportSize();
+    assert.ok(orb.left >= 0 && orb.right <= width && orb.top > 40 && orb.bottom < foot.top, `the orb has its own place: ${JSON.stringify(orb)}`);
+    assert.ok(Math.abs(orb.left + orb.width / 2 - width / 2) < 2 && Math.abs(orb.width - orb.height) < 1, "round and in the middle");
+  };
+  await inside(); await shot("closed");
+  await page.setViewportSize(OPEN); await inside(); await shot("open");
+  await page.setViewportSize({ width: 411, height: 500 }); await inside(); await shot("keyboard");
+  await page.setViewportSize(CLOSED); await inside();
+
+  // Everything she can do is still there: in Find and in the menu.
+  await page.tap("#oly-find");
+  assert.ok(await page.locator("#oly-matches .oly-row").count() > 20);
+  assert.doesNotMatch(await page.textContent("#oly-count"), /orbs/);
+  await page.fill("#oly-search", "chess");
+  await page.tap("#oly-matches .oly-row");
+  await page.waitForSelector("dialog[open]");
+  await page.evaluate(() => document.querySelector("dialog[open]").close());
+  await page.tap("#oly-panel-close");
+  await page.tap("#mobile-menu");
+  await page.waitForTimeout(400);
+  await shot("menu");
+  await page.keyboard.press("Escape");
+
+  // A touch on the planet opens the microphone, and the next one closes it.
+  await page.waitForFunction(() => document.querySelector(".oly-touch").textContent === "Tap to talk");
+  await page.tap(".oly-touch");
+  await page.waitForFunction(() => rig.openMics() === 1);
+  await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "listening");
+  await page.waitForTimeout(500);
+  await shot("listening");
+  assert.equal(await page.textContent(".oly-touch"), "Tap when you are done");
+  await page.tap(".oly-touch");
+  await page.waitForFunction(() => rig.openMics() === 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 await Promise.all([
+  phoneHome(),
+  coreStates("android", { ...ANDROID, viewport: CLOSED }, true, true),
   coreStates("desktop", { viewport: { width: 1440, height: 810 } }, false),
   coreStates("phone", { viewport: { width: 390, height: 844 }, hasTouch: true }, true),
   constellation("desktop", { viewport: { width: 1440, height: 810 } }, false),
