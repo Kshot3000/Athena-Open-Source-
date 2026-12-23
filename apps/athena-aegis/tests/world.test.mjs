@@ -111,6 +111,8 @@ test("earthquakes, natural events and disaster alerts", () => {
   const [flood, ...rest] = parseDisasters(JSON.stringify({ features: [alert, alert] }));
   assert.equal(rest.length, 0);
   assert.deepEqual([flood.time, flood.alert, flood.kind], [Date.UTC(2026, 5, 9, 10), "Orange", "Flood"]);
+  const [gap] = parseDisasters(JSON.stringify({ features: [{ ...alert, properties: { ...alert.properties, name: "Flood in Colombia, , Guyana", country: "Colombia, , Guyana, " } }] }));
+  assert.deepEqual([gap.title, gap.country], ["Flood in Colombia, Guyana", "Colombia, Guyana"]);
 });
 
 test("news is placed by country, old or future items are dropped", () => {

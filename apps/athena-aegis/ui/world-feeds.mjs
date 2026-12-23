@@ -121,7 +121,9 @@ export function parseDisasters(text) {
     const alert = Object.hasOwn(ALERT, p.alertlevel) ? p.alertlevel : "Green";
     // GDACS times carry no zone; they are UTC.
     const utc = value => when(typeof value === "string" && !/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? `${value}Z` : value);
-    const name = clean(p.name, 120) || kind, country = clean(p.country, 120), severity = clean(p.severitydata?.severitytext, 120);
+    // The feed leaves gaps in its lists: "Colombia, , Guyana".
+    const places = value => clean(value, 120).replace(/,(?:\s*,)+/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
+    const name = places(p.name) || kind, country = places(p.country), severity = clean(p.severitydata?.severitytext, 120);
     return [{
       id, layer: "disasters", title: name, lat, lon, time: utc(p.fromdate), end: utc(p.todate), kind, alert, country, weight: ALERT[alert],
       facts: [`${alert} alert`, kind, ...(country ? [country] : []), ...(severity ? [severity] : [])],

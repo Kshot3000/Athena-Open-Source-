@@ -147,6 +147,7 @@ calendar | when is my next appointment
 calendar | move my dentist appointment to Monday at 4
 calendar | cancel my dentist appointment
 calendar | open my calendar
+chat | Go on from where you stopped.
 chat | what do I have to do to renew a passport
 chat | who invented the calendar
 mail | any new emails?

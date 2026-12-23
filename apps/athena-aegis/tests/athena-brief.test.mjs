@@ -34,6 +34,8 @@ test("closing question is quoted exactly from her last sentence", () => {
   assert.equal(closingQuestion("I drafted the outline. Shall I write the store listing next?"), "Shall I write the store listing next?");
   assert.equal(closingQuestion("Here it is.\n\n**Do you want the short version?**"), "Do you want the short version?");
   assert.equal(closingQuestion("Which do you prefer, A or B?”"), "Which do you prefer, A or B?");
+  for (const manners of ["Hello! How can I help you this evening?", "Done. Is there anything else you need?", "Hi. What would you like to talk about?"])
+    assert.equal(closingQuestion(manners), null, `${manners} waits for nothing`);
 });
 
 test("statements, code, lists and fragments are not open questions", () => {

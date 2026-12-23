@@ -46,6 +46,9 @@ export function dayKey(now) {
 const flat = s => String(s ?? "").replace(/\s+/g, " ").trim();
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
+// "How can I help you this evening?" is good manners, not an open question.
+const OFFER = /\b(?:how (?:can|may|could) I (?:help|assist|be of)|what can I (?:do|help)|(?:can|may) I help (?:you )?with|anything else|something else I can|what(?:'|’)s on your mind|what would you like to (?:do|talk about|explore|know))\b/i;
+
 /**
  * Her closing question, quoted exactly, or null when the reply does not
  * end on a question. Code blocks, lists and tables are not questions.
@@ -61,7 +64,7 @@ export function closingQuestion(content) {
   // earlier sentence.
   const sentences = line.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [line];
   const question = flat(sentences[sentences.length - 1]);
-  if (question.length < 8 || !/\p{L}/u.test(question)) return null;
+  if (question.length < 8 || !/\p{L}/u.test(question) || OFFER.test(question)) return null;
   return clip(question, BRIEF_LIMITS.maxQuestionChars);
 }
 
