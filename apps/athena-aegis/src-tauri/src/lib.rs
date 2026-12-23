@@ -2230,9 +2230,9 @@ async fn tool_web_fetch(url: String) -> Result<tool_runner::RunnerOutput, String
     // Screen the raw URL before DNS so a credential-shaped query
     // never leaves this device and never rides back in an error.
     let url = tool_runner::screen_fetch_url(&url)?.to_owned();
-    let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
+    let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
         .await.map_err(|_| "The tool was interrupted".to_string())??;
-    tool_runner::web_fetch(url, &host, addr).await
+    tool_runner::web_fetch(url, &host, &addrs).await
 }
 
 /// ADDON-1: an add-on file, or a page an add-on may read. The screen checks
@@ -2240,9 +2240,9 @@ async fn tool_web_fetch(url: String) -> Result<tool_runner::RunnerOutput, String
 #[tauri::command]
 async fn addon_fetch(url: String) -> Result<String, String> {
     let url = tool_runner::screen_fetch_url(&url)?.to_owned();
-    let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
+    let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
         .await.map_err(|_| "The tool was interrupted".to_string())??;
-    Ok(tool_runner::fetch_text(&url, &host, addr, "Athena-Aegis/0.1", tool_runner::MAX_FETCH).await?.0)
+    Ok(tool_runner::fetch_text(&url, &host, &addrs, "Athena-Aegis/0.1", tool_runner::MAX_FETCH).await?.0)
 }
 
 /// LONG-JOBS-1: the readable text of one public page (src/page_reader.rs).

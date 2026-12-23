@@ -153,13 +153,18 @@ export function parseNews(text, feed, centres, now = Date.now()) {
   });
 }
 
+/** CISA often repeats the maker in the product: "Acronis", "Acronis Backup". */
+const product = v => {
+  const maker = clean(v.vendorProject, 60), name = clean(v.product, 100);
+  return name.toLowerCase().startsWith(maker.toLowerCase()) ? name : `${maker} ${name}`;
+};
 export function parseExploited(text) {
   return list(parse(text, "CISA")?.vulnerabilities, "CISA").flatMap(v => {
     const cve = /^CVE-\d{4}-\d{4,7}$/.test(v?.cveID) ? v.cveID : null, time = when(v?.dateAdded);
     if (!cve || time === null) return [];
     const ransom = v.knownRansomwareCampaignUse === "Known";
     return [{
-      id: `exploited:${cve}`, layer: "exploited", title: `${cve}, ${clean(`${v.vendorProject ?? ""} ${v.product ?? ""}`, 100)}`, lat: null, lon: null, time,
+      id: `exploited:${cve}`, layer: "exploited", title: `${cve}, ${product(v)}`, lat: null, lon: null, time,
       weight: ransom ? 0.9 : 0.6, facts: ["Being used in attacks", ...(ransom ? ["Used by ransomware groups"] : [])],
       source: "CISA", url: `https://nvd.nist.gov/vuln/detail/${cve}`,
     }];

@@ -33,12 +33,12 @@ pub async fn read_page(raw: &str) -> Result<Page, String> {
     let mut address = screen_fetch_url(raw)?.to_owned();
     for _ in 0..=MAX_REDIRECTS {
         let planned = address.clone();
-        let (url, host, addr) = tokio::task::spawn_blocking(move || plan_fetch(&planned))
+        let (url, host, addrs) = tokio::task::spawn_blocking(move || plan_fetch(&planned))
             .await.map_err(|_| "The page read was interrupted.".to_string())??;
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
-            .resolve(&host, addr)
+            .resolve_to_addrs(&host, &addrs)
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(20))
             .user_agent("Athena-Aegis/0.1")
