@@ -128,6 +128,8 @@ async function view(label, options) {
   // 1. Asked for in the chat; written, cut off, finished, tested, fixed.
   await page.fill("#prompt", "Make me a tip calculator app"); await page.press("#prompt", "Enter");
   await page.waitForFunction(() => document.querySelector("#workshop[open] .shop-code")?.textContent.length > 900, null, { polling: 50 }); await shot("writing");
+  // The page takes shape beside the code, without its scripts.
+  await page.waitForFunction(() => document.querySelector("#workshop .shop-build")?.dataset.shape === "true", null, { polling: 50 }); await page.screenshot({ path: join(out, `${label}-shape.png`) });
   await said("I made Tip Splitter and tried it out");
   const prompts = await page.evaluate(() => rig.prompts);
   assert.ok(prompts.every(request => request.long === true && !request.tools)); assert.match(prompts[1].messages[0].content, /cut off/); assert.match(prompts[2].messages[0].content, /redraw is not defined \(line 4\d: redraw\(\);\)/);
@@ -135,6 +137,13 @@ async function view(label, options) {
   await app().locator("#each").waitFor(); assert.equal(await app().locator("#each").textContent(), "$38.70");
   await app().getByText("15%").click(); assert.equal(await app().locator("#each").textContent(), "$37.09");
   await shot("app");
+  if (label === "desktop") {
+    await press("Phone"); await page.waitForFunction(() => document.querySelector(".shop-stage").getBoundingClientRect().width < 620); await shot("app-phone");
+    await press("Make it bigger"); assert.equal(await page.locator("#workshop .pulse-bar").isVisible(), false); await press("Full width"); await page.waitForTimeout(500); await shot("app-big");
+    assert.ok(await page.evaluate(() => document.querySelector(".shop-stage").getBoundingClientRect().height > innerHeight * .85)); assert.equal(await app().locator("#each").textContent(), "$37.09", "the app went on running");
+    await page.keyboard.press("Escape"); assert.equal(await page.locator("#workshop .pulse-bar").isVisible(), true);
+    await press("Show the code"); await page.waitForFunction(() => document.querySelector(".shop-code .hl-name")); await page.locator(".shop-code").scrollIntoViewIfNeeded(); await shot("code"); await press("Hide the code");
+  }
   // 2. What the app keeps is there when it is opened again.
   await press("Back to chat"); await page.locator(".workshop-frame").waitFor({ state: "detached" });
   await page.evaluate(() => document.querySelector("#nav-workshop").click());

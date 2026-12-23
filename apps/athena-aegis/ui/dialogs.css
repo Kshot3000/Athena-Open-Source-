@@ -2,7 +2,7 @@
    and the questions she asks). The full-screen views have view-frame.css. */
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog){box-sizing:border-box;width:min(calc(var(--a-u)*42),calc(100vw - var(--a-gap-5)));max-height:min(86vh,calc(var(--a-u)*52));padding:var(--a-gap-5);overflow:auto;border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);
  background:var(--a-panel);color:var(--a-ink);box-shadow:var(--a-shade);font:400 var(--a-type)/1.55 var(--a-face);}
-:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog):is(::before,::after){content:none}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)::before,:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)::after{content:none}
 @media (prefers-reduced-motion:no-preference){:root[data-motion=running] :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)[open]{animation:dialog-in var(--a-calm)}}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)::backdrop{background:#030814b8;backdrop-filter:none}
 @keyframes dialog-in{from{opacity:0;translate:0 14px}}

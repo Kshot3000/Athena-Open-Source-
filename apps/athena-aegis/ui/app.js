@@ -64,6 +64,7 @@ import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { createStay, createStayView, parseStayRequest } from "./stay.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
+import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
@@ -161,6 +162,7 @@ import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
+import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
@@ -481,10 +483,27 @@ function latestTop(){
 }
 const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
 let scrolledIn=null;
+// STILL-ANSWER-1: a question she writes an answer to goes to the top at once,
+// with empty room below it. The answer grows into that room, so no line moves
+// while it is being read. The room is as large as it has to be, and no larger.
+let writtenTo=null,spare=0;
+function keepRoom(){
+  const thread=current(),asked=thread?.messages.findLast(m=>m.role==="user");
+  if(state.progress&&state.progress.threadId===thread?.id)writtenTo=asked;
+  const node=asked&&asked===writtenTo?[...el.messages.querySelectorAll(".message-user")].at(-1):null;
+  let need=0;
+  if(node){
+    const top=node.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
+    need=Math.max(0,Math.ceil(el.workspace.clientHeight-(el.workspace.scrollHeight-spare-top)));
+  }
+  if(need===spare)return;
+  spare=need;el.messages.style.paddingBottom=spare?`${spare}px`:"";
+}
 function updateLatestControl(){
   el.jumpLatest.hidden=!el.messages.children.length||endOfChat()-el.workspace.scrollTop<=32;
 }
 function scrollToLatest(){
+  keepRoom();
   // Never back up in the conversation he is reading.
   const top=latestTop();
   if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
@@ -706,109 +725,12 @@ function messageNode(thread,m){
   const time=document.createElement("small");
   time.textContent=timeOfDay.format(m.ts);
   heading.append(name,time);
-  // ATHENA-ALIVE-1: memory replies come from the app's memory store,
-  // not from Qwen, and say so.
-  if(m.source==="memory"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Memory · on this device";heading.append(tag);
-  }
-  // ATHENA-PROACTIVE-1: reminder replies and deliveries come from the
-  // app's reminder store at a time the owner set, not from Qwen.
-  if(m.source==="reminder"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Reminder · on this device";heading.append(tag);
-  }
-  if(m.source==="routine"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Your routine · on this device";heading.append(tag);
-  }
-  if(m.source==="exact"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Worked out · on this device";heading.append(tag);
-  }
-  if(m.source==="chance"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Picked by chance · on this device";heading.append(tag);
-  }
-  if(m.source==="task"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Task you taught her";heading.append(tag);
-  }
-  if(m.source==="world"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="World · public sources";heading.append(tag);
-  }
-  if(m.source==="now"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Right now · public sources";heading.append(tag);
-  }
-  if(m.source==="studio"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Studio · on this device";heading.append(tag);
-  }
-  if(m.source==="mail"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Your email";heading.append(tag);
-  }
-  if(m.source==="calendar"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Calendar";heading.append(tag);
-  }
-  if(m.source==="list"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Lists · on this device";heading.append(tag);
-  }
-  if(m.source==="translate"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Translator · on this device";heading.append(tag);
-  }
-  if(m.source==="meeting"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Meeting notes · on this device";heading.append(tag);
-  }
-  if(m.source==="lesson"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Lessons · on this device";heading.append(tag);
-  }
-  if(m.source==="pc"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="On this PC";heading.append(tag);
-  }
-  if(m.source==="job"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Long job · on this device";heading.append(tag);
-  }
-  if(m.source==="connection"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
-  }
-  if(m.source==="home"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Your home";heading.append(tag);
-  }
-  if(m.source==="addon"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Add-ons · on this device";heading.append(tag);
-  }
-  if(m.source==="skill"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Skills · on this device";heading.append(tag);
-  }
-  if(m.skill){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent=m.skill;heading.append(tag);
-  }
-  if(m.source==="workshop"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Workshop · on this device";heading.append(tag);
-  }
-  if(m.source==="site"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Website · with your yes";heading.append(tag);
-  }
-  if(m.source==="last30"){
-    const tag=document.createElement("span");tag.className="message-source";
-    tag.textContent="Last 30 days · public sources";heading.append(tag);
+  // Answers of the app itself do not come from her model, and say so.
+  for(const {words,target} of sourceNames(m)){
+    const opens=READY_TOOLS.some(tool=>tool.target===target),tag=document.createElement(opens?"button":"span");
+    tag.className="message-source";tag.textContent=words;
+    if(opens){tag.type="button";tag.title="Open this screen";tag.addEventListener("click",()=>m.list&&lists.open(m.list)?listsView.open(m.list):openAppTarget(target));}
+    heading.append(tag);
   }
   const text=messageText(m);
   right.append(heading);
@@ -837,10 +759,10 @@ function messageNode(thread,m){
   if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
   if(m.role!=="user") right.append(messageActions(thread,m));
   else{
-    if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
     const edit=userMessageActions(thread,m);if(edit)right.append(edit);
   }
   node.append(avatar,right);
+  if(m.role==="user"&&m.memoryProposal&&m.memoryProposal.state!=="dismissed") node.append(memoryProposalRow(m));
   if(key)standing.set(m,{key,node});else standing.delete(m);
   return node;
 }
@@ -884,6 +806,7 @@ function renderMessages(){
       fillStreamingDraft(text);
       right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
       el.workspace.classList.add("has-messages");
+      keepRoom();
       el.workspace.scrollTop=scrollTop;
       updateLatestControl();
       return;
@@ -896,6 +819,7 @@ function renderMessages(){
     right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
   }
   el.workspace.classList.toggle("has-messages",thread.messages.length>0||!!state.progress);
+  keepRoom();
   el.workspace.scrollTop=scrollTop;
   updateLatestControl();
 }
@@ -961,7 +885,7 @@ function onStreamEvent(thread,id,event){
     syncOlympus();
     const followLatest=nearLatest();
     const text=document.getElementById("chat-progress-content");
-    if(text&&state.progress.draft&&text.closest(".message-streaming")) fillStreamingDraft(text);
+    if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();}
     else renderMessages();
     if(followLatest) scrollToLatest();
   });
@@ -1156,6 +1080,14 @@ function messageActions(thread,m){
     go.addEventListener("click",async()=>{const wrong=await openSettings(page);if(wrong)answerLocally(thread,"Open it",wrong,"pc",{keepDraft:el.prompt.value});});
     bar.prepend(go);
   }
+  // A tidy is taken back with one press, and so is a "not now" to the folders. The plan is shown first, as always.
+  const redo=thread.messages.at(-1)===m&&(m.tidied?["Undo that tidy",{action:"undo"}]:m.askAgain&&["Try again",m.askAgain.request,m.askAgain.content]);
+  if(redo){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent=redo[0];go.disabled=state.busy||!!state.pendingSend;
+    go.addEventListener("click",()=>void handlePcRequest(redo[1],redo[2]??redo[0],thread,el.prompt.value));
+    bar.prepend(go);
+  }
   // A recipe is one press away from the shopping list.
   if(!m.source&&!m.cut&&thread.messages.at(-1)===m&&recipeNeeds(m.content).length>2){
     const shop=document.createElement("button");
@@ -1241,7 +1173,7 @@ function memoryProposalRow(m){
     else{p.state="refused";p.reply=plan.reply;}
     renderAll();
   });
-  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action memory-proposal-dismiss";
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action";
   dismiss.textContent=PROPOSAL_LABELS.dismiss;dismiss.setAttribute("aria-label","Do not remember this");
   dismiss.addEventListener("click",()=>{p.state="dismissed";state.declinedProposals.add(p.note);renderMessages();});
   row.append(ask,note,keep,dismiss);
@@ -3069,11 +3001,12 @@ const jobsView=createJobsView($("jobs"),{
   when:date=>new Intl.DateTimeFormat(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"}).format(date),
   copy:copyText,page:url=>openPage(url),
   attach:doc=>{const t=current();if(!t)return;t.document=doc;renderComposer();info("Ask anything about this report.");el.prompt.focus();},
-  saveFile:async(name,text)=>{
-    if(!state.writeShared.length)return{ok:false,text:"First choose “Share a folder for writing” in the + menu beside the Ask bar. Copy works without one."};
-    if(new TextEncoder().encode(text).length>16*1024)return{ok:false,text:"This report is too long for her to save as one file. Use Copy instead."};
-    try{return{ok:true,text:(await agentInvoke("tool_file_write",{path:name,content:text})).text};}
-    catch(error){return{ok:false,text:String(error?.message??error)};}
+  canSpeak:voiceAvailable,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  /** The report as a Word file, through the save window. */
+  saveWord:async(name,text)=>{
+    const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);
+    if(!made)throw new Error("There is nothing to save yet.");
+    return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));
   },
 });
 $("nav-jobs").addEventListener("click",()=>{closeMenu();jobsView.open();});
@@ -3482,7 +3415,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
       setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
     }
-    if(needs&&!state.pcFolders.length)reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";
+    if(needs&&!state.pcFolders.length){reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";extra.askAgain={request,content};}
     else{
       const planned=request.action==="undo"?planUndoTidy(state.toolPermissions):planAgentToolCall(pcCall(request),state.toolPermissions);
       const plan=await prepareAgentStep(agentInvoke,planned,state.toolPermissions);
@@ -4245,6 +4178,17 @@ function handleListRequest(request,content,t,options={}){
   if(got.open)listsView.open(got.list);
   return true;
 }
+/** TICK-2: tick what was said, and answer from the list. An earlier chat's list is named, with a way there. */
+function tellTicks({head,reply,ticks,list,chat},content,t,options={}){
+  const asked=list.message,now=new Date();
+  for(const [n,done] of ticks)asked.content=tickTask(asked.content,n,done)??asked.content;
+  if(ticks.length){written.delete(asked);standing.delete(asked);if(ticks.some(([,done])=>done))tones.play("keep");}
+  const message={role:"assistant",content:[head.map(inLanguage).join(" "),reply].filter(Boolean).join("\n\n"),mode:"athena",ts:now,source:"ticks",...(chat===t?{}:{recalled:[{ts:asked.ts,text:chat.title,threadId:chat.id,message:asked}]})};
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;state.aegisBlock=0;
+  finishLater(message,message.content);
+}
 function finishLater(message,reply){
   message.content=reply;persistConversations();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
@@ -4308,7 +4252,7 @@ async function calendarReply(request,message){
 // them join what the model reads in later turns, when it has its tools.
 const withoutLetters=messages=>messages.some(m=>m.source==="mail")?messages.map(m=>m.source==="mail"&&m.role==="assistant"?{...m,content:"(I answered this from the owner's email. The letters themselves are not kept here.)"}:m):messages;
 let mailWaiting=null;
-const mail=createMailView($("mail"),{now:()=>new Date(),native:nativeAvailable,call:mailCall,ask:askAside,wait:ms=>new Promise(done=>setTimeout(done,ms)),modelReady:()=>state.model.state==="ready",
+const mail=createMailView($("mail"),{now:()=>new Date(),native:nativeAvailable,call:mailCall,ask:askAside,wait:ms=>new Promise(done=>setTimeout(done,ms)),modelReady:()=>state.model.state==="ready",canSpeak:voiceAvailable,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   secret:text=>holdsSecret(text)||looksSecret(text),ownerName:()=>ownerNameFromNotes(state.memory)??"",
   answered(done){const waiting=mailWaiting;mailWaiting=null;if(waiting)finishLater(waiting,done??"I did not send it.");}});
 $("nav-mail").addEventListener("click",()=>{closeMenu();void mail.open();});
@@ -4623,6 +4567,9 @@ async function sendMessage(options={}){
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
   const routineCommand=!task&&(repeatThat(said,spoken)??(options.replaceTail||options.restoreOnFailure||state.editing?null:afterRoutine(said,routineLately(),new Date()))??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
+  // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
+  const ticksRead=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()&&!listLately()?answerTicks(said,current(),state.earlier.on?state.threads.filter(t=>t!==current()&&!isPrivate(t)&&!state.earlier.aside.has(t.id)):[]):null;
+  if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
@@ -5288,7 +5235,7 @@ el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
   el.workspace.scrollTop=endOfChat();updateLatestControl();
 });
-window.addEventListener("resize",updateLatestControl);
+window.addEventListener("resize",()=>{keepRoom();updateLatestControl();});
 document.addEventListener("keydown",event=>{
   if(event.defaultPrevented||event.isComposing||document.querySelector("dialog:modal")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){
@@ -5843,5 +5790,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseCookRequest,asksForRecipe
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseTickAsk,parseCookRequest,asksForRecipe
 ]),3000);

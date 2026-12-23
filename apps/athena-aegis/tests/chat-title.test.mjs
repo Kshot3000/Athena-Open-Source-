@@ -22,6 +22,7 @@ test("the name says what was asked for, without the way of asking", () => {
     ["i need help with my iphone it wont charge", "My iPhone it won't charge"],
     ["give me three dinner ideas with chicken", "Three dinner ideas with chicken"],
     ["what is 15% of 80", "15% of 80"],
+    ["packing list for rome with tick boxes", "Packing list for Rome"], ["give me a morning routine as a checklist please", "Morning routine"],
     ["summarize https://www.example.com/a/b?key=1 please", "Summarize example.com"],
     ["set a timer for 10 minutes and tell me a joke", "Set a timer for 10 minutes"],
     ["Kannst du mir bitte ein Gedicht über den Regen schreiben", "Ein Gedicht über den Regen schreiben"],

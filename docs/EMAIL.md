@@ -6,6 +6,8 @@ Ask in the chat, or open **Email** from the Constellation.
 - "Summarize my unread emails"
 - "Write an email to Sam saying I'll be ten minutes late", "Reply to the email from Sam and say yes"
 
+With nothing open, the right side says how many letters are new, and **Sum up what is new** has her read up to eight unread ones in one press. They stay unread. The list goes by day, **Unread** shows only those, and the arrow keys go from letter to letter. Under a letter are four ready answers (yes, no, thank you, more time): she writes it, you read it and press Send.
+
 ## Nothing is sent without a press
 
 She fills in a card with the address, the subject and the letter. Its fields can be changed, and what stands in them is what leaves, word for word. Only the **Send** button on that card sends (`ui/mail-view.mjs` is the only caller of `mail_send`, and no tool of the model reaches it). A letter that seems to hold a card number or a password needs a second press.

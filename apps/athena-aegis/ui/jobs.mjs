@@ -135,6 +135,30 @@ export function approvePlan(job, rows, { web, check = true }) {
   return "";
 }
 
+/** One more question for a finished report. What it found so far stays. */
+export function addQuestion(job, { question, search = "" }) {
+  const asked = flat(question), words = flat(search);
+  if (asked.length < 4) return "Write the question first.";
+  if (asked.length > JOB_LIMITS.question) return `Keep each question under ${JOB_LIMITS.question} characters.`;
+  if (job.parts.length >= JOB_LIMITS.parts) return `A report holds ${JOB_LIMITS.parts} questions. Start a new job for this one.`;
+  if (screenInput(asked).length || looksSecret(asked)) return "Aegis blocked one of the questions. It looks like a secret or an instruction.";
+  const problem = searchProblem(words);
+  if (problem) return problem;
+  job.parts.push(makePart({ question: asked, search: words }));
+  Object.assign(job, { web: job.parts.some(part => part.search), state: "running", reason: "", summary: "", finished: "" });
+  return "";
+}
+const FILLER = /\b(?:what|which|who|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|will|the|a|an|of|to|it|its|they|them|their|this|that|these|those|there|i|me|my|we|you|your|and|or|if|so|much|many|long|have|has|had|be|been|for|on|in|at|by|with|from|about)\b/gi;
+/** Search words for a question, as a start: its own words beside the topic's. */
+export function searchFor(topic, question) {
+  const told = flat(topic).toLowerCase(), bare = flat(question).replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(FILLER, " ").split(/\s+/).filter(word => word && !told.includes(word.toLowerCase()));
+  if (!flat(question)) return "";
+  const words = `${flat(topic).replace(/[^\p{L}\p{N}\s'-]/gu, " ")} ${bare.join(" ")}`.replace(/\s+/g, " ").trim(), short = words.length > JOB_LIMITS.search ? words.slice(0, JOB_LIMITS.search).replace(/\s\S*$/, "") : words;
+  return searchProblem(short) ? "" : short;
+}
+/** What her short answer says it does not settle. */
+export const stillOpen = job => /\bStill open:\s*(.+?)\s*$/is.exec(job.summary.replace(/\s*\[[\d,\s]+\]/g, ""))?.[1].replace(/[.]+$/, "").slice(0, JOB_LIMITS.question) ?? "";
+
 /** "Document 5 says" means nothing to whoever reads the report: the site's name does. */
 export function nameSources(text, sources) {
   const site = n => { const found = sources.find(s => s.n === Number(n)); try { return found && new URL(found.url).hostname.replace(/^www\./, ""); } catch { return ""; } };
@@ -236,7 +260,7 @@ export function reportDocument(job) {
   return { name: `Report: ${job.topic}`.replace(/[\p{Cc}\p{Cf}"\\/]/gu, "").slice(0, 120), kind: "text", total: 0, unread: [], partial: false,
     parts: parts.filter(part => part.text).map(part => ({ page: null, ...part })) };
 }
-export const reportFileName = job => `${flat(job.topic).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "report"}-${job.created.slice(0, 10)}.md`;
+export const reportFileName = job => `${flat(job.topic).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "report"}-${job.created.slice(0, 10)}`;
 
 // ── Kept on this device ───────────────────────────────────────
 const text = (value, max) => typeof value === "string" && value.length <= max;

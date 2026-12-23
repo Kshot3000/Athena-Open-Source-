@@ -56,32 +56,32 @@ async function run(label, options) {
   const say = async text => { await page.fill("#prompt", text); await page.press("#prompt", "Enter"); }, shut = () => page.evaluate(() => document.querySelector('#addons [data-addons="close"]').click());
 
   // 1. The list, what one can do, and a screen that needs nothing.
-  await page.evaluate(() => document.querySelector("#nav-addons").click()); await page.waitForSelector("#addons .links-starter"); await shot("list");
-  await page.locator(".links-starter", { hasText: "Focus timer" }).click(); assert.match(await page.textContent("#addons .addon-can"), /closed box.*Cannot go online/); await press("Add it");
+  await page.evaluate(() => document.querySelector("#nav-addons").click()); await page.waitForSelector("#addons .start-idea"); await shot("list");
+  await page.locator(".start-idea", { hasText: "Focus timer" }).click(); assert.match(await page.textContent("#addons .addon-can"), /closed box.*Cannot go online/); await press("Add it");
   await inside().locator("#go").click(); await inside().locator("#time", { hasText: "24:5" }).waitFor(); await inside().locator("#skip").click(); await inside().locator("#what", { hasText: "Break" }).waitFor(); await shot("timer");
   assert.match(await page.evaluate(() => localStorage.getItem("athena.addons.v1")), /"data":\{"focus":/);
   assert.equal(await page.evaluate(() => document.querySelector("#nav-addon-focus-timer .ability-copy")?.firstElementChild.textContent.trim()), "Focus timer");
 
   // 2. One that asks her brain. The prompt says who asks, and holds nothing else.
-  await back(); await page.locator(".links-starter", { hasText: "Flash cards" }).click(); assert.match(await page.textContent("#addons .addon-can"), /own brain/); await shot("offer"); await press("Add it");
+  await back(); await page.locator(".start-idea", { hasText: "Flash cards" }).click(); assert.match(await page.textContent("#addons .addon-can"), /own brain/); await shot("offer"); await press("Add it");
   await inside().locator("#topic").fill("Capitals of South America"); await inside().locator("#make").click(); await inside().locator("#card", { hasText: "capital of Peru" }).click(); await inside().locator("#card", { hasText: "Lima" }).waitFor(); await shot("cards");
   await inside().locator("#knew").click(); await inside().locator("#card", { hasText: "Chile" }).waitFor();
 
   // 3. One that reads two named sites, and one that tries for more.
-  await back(); await page.locator(".links-starter", { hasText: "Best hour outside" }).click(); assert.match(await page.textContent("#addons .addon-can"), /api\.open-meteo\.com, and what you type/); await press("Add it");
+  await back(); await page.locator(".start-idea", { hasText: "Best hour outside" }).click(); assert.match(await page.textContent("#addons .addon-can"), /api\.open-meteo\.com, and what you type/); await press("Add it");
   await inside().locator("#town").fill("Denver"); await inside().locator("button").click(); await inside().locator("#why", { hasText: "Feels like" }).waitFor(); await shot("hour");
   await back(); await page.fill("#addons-topic", "https://kim.example/nosy.html"); await page.press("#addons-topic", "Enter"); await page.locator("#addons .jobs-flag", { hasText: "Nobody has reviewed" }).waitFor(); await press("Add it");
   await inside().locator("#p", { hasText: "allowed" }).waitFor(); assert.equal(await inside().locator("#p").textContent(), "direct no, other site no, brain no, app no, allowed yes");
   assert.deepEqual(outside, [], "nothing left except through the app");
 
   // 4. The public list, and an update that is not the reviewed file.
-  await back(); await press("Look for new ones online"); await page.locator(".links-starter em", { hasText: "Update to 1.1.0" }).waitFor();
-  await page.locator(".links-starter", { hasText: "Focus timer" }).click(); await page.waitForFunction(() => document.querySelector('[data-addons="status"]').dataset.tone === "error");
+  await back(); await press("Look for new ones online"); await page.locator(".start-idea em", { hasText: "Update to 1.1.0" }).waitFor();
+  await page.locator(".start-idea", { hasText: "Focus timer" }).click(); await page.waitForFunction(() => document.querySelector('[data-addons="status"]').dataset.tone === "error");
   await shut();
 
   // 5. By name in the chat, and a skill in full view.
   await say("Open the focus timer"); await inside().locator("#time").waitFor(); assert.equal(await page.evaluate(() => document.querySelector("#addons").open), true); await back();
-  await page.locator(".links-starter", { hasText: "Plain words" }).click(); assert.match(await page.textContent("#addons .links-command"), /12-year-old/); await press("Add it"); await shot("skill"); await shut();
+  await page.locator(".start-idea", { hasText: "Plain words" }).click(); assert.match(await page.textContent("#addons .links-command"), /12-year-old/); await press("Add it"); await shot("skill"); await shut();
   await say("Use plain words on: Remittance of $40 is due May 3."); await page.waitForFunction(() => [...document.querySelectorAll("#messages .message-athena")].some(each => each.textContent.includes("You owe $40")));
   assert.match((await rig()).prompts.at(-1), /^Skill: Plain words\n[\s\S]*Remittance of \$40 is due May 3\.$/);
 

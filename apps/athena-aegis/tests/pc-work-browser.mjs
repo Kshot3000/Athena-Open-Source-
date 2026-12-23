@@ -101,7 +101,9 @@ try {
 
   // The full plan first. Saying no moves nothing.
   await page.evaluate(() => { rig.allow = true; });
-  await say("tidy my downloads"); await card.waitFor();
+  // One press asks the same again.
+  const press = name => page.locator("#messages .message").last().getByRole("button", { name }).click();
+  await press("Try again"); await card.waitFor();
   const plan = await preview();
   for (const name of loose) assert.ok(plan.includes(name), `${name} is on the card`);
   assert.ok(!plan.includes("mystery.qqq"));
@@ -116,8 +118,9 @@ try {
   assert.match(await last(), /I moved 10 files in Downloads/);
   assert.ok(at("Pictures/IMG_2041.jpg") && at("Documents/Lease scan.pdf") && at("Installers/setup.exe") && at("mystery.qqq") && !loose.some(at));
   await shot("tidy-done");
-  await say("undo that"); await card.waitFor();
+  await press("Undo that tidy"); await card.waitFor();
   await card.getByText("Allow once").click(); await settled();
+  assert.equal(await page.getByRole("button", { name: "Undo that tidy" }).count(), 0, "it is undone, so the button is gone");
   assert.match(await last(), /10 files are back where they were/);
   assert.ok(loose.every(at) && !at("Pictures"));
 

@@ -28,7 +28,7 @@ function scriptedNative() {
     // The shop's list of results, read as one.
     if (/^You searched /m.test(text)) return ordering ? "The 10-inch cast iron pan fits." : "open 10-inch cast iron pan";
     if (/Address: \S+\/pan-10/.test(text)) {
-      if (!ordering) return text.includes("$27.50") ? "done The 10-inch pan is $27.50 plus $6.00 shipping, in 4 days." : "done The 10-inch pan is $34.00 with free shipping, in 2 days.";
+      if (!ordering) return /Address: \S*panhouse/.test(text) ? "done The 10-inch pan is $27.50 plus $6.00 shipping, in 4 days." : "done The 10-inch pan is $34.00 with free shipping, in 2 days.";
       if (!/field: Your name/.test(text)) return "more";
       if (/field: Your name \(required\)/.test(text) && !text.includes("Kim Lee, the name")) return /told you to use: .*Kim/.test(text) ? `type ${pick(text, /Your name/)} Kim Lee` : "ask What name should the order be under?";
       if (!text.includes("the owner did a step")) return `type ${pick(text, /Card number/)} 4111`;

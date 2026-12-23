@@ -42,6 +42,6 @@ Nothing new is kept: the recipe is the one in your chat, and the step you are at
 
 - `node --test tests/cook.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/cook-browser.mjs` (from a question to the last step, with timers and voice, on a laptop, a large screen and a phone)
-- [PC_TEST.md](PC_TEST.md) 4.90 on a real PC
+- [PC_TEST.md](PC_TEST.md), the row about cooking, on a real PC
 
 Not yet: starting it in other languages by sentence, and a photo for each step.
