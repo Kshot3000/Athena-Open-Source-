@@ -19,6 +19,10 @@ export const GROUPS = Object.freeze([
 /** The groups that also float round the orb. */
 export const ORB_GROUPS = Object.freeze(GROUPS.filter(({ id }) => id !== "settings"));
 
+/** The small stars beside each big one: straight to what people open most. */
+export const STARS = Object.freeze({ files: ["nav-photos", "nav-pc"], world: ["nav-sky", "nav-now"], create: ["nav-studio", "nav-draw"],
+  learn: ["nav-wiki", "nav-body"], play: ["nav-chess", "nav-music"], day: ["nav-calendar", "nav-mail"] });
+
 // Her tools, by the group whose orb lights up while she uses one.
 const TOOLS = Object.freeze({ get_weather: "world", show_on_globe: "world", web_fetch: "world",
   list_folder: "files", read_file: "files", search_files: "files", write_file: "files", watch_recording: "files" });

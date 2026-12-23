@@ -9,7 +9,7 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
-import { GROUPS, ORB_GROUPS, TRY, groupOf } from "./groups.mjs";
+import { GROUPS, ORB_GROUPS, STARS, TRY, groupOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
@@ -29,8 +29,17 @@ const TRAVEL = 150;           // the same for the orb's place on the screen
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const SUGGEST = 14000;        // milliseconds each idea stays on the home screen
 export const HORIZON = .62;   // where the temple's roof is on a phone, the same as in olympus.css
-/** Where the orbs stand round the middle one, as shares of the free width and height. */
-export const RING = Object.freeze([[-.82, -.68], [-1, .04], [-.76, .74], [.82, -.68], [1, .04], [.76, .74]]);
+/**
+ * Where the stars stand beside the orb, as shares of the free space on the
+ * left (the right mirrors it): three groups of one big star and two small.
+ */
+export const SKY = Object.freeze([
+  { big: [.72, .13], small: [[.22, .03], [.20, .25]] },
+  { big: [.22, .48], small: [[.68, .37], [.64, .60]] },
+  { big: [.70, .84], small: [[.20, .72], [.26, .96]] },
+]);
+/** The same with the big ones alone, for a small window. */
+export const FEW = Object.freeze([[.60, .10], [.25, .48], [.62, .86]]);
 
 function make(tag, className, text) {
   const node = document.createElement(tag);
@@ -48,16 +57,19 @@ function action(label, run, className = "oly-button") {
 /**
  * Where the orb and its ring go in a free space. Pure, so a test can prove that
  * nothing ever overlaps. `below` is the height of the words under the orb and
- * `u` the size of the type. `ring` is empty where the orbs would crowd it.
+ * `u` the size of the type. `ring` holds the big stars and `small` the small
+ * ones; both are empty where they would crowd the orb.
  */
 export function placeHome({ width, height, below = 0, u = 16, phone = false }) {
   const free = height - below - u * 3, across = Math.max(u * 6, Math.min(free * (phone ? .86 : .74), width * (phone ? .74 : .40), u * 44));
   const x = width / 2, y = Math.max(u + across / 2, (height - across - below - u * 1.5) * .46 + across / 2);
-  const wide = Math.min(width * .43, width / 2 - u * 4.6), tall = Math.min(height * .40, Math.min(y - u * 3, height - y - u * 5.4) / .74);
-  const ring = RING.map(([right, down]) => ({ x: x + right * wide, y: y + down * tall }));
-  const clear = !phone && tall > 0 && ring.every(spot => Math.hypot(spot.x - x, spot.y - y) > across / 2 + u * 5) &&
-    ring.every((spot, i) => ring.every((other, j) => i === j || Math.abs(spot.x - other.x) > u * 8 || Math.abs(spot.y - other.y) > u * 8.4));
-  return { x, y, across, ring: clear ? ring : [] };
+  // The sky beside it: what is left of the orb, and nearly the whole height.
+  const zone = x - across / 2 - u * 1.2, top = u * 2.8, deep = height - top - u * 4.2;
+  const put = ([right, down], left) => ({ x: left ? u * .4 + right * zone : width - u * .4 - right * zone, y: top + down * deep });
+  const both = pick => [true, false].flatMap(left => pick.map(at => put(at, left)));
+  if (phone || zone < u * 9 || deep < u * 16) return { x, y, across, ring: [], small: [] };
+  const roomy = zone >= u * 14.5 && deep >= u * 27;
+  return { x, y, across, ring: both(roomy ? SKY.map(({ big }) => big) : FEW), small: roomy ? both(SKY.flatMap(({ small }) => small)) : [] };
 }
 
 export function createOlympus(root, host) {
@@ -123,12 +135,18 @@ export function createOlympus(root, host) {
     wires.set(id, wire);
     $("links").append(wire);
   }
-  // The stars of each side are joined, as in a chart of the sky.
-  const joins = simple ? [] : [[0, 1], [1, 2], [3, 4], [4, 5]].map(([from, to]) => {
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  // Two small stars beside each: one press opens the thing itself. A thin
+  // line joins them to theirs, as in a chart of the sky.
+  const minor = simple ? [] : ORB_GROUPS.flatMap(({ id }, from) => STARS[id].map(target => {
+    const button = document.getElementById(target), star = make("span", "oly-star"), line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    const node = action("", () => button.click(), "oly-orb oly-minor");
+    star.setAttribute("aria-hidden", "true");
+    node.append(star, make("span", "oly-name", button.querySelector("b").textContent));
+    $("nodes").append(node);
     $("links").append(line);
-    return { from, to, line };
-  });
+    return { from, button, node, line };
+  }));
+
   // Each card also offers words to try, so people learn that they can just ask.
   for (const [id, words] of Object.entries(TRY)) {
     const ability = document.getElementById(id);
@@ -208,12 +226,18 @@ export function createOlympus(root, host) {
         const [x1, y1] = at(from), [x2, y2] = at(to);
         for (const [name, value] of Object.entries({ x1, y1, x2, y2 })) wire.setAttribute(name, value);
       });
-      if (view === "home" && home.ring.length) for (const { from, to, line } of joins) {
-        const a = home.ring[from], b = home.ring[to], far = Math.hypot(b.x - a.x, b.y - a.y), away = [(b.x - a.x) / far, (b.y - a.y) / far];
+      if (view === "home") minor.forEach(({ from, button, node, line }, i) => {
+        const at = home.small[i], a = home.ring[from], shown = Boolean(at) && !button.hidden && !button.disabled;
+        node.hidden = !shown;
+        line.style.display = shown ? "" : "none";
+        if (!shown) return;
+        node.style.left = at.x + "px"; node.style.top = at.y + "px";
         // It leaves room for each star's rays, and for the name under the upper one.
-        const start = u * 5, end = far - u * 2.4;
+        const far = Math.hypot(at.x - a.x, at.y - a.y), away = [(at.x - a.x) / far, (at.y - a.y) / far];
+        const start = away[1] > .2 ? u * 4 : u * 2.6, end = far - (away[1] < -.2 ? u * 3.4 : u * 1.7);
         for (const [name, value] of Object.entries({ x1: a.x + away[0] * start, y1: a.y + away[1] * start, x2: a.x + away[0] * end, y2: a.y + away[1] * end })) line.setAttribute(name, value.toFixed(1));
-      }
+      });
+      stage.style.setProperty("--under", home.small.length ? Math.max(u * 17, 2 * (home.x - home.ring[2].x - u * 4)) + "px" : "100%");
     } else {
       // It waits in the Ask bar, where the Talk button is.
       const box = seat.getBoundingClientRect(), from = middle.getBoundingClientRect();

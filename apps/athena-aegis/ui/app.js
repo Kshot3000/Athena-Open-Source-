@@ -4272,8 +4272,9 @@ $("quick-replies").addEventListener("change",event=>{
   renderQuickReplies();prepareModel();
   info(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
-$("nav-model").addEventListener("click",()=>{closeMenu();el.dialog.showModal();});
-$("info-button").addEventListener("click",()=>$("nav-model").click());
+// Models: the real list, on the Settings page.
+$("nav-model").addEventListener("click",()=>{closeMenu();olympus.open("settings");$("model-settings").scrollIntoView({block:"start"});$("model-settings").focus({preventScroll:true});});
+$("info-button").addEventListener("click",()=>el.dialog.showModal());
 $("dialog-close").addEventListener("click",()=>el.dialog.close());
 $("about-done").addEventListener("click",()=>el.dialog.close());
 el.menu.addEventListener("click",()=>{

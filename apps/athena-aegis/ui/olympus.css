@@ -96,6 +96,8 @@
 .oly-star{margin-bottom:calc(var(--a-u)*.75)}
 .oly-star::after{rotate:45deg;scale:.5;opacity:.75;background:radial-gradient(50% 1.7% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%),radial-gradient(1.7% 50% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%)}
 .oly-orb{--star:#8fd4ff}
+.oly-minor{translate:-50% calc(var(--a-u)*-1.4);font-size:var(--a-type);font-weight:500;color:var(--a-ink-2)}
+.oly-minor .oly-star{width:calc(var(--a-u)*2.8);height:calc(var(--a-u)*2.8);margin-bottom:calc(var(--a-u)*.15)}
 .oly-orb:nth-child(3n+2){--star:#ffd98a}
 .oly-orb:nth-child(3n){--star:#b9ccff}
 .olympus[data-live=true][data-view=home] .oly-star::before{animation:oly-twinkle 5.5s ease-in-out infinite alternate}
@@ -110,7 +112,7 @@
 .oly-orb:hover .oly-name{color:#fff}
 :is(.oly-orb,.oly-links){transition:opacity .35s}
 .oly-stage:not([data-ring=true]) :is(.oly-orb,.oly-links){opacity:0;visibility:hidden}
-.oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),calc(100% - var(--a-u)*2));display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
+.oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),var(--under,100%),calc(100% - var(--a-u)*2));display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
 .olympus:not([data-view=home]) .oly-under{visibility:hidden}
 .olympus .athena-greeting{margin:0;padding:0;max-width:none;text-align:center;color:var(--a-ink-2)}
 .olympus #athena-greeting-line{font:500 var(--a-type-title)/1.2 var(--a-face-title);letter-spacing:.03em;color:var(--a-gold)}
@@ -197,6 +199,9 @@
 .oly-prefs :is(small,label){font-size:var(--a-type);color:var(--a-ink-2);line-height:1.5}
 .oly-brain{display:flex;align-items:center;gap:var(--a-gap-4)}
 .oly-brain .model-status{flex:1;display:grid;margin:0;justify-items:start;text-align:left}
+.oly-sub{margin-top:var(--a-gap-5)!important;color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
+.oly-page-head+.oly-sub{margin-top:var(--a-gap-4)!important}
+.olympus[data-group=explore] .oly-sub{display:none}
 .oly-page-foot{margin-top:var(--a-gap-5);color:var(--a-ink-3)}
 .oly-page-foot p{font-size:var(--a-type-small)}
 
