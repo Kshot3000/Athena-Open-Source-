@@ -8,14 +8,38 @@
 import { sign } from "./answer-keep.mjs";
 import { tooLong } from "./selected.mjs";
 
+/** Whether words on this element can be marked: it is seen, and no part around it says they cannot. */
+function markable(element, win) {
+  if (element.checkVisibility && !element.checkVisibility({ visibilityProperty: true })) return false;
+  for (let each = element; each; each = each.parentElement) { const way = win.getComputedStyle(each).userSelect; if (way === "none") return false; if (way !== "auto") return true; }
+  return true;
+}
+
+/**
+ * True when words outside the answer are marked too. Three clicks mark a
+ * paragraph up to the next thing that can be marked. Buttons cannot
+ * (OWN-WINDOW-1), so after a last paragraph that is far down the page: what
+ * lies between is looked at, not just counted.
+ */
+function reachesBeyond(range, home) {
+  if (home.contains(range.endContainer)) return false;
+  const doc = home.ownerDocument, win = doc.defaultView, walk = doc.createTreeWalker(range.commonAncestorContainer, 4 /* text */);
+  let last = home; while (last.lastChild) last = last.lastChild;
+  walk.currentNode = last;
+  for (let node; (node = walk.nextNode());) {
+    if (range.comparePoint(node, 0) > 0) return false;
+    const marked = node === range.endContainer ? node.data.slice(0, range.endOffset) : node.data;
+    if (marked.trim() && markable(node.parentElement, win)) return true;
+  }
+  return false;
+}
+
 /** The words marked in one answer, or "" for anything else that is marked on the page. */
 export function markedIn(selection, root) {
   if (!selection?.rangeCount || selection.isCollapsed) return "";
   const range = selection.getRangeAt(0), node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
   const home = node?.closest(".message:not(.message-user,.message-pending) .message-content"); if (!home || !root.contains(home)) return "";
-  // Three clicks mark a paragraph up to the start of what follows, which can be the buttons under the answer.
-  const inside = home.contains(range.endContainer), rest = inside ? "" : (() => { const after = range.cloneRange(); after.setStartAfter(home); return after.toString().trim(); })();
-  if (rest) return "";
+  if (reachesBeyond(range, home)) return "";
   const words = String(selection).replace(/\n{3,}/g, "\n\n").trim();
   return words.replace(/[^\p{L}\p{N}]/gu, "").length < 2 || tooLong(words, false) ? "" : words;
 }
