@@ -39,7 +39,10 @@ void main(){
   // Her voice crosses it in rings from the middle.
   c+=PALE*pow(.5+.5*sin(d*24.-sign(ripple)*time*7.),9.)*abs(ripple)*sound*.30*z;
   c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.55,.62,.75),fault*.75);
-  c=c/(1.+.30*max(c.r,max(c.g,c.b)));
+  // Light is squeezed at the top instead of cut off there, so a bright fold of
+  // gold stays gold and keeps its shape.
+  float top=max(c.r,max(c.g,c.b)),lit=top/(1.+.30*top);if(lit>.84)lit=.84+.36*(1.-exp((.84-lit)/.36));
+  c*=lit/max(top,1e-4);
   a=smoothstep(R,R-max(.005,fwidth(r)*1.5),r);c*=a;
  }
  float d=max(0.,r-R),angle=atan(q.y,q.x),far=smoothstep(1.,.72,r),edge=step(R-.006,r);
