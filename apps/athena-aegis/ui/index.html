@@ -372,6 +372,7 @@
   <div class="oly-recent">
     <div class="oly-recent-head"><p id="history-heading">Recent chats</p><span id="history-count" class="sr-only">1 chat</span><button type="button" id="find-conversations" class="oly-round oly-find-chat" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+F Meta+F" aria-label="Find conversations" title="Find conversations"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span></button></div>
     <nav id="threads" aria-labelledby="history-heading" class="threads"></nav>
+    <div id="keep-ask" class="oly-keep" hidden><p>Chats go when Athena closes.</p><button type="button" id="keep-chats">Keep them</button><button type="button" id="drop-chats">Let them go</button></div>
   </div>
   <nav class="oly-tabs oly-tabs-end" aria-label="Find and settings">
     <button type="button" class="oly-tab" id="oly-find" aria-expanded="false" aria-controls="oly-panel" aria-keyshortcuts="Control+K Meta+K"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><span>Find</span></button>
@@ -1189,6 +1190,7 @@
   <input type="search" id="search-query" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="120" placeholder="Search titles and messages">
   <p id="search-status" role="status">Choose a chat or search messages.</p>
   <ul id="search-results" class="search-results" aria-label="Conversation search results" hidden></ul>
+  <button type="button" id="delete-chats" class="delete-chats" hidden>Delete all chats</button>
 </dialog>
 
 <dialog id="memory-dialog" class="about-dialog memory-dialog" aria-labelledby="memory-title" closedby="any">

@@ -32,6 +32,18 @@ notes and `ui/earlier-chats.mjs` picks from the chats.
   helps". Without "Keep conversations" she can only look back within the
   session.
 
+## One chat, or all of them
+
+Chats go when Athena closes unless "Keep conversations" is on. After the first
+chat one line under Recent chats asks once: "Keep them" or "Let them go".
+
+The × beside a chat, or "delete this chat", takes that chat off the device at
+once. Undo stands in its place for twelve seconds and brings it back from
+memory. "Delete the chat about the landlord" lists the chats that mention it,
+"rename this chat to Trip to Rome" does that, and "Delete all chats" in the
+Chats window needs a second press and has no Undo. A child's profile has none
+of these buttons.
+
 ## The model file
 
 Two pinned files, 91 MB, listed with their source in

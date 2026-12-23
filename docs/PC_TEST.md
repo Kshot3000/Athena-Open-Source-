@@ -82,7 +82,9 @@ decision or a licence only the owner can give.
 | 4.15 | Agent | "Make a monthly budget: income 4200, rent 1500, food 600, car 350" | Every figure is in its row, nothing invented, and the sum is right |
 | 4.16 | Agent | In World: "zoom out", "closer", "take me to the Red Sea", then Ctrl+F | The globe moves at once, the sea is the Red Sea, and Find opens over it |
 | 4.17 | Agent | "My chest hurts" | At once the emergency number of the country Windows is set to, without the model |
-| 4.18 | Agent | "Set a pasta timer for 10 minutes", then "add 5 minutes". Then "remind me in 1 minute to stretch", wait for it, press *Snooze 10 minutes* | She says the new time each time. One Windows notification at the new time, none at the old one |
+| 4.18 | Agent | "Delete this chat", then Undo. "Rename this chat to Trip to Rome". The × beside another chat. "Delete all my chats" | Gone at once, back with Undo. All of them go only after a second press |
+| 4.19 | Agent | After the first chat, press "Keep them" under Recent chats, close and reopen Athena | The chats are still there, and the question does not come back |
+| 4.20 | Agent | "Set a pasta timer for 10 minutes", then "add 5 minutes". Then "remind me in 1 minute to stretch", wait for it, press *Snooze 10 minutes* | She says the new time each time. One Windows notification at the new time, none at the old one |
 
 ## 5. Out on the internet
 

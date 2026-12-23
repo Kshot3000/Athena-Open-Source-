@@ -587,3 +587,8 @@ quick | what day is july 4th next year
 access | turn off the animations
 chat | call me Sam
 chat | open the door
+app | delete this chat
+app | delete the chat about the landlord
+app | delete all my chats
+app | rename this chat to Trip to Rome
+chat | how do I delete my history in Chrome
