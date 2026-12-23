@@ -114,3 +114,7 @@ test("the app offers this on Windows only, and the file code cannot delete", asy
   assert.doesNotMatch(open, /cmd\.exe|"-Command", (?!list)/);
   await assert.rejects(agentInvoke("pc_allow", {}), /Not an agent tool/, "the model cannot reach the folder question");
 });
+test("papers of a household are files too", () => {
+  for (const said of ["find my tax return", "find my 2024 w2", "find the pdf from the bank", "where is my report card", "where's the warranty for my dishwasher"]) assert.equal(parsePcRequest(said)?.action, "find", said);
+  for (const said of ["where is my passport", "find the manual for a whirlpool dishwasher", "find me a recipe", "where are my keys"]) assert.equal(parsePcRequest(said), null, said);
+});
