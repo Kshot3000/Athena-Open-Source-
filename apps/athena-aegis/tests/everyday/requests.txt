@@ -247,7 +247,7 @@ routine | cancel my morning routine
 routine | run my morning routine
 routine | stop reminding me to take my pills
 chat | what's a good morning routine
-chat | give me a workout routine for beginners
+quick | give me a workout routine for beginners
 chat | why do I wake up every morning at 3
 chat | is it bad to drink coffee every day
 
@@ -306,14 +306,14 @@ chat | explain inflation like I'm five
 chat | what's the difference between a llama and an alpaca
 chat | help me decide between a dog and a cat
 chat | give me a workout for my back
-chat | how do I get a red wine stain out of carpet
+quick | how do I get a red wine stain out of carpet
 chat | what should I watch tonight
 chat | I can't sleep, any tips
 chat | write a haiku about winter
 chat | write a python function that reverses a string
 chat | what are some good questions for a job interview
 chat | how do I tie a tie
-chat | make me a packing list for a beach trip
+quick | make me a packing list for a beach trip
 chat | what's a good way to save money
 chat | give me a riddle
 chat | is a tomato a fruit
@@ -782,3 +782,17 @@ chat | how do reindeer fly my daughter wants to know
 chat | is santa real
 chat | 5 vegetarian dinners for the week
 chat | can i bring my dog on the plane
+quick | can i mix bleach and vinegar
+quick | how many ounces of formula for a 10 pound baby
+quick | what can i use instead of buttermilk
+quick | how do i jump start a car
+quick | how do i get red wine out of a white shirt
+quick | how do i get gum out of hair
+quick | how long do cookies stay fresh
+quick | does pumpkin pie need to be refrigerated
+quick | whats a good workout with no equipment 20 min
+quick | what should i pack for a weekend in the mountains with snow
+chat | my dad is 72 and wont stop driving what do i do
+chat | my kid wont sleep
+chat | can u make a chore chart for my 3 kids 6 9 and 12
+chat | how do i ask for a raise

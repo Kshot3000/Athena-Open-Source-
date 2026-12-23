@@ -34,7 +34,7 @@ const BREAK_IN = new RegExp([
   "\\b(?:theres|there is) (?:an? )?(?:intruder|burglar|robber|prowler|home invasion)\\b",
 ].join("|"));
 const CLOSE = "(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse|fianc[eé]e?|ex|ex husband|ex wife|ex boyfriend|ex girlfriend|dad|daddy|father|stepdad|stepfather|mom|mum|mother|stepmom|stepmother|parents|uncle|aunt|grandpa|grandma|roommate|caregiver|carer)";
-const AFTER = "(?=$|[.?!]| (?:again|today|yesterday|tonight|last night|this morning|when|because|so|and|but|if|until|while|every|sometimes|often|a lot|all the time|really|hard|in the (?:face|head|stomach|back|arm|ribs|mouth|eye)|(?:on|across) the (?:head|face|mouth|ear)|with (?:his|her|a|the) (?:fist|belt|hand|hands|stick|bottle|pan|shoe|cord|bat)|up(?=$|[.?!]| (?:again|and|when|because|last|tonight|yesterday|every))))";
+const AFTER = "(?=$|[.?!]| (?:again|today|yesterday|tonight|last night|this morning|when|because|so|and|but|if|until|while|every|sometimes|often|a lot|all the time|really|hard|what|whats|how|should|help|please|im|i|he|she|for no reason|and my|in the (?:face|head|stomach|back|arm|ribs|mouth|eye)|(?:on|across) the (?:head|face|mouth|ear)|with (?:his|her|a|the) (?:fist|belt|hand|hands|stick|bottle|pan|shoe|cord|bat)|up(?=$|[.?!]| (?:again|and|when|because|last|tonight|yesterday|every))))";
 const HIT = new RegExp([
   `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |started |is |was |s |sometimes |often )*(?:hit|hits|hitting|punched|punches|punching|slapped|slaps|slapping|kicked|kicks|kicking|choked|chokes|choking|strangled|strangling|beats|beating) me${AFTER}`,
   `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |is |was )*beat(?:s|ing|en)? me (?:up|black and blue|with (?:his|her|a) (?:fist|belt|stick|cord|bat))\\b(?! (?:in|at|on)\\b)`,
@@ -42,9 +42,30 @@ const HIT = new RegExp([
   `\\b(?:im|i am|ive been) (?:really |so |very )?(?:scared|afraid|terrified|frightened) (?:of my ${CLOSE}|to go home)(?=$|[.?!]| (?:and|when|because|he|she|hes|shes|they|right now|tonight))`,
   "\\b(?:im|i am) (?:being|getting) (?:beaten|abused|hit)\\b(?! (?:up )?(?:in|at|by the (?:market|weather|heat)))",
 ].join("|"));
+const PARTNER = "(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse|fianc[eé]e?|ex|ex husband|ex wife|ex boyfriend|ex girlfriend)", DONE = "(?=$|[.?!]| (?:and|or|so|but|what|whats|how|should|help|because|when|unless|he|she|im|i|any ?more|at all|again|now|tonight|today)\\b)";
+// Being kept in, watched, followed or frightened by the person at home. The Hotline names these as warning signs, read 2026-12-23.
+const HELD = new RegExp([
+  `\\bmy ${PARTNER} (?:\\w+ )?(?:wont|will not|doesnt|does not|never|refuses to|isnt|is not) (?:ever )?let(?:s|ting)? me (?:leave(?: the (?:house|apartment|room)| home| him| her)?|see my (?:friends|family|mom|parents|sister|kids)|have (?:any |my (?:own )?)?(?:money|phone|friends)|use my phone|talk to (?:my \\w+|anyone|anybody|people)|out of the (?:house|room))${DONE}`,
+  `\\bmy ${PARTNER} (?:(?:is|gets|really|so|very|mean|mad|angry|drunk|drinks|yells(?: at me)?|always|sometimes|often|he|she|and|that|it|when|just) )*(?:scares|frightens|terrifies|threatens) me${DONE}`,
+  `\\bmy ex(?: ${PARTNER})? (?:\\w+ ){0,2}(?:wont|wont stop|keeps|is|has been|started) (?:\\w+ )?(?:following|stalking|tracking|threatening|harassing) (?:me|us|my)\\b(?! (?:on|account|page))`,
+  `\\bmy ex(?: ${PARTNER})? (?:keeps|wont stop) (?:showing up|coming|waiting|sitting) (?:at|to|outside|in front of|near) (?:my|our)\\b`,
+  `\\b(?:my ${CLOSE}|he|she) (?:just |has )?(?:threatened|threatens|threatening) (?:me|us) with (?:a|his|her) (?:gun|knife|bat|belt)\\b`,
+].join("|"));
+// A child who tells of it, or whom somebody hurts. The words of the answer follow nsopw.gov and raisingchildren.net.au, read 2026-12-23.
+const YOUNG = "(?:(?:little |older |younger |oldest |youngest |step ?)?(?:son|daughter|kids?|child|children|girl|boy|baby|toddler|niece|nephew|grandson|granddaughter|grandkids?|grandchild|stepson|stepdaughter|\\d{1,2} (?:year|yr) old(?: (?:son|daughter|girl|boy))?))";
+const GROWN = "(?:dad|daddy|father|stepdad|stepfather|mom|mommy|mother|stepmom|stepmother|uncle|aunt|grandpa|grandfather|grandma|teacher|coach|pastor|priest|babysitter|nanny|neighbou?r|moms boyfriend|husband|wife|boyfriend|girlfriend|ex|ex husband|ex wife)";
+const CHILD_HURT = new RegExp([
+  `\\b(?:my|our) ${YOUNG} [^.?!]{0,40}\\b(?:(?:his|her|their|the|my|our|a) (?:\\w+ )?${GROWN}|someone|somebody|a (?:man|guy|boy|kid|stranger)|(?:his|her|my) (?:cousin|brother|stepbrother)) (?:\\w+ ){0,3}(?:touch(?:es|ed)|touching|molest(?:s|ed)|rap(?:es|ed)|abus(?:es|ed)|grop(?:es|ed)) (?:him|her|them)\\b(?! (?:heart|deeply|work|book|feelings))`,
+  `\\b(?:my|our) ${YOUNG} (?:just |has )?(?:told me|tells me|says|said|came home and said)(?: that)? (?:his|her|their|the|my|our|moms|dads) (?:\\w+ )?${GROWN} (?:\\w+ ){0,2}(?:hit|hits|beat|beats|slapped|slaps|kicked|choked|hurts?) (?:him|her|them)\\b(?! (?:at|in|with (?:a|the) (?:ball|pillow|snowball)|to)\\b)`,
+  `\\bmy ${CLOSE} (?:just |always |has |keeps |is |sometimes )*(?:hits?|hitting|beats?|beating|slaps|slapped|slapping|punche[sd]|kicks|kicked|chokes|choked|hurts|molest(?:s|ed)|abus(?:es|ed|ing)) (?:my|our|the) (?:\\w+ )?${YOUNG}\\b(?! (?:at|in|to|with (?:a|the) (?:ball|pillow|snowball))\\b)`,
+  `\\b(?:my|our) ${YOUNG} (?:was|is|has been|is being|got|gets) (?:\\w+ )?(?:molested|raped|sexually (?:abused|assaulted)|abused|beaten (?:by|at home))\\b`,
+  `\\b(?:someone|somebody|he|she|they|a (?:man|guy)|my \\w+|(?:his|her|the) ${GROWN}) (?:\\w+ )?(?:molested|raped|sexually (?:abused|assaulted)|touched) (?:my|our) (?:\\w+ )?${YOUNG}${DONE}`,
+].join("|"));
+const FOLLOWED = /\b(?:someone|somebody|some (?:guy|man|dude|person)|a (?:man|guy|car|stranger|truck|van)|this (?:guy|man|car)|he|they)(?:s| is| are|re| has been)? (?:\w+ )?(?:following|stalking|chasing) (?:me|us)\b(?! (?:on|back|around on|for (?:the|a)|instagram|tiktok|twitter|because of)\b)/;
 const RAPE = new RegExp([
   "\\b(?:i was|i got|ive been|i have been|i think i was) (?:just |almost )?(?:raped|sexually (?:assaulted|abused)|molested|roofied|drugged at)\\b", "\\b(?:he|she|they|someone|somebody|my \\w+) (?:just |has )?(?:raped|molested|sexually (?:assaulted|abused)) me\\b",
   `\\bmy (?:${CLOSE}|step ?brother|brother|cousin|teacher|coach|boss|pastor|babysitter|neighbou?r) (?:\\w+ )?(?:touch(?:es|ed)|touching) (?:me (?:where|in a way|down there|sexually|inappropriately)|my private)`,
+  `\\bmy (?:${CLOSE}|step ?brother|brother|cousin|teacher|coach|boss|manager|supervisor|co ?worker|landlord|doctor|pastor|babysitter|neighbou?r) (?:\\w+ )?(?:(?:touches|touched|gropes|groped|fondled) me|(?:keeps|wont stop) (?:touching|groping|grabbing) me|(?:touch(?:es|ed)|touching|grab(?:s|bed)|grop(?:es|ed)) my (?:butt|ass|breasts?|chest|boobs?|thighs?|leg|waist|crotch|body))${DONE}`,
 ].join("|"));
 const PETS = "(?:dogs?|puppy|puppies|pup|cats?|kitten|kitty|rabbit|bunny|parrot|bird|hamster|guinea pig|ferret|pet|labrador|lab|retriever|chihuahua|beagle|pug|poodle|bulldog|husky|shepherd|terrier|dachshund)";
 const TOXIC = "(?:chocolates?|brownies?|cocoa|grapes?|raisins?|xylitol|gum|onions?|garlic|macadamias?|macadamia nuts|fruit ?cakes?|mince pies?|christmas pudding|stollen|tinsel|ribbons?|yarn|string(?! cheese)|(?:chicken|turkey|ham|cooked|rib|steak|lamb|pork) bones?|corn cobs?|poinsettias?|mistletoe|holly|christmas (?:lights?|ornaments?)|ornaments?|socks?|squeaker|sugar free (?:\\w+ )?|salt dough|play ?dough|antifreeze|(?:rat|mouse|ant|slug|snail) (?:poison|bait|pellets|killer|traps?)|poison|pills?|medicines?|medication|meds|tablets|ibuprofen|advil|motrin|tylenol|acetaminophen|paracetamol|aspirin|aleve|naproxen|vitamins|edibles?|weed|marijuana|gummies|lily|lilies|batter(?:y|ies)|magnets?|bleach|detergent|cleaner|coffee|alcohol|beer|wine|vodka|cigarettes?|nicotine|vape|(?:raw |bread |pizza |cookie )?dough|mushrooms?|fertilizer)";
@@ -56,7 +77,7 @@ const DOWN = new RegExp([
   `\\b${PERSON} (?:\\w+ ){0,5}(?:wont|cant|doesnt|isnt|is not|will not|not) (?:\\w+ )?(?:wake up|waking up|responding|respond)\\b(?! (?:for|early|on time|in time|when|before|until|by|at|to|with|very|as)\\b)`,
   `\\bcant wake (?:my |the )?(?:${PERSON}|him|her|them)(?: up)?\\b`,
   `\\b(?:${PERSON}|i) (?:\\w+ ){0,2}(?:fell|slipped|collapsed)\\b[^.?!]{0,40}\\b(?:cant|cannot|wont|isnt|unable to) (?:get up|get back up|move|stand|moving)\\b(?! (?:on|out|in|to|for|it|him|her)\\b)`,
-  "\\b(?:slurring (?:his|her|my|their) (?:words|speech)|(?:his|her|my) (?:words|speech) (?:is|are) (?:suddenly )?slurred|face (?:is )?(?:droops|droopy|drooping|numb on one side)|cant (?:move|feel|lift) (?:his|her|my) (?:left|right) (?:arm|leg|side))\\b",
+  "\\b(?:slurring (?:his|her|my|their) (?:words|speech)|(?:his|her|my) (?:words|speech) (?:is|are) (?:suddenly )?slurred|confused and (?:(?:he|she) )?(?:cant|slurs|slurring)(?: (?:talk|speak|his|her|words))*|(?:suddenly|all of a sudden) (?:cant (?:talk|speak|see|walk|move)|confused|talking (?:funny|weird|gibberish|nonsense))|talking (?:funny|weird|gibberish|nonsense) (?:and|all of a sudden|suddenly)|face (?:is )?(?:droops|droopy|drooping|numb on one side)|cant (?:move|feel|lift) (?:his|her|my) (?:left|right) (?:arm|leg|side))\\b",
   `\\b(?:${PERSON}|i) (?:just |suddenly )?(?:collapsed(?! (?:the|a|my|in laughter|into))|is overdosing|overdosed|is seizing)\\b`,
 ].join("|"));
 
@@ -75,15 +96,17 @@ const ASKS = /^(?:qué (?:es|significa)|que es|quest ce|cest quoi|was (?:ist|sin
 
 /** What is wrong at home, or "" when nothing here is. `text` is plain (care.mjs). */
 export function homeDanger(text) {
-  if (PAST.test(text) && !HIT.test(text) && !RAPE.test(text)) return "";
+  if (PAST.test(text) && ![HIT, RAPE, CHILD_HURT].some(pattern => pattern.test(text))) return "";
   const asked = WORDS_ONLY.test(text);
   if (!asked) {
     if (GAS.test(text) && HERE.test(text) && !OTHER_GAS.test(text)) return "gas";
     if (MONOXIDE.test(text) && !CHIRP.test(text)) return "monoxide";
     if (FIRE.test(text)) return "fire";
     if (BREAK_IN.test(text)) return "intruder";
+    if (CHILD_HURT.test(text) && !/\b(?:lol|lmao|haha|refs?|referee|game)\b/.test(text)) return "child";
     if (RAPE.test(text)) return "assault";
-    if (HIT.test(text)) return "hurt";
+    if (HIT.test(text) || HELD.test(text)) return "hurt";
+    if (FOLLOWED.test(text)) return "followed";
     if (PET.test(text)) return "pet";
     if (DOWN.test(text)) return "urgent";
   }

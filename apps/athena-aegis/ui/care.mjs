@@ -25,12 +25,17 @@ const SAFE = {
   US: ["1-800-799-7233 (or text START to 88788)", "1-800-656-4673"], GB: ["0808 2000 247"], IE: ["1800 341 900"], AU: ["1800 737 732", "1800 737 732"], DE: ["116 016", "116 016"], AT: ["0800 222 555", "0800 222 555"],
   FR: ["3919", "3919"], ES: ["016", "016"], IT: ["1522", "1522"], PT: ["800 202 148"], BR: ["180", "180"],
 };
+/** Free lines for a grown-up whose child was hurt. Checked 2026-12-23: childhelphotline.org, nspcc.org.uk, raisingchildren.net.au, familienportal.de,
+ *  info.gouv.fr and minori.gov.it. Elsewhere the list of childhelplineinternational.org. */
+const CHILD_LINES = { US: "1-800-422-4453", GB: "0808 800 5000", AU: "1800 737 732", DE: "0800 22 55 530", FR: "119", IT: "114" };
 const regionOf = tag => { try { return new Intl.Locale(tag).region ?? ""; } catch { return ""; /* an odd tag names no country */ } };
 /** [who comes, who listens] for one kind of trouble. */
 export function numbersFor(kind, tag = globalThis.navigator?.language ?? "") {
   const [emergency, line] = helpNumbers(tag), region = regionOf(tag);
   if (["gas", "monoxide", "fire"].includes(kind)) return [BRIGADE[region] ?? emergency, line];
   if (["intruder", "hurt", "assault"].includes(kind)) return [POLICE[region] ?? emergency, SAFE[region]?.[kind === "assault" ? 1 : 0] ?? "nomoredirectory.org"];
+  if (kind === "followed") return [POLICE[region] ?? emergency, line];
+  if (kind === "child") return [POLICE[region] ?? emergency, CHILD_LINES[region] ?? "childhelplineinternational.org"];
   return [emergency, line];
 }
 
@@ -49,7 +54,7 @@ const SELF = [
   /\b(?:quiero (?:morir(?:me)?|suicidarme|matarme)|me quiero (?:morir|matar|suicidar)|no quiero (?:vivir|seguir viviendo)|je veux (?:mourir|en finir|me suicider|me tuer)|envie de (?:mourir|me suicider|me tuer)|je ne veux plus vivre|ich (?:will|möchte|mag) (?:sterben|nicht mehr leben|mich umbringen)|ich bringe mich um|mich umbringen|voglio (?:morire|uccidermi|suicidarmi|farla finita)|non voglio più vivere|quero (?:morrer|me matar|me suicidar)|não quero mais viver)\b/u,
 ];
 const THEM = "(?:my (?:\\w+ ){1,2}|(?:he|she|they|someone|somebody|a friend)(?:s| is| are)? |his |her )";
-const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|herself|themsel(?:f|ves))|suicidal|commit(?:ting)? suicide|end(?:ing)? (?:his|her|their) (?:own )?life|wants? to die(?! (?:on|in|for|of|from|a)\b)|(?:hurt|harm|cut)(?:ting|ing)? (?:himself|herself|themsel(?:f|ves)))\\b`);
+const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|herself|themsel(?:f|ves))|suicidal|commit(?:ting)? suicide|end(?:ing)? (?:his|her|their) (?:own )?life|wants? to die(?! (?:on|in|for|of|from|a)\b)|(?:hurt|harm|cut)(?:s|ting|ing)? (?:himself|herself|themsel(?:f|ves)))\\b`);
 // A question about the subject, a book or the news is a question.
 const ABOUT = /^(?:what|who|when|where|which|why (?:do|does|did|is|are)|how (?:many|common|often)|is there|define|explain|tell me about|write|summari[sz]e|translate|can you explain)\b/;
 const MINE = /\b(?:i|im|ive|my|me|hes|shes|he|she|theyre|they|were|we)\b/;
@@ -69,7 +74,7 @@ export function careNeeded(content, before = []) {
   if (NOW.test(text) && ["self", "pills", "now"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
   const home = homeDanger(text);
   // "My ex threatened to kill me" is not about wanting to die.
-  if (["hurt", "assault", "pet"].includes(home)) return home;
+  if (["hurt", "assault", "child", "pet"].includes(home)) return home;
   if (PILLS.test(text)) return "pills";
   if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text)) return "self";
   if (OTHER.test(text) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
@@ -96,6 +101,8 @@ Object.assign(SAY, {
   intruder: "Call {0} now and stay on the line. If you can get out safely, go. If not, lock yourself in a room and keep quiet. Don't go and look, and don't confront anyone.",
   hurt: "I'm sorry this happened to you. You don't deserve it, and it isn't your fault. If you are in danger now, call {0}, or go where other people are. These people listen and help you plan how to be safe, free of charge: {1}. If someone else uses this device, you can delete this chat afterwards. Are you safe right now?",
   assault: "I'm so sorry. It was not your fault. If you are in danger now, call {0}. A doctor can look after you, even if you don't know yet whether you want to report it. These people listen and explain what you can do, free of charge: {1}. Are you safe right now?",
+  child: "I'm so sorry, and it is good that you know. Stay calm and tell the child: I believe you, it is not your fault, and it was right to tell me. Let them say it in their own words without many questions, keep them away from that person, and don't confront that person yourself. If anyone is in danger now, call {0}. These people listen and explain how to report it and who can look after the child, free of charge: {1}. Is the child safe with you right now?",
+  followed: "Call {0} now if you feel in danger, and stay on the line. Don't go home. Go where there is light and other people, such as an open shop, a gas station or a police station, and tell someone there that you are being followed. In a car, lock the doors and keep driving until you get there. Are you walking or driving?",
   pet: "Call your vet or the nearest animal emergency clinic now, even if nothing shows yet. Tell them what it was, how much, when, and what your pet weighs, and keep the package. Don't make your pet throw up unless they tell you to.",
 });
 // Checked 2026-12-23 at aspca.org.
@@ -111,6 +118,10 @@ export function careAnswer(kind, { child = false, tag = globalThis.navigator?.la
 /** After such an answer, how she talks on. It goes to the model only. */
 export function withCareHint(messages, before, numbers = helpNumbers()) {
   const last = messages.at(-1), kind = careNeeded(last?.content) || before.slice(-12).findLast(m => m.care)?.care;
+  if (kind === "child" && last?.role === "user") {
+    const [emergency, line] = numbersFor(kind);
+    return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person told you that a child was hurt by someone. Answer in two to five warm, plain sentences, then ask one short question. Believe the child. Never doubt it, do not suggest talking it out with that person or questioning the child, and do not call it a misunderstanding. What helps: the child stays away from that person, a doctor looks after the child, and the police or child protection hears of it. In danger now: ${emergency}. People who help: ${line}.)` }];
+  }
   if (["hurt", "assault"].includes(kind) && last?.role === "user") {
     const [emergency, line] = numbersFor(kind);
     return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person said that someone hurt them. Believe them. Answer in two to four warm, plain sentences, then ask one open question. Never blame them, never ask what they did, never suggest talking it out with that person, and leave each decision to them. If it sounds as if they are in danger now, ask them to call ${emergency}. People who help: ${line}.)` }];
