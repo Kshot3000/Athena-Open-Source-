@@ -45,7 +45,7 @@ export const TRY = Object.freeze({
   "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place",
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
-  "nav-physics": "Build a block tower", "nav-chess": "Let's play chess", "nav-music": "Play something calm", "nav-water": "Breathe with me",
+  "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-music": "Play something calm", "nav-water": "Breathe with me",
   "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 
@@ -62,7 +62,7 @@ export const WORDS = Object.freeze({
   "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra",
   "nav-play": "music keyboard synth song learn", "nav-lessons": "teach study school course quiz homework tutor teacher", "nav-wiki": "encyclopedia facts search article offline",
   "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",
-  "nav-physics": "gravity simulation science experiment blocks", "nav-chess": "board opponent strategy puzzle checkmate tactics review two players", "nav-music": "song player visualizer sound mp3 audio listen piano compose relax sleep focus",
+  "nav-physics": "gravity simulation science experiment blocks temple orbit chaos pendulum silk cloth feather domino", "nav-chess": "board opponent strategy puzzle checkmate tactics review two players", "nav-music": "song player visualizer sound mp3 audio listen piano compose relax sleep focus",
   "nav-water": "relax meditation calm breathing stress sleep", "nav-room": "ar augmented reality camera hologram", "nav-hands": "gesture camera wave touchless",
   "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
   "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",

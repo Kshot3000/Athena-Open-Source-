@@ -493,6 +493,13 @@ room | come out of the screen
 physics | let me knock over some dominoes
 physics | what would falling on the moon look like
 physics | drop a ball on Jupiter
+physics | let me knock down a temple
+physics | show me a double pendulum
+physics | show me what chaos looks like
+physics | let me throw planets around a star
+physics | drop a silk cloth over a ball
+physics | drop a hammer and a feather on the moon
+physics/chat | how does gravity bend space
 water | help me relax
 water | I need to calm down, breathe with me
 water | guide me through a breathing exercise

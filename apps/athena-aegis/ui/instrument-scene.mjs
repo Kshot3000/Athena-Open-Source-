@@ -23,7 +23,7 @@ export const FINISH = Object.freeze({
 
 export async function createInstrumentScene(canvas, { phone, motion = () => true }) {
   const T = await import("./vendor/three/three-pulse.min.js"), renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }), scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, .1, 400);
-  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; scene.background = new T.Color("#03070e"); scene.environment = hall(T, renderer); scene.environmentIntensity = .42; const night = hall(T, renderer, { warm: .12, cool: 1.5 }); // black lacquer mirrors only the cool lamps: the gold ones make it look brown
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; scene.background = new T.Color("#03070e"); scene.environment = await hall(T, renderer); scene.environmentIntensity = .42; const night = await hall(T, renderer, { warm: .12, cool: 1.5 }); // black lacquer mirrors only the cool lamps: the gold ones make it look brown
   const sun = new T.DirectionalLight("#fff0d6", 1.5), rim = new T.DirectionalLight("#62c8ff", .5); sun.position.set(-9, 17, 5); rim.position.set(6, 9, -12); scene.add(sun, sun.target, rim);
   if (!phone) { renderer.shadowMap.enabled = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.normalBias = .03; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; }
   let seed = 11; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647, clock = { value: 0 }, add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
@@ -50,11 +50,13 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n float along=clamp(vP.z/${isDark ? "3.9" : "uDeep"},0.,1.), edge=smoothstep(.55,1.,abs(vP.x)/${isDark ? ".27" : ".46"}); totalEmissiveRadiance+=vL.rgb*vL.rgb*vL.a*(mix(.95,.16,along)+edge*.45);`); }; material.customProgramCacheKey = () => isDark ? "short key" : "long key"; return material; };
   const slab = (w, h, d) => { const r = .07, shape = new T.Shape([[-w / 2 + r, 0], [w / 2 - r, 0], [w / 2 - r, d], [-w / 2 + r, d]].map(([x, y]) => new T.Vector2(x, y))), g = new T.ExtrudeGeometry(shape, { depth: h - r * 2, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 2 }); g.rotateX(Math.PI / 2); g.translate(0, -r, 0); return g; };
   const skin = { white: keyed(new T.MeshPhysicalMaterial({ clearcoat: .7, clearcoatRoughness: .1 }), false), black: keyed(new T.MeshPhysicalMaterial({ envMap: night, specularIntensity: .5, specularColor: "#b9cbe0", envMapIntensity: .3 }), true) };
-  const drop = mesh => { stage.remove(mesh); mesh.geometry.dispose(); if (mesh.material.uniforms?.map) { mesh.material.uniforms.map.value.dispose(); mesh.material.dispose(); } };
+  // One material for the names of the keys: letting it go would throw its shader away.
+  const ink = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: null } }, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 u; uniform sampler2D map; void main(){gl_FragColor=texture2D(map,u);\n#include <colorspace_fragment>\n}" });
+  const drop = mesh => { stage.remove(mesh); mesh.geometry.dispose(); if (mesh.material === ink) ink.uniforms.map.value.dispose(); };
   function label() {
     const w = 2048, sheet = document.createElement("canvas"); sheet.width = w; sheet.height = 160; const pen = sheet.getContext("2d"); pen.textAlign = "center"; pen.textBaseline = "middle"; const size = Math.min(124, w / wide * .56); pen.font = `600 ${size}px "DM Sans", sans-serif`;
     for (const p of order) if (!isBlack(p)) { pen.fillStyle = strings ? (p % 12 === 0 ? "#ffd98f" : "#bfe6f5") : p % 12 === 0 ? made.home : made.dark; pen.fillText(noteName(p), (spots.get(p).x + wide / 2) / wide * w, 82); }
-    const map = new T.CanvasTexture(sheet); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; const mesh = new T.Mesh(new T.PlaneGeometry(wide, wide * 160 / w), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: map } }, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 u; uniform sampler2D map; void main(){gl_FragColor=texture2D(map,u);\n#include <colorspace_fragment>\n}" })); if (strings) mesh.position.set(0, -.78, 0); else { mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, .012, bars3 ? 2.1 : DEEP - .62); } return mesh;
+    const map = new T.CanvasTexture(sheet); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; ink.uniforms.map.value = map; const mesh = new T.Mesh(new T.PlaneGeometry(wide, wide * 160 / w), ink); if (strings) mesh.position.set(0, -.78, 0); else { mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, .012, bars3 ? 2.1 : DEEP - .62); } return mesh;
   }
   /** Lay out every pitch from `from` to `to` as keys, or only the white notes as strings. */
   function lay(from, to, { asStrings = false, showNames = true, kind = "piano" } = {}) {
@@ -148,6 +150,6 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     sky.material.uniforms.beat.value *= Math.exp(-dt * 2.2);
     if (phone) { plainSurfaces(stage); plainSurfaces(frame); } const go = busy || alive && !phone; if (go || dirty) { if (!strings && !bars3) glass?.draw(sharp > .5); finish.render(dt); } dirty = false; return go;
   }
-  lay(48, 72); await finish.ready();
+  lay(48, 72); await night.filtered; await finish.ready();
   return Object.freeze({ dispose() { glass?.dispose(); finish.dispose(); renderer.dispose(); }, lay, strike, release, hint, fall, pick, size, draw, PACE, TALL, sweep() { bars.length = 0; falling = []; for (const l of lit.values()) Object.assign(l, { hold: false, next: false }); dirty = true; }, touch() { dirty = true; }, get range() { return [low, high]; }, screenOf(p) { const s = spots.get(p); if (!s) return null; const v = new T.Vector3(s.x, strings ? 2.5 : s.dark ? .42 : 0, strings ? 0 : s.dark ? 2.8 : 5).project(camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height }; } });
 }

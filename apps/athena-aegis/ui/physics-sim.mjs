@@ -30,9 +30,34 @@ export function dominoPieces(count) {
   return list;
 }
 
+/** A small temple: steps, twelve columns, beams, slabs and a gabled roof, laid
+ *  on each other with nothing to hold them, as the real ones were. A golden
+ *  ball lies inside. `shape` says what a piece looks like when it is no block. */
+export function templePieces() {
+  const list = [], put = (size, at, tint, more = {}) => list.push({ size, at, turn: 0, tint, ...more }), across = [-3.4, -2.04, -0.68, 0.68, 2.04, 3.4], step = 0.5, tall = 1.42, top = step + tall * 2;
+  put([4.3, 0.15, 3.1], [0, 0.15, 0], 0); put([3.95, 0.10, 2.75], [0, 0.40, 0], 0);
+  const column = (x, z) => put([0.34, tall, 0.34], [x, step + tall, z], 0, { shape: "column" }); for (const z of [-2.1, 2.1]) for (const x of across) column(x, z); for (const x of [-3.4, 3.4]) for (const z of [-0.7, 0.7]) column(x, z);
+  // The beams meet over the middle of a column, and the outer ones reach the end of the row.
+  for (const z of [-2.1, 2.1]) for (let i = 0; i < 5; i++) { const from = i ? across[i] : -3.74, to = i < 4 ? across[i + 1] : 3.74; put([(to - from) / 2 - 0.004, 0.22, 0.34], [(from + to) / 2, top + 0.22, z], 2); }
+  for (const x of [-3.4, 3.4]) put([0.34, 0.22, 1.05], [x, top + 0.22, 0], 2);
+  for (let i = -2; i <= 2; i++) put([0.752, 0.09, 2.55], [i * 1.51, top + 0.53, 0], 0);
+  for (const z of [-1.72, 0, 1.72]) put([3.85, 0.68, 0.856], [0, top + 0.62 + 0.68, z], 0, { shape: "gable" });
+  put([0.46, 0.46, 0.46], [0, step + 0.46, 0], 2); put([0.5, 0.5, 0.5], [0, step + 0.92 + 0.5, 0], 1, { shape: "ball" }); return list;
+}
+
+/** What a piece is to the engine. A gable is three boxes, one on the other. */
+function solid(body, { size: [x, y, z], shape }) {
+  if (shape === "ball") return body.addShape(new Sphere(x)); if (shape !== "gable") return body.addShape(new Box(new Vec3(x, y, z)));
+  for (const [low, high, wide] of [[-1, -0.6, 0.97], [-0.6, 0, 0.72], [0, 0.72, 0.36]]) body.addShape(new Box(new Vec3(x * wide, y * (high - low) / 2, z)), new Vec3(0, y * (low + high) / 2, 0)); return body;
+}
+const volume = ({ size: [x, y, z], shape }) => x * y * z * (shape === "gable" ? 0.55 : 1);
+/** How long a pile can be turned back, in pictures. */
+export const BACK = 60 * 45;
+
 /**
  * One table of loose pieces. `hits` collects what struck what since it was
- * last emptied: { index, speed }.
+ * last emptied: { index, speed }. It remembers where everything was, so its
+ * time can be run backward.
  */
 export function createPile(pieces, { gravity, slip = 0.42, grip = 0.6, settle = false, edge = EDGE }) {
   const world = new World({ gravity: new Vec3(0, -gravity * UNITS, 0), allowSleep: true }), stone = new Material("stone"), ground = new Material("ground"), solver = new GSSolver();
@@ -41,14 +66,17 @@ export function createPile(pieces, { gravity, slip = 0.42, grip = 0.6, settle = 
   const floor = new Body({ mass: 0, material: ground, shape: new Plane() }); floor.quaternion.setFromEuler(-Math.PI / 2, 0, 0); world.addBody(floor);
   const bodies = [], hits = [], up = new Vec3(0, 1, 0), top = new Vec3(), aim = new Vec3(); let held = null, bank = 0;
 
-  function add(shape, { mass, at, turn = 0, damping = 0.02 }) {
-    const body = new Body({ mass, material: stone, shape, linearDamping: damping, angularDamping: 0.06, sleepSpeedLimit: 0.35, sleepTimeLimit: 0.6 });
+  function add(build, { mass, at, turn = 0, damping = 0.02 }) {
+    const body = build(new Body({ mass, material: stone, linearDamping: damping, angularDamping: 0.06, sleepSpeedLimit: 0.35, sleepTimeLimit: 0.6 }));
     body.position.set(...at); body.quaternion.setFromAxisAngle(up, turn); body.allowSleep = true; const index = bodies.push(body) - 1; body.home = body.position.clone();
     body.addEventListener("collide", e => { const speed = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (speed > 1.2 && hits.length < 40) hits.push({ index, speed, floor: e.body === floor }); });
     world.addBody(body); return body;
   }
-  for (const piece of pieces) add(new Box(new Vec3(...piece.size)), { mass: piece.size[0] * piece.size[1] * piece.size[2] * 3, at: piece.at, turn: piece.turn });
+  for (const piece of pieces) add(body => solid(body, piece), { mass: volume(piece) * 3, at: piece.at, turn: piece.turn });
   for (const body of bodies) body.sleep();
+  // --- Where everything was in each picture, for turning time back.
+  const film = []; function keep() { const row = new Float32Array(bodies.length * 7); bodies.forEach(({ position: p, quaternion: q }, i) => row.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], i * 7)); film.push({ row, balls: bodies.slice(pieces.length) }); if (film.length > BACK) film.shift(); }
+  const drop = ball => { world.removeBody(ball); bodies.splice(bodies.indexOf(ball), 1); };
   const wakeAll = () => { for (const body of bodies) body.wakeUp(); };
 
   function step() {
@@ -65,16 +93,25 @@ export function createPile(pieces, { gravity, slip = 0.42, grip = 0.6, settle = 
     bodies, hits, count: pieces.length,
     /** Move time on. Returns how many steps were run: a slow device gets
      * slow motion, never a jump. */
-    run(seconds, most = 4) { bank = Math.min(bank + seconds, STEP * most); let n = 0; while (bank >= STEP) { step(); bank -= STEP; n++; } return n; },
+    run(seconds, most = 4) { bank = Math.min(bank + seconds, STEP * most); let n = 0; if (bank >= STEP) keep(); while (bank >= STEP) { step(); bank -= STEP; n++; } return n; },
+    /** Turn time back by some pictures. False once it is back at the start. */
+    back(pictures = 1) {
+      held = null; let was = null; for (let i = 0; i < pictures && film.length; i++) was = film.pop(); if (!was) return false;
+      for (const ball of bodies.slice(pieces.length)) if (!was.balls.includes(ball)) drop(ball);
+      bodies.forEach((body, i) => { const at = was.balls.indexOf(body), k = (i < pieces.length ? i : pieces.length + at) * 7; body.position.set(was.row[k], was.row[k + 1], was.row[k + 2]); body.quaternion.set(was.row[k + 3], was.row[k + 4], was.row[k + 5], was.row[k + 6]); body.velocity.setZero(); body.angularVelocity.setZero(); body.gone = false; body.collisionResponse = Math.hypot(body.position.x, body.position.z) <= edge || body.position.y > 0; body.linearDamping = 0.02; body.angularDamping = 0.06; });
+      hits.length = 0; bank = 0; if (film.length) { wakeAll(); return true; }
+      for (const ball of bodies.slice(pieces.length)) drop(ball); for (const body of bodies) body.sleep(); return false;
+    },
+    get past() { return film.length; },
     get still() { return !held && bodies.every(b => b.sleepState === Body.SLEEPING); },
     setGravity(next) { world.gravity.set(0, -next * UNITS, 0); world.allowSleep = next > 0; if (!next || bodies.some(b => b.sleepState !== Body.SLEEPING)) wakeAll(); if (!next) for (const [i, b] of bodies.entries()) if (!b.gone) { b.velocity.y += 0.25 + (i * 7 % 5) * 0.11; b.angularVelocity.x += ((i * 5) % 7 - 3) * 0.02; } },
-    throwBall(from, toward, speed = 38) { const at = new Vec3(...from), way = new Vec3(...toward).vsub(at), far = way.normalize(); const ball = add(new Sphere(0.62), { mass: 4, at: from, damping: 0.01 }); ball.velocity.copy(way.scale(speed)); ball.velocity.y -= world.gravity.y * far / speed / 2; ball.ball = true; return bodies.length - 1; },
+    throwBall(from, toward, speed = 38) { const at = new Vec3(...from), way = new Vec3(...toward).vsub(at), far = way.normalize(); const ball = add(body => body.addShape(new Sphere(0.62)), { mass: 4, at: from, damping: 0.01 }); ball.velocity.copy(way.scale(speed)); ball.velocity.y -= world.gravity.y * far / speed / 2; ball.ball = true; return bodies.length - 1; },
     /** Take the ball at this place out again, oldest first. */
-    dropBall() { const at = bodies.findIndex(b => b.ball); if (at < 0) return -1; world.removeBody(bodies[at]); bodies.splice(at, 1); return at; },
+    dropBall() { const at = bodies.findIndex(b => b.ball); if (at >= 0) drop(bodies[at]); return at; },
     push(index, x, z, strength) { const body = bodies[index]; body.wakeUp(); body.applyImpulse(new Vec3(x * strength * body.mass, 0, z * strength * body.mass), new Vec3(0, 0.8, 0)); },
     grab(index, at) { held = { body: bodies[index], goal: new Vec3(...at) }; }, drag(at) { held?.goal.set(at[0], Math.max(0.4, at[1]), at[2]); }, release() { held = null; }, get held() { return held ? bodies.indexOf(held.body) : -1; },
     /** How many of the pieces no longer stand where they were put. */
-    fallen() { let n = 0; for (let i = 0; i < pieces.length; i++) { const body = bodies[i]; body.quaternion.vmult(up, top); if (top.y < 0.8 || body.position.distanceTo(body.home) > 0.7) n++; } return n; },
+    fallen() { let n = 0; for (let i = 0; i < pieces.length; i++) { const body = bodies[i]; body.quaternion.vmult(up, top); if (top.y < 0.8 && pieces[i].shape !== "ball" || body.position.distanceTo(body.home) > 0.7) n++; } return n; },
   });
 }
 
