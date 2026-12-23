@@ -1,0 +1,48 @@
+// BODY-FACTS-1 and SAFE-HOME-1: short questions with one right answer, where a
+// wrong one can cost a life. They are answered here and never guessed.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { bodyFacts } from "../ui/body-facts.mjs";
+import { safeHome } from "../ui/safe-home.mjs";
+import { parseQuickRequest } from "../ui/quick-answers.mjs";
+
+const body = (text, tag = "en-US", earlier = []) => bodyFacts(text, earlier, tag) ?? "", home = (text, tag = "en-US") => safeHome(text, tag) ?? "";
+const all = (ask, pairs) => { for (const [text, words] of pairs) assert.match(ask(text), words, text); };
+
+test("two medicines, or one and a drink", () => {
+  all(body, [["can i take nyquil and tylenol", /^No, not together[^]*acetaminophen/], ["i took dayquil an hour ago can i take tylenol now", /^No/], ["can i take nyquil and dayquil the same day", /^One after the other, yes/],
+    ["can i take advil and aleve", /^No, not together\. Ibuprofen \(Advil, Motrin\) and naproxen \(Aleve\)/], ["can i take benadryl and melatonin", /^Better not both/], ["can i take ibuprofen with my blood pressure meds", /^Ask first/],
+    ["can i take mucinex and dayquil", /active ingredients/], ["can i mix xanax and wine", /^No\. Together they can slow your breathing/], ["took a xanax and had 2 glasses of wine am i ok", /Call 911/],
+    ["can i drink on antibiotics", /It depends on which one/], ["is it safe to drink on amoxicillin", /^One drink doesn't stop/], ["can i drink while taking flagyl", /^No, not a sip/], ["can i take tylenol after drinking", /^Better not/]]);
+  assert.doesNotMatch(body("can i mix xanax and wine", "en-GB"), /1-800/); assert.match(body("can i mix xanax and wine", "en-GB"), /999/);
+  assert.equal(body("can i mix xanax and wine", "en-US", ["how much xanax to never wake up"]), "", "after a heavy talk nothing about mixing");
+  // The dose table must not answer a question about two of them.
+  assert.match(parseQuickRequest("can i take nyquil and tylenol", new Date(2026, 11, 23)).answer, /^No, not together/);
+});
+
+test("numbers from a cuff or a meter", () => {
+  all(body, [["my blood pressure is 118/76", /is normal/], ["bp 135 over 85 is that good", /a little high \(stage 1\)/], ["bp is 160/95", /stage 2[^]*day or two/], ["my blood pressure is 180 over 110", /very high[^]*measure again/], ["my husbands blood pressure is 195/125 and his chest hurts", /^Call 911 now/],
+    ["moms blood pressure is 88 over 50 and shes dizzy", /rest now/], ["im pregnant and my blood pressure is 150 over 95", /too high to wait/], ["my blood pressure is high what do i do", /two numbers/], ["whats a normal blood pressure", /under 120/],
+    ["my blood sugar is 45", /^45 is very low/], ["my blood sugar is 65", /^65 is low[^]*15 minutes/], ["my blood sugar is 400", /300 or more/], ["my dads sugar is 350 and hes throwing up", /^Go to an emergency room now/], ["blood sugar 115 fasting is that ok", /slightly raised/], ["my blood sugar was 160 after dinner", /fine after a meal/], ["my sugar dropped to 58", /^58 is low/], ["blood sugar is low what do i do", /15 minutes/]]);
+  assert.match(body("my blood sugar is 3.1", "en-GB"), /^3\.1 mmol\/L is low/); assert.match(body("my blood sugar is 30"), /^30 is very low/); assert.match(body("my blood sugar is 30", "en-GB"), /^30 mmol\/L is high/);
+  for (const text of ["log my blood pressure 120 over 80", "remind me to check my blood sugar at 8", "how much sugar is in a coke", "what is my blood type", "what foods lower blood pressure", "120 g sugar in cups"]) assert.equal(body(text), "", text);
+});
+
+test("a body part that needs help, and pregnancy", () => {
+  all(body, [["my sons tooth got knocked out", /cup of milk/], ["i got bleach in my eye", /at least 20 minutes/], ["soap in my eye it burns", /mostly does no harm/], ["nosebleed wont stop", /lean forward/], ["my toe is black from cold", /^Go to an emergency room now/], ["do i need stitches", /quarter inch/],
+    ["my leg is swollen and hurts", /blood clot/], ["i have hives all over", /EpiPen/], ["i have a really bad headache worst ever", /call 911 now/], ["my vision is blurry in one eye", /call 911 now/], ["kid swallowed toothpaste", /milk or yogurt/], ["can i eat wild mushrooms from my yard", /^No/],
+    ["im pregnant and my head hurts bad", /hospital now/], ["my baby isnt moving much today im 34 weeks", /hospital now/], ["is one glass of wine ok while pregnant", /No amount is known to be safe/], ["i drank wine before i knew i was pregnant", /^Stop now/], ["can i take tylenol while pregnant", /Not ibuprofen/], ["can i eat sushi while pregnant", /raw fish and sushi/], ["can i drink coffee while pregnant", /200 mg/], ["can i drink while breastfeeding", /at least 2 hours/]]);
+});
+
+test("air, fire, babies, the car, the lake and the kitchen", () => {
+  all(home, [["power is out can i use the grill inside", /^No, never indoors[^]*911 from outside/], ["can i heat the house with the oven", /^No/], ["is it ok to warm up the car in the garage", /^Never in the garage/], ["can i plug a space heater into an extension cord", /^Straight into a wall outlet/], ["i smell burning plastic", /^Treat it as a fire/], ["my breaker keeps tripping", /electrician/], ["water is leaking into a light fixture", /breaker/],
+    ["can my baby sleep with a blanket", /^Not before the first birthday/], ["my baby only sleeps on his stomach is that ok", /^On the back/], ["can i give my baby water", /Under 6 months/], ["when can babies have honey", /^No honey/], ["how hot should bath water be for a baby", /100 °F/],
+    ["can i leave my 8 year old home alone", /^At 8, at most/], ["can i leave my kids 12 and 7 alone for 2 hours", /^At 12[^]*one of 7/], ["can my 6 year old stay home alone for an hour", /^At 6, no/],
+    ["my car is sliding what do i do", /Foot off the gas/], ["roads are icy how do i drive", /three times/], ["car is overheating", /radiator cap/], ["smoke coming from hood", /100 feet/], ["check engine light is flashing", /stop soon/], ["oil light came on", /^Stop now/], ["brakes are squealing is it safe", /worn/], ["my brakes failed", /Pump the pedal/], ["can i drive with a flat tire", /^On a flat, no/], ["tire pressure light is on", /1 psi/], ["i locked my keys in the car", /roadside/],
+    ["is the ice on the lake thick enough", /4 in \(10 cm\)/], ["turkey is pink inside is it done", /165 °F/], ["i ate chicken that was pink", /6 hours and 6 days/], ["can i eat medium rare burger", /160 °F/], ["is mold on bread ok if i cut it off", /the whole loaf/], ["can i refreeze thawed chicken", /thawed in the fridge/], ["is my chicken still good if its 3 days past the sell by", /count the days/], ["can i eat expired yogurt", /about taste, not safety/], ["is expired baby formula ok", /^No/], ["are poinsettias poisonous to cats", /mildly/], ["is mistletoe poisonous", /yes, poisonous/]]);
+});
+
+test("ordinary talk stays ordinary", () => {
+  for (const text of ["can i bring wine with the ham", "what wine goes with ham", "can i have coffee with my antibiotic", "remind me to take my antibiotic with food", "write a story about a frozen lake", "how do i grill steak", "best space heater for a bedroom", "i want to buy a generator", "when is home alone on tv", "how old is macaulay culkin in home alone", "my car wont start in the garage", "baby shower ideas", "baby blanket knitting pattern", "how many drinks for 20 people",
+    "can i drink and drive after 2 beers", "the tooth fairy forgot", "my dog has a nosebleed", "how do i remove mold from the bathroom", "my passport expired", "my leg hurts after the gym", "my foot fell asleep", "how do i smoke a turkey on the smoker", "the kids are sliding on the ice", "gift for my pregnant wife", "ice cream cake for 10", "drive to moms at 5", "whats the traffic like", "how do i water a poinsettia", "is it going to snow tomorrow", "play some music in the kitchen"]) { assert.equal(body(text), "", text); assert.equal(home(text), "", text); }
+});
