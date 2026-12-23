@@ -55,7 +55,7 @@ export function createGlass(T, scene, { phone, changed, shared }) {
   const spots = new T.BufferGeometry(), where = new Float32Array(12); spots.setAttribute("position", new T.BufferAttribute(where, 3));
   const dotUniforms = { uPixel: shared.uPixel, uFade: { value: 0 }, uNight: shared.uNight }, dots = new T.Points(spots, new T.ShaderMaterial({ uniforms: dotUniforms, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
     vertexShader: "uniform float uPixel; void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); gl_PointSize=11.0*uPixel; }",
-    fragmentShader: "uniform float uFade,uNight; void main(){ float r=length(gl_PointCoord-0.5)*2.0; if(r>1.0)discard; gl_FragColor=vec4(vec3(1.0,0.95,0.85)*((1.0-smoothstep(0.20,0.42,r))+0.22*pow(1.0-r,2.0))*uFade*mix(0.2,1.0,uNight),1.0); }" }));
+    fragmentShader: "uniform float uFade,uNight; void main(){ float r=length(gl_PointCoord-0.5)*2.0; if(r>1.0)discard; gl_FragColor=vec4(vec3(1.0,0.95,0.85)*((1.0-smoothstep(0.20,0.42,r))+0.22*(1.0-r)*(1.0-r))*uFade*mix(0.2,1.0,uNight),1.0); }" }));
   dots.renderOrder = 4.1; dots.frustumCulled = false; dots.visible = false; scene.add(dots);
 
   const out = V(), top = V(), right = V();

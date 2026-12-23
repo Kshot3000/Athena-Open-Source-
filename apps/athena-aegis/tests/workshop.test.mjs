@@ -106,12 +106,18 @@ test("two things asked at once are done one at a time, and what changed nothing 
   const made = both.shop.make("app", "make a timer app"); await both.until(() => both.done.length);
   assert.equal(both.shop.change(made.id, "Make the Start button bigger and count down three seconds"), ""); await both.until(() => both.done.length === 2);
   assert.equal(both.prompts.length, 3); assert.match(both.prompts[1], /The owner now asks: Make the Start button bigger\n/); assert.match(both.prompts[2], /The owner now asks: count down three seconds\n/); assert.match(both.prompts[2], /font-size:2em/, "from what the first one left");
-  assert.match(made.code, /font-size:2em.*count\(3\)/); assert.equal(both.done[1], "I changed **Timer**. It is open in the Workshop."); assert.equal(made.versions.length, 1, "one step back undoes both");
+  assert.match(made.code, /font-size:2em.*count\(3\)/); assert.equal(both.done[1], "I changed **Timer**, and it still runs without an error. Have a look whether it does what you asked. It is open in the Workshop, and Undo the last change takes it back."); assert.equal(made.versions.length, 1, "one step back undoes both");
   // The first comes back as it was: she says which one is not done.
   const half = host([html(page), html(page), html(page.replace("go()", "count(3)"))], () => fine);
   const other = half.shop.make("app", "make a timer app"); await half.until(() => half.done.length);
   half.shop.change(other.id, "Make the Start button bigger and count down three seconds"); await half.until(() => half.done.length === 2);
-  assert.match(other.code, /count\(3\)/); assert.equal(half.done[1], "I changed **Timer**. This part changed nothing, so it is not done: “Make the Start button bigger”. Ask for it again on its own. It is open in the Workshop.");
+  assert.match(other.code, /count\(3\)/); assert.equal(half.done[1], "I changed **Timer**, and it still runs without an error. This part changed nothing, so it is not done: “Make the Start button bigger”. Ask for it again on its own. Have a look whether it does what you asked. It is open in the Workshop, and Undo the last change takes it back.");
+  // The file written again with an empty line more and spaces at a line's end is not a change (seen on her real model).
+  const lines = page.replaceAll("><", ">\n<"), again = html(lines.replace("\n", "  \n\n"));
+  const same = host([html(lines), again, again, again], () => fine);
+  const kept = same.shop.make("app", "make a timer app"); await same.until(() => same.done.length);
+  same.shop.change(kept.id, "count down three seconds"); await same.until(() => same.done.length === 2);
+  assert.match(same.done[1], /^I could not make that change to \*\*Timer\*\*, so it is as it was\. What came back changed nothing/); assert.equal(kept.versions.length, 0);
   // Nothing changed at all: it is as it was, also for one thing.
   const none = host([html(page), html(page), html(page), html(page)], () => fine);
   const third = none.shop.make("app", "make a timer app"); await none.until(() => none.done.length);

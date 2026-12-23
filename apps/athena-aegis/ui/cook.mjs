@@ -42,7 +42,8 @@ export function dishOf(ask) {
 export function readRecipe(text, ask = "", instead = null) {
   const needs = [], loose = [], groups = { how: [], other: [] }; let part = "", name = "", title = "", open = null, foreign = false;
   const step = (on, words, lead = "") => { on.push(open = { name: lead, text: words }); };
-  for (const line of String(text ?? "").split(/\r?\n/)) {
+  // An older answer in the chat may still hold salt by the cup: the kitchen never cooks from that.
+  for (const line of soundAmounts(text).split(/\r?\n/)) {
     if (!line.trim()) { continue; }
     const bullet = /^(\s*)[-*•+]\s+(?:\[[ xX]\]\s*)?(.+)$/.exec(line), numbered = !bullet && /^\s*(?:#+\s*)?(?:\*\*)?(?:step\s+)?(\d{1,2})[.):]\s*(.+)$/i.exec(line), alone = !bullet && !numbered && /^\s*(?:#+\s*)?(?:\*\*)?step\s+\d{1,2}(?:\*\*)?:?\s*$/i.test(line);
     const words = bare(bullet?.[2] ?? numbered?.[2] ?? line.replace(/^\s*#+\s*/, "")); if (!words && !alone) continue;
@@ -267,6 +268,52 @@ export function asksForRecipe(text) {
 export const RECIPE_WAY = "Write one full recipe for a home kitchen: its name as a heading, how many it serves, then \"Ingredients\" as bullets with an amount for each, then \"Instructions\" as numbered steps. One thing to do in each step, with the heat and the minutes where they matter. Use everything in the list and nothing that is not in it. No tips after it.";
 /** `language` is the name of the menus' language, when that is not English. */
 export const askForRecipe = (question, language = "") => `${question}\n\n${RECIPE_WAY}${language ? ` Write all of it in ${language}.` : ""}`;
+
+// ── Amounts nobody could eat ─────────────────────────────────
+// SOUND-AMOUNTS-1, found on a real PC: her small model wrote a lasagna with "1/2 cup salt" and
+// "1/2 cup pepper", in the list and again in the steps. It fills in one amount for every line.
+// What is seasoned by the pinch is never measured by the cup: such an amount becomes "to taste",
+// which is true, where any figure of the app's own would be a guess.
+const AMOUNT = "(?:\\d+(?:\\s+\\d+/\\d+|/\\d+|[.,]\\d+)?\\s*[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛]|an?|one|two|three|four|half an?|a half)", CUPS = "(?:cups?|c\\.)";
+const SALT = "(?:(?:kosher|sea|table|fine|coarse|flaky|iodized|seasoned|garlic|onion|celery) )*salt(?!ed|y|[- ](?:free|pork|cod|fish|water|crust|dough))";
+const PEPPER = "(?:(?:freshly |fresh )?(?:ground |cracked |coarse(?:ly ground)? )?(?:black |white |cayenne )?pepper)(?!s|corns?|[- ]?(?:jack|sauce|jelly|flakes|strips|rings|relish))";
+// A herb counts only dried or ground: a cup of fresh basil is a pesto.
+const DRIED = "(?:dried|ground|powdered) (?:oregano|basil|thyme|rosemary|sage|marjoram|parsley|dill|mint|tarragon|ginger|cumin|coriander|cinnamon|nutmeg|cloves|allspice|cardamom|turmeric|mustard|sumac)";
+const SPICE = `(?:${DRIED}|cumin|turmeric|nutmeg|allspice|cardamom|cayenne|(?:garlic|onion|mustard|curry) powder|italian seasoning|vanilla (?:extract|essence))`;
+// The name ends the thing: "cumin seeds", "pepper relish" and "salt water" are other things.
+const NEXT = ["and", "or", "to", "for", "in", "into", "over", "with", "until", "then", "plus"], ENDS = new RegExp(`^[ \\t]*(?:$|[\\n,.;:()]|(?:${NEXT.join("|")})\\b)`);
+const BY_THE_CUP = new RegExp(`(?<![\\w/.])(${AMOUNT})[ -]?${CUPS} (?:of )?(?:(${SALT}|${PEPPER})|(${SPICE}))(?![a-z])`, "gi");
+// A brine, a cure, a salt crust and play dough do take salt by the cup.
+const SALTY = /\b(?:brin(?:e|ed|ing)|cur(?:e|ed|ing)|pickl\w+|ferment\w*|sauerkraut|kimchi|salt[- ]crust\w*|salt[- ]baked|salt dough|play ?dough|preserved|gravlax|corned)\b/i;
+const cupsOf = amount => { const said = amount.toLowerCase().trim(), parts = /^(\d+)?\s*(?:(\d+)\/(\d+))?\s*([½¼¾⅓⅔⅛])?$/.exec(said.replace(",", "."));
+  if (/^(?:an?|one)$/.test(said)) return 1; if (/half/.test(said)) return 0.5; if (said === "two") return 2; if (said === "three") return 3; if (said === "four") return 4;
+  if (/^\d+\.\d+$/.test(said.replace(",", "."))) return Number(said.replace(",", "."));
+  return parts ? Number(parts[1] ?? 0) + (parts[2] ? parts[2] / parts[3] : 0) + ({ "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 }[parts[4]] ?? 0) : 1; };
+/**
+ * A recipe without salt, pepper or dry spices by the cup. Salt and pepper from a quarter cup on,
+ * the other spices from half a cup on, become "to taste". Everything else stays as she wrote it,
+ * also what rises a dough: "to taste" would be wrong for it, and a figure would be a guess.
+ * English only: a recipe in another language is not looked at.
+ * While she is still writing (`done` false) an amount at the very end waits for the next letters:
+ * "1/2 cup salt" may go on as "salted butter".
+ */
+export function soundAmounts(text, { done = true } = {}) {
+  const recipe = String(text ?? "");
+  if (!/cups?\b|\bc\./i.test(recipe)) return recipe;
+  const salty = SALTY.test(recipe);
+  const sound = recipe.replace(BY_THE_CUP, (all, amount, seasoning, spice, at) => {
+    const rest = recipe.slice(at + all.length);
+    if (!done && !rest) return all;
+    // Half a word at the very end counts when it can still become "and" or "to": the amount is gone a moment sooner.
+    const begun = !done && /^[ \t]+([a-z]*)$/i.exec(rest);
+    if (begun ? !NEXT.some(word => word.startsWith(begun[1].toLowerCase())) : !ENDS.test(rest)) return all;
+    const cups = cupsOf(amount);
+    if (seasoning) return cups >= 0.25 && !(salty && /salt/i.test(seasoning)) ? `${seasoning} to taste` : all;
+    return cups >= 0.5 ? `${spice} to taste` : all;
+  });
+  // A line of the list begins with a capital letter, as her other lines do.
+  return sound === recipe ? recipe : sound.replace(/^(\s*(?:[-*•]|\d+[.)])\s+(?:\*\*)?)([a-z])(?=[^\n]* to taste)/gm, (all, lead, letter) => lead + letter.toUpperCase());
+}
 
 // ── A change to the recipe she just wrote ─────────────────────
 // RECIPE-CHANGE-1, found on a real PC: after a recipe, "add blueberries" got a sentence or a

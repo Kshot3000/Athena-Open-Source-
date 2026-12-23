@@ -74,7 +74,7 @@ export function createLand(T, uniforms, { phone }) {
           float wide=x<0.0?0.34:0.21, rise=1.0-smoothstep(0.060,wide,abs(x)); float crag=noise(vec2(x*46.0,3.0))*0.0045+noise(vec2(x*140.0,9.0))*0.0018;
           float top=-0.046+0.030*rise+crag*smoothstep(0.050,0.085,abs(x)), foot=-0.047-0.010*rise+0.003*noise(vec2(x*60.0,1.0)); float land=smoothstep(top+w,top-w,e)*smoothstep(foot-w,foot+w,e)*step(0.001,rise);
           float grain=noise(vec2(x*190.0,e*420.0))*0.6+noise(vec2(x*420.0,e*900.0))*0.4; vec3 ground=mix(vec3(0.0016,0.0034,0.0052),vec3(0.105,0.100,0.070),sunlit)*(0.55+0.9*grain)+moonlit*1.3*grain*smoothstep(foot,top,e);
-          ground+=vec3(0.36,0.17,0.05)*dark*exp(-pow(x/0.060,2.0))*exp(-(top-e)*110.0)*0.32; c=mix(c,ground,land); cover=max(cover,land);
+          ground+=vec3(0.36,0.17,0.05)*dark*exp(-x*x/0.0036)*exp(-(top-e)*110.0)*0.32; c=mix(c,ground,land); cover=max(cover,land);
           float size=0.050; vec2 q=vec2(x,e-(top-0.001))/size; float fw=w/size; if(abs(q.x)<1.3&&q.y>-0.1&&q.y<1.4){ vec2 t=temple(q,fw);
             vec3 inside=mix(mix(vec3(1.25,0.62,0.20),vec3(0.50,0.20,0.055),clamp(q.y*1.05,0.0,1.0))*(0.90+0.10*sin(uTime*0.9+float(k)*2.0)),vec3(0.055,0.060,0.070),sunlit)*mix(0.35,1.0,max(dark,sunlit));
             vec3 stone=mix(vec3(0.020,0.022,0.028)+moonlit*5.0+vec3(0.16,0.080,0.028)*exp(-max(q.y-0.05,0.0)*1.6),vec3(0.66,0.62,0.55)*(0.72+0.28*smoothstep(-1.0,1.0,q.x*sign(uSun.x+0.01))),sunlit);
