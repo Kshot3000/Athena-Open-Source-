@@ -19,6 +19,18 @@ const start = async (iso, { width = 1396, height = 889, storage = {}, ...more } 
 };
 const moon = page => page.$eval(".oly-moon", node => { const r = node.getBoundingClientRect(); return node.hidden ? null : { words: node.title, name: node.getAttribute("aria-label"), x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2.6 }; });
 
+/** How bright the gold greeting is on the screen: it is painted through its letters, so its colour says nothing. */
+async function gold(page) {
+  const box = await page.locator("#athena-greeting-line").boundingBox(), picture = (await page.screenshot({ clip: box })).toString("base64");
+  return page.evaluate(async picture => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(picture), c => c.charCodeAt(0))], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(image.width, image.height), pen = canvas.getContext("2d"); pen.drawImage(image, 0, 0);
+    const { data } = pen.getImageData(0, 0, image.width, image.height), red = [];
+    for (let i = 0; i < data.length; i += 4) red.push(data[i]);
+    return red.sort((a, b) => b - a)[Math.floor(red.length * .03)];
+  }, picture);
+}
+
 /** The least contrast of any word on the home screen with what is right behind it: the sky and its own soft shadow. */
 async function faintest(page) {
   const words = await page.evaluate(() => {
@@ -50,7 +62,7 @@ try {
   await Promise.all(Object.entries(moments).map(async ([name, iso], turn) => {
     await new Promise(done => setTimeout(done, turn * 700));
     const { page, errors, context, shot } = await start(iso);
-    seen[name] = await moon(page); await shot(name); faint[name] = (await faintest(page))[0];
+    seen[name] = await moon(page); await shot(name); assert.ok(await gold(page) > 190, `${name}: the greeting is gold`); faint[name] = (await faintest(page))[0];
     assert.deepEqual(errors, [], name); await context.close();
   }));
   console.log(Object.entries(faint).map(([name, { words, contrast }]) => `${name}: ${contrast} (${words})`).join(", "));
