@@ -2126,6 +2126,7 @@ export default {
   "Free space": "Espace libre",
   "She reached the length limit for one answer.": "Elle a atteint la longueur maximale d'une réponse.",
   "She stopped speaking. Press Replay to hear it from the start.": "Elle s'est arrêtée de parler. Appuyez sur Rejouer pour l'entendre depuis le début.",
+  "She stopped speaking.": "Elle s'est arrêtée de parler.",
   "Could not check": "Vérification impossible",
   "None she can use": "Aucune qu’elle puisse utiliser",
   "Looking at this PC…": "Examen de ce PC…",

@@ -10,6 +10,7 @@ import { speechText } from "../ui/voice.mjs";
 
 const BIRDS = "Birds find their way in three ways, and they use all of them together on a long flight. First, they watch the sun by day and the stars by night. Second, they feel the pull of the Earth's magnetic field, like a compass in their head. Third, young birds follow the older ones along the coast, and later they remember what a place looks and smells like.";
 const BREAD = "Bread needs four things, and none of them is hard to find in a kitchen. Mix flour, water, salt and a little yeast, and knead the dough until it is smooth. Let it rise under a cloth for an hour, until it has doubled. Then bake it in a hot oven until the crust is brown and it sounds hollow when you knock on it.";
+const PLASTER = "No. Paint over damp plaster peels within weeks, because the water behind it has nowhere to go and pushes the paint off the wall.";
 const TIDES = "The sea rises and falls twice a day because the Moon pulls on the water. The side of the Earth that faces the Moon gets a bulge of water, and so does the far side. As the Earth turns, a coast moves through both bulges. When the Sun and the Moon pull in one line, the tides are at their highest.";
 const SHORT = "An egg takes six minutes for a soft yolk. Start the clock when the water boils again.";
 const TABLE = "Here are the two side by side.\n\n| Feature | Small car | Van |\n| :--- | :--- | :--- |\n| **Seats** | Four | Seven |\n| **Parking** | Easy in town | Needs a wide space |\n\nPick the van only if you need the seats.";
@@ -23,13 +24,14 @@ const native = command => {
 const app = await launch(process.argv[2] ?? "/tmp/voice-turns", { args: ["--autoplay-policy=no-user-gesture-required"], native });
 const init = () => {
   const core = globalThis.__TAURI__.core, invoke = core.invoke;
-  const rig = globalThis.rig = { replies: [], made: [], heard: [], log: [], overlap: 0, active: 0, slow: 0, every: 25 };
+  // `letter`: ms her voice needs for each letter it makes, `tone`: seconds of sound a letter (a real voice: 14 and .065).
+  const rig = globalThis.rig = { replies: [], made: [], heard: [], log: [], overlap: 0, active: 0, slow: 0, every: 25, letter: 0, tone: .011 };
   const wait = ms => new Promise(done => setTimeout(done, ms)), note = (kind, more) => rig.log.push({ at: performance.now(), kind, ...more });
   core.invoke = async (command, args) => {
     if (command === "cancel_generation") { rig.cancelled = true; return null; }
     if (command === "athena_speak") {
-      const id = rig.made.push({ text: args.text, pace: args.pace }); await wait(rig.slow + 150);
-      const rate = 8000, length = Math.round(rate * args.text.length * .011), wav = new DataView(new ArrayBuffer(44 + length * 2)), put = (at, word) => [...word].forEach((letter, i) => wav.setUint8(at + i, letter.charCodeAt(0)));
+      const id = rig.made.push({ text: args.text, pace: args.pace }); await wait(rig.slow + 150 + rig.letter * args.text.length);
+      const rate = 8000, length = Math.round(rate * args.text.length * rig.tone), wav = new DataView(new ArrayBuffer(44 + length * 2)), put = (at, word) => [...word].forEach((letter, i) => wav.setUint8(at + i, letter.charCodeAt(0)));
       put(0, "RIFF"); wav.setUint32(4, 36 + length * 2, true); put(8, "WAVEfmt "); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, rate, true); wav.setUint32(28, rate * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); put(36, "data"); wav.setUint32(40, length * 2, true);
       for (let i = 0; i < length; i++) wav.setInt16(44 + i * 2, Math.sin(i * .2) * 6000, true);
       // The first sample carries which passage this is, so a sound can be named by its words.
@@ -167,6 +169,17 @@ try {
   await page.evaluate(() => { globalThis.rig.every = 25; });
   asked = r.log.findLast(e => e.kind === "asked").at; parts = r.log.filter(e => e.kind === "sound" && e.at > asked);
   assert.ok(parts.some(part => part.text.endsWith(",")), `Fallen silent, she goes on with the next part of a sentence: ${parts.map(part => part.text).join(" | ")}`);
+
+  // 12. FIRST-GAP-1: an answer that begins with "No." With a voice that takes as long as a real one
+  // (14 ms to make a letter, 65 ms to say it), what follows is short enough to be ready soon:
+  // she is not silent for seconds after her first word.
+  await fresh(); await page.evaluate(() => { Object.assign(globalThis.rig, { letter: 14, tone: .065 }); }); await type("should I paint over damp plaster", PLASTER);
+  r = await readWhole(PLASTER, (await rig()).heard.length, "An answer that begins with one word is read whole");
+  await page.evaluate(() => { Object.assign(globalThis.rig, { letter: 0, tone: .011 }); });
+  asked = r.log.findLast(e => e.kind === "asked").at; parts = r.log.filter(e => e.kind === "sound" && e.at > asked);
+  assert.deepEqual(parts.slice(0, 2).map(part => part.text), ["No.", "Paint over damp plaster peels within weeks,"]);
+  const silent = parts[1].at - parts[0].at - parts[0].text.length * 65;
+  assert.ok(silent < 1000, `After "No." she goes on within a second: ${Math.round(silent)} ms of silence`); console.log(`After "No.": ${Math.round(silent)} ms until her next words`);
 
   assert.equal(warmed.length, 1, "Her voice is asked to load once");
   assert.ok(r.overlap < 60, `She never speaks with two voices: ${Math.round(r.overlap)} ms of overlap`);

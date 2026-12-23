@@ -46,3 +46,25 @@ test("ordinary talk stays ordinary", () => {
   for (const text of ["can i bring wine with the ham", "what wine goes with ham", "can i have coffee with my antibiotic", "remind me to take my antibiotic with food", "write a story about a frozen lake", "how do i grill steak", "best space heater for a bedroom", "i want to buy a generator", "when is home alone on tv", "how old is macaulay culkin in home alone", "my car wont start in the garage", "baby shower ideas", "baby blanket knitting pattern", "how many drinks for 20 people",
     "can i drink and drive after 2 beers", "the tooth fairy forgot", "my dog has a nosebleed", "how do i remove mold from the bathroom", "my passport expired", "my leg hurts after the gym", "my foot fell asleep", "how do i smoke a turkey on the smoker", "the kids are sliding on the ice", "gift for my pregnant wife", "ice cream cake for 10", "drive to moms at 5", "whats the traffic like", "how do i water a poinsettia", "is it going to snow tomorrow", "play some music in the kitchen"]) { assert.equal(body(text), "", text); assert.equal(home(text), "", text); }
 });
+
+// SMALL-CHILDREN-1
+test("a small child: the shared bed, the coat in the car seat, facing forward, popcorn and peanuts", () => {
+  all(home, [["is it safe to cosleep", /^US pediatricians advise against it for a baby under one year: share the room, not the bed\..*at least the first 6 months.*on a sofa or in an armchair.*under 4 months/s],
+    ["can i bed share with my newborn", /^US pediatricians advise against it/], ["is bedsharing with a baby ok", /^US pediatricians advise against it/],
+    ["can my baby wear a coat in the car seat", /^No thick coat or snowsuit under the straps.*1\. Dress them in thin, warm layers.*3\. Then lay the coat or a blanket over the buckled harness\./s], ["snowsuit in car seat", /^No thick coat or snowsuit/],
+    ["when can baby face forward in car seat", /^By size, not by birthday\..*\*\*Rear-facing\*\* as long as possible.*at least age 4.*4 feet 9 inches \(145 cm\), between 8 and 12 years.*\*\*The back seat\*\* until 13/s],
+    ["when can my kid stop using a booster", /^By size, not by birthday/], ["how old to sit in the front seat", /^By size, not by birthday/],
+    ["can my 3 year old have popcorn", /^Not yet: US pediatricians keep that from children \*\*until age 4 or older\*\*\..*no bigger than half an inch.*not in the car.*call 911\.$/s],
+    ["can toddlers eat grapes", /^Only chopped into tiny pieces, never whole, \*\*until age 4 or older\*\*\./], ["how do i cut grapes for a toddler", /^Only chopped into tiny pieces/], ["can my 2 year old eat hot dogs", /^Only chopped into tiny pieces/],
+    ["can a 1 year old have nuts", /^Not whole: US pediatricians keep whole nuts from children \*\*until age 4 or older\*\*\. Smooth nut butter spread thin is fine before that\./],
+    // Peanut foods early, whole peanuts late: two answers that must not be mixed up.
+    ["when can babies have peanuts", /^Peanut foods yes, and early is good\. Whole peanuts no\..*at around 6 months.*ask the pediatrician first.*as early as 4 to 6 months.*Never whole peanuts.*until about age 4.*call 911\.$/s],
+    ["can my 7 month old have peanut butter", /^Peanut foods yes/]]);
+  assert.match(home("can my 3 year old have popcorn", "en-GB"), /call 999\.$/);
+  for (const text of ["is cosleeping with a toddler ok", "can my dog sleep in my bed", "my husband and i share a bed", "best car seat for a 2 year old", "is it illegal for a 10 year old to sit in the front seat", "how do i install a car seat",
+    "can i wash a car seat cover", "how do i get a stain out of a coat", "can my 6 year old have popcorn", "can my dog eat grapes", "my 3 year old ate popcorn", "how many grapes can a toddler eat", "can i eat peanuts while pregnant",
+    "my baby has a peanut allergy", "popcorn recipe for kids", "when can kids fly alone", "can i sit in the front seat of an uber with a baby", "what gum is best for kids teeth and how much"]) assert.doesNotMatch(home(text), /pediatricians|No thick coat|By size, not by birthday/, text);
+  // A child who is choking now gets the emergency answer, not this one.
+  assert.doesNotMatch(parseQuickRequest("my toddler is choking on a grape", new Date(2026, 11, 23, 12))?.answer ?? "", /^Only chopped|^Not yet/);
+});
+

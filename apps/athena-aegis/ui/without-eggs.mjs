@@ -12,6 +12,20 @@
  * in for an egg: Food Allergy Research & Education, "Egg Substitutions". Where
  * egg hides, and that many egg substitutes are made from egg: Golisano
  * Children's Hospital, University of Rochester, "Egg-Free Diet".
+ *
+ * NO-EGG-MEALS-1: the same for a meal. Asked "dinner ideas for tonight, my son
+ * Max is allergic to eggs" five times on a real PC (2026-12-23), the model once
+ * offered "scrambled eggs made with mashed banana and baking powder" as an
+ * omelet substitute, and once a baked potato in 25 minutes and then in 60. So
+ * dinner, lunch and breakfast for an egg allergy are fixed text as well:
+ * ordinary dishes that have no egg in them by nature, and where egg hides in
+ * that meal. Where it hides, read 2026-12-23: Golisano Children's Hospital,
+ * University of Rochester, "Egg-Free Diet" (pasta, meatballs, meatloaf and
+ * lasagna, bread crumbs and batters, mayonnaise, tartar sauce and salad
+ * dressing, pancakes, waffles and French toast, sausages, a glaze on bread and
+ * pretzels, egg substitutes, the words on a label), and Cedars-Sinai, "Egg
+ * Allergy Diet for Children" (pasta, macaroni, mayonnaise, a shiny glaze).
+ * Another allergy or a diet beside it still goes to the model with its hint.
  */
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?!,: -]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
 const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n");
@@ -35,6 +49,39 @@ const cake = (milk, nuts) => `**A chocolate cake with no egg in it at all**, and
 ${steps("Heat the oven to 350 °F. Grease an 8-inch square or a 9-inch round pan.", "Whisk the dry things in a bowl. Whisk the wet things, stir them in, and pour it all into the pan.", "Bake for 30 to 35 minutes, until a toothpick comes out clean.", milk ? "For the top, melt 1 1/2 cups of chocolate chips with 1/3 cup of water and spread it on, but only if the label of the chips lists no milk. Without them the cake is good as it is." : "For the top, melt 1 1/2 cups of chocolate chips with 1/3 cup of water, stir it smooth and spread it on.")}${nuts ? "\n\nWith the nut allergy, read the chips and the cocoa for nuts as well." : ""}`;
 const SWAPS = "each egg becomes **1/4 cup of mashed banana**, or **1/4 cup of unsweetened applesauce with 1/2 teaspoon of baking powder**. In cookies and bars: **1 tablespoon of ground flaxseed stirred into 3 tablespoons of water**.";
 const LABELS = "**Read every label.** Many cartons sold as “egg substitute” are made from egg white. Egg also hides in frosting, marshmallows, baking mixes, some candy, and in the shiny glaze on bread from a bakery.";
+
+const dots = (...list) => list.map(each => `- ${each}`).join("\n");
+const MEALS = {
+  dinner: [dots("**Tacos**, 25 minutes. Ground beef with taco seasoning, tortillas, lettuce, cheese and salsa.", "**Sheet pan chicken with potatoes and carrots**, 50 minutes. All on one pan at 425 °F, until the chicken has 165 °F.",
+    "**Chili with rice**, 45 minutes. Beef, beans and tomatoes in one pot.", "**Baked salmon with rice and green beans**, 30 minutes. The salmon needs 12 to 15 minutes at 400 °F.",
+    "**Chicken stir-fry with broccoli**, 30 minutes. Over rice, not over egg noodles.", "**Black bean quesadillas with corn**, 20 minutes."),
+    dots("Pasta and noodles. Many are made with egg, so read the box. A yellow color usually means egg.", "Meatballs, meatloaf and lasagna, where egg often holds things together.", "Bread crumbs and batter.",
+      "Mayonnaise, tartar sauce and many salad dressings.", "Bread, rolls and pretzels with a shiny glaze, which may be brushed-on egg.")],
+  lunch: [dots("**A turkey and cheese sandwich or wrap**, with mustard or butter in place of mayonnaise.", "**Quesadillas** with beans and cheese.", "**A rice bowl** with chicken, beans, corn and salsa.",
+    "**Chili or soup from the day before**, in a thermos for school.", "**Hummus with pita**, carrots, cucumber and fruit.", "**A baked potato** with cheese and broccoli."),
+    dots("Mayonnaise, and so tuna salad, chicken salad, potato salad and coleslaw made with it.", "Pasta salad and noodle soup. Many pastas and noodles are made with egg.", "Bread crumbs and batter.",
+      "Bread, rolls and pretzels with a shiny glaze, which may be brushed-on egg.")],
+  breakfast: [dots("**Oatmeal** with fruit and cinnamon.", "**Yogurt** with berries and granola.", "**Toast** with butter and jam, or with avocado.", "**A smoothie** of banana, berries and milk.",
+    "**Cereal** with milk and a piece of fruit.", "**Bacon with fried potatoes** and fruit."),
+    dots("Pancakes, waffles and French toast usually have egg in them.", "So do most muffins and other baked goods.", "Sausages can have it too.", "Bread and rolls with a shiny glaze, which may be brushed-on egg.")],
+};
+const A_MEAL = /\b(?:dinners?|suppers?|lunch(?:es)?|lunchbox(?:es)?|meals?|breakfasts?|brunch|tonight)\b/;
+const IDEAS = /\b(?:ideas?|suggest\w*|options?|menu|whats for|what to (?:make|cook|fix|serve|pack|feed)|what (?:can|could|should|do|shall|would) (?:i|we) (?:make|cook|fix|have|serve|pack|feed|give|do|eat)|what (?:can|could|should|does|do) (?:he|she|they|my \w+|a (?:kid|child|toddler)|someone|somebody) (?:eat|have)|something (?:for|to)|anything (?:for|to)|give me|need (?:a|an|some)|help me)\b/;
+// A meal for somebody else, or a table with more than one rule, is a wish her model should hear with the hint.
+const NOT_A_MEAL = /\b(?:dogs?|cats?|pupp\w+|kittens?|restaurants?|order\w*|take ?out|deliver\w*|buy|stores?|shop\w*|price|cost|cheap|budget|calories|protein|vaccin\w+|flu shot|essay|poem|story|joke|remind me|(?:shopping|grocery) list|week\w*|days|month|party|potluck|christmas|thanksgiving|easter|birthday|recipes?|how (?:do|to|long|much|many)|vegans?|vegetarians?|plant based|meat|pork|halal|kosher|keto|low carb|diabet\w+|fish|shellfish|shrimp|seafood|picnic|camping|baby|babies|months? old)\b/;
+
+/**
+ * Dinner, lunch or breakfast for somebody who is allergic to eggs, and to eggs only.
+ * @param {string} text what the owner typed
+ * @returns {string|null}
+ */
+export function mealsWithoutEggs(text) {
+  const said = plain(text); if (!said || said.length > 200 || !ALLERGY.test(said) || NONE_LEFT.test(said) || !A_MEAL.test(said) || !IDEAS.test(said)) return null;
+  if (NOT_A_MEAL.test(said) || OTHER.test(said) || MILK.test(said) || NUTS.test(said) || BAKE.test(said.replace(/\b(?:recipes?|party|birthday)\b/g, ""))) return null;
+  const meal = /\b(?:breakfasts?|brunch)\b/.test(said) ? "breakfast" : /\blunch/.test(said) ? "lunch" : "dinner", [dishes, hides] = MEALS[meal];
+  const more = meal === "breakfast" ? "\n\nFor pancakes made without egg, say *pancakes without eggs*." : "";
+  return `**${meal === "dinner" ? "Dinners" : meal === "lunch" ? "Lunches" : "Breakfasts"} with no egg in them:**\n\n${dishes}\n\n**Where egg hides at ${meal}:**\n\n${hides}\n\n**Read every label**, also on the things you buy for these. Albumin, globulin and words that begin with “ovo” mean egg too. Many cartons sold as “egg substitute” are made from egg white.${more}`;
+}
 
 /**
  * What to bake when eggs are not allowed, or when there are none in the house.
