@@ -5013,6 +5013,7 @@ export default {
   "The web search refused, so she asked Wikipedia": "La búsqueda web la rechazó, así que preguntó a Wikipedia",
   "The web search refused, so she looked for news headlines": "La búsqueda web la rechazó, así que buscó titulares de noticias",
   "The web search service turned this search away. It can be asked again in half an hour.": "El servicio de búsqueda web rechazó esta búsqueda. Se le puede volver a preguntar en media hora.",
+  "Web access is off in Settings, so nothing was looked up.": "El acceso a la web está desactivado en Ajustes, así que no se buscó nada.",
   // SEARCH-KEY-1: the field in Settings for the owner's own search key.
   "Searched the web with your own key": "Buscó en la web con tu propia clave",
   "\"{}\" These words go to tavily.com, the search service of your own key. If it does not answer, they go to duckduckgo.com.": "«{}» Estas palabras se envían a tavily.com, el servicio de búsqueda de tu propia clave. Si no responde, se envían a duckduckgo.com.",

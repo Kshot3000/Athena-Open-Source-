@@ -169,6 +169,7 @@ import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
+import { WEB_OFF_SEEN, lookUpAsk, lookUpCall, withWebOffHint } from "./look-up.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
 import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
@@ -5142,6 +5143,10 @@ async function sendMessage(options={}){
   const photoSeen=photo&&plan.messages.includes(photo.message);
   plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),question),question),question),question),question),photo);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
+  // LOOK-UP-1: "look up", "search for" and "google" are a search, not a wish she may pass over.
+  const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language}):null;
+  const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
+  plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
   const reasoning=reshape?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
@@ -5185,6 +5190,11 @@ async function sendMessage(options={}){
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&!about&&!reshape&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
+    // Asked to look something up with web access off: the owner reads why no search stands here.
+    if(webOff){steps.push({label:"Search the web",state:"skipped",summary:WEB_OFF_SEEN});state.progress.steps=steps;}
+    // The app makes the search her first step, through the same gate as one she asks for.
+    // A record of the world was not asked to be searched, so it never brings up a card: it is searched only when that needs no asking.
+    const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state.toolPermissions["web-fetch"]!=="deny"&&(lookUp.kind!=="record"||planAgentToolCall(lookUpCall(lookUp.query),state.toolPermissions,content).autoSearch===true);
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
     let answer,ran=null,shown=null,found=[];herView=null;
@@ -5202,7 +5212,7 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||recipeAsked||way)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||recipeAsked||way||searchFirst||webOff)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
       try{answer=await chatWithQwenStream(mode,withHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
@@ -5218,7 +5228,7 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
+      answer=step===0&&searchFirst?{content:"",tool_call:lookUpCall(lookUp.query)}:await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
       // "Let me look that up" is said to its end. The answer comes after it.

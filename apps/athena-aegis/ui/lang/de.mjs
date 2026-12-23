@@ -5013,6 +5013,7 @@ export default {
   "The web search refused, so she asked Wikipedia": "Die Websuche hat abgelehnt, deshalb hat sie Wikipedia gefragt",
   "The web search refused, so she looked for news headlines": "Die Websuche hat abgelehnt, deshalb hat sie nach Schlagzeilen gesucht",
   "The web search service turned this search away. It can be asked again in half an hour.": "Der Websuchdienst hat diese Suche abgewiesen. In einer halben Stunde kann er wieder gefragt werden.",
+  "Web access is off in Settings, so nothing was looked up.": "Der Webzugriff ist in den Einstellungen ausgeschaltet, deshalb wurde nichts nachgeschlagen.",
   // SEARCH-KEY-1: the field in Settings for the owner's own search key.
   "Searched the web with your own key": "Mit deinem eigenen Schlüssel im Web gesucht",
   "\"{}\" These words go to tavily.com, the search service of your own key. If it does not answer, they go to duckduckgo.com.": "„{}“ Diese Worte gehen an tavily.com, den Suchdienst deines eigenen Schlüssels. Antwortet er nicht, gehen sie an duckduckgo.com.",
