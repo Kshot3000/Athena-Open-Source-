@@ -19,7 +19,7 @@ import { looksSecret, parseMemoryCommand } from "./athena-memory.mjs";
 import { parseClock, parseReminderCommand } from "./athena-reminders.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { nextDate } from "./named-days.mjs";
-import { digitClocks } from "./reminder-times.mjs";
+import { MOMENT_WORDS, digitClocks, plainTime } from "./reminder-times.mjs";
 
 export const ROUTINE_LIMITS = Object.freeze({ routines: 12, steps: 5, times: 4, text: 160, noticesEach: 7 });
 export const ROUTINE_STORAGE_KEY = "athena.routines.v1";
@@ -37,6 +37,10 @@ const TIME = "(?:noon|midday|midnight|\\d{1,2}(?:[:.]\\d{2})?(?: ?[ap]\\.?m\\b\\
 const CLOCK = `(?:at |@ ?)${TIME}(?:(?:, | and |, and )(?:at )?${TIME})*`;
 const EVERY = `(?:(?:every|each) (?:${DAY_LIST}|weekday|weekend|day|${PART})|on (?:weekdays|weekends|(?:${DAY}s)(?:(?:, and |, | and )${DAY}s)*)|weekdays|weekends|daily)(?: (?:in the )?${PART})?`;
 const WHEN = `(?:${EVERY}(?:,? ${CLOCK})?|${CLOCK},? ${EVERY})`;
+// EVERYDAY-TIMES-1: "every day after lunch" as "every day at 1:00 pm". Only beside
+// the days, and only when no clock is said: "every day at 5 ... before dinner" keeps its words.
+const NEAR_MOMENT = new RegExp(`\\b(${EVERY})[, ]+(${MOMENT_WORDS})\\b|\\b(${MOMENT_WORDS})[, ]+(${EVERY})(?![\\w])`, "i");
+const momentClocks = text => (new RegExp(`(?:^|\\s)${CLOCK}`, "i").test(text) ? text : text.replace(NEAR_MOMENT, (all, every, after, before, days) => (every ? `${every} ${plainTime(after)}` : `${plainTime(before)} ${days}`)));
 const NOT_YET = /\b(?:every|each) (?:other |second |single )?(?:\d+ |few |couple of )?(?:minutes?|hours?|weeks?|months?|years?|quarters?)\b|\bevery (?:other|second|\d+)\b|\b(?:hourly|monthly|yearly|fortnightly)\b/i;
 const LEAD = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i;
 
@@ -200,7 +204,7 @@ export function parseRoutineCommand(content, now = new Date()) {
   if (/^(?:what|how|is|are|do|does|can|which|why|if)\b/i.test(text) && /\d ?(?:%|percent)|\b(?:payments?|pay|cost|loan|mortgage|budget|salary|rent|interest|fee|price|dollars|bill)\b|[$€£]/i.test(text)) return null;
   // An event that repeats belongs to the calendar, not here.
   if (/\b(?:to|on|in) my calendar$/i.test(text) && /^(?:add|put|schedule)\b/i.test(text)) return null;
-  const [rest, end] = splitEnd(digitClocks(text), now), made = parseNew(oftenADay(rest));
+  const [rest, end] = splitEnd(momentClocks(digitClocks(text)), now), made = parseNew(oftenADay(rest));
   return made?.action === "add" && !made.reason ? { ...made, ...end } : made;
 }
 

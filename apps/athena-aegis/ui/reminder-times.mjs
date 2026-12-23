@@ -31,7 +31,10 @@ const COUNT = `(?:\\d{1,3}(?:\\.\\d)?|half\\s+an?|${words([...NUMBER_WORDS.keys(
 const UNIT = "(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?)";
 const PIECE = `(?:${COUNT}\\s+and\\s+a\\s+half[\\s-]+${UNIT}|(?:${COUNT}[\\s-]+|\\d{1,3})${UNIT}(?:\\s+and\\s+a\\s+half)?)`;
 export const SPAN = `(?:${PIECE}(?:(?:,?\\s+and\\s+|,?\\s+)${PIECE})?)`;
-const REL = `(?:in\\s+${SPAN}|${SPAN}\\s+from\\s+now)`;
+// Roughly said: "in about 20 minutes", "in an hour or so", "at about 5", "at 5ish".
+const ROUGHLY = "(?:about|around|roughly|approximately|like|maybe)";
+const OR_SO = "(?:\\s+or\\s+so\\b)?";
+const REL = `(?:in\\s+(?:${ROUGHLY}\\s+)?${SPAN}${OR_SO}|${SPAN}\\s+from\\s+now)`;
 
 // What the clock reads: "5", "5:30pm", "half past six", "quarter to 7", "five thirty".
 export const PART = "(?:morning|afternoon|evening|night)";
@@ -40,7 +43,27 @@ const AP = "[ap]\\.?m\\b\\.?";
 const HOUR_SAID = `(?:\\d{1,2}|${numbers(1, 12)})`;
 const PAST = `(?:half\\s+past|(?:a\\s+)?quarter\\s+(?:past|to|after|before|till)|(?:\\d{1,2}|${numbers(1, 59)})(?:\\s+minutes?)?\\s+(?:past|to|after|before|till))\\s+${HOUR_SAID}`;
 export const CLOCK_WORDS = `(?:(?:noon|midday|midnight|${PAST}|\\d{1,2}[:.]\\d{2}|\\d{1,2}\\s+[0-5]\\d(?!\\s*(?:${MONTHS}|[/.-]))|(?:${numbers(1, 12)})\\s+(?:${numbers(10, 59)})|${HOUR_SAID}(?:\\s+o'?\\s?clock)?)(?:\\s*${AP})?(?:\\s+(?:in\\s+the\\s+(?:morning|afternoon|evening)|at\\s+night))?)`;
-const CLOCK = `(?:at|around)\\s+${CLOCK_WORDS}`;
+// EVERYDAY-TIMES-1: the moments of a day people name where a clock could stand:
+// "after lunch", "before bed", "at the end of the day". Each has one hour, and
+// she says that hour back when she sets a reminder, so a wrong guess shows at
+// once. Not after "by", "until" or "for": "stay until after lunch" and "a table
+// for after work" name no time for her to speak up.
+const SOON = "(?:(?:right|just|straight)\\s+)?", MEAL_TIME = "(?:\\s?time)?";
+const MOMENTS = [
+  [`${SOON}before\\s+breakfast`, 7, 0], [`(?:at|around|during|over|with)\\s+breakfast${MEAL_TIME}`, 8, 0], [`${SOON}after\\s+breakfast`, 9, 0],
+  [`${SOON}before\\s+lunch${MEAL_TIME}`, 11, 30], [`(?:at|around|during|over)\\s+lunch${MEAL_TIME}`, 12, 0], [`${SOON}after\\s+lunch${MEAL_TIME}`, 13, 0],
+  [`${SOON}before\\s+(?:dinner|supper)${MEAL_TIME}`, 17, 0], [`(?:at|around|during|over)\\s+(?:dinner|supper)${MEAL_TIME}`, 18, 0], [`${SOON}after\\s+(?:dinner|supper)${MEAL_TIME}`, 19, 30],
+  [`${SOON}before\\s+work`, 7, 30], [`${SOON}after\\s+work`, 17, 30],
+  [`${SOON}before\\s+school`, 7, 30], [`${SOON}after\\s+school`, 15, 30],
+  [`${SOON}before\\s+(?:bed${MEAL_TIME}|i\\s+go\\s+to\\s+(?:bed|sleep))`, 21, 0], ["at\\s+bed\\s?time|when\\s+i\\s+go\\s+to\\s+bed", 22, 0],
+  ["(?:at\\s+)?(?:the\\s+)?end\\s+of\\s+(?:the\\s+|my\\s+)?(?:work\\s?)?day|eod", 17, 0],
+];
+const NOT_AFTER = "(?<!\\b(?:by|until|till|from|since|for|than|and|or|of|the|a|an|my|our|your)\\s)";
+/** "after lunch", "before bed": the words alone, for rules with a grammar of their own. */
+export const MOMENT_WORDS = `(?:${MOMENTS.map(([said]) => said).join("|")})`;
+const MOMENT = `${NOT_AFTER}\\b${MOMENT_WORDS}\\b`;
+const ISH = "(?:[\\s-]?ish\\b)?";
+const CLOCK = `(?:(?:at\\s+(?:${ROUGHLY}\\s+)?|around\\s+)${CLOCK_WORDS}${ISH}${OR_SO}|${MOMENT})`;
 // Without "at": "tomorrow 3pm", "call mom 5pm", but not "catch the 5pm".
 const BARE = `(?<!\\b(?:the|a|an|my|his|her|our|this|that|by|before|until|till|from|for|to|of|after|since|and|or|about)\\s)\\b\\d{1,2}(?:[:.]\\d{2})?\\s*${AP}`;
 
@@ -49,11 +72,21 @@ const NTH = "(?:st|nd|rd|th)";
 const HOLIDAY = "(?:christmas(?:\\s+(?:eve|day))?|new\\s+year's?(?:\\s+(?:eve|day))?|halloween|thanksgiving|valentine's\\s+day|mother's\\s+day|father's\\s+day)";
 const BEFORE_DATE = "(?<!\\b(?:the|by|before|until|till|from|for|of|since|after|and|or|about)\\s)";
 const DATE = `(?:(?:on\\s+)?(?:(?:${WEEKDAYS.join("|")}),?\\s+)?(?:the\\s+)?(?:(?:${BEFORE_DATE})${MONTHS}\\.?\\s+(?:the\\s+)?\\d{1,2}${NTH}?(?![\\d:])(?!\\s*${AP})|\\b\\d{1,2}${NTH}?\\s+(?:of\\s+)?${MONTHS}\\b)(?:,?\\s+20\\d{2})?|on\\s+the\\s+\\d{1,2}(?:${NTH}|(?![\\w:/.-])(?=$|,|\\s+(?:to|about|that|at|around|in|noon|\\d{1,2}(?::\\d{2})?\\s*[ap]\\.?m)\\b))|on\\s+${HOLIDAY})`;
-const NAMED_DAY = `(?:today|tonight|(?:the\\s+)?day\\s+after\\s+tomorrow(?:\\s+${PART})?|tomorrow(?:\\s+${PART})?|this\\s+${PART}|in\\s+the\\s+${PART}|(?:on\\s+)?(?:next\\s+)?(?:${WEEKDAYS.join("|")})(?:\\s+${PART})?)`;
+const WEEKEND = "(?:this|(?:on|at|over|during)\\s+the)\\s+weekend";
+const NAMED_DAY = `(?:today|tonight|${WEEKEND}|(?:the\\s+)?day\\s+after\\s+tomorrow(?:\\s+${PART})?|tomorrow(?:\\s+${PART})?|this\\s+${PART}|in\\s+the\\s+${PART}|(?:on\\s+)?(?:next\\s+)?(?:${WEEKDAYS.join("|")})(?:\\s+${PART})?)`;
 const WHICH = `(?:first\\s+thing\\s+)?(?:${DATE}|${NAMED_DAY})`;
 export const TIME = `(?:${REL}|${WHICH}(?:,?\\s+(?:${CLOCK}|${BARE}|noon|midday|midnight))?|(?:${CLOCK}|${BARE})(?:,?\\s+${WHICH})?)`;
 
 const whole = source => new RegExp(`^${source}$`, "i");
+const MOMENT_FIND = MOMENTS.map(([said, hour, minute]) => [new RegExp(`${NOT_AFTER}\\b(?:${said})\\b`, "g"), `at ${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`]);
+const ROUGH_FIND = new RegExp(`\\b(at|in)\\s+${ROUGHLY}\\s+`, "g"), ISH_FIND = /(?<=\d|noon|midday|midnight|clock|[ap]m|[ap]\.m\.|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[\s-]?ish\b/g;
+/** The same moment in the plain words the rules below read: "after lunch" as "at 1:00 pm", "at 5ish" as "at 5". */
+export const plainTime = phrase => plain(flatten(phrase).toLowerCase());
+function plain(phrase) {
+  let p = phrase.replace(ROUGH_FIND, "$1 ").replace(ISH_FIND, "").replace(/\s+or\s+so\b/g, "");
+  for (const [find, clock] of MOMENT_FIND) p = p.replace(find, clock);
+  return p;
+}
 const REL_ONLY = whole(REL), WHOLE = whole(TIME), CLOCK_ONLY = whole(`(?:${CLOCK}|${BARE})`), DAY_ONLY = whole(WHICH);
 const FIND_CLOCK = new RegExp(`(?:\\b${CLOCK}|${BARE}|\\b(?:noon|midday|midnight)\\b)(?![\\w:])`, "i");
 /** "28 December ..." or "5 minutes from now ...", after "a reminder for". */
@@ -113,7 +146,7 @@ export function digitClocks(text) {
 
 // {hour, minute, explicit} from "at 5", "5:30pm", "17.30", "noon", "half past six".
 export function parseClock(raw) {
-  let s = flatten(raw).toLowerCase().replace(/^(?:at|around)\s+/, "");
+  let s = plain(flatten(raw).toLowerCase()).replace(/^(?:at|around)\s+/, "");
   const part = /\s+(?:in the (morning|afternoon|evening)|at (night))$/.exec(s);
   if (part) s = s.slice(0, part.index);
   s = s.replace(/(\d)\.(\d{2})/, "$1:$2").replace(/\s*\b([ap])\.?m\.?$|(?<=\d)\s*([ap])\.?m\.?$/, " $1$2m").replace(/\s+o'?\s?clock\b/, "").trim();
@@ -178,7 +211,17 @@ function daysToDate(said, now) {
 /** Resolve a time phrase against `now` (local). Returns {due, reason}. */
 export function resolveTime(phrase, now) {
   if (!(now instanceof Date) || Number.isNaN(now.getTime())) throw new Error("now must be a Date");
-  const p = flatten(phrase).toLowerCase();
+  const p = plain(flatten(phrase).toLowerCase());
+  // "This weekend" is the Saturday, or the Sunday once Saturday's hour has gone by.
+  const weekend = new RegExp(`\\b${WEEKEND}\\b`).exec(p);
+  if (weekend) {
+    const days = now.getDay() === 6 ? ["today", "tomorrow"] : now.getDay() === 0 ? ["today"] : ["saturday", "sunday"];
+    for (const day of days) {
+      const found = resolveTime(`${p.slice(0, weekend.index)}${day}${p.slice(weekend.index + weekend[0].length)}`, now);
+      if (found.reason === "ok") return found;
+    }
+    return { due: null, reason: "which_day" };
+  }
   if (REL_ONLY.test(p)) {
     const lead = spanMs(p);
     if (!Number.isFinite(lead) || lead <= 0) return { due: null, reason: "bad_time" };
