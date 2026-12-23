@@ -6,6 +6,15 @@ Times and days can be said the everyday way: "at half past 3", "in an hour and a
 
 Asked beside something else ("what's the weather today and remind me to take an umbrella at 5pm"), the reminder is set first and the rest is answered after it. The same goes for "remember that my…". If she could not read a time, nothing is sent on, and the whole message waits in the Ask bar for you to add one. The wording is read by `ui/two-asks.mjs`, never by the model. A sentence that could be one single reminder stays one.
 
+**The thing first, the time after (REMIND-ABOUT-1, 2026-12-23).** "Dinner is at 6, remind me at 5" sets a reminder for 5 that says "dinner is at 6". So do "pizza is in the oven, remind me in 15 minutes", "I have a dentist appointment at 2pm, remind me at 1" (it says "dentist appointment at 2pm") and "the game starts at 7:30 so remind me at 7". Before, a reminder had to begin with "remind me", so these went to her model, which has no reminders and answered with advice about dinner.
+
+- When the thing has a clock time and the reminder a bare hour, she takes the hour before the thing: "my flight is at 7am tomorrow, remind me at 5" is 5 in the morning, tomorrow. If that hour has gone by ("lunch is at 12, remind me at 11", said at half past eleven) she says so and sets nothing. An hour after the thing, or one said with am or pm, is taken as it is said.
+- With words of its own after the time, a short fact with a time in it goes along in brackets: "dinner is at 6, remind me at 5 to set the table" is "set the table (dinner is at 6)".
+- It stays a message for her when the words before are a question, another errand of the app (a timer, a note, a list), or a sentence that only runs on into "remind me": "she always forgets to remind me at 5", "songs remind me of you", "my kids remind me in the morning". Without a comma or a joining word between the halves, the first must have a clock time or a word like "is" or "starts" in it.
+- The rules are in `ui/remind-about.mjs`; it hands the same command to the same place as any reminder. Proofs: `tests/remind-about.test.mjs`, `tests/remind-about-browser.mjs` (the real page with its clock set). Not seen on a real PC (PC_TEST 4.168).
+
+A line under the Ask bar that says why something could not be done ("That time has already passed. Give me a later one.") leaves when the next message goes out (REFUSED-LINE-1). It used to stay there under the answers that followed.
+
 ## Another time
 
 - "Move my dentist reminder to Friday at 3", "push it back an hour", "change my alarm to 6:30", "add 5 minutes to my timer", "start the timer again", "move all my reminders to tomorrow".
