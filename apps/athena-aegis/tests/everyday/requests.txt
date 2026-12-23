@@ -550,7 +550,7 @@ chat/web | who is the mayor of Chicago
 chat | what's the difference between RAM and storage
 chat | write a thank you note to my teacher
 chat | my wife is mad at me what do I do
-chat | is it safe to eat raw cookie dough
+quick | is it safe to eat raw cookie dough
 translate | translate for me and a Spanish speaker
 meeting | what did we decide in the meeting?
 chat | what should I say in my interview?
@@ -839,3 +839,11 @@ calendar | put trash day on my calendar every other thursday
 calendar | add moms birthday to my calendar march 3
 routine | remind me to take amoxicillin twice a day for 10 days
 routine | remind me every day at 8 to water the plants until sunday
+# MEDICINE-1: amounts from the hospitals' table, food that keeps.
+quick | how much tylenol for a 40 lb kid
+quick | how often can i give my son advil
+quick | what can i give my 2 year old for a cough
+quick | how long is leftover turkey good for
+quick | can you freeze leftover ham
+quick | is it bad to eat raw cookie dough
+chat | can i take tylenol while pregnant
