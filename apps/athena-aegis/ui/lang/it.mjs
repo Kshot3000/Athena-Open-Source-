@@ -6786,6 +6786,8 @@ export default {
   "Read me a book": "Leggimi un libro",
   "Books · on this device": "Libri · su questo dispositivo",
   "Books you read, and how far": "Libri che leggi, e fino a dove",
+  "Go on reading": "Continua a leggere",
+  "Light page": "Pagina chiara",
   "All books": "Tutti i libri",
   "Contents": "Indice",
   "Ask about it": "Fai una domanda",
