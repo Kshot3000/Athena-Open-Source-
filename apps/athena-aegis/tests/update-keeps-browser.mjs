@@ -55,6 +55,7 @@ for (const tag of process.argv.slice(2)) {
     return page.evaluate(() => document.body.innerText);
   };
   const before = await open();
+  await before.evaluate(() => { const box = document.querySelector("#keep-conversations"); if (!box.checked) box.click(); });
   for (const words of ASKS) await ask(before, words);
   const had = await kept(before);
   assert.ok(Object.keys(had).length, `${tag} kept something`);
