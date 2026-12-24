@@ -24,7 +24,7 @@ local data folder, so an app update never downloads them again.
 | Gemma 4 12B | 7.0 GB | `models/` |
 | Seeing photos, with Gemma 4 12B | 175 MB | `models/` |
 | gpt-oss 20B | 12.1 GB | `models/` |
-| The uncensored versions (`docs/MODEL_POLICY.md`, "Uncensored versions") | 0.5 to 35.2 GB | `models/` |
+| The uncensored versions (`docs/MODEL_POLICY.md`, "Uncensored versions") | 2.7 to 17.8 GB | `models/` |
 | Wikipedia in Simple English | 157 MB | `wikipedia/` |
 | The full English Wikipedia, only on a PC, 86 files (OFFLINE_WIKIPEDIA.md) | 19.6 GB | `wikipedia-full/` |
 
