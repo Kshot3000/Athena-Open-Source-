@@ -129,6 +129,13 @@ const WEATHER = [
 const SUN = make(`(?:(?:what time|when|what)(?:'s|s| is| does| will| do| did)? (?:it |the )?|(?:the )?)(?:(sunrise|sun ?up|dawn)|(sunset|sundown|dusk)|sun (?:will )?(?:(?:come|rise|go|get)s?(?: (up))?|(set|go(?:es)? down)s?)|(?:gets?|be|going to (?:get|be)) (?:(light)|(dark)))(?: time)?${WHEN}(?: (?:in|at|near) (.+?))?${WHEN}`);
 // Nothing but the day may follow on its own: "what should I wear to a wedding" is another question.
 const WEAR = /^(?:what|how) should (?:i|we|the kids) (?:wear|dress)(?: outside)?(?: (?:today|tonight|tomorrow|this weekend|right now))?$|(?:[,.?]| and| so)+ (?:(?:what|how) (?:should|do|can) (?:i|we|they|the kids) (?:wear|dress|put on)|should (?:i|we|they|the kids) (?:wear|take|bring) an? (?:coat|jacket|umbrella|sweater|hat))\b.*$/i;
+// "At 2 pm", "to a 2 pm walk": the hour is no part of the place.
+const CLOCK = "(\\d{1,2}(?::\\d{2})? ?[ap]\\.?m\\.?|noon)", AT_HOUR = new RegExp(` (?:at|around|by) ${CLOCK}(?=$|[ ,])`, "i"), SOME_HOUR = new RegExp(` (?:at|around|by|for|to|on|before|during)(?: an?| my| our| the)? ${CLOCK}(?=$|[ ,])`, "i");
+/** 14.5 for "2:30 pm", or null. */
+function hourSaid(ask) {
+  const said = SOME_HOUR.exec(ask)?.[1].toLowerCase(); if (!said) return null; if (said === "noon") return 12;
+  const [, h, m] = /^(\d+)(?::(\d+))?/.exec(said); return h < 1 || h > 12 || m > 59 ? null : h % 12 + (/p/.test(said) ? 12 : 0) + Number(m ?? 0) / 60;
+}
 const PLACE_FIRST = make(`([\\p{L}][\\p{L}'., -]{1,38}?) (?:weather|forecast)${WHEN}`.replaceAll("\\p{L}", "A-Za-zÀ-ɏ"));
 const NOT_A_PLACE = /\b(?:space|solar|bad|severe|extreme|cold|hot|warm|nice|good|crazy|rainy|winter|summer|spring|fall|sales|revenue|budget|earnings|financial|weather|my|your|about|under|over|aurora|the)\b/i;
 
@@ -157,14 +164,16 @@ export function parseNowRequest(text) {
   if (abroad) return abroad;
 
   // "What's the weekend weather and what should I wear, we're going to the zoo".
-  const wear = WEAR.exec(ask), sky = wear ? ask.slice(0, wear.index).trim() : ask;
-  if (wear && !sky) return { ...weather(ask, ""), wear: true };
+  const wear = WEAR.exec(ask), sky = (wear ? ask.slice(0, wear.index).trim() : ask).replace(AT_HOUR, ""), hour = hourSaid(ask);
+  // An umbrella is a question of rain, a coat one of cold.
+  const more = { ...(/\bumbrella\b/i.test(wear?.[0] ?? sky) ? { wear: "umbrella" } : wear ? { wear: true } : {}), ...(hour !== null ? { hour } : {}) };
+  if (wear && !sky) return { ...weather(ask, ""), ...more };
   const sun = SUN.exec(ask);
   // "Dawn" alone is a name.
   if (sun && /\b(?:what time|when|time|today|tomorrow|tonight)\b/i.test(ask) && !/^what (?:is|was) an? /i.test(ask)) { const asked = weather(ask, sun[7]); return asked && { ...asked, sun: sun[2] || sun[4] ? "set" : sun[6] ? "dark" : "rise" }; }
   for (const pattern of WEATHER) {
     const hit = pattern.exec(sky);
-    if (hit) { const asked = weather(sky, hit[1]); return asked && wear ? { ...asked, wear: true } : asked; }
+    if (hit) { const asked = weather(sky, hit[1]); return asked && { ...asked, ...more }; }
   }
   const placed = PLACE_FIRST.exec(ask);
   if (placed && !NOT_A_PLACE.test(placed[1])) return weather(ask, placed[1]);

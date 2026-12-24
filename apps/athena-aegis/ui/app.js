@@ -94,7 +94,7 @@ import { asTyped } from "./typing.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
-import { parseSkyRequest } from "./sky-math.mjs";
+import { parseSkyAsk, skyReminder } from "./sky-math.mjs";
 import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
 import { followMoney, moneyLast } from "./money-abroad.mjs";
@@ -116,6 +116,7 @@ import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-things.mjs";
 import { createGraphs } from "./graph-view.mjs";
 import { parseChessAsk } from "./chess-review.mjs";
+import { chessTalk } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
 import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
@@ -3683,9 +3684,12 @@ const sky=createSky($("sky"),{
   draft:draftFromView,
 });
 $("nav-sky").addEventListener("click",()=>{closeMenu();sky.open();});
+// What her last words about the sky were about, for "what about tomorrow at 10".
+const skyAbout=new WeakMap();
 function handleSkyRequest(request,content,t,options={}){
   const now=new Date(),reply=sky.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"sky"});
+  skyAbout.set(t.messages.at(-1),request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -5235,6 +5239,9 @@ async function sendMessage(options={}){
   // MUSIC-ASK-1: "set a sleep timer for 30 minutes" while music plays ends the music. A timer would ring.
   const musicStop=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:parseMusicStop(said,{playing:Boolean(music.player.song),until:music.player.until});
   if(musicStop){const ut=current();if(ut){handleMusicRequest(musicStop,content,ut,options);return;}}
+  // "Undo that" and "make it easier" right after chess are about the board.
+  const chessSaid=about||task||state.editing||options.replaceTail||options.restoreOnFailure||current()?.messages.at(-1)?.source!=="chess"?null:chessTalk(said,chess.playing.game,chess.playing.level);
+  if(chessSaid){handleChessRequest(chessSaid,content,current(),options);return;}
   const watchAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:stopwatchAsk(said);
   if(watchAsk){const wt=current();if(wt)handleStopwatch(watchAsk,content,wt,options);return;}
   // Before one-time reminders, which would only say that they can't repeat.
@@ -5261,7 +5268,7 @@ async function sendMessage(options={}){
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(undone?parseMoveRequest(undone,new Date(),reminderLately(),openReminders()):null)??parseMoveRequest(said,new Date(),reminderLately(),openReminders()):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
-  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeEvent(said,new Date())??beforeNamed(said)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??beforeNamed(said)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
   // REMIND-TONGUES-1: "recuérdame mañana a las 9 llamar al banco". Read from the owner's own letters, since `said` is tidied as English.
   const inTongue=!task&&said&&!filled&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?reminderInTongue(content,new Date(),language):null;
@@ -5388,13 +5395,13 @@ async function sendMessage(options={}){
   if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
-  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(asked):null;
+  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyAsk(asked,{last:skyAbout.get(current()?.messages.at(-1))}):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
   const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
-  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked,{playing:Boolean(music.player.song)})??music.find(asked)??parseMusicKind(asked):null;
+  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked,{playing:Boolean(music.player.song),piece:music.player.song?.piece})??music.find(asked)??parseMusicKind(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
@@ -6713,7 +6720,7 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parsePdfRequest
 ]),3000);

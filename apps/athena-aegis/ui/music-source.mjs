@@ -97,9 +97,9 @@ const CALLED = /^(?:play|put on|start)(?: me| us)? (?:some |a |any |the |your |a
  *  { control } for "pause the music". `playing` is whether there is a song now:
  *  only then are bare words like "next song" about the music. Asking for a named
  *  artist or song is not this: she has no music service. */
-export function parseMusicRequest(content, { playing = false, now = new Date() } = {}) {
+export function parseMusicRequest(content, { playing = false, piece = null, now = new Date() } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 90 || /[\n\r]/.test(raw)) return null;
-  const ending = withEnd(raw, rest => parseMusicRequest(rest, { playing }), now); if (ending) return ending;
+  const ending = withEnd(raw, rest => parseMusicRequest(rest, { playing, piece }), now); if (ending) return ending;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "").replace(/,? please$/, "");
   const it = `(?:the |this |that |my )?(?:music|song|tune|track|playback|piece${playing ? "|sounds?|rain|waves|noise|(?:white|brown) noise" : ""})`, is = pattern => new RegExp(`^(?:${pattern})$`).test(text);
   if (is(`(?:pause|hold|mute|quiet) ${it}|${playing ? "pause(?: it)?|quiet" : "$^"}`)) return { control: "pause" };
@@ -109,6 +109,11 @@ export function parseMusicRequest(content, { playing = false, now = new Date() }
   if (is(`(?:play |go back to |go to )?(?:the )?(?:previous|last) (?:song|track|tune|piece)|go back a (?:song|track|piece)${playing ? "|previous|go back one" : ""}`)) return { control: "previous" };
   if (is(`(?:turn|crank) (?:up ${it}|${it} up)|(?:make )?${it} louder${playing ? "|louder|turn it up|(?:a bit |a little )?louder" : ""}`)) return { control: "louder" };
   if (is(`turn (?:down ${it}|${it} down)|(?:make )?${it} (?:softer|quieter)${playing ? "|softer|quieter|turn it down|(?:a bit |a little )?(?:softer|quieter)" : ""}`)) return { control: "softer" };
+  // "Something calmer" is another piece than the one she plays now.
+  if (playing) {
+    const other = /^(?:(?:play |put on |i want |i'd like |how about |maybe )?(?:something|music|a (?:song|piece|tune))|make (?:it|the music|this)|(?:a (?:bit|little) ))? ?(?:a (?:bit|little) |much |even )*(calmer|more calm|more relaxing|more peaceful|gentler|slower|mellower|happier|livelier|faster|brighter|more (?:upbeat|cheerful|lively|energetic))(?: please)?$/.exec(text)?.[1];
+    if (other) { const moods = /^(?:happ|live|fast|bright)|upbeat|cheerful|lively|energetic/.test(other) ? ["morning", "focus"] : ["sea", "night"]; return { play: true, piece: moods.find(id => id !== piece) }; }
+  }
   if (playing && is(`what(?:'s| is) (?:this|playing|this (?:song|music|tune|piece)|the (?:song|name of this (?:song|piece))|this called|that (?:song|music|piece))(?: called)?(?: now| right now)?|(?:who|what) (?:made|wrote|composed|is) this(?: song| music| piece)?|(?:which|what) (?:song|piece|music|tune) is (?:this|that|it|playing)(?: now| right now)?`)) return { control: "name" };
   if (is("/music") || is("(?:open|show(?: me)?|start|launch|pull up|bring up)(?: the| a| my| your)? (?:music|music player|(?:music |audio |sound )?visuali[sz]er|music visuals|music view)") || is("visuali[sz]e (?:some |my |the |a )?(?:music|song|songs)")) return { play: false };
   const sound = soundOf(text); if (sound) return sound;

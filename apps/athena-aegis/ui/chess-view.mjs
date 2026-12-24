@@ -3,7 +3,7 @@
  * someone beside you, solve puzzles, and look back over a game. All of it
  * works offline; no language model picks a move or judges one.
  */
-import { PIECES, STORE_KEY, STRENGTHS, afterMine, bookMove, captured, dangerWords, ending, hintWords, loose, newGame, openingName, readMove, readSaved, sideWords, strength, whoIsAhead } from "./chess-source.mjs";
+import { PIECES, STORE_KEY, STRENGTHS, afterMine, bookMove, captured, dangerWords, ending, hintWords, loose, newGame, openingName, otherStrength, readMove, readSaved, sideWords, strength, whoIsAhead } from "./chess-source.mjs";
 import { IDEAS, PUZZLE_KEY, colourName, expected, isRight, parsePuzzleRequest, pickPuzzle, puzzleHint, readProgress, readPuzzles, scored, setPuzzle, solvedWords, task } from "./chess-puzzles.mjs";
 import { curveOf, gameWords, moveNote, parseReviewRequest, readGame, readMoves, tally, tallyWords, turningPoint } from "./chess-review.mjs";
 import { createChessScene } from "./chess-scene.mjs";
@@ -170,7 +170,13 @@ export function createChess(root, host) {
 
   // --- What is typed here: a move, or one of the buttons in words.
   const SAID = [[/^(?:a )?hint|^help(?: me)?$|^what (?:should|would|can) (?:i|you)\b/, () => void hint()], [/^(?:take (?:it |that )?back|undo)/, () => { if (mode === "game" && !ui.back.disabled) back(); }], [/^(?:new game|start (?:again|over)|play again)/, () => fresh()], [/^(?:from above|above|top)/, () => ui.above.click()], [/^(?:show (?:me )?)?(?:the )?(?:solution|answer)$|^show me$/, () => void showSolution()], [/^(?:what(?:'s| is) )?(?:in danger|under attack)|^(?:show )?danger/, toggle], [/^(?:back|previous)$/, () => step((review?.at ?? 0) - 1)], [/^(?:next|forward)$/, () => mode === "puzzle" ? void nextPuzzle() : step((review?.at ?? 0) + 1)], [/^(?:back to )?(?:the |our )?game$|^play$/, () => toGame()], [/^(?:look back|review)/, () => lookBack()], [/^two (?:players|people)/, () => fresh({ side: "both" })]];
+  /** "Make it easier": one step along the strengths. */
+  function stronger(words) {
+    const next = otherStrength(words, level); if (next === undefined) return null; const before = level; if (next) { level = next.id; save(); render(); }
+    return next ? `I play at ${next.name} now.` : before === STRENGTHS[0].id ? "I am at Gentle already, the easiest there is. Ask for a hint, or take a move back, whenever you like." : "This is my full strength already.";
+  }
   function typed(words) {
+    const eased = stronger(words); if (eased) { ui.say.value = ""; quietly(eased); return; }
     const puzzleAsk = parsePuzzleRequest(words, true); if (puzzleAsk) { ui.say.value = ""; void nextPuzzle(puzzleAsk); return; } if (parseReviewRequest(words)) { ui.say.value = ""; lookBack(); return; } const text = words.trim().toLowerCase().replace(/[’]/g, "'").replace(/[?!.\s]+$/, ""), said = SAID.find(([pattern]) => pattern.test(text)); if (said) { ui.say.value = ""; said[1](); return; }
     if (mode === "review") { quietly("Step through the game, or press Play from here to go on with it."); return; } if (ready() && (scene?.busy || line.length)) { line.push(words); ui.say.value = ""; if (line.length === 1) setTimeout(follow, 60, turnId, line); return; }
     enterMove(words);
@@ -191,10 +197,24 @@ export function createChess(root, host) {
    * parseReviewRequest; returns the words that stay in the conversation. */
   function open(request = {}) {
     if (!root.open) root.showModal(); openScene();
+    if (request.said) return told(request.said);
     if (request.puzzle) { void nextPuzzle(request.puzzle).then(panels); panels(); wake(); return "Here is a puzzle from a real game. Take your time."; }
     if (request.review) { lookBack(); panels(); wake(); return latest().game.history().length ? "Here is our game again. I am reading it move by move." : "There is no game to look back on yet. Play a few moves first."; }
     if (mode !== "game") enter("game"); if (request.strength) level = request.strength; const started = game.history().length > 0, over = game.isGameOver(); let words;
     if (request.fresh || over || request.side && request.side !== you || !started) words = fresh({ side: request.side ?? you, tell: false }); else { words = `Here is our game, just as we left it. ${yours() ? "It is your move." : "It is my move."}`; lay(); render(); if (!yours()) void reply(); } save(); panels(); wake(); if (yours()) say(words); return words;
+  }
+  /** A move, "undo that" or "make it easier" from the conversation, done on the real board. */
+  function told(words) {
+    if (mode !== "game") enter("game"); panels(); wake(); render(); let reply = stronger(words);
+    if (!reply) {
+      const found = readMove(game, words);
+      if (!found && /^undo|\bback\b/i.test(words.trim())) { if (!game.history().length) reply = "There is no move to take back yet."; else { back(); return "I took it back. The board shows where we are."; } }
+      else if (game.isGameOver()) reply = "This game is over. Say “new game of chess” to play on.";
+      else if (!ready() || scene?.busy) reply = "One moment, a piece is still moving. Say that again when it is your turn.";
+      else if (found?.move) { const { san } = found.move; void act(found.move); return `${san} is on the board. My answer comes there too.`; }
+      else reply = found?.problem ?? "I did not catch a move in that. Try e4, or knight to f3.";
+    }
+    quietly(reply); return reply;
   }
   function close() { if (root.open) root.close(); }
 
@@ -212,5 +232,5 @@ export function createChess(root, host) {
   function forget() { enter("game"); game = newGame(); past = null; lay(); render(); }
   function forgetPuzzles() { progress = readProgress(null); render(); }
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
-  return Object.freeze({ open, close, tap, forget, forgetPuzzles, get isOpen() { return root.open; }, get game() { return board(); }, get mode() { return mode; }, get puzzle() { return puzzle; }, get review() { return review; }, get scene() { return scene; }, get thinking() { return thinking; } });
+  return Object.freeze({ open, close, tap, forget, forgetPuzzles, get isOpen() { return root.open; }, get game() { return board(); }, get playing() { return { game, level }; }, get mode() { return mode; }, get puzzle() { return puzzle; }, get review() { return review; }, get scene() { return scene; }, get thinking() { return thinking; } });
 }

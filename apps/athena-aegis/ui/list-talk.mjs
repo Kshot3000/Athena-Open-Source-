@@ -29,6 +29,8 @@ const SHORT = /^(?:(?:almost|nearly|all|completely|just about|about) )*(?:out of
 const GONE = /^(?:the |our )?(.+?) (?:is|are|has|have) (?:all |almost |nearly |just )*(?:gone|run out)$|^(?:the |our )?(.+?) (?:just )?ran out$|^there(?:'s| is| are|'re) no(?: more)? (.+?) left$|^there(?:'s| is| are) no more (.+)$|^(?:i|we) (?:have no|don't have any|haven't got any|are down to no) (?:more )?(.+?) left$|^no more (.+?) left$/i;
 const MORE = "(?:some more |a few more |more |some |any more |another |extra |a few )", GET = new RegExp(`^(?:go )?get (?:me |us )?((?:${MORE}|${NUMBER} (?:${PACKED} )?(?:of )?).+)$`, "i"), GET_BARE = /^(?:go )?get (?!me |us )(.{3,60})$/i;
 const NEED = new RegExp(`^(?:(i|we)(?:'ll| will|'re going to| are going to|'m going to)?(?: still| also| really| do| probably)* )?need(?: to have)? (${MORE})?(.+)$`, "i"), USE = new RegExp(`^(?:i|we) could (?:use|do with) (${MORE})(.+)$`, "i");
+/** "I need to figure out what to cook with rice" and "I need an idea for chicken" ask her something. */
+export const NOT_THE_THING = /^to (?!(?:buy|get|grab|pick up|order)\b)|\b(?:what|how|which|whether) (?:to|i|we|can|should|do|goes)\b|^(?:an? |some |any |the |your |more |new |good |easy |quick )*(?:ideas?|help|advice|tips?|recipes?|suggestions?|ways?|inspiration)\b/i;
 /** "Need coffee" is a sigh, "need milk" is an errand. */
 const LONGING = /^(?:some )?(?:coffee|tea|chocolate|wine|beer|water|pizza|ice cream|candy|snacks?|cake)$/i;
 const FORGET = /^(?:and )?don't (?:(?:let (?:me|us)|you) )?forget (?:about )?(?:to (?:buy|get|grab|pick up) )?(?:the |some |any |my |our |more )?(.+)$/i, TIMED = /\b(?:at|by|on|in|tomorrow|tonight|today|when|before|after|until|next|every)\b/i;
@@ -81,7 +83,7 @@ export function listTalk(raw, text, { book, last, those = [], known = false, cal
   // Something to get. One thing alone is only talk ("I need coffee"), unless a list is open or it is "more" of it.
   if (!asks && (m = GET.exec(text)) && shop(noAmount(m[1])) && !(!last && /^(?:go )?get (?:me|us) an? /i.test(text) && LONGING.test(noAmount(m[1])))) return buy(m[1]);
   if (!asks && (m = GET_BARE.exec(text)) && shop(m[1])) return buy(m[1]);
-  if (!asks && (m = NEED.exec(text)) && shop(m[3]) && (last || things(m[3]).length > 1 || !LONGING.test(m[3]) && (!m[1] || /^we$/i.test(m[1]) || /more/i.test(m[2] ?? "")))) return buy(m[3]);
+  if (!asks && (m = NEED.exec(text)) && !NOT_THE_THING.test(m[3]) && shop(m[3]) && (last || things(m[3]).length > 1 || !LONGING.test(m[3]) && (!m[1] || /^we$/i.test(m[1]) || /more/i.test(m[2] ?? "")))) return buy(m[3]);
   if (!asks && (m = USE.exec(text)) && (/^we/i.test(text) || /more/i.test(m[1]))) return buy(m[2]);
   if ((m = FORGET.exec(text)) && !TIMED.test(m[1])) { const got = buy(m[1]); if (got) return got; }
 
