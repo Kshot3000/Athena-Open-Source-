@@ -32,6 +32,7 @@ export const KEPT = Object.freeze([
   { id: "guess", label: "Your word games", keys: ["athena.guess.v1"], one: "game", many: "games", open: "nav-guess" },
   { id: "markets", label: "Your stock and coin list", keys: ["athena.markets.v1"], one: "name", many: "names", open: "nav-markets" },
   { id: "sudoku", label: "Your sudoku puzzles", keys: ["athena.sudoku.v1"], one: "game", many: "games", open: "nav-sudoku" },
+  { id: "sports", label: "Teams you follow", keys: ["athena.sports.v1"], one: "team", many: "teams", open: "nav-sports" },
   { id: "books", label: "Books you read, and how far", keys: ["athena.books.v1"], one: "book", many: "books", open: "nav-books" },
   { id: "visits", label: "When you last opened her", keys: ["athena.lastSeenAt", "athena.briefDay", "athena.followUpsDismissed.v1"], one: "date", many: "dates" },
 ].map(Object.freeze));
@@ -86,12 +87,12 @@ const SITES = Object.freeze({ __proto__: null,
   "html.duckduckgo.com": ["DuckDuckGo", "Web search"], "api.tavily.com": ["Tavily", "Web search with your own key"], "www.google.com": ["Google", "Web search"], "news.google.com": ["Google News", "Headlines"],
   "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"],
   "api.weather.gov": ["US National Weather Service", "Weather"], "api.open-meteo.com": ["Open-Meteo", "Weather"], "geocoding-api.open-meteo.com": ["Open-Meteo", "Finding a place"],
-  "site.api.espn.com": ["ESPN", "Scores"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices and exchange rates"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices and exchange rates"],
+  "site.api.espn.com": ["ESPN", "Scores and odds"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices and exchange rates"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices and exchange rates"],
   "s3.us-west-2.amazonaws.com": ["Protomaps", "Download of a map"], "tiles.maps.eox.at": ["EOX maps", "Satellite pictures"], "noaa-gfs-bdp-pds.s3.amazonaws.com": ["NOAA", "Wind on the globe"], "noaa-gmgsi-pds.s3.amazonaws.com": ["NOAA", "Clouds on the globe"], "services.swpc.noaa.gov": ["NOAA", "Space weather"], "aviationweather.gov": ["NOAA", "Airport weather"],
   "earthquake.usgs.gov": ["US Geological Survey", "Earthquakes"], "eonet.gsfc.nasa.gov": ["NASA", "Natural events"], "www.gdacs.org": ["GDACS", "Disaster alerts"],
   "api.adsb.lol": ["adsb.lol", "Aircraft"], "celestrak.org": ["CelesTrak", "Satellites"], "www.cisa.gov": ["CISA", "Security alerts"],
   "news.un.org": ["UN News", "World news"], "feeds.bbci.co.uk": ["BBC News", "World news"], "www.aljazeera.com": ["Al Jazeera", "World news"], "en.wikipedia.org": ["Wikipedia", "Reading about a subject"],
-  "hn.algolia.com": ["Hacker News", "What people posted"], "lemmy.world": ["Lemmy", "What people posted"], "gamma-api.polymarket.com": ["Polymarket", "What people posted"],
+  "hn.algolia.com": ["Hacker News", "What people posted"], "lemmy.world": ["Lemmy", "What people posted"], "gamma-api.polymarket.com": ["Polymarket", "Prediction market prices"], "clob.polymarket.com": ["Polymarket", "Prediction market prices"],
   "api.github.com": ["GitHub", "What people posted"], "api.stackexchange.com": ["Stack Exchange", "What people posted"], "itunes.apple.com": ["Apple Podcasts", "What people posted"], "api.dailymotion.com": ["Dailymotion", "What people posted"],
 });
 const WORDS = ["q", "query", "name", "search", "term", "titles", "srsearch", "gsrsearch", "intitle"];

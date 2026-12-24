@@ -7,7 +7,7 @@ const group = (id, name, icon, abilities) => Object.freeze({ id, name, icon, abi
 
 export const GROUPS = Object.freeze([
   group("files", "Files", "files", ["nav-files", "nav-pdf", "nav-folders", "nav-photos", "nav-pc", "nav-anywhere", "nav-dictate"]),
-  group("world", "World", "world", ["nav-world", "nav-now", "nav-markets", "nav-map", "nav-places", "nav-sky", "nav-solar", "nav-pulse"]),
+  group("world", "World", "world", ["nav-world", "nav-now", "nav-sports", "nav-markets", "nav-map", "nav-places", "nav-sky", "nav-solar", "nav-pulse"]),
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play", "nav-qr", "nav-password"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-books", "nav-wiki", "nav-words", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-guess", "nav-sudoku", "nav-music", "nav-water", "nav-room", "nav-hands"]),
@@ -41,7 +41,7 @@ export function groupOf(entity) {
 // Something to say for each ability, in the words a person would use. The home
 // screen offers one or two of them and Explore shows them on the cards.
 export const TRY = Object.freeze({
-  "nav-photos": "Open my photos", "nav-pc": "Find my resume", "nav-pdf": "Sign a PDF", "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-markets": "Show me a chart of Bitcoin", "nav-world": "Brief me on the world",
+  "nav-photos": "Open my photos", "nav-pc": "Find my resume", "nav-pdf": "Sign a PDF", "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-sports": "Who is favored in the Lakers game?", "nav-markets": "Show me a chart of Bitcoin", "nav-world": "Brief me on the world",
   "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place", "nav-map": "Show me a street map of Boston",
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments", "nav-qr": "Make a QR code for my wifi", "nav-password": "Make me a strong password",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-words": "Another word for happy", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
@@ -64,6 +64,7 @@ export const WORDS = Object.freeze({
   "nav-password": "password passphrase pin code generator secure random safe login security",
   "nav-words": "dictionary thesaurus word words synonym antonym opposite meaning define definition spelling vocabulary english",
   "nav-qr": "qr code scan barcode wifi password guests link contact business card share",
+  "nav-sports": "sport odds betting bet gambling spread moneyline prediction market polymarket football basketball baseball hockey soccer nfl nba mlb nhl score standings table league super bowl",
   "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra chart savings loan interest fractal mandelbrot julia butterfly chaos knot",
   "nav-play": "piano harp drums music keyboard synth song learn", "nav-lessons": "teach study school course quiz homework tutor teacher", "nav-wiki": "encyclopedia facts search article offline",
   "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",

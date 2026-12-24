@@ -8,7 +8,7 @@
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, dayTitle, daysAsked, mainGame, untilWords, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
+  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
@@ -16,14 +16,14 @@ import { screenInput } from "./aegis-screen.mjs";
 import { WITHOUT, besideOthers, plainReason, reachOf, reachWords } from "./now-reach.mjs";
 import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
-import { badgeLook, lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
+import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
+import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
 
 export const NOW_PLACE_KEY = "athena.now.place.v1";
 const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
 const REFRESH = 60_000, MAIN_LEAGUES = ["nfl", "nba", "nhl", "mlb", "epl"];
 const SOURCES = "Google News, ESPN, Yahoo Finance, CoinGecko, Coinbase and Open-Meteo";
 const labelOf = id => TOPICS.find(topic => topic.id === id)?.label ?? "";
-const leagueLabel = id => LEAGUES.find(league => league.id === id)?.label ?? "";
 const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
 const reasonOf = error => String(error?.message ?? error).slice(0, 220);
 
@@ -170,16 +170,6 @@ export function createNow(root, host) {
   const status = text => { ui.status.textContent = text; };
 
   // --- Games
-  /** The Heat and the Stars keep their names in every language. */
-  const named = s => { const node = make("strong", "", s.name); node.translate = false; return node; };
-  const clock = ms => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(ms), scored = (g, s) => (g.live || g.done) && s.score !== null;
-  const shortDay = ms => { const day = dayTitle(ms); return /,/.test(day) ? new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(ms) : day; };
-  /** When a game is, or how it ended. Under a day's heading the day is not said again. */
-  function gameWhen(g, dated = false) {
-    if (g.live) return g.detail;
-    const day = dated ? "" : shortDay(g.time), end = g.done ? g.detail || "Final" : g.off ? g.detail : g.tbd ? "time not set" : clock(g.time);
-    return g.done || g.off ? [end, /^(?:To|Yes)/.test(day) ? day.toLowerCase() : day].filter(Boolean).join(", ") : [day, end].filter(Boolean).join(", ");
-  }
   function gameRow(g, { mixed, dated }) {
     const row = make("li"), head = make("p"), won = g.done && g.sides.some(s => g.mine && s.team === g.mine) && g.sides.find(s => s.won); if (g.live) row.dataset.live = "";
     const first = g.live ? "Live" : mixed ? leagueLabel(g.league) : won ? won.team === g.mine ? "Won" : "Lost" : "";
@@ -190,19 +180,6 @@ export function createNow(root, host) {
       side.append(teamBadge(s), named(s), scored(g, s) ? make("b", "", String(s.score)) : make("small", "", s.record)); row.append(side);
     }
     return row;
-  }
-  /** One game, large: both teams in their colours, and between them the score or the time. */
-  function matchup(g, mixed) {
-    const out = make("div", "now-match"), middle = make("div", "now-versus"), [away, home] = g.sides, until = untilWords(g), played = scored(g, away) && scored(g, home);
-    out.style.setProperty("--away", badgeLook(away.color, away.trim).glow); out.style.setProperty("--home", badgeLook(home.color, home.trim).glow); if (g.live) out.dataset.live = "";
-    const team = s => { const side = make("div", "now-team"); if (g.done && s.won) side.dataset.won = ""; side.append(teamBadge(s, true), named(s), make("small", "", s.record)); return side; };
-    const over = g.live ? "Live" : g.done ? "Last game" : g.off ? g.detail : "Next game";
-    middle.append(make("small", "now-kicker", mixed ? `${over} · ${leagueLabel(g.league)}` : over));
-    if (played) { const score = make("b", "now-score"); for (const s of g.sides) { const n = make("span", "", String(s.score)); if (g.done && !s.won && g.sides.some(other => other.won)) n.dataset.less = ""; score.append(n); } middle.append(score, make("span", "", g.live ? g.detail : gameWhen(g))); }
-    else { const day = dayTitle(g.time).split(", "); middle.append(make("b", "now-day-name", day[0]), make("span", "", [day[1], g.tbd ? "time not set" : clock(g.time)].filter(Boolean).join(", "))); if (until) middle.append(make("em", "", until)); }
-    const where = [g.venue.name, g.venue.city].filter((part, i, all) => part && all.indexOf(part) === i).join(", "), facts = make("p", "now-where");
-    if (where) facts.append(make("span", "", where)); if (g.tv.length && !g.done) facts.append(make("span", "", `US TV: ${g.tv.join(", ")}`));
-    out.append(team(away), middle, team(home)); if (facts.childElementCount) out.append(facts); return out;
   }
 
   // --- Cards

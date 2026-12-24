@@ -59,7 +59,7 @@ export function makeTranslator(pack, when = () => null) {
     if (!text || text.length > LONGEST || !/\p{L}/u.test(text)) return null;
     if (exact.has(text)) return exact.get(text);
     // Several sentences, each known: "Good evening, Kim. Welcome back."
-    const sentences = text.split(/(?<=[.?!]) (?=\p{Lu})/u);
+    const sentences = text.split(/(?<=[.?!]) (?=[\p{Lu}\p{N}])/u);
     // They go first, so the gap for a name never swallows the next sentence.
     if (sentences.length > 1) {
       const all = sentences.map(s => exact.get(s) ?? filled(s));
