@@ -52,8 +52,9 @@ for (const [name, options] of [["phone", PHONE], ["desktop", DESKTOP]].filter(([
   await speak("Um, open my files"); assert.ok(await page.locator("#page-files").isVisible(), "files");
   // The owner's own examples.
   await speak("Show me the last thirty days of electric cars."); assert.ok(await open("pulse"), "Last 30 days"); assert.match(await page.evaluate(() => document.querySelector("#pulse").textContent + [...document.querySelectorAll("#pulse input")].map(field => field.value).join(" ")), /electric cars/); await shot(`${name}-last-30-days`);
-  await speak("show me Chicago"); assert.ok(await page.locator("dialog.world").evaluate(node => node.open), "God's Eye"); await page.waitForTimeout(1500); await shot(`${name}-chicago`); assert.match(await page.locator("dialog.world").textContent(), /Chicago/); assert.doesNotMatch(await page.locator("dialog.world").textContent(), /could not reach the place search/);
   await speak("show me your tools"); assert.ok(await page.locator("#oly-explore").isVisible(), "tools"); await shot(`${name}-tools`);
+  // She tells about the place then, and her microphone waits, so this comes last.
+  await speak("show me Chicago"); assert.ok(await page.locator("dialog.world").evaluate(node => node.open), "God's Eye"); await page.waitForTimeout(1500); await shot(`${name}-chicago`); assert.match(await page.locator("dialog.world").textContent(), /Chicago/); assert.doesNotMatch(await page.locator("dialog.world").textContent(), /could not reach the place search/);
   assert.deepEqual(asked, [], "her model was not asked");
   if (name === "phone") { await speak("open the marketplace"); assert.match(await lastReply(), /I heard “marketplace”, and I have no page with that name/); await shot("phone-no-page"); assert.deepEqual(asked, []); }
   // Every card there is opens the same page when it is asked for by name.
