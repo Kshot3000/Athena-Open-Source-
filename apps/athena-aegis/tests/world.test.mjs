@@ -222,3 +222,11 @@ test("World is handed her answer as words, not as a speech plan", () => {
   assert.match(app, /import \{[^}]*\bspeechText\b[^}]*\} from "\.\/voice\.mjs"/);
   assert.match(app, /world\.say\(speechText\(reply\.content\)\.text\)/);
 });
+
+test("a briefing with no internet never passes a kept copy off as now", () => {
+  const none = briefingScript({ stops: [], sources: [], failed: ["USGS", "GDACS"], offline: "none" });
+  assert.equal(none.opening, "I can't reach the internet right now, so I can't tell you what's happening in the world.");
+  const kept = briefingScript({ stops: [{ entity: {}, text: "x" }], sources: ["USGS"], stale: ["USGS"], offline: "none" });
+  assert.match(kept.opening, /what was happening in the world when I last looked/); assert.doesNotMatch(kept.opening + kept.closing, /as of|latest/);
+  assert.match(briefingScript({ stops: [], sources: [], offline: "stay" }).opening, /^I'm set to stay offline/);
+});

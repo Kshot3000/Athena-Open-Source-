@@ -16,6 +16,7 @@ import { liveClouds } from "./world-clouds.mjs";
 import { isLight } from "./light.mjs";
 import { knownCity } from "./world-cities.mjs";
 import { regionCalled } from "./world-waters.mjs";
+import { besideOthers, cutOff } from "./now-reach.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
 export const CONSENT_KEY = "athena.world.sources.v5";
@@ -36,9 +37,9 @@ const STORY = new Set(["news", "quakes", "disasters", "events", "sports", "weath
 
 export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
-  const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], withheld: 0, timer: 0, run: 0 }]));
+  const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], why: [], fresh: false, withheld: 0, timer: 0, run: 0 }]));
   const feeds = new Map();
-  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0;
+  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0, offline = "", again = 0;
 
   const motion = () => deps.motion();
   const consented = () => {
@@ -147,10 +148,10 @@ export function createWorld(dialog, deps) {
         const raw = await liveClouds(deps.invoke, { small: isLight() });
         if (run !== layer.run || !layer.on) return;
         // A picture is out within the hour; an older one is a kept copy.
-        Object.assign(layer, { raw, at: Date.now(), state: "ready", failed: [], stale: Date.now() - raw.time > 4 * 3_600_000 ? ["NOAA"] : [], note: `Seen ${ago(raw.time)}.` });
+        Object.assign(layer, { raw, at: Date.now(), state: "ready", why: [], fresh: true, failed: [], stale: Date.now() - raw.time > 4 * 3_600_000 ? ["NOAA"] : [], note: `Seen ${ago(raw.time)}.` });
       } catch (error) {
         if (run !== layer.run || !layer.on) return;
-        Object.assign(layer, { state: layer.raw ? "ready" : "error", failed: ["NOAA"], note: String(error?.message ?? error) });
+        Object.assign(layer, { state: layer.raw ? "ready" : "error", failed: ["NOAA"], why: [String(error?.message ?? error)], fresh: false, note: besideOthers(String(error?.message ?? error)) });
       }
       if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.raw ? LAYER[id].refresh : 120) * 1000);
       paint(id); renderLayers(); return;
@@ -161,18 +162,18 @@ export function createWorld(dialog, deps) {
         if (run !== layer.run || !layer.on) return;
         // NOAA replaces a forecast every six hours; a much older one is a kept copy.
         const old = Date.now() - field.run > 18 * 3_600_000;
-        Object.assign(layer, { raw: field, at: Date.now(), state: "ready", failed: [], stale: old ? ["NOAA"] : [], note: old ? `Showing the forecast made ${ago(field.run)}.` : "" });
+        Object.assign(layer, { raw: field, at: Date.now(), state: "ready", why: [], fresh: true, failed: [], stale: old ? ["NOAA"] : [], note: old ? `Showing the forecast made ${ago(field.run)}.` : "" });
       } catch (error) {
         if (run !== layer.run || !layer.on) return;
-        Object.assign(layer, { state: layer.raw ? "ready" : "error", failed: ["NOAA"], note: String(error?.message ?? error) });
+        Object.assign(layer, { state: layer.raw ? "ready" : "error", failed: ["NOAA"], why: [String(error?.message ?? error)], fresh: false, note: besideOthers(String(error?.message ?? error)) });
       }
       if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.raw ? LAYER[id].refresh : 120) * 1000);
       paint(id); renderLayers(); return;
     }
     const spec = LAYER[id], sources = [...spec.feeds, ...(spec.scores ?? []).map(league => `scores:${league}`)], results = await Promise.allSettled(sources.map(async feed => ({ feed, answer: await read(feed) })));
     if (run !== layer.run || !layer.on) return;
-    const items = [], failed = [], stale = [], notes = [];
-    let raw = null, fetched = 0, withheld = 0;
+    const items = [], failed = [], stale = [], notes = [], why = [];
+    let raw = null, fetched = 0, withheld = 0, fresh = false;
     results.forEach((result, i) => {
       const feed = sources[i], name = feed.startsWith("scores:") ? "ESPN" : NAMES[feed];
       try {
@@ -189,8 +190,9 @@ export function createWorld(dialog, deps) {
         else if (id === "aurora") raw = parseAurora(text);
         else items.push(...PARSE[id](text));
         fetched = Math.max(fetched, time);
-        if (old) { stale.push(name); notes.push(`${note} Showing the copy saved ${ago(time)}.`); }
-      } catch (error) { failed.push(name); notes.push(error.message); }
+        if (old) { stale.push(name); why.push(note); notes.push(`${besideOthers(note)} Showing the copy saved ${ago(time)}.`); }
+        else fresh = true;
+      } catch (error) { failed.push(name); why.push(error.message); notes.push(besideOthers(error.message)); }
     });
     const screened = admit(items, deps.screen);
     withheld = screened.withheld;
@@ -198,7 +200,7 @@ export function createWorld(dialog, deps) {
     const unread = failed.length === sources.length;
     // A failed refresh keeps what is already shown and says so.
     if (!unread || !layer.at) Object.assign(layer, { items: screened.entities, raw });
-    Object.assign(layer, { state: unread ? "error" : "ready", at: fetched || layer.at, failed: [...new Set(failed)], stale: [...new Set(stale)], withheld, note: [...new Set(notes)].join(" ") });
+    Object.assign(layer, { state: unread ? "error" : "ready", at: fetched || layer.at, failed: [...new Set(failed)], stale: [...new Set(stale)], withheld, why, fresh, note: [...new Set(notes)].join(" ") });
     if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.items.some(e => e.live) ? 90 : spec.refresh) * 1000);
     paint(id); renderLayers(); renderList();
   }
@@ -211,7 +213,7 @@ export function createWorld(dialog, deps) {
     if (on && WINDS.has(id)) for (const other of WINDS) if (other !== id && layers.get(other).on) void set(other, false);
     if (!on) {
       layer.run++; clearTimeout(layer.timer);
-      Object.assign(layer, { state: "off", items: [], raw: null, at: 0, note: "", failed: [], stale: [], withheld: 0 });
+      Object.assign(layer, { state: "off", items: [], raw: null, at: 0, note: "", failed: [], stale: [], why: [], fresh: false, withheld: 0 });
       if (chosen?.layer === id) choose(null);
       paint(id); renderLayers(); renderList();
       return Promise.resolve();
@@ -248,16 +250,36 @@ export function createWorld(dialog, deps) {
   }
 
   // ── Panels ───────────────────────────────────────────────────────
+  /** OFFLINE-2: with no internet World says so once, over the globe, and not in every layer. */
+  function reach() {
+    const before = offline, on = LAYERS.filter(l => l.id !== "imagery" && layers.get(l.id).on).map(l => layers.get(l.id));
+    // While some are still being asked, what was found before stands, unless one has just come through.
+    if (on.some(l => l.fresh)) offline = "";
+    else if (!on.some(l => l.state === "loading")) offline = cutOff(on.flatMap(l => l.why), navigator.onLine !== false);
+    dialog.toggleAttribute("data-offline", !!offline); $("offline").hidden = !offline;
+    if (offline) {
+      const [title, more] = offline === "stay" ? ["I'm staying offline", "You asked me to in Privacy. The globe still works."]
+        : ["No internet right now", on.some(l => l.at) ? "This is what I last saved. I look again every minute." : "The globe still works. I look again every minute."];
+      // Said again only when it changes: a screen reader reads this line out.
+      if ($("offline-title").textContent !== title) $("offline-title").textContent = title;
+      if ($("offline-more").textContent !== more) $("offline-more").textContent = more;
+    }
+    if (offline !== before) renderList();
+    clearTimeout(again); if (offline === "none" && dialog.open) again = setTimeout(retry, 60_000);
+  }
+  function retry() { if (dialog.open && offline) for (const l of LAYERS) if (l.id !== "imagery" && layers.get(l.id).on) void load(l.id); }
   function renderLayers() {
+    reach();
     for (const spec of LAYERS) {
       const layer = layers.get(spec.id), row = $(`layer-${spec.id}`), box = row.querySelector("input"), count = row.querySelector("b"), note = row.querySelector("small");
       box.checked = layer.on;
       const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : ["aurora", "imagery", "clouds", ...WINDS].includes(spec.id) ? null : showing(spec.id).length;
-      count.textContent = !layer.on ? "" : layer.state === "loading" ? "…" : layer.state === "error" && !layer.at ? "!" : at !== null && LIVE_ONLY.has(spec.id) ? "live only" : total === null ? "on" : (total ?? 0).toLocaleString("en-US");
-      note.textContent = [spec.note, layer.on ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
+      count.textContent = !layer.on ? "" : layer.state === "loading" ? "…" : layer.state === "error" && !layer.at ? offline ? "" : "!" : at !== null && LIVE_ONLY.has(spec.id) ? "live only" : total === null ? "on" : (total ?? 0).toLocaleString("en-US");
+      const asked = row.querySelector("button").getAttribute("aria-expanded") === "true", wrong = layer.on && layer.state === "error" && !offline;
+      note.textContent = !asked && wrong ? layer.note : [spec.note, layer.on ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
       row.dataset.state = layer.state;
       // A layer that failed says why without being asked.
-      note.hidden = row.querySelector("button").getAttribute("aria-expanded") !== "true" && !(layer.on && layer.state === "error");
+      note.hidden = !asked && !wrong;
     }
   }
   function visible() {
@@ -279,7 +301,7 @@ export function createWorld(dialog, deps) {
     if (focus) [...box.children].find(row => row.dataset.id === focus)?.focus({ preventScroll: true });
     const any = LAYERS.some(l => layers.get(l.id).on), loading = LAYERS.some(l => layers.get(l.id).state === "loading");
     $("empty").hidden = items.length > 0;
-    $("empty").textContent = loading ? "Reading the sources…" : any ? "Nothing to list from the layers that are on." : "The globe is ready. Go live to see what is happening now.";
+    $("empty").textContent = offline === "stay" ? "I'm set to stay offline, so there is nothing new to show." : offline ? "No internet right now, so there is nothing to list." : loading ? "Reading the sources…" : any ? "Nothing to list from the layers that are on." : "The globe is ready. Go live to see what is happening now.";
     $("count").textContent = items.length > 80 ? `Top 80 of ${items.length}` : items.length ? String(items.length) : "";
     $("live").hidden = LAYERS.every(l => !l.core || layers.get(l.id).on);
   }
@@ -534,7 +556,7 @@ export function createWorld(dialog, deps) {
     const sources = [...new Set(wanted.flatMap(id => LAYER[id].feeds.map(feed => NAMES[feed])))].filter(name => !failed.includes(name));
     const stops = planBriefing({ entities: [...all.flatMap(l => l.items), ...layers.get("sports").items], country });
     if (stops.some(s => s.entity.layer === "sports")) sources.push("ESPN");
-    const script = briefingScript({ stops, sources, failed, stale, country });
+    const script = briefingScript({ stops, sources, failed, stale, country, offline });
     return { stops, script };
   }
   async function startBriefing(country = null) {
@@ -834,7 +856,8 @@ export function createWorld(dialog, deps) {
   });
   for (const name of ["layers", "events"]) $(`${name}-tab`).addEventListener("click", () => { dialog.dataset.panel = dialog.dataset.panel === name ? "" : name; renderTabs(); });
   const renderTabs = () => { for (const name of ["layers", "events"]) $(`${name}-tab`).setAttribute("aria-expanded", String(dialog.dataset.panel === name)); };
-  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, restAfter()); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
+  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); clearTimeout(again); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, restAfter()); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
+  globalThis.addEventListener("online", () => setTimeout(retry, 1500));
   document.addEventListener("visibilitychange", () => { if (!dialog.open) return; if (document.hidden) globe?.stop(); else globe?.start(); });
   function renderVoice() {
     const able = deps.voice.available();

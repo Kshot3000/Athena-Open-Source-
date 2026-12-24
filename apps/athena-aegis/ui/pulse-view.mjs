@@ -13,6 +13,8 @@ import { language } from "./language.mjs";
 import { createPulseScene } from "./pulse-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
+import { WITHOUT, cutOff } from "./now-reach.mjs";
+import { ideaCards } from "./start-page.mjs";
 
 /** Reading time for a caption nobody is speaking. */
 export const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
@@ -83,13 +85,13 @@ export function pulseSummary(topic, stories, statuses) {
 export function createPulse(root, host) {
   const $ = name => root.querySelector(`[data-pulse="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "hint", "start", "close", "count"].map(name => [name, $(name)]));
-  let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", here = 0, searching = false, touring = false, statuses = [], read = null, reading = false, only = null, onlyDay = null;
+  const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "hint", "start", "without", "without-list", "close", "count"].map(name => [name, $(name)]));
+  let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", here = 0, searching = false, touring = false, statuses = [], read = null, reading = false, only = null, onlyDay = null, gap = "", again = 0, tell = () => {};
   if (host.phone) root.dataset.touch = "";
 
   // On a narrow screen her read heads the list instead of floating, and so do the topics to begin with.
   const narrow = matchMedia("(max-width: 760px)");
-  const placeRead = () => { if (narrow.matches) ui.list.before(ui.start, ui.read); else { ui.detail.before(ui.read); ui.hint.before(ui.start); } };
+  const placeRead = () => { if (narrow.matches) ui.list.before(ui.start, ui.without, ui.read); else { ui.detail.before(ui.read); ui.hint.before(ui.start, ui.without); } };
   narrow.addEventListener("change", placeRead); placeRead();
 
   const names = PULSE_SOURCES.map(source => source.label);
@@ -128,6 +130,23 @@ export function createPulse(root, host) {
     ui.hint.textContent = host.phone ? "" : ui.whole.hidden ? "Each bar is a day. Click one or turn the wheel to fly in. Drag to walk around the month."
       : "Turn the wheel to travel through the days. Drag to look around.";
   }
+
+  /** OFFLINE-2: with no connection eight sources that did not answer are one reason, and what works without it stands in place of the topics. */
+  function paintGap(next) {
+    clearTimeout(again); gap = next; root.toggleAttribute("data-gap", !!gap); ui.without.hidden = !gap;
+    if (gap && !ui["without-list"].children.length) ui["without-list"].append(...ideaCards(document, WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } }))));
+    if (gap === "none" && root.open) again = setTimeout(retry, 60_000);
+    panels();
+  }
+  /** The same topic once more, without a word until something answers. */
+  async function retry() {
+    if (gap !== "none" || searching || !root.open) return;
+    const mine = run, found = await collectPulse(topic, { feed: host.feed, stale: () => mine !== run });
+    if (mine !== run || !root.open) return;
+    if (found.statuses.every(status => status.state === "failed")) { paintGap(gap); return; }
+    settle(found); tell(pulseSummary(topic, stories, statuses));
+  }
+  globalThis.addEventListener?.("online", () => setTimeout(retry, 1500));
 
   function renderSources() {
     const shown = shownBySource(stories);
@@ -329,40 +348,47 @@ export function createPulse(root, host) {
     searching = true; stories = []; selected = null; read = null; reading = false; only = onlyDay = null; rise();
     if (host.phone) ui.topic.blur();
     statuses = PULSE_SOURCES.map(source => ({ id: source.id, state: "searching", count: 0, reason: "" }));
-    const paint = found => {
-      statuses = found.statuses;
-      if (found.today && found.today !== today) { today = found.today; scene?.setWindow(today); }
-      stories = today ? rankPulse(topic, found.items, today) : [];
-      scene?.setStories(stories);
-      renderSources(); renderList(); renderDays(); renderDetail(); renderRead(); renderBar();
-    };
+    paintGap(""); tell = done;
     paint({ statuses, items: [], today });
     scene?.focus(null);
     say(`Searching 8 public sources for ${topic}…`);
     const found = await collectPulse(topic, { feed: host.feed, stale: () => mine !== run, onUpdate: paint });
     if (mine !== run) return;
-    searching = false; paint(found);
-    renderSources();
+    searching = false; settle(found);
+    done(gap === "none" ? `I can't reach the internet right now, so I could not search the last 30 days on ${topic}.` : pulseSummary(topic, stories, statuses));
+    if (!stories.length || !root.open) return;
+    // On a phone the stories come first: she talks through them only where she talks aloud, or when asked to.
+    if (host.phone) { if (aloud) await startTour({ aloud }); if (mine === run && root.open) void writeRead(mine); }
+    else { void writeRead(mine); void startTour({ aloud }); }
+  }
+  /** Shows what has come so far. */
+  function paint(found) {
+    statuses = found.statuses;
+    if (found.today && found.today !== today) { today = found.today; scene?.setWindow(today); }
+    stories = today ? rankPulse(topic, found.items, today) : [];
+    scene?.setStories(stories);
+    renderSources(); renderList(); renderDays(); renderDetail(); renderRead(); renderBar();
+  }
+  /** Everything has answered or failed: show it, and say in one line what came of it. */
+  function settle(found) {
+    paint(found);
     const failed = statuses.filter(s => s.state === "failed").length;
-    done(pulseSummary(topic, stories, statuses));
+    paintGap(failed === statuses.length ? cutOff(statuses.map(s => s.reason), globalThis.navigator?.onLine !== false) : "");
     if (!stories.length) {
-      say(failed === statuses.length ? "None of the sources answered. Check the internet connection, then search again." : `Nothing public matched ${topic} in the last 30 days. Try fewer or broader words.`, "error");
+      say(gap === "none" ? `No internet right now. I search for ${topic} again every minute while this page is open.` : gap === "stay" ? "I'm staying offline, because you asked me to in Privacy. Nothing was searched."
+        : failed === statuses.length ? "None of the sources answered. Check the internet connection, then search again." : `Nothing public matched ${topic} in the last 30 days. Try fewer or broader words.`, "error");
       return;
     }
     const total = stories.reduce((n, story) => n + story.items.length, 0);
     say([`${total} ${total === 1 ? "item" : "items"} about ${topic}, strongest first.`,
       failed ? `${failed} of ${statuses.length} sources did not answer.` : "",
       found.withheld ? `Aegis withheld ${found.withheld}.` : ""].filter(Boolean).join(" "));
-    if (!root.open) return;
-    // On a phone the stories come first: she talks through them only where she talks aloud, or when asked to.
-    if (host.phone) { if (aloud) await startTour({ aloud }); if (mine === run && root.open) void writeRead(mine); }
-    else { void writeRead(mine); void startTour({ aloud }); }
   }
 
   function open(raw = "", options = {}) {
     if (!root.open) root.showModal();
-    openScene(); wake(); renderSources(); renderBar();
-    if (!raw) { if (host.phone) { const title = bar.querySelector("h2"); title.tabIndex = -1; title.focus({ preventScroll: true }); } else ui.topic.focus();  /* there the keyboard would cover the topics */ if (!stories.length) say("What should Athena look up?"); return "open"; }
+    openScene(); wake(); renderSources(); renderBar(); if (gap) void retry();
+    if (!raw) { if (host.phone) { const title = bar.querySelector("h2"); title.tabIndex = -1; title.focus({ preventScroll: true }); } else ui.topic.focus();  /* there the keyboard would cover the topics */ if (!stories.length && !gap) say("What should Athena look up?"); return "open"; }
     ui.topic.value = raw;
     const plan = planPulse(raw, { permission: host.permission(), native: host.native() });
     if (plan.ok && plan.ask && !options.approved) {
@@ -390,7 +416,7 @@ export function createPulse(root, host) {
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", event => { if (selected !== null || touring || !(scene?.whole ?? true)) { event.preventDefault(); select(null, { byOwner: true }); } });
   root.addEventListener("close", () => {
-    endTour(); host.stopAsking(); scene?.stop(); pendingDone = undefined;
+    clearTimeout(again); endTour(); host.stopAsking(); scene?.stop(); pendingDone = undefined;
     // The search itself finishes, so the conversation still gets its answer.
   });
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = scenePending = null; return true; });

@@ -204,11 +204,16 @@ export function planBriefing({ entities, now = Date.now(), country = null, limit
 }
 
 /** The whole script: opening line, one line per stop, closing line. */
-export function briefingScript({ stops, sources, failed = [], stale = [], country = null, now = new Date() }) {
+export function briefingScript({ stops, sources, failed = [], stale = [], country = null, now = new Date(), offline = "" }) {
   const where = country ? `in ${spokenCountry(country)}` : "in the world";
   const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(now);
   const missing = failed.length ? ` I could not reach ${new Intl.ListFormat("en").format(failed)}.` : "";
   const old = stale.length ? ` ${new Intl.ListFormat("en").format(stale)} did not answer, so I used the last copy saved on this device.` : "";
+  // With no connection the names of the sources help nobody, and a kept copy is not "now".
+  if (offline === "stay" && !stops.length) return { opening: `I'm set to stay offline, so I can't tell you what's happening ${where}.`, closing: "" };
+  if (offline) return stops.length
+    ? { opening: `${offline === "stay" ? "I'm set to stay offline." : "I can't reach the internet right now."} This is what was happening ${where} when I last looked.`, closing: "That is all I have saved on this device. Ask me about any of it." }
+    : { opening: `I can't reach the internet right now, so I can't tell you what's happening ${where}.`, closing: "" };
   if (!stops.length) return { opening: sources.length ? `I found no recent events ${where} in the sources I could read.${missing}${old}` : `I can't tell you what's happening ${where} right now.${missing}`, closing: "" };
   return {
     opening: `Here is what's happening ${where}, as of ${clock}.`,
