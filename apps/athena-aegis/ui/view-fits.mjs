@@ -18,7 +18,7 @@ const ABOUT = {
   molecule: /\b(?:molecul\w*|atoms?|chemi\w*|compounds?|formula|bonds?|structure|dna|acid|proteins?|elements?|made of|caffeine|coffee|sugar|glucose|salt|vitamins?|medicines?|drugs?|aspirin|ibuprofen|penicillin|alcohol|pepper|spicy|burns?|chocolate|smell\w*|taste\w*|h2o|co2|oxygen|3d)\b/i,
   graph: /\b(?:graph\w*|plot\w*|curves?|function|parabola|path|trajectory|equation|formula|sine?|cos\w*|tan|slope|axis|axes|line|exponential|logarithm\w*|quadratic|y|f|charts?|diagram|savings?|loan|interest|fractals?|mandelbrot|julia|butterfly effect|chaos|attractors?|m[oö]bius|klein|trefoil|torus|knots?|math\w*)\b|[=^]|\bx\b/i,
   chess: /\b(?:chess|checkmate|pawns?|rooks?|bishops?|knights?|grandmaster|board game|castling|(?:play|have|want|start|fancy) (?:a |me |you |some )?(?:game|you)|beat (?:you|me)|play against)\b/i,
-  music: /\b(?:music\w*|songs?|tunes?|melod\w*|lyre|harp|piano|guitar|instrument\w*|sing|playlist|listen\w*|visuali[sz]er|soundtrack|play (?:me )?(?:some|something|anything)|put on (?:some|something)|background (?:noise|sound))\b/i,
+  music: /\b(?:music\w*|songs?|tunes?|melod\w*|lyre|harp|piano|guitar|instrument\w*|sing|playlist|listen\w*|visuali[sz]er|soundtrack|play (?:me )?(?:some|something|anything)|put on (?:some|something)|background (?:noise|sound)|(?:rain|ocean|sea|wave|nature|sleep|white|brown|fan) (?:sounds?|noise)|sounds? of (?:the )?(?:rain|ocean|sea|waves))\b/i,
 };
 /** Asking for a plan or a text: a view would only lie on top of it, unless they ask to see one. */
 const WANTS_TEXT = /\b(?:plan|planning|organi[sz]e|ideas?|checklist|to.?do|budget|recipes?|party|wedding|trip|itinerary|schedule|letter|e-?mail|essay|invitation|gifts?|presents?|recommend\w*|write|draft)\b/i;

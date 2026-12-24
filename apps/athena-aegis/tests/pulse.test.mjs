@@ -307,7 +307,7 @@ test("the stage waits for its programs, frames itself beside the lists, and offe
   assert.match(scene, /setPanels\(next\)/);
   assert.match(view, /scene\?\.setPanels\(wide \? \{ left, right, top: bar\.offsetTop \+ bar\.offsetHeight, bottom: root\.clientHeight - low\.offsetTop \}/);
   assert.match(view, /const low = ui\.caption\.hidden \? foot : ui\.caption;/, "the tunnel keeps clear of her words");
-  assert.match(view, /ui\.whole\.hidden = selected === null && \(scene\?\.whole \?\? true\);/);
+  assert.match(view, /ui\.whole\.hidden = selected === null && onlyDay === null && \(scene\?\.whole \?\? true\)/);
   // PC test, round 8: turned up fast from the whole month, the wheel left only black sky.
   assert.match(scene, /if \(step <= 0\) return;/, "from outside there is nothing further out to turn the wheel to");
   assert.match(scene, /goal\.pos\.z >= MOUTH - 0\.01\) \{\n      \/\/ Backing out[^\n]+\n      onPick\(null\)/, "backing out through the mouth is the way to the whole month");
@@ -346,7 +346,7 @@ test("no dialog in the app sits inside another, where it could never open", () =
 // With a story open the gold bar marked the day the eye stands at, a day or two in front of the story.
 test("with a story open, the marked bar is that story's own day", () => {
   const view = readFileSync(new URL("../ui/pulse-view.mjs", import.meta.url), "utf8");
-  assert.match(view, /lead = stories\.find\(story => story\.id === selected\)\?\.items\[0\], at = lead \? lead\.live \? 0 : Math\.min\(WINDOW_DAYS - 1, Math\.max\(0, lead\.age\)\) : age;/);
+  assert.match(view, /lead = stories\.find\(story => story\.id === selected\)\?\.items\[0\], at = !lead && onlyDay !== null \? onlyDay : lead \? lead\.live \? 0 : Math\.min\(WINDOW_DAYS - 1, Math\.max\(0, lead\.age\)\) : age;/);
   assert.match(view, /toggleAttribute\("data-here", inside && Number\(bar\.dataset\.age\) === at\)/);
   assert.match(view, /renderDetail\(\); paintDay\(here\);/, "and it moves there at once, before the eye has flown");
 });

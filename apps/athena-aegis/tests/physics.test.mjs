@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { WAVE, createCradle, createPile, dominoPieces, fallAt, fallTime, swingRate, templePieces, towerPieces, waveAngle, waveLength } from "../ui/physics-sim.mjs";
+import { TEMPLE_AIM, WAVE, createCradle, createPile, dominoPieces, fallAt, fallTime, swingRate, templePieces, towerPieces, waveAngle, waveLength } from "../ui/physics-sim.mjs";
 import { CHAOS, FALLERS, ORBITS, createChaos, createOrbits, createSilk, fallTimeInAir, fallenInAir, ringSpeed, topSpeed } from "../ui/physics-toys.mjs";
 import { DROP, PILES, PULLED, SCENES, WORLDS, parsePhysicsRequest, physicsAnswer, worldById } from "../ui/physics-source.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
@@ -71,6 +71,8 @@ test("a tower stays a tower when it is falling", () => assert.deepEqual(parsePhy
 
 test("a temple stands by its own weight, falls to one ball, and time puts every stone back", () => {
   for (const gravity of [1.62, 9.81]) { const pile = createPile(templePieces(), { gravity }); for (const body of pile.bodies) body.wakeUp(); run(pile, 4); assert.equal(pile.fallen(), 0, `stands at ${gravity}`); }
+  // Seen on Alien, 2026-12-23: the button's ball moved 6 of 40 stones. From the opening view it brings the roof down, on Earth and on the Moon.
+  for (const gravity of [1.62, 9.81]) for (const aim of [TEMPLE_AIM.low, TEMPLE_AIM.high]) { const pile = createPile(templePieces(), { gravity, slip: 0.42, grip: 0.6, edge: 9 }); pile.throwBall([7.7, 5.2, 13.5], [0, aim, TEMPLE_AIM.z]); run(pile, 4); assert.ok(pile.fallen() > 25, `${gravity} ${aim}: ${pile.fallen()}`); }
   const pieces = templePieces(), pile = createPile(pieces, { gravity: 9.81 }), home = pile.bodies.map(b => [b.position.x, b.position.y, b.position.z]);
   pile.throwBall([10, 5, 19], [0, 2.4, 0]); run(pile, 5); assert.ok(pile.fallen() > 20, String(pile.fallen())); assert.ok(pile.past > 200);
   let steps = 0; while (pile.back(3)) assert.ok(++steps < 400); assert.equal(pile.fallen(), 0); assert.equal(pile.past, 0); assert.equal(pile.still, true); assert.equal(pile.bodies.length, pieces.length, "the ball is out of the way");

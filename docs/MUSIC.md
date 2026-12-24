@@ -10,8 +10,15 @@ drawn full screen as it plays.
   and Deep focus. Each is composed when you choose it and lasts two to three and a half
   minutes. When it ends she makes up another. "Play some music for sleeping",
   "something cheerful" or "music while I work" pick the mood.
+- **Sounds to rest by.** Rain, sea waves, white noise and brown noise, which is deep like a fan.
+  "Play rain", "ocean sounds", "white noise". They go on until you stop them.
+- **It stops when you say.** "Play rain for 30 minutes", "play music until 11", "stop the music in 20
+  minutes", or, while something plays, "set a sleep timer for an hour". The clock button on the page
+  does the same. The last 20 seconds get softer, then it is quiet: nothing rings. "Until I fall asleep" is 45 minutes. "When will
+  the music stop" tells you, and "cancel the sleep timer" lets it go on.
 - **Pieces she knows.** Bach's Prelude in C, Pachelbel's Canon in D, the
   first part of Für Elise, Brahms' Lullaby, Greensleeves, Ode to Joy and Amazing Grace.
+  "Play some classical music", "piano music", "something by Beethoven" and "lullabies" find them.
 - **Your songs.** Choose them or drop them on the page: MP3, M4A, FLAC, WAV, OGG
   and Opus where the system can decode them, up to 80 MB each. On a PC you can
   give her one folder with music; she keeps the choice, lists up to 5,000 songs below it and
@@ -32,6 +39,9 @@ drawn full screen as it plays.
 - `ui/music-mixer.mjs` plays those notes with the recordings of real instruments
   that the [Instruments view](INSTRUMENTS.md) uses, and adds a hall. It runs in a
   worker (`ui/music-worker.mjs`), so nothing waits for it, and the next piece is ready before this one ends.
+- `ui/music-sounds.mjs` works out rain, waves and noise from chance in the same worker: one minute whose
+  end runs into its beginning. No recordings are used.
+- `ui/music-until.mjs` reads when the music is to stop. The player holds the time; it is not a reminder and ends when the music does.
 - `ui/music-tags.mjs` reads names, makers and covers out of the files (ID3, FLAC,
   Ogg, MP4). Every length is checked, because files come from strangers.
 - `src-tauri/src/music_folder.rs` reads the one chosen folder: sound files only,
@@ -54,5 +64,8 @@ drawn full screen as it plays.
 
 ## Limits
 
+- A style she has not, such as jazz, and a sound she cannot make, such as thunder, is said so. An own song by that name plays first.
+- The end is kept by the app: a PC that sleeps stops the sound itself, and the end passes while it sleeps.
+- How the four sounds are to the ear was not judged by a person yet.
 - No streaming services. A named artist or song plays only from your own songs.
 - In a child's profile the folder is a grown-up's choice; single songs still work.

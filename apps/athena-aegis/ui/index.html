@@ -948,6 +948,10 @@
       <p>Athena composes these the moment you choose one, on recordings of real instruments. No two are the same.</p>
       <div class="music-moods" data-music="moods"></div>
     </section>
+    <section class="music-sounds" aria-labelledby="music-sounds">
+      <h3 id="music-sounds">Sounds to rest by</h3>
+      <ol class="music-rows" data-music="sounds"></ol>
+    </section>
     <section aria-labelledby="music-known">
       <h3 id="music-known">Pieces she knows</h3>
       <ol class="music-rows" data-music="known"></ol>
@@ -966,6 +970,7 @@
   </div>
   <div class="music-card" data-music="card" aria-hidden="true"><strong></strong><span></span></div>
   <aside class="pulse-panel music-panel" data-music="queue" aria-label="Playing next" hidden><h3>Playing next</h3><ol class="music-rows" data-music="coming"></ol></aside>
+  <aside class="pulse-panel music-panel music-rest" data-music="rest" aria-label="Stop after a while" hidden><h3>Stop after a while</h3><p>The music gets softer at the end, then stops. Nothing rings.</p><div data-music="ends" role="group" aria-label="Stop after a while"></div><button type="button" data-music="unend" hidden>Let it go on</button></aside>
   <aside class="pulse-panel music-panel" data-music="looks" aria-label="Visuals" hidden><h3>Visuals</h3><div class="music-scenes" data-music="scenes" role="group" aria-label="Visuals"></div><button type="button" data-music="auto">Change by itself</button></aside>
   <footer class="pulse-foot music-bar">
     <div class="music-line"><span data-music="at"></span><div class="sky-bar"><div class="sky-track"></div><input type="range" min="0" step="1" value="0" data-music="seek" aria-label="Place in the song"></div><span data-music="long"></span></div>
@@ -978,6 +983,7 @@
       <button type="button" data-music="once" aria-label="Repeat this one" title="Repeat this one"></button>
     </div>
     <div class="music-more">
+      <button type="button" data-music="show-rest" aria-expanded="false" aria-label="Stop after a while" title="Stop after a while"></button>
       <button type="button" data-music="show-looks" aria-expanded="false" aria-label="Visuals" title="Visuals"></button>
       <button type="button" data-music="show-queue" aria-expanded="false" aria-label="Playing next" title="Playing next"></button>
       <label class="music-volume"><span class="sr-only">Volume</span><i data-music="speaker" aria-hidden="true"></i><input type="range" min="0" max="100" value="80" data-music="volume" aria-label="Volume"></label>

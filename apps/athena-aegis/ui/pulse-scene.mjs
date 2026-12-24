@@ -230,23 +230,25 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
   let panel = { left: 0, right: 0, top: 0, bottom: 0 };
   const HULL = [0, depth].flatMap(back => Array.from({ length: 12 }, (_, i) => V(Math.cos(i / 12 * Math.PI * 2) * (WALL + 0.6), Math.sin(i / 12 * Math.PI * 2) * (WALL + 0.6), -back)));
   const probe = new T.PerspectiveCamera(), spot = V(), eye = V(), shift = { x: 0, y: 0, set: false };
-  const outside = () => !phone && canvas.clientWidth > canvas.clientHeight && canvas.clientWidth > 760;
+  const strip = () => canvas.clientWidth <= 760 && canvas.clientWidth > canvas.clientHeight * 1.25;
+  const outside = () => strip() || !phone && canvas.clientWidth > canvas.clientHeight && canvas.clientWidth > 760;
   /** From where the whole tunnel fits into the free part of the screen. */
   function whole() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     if (!outside()) return { pos: V(2, 3, 25), look: V(0, 0, -34) };
-    const freeW = Math.max(240, w - panel.left - panel.right), freeH = Math.max(200, h - panel.top - panel.bottom), tall = Math.tan(camera.fov * Math.PI / 360), across = tall * w / h;
-    const look = V(0, 0, -depth * 0.46); let far = 190;
+    const freeW = Math.max(240, w - panel.left - panel.right), freeH = Math.max(120, h - panel.top - panel.bottom), tall = Math.tan(camera.fov * Math.PI / 360), across = tall * w / h;
+    // A strip is seen more from the side, so the month lies along it.
+    const sight = strip() ? V(0.86, -0.2, -0.46).normalize() : SIGHT, look = V(0, 0, -depth * 0.46); let far = 190;
     probe.fov = camera.fov; probe.aspect = w / h; probe.updateProjectionMatrix();
-    for (let round = 0; round < 5; round++) {
-      probe.position.copy(look).addScaledVector(SIGHT, -far); probe.up.set(0, 1, 0); probe.lookAt(look); probe.updateMatrixWorld();
+    for (let round = 0; round < (strip() ? 16 : 5); round++) {
+      probe.position.copy(look).addScaledVector(sight, -far); probe.up.set(0, 1, 0); probe.lookAt(look); probe.updateMatrixWorld();
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const point of HULL) { spot.copy(point).applyMatrix4(probe.matrixWorldInverse); x0 = Math.min(x0, spot.x / -spot.z); x1 = Math.max(x1, spot.x / -spot.z); y0 = Math.min(y0, spot.y / -spot.z); y1 = Math.max(y1, spot.y / -spot.z); }
       // Put the middle of what is seen on the line of sight, then stand as far away as it needs.
       look.addScaledVector(V().setFromMatrixColumn(probe.matrixWorld, 0), (x0 + x1) / 2 * far).addScaledVector(V().setFromMatrixColumn(probe.matrixWorld, 1), (y0 + y1) / 2 * far);
-      far *= Math.max((x1 - x0) / 2 / (across * freeW / w * 0.9), (y1 - y0) / 2 / (tall * freeH / h * 0.46));
+      const by = Math.max((x1 - x0) / 2 / (across * freeW / w * 0.9), (y1 - y0) / 2 / (tall * freeH / h * (strip() ? 0.86 : 0.46))); far *= strip() ? Math.sqrt(by) : by;  // Close up a full step swings past the mark.
     }
-    return { pos: look.clone().addScaledVector(SIGHT, -far), look };
+    return { pos: look.clone().addScaledVector(sight, -far), look };
   }
   let goal = whole(), look = goal.look.clone(), atWhole = true, yaw = 0, pitch = 0, drag = null, moved = 0, dirty = true, frame = 0, last = 0, live = false, lastDay = -1;
   eye.copy(goal.pos); camera.position.copy(eye);
@@ -356,6 +358,11 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
       // Names are as large as the owner's text size and screen make them.
       if (!sizes.has(id) && node.offsetWidth) sizes.set(id, { w: node.offsetWidth, h: node.offsetHeight });
       found.set(id, { node, line: lines.get(id), at, away, reach: sizeOn(entry, away), z: entry.at.z, ...(sizes.get(id) ?? { w: 190, h: 44 }) });
+    }
+    if (rows && strip()) {
+      // A strip on a phone has no room for names: the list under it holds them.
+      for (const { node, line } of found.values()) node.hidden = line.hidden = true;
+      dates([]); return;
     }
     if (rows) {
       // The whole month: names in rows above and below the tunnel, a line from each to its orb.

@@ -33,3 +33,4 @@ export function finishShaders(scene) {
 export function plainSurfaces(scene) {
   scene.traverse(({ material }) => { for (const m of [material].flat()) if (m?.clearcoat) { m.clearcoat = 0; m.needsUpdate = true; } });
 }
+export const PC_ONLY_WORDS = "That one works with the programs on a computer, so it is only in Athena for the PC.";

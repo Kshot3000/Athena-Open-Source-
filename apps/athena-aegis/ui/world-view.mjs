@@ -14,6 +14,7 @@ import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { liveClouds } from "./world-clouds.mjs";
 import { isLight } from "./light.mjs";
+import { knownCity } from "./world-cities.mjs";
 import { regionCalled } from "./world-waters.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
@@ -596,7 +597,7 @@ export function createWorld(dialog, deps) {
   }
   // With pictures on there is something to see from low down.
   function approach(town) {
-    const height = globe.centre().height;
+    const height = globe?.centre().height ?? 4_000_000;
     if (!layers.get("imagery").on) return Math.max(1_500_000, Math.min(4_000_000, height));
     return town ? 90_000 : Math.max(30_000, Math.min(4_000_000, height * 0.55));
   }
@@ -641,6 +642,9 @@ export function createWorld(dialog, deps) {
   async function seek(name) {
     const region = regionCalled(name);
     if (region) return place({ lat: region.lat, lon: region.lon }, { town: region.title, height: region.height, region: region.named });
+    // WHERE-TO-1: "show me Chicago" flies there at once, also with no internet; the search is for places the app does not know.
+    const own = knownCity(name);
+    if (own) return place(own, { town: name.replace(/(^|[ -])\p{L}/gu, letter => letter.toUpperCase()) });
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only find countries."); return; }
     if (!consented()) { await consent(() => seek(name)); return; }
     caption(`Looking for ${name}…`);
@@ -846,7 +850,8 @@ export function createWorld(dialog, deps) {
     globe?.home(sunnySide(Date.now()));
   }
   async function open() {
-    if (!dialog.open) { fresh(); dialog.showModal(); }
+    if (!dialog.open) { fresh(); dialog.showModal(); if (isLight() && matchMedia("(pointer: coarse)").matches) { const title = dialog.querySelector("h1"); title.tabIndex = -1; title.focus({ preventScroll: true }); }  // On a phone the keyboard would cover the Earth.
+ }
     renderVoice(); renderLayers(); renderList(); renderTime(); renderTabs();
     await ready();
     if (!dialog.open) return;

@@ -146,7 +146,7 @@ test("a place card names a game only in its own city, after real events", () => 
 
 test("World opens on the whole Earth, without the last visit's words", () => {
   const view = read("../ui/world-view.mjs"), fresh = /function fresh\(\) \{[\s\S]*?\n  \}/.exec(view)[0];
-  assert.match(view, /if \(!dialog\.open\) \{ fresh\(\); dialog\.showModal\(\); \}/);
+  assert.match(view, /if \(!dialog\.open\) \{ fresh\(\); dialog\.showModal\(\);/);
   for (const part of ["choose(null)", 'caption("")', "setTime(null)", "globe?.home("]) assert.ok(fresh.includes(part), part);
 });
 

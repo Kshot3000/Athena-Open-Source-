@@ -84,7 +84,8 @@ export function createPulse(root, host) {
   const $ = name => root.querySelector(`[data-pulse="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "hint", "start", "close", "count"].map(name => [name, $(name)]));
-  let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", here = 0, searching = false, touring = false, statuses = [], read = null, reading = false;
+  let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", here = 0, searching = false, touring = false, statuses = [], read = null, reading = false, only = null, onlyDay = null;
+  if (host.phone) root.dataset.touch = "";
 
   // On a narrow screen her read heads the list instead of floating, and so do the topics to begin with.
   const narrow = matchMedia("(max-width: 760px)");
@@ -111,36 +112,43 @@ export function createPulse(root, host) {
     // Her words stand in the free part too, and the tunnel keeps clear of them.
     root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
     const low = ui.caption.hidden ? foot : ui.caption;
+    // On an open folding phone a story lies under the picture, not beside it.
+    if (wide && host.phone && info && beside(root, info)) { root.style.setProperty("--free-right", "18px"); scene?.setPanels({ left, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - Math.min(info.offsetTop, low.offsetTop) }); return; }
     scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: 0, bottom: 0 });
   }
   new ResizeObserver(panels).observe(root); addEventListener("resize", panels);
   /** "Whole month" is offered wherever the whole month is not what is seen. */
   function paintWhole() {
-    ui.whole.hidden = selected === null && (scene?.whole ?? true);
+    ui.whole.hidden = selected === null && onlyDay === null && (scene?.whole ?? true) || selected !== null && (host.phone || narrow.matches);  // "All stories" stands on the story there
     paintHint(); paintDay(here);
   }
   /** One quiet line says how to move, and what the bars are. */
   function paintHint() {
     ui.hint.hidden = !stories.length || !scene || searching || touring;
-    ui.hint.textContent = ui.whole.hidden ? "Each bar is a day. Click one or turn the wheel to fly in. Drag to walk around the month."
+    ui.hint.textContent = host.phone ? "" : ui.whole.hidden ? "Each bar is a day. Click one or turn the wheel to fly in. Drag to walk around the month."
       : "Turn the wheel to travel through the days. Drag to look around.";
   }
 
   function renderSources() {
     const shown = shownBySource(stories);
     ui.sources.replaceChildren(...PULSE_SOURCES.map(source => {
-      const status = statuses.find(s => s.id === source.id), chip = make("li", "pulse-source");
+      const status = statuses.find(s => s.id === source.id), chip = make("li", "pulse-source"), count = shown[source.id] ?? 0, press = !searching && count > 0, inner = press ? make("button") : chip;
       chip.style.setProperty("--source", source.color);
       chip.dataset.state = status?.state ?? "idle";
-      const note = !status ? "" : status.state === "searching" ? "…" : status.state === "failed" ? "no answer" : String(shown[source.id] ?? 0);
-      chip.append(make("span", "", source.label), make("small", "", note));
+      const note = !status ? "" : status.state === "searching" ? "…" : status.state === "failed" ? "no answer" : String(count);
+      // A source with something in it is a switch: only its stories, or all again.
+      if (press) { inner.type = "button"; inner.setAttribute("aria-pressed", String(only === source.id)); inner.addEventListener("click", () => { only = only === source.id ? null : source.id; if (narrow.matches && selected !== null) select(null, { byOwner: true }); renderSources(); renderList(); }); chip.append(inner); }
+      inner.append(make("span", "", source.label), make("small", "", note));
       if (status?.reason) { chip.title = status.reason; chip.append(make("span", "sr-only", status.reason)); }
       return chip;
     }));
   }
+  /** The stories the owner asked to see: of one source, of one day, or all. */
+  const listed = () => stories.filter(story => story.items.some(item => (only === null || item.source === only) && (onlyDay === null || !item.live && Math.min(WINDOW_DAYS - 1, item.age) === onlyDay)));
   function renderList() {
+    side.scrollTop = 0; ui.list.scrollTop = 0; ui.list.dataset.none = listed().length || !stories.length ? "" : "true";
     ui.count.textContent = stories.length ? `${stories.length} ${stories.length === 1 ? "story" : "stories"}` : "";
-    ui.list.replaceChildren(...stories.map(story => {
+    ui.list.replaceChildren(...listed().map(story => {
       const lead = story.items[0], row = make("li"), button = make("button", "pulse-story");
       button.type = "button"; button.dataset.story = String(story.id);
       button.setAttribute("aria-pressed", String(selected === story.id));
@@ -164,7 +172,7 @@ export function createPulse(root, host) {
       bar.setAttribute("aria-label", `${dateText(day, true)}, ${n} ${n === 1 ? "item" : "items"}`);
       // Shown at once above the bar, where a tooltip would take a second.
       bar.dataset.tip = `${dateText(day)} · ${n}`;
-      bar.addEventListener("click", () => { endTour(); select(null); scene?.goToDay(age); });
+      bar.addEventListener("click", () => { endTour(); const again = onlyDay === age; select(null); if (!again && n) { onlyDay = age; scene?.goToDay(age); } else if (!n) scene?.goToDay(age); renderList(); paintWhole(); });
       return bar;
     }).reverse() : []));
     paintDay(here);
@@ -172,7 +180,7 @@ export function createPulse(root, host) {
   /** The day the eye is at, while it is inside the tunnel: seen from outside it is at none. With a story open it is that story's own day: the eye stands a day or two in front of it. */
   function paintDay(age) {
     here = age;
-    const inside = selected !== null || !(scene?.whole ?? true), lead = stories.find(story => story.id === selected)?.items[0], at = lead ? lead.live ? 0 : Math.min(WINDOW_DAYS - 1, Math.max(0, lead.age)) : age;
+    const inside = selected !== null || onlyDay !== null || !(scene?.whole ?? true), lead = stories.find(story => story.id === selected)?.items[0], at = !lead && onlyDay !== null ? onlyDay : lead ? lead.live ? 0 : Math.min(WINDOW_DAYS - 1, Math.max(0, lead.age)) : age;
     for (const bar of ui.days.children) bar.toggleAttribute("data-here", inside && Number(bar.dataset.age) === at);
   }
   function renderDetail() {
@@ -192,15 +200,42 @@ export function createPulse(root, host) {
       const row = make("li"); row.style.setProperty("--source", pulseSource(item.source).color);
       row.append(make("small", "", [pulseSource(item.source).label, item.maker, item.live ? "Live now" : inOnePiece(dateText(item.date)), inOnePiece(engagementText(item))].filter(Boolean).join(" · ")));
       if (item !== lead) row.append(make("p", "", item.title));
-      if (item.text) row.append(make("p", "pulse-text", item.text));
+      const text = item.text?.replace(/\s*Learn more about your ad choices\.?(?:\s*Visit\s+\S+)?/gi, "").trim();
+      if (text) row.append(make("p", "pulse-text", text));
       row.append(make("code", "", new URL(item.url).host));
       posts.append(row);
     }
     const project = lead.source === "github", note = make("p", "pulse-note", project
       ? "A new project that nobody has checked. Look at who made it before you download anything." : "Public post, not verified.");
     // Before a project's page is opened, the warning is what comes first.
-    ui.detail.replaceChildren(make("h3", "", story.title), posts, ...project ? [note, actions] : [actions, note]);
+    ui.detail.replaceChildren(walk(story), make("h3", "", story.title), posts, ...project ? [note, actions] : [actions, note]);
   }
+  /** On a phone the open story covers the list, so the way back and the next one stand on it. */
+  function walk(story) {
+    const row = make("div", "pulse-walk"), all = listed(), at = all.findIndex(each => each.id === story.id);
+    const button = (words, label, press, off) => { const node = make("button", "", words); node.type = "button"; if (label) node.setAttribute("aria-label", label); node.disabled = off; node.addEventListener("click", press); return node; };
+    row.append(button("All stories", "", () => select(null, { byOwner: true }), false), make("span", "", at < 0 ? "" : `${at + 1} / ${all.length}`), button("‹", "Previous story", () => step(-1), at <= 0), button("›", "Next story", () => step(1), at < 0 || at === all.length - 1));
+    return row;
+  }
+  function step(by) {
+    const all = listed(), next = all[all.findIndex(each => each.id === selected) + by]; if (!next) return;
+    select(next.id, { byOwner: true }); ui.detail.scrollTop = 0;
+  }
+  // A finger drawn across an open story turns to the next one, or back.
+  let from = null;
+  ui.detail.addEventListener("touchstart", event => { from = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }, { passive: true });
+  ui.detail.addEventListener("touchend", event => {
+    if (!from) return; const { clientX, clientY } = event.changedTouches[0], x = clientX - from.x, y = clientY - from.y; from = null;
+    if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) step(x < 0 ? 1 : -1);
+  }, { passive: true });
+  // While the list is read on a narrow screen it has the whole height, and the picture rests.
+  side.addEventListener("scroll", () => {
+    if (!narrow.matches) return; const on = "reading" in root.dataset;
+    if (!on && side.scrollTop > 24 && side.scrollHeight - side.clientHeight > root.clientHeight * 0.45) { root.dataset.reading = ""; scene?.stop(); }
+    else if (on && side.scrollTop <= 0) rise();
+  }, { passive: true });
+  function rise() { if (!("reading" in root.dataset)) return; delete root.dataset.reading; wake(); }
+
   function renderRead() {
     ui.read.replaceChildren(make("h3", "", "Athena's read"));
     if (reading && !read) ui.read.append(make("p", "pulse-note", "Reading the strongest posts on this device…"));
@@ -224,6 +259,7 @@ export function createPulse(root, host) {
     ui.tour.hidden = !stories.length || searching;
     ui.tour.textContent = touring ? "Stop" : "Talk me through it";
     paintHint();
+    root.toggleAttribute("data-touring", touring);
     const state = searching ? "searching" : stories.length ? "ready" : "empty";
     // The topics to begin with stand under the month only while it is empty, and the month is seated above them.
     if (root.dataset.state !== state) { root.dataset.state = state; panels(); }
@@ -234,10 +270,12 @@ export function createPulse(root, host) {
   function select(id, { byOwner = false } = {}) {
     if (byOwner) endTour();
     selected = id;
+    if (id === null && onlyDay !== null) { onlyDay = null; renderList(); }
+    if (id !== null) rise();
     for (const button of ui.list.querySelectorAll("button")) {
       const on = Number(button.dataset.story) === id;
       button.setAttribute("aria-pressed", String(on));
-      if (on) button.scrollIntoView({ block: "nearest" });
+      if (on && !narrow.matches) button.scrollIntoView({ block: "nearest" });
     }
     scene?.focus(id, { instant: !host.motion() });
     renderDetail(); paintDay(here);
@@ -288,7 +326,8 @@ export function createPulse(root, host) {
     endTour(); host.stopAsking();
     const mine = ++run;
     topic = plan.topic; ui.topic.value = topic;
-    searching = true; stories = []; selected = null; read = null; reading = false;
+    searching = true; stories = []; selected = null; read = null; reading = false; only = onlyDay = null; rise();
+    if (host.phone) ui.topic.blur();
     statuses = PULSE_SOURCES.map(source => ({ id: source.id, state: "searching", count: 0, reason: "" }));
     const paint = found => {
       statuses = found.statuses;
@@ -303,6 +342,7 @@ export function createPulse(root, host) {
     const found = await collectPulse(topic, { feed: host.feed, stale: () => mine !== run, onUpdate: paint });
     if (mine !== run) return;
     searching = false; paint(found);
+    renderSources();
     const failed = statuses.filter(s => s.state === "failed").length;
     done(pulseSummary(topic, stories, statuses));
     if (!stories.length) {
@@ -314,14 +354,15 @@ export function createPulse(root, host) {
       failed ? `${failed} of ${statuses.length} sources did not answer.` : "",
       found.withheld ? `Aegis withheld ${found.withheld}.` : ""].filter(Boolean).join(" "));
     if (!root.open) return;
-    if (host.phone) { await startTour({ aloud }); if (mine === run && root.open) void writeRead(mine); }
+    // On a phone the stories come first: she talks through them only where she talks aloud, or when asked to.
+    if (host.phone) { if (aloud) await startTour({ aloud }); if (mine === run && root.open) void writeRead(mine); }
     else { void writeRead(mine); void startTour({ aloud }); }
   }
 
   function open(raw = "", options = {}) {
     if (!root.open) root.showModal();
     openScene(); wake(); renderSources(); renderBar();
-    if (!raw) { ui.topic.focus(); if (!stories.length) say("What should Athena look up?"); return "open"; }
+    if (!raw) { if (host.phone) { const title = bar.querySelector("h2"); title.tabIndex = -1; title.focus({ preventScroll: true }); } else ui.topic.focus();  /* there the keyboard would cover the topics */ if (!stories.length) say("What should Athena look up?"); return "open"; }
     ui.topic.value = raw;
     const plan = planPulse(raw, { permission: host.permission(), native: host.native() });
     if (plan.ok && plan.ask && !options.approved) {

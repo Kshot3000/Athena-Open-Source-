@@ -9,7 +9,9 @@ import { PIECES, pieceById } from "./music-pieces.mjs";
 import { createStudio } from "./music-render.mjs";
 import { SCENES, sceneById } from "./music-scenes.mjs";
 import { createSongs, findSongs } from "./music-songs.mjs";
+import { SOUNDS } from "./music-sounds.mjs";
 import { clock, createPlayer, musicAnswer, songOfPiece } from "./music-source.mjs";
+import { clockWords, takeUntil } from "./music-until.mjs";
 import { createViewPace } from "./pace.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 
@@ -18,7 +20,7 @@ const SCENE_KEY = "athena.music.scene.v1", HOW_KEY = "athena.music.how.v1", TURN
 const FINEST = 1600;
 const GLYPHS = { play: "M8 5.2v13.6L19 12z", pause: "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", next: "M6 5.4v13.2L15.4 12zM16 5h2.4v14H16z", back: "M18 5.4v13.2L8.6 12zM5.6 5H8v14H5.6z", stop: "M6.5 6.5h11v11h-11z",
   mixed: "M4 7h3.2c4.6 0 5 10 9.6 10H20M4 17h3.2c1.7 0 2.8-1.4 3.6-3M13.2 10c.8-1.6 1.9-3 3.6-3H20M17.6 4.4 20.2 7l-2.6 2.6M17.6 14.4l2.6 2.6-2.6 2.6", once: "M7 7h9.5A3.5 3.5 0 0 1 20 10.5v3a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 13.5V12M9.6 4.4 7 7l2.6 2.6M12.8 10v4M11.6 10.8l1.2-.8",
-  looks: "M12 3.5l1.7 5 5.3 1.5-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.5zM18.5 15.5v5M16 18h5", queue: "M4 6.5h12M4 11.5h12M4 16.5h7M16 14v6l4.5-3z", speaker: "M4 9.5v5h3.4L12 18.5v-13L7.4 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11", note: "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" };
+  looks: "M12 3.5l1.7 5 5.3 1.5-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.5zM18.5 15.5v5M16 18h5", queue: "M4 6.5h12M4 11.5h12M4 16.5h7M16 14v6l4.5-3z", rest: "M12 4.2a7.8 7.8 0 1 0 0 15.6 7.8 7.8 0 0 0 0-15.6zM12 7.6V12l3 2", speaker: "M4 9.5v5h3.4L12 18.5v-13L7.4 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11", note: "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" };
 const SOLID = /^(?:play|pause|next|back|stop)$/;
 /** The mood that fits the hour, when somebody only asks for "some music". */
 export const moodFor = hour => hour >= 5 && hour < 11 ? "morning" : hour >= 20 || hour < 5 ? "night" : "sea";
@@ -43,12 +45,14 @@ export function createMusic(root, host) {
   // What there is to choose from.
   ui.moods.append(...PIECES.filter(p => p.own).map(piece => { const node = button("", () => piecePlay(piece.id)); node.className = "music-mood"; node.dataset.piece = piece.id; node.style.backgroundImage = `url("./assets/music/${piece.scene}.webp")`; node.append(make("strong", "", piece.name), make("span", "", piece.line)); return node; }));
   ui.known.append(...PIECES.filter(p => !p.own).map((piece, i, all) => row(songOfPiece(piece), () => start(() => player.setSongs(all.map(songOfPiece), i)), piece.line)));
+  ui.sounds.append(...SOUNDS.map((sound, i, all) => row(songOfPiece(sound), () => start(() => player.setSongs(all.map(songOfPiece), i)), sound.line)));
+  ui.ends.append(...[[15, "15 minutes"], [30, "30 minutes"], [45, "45 minutes"], [60, "1 hour"], [120, "2 hours"], [480, "8 hours"]].map(([minutes, words]) => button(words, () => { player.stopAt(Date.now() + minutes * 60000); panel(""); })));
   function row(song, act, line = "") {
     const item = make("li"), node = button("", act), words = make("span", "music-words"); node.className = "music-row"; node.song = song; node.append(make("i", "music-cover"), words); words.append(make("strong"), make("small")); node.line = line; dress(node); item.append(node); return item;
   }
   /** Put a song's name, maker and cover on its row. The owner's own names stay as they are. */
   function dress(node) {
-    const { song } = node, [name, by] = node.querySelector(".music-words").children; name.textContent = song.name; by.textContent = node.line ? `${song.by} · ${node.line}` : [song.by, song.album].filter(Boolean).join(" · ") || song.where || (song.away ? "Not on this PC yet" : ""); if (!song.piece) node.translate = false;
+    const { song } = node, [name, by] = node.querySelector(".music-words").children; name.textContent = song.name; by.textContent = song.piece && pieceById(song.piece).sound ? node.line : node.line ? `${song.by} · ${node.line}` : [song.by, song.album].filter(Boolean).join(" · ") || song.where || (song.away ? "Not on this PC yet" : ""); if (!song.piece) node.translate = false;
     cover(node.querySelector(".music-cover"), song); current(node, player.song === song || Boolean(song.piece) && player.song?.piece === song.piece);
   }
   ui.note.append(glyph("note")); ui.scenes.append(...SCENES.map(s => { const node = button("", () => { auto = false; keep(s.id); use(s); }); node.dataset.scene = s.id; node.style.backgroundImage = `url("./assets/music/${s.id}.webp")`; node.append(make("span", "", s.name)); return node; }));
@@ -84,13 +88,14 @@ export function createMusic(root, host) {
     if (moving || !drawn) { engine.render(); drawn = true; }
   }
   /** Runs while there is a song, also when the view is closed: lower for her voice, silent while the owner speaks, and the coming piece made in time. */
-  function tick() { player.duck(host.voiceLevel() > 0.02); player.hold(Boolean(host.hearing?.())); player.prepare(); if (root.open && Math.floor(player.time) !== shown) renderTime(); }
+  function tick() { player.duck(host.voiceLevel() > 0.02); if (player.fade()) return; player.hold(Boolean(host.hearing?.())); player.prepare(); if (root.open && Math.floor(player.time) !== shown) renderTime(); }
   // The controls step back while the music plays and nobody touches them.
-  function stir() { root.removeAttribute("data-rest"); clearTimeout(rest); rest = setTimeout(() => { if (onStage() && player.playing && ui.looks.hidden && ui.queue.hidden && !root.contains(document.activeElement?.closest?.("input:focus-visible,button:focus-visible"))) root.setAttribute("data-rest", ""); }, REST); }
+  function stir() { root.removeAttribute("data-rest"); clearTimeout(rest); rest = setTimeout(() => { if (onStage() && player.playing && ui.looks.hidden && ui.queue.hidden && ui.rest.hidden && !root.contains(document.activeElement?.closest?.("input:focus-visible,button:focus-visible"))) root.setAttribute("data-rest", ""); }, REST); }
   function page(name) { if (root.dataset.page !== name) { root.dataset.page = name; drawn = false; } if (name === "home") panel(""); if (name === "stage" && player.context) void openEngine(); render(); stir(); }
-  function panel(name) { for (const one of ["looks", "queue"]) { ui[one].hidden = one !== name || !ui[one].hidden; ui[`show-${one}`].setAttribute("aria-expanded", String(!ui[one].hidden)); } if (!ui.queue.hidden) coming(); stir(); }
+  function panel(name) { for (const one of ["looks", "queue", "rest"]) { ui[one].hidden = one !== name || !ui[one].hidden; ui[`show-${one}`].setAttribute("aria-expanded", String(!ui[one].hidden)); } if (!ui.queue.hidden) coming(); stir(); }
   function coming() {
     const { song, coming: next } = player; ui.coming.replaceChildren(...next.slice(0, 40).map(i => row(player.songs[i], () => void start(() => player.play(i)))));
+    if (player.endless) { ui.coming.replaceChildren(make("li", "music-note", "It goes on until you stop it.")); return; }
     if (song?.piece && (pieceById(song.piece).own || next.length < 2)) { const note = make("li", "music-note", pieceById(song.piece).own ? "When this one ends, she makes up another like it. Next changes the mood." : "It begins again when it ends."); ui.coming.replaceChildren(note); }
     for (const node of ui.coming.querySelectorAll(".music-row")) songs.look(node.song);
   }
@@ -100,19 +105,20 @@ export function createMusic(root, host) {
   const press = (node, name, on) => { if (node.dataset.is !== name) { node.dataset.is = name; node.replaceChildren(glyph(name)); } if (on !== undefined) node.setAttribute("aria-pressed", String(on)); };
   function name(node, words) { if (node.getAttribute("aria-label") !== words) { node.setAttribute("aria-label", words); node.title = words; } }
   function render() {
-    const { song } = player, own = song?.piece && pieceById(song.piece).own; root.toggleAttribute("data-song", !!song); root.toggleAttribute("data-loading", player.loading); root.toggleAttribute("data-playing", player.playing);
+    const { song } = player, own = song?.piece && pieceById(song.piece).own; root.toggleAttribute("data-song", !!song); root.toggleAttribute("data-loading", player.loading); root.toggleAttribute("data-playing", player.playing); root.toggleAttribute("data-endless", player.endless);
     if (!song && !starting && onStage()) root.dataset.page = "home"; ui.home.hidden = !onStage();
-    ui.name.textContent = song?.name ?? ""; ui.name.translate = Boolean(song?.piece); ui.by.textContent = !song ? "" : player.loading ? own ? "Making it up for you…" : "Opening…" : player.held ? "Waiting while you talk" : [song.by, song.album].filter(Boolean).join(" · "); ui.by.translate = Boolean(song?.piece) || player.loading || player.held; cover(ui.cover, song);
-    press(ui.play, player.playing ? "pause" : "play"); name(ui.play, player.playing ? "Pause" : "Play music"); press(ui.back, "back"); press(ui.next, "next"); press(ui.mixed, "mixed", player.mixed); press(ui.once, "once", player.once); press(ui["show-looks"], "looks"); press(ui["show-queue"], "queue"); press(ui.speaker, "speaker");
-    ui.play.disabled = ui.seek.disabled = !player.length; ui.mixed.disabled = player.songs.length < 2 || Boolean(own); ui.once.disabled = Boolean(own); ui.volume.value = String(Math.round(player.volume * 100)); ui.volume.style.setProperty("--full", `${ui.volume.value}%`);
+    ui.name.textContent = song?.name ?? ""; ui.name.translate = Boolean(song?.piece); ui.by.textContent = !song ? "" : player.loading ? own ? "Making it up for you…" : "Opening…" : player.held ? "Waiting while you talk" : player.until ? ends() : [song.by, song.album].filter(Boolean).join(" · "); ui.by.translate = Boolean(song?.piece) || player.loading || player.held || Boolean(player.until); cover(ui.cover, song);
+    press(ui.play, player.playing ? "pause" : "play"); name(ui.play, player.playing ? "Pause" : "Play music"); press(ui.back, "back"); press(ui.next, "next"); press(ui.mixed, "mixed", player.mixed); press(ui.once, "once", player.once); press(ui["show-looks"], "looks"); press(ui["show-queue"], "queue"); press(ui["show-rest"], "rest"); ui["show-rest"].toggleAttribute("data-on", Boolean(player.until)); ui.unend.hidden = !player.until; press(ui.speaker, "speaker");
+    ui.play.disabled = ui.seek.disabled = !player.length; ui.mixed.disabled = player.songs.length < 2 || Boolean(own) || player.endless; ui.once.disabled = Boolean(own) || player.endless; ui.seek.disabled ||= player.endless; ui.volume.value = String(Math.round(player.volume * 100)); ui.volume.style.setProperty("--full", `${ui.volume.value}%`);
     for (const node of ui.scenes.children) node.setAttribute("aria-pressed", String(node.dataset.scene === scene.id)); ui.auto.setAttribute("aria-pressed", String(auto));
     for (const node of root.querySelectorAll(".music-mood")) current(node, Boolean(song) && node.dataset.piece === song.piece); for (const node of root.querySelectorAll(".music-row")) current(node, node.song === song || Boolean(song?.piece) && node.song.piece === song.piece);
     if (song !== was) { was = song; if (song) { if (song.scene && auto) use(sceneById(song.scene)); songs.look(song); if (!ui.queue.hidden) coming(); } announce(); }
     if (song && !beat) beat = setInterval(tick, 250); else if (!song && beat) { clearInterval(beat); beat = 0; } renderTime(); renderChip();
   }
+  const ends = () => `Plays until ${clockWords(player.until)}`;
   /** The new song's name, large for a moment, and to the system's own player. */
   function announce() {
-    clearTimeout(card); const { song } = player; root.removeAttribute("data-card"); if (song) { const [title, by] = ui.card.children; title.textContent = song.name; by.textContent = song.by ?? ""; root.setAttribute("data-card", ""); card = setTimeout(() => root.removeAttribute("data-card"), 7000); }
+    clearTimeout(card); const { song } = player; root.removeAttribute("data-card"); if (song) { const [title, by] = ui.card.children; title.textContent = song.name; by.textContent = player.until && player.endless ? ends() : song.by ?? ""; root.setAttribute("data-card", ""); card = setTimeout(() => root.removeAttribute("data-card"), 7000); }
     const system = globalThis.navigator?.mediaSession; if (!system || !globalThis.MediaMetadata) return; try { system.metadata = song ? new MediaMetadata({ title: song.name, artist: song.by ?? "", album: song.album ?? "", artwork: [{ src: new URL(picture(song), document.baseURI).href }] }) : null; } catch { /* The system shows nothing then. */ }
   }
   function renderChip() {
@@ -125,7 +131,7 @@ export function createMusic(root, host) {
     say(""); starting++; player.wake(); page("stage"); let problem; try { problem = await begin(); } finally { starting--; }
     if (problem) { say(problem); if (!player.length) page("home"); } else if (player.song && !told) say(`Playing ${player.song.name}.`, true); stir();
   }
-  function piecePlay(id) { const piece = pieceById(id), all = PIECES.filter(p => !p.own); const moods = PIECES.filter(p => p.own); return start(() => piece.own ? player.setSongs(moods.map(songOfPiece), moods.indexOf(piece)) : player.setSongs(all.map(songOfPiece), all.indexOf(piece))); }
+  function piecePlay(id) { const piece = pieceById(id), all = piece.sound ? SOUNDS : PIECES.filter(p => !p.own); const moods = PIECES.filter(p => p.own); return start(() => piece.own ? player.setSongs(moods.map(songOfPiece), moods.indexOf(piece)) : player.setSongs(all.map(songOfPiece), all.indexOf(piece))); }
   function choose(files) {
     const chosen = songs.add(files); if (!chosen.length) { say("Those are not music files. MP3, M4A, FLAC, WAV and OGG work."); return; } mine(); void start(() => player.setSongs(songs.all, 0));
   }
@@ -135,26 +141,32 @@ export function createMusic(root, host) {
   async function pickFolder() { ui.folder.disabled = true; try { folderRead = songs.open(true); await folderRead; say(""); } catch (error) { say(typeof error === "string" ? error : "Your music folder could not be opened. Choose it again."); } ui.folder.disabled = false; mine(); }
 
   function show(name) { if (!root.open) root.showModal(); cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); void readFolder(); page(player.song ? name : "home"); }
-  function control(what) {
+  function control(what, request) {
+    if (what === "until") { if (player.song) player.stopAt(request.until); return; } if (what === "stay") { player.stopAt(null); return; }
     if (what === "pause") { if (player.playing) player.toggle(); } else if (what === "resume") { if (!player.playing) player.toggle(); } else if (what === "stop") player.stop(); else if (what === "louder" || what === "softer") { player.step(what === "louder" ? 0.2 : -0.2); remember(); render(); }
     else if (what === "next" || what === "previous") { if (player.song) void player.next(what === "next" ? 1 : -1); }
   }
   /** Do what was asked. Gives the words Athena answers with. */
-  function open(request = { play: false }) {
-    if (request.control) { const { song } = player; control(request.control); return musicAnswer(request, request.control === "stop" ? song : player.song, player.volume); }
+  function open(asked = { play: false }) {
+    // An end that was set stays when she is asked for something else.
+    const request = asked.play ? { ...asked, until: asked.until ?? player.until } : asked;
+    if (request.control) { const { song } = player; control(request.control, request); return musicAnswer(request, request.control === "stop" ? song : player.song, player.volume, player.until); }
+    if (request.play && !(request.mine && !songs.all.length)) player.stopAt(request.until);
+    if (request.pieces) { show("home"); const list = request.pieces.map(id => songOfPiece(pieceById(id))); void start(() => player.setSongs(list, 0)); return musicAnswer({ ...request, songs: list }); }
     if (request.songs) { show("home"); void start(() => player.setSongs(request.songs, 0)); return musicAnswer(request); }
-    if (request.mine) { const all = songs.all; show("home"); if (!all.length) return musicAnswer(request); player.mixed = true; void start(() => player.setSongs(all, Math.floor(Math.random() * all.length))); return musicAnswer({ songs: all }); }
+    if (request.mine) { const all = songs.all; show("home"); if (!all.length) return musicAnswer(request); player.mixed = true; void start(() => player.setSongs(all, Math.floor(Math.random() * all.length))); return musicAnswer({ ...request, songs: all }); }
     if (!request.play) { show("home"); return musicAnswer(request); } const wanted = { ...request, piece: request.piece ?? moodFor(new Date().getHours()) }; show("home"); void piecePlay(wanted.piece); return musicAnswer(wanted);
   }
   /** "Play Hello by Adele", when the owner has it. */
-  function find(asked) { const hit = /^(?:(?:hey )?athena,? )?(?:please )?(?:play|put on)(?: me)? (.{3,70}?)(?: please)?[.!?]*$/i.exec(String(asked ?? "").trim()); if (!hit) return null; const found = findSongs(songs.all, hit[1]); return found.length ? { play: true, songs: found } : null; }
+  function find(asked) { const cut = takeUntil(asked), mine = cut && ownSong(cut.rest); return ownSong(asked) ?? (mine && { ...mine, until: cut.until }); }
+  function ownSong(asked) { const hit = /^(?:(?:hey )?athena,? )?(?:please )?(?:play|put on)(?: me)? (.{3,70}?)(?: please)?[.!?]*$/i.exec(String(asked ?? "").trim()); if (!hit) return null; const found = findSongs(songs.all, hit[1]); return found.length ? { play: true, songs: found } : null; }
   function close() { if (root.open) root.close(); }
 
   ui.choose.addEventListener("click", () => ui.files.click()); ui.files.addEventListener("change", () => { if (ui.files.files.length) choose(ui.files.files); ui.files.value = ""; });
   ui.folder.addEventListener("click", () => void pickFolder()); ui.forget.addEventListener("click", () => void songs.forget().catch(() => {}).then(mine)); ui.find.addEventListener("input", () => { most = FEW; mine(); });
   ui.play.addEventListener("click", () => { player.toggle(); stir(); }); ui.back.addEventListener("click", () => player.time > 4 ? player.seek(0) : void start(() => player.next(-1))); ui.next.addEventListener("click", () => void start(() => player.next(1)));
   ui.mixed.addEventListener("click", () => { player.mixed = !player.mixed; remember(); if (!ui.queue.hidden) coming(); }); ui.once.addEventListener("click", () => { player.once = !player.once; });
-  ui.now.addEventListener("click", () => page(onStage() ? "home" : "stage")); ui.home.addEventListener("click", () => page("home")); ui["show-looks"].addEventListener("click", () => { if (!onStage()) page("stage"); panel("looks"); }); ui["show-queue"].addEventListener("click", () => { if (!onStage()) page("stage"); panel("queue"); });
+  ui.now.addEventListener("click", () => page(onStage() ? "home" : "stage")); ui.home.addEventListener("click", () => page("home")); ui["show-looks"].addEventListener("click", () => { if (!onStage()) page("stage"); panel("looks"); }); ui["show-queue"].addEventListener("click", () => { if (!onStage()) page("stage"); panel("queue"); }); ui["show-rest"].addEventListener("click", () => { if (!onStage()) page("stage"); panel("rest"); }); ui.unend.addEventListener("click", () => { player.stopAt(null); panel(""); });
   ui.seek.addEventListener("input", () => { seeking = true; ui.at.textContent = clock(Number(ui.seek.value)); ui.seek.style.setProperty("--full", `${100 * ui.seek.value / ui.seek.max}%`); }); ui.seek.addEventListener("change", () => { seeking = false; player.seek(Number(ui.seek.value)); });
   ui.volume.addEventListener("input", () => { player.setVolume(Number(ui.volume.value) / 100); ui.volume.style.setProperty("--full", `${ui.volume.value}%`); }); ui.volume.addEventListener("change", remember);
   ui.auto.addEventListener("click", () => { auto = !auto; keep(auto ? "" : scene.id); turned = performance.now(); render(); }); ui.close.addEventListener("click", close); ui.canvas.addEventListener("click", () => panel(""));

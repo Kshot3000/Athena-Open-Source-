@@ -22,7 +22,7 @@ import { parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
-import { parseMusicRequest } from "./music-source.mjs";
+import { parseMusicKind, parseMusicRequest } from "./music-source.mjs";
 import { parsePuzzleRequest } from "./chess-puzzles.mjs";
 import { parseReviewRequest } from "./chess-review.mjs";
 import { planPulse } from "./pulse-view.mjs";
@@ -101,7 +101,7 @@ export function openView({ view, subject = "" }, { sky, solar, places, anatomy, 
     case "chess": { const puzzle = about ? parsePuzzleRequest(about, true) : null; return opened(chess.open(puzzle ? { puzzle } : parseReviewRequest(about) ? { review: true } : {}), "Opened Chess"); }
     case "molecule": return opened(molecules.open(moleculeRequest(about), tour), "Opened Molecules");
     case "graph": return opened(graphs.open(graphRequest(about), tour), "Opened Graphs");
-    case "music": hushMic(); return opened(music.open(parseMusicRequest(about) ?? { play: /\b(?:play|song|tune|calm|relax\w*)\b/i.test(about) }), "Opened Music");
+    case "music": hushMic(); return opened(music.open(parseMusicRequest(about) ?? parseMusicRequest(`play ${about}`) ?? parseMusicKind(`play ${about}`) ?? { play: /\b(?:play|song|tune|calm|relax\w*)\b/i.test(about) }), "Opened Music");
     case "last_30_days": {
       const plan = planPulse(about, { permission: permission(), native: true });
       if (!plan.ok) fail(plan.reason);

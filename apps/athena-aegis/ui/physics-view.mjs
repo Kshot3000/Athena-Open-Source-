@@ -5,7 +5,7 @@
  */
 import { CRADLE, PIVOT, RACE, VIEWS, createPhysicsScene } from "./physics-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
-import { WAVE, createCradle, createPile, dominoPieces, swingRate, templePieces, towerPieces, waveAngle, waveLength } from "./physics-sim.mjs";
+import { TEMPLE_AIM, WAVE, createCradle, createPile, dominoPieces, swingRate, templePieces, towerPieces, waveAngle, waveLength } from "./physics-sim.mjs";
 import { DROP, PILES, PULLED, SCENES, WORLDS, physicsAnswer, sceneById, worldById } from "./physics-source.mjs";
 import { FALLERS, createChaos, createOrbits, createSilk, fallTimeInAir, fallenInAir } from "./physics-toys.mjs";
 
@@ -26,7 +26,7 @@ export function createPhysics(root, host) {
     ui.gravity.hidden = !PULLED.includes(kind); ui.act.textContent = sceneById(kind).act; ui.slow.setAttribute("aria-pressed", String(slow)); ui.reset.hidden = ![...PILES, "cradle", "orbits"].includes(kind);
     ui.back.hidden = !PILES.includes(kind); ui.back.disabled = !pile?.past; ui.wind.hidden = kind !== "silk"; ui.wind.setAttribute("aria-pressed", String(wind)); ui.air.hidden = kind !== "race"; ui.air.setAttribute("aria-pressed", String(air)); room();
   }
-  const HEIGHT = { tower: () => (host.phone ? 10 : 12) * 0.6 * (0.45 + 0.3 * Math.random()), temple: () => 1.6 + Math.random() * 1.6 };
+  const HEIGHT = { tower: () => (host.phone ? 10 : 12) * 0.6 * (0.45 + 0.3 * Math.random()), temple: () => TEMPLE_AIM.low + Math.random() * (TEMPLE_AIM.high - TEMPLE_AIM.low) };
   // Her words step back once they have been read.
   let fading = 0; const say = words => { ui.status.textContent = words; delete ui.status.dataset.read; clearTimeout(fading); fading = setTimeout(() => { ui.status.dataset.read = ""; }, readingTime(words) + 5000); };
   function hush() { talk++; due = null; host.hush(); }
@@ -61,7 +61,7 @@ export function createPhysics(root, host) {
   function setWorld(id) { world = worldById(id); mark(); if (!picture) return; pile?.setGravity(world.gravity); cradle?.setGravity(world.gravity); chaos?.setGravity(world.gravity); silk?.setGravity(world.gravity, world.air); if (PULLED.includes(kind)) picture.setWorld(id); picture.touch(); }
   function doIt() {
     if (!picture) return; due = null; turning = false; asked = true;
-    if (kind === "tower" || kind === "temple") throwAt(picture.hand(), [0, HEIGHT[kind](), kind === "temple" ? 2 : 0]);
+    if (kind === "tower" || kind === "temple") throwAt(picture.hand(), [0, HEIGHT[kind](), kind === "temple" ? TEMPLE_AIM.z : 0]);
     else if (kind === "dominoes") { if (pile.fallen() > 0) { build(); mark(); due = { at: 0.7, run: doIt }; return; } tip(0, 1); } else if (kind === "cradle") cradle.lift(2, 0.75);
     else if (kind === "orbits") { const near = orbits.bodies.map(b => Math.hypot(b.x, b.z)); let r = 0; for (let i = 0; i < 12 && !(r && near.every(n => Math.abs(n - r) > 1.2)); i++) r = 2.6 + Math.random() * 8.8; orbits.circle(Math.cos(clock * 1.7 + r) * r, Math.sin(clock * 1.7 + r) * r, 0.25 + Math.random() ** 2 * 1.5); note(scaleNote(5 + Math.round(12 - r)), 0.4, 0.9); }
     else if (kind === "silk") silk.reset(); else build();
@@ -78,7 +78,7 @@ export function createPhysics(root, host) {
     const dt = gone * (slow ? SLOW : 1); if (pile && ui.back.disabled === Boolean(pile.past)) ui.back.disabled = !pile.past;
     if (turning) {
       const left = pile.past / turning.from, pace = Math.max(1, turning.from / 150) * Math.min(1, 0.25 + 4 * (1 - left), 0.18 + 5 * left); turning.owed += gone * 60 * pace * (slow ? SLOW : 1); const steps = Math.floor(turning.owed); if (!steps) return true; turning.owed -= steps;
-      const was = pile.bodies.slice(0, pile.count).map(b => b.position.clone()), more = pile.back(steps); was.forEach((at, i) => { const far = at.distanceTo(pile.bodies[i].position); if (far > 0.012) picture.light(i, Math.min(0.5, 0.12 + far * 1.4)); }); count(); if (!more) { turning = false; note(scaleNote(5), 0.4, 1.1); } return true;
+      const was = pile.bodies.slice(0, pile.count).map(b => b.position.clone()), more = pile.back(steps); was.forEach((at, i) => { const far = at.distanceTo(pile.bodies[i].position); if (far > 0.012) picture.light(i, Math.min(0.5, 0.12 + far * 1.4)); }); count(); if (!more) { turning = false; note(scaleNote(5), 0.4, 1.1); say("Everything is back in its place."); } return true;
     }
     if (pile) {
       if (pile.still) return false; pile.run(dt, host.phone ? 3 : 4); let loud = null;
