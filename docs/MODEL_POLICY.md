@@ -269,7 +269,7 @@ good they are. None has been seen on a real PC or a graphics card yet.
 
 ## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08; its list of three is replaced by the section above)
 
-- The Windows PC app lets the owner choose Athena's brain among exactly three models: **Qwen3.5 4B** (bundled, SHA-pinned, default), **Qwen3.8 27B** and **Qwen4 35B-A3B**. Android stays on Qwen3.5 4B.
+- The Windows PC app lets the owner choose Athena's brain among exactly three models: **Qwen3.5 4B** (bundled, SHA-pinned, default), **Qwen3.8 27B** and **Qwen4 35B-A3B**. Android stayed on Qwen3.5 4B at this section's 2026-12-08 date; since PHONE-2B-1 (Kyle, 2026-12-23) a new phone starts with Qwen3.5-2B instead, with the 4B selectable under Models — see "Current direction" at the top of this file.
 - The 27B and 35B-A3B are not in the installer. The app loads them from the owner's own GGUF file, picked through the native file dialog in the sidebar Models section, or placed in the app's models folder under the registry file name (`Qwen3.8-27B-UD-Q4_K_M.gguf`, `Qwen4-35B-A3B-UD-Q4_K_M.gguf`). They carry no pinned hash; the app checks the GGUF header, and the llama.cpp runtime stays hash-verified.
 - The choice persists in `<app config>/pc-model.json`. The registry default stays `qwen3.5-4b`; this is an owner choice, not a promotion, and the larger models' scores stay null and unclaimed.
 - Every model runs in the same 4096-token window (the renderer's history budget is pinned to it).
