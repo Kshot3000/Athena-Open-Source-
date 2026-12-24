@@ -1383,9 +1383,26 @@
     <h2 id="memory-title">What Athena remembers</h2>
     <button type="button" id="memory-close" aria-label="Close memory">×</button>
   </div>
-  <p>Athena keeps only the notes you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device, and on any device you connect below. They are refused if they look like a password, key or card number.</p>
+  <p class="memory-lead">She keeps only what you ask her to keep.</p>
+  <input type="search" id="memory-find" class="memory-find" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a note" aria-label="Find a note" hidden>
   <ul id="memory-list" class="memory-list" aria-label="Remembered notes"></ul>
-  <p id="memory-empty">Nothing remembered yet.</p>
+  <p id="memory-none" role="status" hidden>No note has these words.</p>
+  <div id="memory-empty" class="memory-empty">
+    <strong>Nothing remembered yet.</strong>
+    <p>Tell her something worth keeping. Start with one of these:</p>
+    <div class="memory-ideas">
+      <button type="button" data-start="Remember that my name is ">Your name</button>
+      <button type="button" data-start="Remember that I like my answers ">How you like answers</button>
+      <button type="button" data-start="Remember that the spare key is ">Where something is</button>
+    </div>
+  </div>
+  <button type="button" id="memory-more" class="memory-more" aria-controls="memory-list" hidden></button>
+  <div class="memory-actions"><button type="button" id="memory-tell" class="primary">Tell her something new</button><span id="memory-actions"><button type="button" id="memory-forget-all" class="memory-all">Forget all notes</button></span></div>
+  <details class="text-more memory-how">
+    <summary>How her memory works</summary>
+    <p>Start a message with <strong>remember that</strong> to keep a note, or <strong>forget that</strong> to remove one.</p>
+    <p>Notes stay on this device, and on any device you connect below. She refuses anything that looks like a password, key or card number.</p>
+  </details>
   <section id="memory-share" class="memory-share" aria-labelledby="memory-share-title">
     <h3 id="memory-share-title" class="memory-subhead">Your devices</h3>
     <p class="memory-hint">Connect your PC and phone and both have the same notes and lists. They go straight from one to the other over your own Wi-Fi, encrypted, with no cloud or account. What you remove on one is gone on both.</p>
@@ -1410,13 +1427,13 @@
     </form>
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
+  <h3>Your chats</h3>
   <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep chats on this device between launches</label>
   <p id="memory-keep-hint" class="memory-hint">Off: chats are cleared when the app closes.</p>
   <p id="unsavable-chat-hint" class="memory-hint" role="status" hidden></p>
   <button type="button" id="unsavable-chat-memory-only" class="runtime-action" hidden>Keep in memory only</button>
   <label class="memory-keep"><input type="checkbox" id="earlier-chats"> Use what I said in earlier chats when it helps</label>
   <p id="earlier-chats-hint" class="memory-hint"></p>
-  <div class="memory-actions"><button type="button" id="memory-forget-all" class="runtime-action">Forget all notes</button></div>
 </dialog>
 
 <dialog id="reminders" class="about-dialog memory-dialog reminders" aria-labelledby="reminders-title" closedby="any">

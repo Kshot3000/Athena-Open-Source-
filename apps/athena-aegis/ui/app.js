@@ -43,6 +43,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, NOTHING_TO_KEEP } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
+import { createMemoryView } from "./memory-view.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations } from "./conversation-store.mjs";
@@ -2596,22 +2597,23 @@ function renderBrief(brief,review=0){
   });
   box.append(go,dismiss);
 }
+const memoryView=createMemoryView($,{notes:()=>state.memory,locale:LOCALE,
+  forget(note){state.memory=state.memory.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();},
+  forgetAll(){state.memory=planForgetAll(state.memory).notes;forgetInChats(state.threads.map(t=>t.id));persistMemory();},
+  // The words go into the Ask bar for the owner to finish. A message already begun there is never replaced.
+  start(words){
+    $("memory-dialog").close();toChat();
+    if(el.prompt.value.trim())infoBriefly("Send or clear your message first.");
+    // She knows the command in English; what follows it is the owner's, in any language.
+    else{el.prompt.value=language==="en"?words:"Remember that ";scheduleDraftSave();renderComposer();}
+    el.prompt.focus();
+  }});
 function renderMemory(){
   $("memory-count").textContent=String(state.memory.length);$("memory-count").hidden=!state.memory.length;
-  const list=$("memory-list");list.replaceChildren();
-  for(const note of [...state.memory].reverse()){
-    const li=document.createElement("li");
-    const text=document.createElement("span");text.textContent=note.text;
-    const forget=document.createElement("button");forget.type="button";forget.textContent="Forget";
-    forget.setAttribute("aria-label","Forget: "+note.text);
-    forget.addEventListener("click",()=>{state.memory=state.memory.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();});
-    li.append(text,forget);list.append(li);
-  }
-  $("memory-empty").hidden=state.memory.length>0;
+  memoryView.draw();
   reminders.draw();
   const waiting=state.reminders.length+state.routines.length;
   $("reminder-count").textContent=String(waiting);$("reminder-count").hidden=!waiting;
-  $("memory-forget-all").disabled=state.memory.length===0;
   $("history-heading").textContent="Recent chats";
   el.threads.setAttribute("aria-label",state.keepConversations?"Chats on this device":"Temporary chats");
   $("storage-disclosure").textContent=state.keepConversations
@@ -6559,9 +6561,8 @@ if(initialRoutines.problem)
 if(initialReminders.problem)
   info("Some reminders could not be read and were left out.");
 $("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
-$("memory-dialog").addEventListener("close",()=>share.closed());
+$("memory-dialog").addEventListener("close",()=>{share.closed();memoryView.closed();});
 $("memory-close").addEventListener("click",()=>$("memory-dialog").close());
-$("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;forgetInChats(state.threads.map(t=>t.id));persistMemory();});
 $("earlier-chats").addEventListener("change",event=>{state.earlier.on=!!event.target.checked;if(!state.earlier.on)state.statements=[];saveEarlier();syncMeaning(0);renderMemory();});
 $("unsavable-chat-memory-only").addEventListener("click",keepBlockingChatInMemoryOnly);
 $("keep-conversations").addEventListener("change",event=>{
