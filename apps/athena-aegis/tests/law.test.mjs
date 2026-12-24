@@ -126,6 +126,7 @@ test("a lease in everyday words: every part under its own heading, and one clear
   assert.deepEqual(read.found.map(one => one.clause.id).sort(), ["arbitration", "deposit", "entry", "late", "renews", "subject"]);
   assert.match(under("entry"), /at any time without notice/); assert.match(under("renews"), /renews by itself/); assert.match(under("subject"), /all repairs/);
   assert.match(contractSummary(read), /^I found 6 parts to read closely\. 2 of them are worth a question before you sign\./);
+  assert.deepEqual(read.money.map(one => one.value), ["1,450 dollars", "200 dollars", "4,350 dollars"]);
   const changes = text => readContract(text).found.some(one => one.clause.id === "changes");
   for (const text of ["Fees may be changed at any time without notice.", "The company may increase the rent.", "The rules of the house apply and can be replaced at any time without prior notice."]) assert.ok(changes(text), text);
   for (const text of ["The landlord may enter the home at any time without notice.", "You may cancel at any time without notice."]) assert.ok(!changes(text), text);

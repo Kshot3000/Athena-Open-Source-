@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { KINDS } from "../ui/studio-source.mjs";
 
 const folder = new URL("../src-tauri/src/", import.meta.url);
 const files = readdirSync(folder, { recursive: true }).filter(name => name.endsWith(".rs"))
@@ -22,4 +23,9 @@ test("every state a command asks for is set up when the app starts", () => {
   // The updater's module sits inside updates.rs, so its two are matched by name.
   const missing = [...asked].filter(type => !ready.has(type) && !(type.startsWith("updates::") && [...ready].some(one => one.startsWith("signed::") && last(one) === last(type))));
   assert.deepEqual(missing, []);
+});
+
+test("everything Studio makes may be saved", () => {
+  const list = /const KINDS[^;]+;/.exec(files.find(file => file.name === "made_file").text)[0], known = [...list.matchAll(/\("([\w-]+)",/g)].map(hit => hit[1]);
+  for (const { ext } of Object.values(KINDS)) assert.ok(known.includes(ext), ext);
 });
