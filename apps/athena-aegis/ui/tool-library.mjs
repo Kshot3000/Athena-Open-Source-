@@ -230,6 +230,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-qr"
   },
   {
+    "name": "Strong passwords",
+    "description": "A new password nobody can guess, in words you can remember",
+    "target": "nav-password"
+  },
+  {
     "name": "Whiteboard",
     "description": "Draw together with Athena, by hand",
     "target": "nav-draw"

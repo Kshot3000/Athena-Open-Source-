@@ -788,3 +788,11 @@ the licenses recorded in `athena/models.json`.
 - Use: `dist/pdf-lib.esm.min.js`, unchanged, as `pdf-lib.min.mjs`. SHA-256
   `ac197f002ca7b6f7789334be108ee13a97928b561eafa774d303d43bb7dd7fd1`. Package integrity on npm:
   `sha512-lYuRJFfXgoP8WVE8HYSeoLfDcnSXmjMLmdZS7YvmYHngbcZfiqDOruHrZBqjYizkrNa4ad1yW4WCrPYyb26T3Q==`.
+
+## EFF's long word list (passwords made of words, STRONG-PASSWORD-1)
+
+- Source: https://www.eff.org/dice, `eff_large_wordlist.txt`, by Joseph Bonneau for the Electronic Frontier Foundation,
+  taken from the PyPI package `diceware` 1.0.1 (SHA-256 of that file
+  `addd35536511597a02fa0a9ff1e5284677b8883b83e986e43f15a3db996b903e`). None of the package's code is used.
+- Licence: Creative Commons Attribution 3.0 United States (https://creativecommons.org/licenses/by/3.0/us/).
+- Use: all 7,776 words, without the dice numbers, in `apps/athena-aegis/ui/password-words.mjs`. EFF does not endorse Athena.

@@ -20,6 +20,7 @@ const NAMES = Object.freeze({
   calendar: ["Calendar", "nav-calendar"],
   list: ["Lists · on this device", "nav-lists"],
   pdf: ["PDF pages · on this device", "nav-pdf"],
+  password: ["Strong passwords · on this device", "nav-password"],
   qr: ["QR codes · on this device", "nav-qr"],
   track: ["Keep track · on this device", "nav-track"],
   translate: ["Translator · on this device", "nav-translate"],

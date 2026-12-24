@@ -1364,3 +1364,9 @@ reminder | turn off all alarms
 reminder | how many reminders do I have
 chat | how long is a pomodoro
 chat | how many days until christmas countdown
+password | make me a strong password
+password | I need a new password for netflix
+password | give me a random 6 digit pin
+password | make a password for my wifi that I can remember
+chat | what makes a password strong
+chat | I forgot my password
