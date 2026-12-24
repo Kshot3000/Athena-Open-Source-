@@ -1,0 +1,51 @@
+# Law
+
+United States law in plain words, with the real laws and court cases behind it. Open **Law** in Learn, or ask. On the PC and on the phone. Athena is not a lawyer, and the page says so at all times.
+
+- "Can my landlord keep my deposit?", "Is it legal to record a phone call?"
+- "Roe v. Wade", "Tell me about the Miranda case", "Look up 347 U.S. 483"
+- "Find court cases about school searches"
+- "What does 15 USC 1692g say", "Explain the fourth amendment"
+- "Check my lease", with the file in the chat or pasted on the page
+- "Write a demand letter for my security deposit"
+
+## What is on the page
+
+- **A question** gets a short answer in her words, what is certain, what to do now, what depends on the state, and the laws and cases it rests on. Press a number to read the source.
+- **A case** opens with the court's own words. **Explain this case** gives five parts: what happened, the question, the decision, why, and what it means. A known case that was overruled says so.
+- **A contract** is read on the device. She finds 16 kinds of clause that often cost money or rights, shows each in the contract's own words, and says what to ask. She also answers questions about it, with the line she used.
+- **Letters:** eight fixed letters with your facts in them, to copy or save as a Word file. She sends nothing.
+
+## How she is kept from making law up
+
+Small models invent cases and laws. So:
+
+- Eighteen everyday topics, 43 well-known cases and the meaning of the clauses are written in the app (`ui/law-guide.mjs`, `ui/law-papers.mjs`). They are not her model's words.
+- Her model gets those notes and the sources, and only puts them in plain words. A sentence that names a law or case that is not on the page is taken out before it is shown or read aloud, and the page says that one was left out (`keepSourced` in `ui/law-source.mjs`).
+- With no source at all, her model is not asked. She says that she found nothing.
+- A quote from a contract shows only if it stands in the contract word for word.
+- Two cases can start on the same page of a law report. The name must fit before a case is shown.
+
+This does not make her words right in every detail. That is why the source is always one press away.
+
+## Where it comes from
+
+| What | Source | Note |
+| --- | --- | --- |
+| United States Code | Cornell Legal Information Institute | No key. |
+| Federal rules | eCFR | No key. |
+| Finding Supreme Court cases | Library of Congress | No key. Can take half a minute. |
+| The words of a case | Caselaw Access Project, Harvard | No key. Ends between 2011 and 2014 for the Supreme Court. |
+| The eight newest known cases | Cornell Legal Information Institute | With the summary by the Court's reporter. |
+| State and federal cases | CourtListener | Needs your own free token since October 2026. Without it, the rest works. |
+| A state's own pages | Internet search | Only government, court, law school and legal aid sites count. |
+
+What goes out are the section, the citation or a few general words, such as "landlord security deposit". For a question outside the 18 topics, up to six words of it go out. The question itself, contracts and letters stay on the device. Only your state is kept, and the CourtListener token, sealed on the device.
+
+A profile for a child does not have this page.
+
+## Tests
+
+`node --test tests/law.test.mjs`, `node tests/law-browser.mjs <folder>` and `cargo test law_feeds`. The first two use short copies of real answers (`tests/law-fixtures.mjs`).
+
+Not proved yet: the real Windows and Android apps, and a real CourtListener token. The topics, cases and clauses themselves are in English only; the buttons and labels are in all six languages.

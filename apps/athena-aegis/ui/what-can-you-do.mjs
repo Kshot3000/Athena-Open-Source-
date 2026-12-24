@@ -34,10 +34,11 @@ const LINES = [
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
   ["Chart a stock or a coin, and say what it shows", ["nav-markets"], "show me a chart of bitcoin"],
+  ["Explain the law, find court cases and check a contract", ["nav-law"], "can my landlord keep my deposit"],
   ["Play chess", ["nav-chess"], "let's play chess"],
   ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
   ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
-  ["Read you a book, a few pages or the whole of it", ["nav-books"], "read me a christmas carol"],
+  ["Find you a free book, and read it to you", ["nav-books"], "find me a book about the sea"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
   ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
 ];
