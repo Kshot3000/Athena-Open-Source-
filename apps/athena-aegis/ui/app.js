@@ -2724,6 +2724,7 @@ const share=createMemoryShare({
   notify:text=>{if(!state.busy&&!state.pendingSend)info(text);},
 });
 // REMINDERS-1: the window that shows them and makes one from a line and a time.
+let stopped=[];
 const reminders=createReminders($("reminders"),{
   now:()=>new Date(),reminders:()=>state.reminders,
   routines:()=>state.routines.map(routine=>({id:routine.id,when:whenHere(routine),what:whatWords(routine)})),
@@ -2736,7 +2737,14 @@ const reminders=createReminders($("reminders"),{
     return plan;
   },
   cancel(reminder){state.reminders=state.reminders.filter(r=>r!==reminder);void persistReminders();},
-  stop(id){dropRoutines(state.routines.filter(routine=>routine.id===id));},
+  stop(id){stopped=state.routines.filter(routine=>routine.id===id);dropRoutines(stopped);},
+  // REMIND-LOOK-1: one cancelled by a slip comes back, unless its time has passed meanwhile.
+  restore(reminder){
+    if(Date.parse(reminder.due)<=Date.now())return false;
+    if(!state.reminders.some(r=>r.id===reminder.id))state.reminders=[...state.reminders,reminder].sort((a,b)=>Date.parse(a.due)-Date.parse(b.due));
+    void persistReminders();return true;
+  },
+  resume(id){const back=stopped.filter(r=>r.id===id&&!state.routines.some(held=>held.id===id));state.routines=[...state.routines,...back];void persistRoutines();return true;},
 });
 $("nav-reminders").addEventListener("click",()=>{closeMenu();reminders.open();});
 function persistReminders(){

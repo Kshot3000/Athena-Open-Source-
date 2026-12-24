@@ -82,7 +82,24 @@
 .remind-add :is(input,select){width:100%;min-width:0;color-scheme:dark}
 .remind-status{min-height:1.55em;margin:var(--a-gap-3) 0 0!important}
 .remind-status[data-tone=error]{color:var(--a-gold)!important}
-@media (max-width:600px){.remind-add{grid-template-columns:repeat(2,minmax(0,1fr))}.remind-add button{grid-column:1/-1}}
+@media (max-width:600px){.remind-add{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* REMIND-LOOK-1: the day as a heading, the time first, and × at the end of the line. */
+#reminders [hidden]{display:none}
+#reminders .memory-list{max-height:none;overflow:visible}
+#reminders .memory-list li>span{flex:1;min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+#reminders .memory-list .remind-day{padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-1);color:var(--a-light);font-size:var(--a-type-small);font-weight:600}
+#reminders .remind-day+li{border-top:0}
+#reminders .memory-list time{flex:none;width:5.2em;color:var(--a-gold);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#reminders .memory-list small::first-letter{text-transform:uppercase}
+#reminders .memory-list .remind-cancel{flex:none;display:grid;place-items:center;width:var(--a-tap);height:var(--a-tap);min-width:0;padding:0;border-radius:50%;font-size:calc(var(--a-u)*1.5);font-weight:400}
+.remind-status:has(button){display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-1) var(--a-gap-3)}
+#reminders .remind-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--a-gap-2);margin-top:var(--a-gap-4)}
+#reminders .remind-ideas button{display:grid;align-content:center;gap:2px;padding:var(--a-gap-2) var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-panel)}
+#reminders .remind-ideas strong{font-size:var(--a-type)}
+#reminders .remind-ideas small{color:var(--a-ink-2);font-weight:400}
+#reminders #routine-empty{margin-top:var(--a-gap-4)}
+#reminders .memory-keep{margin-top:var(--a-gap-4);padding-top:var(--a-gap-3);border-top:1px solid var(--a-line)}
+@media (max-width:600px){#reminders .remind-ideas{grid-template-columns:minmax(0,1fr)}#reminders .remind-ideas button{grid-template-columns:auto auto;justify-content:space-between;align-items:center;min-height:calc(var(--a-tap) + 4px)}#reminders .remind-ideas strong{text-align:left}#reminders .remind-ideas small{text-align:right;white-space:nowrap}#reminders .memory-list li{gap:var(--a-gap-2);padding-right:0}#reminders .memory-list time{width:4.6em}}
 /* The place for what was just done is kept free, so the list below does not jump. */
 .memory-dialog .remind-status{min-height:1.55em;height:auto;margin:var(--a-gap-2) 0 0!important}
 .remind-status+h3{margin-top:0}
