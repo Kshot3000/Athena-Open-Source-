@@ -4021,7 +4021,7 @@ mod tests {
         assert!(!SMALL_BRAIN_PROMPT.contains("cannot"), "a small brain repeats what it is told it cannot do");
         // UNCENSORED-1: each is asked exactly like the one it was made from.
         for m in &pc_models::PC_MODELS { assert_eq!((wire_name(m.id), thinking_room(m.id)), (wire_name(pc_models::kin(m.id)), thinking_room(pc_models::kin(m.id))), "{}", m.id); }
-        assert!(small_brain("qwen3.5-2b-uncensored") && small_brain("qwen3.5-0.8b-uncensored") && !small_brain("qwen3.5-4b-uncensored"));
+        assert!(small_brain("qwen3.5-2b") && small_brain("qwen3.5-0.8b") && !small_brain("qwen3.5-4b-uncensored"));
         for id in ["qwen3.5-9b", "gemma-4-12b", "qwen3.8-27b"] { assert_eq!((wire_name(id), thinking_room(id)), ("qwen-local", 0)); }
     }
 

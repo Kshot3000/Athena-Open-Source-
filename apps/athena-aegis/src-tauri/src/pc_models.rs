@@ -54,7 +54,7 @@ pub const GPT_OSS_ID: &str = "gpt-oss-20b";
 pub const OWN_ID: &str = "own-model";
 
 /// Index 0 is the default and the bundled model.
-pub const PC_MODELS: [PcModel; 15] = [
+pub const PC_MODELS: [PcModel; 13] = [
     PcModel { id: "qwen3.5-4b", display: super::WINDOWS_MODEL, file_name: "athena.gguf", bundled: true },
     PcModel { id: GLIMMER_ID, display: "Muse Glimmer 1.5 30B", file_name: "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", bundled: false },
     PcModel { id: "qwen3.5-9b", display: "Qwen3.5-9B", file_name: "Qwen3.5-9B-Q4_K_M.gguf", bundled: false },
@@ -69,9 +69,7 @@ pub const PC_MODELS: [PcModel; 15] = [
     PcModel { id: "glimmer-30b-uncensored", display: "Muse Glimmer 1.5 30B uncensored", file_name: "Muse-Glimmer-1.5-30B-Heretic-IQ4_XS.gguf", bundled: false },
     PcModel { id: "qwen3.5-9b-uncensored", display: "Qwen3.5-9B uncensored", file_name: "Qwen3.5-9B-Uncensored-Q4_K_M.gguf", bundled: false },
     PcModel { id: "gemma-4-12b-uncensored", display: "Gemma 4 12B uncensored", file_name: "gemma-4-12B-it-qat-q4_0-uncensored-heretic-v3-Q4_0.gguf", bundled: false },
-    PcModel { id: "gpt-oss-20b-uncensored", display: "gpt-oss 20B uncensored", file_name: "gpt-oss-20b-heretic-ara-v3.MXFP4_MOE.gguf", bundled: false },
     PcModel { id: "qwen3.8-27b-uncensored", display: "Qwen3.8-27B uncensored", file_name: "orcarouter_Qwen3.8-27B-Uncensored-Q4_K_M.gguf", bundled: false },
-    PcModel { id: "qwen4-35b-a3b-uncensored", display: "Qwen4-35B-A3B uncensored", file_name: "Qwen4-35B-A3B-abliterated-UD-Q4_K_M.gguf", bundled: false },
 ];
 
 /// The brain an uncensored version was made from; any other id as it is. They
@@ -247,7 +245,7 @@ mod tests {
     fn the_pc_models_are_the_ones_kyle_chose() {
         let ids: Vec<_> = PC_MODELS.iter().map(|m| m.id).collect();
         assert_eq!(ids, ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.8-27b", "qwen4-35b-a3b", "own-model",
-            "qwen3.5-4b-uncensored", "glimmer-30b-uncensored", "qwen3.5-9b-uncensored", "gemma-4-12b-uncensored", "gpt-oss-20b-uncensored", "qwen3.8-27b-uncensored", "qwen4-35b-a3b-uncensored"]);
+            "qwen3.5-4b-uncensored", "glimmer-30b-uncensored", "qwen3.5-9b-uncensored", "gemma-4-12b-uncensored", "qwen3.8-27b-uncensored"]);
         for m in PC_MODELS.iter().filter(|m| m.id != kin(m.id)) { assert!(find(kin(m.id)).is_some() && !m.bundled && !may_answer(m.id, true), "{}", m.id); }
         // Only the 4B ships in the installer; it is the default.
         assert!(PC_MODELS[0].bundled && PC_MODELS.iter().filter(|m| m.bundled).count() == 1);

@@ -736,8 +736,8 @@ mod tests {
         assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b") && !ids(None).contains(&"qwen3.5-2b"));
         assert!(ids(None).contains(&"wikipedia-full"));
         assert_eq!(ids(Some(Standard)), ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple",
-            "qwen3.5-4b-uncensored", "qwen3.5-2b-uncensored", "qwen3.5-0.8b-uncensored"]);
-        assert_eq!(ids(Some(Lite)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple", "qwen3.5-0.8b-uncensored"]);
+            "qwen3.5-4b-uncensored"]);
+        assert_eq!(ids(Some(Lite)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
         for brain in Standard.brains().iter().copied().chain([Middle]) {
             let pack = find(brain.id()).unwrap();
             assert!(is_brain(pack, brain) && pack.bytes() == brain.pin().model_bytes, "{}", brain.id());

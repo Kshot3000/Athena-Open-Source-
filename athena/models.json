@@ -170,23 +170,6 @@
       ]
     },
     {
-      "id": "qwen4-35b-a3b-uncensored",
-      "name": "Qwen4 35B-A3B uncensored (Q4_K_M)",
-      "tier": "local",
-      "endpoint": "http://127.0.0.1:18434/v1",
-      "model": "Qwen4-35B-A3B-abliterated-UD-Q4_K_M",
-      "api_key_env": "LLM_SERVER_API_KEY",
-      "licence": "Apache-2.0",
-      "size": "35B-A3B",
-      "quant": "Q4_K_M",
-      "timeout": 900,
-      "scores": null,
-      "status": "compatible",
-      "roles": [
-        "pc"
-      ]
-    },
-    {
       "id": "qwen3.8-27b-uncensored",
       "name": "Qwen 3.8 27B uncensored (Q4_K_M)",
       "tier": "local",
@@ -254,23 +237,6 @@
       ]
     },
     {
-      "id": "gpt-oss-20b-uncensored",
-      "name": "gpt-oss 20B uncensored (MXFP4)",
-      "tier": "local",
-      "endpoint": "http://127.0.0.1:18434/v1",
-      "model": "gpt-oss-20b-heretic-ara-v3.MXFP4_MOE",
-      "api_key_env": "LLM_SERVER_API_KEY",
-      "licence": "Apache-2.0",
-      "size": "20B",
-      "quant": "MXFP4",
-      "timeout": 900,
-      "scores": null,
-      "status": "compatible",
-      "roles": [
-        "pc"
-      ]
-    },
-    {
       "id": "qwen3.5-4b-uncensored",
       "name": "Qwen 3.5 4B uncensored (Q4_K_M)",
       "tier": "phone",
@@ -287,44 +253,6 @@
       "status": "compatible",
       "roles": [
         "pc"
-      ]
-    },
-    {
-      "id": "qwen3.5-2b-uncensored",
-      "name": "Qwen 3.5 2B uncensored (Q4_K_M)",
-      "tier": "phone",
-      "endpoint": "http://127.0.0.1:18436/v1",
-      "model": "Qwen3.5-2B-Uncensored-Q4_K_M",
-      "api_key_env": "LLM_SERVER_API_KEY",
-      "licence": "Apache-2.0",
-      "size": "2B",
-      "quant": "Q4_K_M",
-      "timeout": 900,
-      "max_tokens": 768,
-      "scores": null,
-      "enable_thinking": false,
-      "status": "compatible",
-      "roles": [
-        "phone-fallback"
-      ]
-    },
-    {
-      "id": "qwen3.5-0.8b-uncensored",
-      "name": "Qwen 3.5 0.8B uncensored (Q4_K_M)",
-      "tier": "phone",
-      "endpoint": "http://127.0.0.1:18436/v1",
-      "model": "Qwen3.5-0.8B-heretic-Q4_K_M",
-      "api_key_env": "LLM_SERVER_API_KEY",
-      "licence": "Apache-2.0",
-      "size": "0.8B",
-      "quant": "Q4_K_M",
-      "timeout": 900,
-      "max_tokens": 768,
-      "scores": null,
-      "enable_thinking": false,
-      "status": "compatible",
-      "roles": [
-        "phone-fallback"
       ]
     }
   ]

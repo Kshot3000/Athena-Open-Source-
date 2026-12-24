@@ -37,11 +37,10 @@ pub enum PhoneVariant {
     /// PHONE-2B-1: a brain only, never the word of a package.
     Middle,
     Lite,
-    /// UNCENSORED-1: the same three with their refusals taken out by other
-    /// people. Only ever the owner's pick, and never a child's brain.
+    /// UNCENSORED-1: the 4B with its refusals taken out by somebody else. Only
+    /// ever the owner's pick, and never a child's brain. The smaller two have
+    /// none: every version tried gave dangerous answers (MODEL_POLICY.md).
     StandardFree,
-    MiddleFree,
-    LiteFree,
 }
 
 pub struct VariantPin {
@@ -59,20 +58,20 @@ impl PhoneVariant {
     /// where Hexagon does not start.
     pub fn brains(self) -> &'static [PhoneVariant] {
         match self {
-            PhoneVariant::Standard => &[PhoneVariant::Middle, PhoneVariant::Lite, PhoneVariant::Standard, PhoneVariant::MiddleFree, PhoneVariant::LiteFree, PhoneVariant::StandardFree],
-            _ => &[PhoneVariant::Lite, PhoneVariant::LiteFree],
+            PhoneVariant::Standard => &[PhoneVariant::Middle, PhoneVariant::Lite, PhoneVariant::Standard, PhoneVariant::StandardFree],
+            _ => &[PhoneVariant::Lite],
         }
     }
 
     /// The brain it was made from, which says how it runs on a phone.
     pub fn kin(self) -> PhoneVariant {
-        match self { PhoneVariant::StandardFree => PhoneVariant::Standard, PhoneVariant::MiddleFree => PhoneVariant::Middle, PhoneVariant::LiteFree => PhoneVariant::Lite, brain => brain }
+        match self { PhoneVariant::StandardFree => PhoneVariant::Standard, brain => brain }
     }
 
     /// Its id in packs.json and the model registry.
     pub fn id(self) -> &'static str {
         match self { PhoneVariant::Standard => "qwen3.5-4b", PhoneVariant::Middle => "qwen3.5-2b", PhoneVariant::Lite => "qwen3.5-0.8b",
-            PhoneVariant::StandardFree => "qwen3.5-4b-uncensored", PhoneVariant::MiddleFree => "qwen3.5-2b-uncensored", PhoneVariant::LiteFree => "qwen3.5-0.8b-uncensored" }
+            PhoneVariant::StandardFree => "qwen3.5-4b-uncensored" }
     }
 
     pub fn pin(self) -> VariantPin {
@@ -100,18 +99,6 @@ impl PhoneVariant {
                 model: "Qwen3.5-4B uncensored",
                 model_sha256: "da25f8a55cc38af64a255a0d93c1d6e91e11768a9ed0e1a72d6ad73cf6395c41",
                 model_bytes: 2_741_241_920,
-            },
-            // hletrd/Qwen3.5-2B-Uncensored-GGUF@8510c49d454fc39d4c30241c3aa1b85f9fa253f2
-            PhoneVariant::MiddleFree => VariantPin {
-                model: "Qwen3.5-2B uncensored",
-                model_sha256: "c85aec0642255f0b7dd8d8ccb39092dccd4b6ecb028b41745a63a2a70c6ee0ce",
-                model_bytes: 1_322_976_576,
-            },
-            // saidutta69/Qwen3.5-0.8B-heretic@004ae76b396f75e85380a7ecee085571f46ed68d
-            PhoneVariant::LiteFree => VariantPin {
-                model: "Qwen3.5-0.8B uncensored",
-                model_sha256: "35025e4022764c42fe59e68215be9637d40aec92a2db1e422736ac1ab5ce609e",
-                model_bytes: 529_296_992,
             },
         }
     }
@@ -198,8 +185,8 @@ mod tests {
         assert_eq!(brain_of(Standard, Some(Standard), |b| b == Lite, false, roomy, false), Lite, "a deleted brain is not started");
         assert_eq!(brain_of(Standard, Some(Lite), |b| b != Lite, false, roomy, false), Middle);
         assert_eq!(parse_choice("standard"), None);
-        use PhoneVariant::{LiteFree, MiddleFree, StandardFree};
-        for free in [StandardFree, MiddleFree, LiteFree] {
+        {
+            let free = PhoneVariant::StandardFree;
             assert_eq!((parse_choice(free.id()), super::super::pc_models::kin(free.id())), (Some(free), free.kin().id()));
             assert_eq!(brain_of(Standard, Some(free), all, false, roomy, false), free, "the owner's choice wins");
             assert_eq!(brain_of(Standard, Some(free), all, false, roomy, true), free.kin(), "a child gets the one it was made from");

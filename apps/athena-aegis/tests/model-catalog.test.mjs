@@ -315,7 +315,7 @@ test("the owner's own file joins the list only while there is one", () => {
 
 test("an uncensored brain is only ever picked by its owner", () => {
   const snapshot = JSON.parse(readFileSync(new URL("../ui/model-registry.json", import.meta.url), "utf8")), free = Object.keys(BRAINS).filter(isUncensored);
-  assert.equal(free.length, 9);
+  assert.equal(free.length, 5);
   for (const id of free) {
     const own = id.replace("-uncensored", "");
     assert.ok(BRAINS[own] && BRAINS[id].from && !BRAINS[id].hers && BRAINS[id].split === BRAINS[own].split, id);
@@ -323,6 +323,6 @@ test("an uncensored brain is only ever picked by its owner", () => {
   }
   for (const memory of [8, 16, 32, 64, 128]) for (const video of [0, 8, 12, 24, 48]) assert.equal(isUncensored(bestBrain(pc(memory, video))), false);
   // The name the app reports finds the row of the version that runs, not of the other one.
-  for (const [name, id] of [["Qwen3.5-4B", "qwen3.5-4b"], ["Qwen3.5-4B uncensored", "qwen3.5-4b-uncensored"], ["Muse Glimmer 1.5 30B uncensored", "glimmer-30b-uncensored"], ["Qwen3.5-0.8B uncensored", "qwen3.5-0.8b-uncensored"]]) assert.equal(activeModelIdFor(snapshot, name), id);
+  for (const [name, id] of [["Qwen3.5-4B", "qwen3.5-4b"], ["Qwen3.5-4B uncensored", "qwen3.5-4b-uncensored"], ["Muse Glimmer 1.5 30B uncensored", "glimmer-30b-uncensored"]]) assert.equal(activeModelIdFor(snapshot, name), id);
   assert.equal(brainNamed("my uncensored model"), null); assert.equal(brainNamed("uncensored"), null);
 });

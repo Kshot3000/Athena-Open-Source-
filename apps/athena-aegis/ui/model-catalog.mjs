@@ -113,7 +113,7 @@ const MADE = {
  * refusals taken out, by who changed it. Always the owner's own pick: never
  * pointed out, never a default, and not there for a child.
  */
-const CHANGED_BY = { "glimmer-30b": "synthetic0x", "qwen3.8-27b": "OrcaRouter", "qwen4-35b-a3b": "SC117", "gemma-4-12b": "OS-Software", "gpt-oss-20b": "p-e-w", "qwen3.5-9b": "hletrd", "qwen3.5-4b": "hletrd", "qwen3.5-2b": "hletrd", "qwen3.5-0.8b": "saidutta69" };
+const CHANGED_BY = { "glimmer-30b": "synthetic0x", "qwen3.8-27b": "OrcaRouter", "gemma-4-12b": "OS-Software", "qwen3.5-9b": "hletrd", "qwen3.5-4b": "hletrd" };
 const FREE = "-uncensored";
 export const isUncensored = id => String(id).endsWith(FREE);
 export const BRAINS = Object.freeze({ ...MADE, ...Object.fromEntries(Object.entries(CHANGED_BY).map(([id, from]) =>

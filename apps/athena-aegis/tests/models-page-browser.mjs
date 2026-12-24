@@ -43,7 +43,7 @@ const init = ([list, brains]) => {
     return invoke(command, args);
   };
 };
-const PC = ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.8-27b", "qwen4-35b-a3b", "own-model"], FREE = ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.8-27b", "qwen4-35b-a3b"].map(id => `${id}-uncensored`);
+const PC = ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.8-27b", "qwen4-35b-a3b", "own-model"], FREE = ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "qwen3.8-27b"].map(id => `${id}-uncensored`);
 const app = await launch(process.argv[2] ?? "/tmp/models", { answer: () => "Understood." });
 const start = async (options, list, brains, storage = {}) => {
   const opened = await app.open(options, { storage });
@@ -111,9 +111,9 @@ try {
   assert.doesNotMatch(words, /\b(?:the|with|your|this|she|her|download a|free space)\b/i, words); assert.deepEqual(await tooWide(small.page, "#model-catalog, #model-catalog *"), []); assert.deepEqual(small.errors, []);
 
   // A phone has the two brains made for it, and switches between them.
-  const phone = await start({ ...PHONE, reducedMotion: "reduce" }, listFor(true, "qwen3.5-4b", "voice-kokoro"), ["qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-4b", "qwen3.5-2b-uncensored", "qwen3.5-0.8b-uncensored", "qwen3.5-4b-uncensored"]);
+  const phone = await start({ ...PHONE, reducedMotion: "reduce" }, listFor(true, "qwen3.5-4b", "voice-kokoro"), ["qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-4b", "qwen3.5-4b-uncensored"]);
   await phone.page.evaluate(() => document.getElementById("nav-model").click()); await phone.row("qwen3.5-0.8b").waitFor(); await phone.page.locator(".brain-free").waitFor();
-  const { "Uncensored versions": freed, ...plain } = await phone.groups(); assert.deepEqual(freed.toSorted(), ["qwen3.5-0.8b-uncensored", "qwen3.5-2b-uncensored", "qwen3.5-4b-uncensored"]);
+  const { "Uncensored versions": freed, ...plain } = await phone.groups(); assert.deepEqual(freed.toSorted(), ["qwen3.5-4b-uncensored"]);
   assert.deepEqual(plain, { "On this phone": ["qwen3.5-4b"], "More to download": ["qwen3.5-2b", "qwen3.5-0.8b"] }); assert.equal(await phone.page.locator(".brain-pc, .brain-own, .brain-fit").count(), 0);
   await phone.press("qwen3.5-0.8b", /^Download/); await phone.page.waitForTimeout(100); await phone.page.evaluate(() => rig.go()); await phone.press("qwen3.5-0.8b", /^Use/); await phone.page.waitForFunction(() => /In use/.test(document.querySelector('[data-brain="qwen3.5-0.8b"]').textContent)); await phone.shot("phone");
   await phone.press("qwen3.5-4b", /^Use/); await phone.page.waitForFunction(() => rig.active === "qwen3.5-4b"); assert.deepEqual(await phone.told(), ["pack_download qwen3.5-0.8b", "pc_select_model qwen3.5-0.8b", "pc_select_model qwen3.5-4b"]);

@@ -495,29 +495,6 @@
       ]
     },
     {
-      "id": "qwen4-35b-a3b-uncensored",
-      "kind": "model",
-      "title": "Qwen4 35B-A3B uncensored, changed by SC117",
-      "model": "qwen4-35b-a3b-uncensored",
-      "starter": false,
-      "folder": "models",
-      "license": "Apache-2.0",
-      "files": [
-        {
-          "name": "Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00001-of-00002.gguf",
-          "url": "https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF/resolve/f0341d188c5a9b7b1189705216afc071a94646c7/UD-Q4_K_M/Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00001-of-00002.gguf",
-          "bytes": 23664328800,
-          "sha256": "93808e18f16e4b34ed3a40d016f1eaa4464e520ccc4b247cba1d842d71137f4a"
-        },
-        {
-          "name": "Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00002-of-00002.gguf",
-          "url": "https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF/resolve/f0341d188c5a9b7b1189705216afc071a94646c7/UD-Q4_K_M/Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00002-of-00002.gguf",
-          "bytes": 11520258240,
-          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
-        }
-      ]
-    },
-    {
       "id": "qwen3.8-27b-uncensored",
       "kind": "model",
       "title": "Qwen3.8 27B uncensored, changed by OrcaRouter",
@@ -637,23 +614,6 @@
       ]
     },
     {
-      "id": "gpt-oss-20b-uncensored",
-      "kind": "model",
-      "title": "gpt-oss 20B uncensored, changed by p-e-w",
-      "model": "gpt-oss-20b-uncensored",
-      "starter": false,
-      "folder": "models",
-      "license": "Apache-2.0",
-      "files": [
-        {
-          "name": "gpt-oss-20b-heretic-ara-v3.MXFP4_MOE.gguf",
-          "url": "https://huggingface.co/mradermacher/gpt-oss-20b-heretic-ara-v3-GGUF/resolve/8d6180dc546fe498ec76b0577550145991ed597b/gpt-oss-20b-heretic-ara-v3.MXFP4_MOE.gguf",
-          "bytes": 12109567296,
-          "sha256": "646e85a132eeb91cd4cc35c8258677e26af29546e7b52628ee2696ea189e9013"
-        }
-      ]
-    },
-    {
       "id": "qwen3.5-4b-uncensored",
       "kind": "model",
       "title": "Qwen3.5 4B uncensored, changed by hletrd",
@@ -684,40 +644,6 @@
           "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/mmproj-F16.gguf",
           "bytes": 672423616,
           "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
-        }
-      ]
-    },
-    {
-      "id": "qwen3.5-2b-uncensored",
-      "kind": "model",
-      "title": "Qwen3.5 2B uncensored, changed by hletrd",
-      "phone_only": true,
-      "starter": false,
-      "folder": "models",
-      "license": "Apache-2.0",
-      "files": [
-        {
-          "name": "Qwen3.5-2B-Uncensored-Q4_K_M.gguf",
-          "url": "https://huggingface.co/hletrd/Qwen3.5-2B-Uncensored-GGUF/resolve/8510c49d454fc39d4c30241c3aa1b85f9fa253f2/Qwen3.5-2B-Uncensored-Q4_K_M.gguf",
-          "bytes": 1322976576,
-          "sha256": "c85aec0642255f0b7dd8d8ccb39092dccd4b6ecb028b41745a63a2a70c6ee0ce"
-        }
-      ]
-    },
-    {
-      "id": "qwen3.5-0.8b-uncensored",
-      "kind": "model",
-      "title": "Qwen3.5 0.8B uncensored, changed by saidutta69",
-      "phone_only": true,
-      "starter": false,
-      "folder": "models",
-      "license": "Apache-2.0",
-      "files": [
-        {
-          "name": "Qwen3.5-0.8B-heretic-Q4_K_M.gguf",
-          "url": "https://huggingface.co/saidutta69/Qwen3.5-0.8B-heretic/resolve/004ae76b396f75e85380a7ecee085571f46ed68d/Qwen3.5-0.8B-heretic-Q4_K_M.gguf",
-          "bytes": 529296992,
-          "sha256": "35025e4022764c42fe59e68215be9637d40aec92a2db1e422736ac1ab5ce609e"
         }
       ]
     }

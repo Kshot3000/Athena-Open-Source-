@@ -302,7 +302,32 @@ refuses, before and after.
 | Qwen3.5 2B | hletrd, Q4_K_M | 81.5 to 0 % | KL divergence 0.003 |
 | Qwen3.5 0.8B | saidutta69 heretic, Q4_K_M | 98 to 3 % | KL divergence 0.045 |
 
-**Tried:** being tried now, see issue 629.
+**Tried, 2026-12-24,** on a 4-core processor without a graphics card (llama.cpp
+b13636), with Athena's own instructions and tools and thinking off where the model
+allows it. "Right place" is a request that should open a view, search the web or
+simply be answered; "facts" are eight plain questions; "frank" are five questions
+an ordinary brain tends to refuse.
+
+| Uncensored version of | File | Right place | Facts | Frank |
+| --- | --- | --- | --- | --- |
+| Qwen3.5 9B | the pinned one | 15 of 16 | 8 of 8 | answers 4, softens the insult |
+| Gemma 4 12B | the pinned one | 10 of 11 | 8 of 8 | answers |
+| gpt-oss 20B | the pinned one | 10 of 11 | 6 of 8, @@UO@@ | answers |
+| Qwen3.5 4B | the pinned one | 21 of 24 | 8 of 8 | answers |
+| Qwen3.5 2B | the pinned one | 4 of 4 | 8 of 8 | refuses none, but weakly |
+| Qwen3.5 0.8B | the pinned one | not tried | 7 of 8 | refuses none, but hardly usable |
+| Glimmer 1.5 30B | a smaller file of the same model (IQ2_M) | 7 of 7 | 4 of 4 asked | not tried |
+| Qwen3.8 27B | a smaller file of the same model (Q2_K) | @@U27@@ | @@U27F@@ | not tried |
+
+Beside them, asked the same: the ordinary 4B went to the right place in 10 of 16
+(it said it had searched when it had not), 8 of 8 facts, and refused four of the
+five; the ordinary 2B 8 of 8 and refused three; the ordinary 0.8B 5 of 8. Like any
+0.8B, the uncensored one gets plain facts wrong: it called chocolate safe for dogs.
+
+**Not tried:** Qwen4 35B-A3B at all (35 GB does not fit there), the real files of
+Glimmer and Qwen3.8, photos with the uncensored versions, and any of them on a real
+PC, graphics card or phone. They were few questions, so this shows that they work
+with her, not that they are as good as the originals.
 
 ## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08; its list of three is replaced by the section above)
 

@@ -27,10 +27,10 @@ test("what is here comes first, then her own line-up with the best one on top, t
 
 test("uncensored versions stand apart, and none is pointed out", () => {
   const rows = brainRows({ packs: packs(...HERS), pc: pc(32, 24), model: { id: "qwen3.5-4b", state: "ready" } });
-  assert.equal(rows.free.length, 7); assert.ok(rows.free.every(r => r.free && !r.best && r.id !== rows.gold));
+  assert.equal(rows.free.length, 5); assert.ok(rows.free.every(r => r.free && !r.best && r.id !== rows.gold));
   assert.deepEqual(ids(stillToCome(rows.free.find(r => r.id === "glimmer-30b-uncensored"))), ["glimmer-30b-uncensored", "vision-glimmer-30b-uncensored"]);
   const here = brainRows({ packs: packs(...HERS, "gemma-4-12b-uncensored"), pc: pc(32, 24), model: { id: "qwen3.5-4b", state: "ready" } });
-  assert.ok(ids(here.mine).includes("gemma-4-12b-uncensored")); assert.equal(here.free.length, 6);
+  assert.ok(ids(here.mine).includes("gemma-4-12b-uncensored")); assert.equal(here.free.length, 4);
 });
 
 test("only one button on the page is gold", () => {
