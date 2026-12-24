@@ -56,53 +56,145 @@ export function figureAt(move, seconds, { other = false, still = false } = {}) {
     into -= go + stay;
   }
 }
-/** The room a move needs, so the whole of it stays in the picture. */
+const rooms = new WeakMap();
+/** The room a move needs, on its way as well, so the whole of it stays in the picture. */
 export function roomOf(move) {
-  let left = 9, right = -9, top = 0; for (const side of move.alt || move.sides ? [1, -1] : [1]) for (const [pose] of move.poses) for (const [x, y] of spotsOf(jointsOf(pose, move, side))) { left = Math.min(left, x); right = Math.max(right, x); top = Math.max(top, y); }
-  return { middle: (left + right) / 2, wide: right - left + .5, top: top + .2 };
+  if (rooms.has(move)) return rooms.get(move);
+  let left = 9, right = -9, top = 0; const long = roundOf(move) * (move.alt ? 2 : 1), steps = 48;
+  for (const other of move.sides ? [false, true] : [false]) for (let i = 0; i < steps; i++) for (const [x, y] of spotsOf(figureAt(move, long * i / steps, { other }))) { left = Math.min(left, x); right = Math.max(right, x); top = Math.max(top, y); }
+  const room = { middle: (left + right) / 2, wide: right - left + .5, top: top + .2 }; rooms.set(move, room); return room;
 }
 
 // ---- drawing ----
-const COLD = { far: ["#1c4f92", "#2f78c4"], near: ["#3a94fb", "#d6f5ff"] }, WARM = { far: ["#8a5a17", "#c78b34"], near: ["#ffb443", "#fff0c4"] };
-// What a word in `uses` lights up: [part of the body].
-const LIT = { legs: ["thigh", "shin"], thighs: ["thigh"], hamstrings: ["thigh"], calves: ["shin"], hips: ["thigh", "seat"], arms: ["upper", "fore"], shoulders: ["upper"], chest: ["trunk"], core: ["trunk"], back: ["trunk"], side: ["trunk"], neck: ["throat"] };
-/** @param view { width, height, scale (dots for a metre), x and floor (dots) } */
-export function drawFigure(c, joints, view, { uses = [], alpha = 1 } = {}) {
-  const { scale } = view, lit = new Set(uses.flatMap(word => LIT[word] ?? [])), at = ([x, y]) => [view.x + x * scale, view.floor - y * scale];
-  const bone = (from, to, r1, r2, part, near) => {
-    const [x1, y1] = at(from), [x2, y2] = at(to), a = Math.atan2(y2 - y1, x2 - x1), s1 = r1 * scale, s2 = r2 * scale, [deep, light] = (lit.has(part) ? WARM : COLD)[near ? "near" : "far"];
-    c.beginPath(); c.arc(x1, y1, s1, a + Math.PI / 2, a - Math.PI / 2); c.arc(x2, y2, s2, a - Math.PI / 2, a + Math.PI / 2); c.closePath();
-    // Lit from above on the left: a soft edge of light along each limb.
-    const nx = Math.sin(a) * Math.max(s1, s2), ny = -Math.cos(a) * Math.max(s1, s2), flip = ny > 0 || !ny && nx > 0 ? -1 : 1, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, fill = c.createLinearGradient(mx + nx * flip, my + ny * flip, mx - nx * flip, my - ny * flip);
-    fill.addColorStop(0, light); fill.addColorStop(.45, deep); fill.addColorStop(1, near ? lit.has(part) ? "#a8641a" : "#1f5fae" : lit.has(part) ? "#5a3a10" : "#12386c"); c.fillStyle = fill; c.fill(); c.strokeStyle = near ? "rgb(226 247 255/.4)" : "rgb(150 205 255/.22)"; c.lineWidth = .007 * scale; c.stroke();
+// WORKOUT-BODY-1. Every part of the body is a line of spots with its breadth on
+// both sides, in metres: [how far along, front or outer side, back or inner side].
+const SIDE = {
+  thigh: [[0, .07, .092], [.12, .088, .104], [.3, .098, .094], [.5, .092, .08], [.7, .073, .066], [.88, .058, .053], [1, .055, .046]],
+  shin: [[0, .054, .046], [.1, .05, .056], [.26, .046, .073], [.42, .042, .068], [.6, .037, .05], [.8, .032, .035], [1, .035, .036]],
+  upper: [[0, .056, .056], [.14, .063, .062], [.32, .056, .056], [.52, .052, .052], [.74, .046, .044], [1, .036, .037]],
+  fore: [[0, .036, .038], [.18, .045, .045], [.4, .041, .039], [.7, .029, .029], [1, .022, .023]],
+  trunk: [[-.06, .066, .08], [.03, .084, .11], [.14, .09, .106], [.28, .084, .082], [.4, .084, .074], [.54, .096, .085], [.68, .112, .099], [.8, .108, .104], [.9, .082, .088], [1, .05, .06]],
+};
+const FRONT = {
+  thigh: [[0, .072, .072], [.14, .083, .08], [.32, .086, .078], [.55, .074, .066], [.78, .056, .052], [1, .05, .046]],
+  shin: [[0, .049, .045], [.12, .053, .048], [.28, .06, .056], [.45, .053, .049], [.7, .036, .034], [1, .032, .033]],
+  upper: SIDE.upper, fore: SIDE.fore,
+  trunk: [[-.08, .1, .1], [.02, .155, .155], [.14, .156, .156], [.3, .13, .13], [.42, .124, .124], [.58, .143, .143], [.72, .166, .166], [.82, .176, .176], [.9, .145, .145], [.97, .09, .09], [1.04, .058, .058]],
+};
+// The head in its own directions: [forward, up] from the side, [aside, up] from the front.
+const FACE = [[-.005, .127], [.05, .113], [.084, .072], [.09, .034], [.094, .012], [.113, -.022], [.099, -.04], [.1, -.06], [.092, -.078], [.09, -.104], [.062, -.114], [.018, -.088], [-.03, -.09], [-.07, -.06], [-.103, -.005], [-.104, .05], [-.07, .104]];
+const HEAD = [[0, .127], [.05, .112], [.081, .066], [.086, .01], [.076, -.045], [.052, -.092], [.02, -.117], [-.02, -.117], [-.052, -.092], [-.076, -.045], [-.086, .01], [-.081, .066], [-.05, .112]];
+// Light stands on the edges and the body is deep blue inside, like a hologram: from the outline inward.
+const tones = (steps, stops) => Array.from({ length: steps }, (_, i) => {
+  const t = i / (steps - 1) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(t)), [f, one] = stops[k], [g, two] = stops[k + 1];
+  return [mix(f, g, t - k), `rgb(${one.map((n, at) => Math.round(mix(n, two[at], t - k))).join(" ")})`];
+});
+const EDGE = [[1, [232, 250, 255]], [.94, [178, 229, 255]], [.86, [120, 201, 255]], [.75, [76, 166, 242]], [.6, [44, 131, 217]], [.42, [32, 108, 194]], [.2, [27, 96, 179]]];
+// As many steps as the size shows: a small figure on a phone needs fewer, and costs less.
+const FINE = tones(18, EDGE), PLAIN = tones(13, EDGE);
+const FAR = tones(7, [[1, [111, 176, 230]], [.92, [70, 137, 199]], [.78, [44, 104, 165]], [.55, [27, 76, 134]], [.3, [21, 64, 118]]]);
+const GOLD = [[1, "255 158 46/.2"], [.88, "255 164 52/.26"], [.74, "255 172 62/.32"], [.58, "255 186 82/.38"], [.42, "255 204 112/.42"], [.26, "255 224 156/.42"]];
+/**
+ * The muscles a word in `uses` lights up: [part, from, to along it, from, to
+ * across it (-1 the back or inner edge, 1 the front or outer one)], from the side and from the front.
+ */
+const QUADS = [["thigh", .1, .94, .02, .94]], HAMS = [["thigh", .12, .92, -.94, -.06]], CALVES = [["shin", .03, .62, -.95, -.08]], SEAT = [["thigh", -.1, .24, -.98, .05]];
+const MUSCLES = {
+  legs: [[...QUADS, ...HAMS, ...CALVES], [["thigh", .08, .92, .06, .94], ["thigh", .16, .94, -.9, -.02], ["shin", .05, .6, .08, .95], ["shin", .05, .56, -.95, -.08]]],
+  thighs: [QUADS, [["thigh", .08, .94, -.88, .9]]], hamstrings: [HAMS, []], calves: [CALVES, [["shin", .05, .6, -.95, .95]]], hips: [SEAT, [["thigh", 0, .3, 0, 1]]],
+  arms: [[["upper", .3, .98, .04, .95], ["upper", .24, .96, -.95, -.08], ["fore", .03, .62, -.9, .9]]], shoulders: [[["upper", -.12, .36, -.95, .95]]],
+  chest: [[["trunk", .56, .86, .12, .96]], [["trunk", .62, .87, .05, .84], ["trunk", .62, .87, -.84, -.05]]],
+  core: [[["trunk", .1, .31, .3, .96], ["trunk", .29, .47, .3, .96], ["trunk", .45, .6, .34, .96]], [.12, .28, .44].flatMap(t => [["trunk", t, t + .17, .04, .46], ["trunk", t, t + .17, -.46, -.04]])],
+  back: [[["trunk", .16, .9, -.97, -.2]]], side: [[["trunk", .14, .64, -.95, -.1]], [["trunk", .1, .66, .5, .97], ["trunk", .1, .66, -.97, -.5]]], neck: [[["neck", .02, .8, .1, .95], ["neck", .02, .8, -.95, -.1]]],
+};
+const NECK = [[-.1, .06, .066], [.2, .056, .06], [.5, .053, .057], [.85, .05, .054]], SOLE = .02;
+/** How broad a part is at any place along it. */
+const breadth = (rows, t) => { const i = Math.min(rows.length - 2, Math.max(0, rows.findIndex(row => row[0] > t) - 1)), one = rows[i], two = rows[i + 1], k = Math.min(1, Math.max(0, (t - one[0]) / (two[0] - one[0]))); return [t, mix(one[1], two[1], k), mix(one[2], two[2], k)]; };
+/** @param view { width, height, scale (dots for a metre), x and floor (dots) }  @param kneel the feet of a knee on the floor lie flat behind it */
+export function drawFigure(c, joints, view, { uses = [], kneel = false, alpha = 1 } = {}) {
+  const { scale, front } = view, at = ([x, y]) => [view.x + x * scale, view.floor - y * scale], shape = front ? FRONT : SIDE, near = scale > 300 ? FINE : PLAIN, { hip, neck, head, belly, limbs } = joints;
+  const gold = uses.flatMap(word => MUSCLES[word]?.[front ? 1 : 0] ?? MUSCLES[word]?.[0] ?? []);
+  // ---- outlines ----
+  /** Spots along a part: where it is, which way it goes, which way its front looks, and its breadths. */
+  const along = (spots, way, rows) => rows.map(([t, a, b]) => { const p = spots(t), q = spots(t + .02), o = spots(t - .02), long = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, d = [(q[0] - o[0]) / long, (q[1] - o[1]) / long]; return { t, p, d, n: [-d[1] * way, d[0] * way], a, b }; });
+  const bone = (part, from, to, way = 1) => ({ part, spots: t => point(from, to, t), way, rows: along(t => point(from, to, t), way, shape[part]) });
+  /** A closed soft line through the spots, always the same way round so that parts melt into one body. */
+  const close = spots => {
+    let area = 0; spots.forEach(([x, y], i) => { const [u, v] = spots[(i + 1) % spots.length]; area += x * v - u * y; }); if (area < 0) spots.reverse();
+    const all = spots.map(at), last = all.length - 1; c.moveTo((all[last][0] + all[0][0]) / 2, (all[last][1] + all[0][1]) / 2);
+    all.forEach((spot, i) => { const next = all[(i + 1) % all.length]; c.quadraticCurveTo(...spot, (spot[0] + next[0]) / 2, (spot[1] + next[1]) / 2); }); c.closePath();
+  };
+  // The light comes from above on the left, so the deep part of a body lies a little lower on the right.
+  const dim = (spot, f) => [spot[0] + .014 * (1 - f), spot[1] - .01 * (1 - f)];
+  /** `cut`: only from there on, the deep parts from a little higher up, so that the edge of light begins without a seam. */
+  const limb = ({ part, spots, way, rows }, cut = null) => f => {
+    const from = cut - (1 - f) * .36, own = cut === null ? rows : [...along(spots, way, [breadth(shape[part], Math.max(.02, from))]), ...rows.filter(row => row.t > Math.max(.02, from) + .02)], off = (row, side, on = 0) => dim([row.p[0] + row.n[0] * side * f + row.d[0] * on, row.p[1] + row.n[1] * side * f + row.d[1] * on], f);
+    const a = own.map(row => off(row, row.a)), b = own.map(row => off(row, -row.b)).reverse(), cap = (row, sign) => { const r = (row.a + row.b) / 2 * f * sign * .8; return [off(row, row.a * .62, r), off(row, -row.b * .62, r)]; };
+    close([...a, ...cap(own.at(-1), 1), ...b, ...cut === null ? cap(own[0], -1).reverse() : [b.at(-1), a[0]]]);
+  };
+  const solid = (spots, middle) => f => close(spots.map(spot => dim(point(middle, spot, f), f)));
+  const paint = (parts, light) => { for (const [f, tone] of light) { c.beginPath(); for (const part of parts) part(f); c.fillStyle = tone; c.fill(); } };
+  /** A little night along a limb, so that it stands off from the body behind it. It falls on what is painted already, hardly beside it. */
+  const shade = ({ rows }, from) => { c.lineCap = "butt"; c.lineJoin = "round"; c.strokeStyle = "rgb(4 18 50/.5)"; c.lineWidth = .026 * scale; for (const side of [1, -1]) { c.beginPath(); rows.filter(row => row.t >= from).forEach((row, i) => { const w = side > 0 ? row.a : -row.b, spot = at([row.p[0] + row.n[0] * w, row.p[1] + row.n[1] * w]); if (i) c.lineTo(...spot); else c.moveTo(...spot); }); c.stroke(); } };
+  /** Gold on the muscles of a part: a spindle, brightest in its middle. */
+  const work = ({ part, spots, way }, bright = true) => {
+    for (const [name, from, to, s1, s2] of gold) if (name === part) for (const [f, tone] of GOLD) {
+      const mid = (from + to) / 2, half = (to - from) / 2 * mix(.55, 1, f), a = [], b = [], rows = shape[part] ?? NECK, steps = 8;
+      for (const row of along(spots, way, Array.from({ length: steps + 1 }, (_, i) => breadth(rows, mid + half * (i / steps * 2 - 1))))) {
+        const open = Math.sqrt(Math.max(0, 1 - ((row.t - mid) / half) ** 2)) * f, center = (s1 + s2) / 2, reach = (s2 - s1) / 2 * open; for (const [list, s] of [[a, center + reach], [b, center - reach]]) { const w = s > 0 ? s * row.a : s * row.b; list.push([row.p[0] + row.n[0] * w, row.p[1] + row.n[1] * w]); }
+      }
+      c.beginPath(); close([...a, ...b.reverse()]); c.fillStyle = `rgb(${tone})`; c.globalAlpha = alpha * (bright ? 1 : .55); c.fill(); c.globalAlpha = alpha;
+    }
   };
   c.save(); c.globalAlpha = alpha; c.lineCap = "round"; c.lineJoin = "round";
-  const { hip, neck, head, belly, limbs } = joints;
+
   // The glow round the body: wide faint lines over each other, so that it fades out softly.
   const lines = [[hip, belly, neck, head], ...["a", "b"].flatMap(name => { const l = limbs[name]; return [[l.shoulder, l.elbow, l.hand], [l.hip, l.knee, l.foot]]; })];
   for (const [wide, much] of [[.5, .014], [.44, .017], [.38, .02], [.33, .024], [.28, .028], [.24, .034], [.2, .04]]) { c.lineWidth = wide * scale; c.strokeStyle = `rgb(84 170 255/${much})`; for (const line of lines) { c.beginPath(); line.forEach((spot, i) => i ? c.lineTo(...at(spot)) : c.moveTo(...at(spot))); c.stroke(); } }
-  const arm = (l, near) => { bone(l.shoulder, l.elbow, .062, .046, "upper", near); bone(l.elbow, l.hand, .046, .03, "fore", near); const [x, y] = at(l.hand); c.beginPath(); c.arc(x, y, .042 * scale, 0, TAU); c.fillStyle = near ? "#bfe9ff" : "#2f78c4"; c.fill(); };
-  const leg = (l, near) => { bone(l.foot, l.toe, .04, .03, "foot", near); bone(l.knee, l.foot, .062, .038, "shin", near); bone(l.hip, l.knee, .092, .064, "thigh", near); };
-  if (!view.front) arm(limbs.b, false);
-  leg(limbs.b, view.front); if (view.front) leg(limbs.a, true);
-  // The trunk, bent where the back is.
-  const spine = t => { const a = point(hip, belly, t), b = point(belly, neck, t); return point(a, b, t); }, steps = 7, wideAt = view.front ? [.125, .115, .108, .118, .14, .16, .17, .13] : [.108, .1, .096, .102, .112, .118, .108, .075];
-  const edges = [[], []]; for (let i = 0; i <= steps; i++) { const t = i / steps, p = spine(t), q = spine(Math.min(1, t + .02)), o = spine(Math.max(0, t - .02)), a = Math.atan2(q[1] - o[1], q[0] - o[0]), w = wideAt[i]; edges[0].push([p[0] - Math.sin(a) * w, p[1] + Math.cos(a) * w]); edges[1].unshift([p[0] + Math.sin(a) * w, p[1] - Math.cos(a) * w]); }
-  const [deep, light] = (lit.has("trunk") ? WARM : COLD).near, ends = view.front ? [at(limbs.a.shoulder), at(limbs.b.shoulder)] : [at(edges[0][3]), at(edges[1][4])], sorted = ends[0][1] <= ends[1][1] && !view.front ? ends : view.front ? ends.sort((p, q) => p[0] - q[0]) : [ends[1], ends[0]], fill = c.createLinearGradient(...sorted[0], ...sorted[1]); fill.addColorStop(0, light); fill.addColorStop(view.front ? .3 : .5, deep); fill.addColorStop(1, lit.has("trunk") ? "#a8641a" : "#1f5fae");
-  // One light over hips, trunk and shoulders, so that no seam shows between them.
-  const round = (spot, r) => { const [x, y] = at(spot); c.beginPath(); c.arc(x, y, r * scale, 0, TAU); c.fill(); }; c.fillStyle = c.strokeStyle = fill;
-  round(hip, wideAt[0]); round(neck, wideAt[7]); if (view.front) { c.lineWidth = .15 * scale; c.beginPath(); c.moveTo(...at(limbs.a.shoulder)); c.lineTo(...at(limbs.b.shoulder)); c.stroke(); }
-  c.beginPath(); [...edges[0], ...edges[1]].forEach((spot, i) => i ? c.lineTo(...at(spot)) : c.moveTo(...at(spot))); c.closePath(); c.fill();
-  if (lit.has("seat")) bone(hip, hip, wideAt[0], wideAt[0], "seat", true);
-  bone(neck, point(neck, head, .55), .058, .052, "throat", true);
-  const [hx, hy] = at(head), r = .118 * scale, face = c.createRadialGradient(hx - r * .35, hy - r * .4, r * .1, hx, hy, r); face.addColorStop(0, "#f2fcff"); face.addColorStop(.45, "#8fd4ff"); face.addColorStop(1, "#2f7fd8"); c.beginPath(); c.arc(hx, hy, r, 0, TAU); c.fillStyle = face; c.fill();
-  if (view.front) arm(limbs.b, true); else leg(limbs.a, true);
-  arm(limbs.a, true); c.restore();
+
+  const turn = ([x, y]) => [Math.hypot(x, y) || 1].map(long => [x / long, y / long])[0], minus = (p, q) => [p[0] - q[0], p[1] - q[1]], put = (from, d, n, spots) => spots.map(([u, v]) => [from[0] + d[0] * u + n[0] * v, from[1] + d[1] * u + n[1] * v]);
+  /** A hand goes on where the arm points; on the floor it lies flat. */
+  const handOf = (l, way) => {
+    let d = turn(minus(l.hand, l.elbow)); if (l.hand[1] + d[1] * .15 < SOLE) d = turn([Math.sqrt(Math.max(.05, 1 - d[1] * d[1])) * (d[0] < -.2 ? -1 : 1), (SOLE - l.hand[1]) / .15]);
+    const n = [-d[1] * way, d[0] * way], from = [l.hand[0], Math.max(l.hand[1], .028)];
+    return solid(put(from, d, n, [[-.03, .02], [.01, .026], [.04, .044], [.075, .05], [.08, .034], [.115, .026], [.15, .012], [.152, -.008], [.12, -.026], [.06, -.033], [.01, -.025], [-.03, -.021]]), put(from, d, n, [[.06, 0]])[0]);
+  };
+  const footOf = (l, way) => {
+    if (front) { const x = [way, 0], y = [0, -1], from = l.foot; return solid(put(from, x, y, [[-.034, -.06], [.034, -.06], [.05, -.005], [.082, .03], [.074, .05], [-.036, .05], [-.054, .034], [-.04, -.005]]), put(from, x, y, [[.006, .012]])[0]); }
+    let d = turn(minus(l.toe, l.foot)); const deep = -Math.max(0, l.foot[1] - SOLE) / .18;
+    // No toes through the floor: tucked under in a plank or a lunge, flat behind somebody who kneels.
+    if (d[1] < deep) d = [Math.sqrt(1 - deep * deep) * (kneel && d[0] < .5 ? -1 : 1), deep]; const n = [d[1], -d[0]];
+    return solid(put(l.foot, d, n, [[-.052, -.02], [-.03, -.055], [.03, -.058], [.075, -.022], [.13, -.006], [.178, .006], [.19, .022], [.17, .034], [.09, .034], [.03, .028], [-.03, .034], [-.058, .02]]), put(l.foot, d, n, [[.05, .006]])[0]);
+  };
+  const partsOf = (l, way) => ({ arm: { parts: [bone("upper", l.shoulder, l.elbow, way), bone("fore", l.elbow, l.hand, way)], end: handOf(l, way) }, leg: { parts: [bone("thigh", l.hip, l.knee, way), bone("shin", l.knee, l.foot, way)], end: footOf(l, way) } });
+  const whole = ({ parts, end }) => [...parts.map(part => limb(part)), end];
+  /** An arm or a leg that belongs to the body already, once more over it from a little further down. */
+  const over = ({ parts: [one, two], end }, cut) => { c.globalCompositeOperation = "source-atop"; shade(one, cut); shade(two, 0); c.globalCompositeOperation = "source-over"; paint([limb(one, cut), limb(two), end], near); work(one); work(two); };
+  // From the side the front of a hanging limb is on its right; from the front the outer side is.
+  const wayOf = name => front && name === "b" ? -1 : 1;
+
+  const nearer = partsOf(limbs.a, 1), other = partsOf(limbs.b, wayOf("b"));
+  if (!front) for (const { parts, end } of [other.arm, other.leg]) { paint(whole({ parts, end }), FAR); for (const part of parts) work(part, false); }
+  // Trunk, neck and head are one piece of light, bent where the back is.
+  const spine = t => { if (t < 0) { const d = turn(minus(belly, hip)); return [hip[0] + d[0] * t * BACK, hip[1] + d[1] * t * BACK]; } if (t > 1) { const d = turn(minus(neck, belly)); return [neck[0] + d[0] * (t - 1) * BACK, neck[1] + d[1] * (t - 1) * BACK]; } return point(point(hip, belly, t), point(belly, neck, t), t); };
+  const trunk = { part: "trunk", spots: spine, way: -1, rows: along(spine, -1, shape.trunk) }, throat = { part: "neck", spots: t => point(neck, head, t), way: -1, rows: along(t => point(neck, head, t), -1, NECK) };
+  const up = turn(minus(head, neck)), on = [up[1], -up[0]], skull = put(head, on, up, front ? HEAD : FACE);
+  // From the front the neck slopes down to both shoulders.
+  const shoulders = front ? [["a", 1], ["b", -1]].map(([name, way]) => ({ rows: along(t => point(spine(1.06), limbs[name].shoulder, t), way, [[0, .034, .034], [.4, .036, .05], [.8, .046, .056], [1, .052, .056]]) })) : [];
+  const body = front ? [nearer, other] : [nearer];
+  paint([limb(trunk), limb(throat), solid(skull, head), ...shoulders.map(part => limb(part)), ...body.flatMap(each => [...whole(each.leg), ...whole(each.arm)])], near); work(trunk); work(throat);
+  for (const each of body) over(each.leg, .3); for (const each of body) over(each.arm, .3);
+  c.restore();
 }
 /** A chair of light, under somebody who sits. */
 export function drawChair(c, view, alpha = 1) {
   const { scale } = view, at = (x, y) => [view.x + x * scale, view.floor - y * scale], line = (...spots) => { c.beginPath(); spots.forEach((spot, i) => i ? c.lineTo(...at(...spot)) : c.moveTo(...at(...spot))); c.stroke(); };
-  c.save(); c.globalAlpha = alpha * .8; c.lineCap = c.lineJoin = "round"; c.strokeStyle = "#5f93cf"; c.lineWidth = .035 * scale;
-  if (view.front) { line([-.25, .015], [-.23, .42], [.23, .42], [.25, .015]); line([-.23, .42], [-.23, .98], [.23, .98], [.23, .42]); } else { line([-.36, .015], [-.32, .42], [-.38, 1]); line([-.32, .42], [.14, .42], [.17, .015]); }
+  c.save(); c.globalAlpha = alpha * .9; c.lineCap = c.lineJoin = "round";
+  // Soft wide lines first, then the thin bright ones; the seat is a board.
+  for (const [wide, tone] of [[.075, "rgb(84 160 240/.16)"], [.034, "#3b6fae"], [.012, "#a9d6ff"]]) {
+    c.lineWidth = wide * scale; c.strokeStyle = tone;
+    if (view.front) { line([-.25, .015], [-.23, .42]); line([.23, .42], [.25, .015]); line([-.23, .42], [-.23, .98], [.23, .98], [.23, .42]); line([-.23, .8], [.23, .8]); } else { line([-.36, .015], [-.32, .42], [-.38, 1]); line([.14, .42], [.17, .015]); }
+    c.lineWidth = (wide + .022) * scale; if (view.front) line([-.24, .42], [.24, .42]); else line([-.33, .42], [.16, .42]);
+  }
   c.restore();
 }
