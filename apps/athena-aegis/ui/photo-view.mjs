@@ -2,6 +2,7 @@ import { pickedFilePath } from "./obelisk-scope.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { addToDraft } from "./document-source.mjs";
 import { PHOTO_OFF } from "./photo-ask.mjs";
+import { createTextReader, doubtful, lineAt, placesIn, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
 
 export function photoAccess(file,permissions){
@@ -37,17 +38,18 @@ const THUMB = 160;
  * it is for; then one photo has the page, and the others wait in a strip.
  * @param canDrop whether files can be dropped on the window for this person
  * @param save puts a picture into a file, for what was cut out (CUT-OUT-1); its answer is empty when the owner changed their mind
+ * @param reader reads the writing in a photo (READ-TEXT-1); copy, speak, hush and askText are what can be done with it
  * @param phone there is no photo file for a phone's brain, so Settings has nothing to get
  */
-export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask,save=null,finder=createFinder}){
+export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask,save=null,finder=createFinder,reader=createTextReader,copy=null,speak=null,hush=()=>{},askText=null}){
   const $=id=>document.getElementById(id);
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview"), stage=$("photo-stage"), strip=$("photo-strip");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
-  let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, wish=null;
+  let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, writing=null, wish=null;
   const turned=()=>turns.get(files[index])??0;
   /** Nothing of the last photo can be pressed any more. `gone` also takes its picture away. */
   function clear(gone=true){
-    epoch++;endCut();
+    epoch++;endCut();endText();
     bitmap?.close();bitmap=null;summary="";
     approve.hidden=true;
     if(!gone){canvas.dataset.old="";return;}
@@ -170,7 +172,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       $("photo-ask").hidden=!canAsk();
       delete canvas.dataset.old;
       actions.hidden=canvas.hidden=false;
-      if(wish){const {behind}=wish;wish=null;startCut(behind);}
+      if(wish){const {behind}=wish;wish=null;if(behind)startCut(behind);else void startText();}
     } catch(error) {
       if(ticket!==epoch)return;
       clear();
@@ -188,7 +190,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   }
   function backToPhoto(){endCut();draw();$("photo-cut-out").focus({preventScroll:true});}
   function startCut(behind="none"){
-    if(!bitmap||cut)return;
+    if(!bitmap||cut||writing)return;
     const photo=document.createElement("canvas");photo.width=canvas.width;photo.height=canvas.height;
     photo.getContext("2d").drawImage(canvas,0,0);
     const mine=cut={photo,behind,masks:[],shape:null,box:null,adding:false,busy:false,spot:[.5,.5],finder:finder()};
@@ -276,6 +278,65 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     if(step){event.preventDefault();if(!cut.busy){cut.spot=cut.spot.map((at,i)=>Math.min(1,Math.max(0,at+step[i]*.03)));setMark();}}
     else if(event.key==="Enter"||event.key===" "){event.preventDefault();void tapAt(...cut.spot);}
   });
+  // READ-TEXT-1: the words of the photo, beside it. `writing` is one stay in that
+  // state. The text can be corrected; a line pressed on the photo is marked in it.
+  const text=$("photo-text"), textLine=$("photo-text-line"), textDo=$("photo-text-do"), textListen=$("photo-text-listen");
+  function endText(){
+    if(!writing)return;
+    if(writing.told)hush();
+    writing.reader.end();writing.photo.width=writing.photo.height=0;writing=null;text.value="";
+    delete dialog.dataset.text;$("photo-read").hidden=true;$("photo-foot").hidden=false;
+  }
+  function leaveText(){endText();draw();$("photo-text-take").focus({preventScroll:true});}
+  async function startText(){
+    if(!bitmap||cut||writing)return;
+    const photo=document.createElement("canvas");photo.width=canvas.width;photo.height=canvas.height;
+    photo.getContext("2d").drawImage(canvas,0,0);
+    const mine=writing={photo,lines:[],places:[],told:false,reader:reader()};
+    dialog.dataset.text="true";$("photo-read").hidden=false;$("photo-foot").hidden=true;
+    text.hidden=textDo.hidden=true;textLine.textContent="Looking for writing…";stage.focus({preventScroll:true});
+    try {
+      const got=await mine.reader.read(await createImageBitmap(photo),(line,of)=>{if(writing===mine)textLine.textContent=`Reading line ${line} of ${of}…`;});
+      if(writing!==mine)return;
+      if(!got.text){textLine.textContent="She finds no writing she can read in this photo.";return;}
+      mine.lines=got.lines;mine.places=placesIn(got.text,got.lines);
+      text.value=got.text;text.hidden=textDo.hidden=false;showWriting(canvas,photo,mine.lines);
+      textLine.textContent=doubtful(mine.lines)?"Some of it was hard to read. Compare it with the photo.":"Check names and amounts that matter. You can correct the text here.";
+    } catch {
+      if(writing===mine)textLine.textContent="Reading text does not work on this device.";
+    } finally {
+      // The models are let go of as soon as the text is there.
+      mine.reader.end();
+    }
+  }
+  canvas.addEventListener("click",event=>{
+    if(!writing?.lines.length)return;
+    const at=canvas.getBoundingClientRect(), line=lineAt(writing.lines,(event.clientX-at.left)/at.width,(event.clientY-at.top)/at.height), place=writing.places[line];
+    showWriting(canvas,writing.photo,writing.lines,line);
+    // After a correction the line may stand elsewhere, or not at all.
+    if(!place||text.value.slice(...place)!==writing.lines[line].text)return;
+    text.focus({preventScroll:true});text.setSelectionRange(...place);
+    text.scrollTop=(text.value.slice(0,place[0]).split("\n").length-3)*parseFloat(getComputedStyle(text).lineHeight);
+  });
+  $("photo-text-take").hidden=!copy;
+  $("photo-text-take").addEventListener("click",()=>void startText());
+  $("photo-text-back").addEventListener("click",leaveText);
+  $("photo-text-copy").addEventListener("click",()=>void copy(text.value,$("photo-text-copy")));
+  textListen.hidden=!speak;
+  textListen.addEventListener("click",async()=>{
+    const mine=writing;
+    if(mine.told){hush();return;}
+    mine.told=true;textListen.textContent="Stop reading";
+    try {await speak(text.value);} finally {mine.told=false;textListen.textContent="Listen";}
+  });
+  $("photo-text-ask").hidden=!askText;
+  $("photo-text-ask").addEventListener("click",()=>{
+    const words=text.value.trim(), name=files[index].name;
+    if(!words)return;
+    if(!canEdit()){textLine.textContent="Wait for the pending message first.";return;}
+    dialog.close();askText(words,name);
+  });
+  dialog.addEventListener("cancel",event=>{if(writing&&event.target===dialog){event.preventDefault();leaveText();}});
   $("nav-photos").addEventListener("click",()=>{
     wish=null;
     $("photo-note").textContent=canAsk()?"Your photos stay on this device. Choose one and ask her about it."
@@ -303,7 +364,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   $("photo-next").addEventListener("click",()=>go(index+1));
   dialog.addEventListener("keydown",event=>{
     const step={ArrowLeft:-1,ArrowRight:1}[event.key];
-    if(cut||!step||files.length<2||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(cut||writing||!step||files.length<2||event.altKey||event.ctrlKey||event.metaKey)return;
     event.preventDefault();event.stopPropagation();go(index+step);
   });
   // A finger drawn sideways over the photo turns to the next one.
@@ -312,7 +373,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   stage.addEventListener("touchend",event=>{
     const to=event.changedTouches[0], dx=from?to.clientX-from.clientX:0, dy=from?to.clientY-from.clientY:0;
     from=null;
-    if(!cut&&Math.abs(dx)>48&&Math.abs(dx)>2*Math.abs(dy))go(index+(dx<0?1:-1));
+    if(!cut&&!writing&&Math.abs(dx)>48&&Math.abs(dx)>2*Math.abs(dy))go(index+(dx<0?1:-1));
   });
   approve.addEventListener("click",()=>{if(!approve.hidden){stage.focus({preventScroll:true});void show(true);}});
   $("photo-rotate").addEventListener("click",()=>{if(bitmap){turns.set(files[index],(turned()+1)%4);draw();}});
@@ -345,6 +406,13 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       wish={behind};
       if(file)void begin([file],true);
       else {const shown=bitmap&&!actions.hidden&&!cut;if(shown){wish=null;startCut(behind);}else $("photo-note").textContent="Choose a photo. Then tap what you want to keep. It all happens on this device.";}
+    },
+    /** READ-TEXT-1: asked for in words, like cut(). */
+    text(file=null){
+      if(!dialog.open)$("nav-photos").click();
+      if(file){wish={};void begin([file],true);return;}
+      if(bitmap&&!actions.hidden&&!cut&&!writing){void startText();return;}
+      wish={};$("photo-note").textContent="Choose a photo of a letter, a receipt or a sign. Its text stands beside it, ready to copy. It all happens on this device.";
     },
     /** Photos dropped on the window while this page is open. False when they are not for it. */
     take(all){

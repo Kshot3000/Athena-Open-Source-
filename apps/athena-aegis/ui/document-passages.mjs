@@ -145,6 +145,7 @@ export function documentForModel(doc, picked) {
   const missing = [
     picked.held && `${plural(picked.held, "part")} withheld by Aegis.`,
     doc.unread.length && `${plural(doc.unread.length, "page")} had no readable text (possibly scanned): ${doc.unread.slice(0, 12).join(", ")}${doc.unread.length > 12 ? "…" : ""}.`,
+    doc.scanned?.length && "Its scanned pages were read from pictures, so a letter or a number can be wrong.",
     doc.partial && "The document was too long to read to its end.",
   ].filter(Boolean).join(" ");
   if (!picked.text) return `Document "${doc.name}" (${describeDocument(doc)}). None of it could be used. ${missing}`.trim();
@@ -167,7 +168,7 @@ export function unreadPagesCited(answer, { pages, total, asked = "", text = "" }
 export function documentSource(doc, picked, question) {
   return { name: doc.name, kind: doc.kind, total: doc.total, pages: [...new Set(picked.passages.map(p => p.page).filter(Boolean))],
     passages: picked.passages.map(p => ({ page: p.page, place: placeOf(p), text: p.text })), whole: picked.whole, matched: picked.matched, held: picked.held,
-    unread: doc.unread, partial: doc.partial, asked: String(question ?? "") };
+    unread: doc.unread, scanned: doc.scanned ?? [], partial: doc.partial, asked: String(question ?? "") };
 }
 
 const listPages = pages => {
@@ -193,7 +194,8 @@ export function documentCard(document, source, answer) {
     strays.length && `Check this: she named ${listPages(strays)}, which she did not read for this answer.`,
     !source.matched && source.passages.length && "She read parts from across the document, not all of it.",
     source.held && `Aegis held back ${plural(source.held, "part")} that read as instructions to the assistant or carry a secret.`,
-    source.unread.length && `No text on ${listPages(source.unread)}. Scanned pages are pictures, which she cannot read yet.`,
+    source.unread.length && `No text she can read on ${listPages(source.unread)}.`,
+    source.scanned?.length && `Read from scanned pictures: ${listPages(source.scanned)}. Check names and amounts that matter.`,
     source.partial && "The document was too long to read to its end.",
   ].filter(Boolean);
   // The pages her answer names come first; the list scrolls on its own.

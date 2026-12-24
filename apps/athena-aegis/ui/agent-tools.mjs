@@ -42,6 +42,7 @@ import { watchRecording } from "./recording-moments.mjs";
 import { doneText, findText, pcRefusal, planPcStep, runFind } from "./pc-work.mjs";
 import { passagesForModel, readPassages } from "./wiki-source.mjs";
 import { isDocumentPath, readDocument } from "./document-text.mjs";
+import { createTextReader } from "./text-reader.mjs";
 import { documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { KEYED_SUMMARY, KEY_HOST, REFUSED, fits, keyedHits, newsHits, newsSearchUrl, searchKey, wikipediaHits, wikipediaSearchUrl } from "./search-service.mjs";
 import { MAX_SUBJECT, VIEWS, isOnlineView, isView, notOnGlobe } from "./view-tool.mjs";
@@ -489,7 +490,7 @@ export function toolResultForModel(output, name = "", address = "") {
  *  opens it; the parts that fit the question are picked and screened here. */
 async function openDocument(file, question) {
   if (typeof file?.data !== "string" || typeof file.target !== "string") return Object.freeze({ ok: false, text: "The tool returned an unreadable result." });
-  const doc = await readDocument(file.target, Uint8Array.from(atob(file.data), letter => letter.charCodeAt(0)));
+  const doc = await readDocument(file.target, Uint8Array.from(atob(file.data), letter => letter.charCodeAt(0)), typeof Worker === "undefined" ? {} : { scans: createTextReader, most: 10 });
   const picked = pickPassages(doc, question, { budget: MAX_TOOL_RESULT_BYTES - 900 });
   const source = documentSource(doc, picked, question);
   return Object.freeze({ ok: true, text: toolResultForModel({ text: documentForModel(doc, picked) }), target: file.target.slice(0, 300),

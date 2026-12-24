@@ -199,6 +199,8 @@ import { createBook } from "./words-book.mjs";
 import { createWordsView } from "./words-view.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
 import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
+import { parseTextRequest, textAnswer } from "./text-source.mjs";
+import { createTextReader } from "./text-reader.mjs";
 import { createPdfView } from "./pdf-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
@@ -1604,7 +1606,7 @@ function renderAttached(){
   $("look-screen").hidden=!state.model.vision||!onPc();
   $("look-screen").disabled=$("attach-photo").disabled;
   box.hidden=!doc&&reading?.thread!==t;
-  const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
+  const label=reading&&reading.thread===t?reading.scan?`Reading scanned page ${reading.page} of ${reading.total}: ${reading.name}`:`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
   // One thing to ask at once, until the first question after it was added.
   const ask=doc&&!state.busy&&t.messages.length===doc.since?doc===photo?"What is in this photo?":"Summarize this for me":"";
   const shown=label&&`${label}/${state.busy}/${ask}`;
@@ -1615,6 +1617,11 @@ function renderAttached(){
   const name=document.createElement("strong");name.textContent=label;
   if(photo&&doc===photo)box.append(photoThumb(photo));
   box.append(name);
+  // Scanned pages take a few seconds each. What was read until then is kept.
+  if(reading?.scan&&reading.thread===t){
+    const stop=document.createElement("button");stop.type="button";stop.className="oly-button attached-ask";stop.textContent="Stop reading";stop.disabled=reading.scan.signal.aborted;
+    stop.addEventListener("click",()=>{reading.scan.abort();stop.disabled=true;});box.append(stop);
+  }
   if(!doc||reading&&reading.thread===t)return;
   const detail=document.createElement("span");detail.textContent=doc===photo?"She answers from this photo until you take it away":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
@@ -1748,9 +1755,10 @@ async function attachDocument(file){
   renderComposer();
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
-    const doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();}});
+    const scan=new AbortController(),doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
+      scans:createTextReader,signal:scan.signal,onScan:(page,total)=>{Object.assign(reading,{scan,page,total});renderAttached();}});
     doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;
-    info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
+    info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
   }finally{state.readingDocument=null;renderComposer();}
@@ -4885,7 +4893,7 @@ const law=createLaw($("law"),{
   search:async words=>{const url=webSearchUrl(words);return searchHits((await webFetch({url})).text,url);},readPage:readWebPage,
   ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,autoSpeak:()=>state.voice.autoSpeak||talking(),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},page:openPage,copy:copyText,
-  read:async file=>{if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB.");return documentPlain(await readDocument(file.name,new Uint8Array(await file.arrayBuffer())));},
+  read:async file=>{if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB.");return documentPlain(await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{scans:createTextReader}));},
   saveWord:async(name,text)=>{const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);if(!made)throw new Error("There is nothing to save yet.");return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));},
 });
 $("nav-law").addEventListener("click",()=>{closeMenu();law.open();});
@@ -5509,6 +5517,9 @@ async function sendMessage(options={}){
   if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
   // CUT-OUT-1: with a photo in the chat, "remove the background" is about that one.
   const cutRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCutRequest(said,{photo:!!current()?.photo}):null;
+  // READ-TEXT-1: "copy the text from this photo", also on a phone, where her brain cannot see.
+  const textRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTextRequest(said,{photo:!!current()?.photo}):null;
+  if(textRequest){const pt=current();if(pt){const file=pt.photo?photoFile(pt.photo):null;answerLocally(pt,content,textAnswer(!!file),"photos",options);photos.text(file);return;}}
   if(cutRequest){const pt=current();if(pt){const file=pt.photo?photoFile(pt.photo):null;answerLocally(pt,content,cutAnswer(!!file),"photos",options);photos.cut(cutRequest.behind,file);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
@@ -6403,7 +6414,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -6542,7 +6553,8 @@ document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)void refreshStatus(true);
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
-const photos=mountPhotos({save:saveMadeFile,permissions:()=>state.toolPermissions,prompt:el.prompt,
+const photos=mountPhotos({save:saveMadeFile,copy:copyText,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  askText:(words,name)=>void attachDocument(new File([words],name,{type:"text/plain"})),permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,canDrop:()=>!childHere,phone:platform==="android",
   canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>(!childHere||CHILD_SCREENS.includes(tool.target))&&(platform!=="android"||!TOO_HEAVY.includes(tool.target)));
@@ -7026,5 +7038,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);

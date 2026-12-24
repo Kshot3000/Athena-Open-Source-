@@ -46,6 +46,34 @@ the arrows move the mark, Enter taps and Escape goes back to the photo.
   In Chromium on Linux with four processor cores the first tap, loading
   included, took under a second. Not yet seen on Windows or a real phone.
 
+## Copying the text (READ-TEXT-1)
+
+Say "copy the text from a photo", or press **Copy its text** under a photo of a
+letter, a receipt or a sign. The writing in the photo is lit, and its text
+stands beside it, or below it on a phone. Press a line on the photo to mark it
+in the text, correct what is wrong, then **Copy**, **Listen**, or **Ask her
+about it**, which takes the text into the chat like a document. That also works
+on a phone, where her brain cannot see photos. With a photo in the chat, "copy
+the text" opens that one; "read the text" stays a question to her.
+
+- Two models of PaddleOCR do it, 9.8 MB together, in the app. One finds the
+  lines, the other reads them one by one. `ui/text-worker.mjs` runs them on the
+  processor and cannot reach the network. They load at the first use and are
+  let go of when the text is there. PC and phone.
+- `ui/read-text.mjs` holds the sums and the reading order: rows of a receipt
+  stay rows, two columns are read one after the other, and a page that leans,
+  lies on its side or upside down is turned. `ui/text-source.mjs` reads the
+  words, `ui/text-reader.mjs` talks to the worker.
+- The same reader reads the scanned pages of a PDF ([DOCUMENTS.md](DOCUMENTS.md)).
+- Limits: the Latin alphabet only, so no Greek, Russian, Arabic, Chinese or
+  Japanese. The upside-down "¡" is left out. Handwriting is mostly beyond it.
+  A page that curves strongly, blur and very small print cost letters. At most
+  600 lines in one picture.
+- `node tests/read-text-browser.mjs` drives the page with the real models. In
+  Chromium on Linux with four processor cores shared with another run, a short
+  letter took 4 to 5 seconds, loading included, and so did a scanned page. Not
+  yet seen on Windows or a real phone.
+
 ## What happens to the photo
 
 - The app draws it again at up to about one megapixel. That also leaves behind

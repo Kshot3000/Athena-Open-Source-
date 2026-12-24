@@ -1,0 +1,13 @@
+{
+ "models": "PP-OCRv6_tiny_det, latin_PP-OCRv5_mobile_rec",
+ "program": "onnxruntime-web 1.31.1",
+ "files": {
+  "ort.mjs": "559822fa5b39375700ecf8014314c9d7cee64380a35b9ee80384a51a6f870ae0",
+  "ort.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+  "find.onnx": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+  "letters.onnx": "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498",
+  "letters.json": "3060b1a45955a8eaef2d99bfc0014c43b341673a736c63183c3392b392c0ab46",
+  "LICENSE-paddleocr": "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e",
+  "LICENSE-onnxruntime": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+ }
+}
