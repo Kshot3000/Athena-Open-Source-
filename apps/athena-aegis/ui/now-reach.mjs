@@ -5,8 +5,23 @@
  * times over. Here the reasons of all the cards become one, and only what they
  * really show is claimed: two sources out, or a name that can not be found, is
  * no connection; one source out may be that source's own trouble.
+ *
+ * OFFLINE-2: World, Last 30 days and Maps judge and say it the same way.
  */
 const NO_ANSWER = /^(.+) did not answer\. Check the internet connection\.$/, NO_NAME = /could not resolve that host/, STAY = /^Athena is set to stay offline\./;
+
+/** A feed asked again within seconds is refused here, on the device: that says nothing about the connection. */
+const TOO_SOON = /^This feed was asked a moment ago\./;
+
+/** Whether these reasons, all there are, together mean that there is no connection. */
+export function noInternet(reasons, connected = true) {
+  const told = reasons.filter(text => !TOO_SOON.test(text));
+  if (!told.length || !told.every(text => NO_NAME.test(text) || NO_ANSWER.test(text))) return false;
+  return !connected || told.some(text => NO_NAME.test(text)) || new Set(told.map(text => text.match(NO_ANSWER)[1])).size > 1;
+}
+
+/** Why a page has nothing new: "none" for no connection, "stay" when the owner asked for that in Privacy, or "". */
+export const cutOff = (reasons, connected = true) => reasons.length && reasons.every(text => STAY.test(text)) ? "stay" : noInternet(reasons, connected) ? "none" : "";
 
 /** A reason in words the owner can use. */
 export const plainReason = text => NO_NAME.test(text) ? "I can't reach the internet right now." : text;
@@ -22,10 +37,8 @@ export function reachOf(cards, connected = true) {
   if (!cards.length || cards.some(card => card.data || !card.raw)) return null;
   const reasons = cards.map(card => card.raw);
   if (reasons.some(text => STAY.test(text))) return { kind: "stay" };
-  if (reasons.every(text => NO_NAME.test(text) || NO_ANSWER.test(text))) {
-    const names = new Set(reasons.map(text => text.match(NO_ANSWER)?.[1] ?? ""));
-    return !connected || names.has("") || names.size > 1 ? { kind: "none" } : { kind: "one", name: [...names][0] };
-  }
+  if (noInternet(reasons, connected)) return { kind: "none" };
+  if (reasons.every(text => NO_ANSWER.test(text))) return { kind: "one", name: reasons[0].match(NO_ANSWER)[1] };
   return cards.length > 1 && new Set(reasons).size === 1 ? { kind: "same", reason: reasons[0] } : null;
 }
 

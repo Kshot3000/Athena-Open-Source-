@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { WITHOUT, besideOthers, plainReason, reachOf, reachWords } from "../ui/now-reach.mjs";
+import { WITHOUT, besideOthers, cutOff, noInternet, plainReason, reachOf, reachWords } from "../ui/now-reach.mjs";
 import { COINS, LEAGUES, NEWS_TOPICS, WATCH, INDEXES, parseNowQuery, parseNowRequest, teamNamed } from "../ui/now-ask.mjs";
 import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, dayTitle, mainGame, untilWords, dayDetail, daysAsked, placeTime, wearWords, gameWords, marketOpen, money, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather, priceWords, splitPlace, teamIn, teamWords, weatherWords } from "../ui/now-feeds.mjs";
 import { createLookups, moving, planCards, planNow } from "../ui/now-view.mjs";
@@ -269,4 +269,13 @@ test("the page for no internet is in every language and leads to real screens", 
   const gaps = [{ kind: "none" }, { kind: "one", name: "{}" }, { kind: "stay" }], texts = [...gaps.flatMap(gap => Object.values(reachWords(gap))), "Open Privacy", "Still nothing. I checked at {}.", ...WITHOUT.flatMap(({ title, line }) => [title, line]), plainReason(lost.raw), besideOthers(lost.raw)];
   for (const pack of packs) for (const text of texts) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), text);
   for (const { id } of [...WITHOUT, { id: "nav-privacy" }]) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test("other views judge a lost connection as Right now does", () => {
+  const name = "Athena could not resolve that host.", busy = who => `${who} did not answer. Check the internet connection.`, soon = "This feed was asked a moment ago.";
+  assert.equal(cutOff([name, name]), "none"); assert.equal(cutOff([name, busy("USGS"), soon]), "none");
+  assert.equal(cutOff([busy("USGS"), busy("ESPN")]), "none");
+  assert.equal(cutOff([busy("USGS"), busy("USGS")]), "", "one source out may be its own trouble"); assert.equal(cutOff([busy("USGS")], false), "none", "unless the device says there is none");
+  assert.equal(cutOff([name, "The feed changed its format."]), ""); assert.equal(cutOff([soon]), ""); assert.equal(cutOff([]), ""); assert.equal(noInternet([]), false);
+  assert.equal(cutOff(["Athena is set to stay offline. Turn that off in Privacy to use the internet."]), "stay");
 });

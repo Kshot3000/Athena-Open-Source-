@@ -64,6 +64,14 @@ source's own trouble; "stay offline" in Privacy says so and leads there. The
 page looks again every minute while it is open, and at once when the device
 reports a connection. One source out among others keeps its own card.
 
+World, Last 30 days and Maps judge it the same way (OFFLINE-2). World says it
+once in the row of Layers and Events, and says so when what the globe shows is
+the last saved copy; a briefing then tells what "was happening" and never calls
+it the latest. Last 30 days puts what works without the internet in place of its
+topics and searches for the same topic again every minute while it is open.
+Browser proof: `tests/offline-views-browser.mjs`. Not yet seen on a real PC or
+phone with its Wi-Fi off.
+
 ## Games (NOW-GAMES-1)
 
 A league's games stand under their day: what is on now, today, the days

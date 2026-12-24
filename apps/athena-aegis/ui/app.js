@@ -422,7 +422,11 @@ const world = createWorld($("world"), {
     const draft = el.prompt.value;
     el.prompt.value = text;
     worldAsking = true;
-    try { await sendMessage({ keepDraft: draft, shown }); } finally { worldAsking = false; clearInterval(watch); }
+    try {
+      await sendMessage({ keepDraft: draft, shown });
+      // Weather and prices are looked up after the message is sent: wait for the answer, not for "Looking that up…".
+      for (let i = 0; i < 100 && LOOKING.test(thread.messages.at(-1)?.content ?? ""); i++) await new Promise(done => setTimeout(done, 200));
+    } finally { worldAsking = false; clearInterval(watch); }
     const last = thread.messages.at(-1);
     return thread.messages.length > before && last?.role === "assistant" ? speechText(last.content).text : null;
   },
@@ -3387,7 +3391,7 @@ const pulse=createPulse($("pulse"),{
   phone:platform==="android"||mobileLayout.matches,
   native:nativeAvailable,
   permission:()=>state.toolPermissions["web-fetch"],
-  feed:(source,topic)=>researchFeed(source,topic),
+  feed:(source,topic)=>researchFeed(source,topic),elsewhere:id=>$(id).click(),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,
   voiceLevel:voiceInView,

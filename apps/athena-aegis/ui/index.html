@@ -434,6 +434,7 @@
     <button type="button" class="w-close" data-w="close" aria-label="Close World">×</button>
   </header>
   <div class="w-tabs"><button type="button" data-w="layers-tab" aria-expanded="false">Layers</button><button type="button" data-w="events-tab" aria-expanded="false">Events</button></div>
+  <p class="w-offline" data-w="offline" role="status" hidden><strong data-w="offline-title"></strong> <span data-w="offline-more"></span></p>
   <section class="w-panel w-layers" aria-label="Live layers"><h2>Live layers</h2><div data-w="layers"></div></section>
   <section class="w-panel w-events" aria-label="Events"><h2>Events <small data-w="count"></small></h2><p data-w="empty" class="w-empty"></p><button type="button" class="w-gold" data-w="live">Go live</button><div class="w-list" data-w="list"></div></section>
   <article class="w-card" data-w="card" aria-label="Selected event" hidden>
@@ -600,6 +601,10 @@
         <button type="button" class="start-idea" data-topic="Extreme weather"><span class="start-glyph" style="--icon:url(./assets/olympus/app-weather.svg)" aria-hidden="true"></span><span><strong>Extreme weather</strong><small>Storms, heat and floods</small></span></button>
         <button type="button" class="start-idea" data-topic="Sleep research"><span class="start-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span><strong>Sleep research</strong><small>What studies found this month</small></span></button>
       </div>
+    </section>
+    <section class="pulse-start" data-pulse="without" aria-label="Without the internet" hidden>
+      <h3>These work without the internet</h3>
+      <div class="start-ideas" data-many="3" data-pulse="without-list"></div>
     </section>
     <p class="pulse-hint" data-pulse="hint" hidden></p>
     <div class="pulse-days" data-pulse="days" role="group" aria-label="Items found each day, oldest first"></div>
