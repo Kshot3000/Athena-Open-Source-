@@ -197,8 +197,17 @@ class WebsiteTests(unittest.TestCase):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="download"', home)
         section = home.split('id="download"', 1)[1].split("</section>", 1)[0]
-        for model in ("MUSE GLIMMER 1.5 30B", "QWEN3.5-4B", "QWEN3.5-0.8B LITE"):
+        for model in ("MUSE GLIMMER 1.5 30B", "QWEN3.5-4B", "QWEN3.5-2B"):
             self.assertIn(model, section)
+        # SITE-LINEUP-2B-1: since PHONE-2B-1 (PR #543, Kyle 2026-12-23)
+        # the Android standard is Qwen3.5-2B and the 4B is never the
+        # phone's brain; the page must never again present the 4B as
+        # the Android standard. The 0.8B Lite stays named for slower
+        # phones.
+        self.assertIn("0.8B Lite", section)
+        self.assertNotIn("Android standard running on Hexagon", home)
+        self.assertNotIn("weaker PCs and Android run Qwen3.5-4B", home)
+        self.assertNotIn("ATHENA FOR MOBILE</strong><small>Qwen3.5-4B", home)
         self.assertIn(
             "https://github.com/Kshot3000/Athena-Open-Source-/releases", section)
         # One app, one in-app choice — nobody downloads two phone builds.
