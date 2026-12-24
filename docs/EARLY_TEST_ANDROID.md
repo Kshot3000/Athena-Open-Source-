@@ -1,7 +1,7 @@
 <!-- The page people see beside the Android download. release/prepare_android.py fills in the names in double braces and leaves this comment out. -->
 Athena is an AI companion that runs on your own phone. This is an **early test build** for people who want to try her. Expect rough edges, and please say what you run into.
 
-The Windows version has not changed: it is [0.1.0](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.0).
+{{WINDOWS}}
 
 ## What you need
 

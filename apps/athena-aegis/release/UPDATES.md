@@ -1,8 +1,8 @@
 # Athena Aegis Systems — long-lived signed releases
 
-**Status:** version 0.1.0, an early test build for Windows, is public since
-2026-12-23 ([release](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.0)).
-No Android app has been published; how to is under "One Android release".
+**Status:** two early test builds are public since 2026-12-23:
+[0.1.0 for Windows](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.0) and
+[0.1.1 for Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.1).
 
 ## The one-click installer (INSTALL-1)
 
@@ -86,6 +86,15 @@ PC that never had Athena or a compiler.
 release, whichever system it is for. An Android-only release carries `latest.json` of the last Windows
 version unchanged; a Windows release carries the last `android.json`.
 
+### Both systems in one release
+
+First `NODE_PATH=$(npm root -g) node tests/update-keeps-browser.mjs v0.1.0 v0.1.1` (name every public version):
+it makes a chat, a reminder and a list in the old window and looks for them in this one.
+
+Prepare Windows as above. Give its new `latest.json` to `prepare_android.py release --windows-feed`, then
+`python release/join_release.py --windows <folder> --android <folder> --news "<what is new>" --output <folder>`
+puts everything on one page. It refuses two different versions and feeds that do not point at the files beside them.
+
 A phone looks once a day, shows the new version under Updates, and hands the download to its browser. The
 app has no permission to install apps. Android itself takes a new version only with the same key.
 
@@ -96,7 +105,7 @@ developers", with a day's wait. Registering is the owner's decision: an account 
 
 **Proof so far.** Both steps ran in Wine with a throwaway key, a wrong password included, and the
 result passed step 5. The owner's own key signed 0.1.1 on 2026-12-24 and it passed step 5.
-Not proven: the public app on a phone, and an update from one public version to the next.
+The owner tried that file on one phone. Not proven: an update from one public version to the next.
 
 ## Standard PC distribution
 
