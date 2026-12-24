@@ -601,6 +601,20 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   or in the installer. The owner downloads them from the addresses pinned in
   `apps/athena-aegis/src-tauri/packs.json`; the program's archive carries its
   own license texts.
+
+## FastWan2.2 TI2V 5B, Wan2.2 VAE and UMT5-XXL (videos)
+
+- Projects: https://huggingface.co/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers
+  (as GGUF from https://huggingface.co/Green-Sky/FastWan2.2-TI2V-5B-FullAttn-GGUF),
+  https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B (its VAE as packed by
+  https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF),
+  https://huggingface.co/google/umt5-xxl (as GGUF from
+  https://huggingface.co/city96/umt5-xxl-encoder-gguf)
+- License: Apache-2.0, all of them. They run in stable-diffusion.cpp, see above.
+- Use: making short videos on the PC. None of these files are in this repository
+  or in the installer. The owner downloads them from the addresses pinned in
+  `apps/athena-aegis/src-tauri/packs.json`.
+
 ## Wake word model (HANDS-FREE-1)
 
 - Project: sherpa-onnx keyword spotting models, by the k2-fsa / Next-gen Kaldi
@@ -895,3 +909,18 @@ the licenses recorded in `athena/models.json`.
     which stays under the same licence.
 - Both files are in `apps/athena-aegis/ui/vendor/universe/`, with the changes made and the licences in `LICENSE`. They
   are made by `apps/athena-aegis/scripts/build-universe-data.py`.
+
+## PaddleOCR and ONNX Runtime Web (reading text in photos and scans, READ-TEXT-1)
+
+- Two models of PaddleOCR by PaddlePaddle, https://github.com/PaddlePaddle/PaddleOCR. Apache-2.0, as each model's own
+  page says. Unmodified, from PaddlePaddle's pages on huggingface.co:
+  - `PP-OCRv6_tiny_det_onnx` finds the lines: `find.onnx`, 1.8 MB, SHA-256
+    `193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8`.
+  - `latin_PP-OCRv5_mobile_rec_onnx` reads them: `letters.onnx`, 8.0 MB, SHA-256
+    `7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498`, and its list of 836 letters.
+- ONNX Runtime Web 1.31.1, https://github.com/microsoft/onnxruntime. MIT, Copyright (c) Microsoft Corporation. The
+  processor-only program from the npm package: `ort.wasm`, 14.8 MB, SHA-256
+  `4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d`,
+  and `ort.mjs` without the line that names its source map.
+- Shipped in `apps/athena-aegis/ui/vendor/ocr/` with both licences and `manifest.json`;
+  `apps/athena-aegis/scripts/vendor-ocr.mjs` is the only way they change.

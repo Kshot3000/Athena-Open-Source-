@@ -15,6 +15,7 @@ const LINES = [
   ["Keep track of spending, water, weight and a journal", ["nav-track"], "I spent 12 dollars on lunch"],
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
   ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],
+  ["Copy the text from a photo of a letter, a receipt or a sign", ["nav-photos"], "copy the text from a photo"],
   ["Make a QR code for your wifi, a link or a contact", ["nav-qr"], "make a QR code for my wifi"],
   ["Read a QR code or a barcode before you open it", ["nav-qr"], "scan a QR code"],
   ["Make a strong password you can remember", ["nav-password"], "make me a strong password"],

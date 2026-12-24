@@ -64,7 +64,7 @@ test("Meeting notes says what will happen before the microphone opens", () => {
 // FIRST-PAGES-3: Studio and Lessons opened on a few plain buttons, Last 30 days on an empty month with nothing to press.
 test("Studio, Lessons and Last 30 days offer something to begin with, in every language", () => {
   const cards = [...view("studio").matchAll(/data-kind="(\w+)"><img src="\.\/([^"]+)"[^>]*><strong>([^<]+)<\/strong><small>([^<]+)<\/small><em>([^<]+)<\/em>/g)];
-  assert.deepEqual(cards.map(([, kind]) => kind), ["slides", "document", "sheet", "picture"], "one card for each thing she can make");
+  assert.deepEqual(cards.map(([, kind]) => kind), ["slides", "document", "sheet", "picture", "video"], "one card for each thing she can make");
   for (const [, , file, ...words] of cards) { assert.ok(existsSync(new URL(`../ui/${file}`, import.meta.url)), file); words.forEach(known); }
   for (const id of ["pulse"]) {
     const ideas = [...view(id).matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small><\/span><\/button>/g)]; assert.equal(ideas.length, 6, id);

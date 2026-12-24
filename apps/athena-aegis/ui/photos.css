@@ -54,6 +54,22 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
 .photos-mark[data-busy] {animation:photos-mark .9s ease-in-out infinite alternate}
 @keyframes photos-mark {to {scale:1.35;opacity:.55}}
 @media (prefers-reduced-motion:reduce) {.photos-mark[data-busy] {animation:none}}
+/* READ-TEXT-1: the words of the photo stand beside it, or below it in an upright window. */
+.photos[data-text] :is(.photos-strip,.photos-step) {display:none!important}
+.photos[data-text] {grid-template-columns:minmax(0,1.25fr) minmax(calc(340*var(--a-px)),1fr);column-gap:calc(24*var(--a-px))}
+.photos[data-text]>.pulse-bar {grid-column:1/-1}
+.photos[data-text] .photos-stage {grid-area:2/1/-1/2}
+.photos[data-text] .photos-stage canvas {cursor:pointer}
+.photos-read {grid-area:2/2/-1/3;min-height:0;display:flex;flex-direction:column;gap:calc(12*var(--a-px))}
+.photos-read :is(.photos-line,.photos-do) {flex:none}
+#photo-text-do {display:contents}
+#photo-text {flex:1 1 0;min-height:0;width:100%;box-sizing:border-box;resize:none;padding:calc(16*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel);color:var(--a-ink);font:inherit;font-size:var(--a-type);line-height:1.6;white-space:pre-wrap;overflow:auto}
+#photo-text:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+@media (max-width:760px),(max-aspect-ratio:1/1) {
+ .photos[data-text] {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,2fr) minmax(0,3fr)}
+ .photos[data-text] .photos-stage {grid-area:2/1/3/2}
+ .photos-read {grid-area:3/1/4/2}
+}
 @media (max-width:760px) {
  .photos:is([open],.leaving) {gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}
  .photos .pulse-bar {flex-wrap:nowrap}

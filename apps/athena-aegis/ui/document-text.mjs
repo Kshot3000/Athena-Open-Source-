@@ -5,10 +5,13 @@
  * stopped if a file takes too long. A .docx is a zip of XML, read here. Only
  * text comes out: no script, macro, link or picture in a file is ever run or
  * opened. Pages without text are listed, never guessed.
+ *
+ * READ-TEXT-1: a scanned page is a picture. Where the caller hands over a
+ * reader (ui/text-reader.mjs), such pages are drawn and read by it.
  */
 import { readUtf8 } from "./document-source.mjs";
 
-export const DOCUMENT_LIMITS = Object.freeze({ bytes: 25 * 1024 * 1024, pages: 500, chars: 2_000_000, unzipped: 30 * 1024 * 1024, ms: 60_000 });
+export const DOCUMENT_LIMITS = Object.freeze({ bytes: 25 * 1024 * 1024, pages: 500, chars: 2_000_000, unzipped: 30 * 1024 * 1024, ms: 60_000, scans: 60 });
 export const DOCUMENT_ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.log,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv";
 export const isDocumentPath = path => /\.(?:pdf|docx?)$/i.test(String(path ?? "").trim());
 
@@ -29,7 +32,8 @@ const tidy = text => text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\
 
 /**
  * @returns {Promise<{name:string, kind:"pdf"|"word"|"text", total:number,
- *   parts:{page:number|null, heading:string, text:string}[], unread:number[], partial:boolean}>}
+ *   parts:{page:number|null, heading:string, text:string}[], unread:number[], scanned?:number[], partial:boolean}>}
+ *   `scanned` are the pages whose text was read from a picture.
  *   `total` is the page count of a PDF and 0 otherwise. `unread` are pages with
  *   no text in them. `partial` says a limit cut the document short.
  */
@@ -42,7 +46,7 @@ export async function readDocument(name, bytes, options = {}) {
     : { kind: "text", total: 0, unread: [], partial: false, parts: [{ page: null, heading: "", text: tidy(plainText(bytes)) }] };
   read.parts = read.parts.filter(part => part.text);
   if (!read.parts.length) throw new Error(kind === "pdf"
-    ? "Athena found no readable text in this PDF. Its pages may be scanned pictures, which she cannot read yet." : "There is no text in this file.");
+    ? options.scans ? "Athena found no text she can read in this PDF, not even in its pictures." : "Athena found no readable text in this PDF. Its pages may be scanned pictures, which she cannot read here." : "There is no text in this file.");
   return { name: String(name || "Document").split(/[\\/]/).pop().replace(/[\p{Cc}\p{Cf}"]/gu, "").slice(0, 120) || "Document", ...read };
 }
 
@@ -60,11 +64,12 @@ function loadPdf() {
   }, error => { library = undefined; throw error; });
 }
 
-async function readPdf(bytes, { ms = DOCUMENT_LIMITS.ms, onPage } = {}) {
+async function readPdf(bytes, { ms = DOCUMENT_LIMITS.ms, onPage, scans = null, most = DOCUMENT_LIMITS.scans, onScan, signal } = {}) {
   const pdfjs = await loadPdf(), worker = new pdfjs.PDFWorker();
   let timer;
   const late = new Promise((_, stop) => { timer = setTimeout(() => stop(new Error("This PDF took too long to read, so Athena stopped. Try saving the pages you need as a new file.")), ms); });
-  const work = pdfPages(pdfjs, worker, bytes, onPage);
+  // The written pages are read by then. A scanned page has its own time.
+  const work = pdfPages(pdfjs, worker, bytes, onPage, scans && { make: scans, most, onScan, signal, ms, begin: () => clearTimeout(timer) });
   // Losing the race must not leave an unhandled rejection behind.
   work.catch(() => {});
   try { return await Promise.race([work, late]); }
@@ -75,12 +80,13 @@ async function readPdf(bytes, { ms = DOCUMENT_LIMITS.ms, onPage } = {}) {
   } finally { clearTimeout(timer); worker.destroy(); }
 }
 
-async function pdfPages(pdfjs, worker, bytes, onPage) {
+async function pdfPages(pdfjs, worker, bytes, onPage, scans) {
   const assets = new URL("./vendor/pdfjs/", import.meta.url);
   const pdf = await pdfjs.getDocument({
     // PDF.js hands the bytes to its worker, which empties the caller's copy.
-    data: bytes.slice(), worker, verbosity: 0, enableXfa: false, disableFontFace: true, useWasm: false, useSystemFonts: false,
+    data: bytes.slice(), worker, verbosity: 0, enableXfa: false, disableFontFace: true, useWasm: !!scans, useSystemFonts: false,
     cMapUrl: assets.protocol === "file:" ? decodeURIComponent(assets.pathname) + "cmaps/" : assets.href + "cmaps/", cMapPacked: true,
+    ...(scans && { standardFontDataUrl: `${assets.href}standard_fonts/`, wasmUrl: `${assets.href}wasm/` }),
   }).promise;
   const parts = [], unread = [];
   let chars = 0, number = 1;
@@ -96,7 +102,43 @@ async function pdfPages(pdfjs, worker, bytes, onPage) {
     if (/[\p{L}\p{N}]/u.test(text) && !scrambled(text)) { parts.push({ page: number, heading: "", text }); chars += text.length; }
     else unread.push(number);
   }
-  return { kind: "pdf", total: pdf.numPages, parts, unread, partial: number <= pdf.numPages };
+  const scanned = scans && unread.length ? await readScans(pdf, scans, parts, unread) : [];
+  return { kind: "pdf", total: pdf.numPages, parts, unread, scanned, partial: number <= pdf.numPages };
+}
+
+/** The longest side a scanned page is drawn at: small print stays readable, and a page fits in a phone's memory. */
+const SCAN_SIDE = 2200;
+/**
+ * Read the pages that are pictures. What was read moves from `unread` to
+ * `parts`. "Stop", or a page that takes too long, ends it with what is there.
+ */
+async function readScans(pdf, { make, most, onScan, signal, ms, begin }, parts, unread) {
+  const reader = make(), scanned = [], list = unread.slice(0, most);
+  begin();
+  const read = async number => {
+    const page = await pdf.getPage(number), whole = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: Math.min(4, SCAN_SIDE / Math.max(whole.width, whole.height)) });
+    const canvas = document.createElement("canvas"); canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvas, viewport }).promise; page.cleanup();
+    const picture = await createImageBitmap(canvas); canvas.width = canvas.height = 0;
+    return tidy((await reader.read(picture)).text);
+  };
+  let timer, stop;
+  const ended = new Promise(done => { stop = () => done(null); });
+  signal?.addEventListener("abort", stop, { once: true });
+  try {
+    for (const [at, number] of list.entries()) {
+      if (signal?.aborted) break;
+      onScan?.(at + 1, list.length);
+      clearTimeout(timer); timer = setTimeout(stop, ms);
+      // One page that cannot be drawn or read does not lose the others.
+      const text = await Promise.race([read(number).catch(() => ""), ended]);
+      if (text === null) break;
+      if (/[\p{L}\p{N}]/u.test(text)) { parts.push({ page: number, heading: "", text }); scanned.push(number); }
+    }
+  } finally { clearTimeout(timer); signal?.removeEventListener("abort", stop); reader.end(); }
+  parts.sort((a, b) => a.page - b.page);
+  unread.splice(0, unread.length, ...unread.filter(number => !scanned.includes(number)));
+  return scanned;
 }
 
 const SCRIPTS = ["Latin", "Greek", "Cyrillic", "Arabic", "Hebrew", "Devanagari", "Thai", "Hangul", "Han"].map(name => new RegExp(`\\p{Script=${name}}`, "gu"));
