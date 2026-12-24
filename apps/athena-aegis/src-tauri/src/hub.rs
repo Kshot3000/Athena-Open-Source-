@@ -273,11 +273,13 @@ fn client(line: Option<std::net::IpAddr>) -> Result<reqwest::Client, String> {
 
 async fn ask(address: reqwest::Url) -> Result<Value, String> {
     crate::went_online::leaving(&address)?;
-    let mut answer = match client(None)?.get(address.clone()).send().await {
-        Ok(answer) => answer,
-        // Some home lines break off every IPv6 connection to it. The older kind works there.
-        Err(_) => client(Some(packs::OLDER_LINE))?.get(address).send().await.map_err(|_| NO_ANSWER)?,
-    };
+    // Some home lines break off every IPv6 connection to it. The older kind works there.
+    let mut sent = None;
+    for line in [None, Some(packs::OLDER_LINE)] {
+        sent = client(line)?.get(address.clone()).send().await.ok();
+        if sent.is_some() { break; }
+    }
+    let mut answer = sent.ok_or(NO_ANSWER)?;
     match answer.status().as_u16() {
         200 => {}
         429 => return Err("Hugging Face asks for a pause. Try again in a few minutes.".into()),
