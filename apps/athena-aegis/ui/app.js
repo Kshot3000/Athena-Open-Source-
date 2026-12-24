@@ -130,6 +130,7 @@ import { createChess } from "./chess-view.mjs";
 import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
+import { parseUniverseRequest } from "./universe-source.mjs";
 import { createSolarSystem } from "./solar-view.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
 import { createPlaces } from "./places-view.mjs";
@@ -5620,7 +5621,7 @@ async function sendMessage(options={}){
   const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
   if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
-  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked):null;
+  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked)??parseUniverseRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   const placesRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlacesRequest(asked):null;
   if(placesRequest){const rt=current();if(rt){if(platform==="android"){answerLocally(rt,content,TOO_HEAVY_WORDS,"access",options);return;}handlePlacesRequest(placesRequest,content,rt,options);return;}}
@@ -6984,7 +6985,7 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
-  parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
+  parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),

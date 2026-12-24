@@ -38,7 +38,7 @@ const KIND = / (?:page|screen|view|tab|panel|section|app|tool|menu|window|area|p
 const PLACES = [
   ["the world", "world|globe|world view|world map|world news map", "open the world"],
   ["Night sky", "night sky|sky|stars|planets|constellations|star map|my sky|nights sky|knight sky", "open the night sky"],
-  ["Solar system", "solar system", "open the solar system"],
+  ["Universe", "universe|solar system|outer space", "open the solar system"],
   ["Right now", "right now|live feed|live news and weather", "open right now"],
   ["the weather", "weather|forecast|weather forecast", "show me the weather"],
   ["the news", "news|headlines", "show me the news"],

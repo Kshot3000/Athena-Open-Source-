@@ -60,7 +60,7 @@ export const WORDS = Object.freeze({
   "nav-files": "pdf word document upload attach read text", "nav-folders": "directory project many files", "nav-photos": "picture image camera gallery crop rotate cut out cutout background remove remover transparent sticker blur",
   "nav-dictate": "dictation speech voice typing speak write talk type microphone hotkey words email", "nav-anywhere": "selected highlighted text rewrite correct translate hotkey shortcut key keyboard quick bar overlay anywhere program window", "nav-pc": "computer desktop windows launch program application organize clean search disk", "nav-now": "forecast rain temperature headlines score game football stocks bitcoin crypto price today",
   "nav-world": "globe gods eye god's map satellite earthquake plane flight aircraft storm wind war country", "nav-map": "directions address road city navigate route",
-  "nav-places": "scan visit travel walk tour room", "nav-sky": "constellation astronomy star moon space telescope", "nav-solar": "space planet mars moon sun saturn orbit astronomy",
+  "nav-places": "scan visit travel walk tour room", "nav-sky": "constellation astronomy star moon space telescope", "nav-solar": "solar system space planet mars moon sun saturn orbit astronomy stars galaxy milky way black hole andromeda nebula",
   "nav-pulse": "research trend reddit news topic opinions internet month recent", "nav-studio": "powerpoint presentation word excel spreadsheet image photo draw art generate write create letter pdf",
   "nav-password": "password passphrase pin code generator secure random safe login security",
   "nav-words": "dictionary thesaurus word words synonym antonym opposite meaning define definition spelling vocabulary english",
