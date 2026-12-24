@@ -58,11 +58,11 @@ solar | what does Neptune look like
 solar | show me the planets side by side
 solar | let me see the moons of Jupiter
 solar/chat | how far away is Mars right now
-solar | explore the universe
-solar | take me to a black hole
-solar | show me the Milky Way
-solar | fly to Andromeda
-solar | show me the Orion Nebula
+universe | explore the universe
+universe | take me to a black hole
+universe | show me the Milky Way
+universe | fly to Andromeda
+universe | show me the Orion Nebula
 solar/chat | how long is a day on Venus
 
 # The last 30 days
