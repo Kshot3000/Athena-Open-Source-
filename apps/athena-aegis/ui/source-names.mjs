@@ -19,6 +19,7 @@ const NAMES = Object.freeze({
   mail: ["Your email", "nav-mail"],
   calendar: ["Calendar", "nav-calendar"],
   list: ["Lists · on this device", "nav-lists"],
+  photos: ["Photos · on this device", "nav-photos"],
   pdf: ["PDF pages · on this device", "nav-pdf"],
   words: ["Dictionary · on this device", "nav-words"],
   guess: ["Guess the word · on this device", "nav-guess"],

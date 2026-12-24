@@ -22,6 +22,30 @@ file permission first. On **Ask** each one waits for its own yes, and its small
 picture is not read before that. Closing the page lets go of all of them.
 `ui/photo-view.mjs`, `ui/photos.css`; `tests/photos-page-browser.mjs` drives it.
 
+## Cutting something out (CUT-OUT-1)
+
+Say "remove the background from my photo", or press **Cut something out** under
+a photo. Tap a person, a pet or a thing and the rest is gone. **Keep something
+more** shows the whole photo again for the next tap, **Undo** takes the last tap
+back. Then choose **No background**, **On white**, **Blurred behind** or **Gray
+behind** and **Save picture**. It is always a PNG. Without a background it ends
+where the thing does; the photo's own file is never changed. With a photo in the
+chat, "cut out the dog" or "blur the background" opens that photo. By keyboard
+the arrows move the mark, Enter taps and Escape goes back to the photo.
+
+- The model is Google's MagicTouch, 6.2 MB, in the app. `ui/cut-worker.mjs`
+  runs it on the processor with the program hand control already uses, loaded
+  at the first use and gone when the cutting ends. The worker cannot reach the
+  network. PC and phone.
+- `ui/cut-source.mjs` reads the words, `ui/cut-out.mjs` draws.
+- Limits: the model works at 512 pixels, so fine hair and thin straps get a
+  soft or missing edge, and small things far away may not be found. The picture
+  is at most 2,560 pixels on its long side, and a photo from the chat about one
+  megapixel. A child's profile does not have Photos, so not this either.
+- `node tests/cut-out-browser.mjs` drives the page with the real model.
+  In Chromium on Linux with four processor cores the first tap, loading
+  included, took under a second. Not yet seen on Windows or a real phone.
+
 ## What happens to the photo
 
 - The app draws it again at up to about one megapixel. That also leaves behind

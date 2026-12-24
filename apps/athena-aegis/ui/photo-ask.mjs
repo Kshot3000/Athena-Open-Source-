@@ -37,6 +37,13 @@ export function photoFrom(source, name, document = globalThis.document) {
   return { name: String(name || "Photo"), width: source.width, height: source.height, url };
 }
 
+/** The photo in the chat as a file again, for the Photos page. */
+export function photoFile({ name, url }) {
+  const bytes = Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), letter => letter.charCodeAt(0));
+  const stem = String(name).replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N} _()-]+/gu, " ").replace(/\s+/g, " ").trim() || "Photo";
+  return new File([bytes], `${stem}.jpg`, { type: "image/jpeg" });
+}
+
 export async function readPhoto(file) {
   let image;
   try { image = await createImageBitmap(file, { imageOrientation: "from-image" }); }

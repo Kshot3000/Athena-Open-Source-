@@ -44,11 +44,22 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
 #photo-palette i+i {margin-left:calc(-4*var(--a-px))}
 .photos-do {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 .photos .photos-why {flex-basis:100%;margin:0;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-3)}
+/* CUT-OUT-1: a tap on the photo lifts a thing off its background. The squares are what shows through where nothing is. */
+.photos[data-cut] :is(.photos-strip,.photos-step),.photos[data-cut] .photos-why {display:none!important}
+.photos[data-cut] .photos-stage canvas {cursor:crosshair;box-shadow:none}
+.photos-stage canvas[data-shows=none] {background:repeating-conic-gradient(#1a2747 0 25%,#24345c 0 50%) 0 0/calc(22*var(--a-px)) calc(22*var(--a-px))}
+.photos-line {flex:1 1 calc(240*var(--a-px));margin:0;font-size:var(--a-type);line-height:1.45;color:var(--a-ink)}
+#photo-cut .photos-do {margin-left:auto}
+.photos-mark {position:absolute;z-index:1;width:calc(34*var(--a-px));height:calc(34*var(--a-px));translate:-50% -50%;border:2px solid #fff;outline:2px solid #061029;border-radius:50%;pointer-events:none}
+.photos-mark[data-busy] {animation:photos-mark .9s ease-in-out infinite alternate}
+@keyframes photos-mark {to {scale:1.35;opacity:.55}}
+@media (prefers-reduced-motion:reduce) {.photos-mark[data-busy] {animation:none}}
 @media (max-width:760px) {
  .photos:is([open],.leaving) {gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}
  .photos .pulse-bar {flex-wrap:nowrap}
  .photos-about {flex-basis:100%}
  .photos-do {flex:1 1 100%}.photos-do button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}.photos-do .photos-gold {flex-basis:100%;order:-1}
+ .photos-line {flex-basis:100%}#photo-behind button {flex:1 1 40%}
  dialog.pulse button.photos-small {width:calc(54*var(--a-px));height:calc(54*var(--a-px))}
 }
 /* A low window, such as a phone on its side: the photo comes first. */
