@@ -11,6 +11,7 @@ const LINES = [
   ["Answer, write and explain", null, "help me write a short thank-you note"],
   ["Remember things and remind you", null, "remind me at 5 to call Sam"],
   ["Keep your shopping list and your to-dos", ["nav-lists"], "add milk to my shopping list"],
+  ["Lead you through a workout or stretches, and show every move", ["nav-workout"], "give me a 7 minute workout"],
   ["Keep track of spending, water, weight and a journal", ["nav-track"], "I spent 12 dollars on lunch"],
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
   ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],

@@ -1405,6 +1405,12 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+workout | give me a 7 minute workout
+workout | lets work out together
+workout | can you do some stretches with me
+workout | easy chair exercises for my mom
+workout | i need a quick desk stretch
+chat | make me a workout plan for the week
 markets | show me a chart of bitcoin
 markets | tesla chart for the last 5 years
 markets | technical analysis of nvidia

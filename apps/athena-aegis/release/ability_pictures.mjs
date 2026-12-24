@@ -208,6 +208,8 @@ const SCENES = {
   // Four words, a key and no letters: the password of nobody.
   password: () => panel("left:96px;top:128px;width:448px;height:112px;padding:0 34px;display:flex;align-items:center;gap:14px;border-radius:26px;transform:rotateY(-10deg) rotateX(5deg)", [92, 70, 108, 56].map((wide, at) => (at ? `<i style="width:12px;height:4px;border-radius:4px;background:#ffd27a;box-shadow:0 0 10px #ffc45a"></i>` : "") + `<i style="width:${wide}px;height:16px;border-radius:9px;background:linear-gradient(90deg,#f2fbff,#8fd8ff);box-shadow:0 0 16px #59c4ff"></i>`).join(""), "front")
     + svg(`<g transform="rotate(-24 330 280)" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><circle cx="244" cy="286" r="36"/><path d="M280 286h170M412 286v32M446 286v26"/></g>`),
+  // The figure of ui/workout-figure.mjs in the middle of a jump, a squat and a push-up.
+  workout: () => `<canvas width="1280" height="800" style="position:absolute;inset:0;width:640px;height:400px" data-draw="workout"></canvas>`,
   // A real code, for the name of the app, and the phone that reads it.
   qr: () => { const code = qrCode("Athena"), side = code.size; return panel("left:112px;top:44px;width:300px;height:300px;padding:28px;transform:rotateY(18deg) rotateX(4deg)", `<svg viewBox="0 0 ${side} ${side}" style="display:block;width:100%;height:100%;overflow:visible"><path d="${qrPath(code, 0)}" fill="#f4fbff" filter="drop-shadow(0 0 .5px #8fd8ff)"/><path d="M0 0h7v7h-7zM1 1v5h5v-5z" fill="#ffd27a" fill-rule="evenodd"/><path d="M2 2h3v3h-3z" fill="#ffd27a"/></svg>`)
     + panel("left:388px;top:96px;width:140px;height:252px;padding:14px;border-radius:26px;transform:rotateY(-20deg) rotateZ(3deg) translateZ(80px)", `<div style="height:100%;border-radius:15px;background:linear-gradient(180deg,rgb(6 24 66/.72),rgb(6 24 66/.45));display:grid;place-items:center;position:relative"><s class="corner" style="left:16px;top:52px;border-width:4px 0 0 4px;border-radius:9px 0 0 0"></s><s class="corner" style="right:16px;top:52px;border-width:4px 4px 0 0;border-radius:0 9px 0 0"></s><s class="corner" style="left:16px;bottom:52px;border-width:0 0 4px 4px;border-radius:0 0 0 9px"></s><s class="corner" style="right:16px;bottom:52px;border-width:0 4px 4px 0;border-radius:0 0 9px 0"></s><svg viewBox="0 0 24 24" width="52" fill="none" stroke="#ffd98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="drop-shadow(0 0 5px #ffc45a)"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div>`, "front"); },
@@ -247,6 +249,15 @@ const stars = range(46, at => `<circle cx="${chance(at) * 640}" cy="${chance(at 
 for (const [name, scene] of Object.entries(SCENES)) {
   if (only.length && !only.includes(name)) continue;
   await tab.setContent(`<style>${STYLE}</style>${DEFS}${clear ? "<style>body{background:none}</style>" : `<svg class="sky" viewBox="0 0 640 400">${stars}</svg>`}<div class="scene">${scene()}</div>`);
+  if (await tab.$("[data-draw=workout]")) {
+    const [figure, moves] = ["workout-figure", "workout-moves"].map(file => `data:text/javascript;base64,${readFileSync(join(ui, `${file}.mjs`)).toString("base64")}`);
+    await tab.evaluate(async ([figure, moves]) => {
+      const { drawFigure, figureAt } = await import(figure), { MOVES } = await import(moves), c = document.querySelector("[data-draw=workout]").getContext("2d");
+      const pool = c.createRadialGradient(640, 0, 0, 640, 0, 520); pool.addColorStop(0, "rgb(120 200 255/.5)"); pool.addColorStop(1, "rgb(120 200 255/0)"); c.save(); c.translate(0, 700); c.scale(1, .16); c.fillStyle = pool; c.beginPath(); c.arc(640, 0, 520, 0, 7); c.fill(); c.restore();
+      c.lineWidth = 9; c.strokeStyle = "#ffd27a"; c.beginPath(); c.ellipse(640, 700, 420, 62, 0, 0, 7); c.stroke();
+      for (const [id, at, x, floor, scale] of [["squat", 1.1, 270, 690, 250], ["quad", 2, 1010, 690, 250], ["jacks", .42, 640, 720, 318]]) drawFigure(c, figureAt(MOVES[id], at), { x, floor, scale, front: !!MOVES[id].front }, { uses: MOVES[id].uses });
+    }, [figure, moves]);
+  }
   await tab.waitForTimeout(60);
   await tab.screenshot({ path: join(folder, `${name}.png`), omitBackground: clear });
 }
