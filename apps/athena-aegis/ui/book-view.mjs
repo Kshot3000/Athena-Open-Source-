@@ -6,6 +6,7 @@
 import { AFTER, BEFORE, BOOK_ACCEPT, BOOK_BYTES, isBook, openBook, spokenHeading } from "./book-file.mjs";
 import { SIZES, howFar } from "./book-shelf.mjs";
 import { inLanguage, LOCALE } from "./language.mjs";
+import { drawCover } from "./library-covers.mjs";
 import { GROUPS, KINDS, findBooks, languagesOf } from "./library-catalog.mjs";
 
 const AT_ONCE = 2600;      // letters she is given at a time: about three minutes
@@ -37,7 +38,9 @@ export function createBooks(root, host) {
     ui.shelf.replaceChildren(...shelf.all().map(item => {
       const row = make("li", "book-item"), pick = make("button", "book-pick"), cover = make("span", "book-cover"), words = make("span", "book-words"), name = own("strong", "", item.title);
       pick.type = "button"; pick.dataset.bookId = item.id; cover.append(own("b", "", item.title)); words.append(name); if (item.author) words.append(own("small", "", item.author));
-      if (item.read) words.append(make("small", "book-done", item.done >= .995 ? "Finished" : inLanguage(`${percent(item.done)} read`)));
+      if (item.read) { const far = make("span", "book-far"); far.setAttribute("aria-hidden", "true"); far.style.setProperty("--read", item.done); far.append(make("i")); words.append(far, make("small", "book-done", item.done >= .995 ? "Finished" : inLanguage(`${percent(item.done)} read`))); }
+      // The book that is being read lies open at the front.
+      if (item.id === shelf.last()?.id) { row.dataset.now = ""; words.append(make("span", "book-on", "Go on reading")); }
       pick.append(cover, words); pick.addEventListener("click", () => void open({ id: item.id })); row.append(pick);
       const show = address => { if (!address) return; const picture = make("img"); picture.alt = ""; picture.addEventListener("load", () => cover.replaceChildren(picture)); picture.src = address; };
       if (!item.own) show(`./vendor/books/${item.id}.webp`);
@@ -83,7 +86,7 @@ export function createBooks(root, host) {
   function more() {
     ui.found.append(...hits.slice(shown, shown + PAGE).map(item => {
       const row = make("li", "book-item"), pick = make("button", "book-pick"), cover = make("span", "book-cover book-drawn"), words = make("span", "book-words"), sort = nameOfKind(item), have = shelf.from(item.id);
-      pick.type = "button"; pick.dataset.free = item.id; cover.style.setProperty("--hue", sort?.hue ?? 210); cover.append(own("b", "", item.title.split(/[:;]/)[0])); if (item.author) cover.append(own("i", "", item.author));
+      pick.type = "button"; pick.dataset.free = item.id; cover.style.setProperty("--long", Math.max(...item.title.split(/[:;]/)[0].split(/[\s-]+/).map(word => word.length))); cover.append(drawCover(document, item.id, sort?.code ?? "n", sort?.hue ?? 210), own("b", "", item.title.split(/[:;]/)[0].replace(/\s*\([^)]*$/, ""))); if (item.author) cover.append(own("i", "", item.author));
       words.append(own("strong", "", item.title)); if (item.author) words.append(own("small", "", item.author)); if (sort) words.append(make("small", "", sort.label));
       if (have) words.append(make("small", "book-done", "On your shelf")); else if (item.file === false) words.append(make("small", "book-done", "Opens as a web page"));
       pick.append(cover, words); pick.addEventListener("click", () => void get(item)); row.append(pick); return row;
@@ -137,7 +140,7 @@ export function createBooks(root, host) {
   function keepPlace(line) {
     window.clearTimeout(timer); timer = 0; if (!book || !lines.length || !root.open) return;
     const at = line ?? lineInSight(), done = line === undefined && atEnd() ? 1 : howFar(book.sizes, part, at, lines.length);
-    nameChapter(at); shelf.keep(id, { part, line: at, done }); ui.place.textContent = named ? `${named} · ${percent(done)}` : percent(done);
+    nameChapter(at); shelf.keep(id, { part, line: at, done }); root.style.setProperty("--read", done.toFixed(4)); ui.place.textContent = named ? `${named} · ${percent(done)}` : percent(done);
   }
   /** The chapter a line stands in, by the book's own contents. One part of a file may hold several. */
   function nameChapter(line) {
@@ -182,12 +185,17 @@ export function createBooks(root, host) {
     try {
       const buffer = item.own ? (await shelf.file(wanted))?.file : await host.classic(wanted); if (!buffer) throw new Error("The file of this book is gone from this device. Remove it here and add it again.");
       const next = await openBook(buffer, item.title); if (mine !== turn) { next.close(); return false; }
-      book = next; id = wanted; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size);
+      book = next; id = wanted; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size); light(shelf.light);
       const begun = item.read && !fresh && item.done < .995; if (!await go(begun ? Math.min(item.part, book.sizes.length - 1) : book.start, { line: begun ? item.line : 0 })) return false;
       ui.paper.focus({ preventScroll: true }); return true;
     } catch (error) { if (mine === turn) { drawShelf(); say(String(error?.message ?? error), "error"); } return false; }
   }
   function size(to) { const held = lines.length ? lineInSight() : 0; shelf.size = to; root.style.setProperty("--book-size", to); const at = SIZES.indexOf(to); ui.smaller.disabled = at <= 0; ui.larger.disabled = at >= SIZES.length - 1; if (lines.length) show(held); }
+
+  function light(on) { shelf.light = on; root.dataset.page = on ? "light" : "dark"; ui.light.setAttribute("aria-pressed", String(on)); }
+  // On a phone what she does with the book is under the thumb, beside the chapters.
+  const narrow = window.matchMedia("(max-width:1000px)"), toolbar = ui.larger.parentElement, arrange = () => (narrow.matches ? ui.place : toolbar).after(ui.ask, ui.aloud);
+  narrow.addEventListener("change", arrange); arrange();
 
   // ---- Her voice ----
   function hush() { if (!reading) return; reading = 0; voiced = null; ui.aloud.textContent = "Read aloud"; ui.aloud.setAttribute("aria-pressed", "false"); delete root.dataset.reading; host.hush(); }
@@ -223,6 +231,7 @@ export function createBooks(root, host) {
   ui.back.addEventListener("click", () => { hush(); turn++; letGo(); say(""); drawShelf(); ui.title.focus(); });
   ui.contents.addEventListener("click", () => browse()); ui.before.addEventListener("click", () => void go(part - 1, { step: -1 })); for (const next of [ui.next, ui.onward]) next.addEventListener("click", () => void go(part + 1).then(() => ui.paper.focus({ preventScroll: true })));
   ui.smaller.addEventListener("click", () => size(SIZES[Math.max(0, SIZES.indexOf(shelf.size) - 1)])); ui.larger.addEventListener("click", () => size(SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(shelf.size) + 1)]));
+  ui.light.addEventListener("click", () => light(!shelf.light));
   ui.aloud.addEventListener("click", () => { if (reading) hush(); else void aloud(); });
   ui.words.addEventListener("click", event => { const line = event.target.closest(".book-line"); if (reading && line && !String(window.getSelection())) void aloud(Number(line.dataset.line)); });
   ui.ask.addEventListener("click", () => { if (!lines.length) return; const text = lines.map(line => line.innerText.trim()).join("\n\n"), name = [ui.title.textContent, named].filter(Boolean).join(", ").replace(/[\\/:*?"<>|]/g, " "); root.close(); host.ask(new window.File([text], `${name}.txt`, { type: "text/plain" })); });
