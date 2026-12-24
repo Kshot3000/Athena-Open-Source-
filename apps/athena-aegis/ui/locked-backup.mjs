@@ -208,8 +208,8 @@ export function createBackup(root, host) {
       ways.find(input => input.value === part).checked = true; reset(); all = false;
       if (!root.open) root.showModal();
       draw(); say(host.available ? "" : "Backups need the installed Athena app.");
-      // On a phone a field in use brings up the keyboard, over what this page has to say.
-      (matchMedia("(pointer:coarse)").matches ? root.querySelector("h2") : part === "restore" ? ui.file : ui.password).focus();
+      // On a phone a field in use brings up the keyboard, and in a narrow window it scrolls the start of this page away.
+      (matchMedia("(pointer:coarse),(max-width:600px)").matches ? root.querySelector("h2") : part === "restore" ? ui.file : ui.password).focus();
     },
     /** The window has reloaded with what came back. */
     restored() { if (!root.open) root.showModal(); draw(); root.dataset.state = "back"; say("Your backup is back in place.", "good"); ui.done.focus(); },
