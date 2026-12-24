@@ -75,7 +75,7 @@ pub fn collect(app: &AppHandle) -> Report {
     // System readiness screenshot. No log, no claim. Lite and PC keep
     // the CPU runner check; an unknown variant asset says so.
     #[cfg(target_os = "android")]
-    let hexagon = super::android_bundle::brain().is_ok_and(|brain| brain != super::phone_variant::PhoneVariant::Lite);
+    let hexagon = super::android_bundle::brain().is_ok_and(|brain| brain.kin() != super::phone_variant::PhoneVariant::Lite);
     #[cfg(not(target_os = "android"))]
     let hexagon = false;
     #[cfg(target_os = "android")]
@@ -117,7 +117,7 @@ pub fn collect(app: &AppHandle) -> Report {
         }
     }
     #[cfg(target_os = "android")]
-    let runner = super::android_bundle::brain() != Ok(super::phone_variant::PhoneVariant::Standard);
+    let runner = super::android_bundle::brain().map(super::phone_variant::PhoneVariant::kin) != Ok(super::phone_variant::PhoneVariant::Standard);
     #[cfg(not(target_os = "android"))]
     let runner = !hexagon;
     if runner {

@@ -31,6 +31,14 @@
 .brain-own>div{flex:1 1 calc(var(--a-u)*18)}
 .olympus .brain-own h3{margin:0}
 .brain-own p{font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
+/* UNCENSORED-1: closed until the owner opens it. */
+.brain-free{margin-top:var(--a-gap-5);border-top:1px solid var(--a-line)}
+.brain-free summary{display:flex;align-items:center;justify-content:space-between;min-height:calc(var(--a-u)*2.6);cursor:pointer;list-style:none}
+.brain-free summary::-webkit-details-marker{display:none}
+.brain-free summary::after{content:"";flex:none;width:.5em;height:.5em;margin:0 .3em .2em;border:solid var(--a-ink-3);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.brain-free[open] summary::after{margin-bottom:-.2em;transform:rotate(225deg)}
+.olympus .brain-free summary h3{margin:0}
+.brain-free>.brain-note{margin-bottom:var(--a-gap-4)}
 /* HUB-MODELS-1: looking for another one (hub-models.mjs). */
 .hub{margin-top:var(--a-gap-4);border-top:1px solid var(--a-line)}
 .hub[hidden]{display:none}

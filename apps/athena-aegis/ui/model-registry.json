@@ -128,6 +128,123 @@
       "roles": [
         "pc"
       ]
+    },
+    {
+      "id": "qwen4-35b-a3b-uncensored",
+      "name": "Qwen4 35B-A3B uncensored (Q4_K_M)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "35B-A3B",
+      "quant": "Q4_K_M",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "qwen3.8-27b-uncensored",
+      "name": "Qwen 3.8 27B uncensored (Q4_K_M)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "27.3B",
+      "quant": "Q4_K_M",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "glimmer-30b-uncensored",
+      "name": "Muse Glimmer 1.5 30B uncensored (IQ4_XS)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "30B",
+      "quant": "IQ4_XS",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "qwen3.5-9b-uncensored",
+      "name": "Qwen 3.5 9B uncensored (Q4_K_M)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "9.0B",
+      "quant": "Q4_K_M",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "gemma-4-12b-uncensored",
+      "name": "Gemma 4 12B uncensored (QAT Q4_0)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "12B",
+      "quant": "QAT Q4_0",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "gpt-oss-20b-uncensored",
+      "name": "gpt-oss 20B uncensored (MXFP4)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "20B",
+      "quant": "MXFP4",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "qwen3.5-4b-uncensored",
+      "name": "Qwen 3.5 4B uncensored (Q4_K_M)",
+      "tier": "phone",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "4.0B",
+      "quant": "Q4_K_M",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "qwen3.5-2b-uncensored",
+      "name": "Qwen 3.5 2B uncensored (Q4_K_M)",
+      "tier": "phone",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "2B",
+      "quant": "Q4_K_M",
+      "scores": null,
+      "roles": [
+        "phone-fallback"
+      ]
+    },
+    {
+      "id": "qwen3.5-0.8b-uncensored",
+      "name": "Qwen 3.5 0.8B uncensored (Q4_K_M)",
+      "tier": "phone",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "0.8B",
+      "quant": "Q4_K_M",
+      "scores": null,
+      "roles": [
+        "phone-fallback"
+      ]
     }
   ]
 }

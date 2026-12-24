@@ -4,7 +4,7 @@
  * said it had. Whole sentences only, so a question about a setting still goes
  * to her. Pure logic, no DOM.
  */
-import { BRAINS, brainNamed } from "./model-catalog.mjs";
+import { BRAINS, brainNamed, isUncensored } from "./model-catalog.mjs";
 
 const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please |just )*(?:i want you to |i'd like you to |i want to |let me )?(?:please )?";
 const TAIL = "(?:,? (?:please|now|again|for me|athena|thanks|from now on|for now))*";
@@ -52,6 +52,7 @@ const SAID = [
   ["version", "", "(?:what|which) version(?: of (?:athena|you|this app))? (?:are you|is this|do i have|am i (?:on|using|running)|is (?:installed|running))|what(?:'s| is) (?:your|the) version(?: number)?|are you (?:up to date|the (?:latest|newest) version|outdated)|do i have the (?:latest|newest) version"],
   ["models", "big", `${SWAP} ?(?:(?:big|bigger|biggest|better|smarter|smartest|strong|stronger) (?:brain|model)|(?:muse )?glimmer(?: brain| model)?)`],
   ["models", "small", `${SWAP} ?(?:(?:small|smaller|smallest|fast|faster|fastest|quick|quicker|normal|default|standard|usual) (?:brain|model)|qwen(?: brain| model)?)`],
+  ["models", "free", `(?:${SWAP}|(?:download|install|get|add|try|show me|find|do you have|are there)(?: me)?(?: an?| any| the| your)?) ?uncensored (?:qwen |versions? of (?:your|the) )?(?:ai )?(?:model|brain|version|one|llm)s?|(?:be|become|go) uncensored`],
   ["models", "", `${SWAP} ?(?:(?:other|new|different) )?(?:brain|model)|(?:change|swap|switch|pick|choose|select|download|get|install|add|use|try) (?:(?:your|her|the|an?|another|some) )?(?:(?:other|new|different|more) )?(?:(?:ai|language|local) )?(?:brain|model|llm)s?|(?:what|which) (?:(?:other|more|ai|local|language) )*(?:model|brain|llm)s(?: (?:can (?:you|i|we) (?:use|run|choose|pick|download|get|have|switch to)|do you (?:have|support|offer)|(?:are|is) (?:there|available|on (?:my|this) (?:pc|computer))))|(?:show|open|see|list)(?: me)? (?:(?:the|your|my|all) )*(?:(?:ai|local) )?(?:models|brains)|(?:which|what)(?:'s| is)?(?: the)? (?:(?:best|right) )?(?:ai )?(?:model|brain) (?:(?:is |should i use |fits |suits |runs |works )?(?:the )?(?:best )?)(?:for |on )?(?:my|this) (?:pc|computer|laptop|machine)(?: best)?`],
   ["rename", "", "(?:rename|retitle) (?:this|the|my) (?:chat|conversation)|give (?:this|the) (?:chat|conversation) (?:a|another) (?:(?:new|better|different) )?(?:name|title)"],
 ].map(([set, to, words]) => ({ set, to, form: whole(words) }));
@@ -82,6 +83,7 @@ function brainAsk(text, added) {
   // One the owner added, by its name or the beginning of it.
   const start = bones(name.replace(/ (?:ai |language )?(?:brain|model)$/i, "")), mine = id ? null : start.length > 3 && added.find(brain => begins(brain.name, start));
   if (mine) return { set: "models", to: gone ? "delete" : mine.id, name: mine.name };
+  if (id && get && isUncensored(id)) return { set: "models", to: "free", name: id };
   if (id) return get ? null : { set: "models", to: gone ? "delete" : id, name: id };
   if (gone) return null;
   const bare = name.replace(/ (?:ai |language )?(?:brain|model)$/i, ""), far = FAR[bare.toLowerCase().replace(/^chat gpt/, "chatgpt").replace(/^gpt-?[\d.]+o?$/, "gpt")];
@@ -176,6 +178,7 @@ export async function answerSetting({ set, to, name = "", kin = "" }, host) {
     case "rename": return "Tell me the name too, like this: call this chat Garden.";
     case "models": {
       if (to === "delete") return host.toModels(`You can delete ${BRAINS[name]?.name ?? name} under Models in Settings.`);
+      if (to === "free") return host.toModels("The uncensored versions are under Models in Settings. They are for adults only.");
       if (to === "far") return host.toModels(kin && !host.phone ? `${name} runs only on its maker's computers, so I can't think with it. ${BRAINS[kin].name} is by the same maker and runs on this device.` : `${name} runs only on its maker's computers, so I can't think with it. The ones that run on this device are under Models in Settings.`);
       if (to === "unlisted") return host.phone ? host.toModels(`${name} does not run in this phone app.`) : host.toModels(`${name} is not on my list. I can look for it on Hugging Face, where people share free models.`, null, name);
       if (to === "hub") return host.phone ? host.toModels("Looking for more models works on a PC. The brains for this phone are under Models in Settings.")

@@ -713,9 +713,10 @@ mod tests {
         use PhoneVariant::{Lite, Middle, Standard};
         let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
         assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b") && !ids(None).contains(&"qwen3.5-2b"));
-        assert_eq!(ids(Some(Standard)), ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
-        assert_eq!(ids(Some(Lite)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
-        for brain in [Lite, Middle, Standard] {
+        assert_eq!(ids(Some(Standard)), ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple",
+            "qwen3.5-4b-uncensored", "qwen3.5-2b-uncensored", "qwen3.5-0.8b-uncensored"]);
+        assert_eq!(ids(Some(Lite)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple", "qwen3.5-0.8b-uncensored"]);
+        for brain in Standard.brains().iter().copied().chain([Middle]) {
             let pack = find(brain.id()).unwrap();
             assert!(is_brain(pack, brain) && pack.bytes() == brain.pin().model_bytes, "{}", brain.id());
         }
@@ -772,6 +773,15 @@ mod tests {
         assert_eq!(commit("vision-glimmer-30b"), commit("glimmer-30b"));
         assert_eq!(commit("vision-qwen3.5-9b"), commit("qwen3.5-9b"));
         assert_eq!(commit("vision-gemma-4-12b"), commit("gemma-4-12b"));
+        // UNCENSORED-1: only the brain was changed, so each keeps its maker's own file for photos,
+        // under a name of its own: deleting one brain must not blind the other.
+        for p in packs().iter().filter(|p| p.id.ends_with("-uncensored")) {
+            assert!(!p.starter, "{}", p.id);
+            if p.kind != "vision" { continue; }
+            let (own, makers) = (&p.files[0], &get(crate::pc_models::kin(&p.id)).files[0]);
+            assert_eq!((&own.url, own.bytes, &own.sha256), (&makers.url, makers.bytes, &makers.sha256), "{}", p.id);
+            assert_ne!(own.name, makers.name);
+        }
         assert!(allowed_host("us.aws.cdn.hf.co") && !allowed_host("evilhf.co") && !allowed_host("huggingface.co.example"));
     }
 
@@ -809,7 +819,7 @@ mod tests {
     async fn the_lite_phones_set_arrives_whole() {
         let Some(root) = std::env::var_os("ATHENA_PHONE_SET").map(PathBuf::from) else { return };
         let brain = PhoneVariant::Lite.pin().model_sha256;
-        let set: Vec<_> = packs().iter().filter(|p| offered(p, Some(PhoneVariant::Lite)) && (p.starter || p.phone_only)).collect();
+        let set: Vec<_> = packs().iter().filter(|p| offered(p, Some(PhoneVariant::Lite)) && (p.starter || p.phone_only) && p.id == crate::pc_models::kin(&p.id)).collect();
         assert_eq!(set.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
         for pack in &set {
             let half = CancellationToken::new();

@@ -83,7 +83,7 @@ class HexagonOutOfLite(unittest.TestCase):
         # variant registers the bridge or probes, and Lite reaches
         # the CPU spawn. An unknown variant asset fails closed.
         self.assertIn("if variant() == Ok(PhoneVariant::Standard)", BUNDLE_RS)
-        self.assertIn("Ok(phone_variant::PhoneVariant::Lite) => None", LIB_RS)
+        self.assertIn("The 0.8B. `kin` leaves no other.\n        Ok(_) => None", LIB_RS)
         self.assertIn("Err(why) => return Ok(view(\"error\", why))", LIB_RS)
         self.assertIn("assets/athena-qwen/phone-variant", BUNDLE_RS)
         self.assertIn("only_the_two_known_words_select_a_variant", VARIANT_RS)

@@ -267,6 +267,43 @@ Qwen3.5 9B and Gemma read the total and the dearest item off a receipt photo
 correctly; gpt-oss sees no photos. That shows that they work with her, not how
 good they are. None has been seen on a real PC or a graphics card yet.
 
+## Uncensored versions (UNCENSORED-1, 2026-12-24)
+
+Kyle, 2026-12-24: "We should give Athena the best uncensored versions of the
+models she has currently". Each of the nine brains has one: the same model after
+somebody other than its maker took out its habit of refusing. The registry id is
+the brain's id with `-uncensored` behind it.
+
+- **They are the owner's own choice, for adults.** They stand in a closed section
+  at the end of Settings, Models. The first download asks "are you 18 or older".
+  They are never a default, never "best for this PC", never offered during set-up,
+  and never downloaded from the chat. A child's profile always gets the ordinary
+  brain (`brain_for` in `pc_models.rs`, `brain_of` in `phone_variant.rs`).
+- **Only the refusing is meant to differ.** `kin` maps each one to its ordinary
+  brain, so prompts, tools, sampling and Hexagon treat the two the same. Her own
+  approvals, folder limits and the native checks do not depend on the brain.
+- **The photo file is the ordinary brain's own**, byte for byte, saved under a
+  second name so that deleting one brain does not blind the other. gpt-oss, Qwen3.8,
+  Qwen4 and the phone's brains have none here.
+
+Which one, and why. The numbers are the publishers' own or from the comparison
+named, **not ours**. "Refusals" is how many of their test requests the model still
+refuses, before and after.
+
+| Brain | Version taken | Refusals | Other evidence |
+| --- | --- | --- | --- |
+| Qwen4 35B-A3B | SC117, UD-Q4_K_M | 99 to 10 % | KL divergence 0.037 |
+| Qwen3.8 27B | OrcaRouter, Q4_K_M (bartowski's files) | 2 of 400 left | first of twelve in the DreamFast comparison; GSM8K 90.8, original 91.2 |
+| Glimmer 1.5 30B | synthetic0x Heretic, IQ4_XS | largely gone | tool calls 24 of 24; MMLU-Pro 82.5, original 81.8 |
+| Qwen3.5 9B | hletrd, Q4_K_M | 98.5 to 0.5 % | MMLU 69.8, original 69.9 |
+| Gemma 4 12B | OS-Software heretic v3, Q4_0 | 99 to 0 % | KL divergence 0.003 |
+| gpt-oss 20B | p-e-w heretic, MXFP4 (mradermacher's files) | 98 to 3 % | KL divergence 0.055 |
+| Qwen3.5 4B | hletrd, Q4_K_M | 96 to 0 % | MMLU 69.4, original 69.5 |
+| Qwen3.5 2B | hletrd, Q4_K_M | 81.5 to 0 % | KL divergence 0.003 |
+| Qwen3.5 0.8B | saidutta69 heretic, Q4_K_M | 98 to 3 % | KL divergence 0.045 |
+
+@@TRIED@@
+
 ## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08; its list of three is replaced by the section above)
 
 - The Windows PC app lets the owner choose Athena's brain among exactly three models: **Qwen3.5 4B** (bundled, SHA-pinned, default), **Qwen3.8 27B** and **Qwen4 35B-A3B**. Android stayed on Qwen3.5 4B at this section's 2026-12-08 date; since PHONE-2B-1 (Kyle, 2026-12-23) a new phone starts with Qwen3.5-2B instead, with the 4B selectable under Models — see "Current direction" at the top of this file.

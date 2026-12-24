@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { BRAINS, LITE_MODEL_ID, OWN_MODEL_ID } from "../ui/model-catalog.mjs";
-import { brainRows, fitText, pcLine, stillToCome } from "../ui/models-page.mjs";
+import { GROWN_UP, brainRows, fitText, pcLine, stillToCome } from "../ui/models-page.mjs";
 import { readPack } from "../ui/packs.mjs";
 import { readPc } from "../ui/first-run.mjs";
 import { makeTranslator } from "../ui/language.mjs";
@@ -23,6 +23,14 @@ test("what is here comes first, then her own line-up with the best one on top, t
   const small = brainRows({ packs: packs(...HERS), pc: pc(16, 7.99), model: { id: "qwen3.5-4b", state: "ready" } });
   assert.equal(small.more[0].id, "qwen3.5-9b"); assert.equal(small.more[0].best, true); assert.equal(small.gold, "qwen3.5-9b");
   for (const id of ["glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"]) assert.ok(ids(small.more).includes(id), `${id} is always offered`);
+});
+
+test("uncensored versions stand apart, and none is pointed out", () => {
+  const rows = brainRows({ packs: packs(...HERS), pc: pc(32, 24), model: { id: "qwen3.5-4b", state: "ready" } });
+  assert.equal(rows.free.length, 7); assert.ok(rows.free.every(r => r.free && !r.best && r.id !== rows.gold));
+  assert.deepEqual(ids(stillToCome(rows.free.find(r => r.id === "glimmer-30b-uncensored"))), ["glimmer-30b-uncensored", "vision-glimmer-30b-uncensored"]);
+  const here = brainRows({ packs: packs(...HERS, "gemma-4-12b-uncensored"), pc: pc(32, 24), model: { id: "qwen3.5-4b", state: "ready" } });
+  assert.ok(ids(here.mine).includes("gemma-4-12b-uncensored")); assert.equal(here.free.length, 6);
 });
 
 test("only one button on the page is gold", () => {
@@ -70,7 +78,7 @@ test("the line about this PC says what was found, and what was not", () => {
 
 test("everything the page says is there in all her languages", async () => {
   const source = await readFile(new URL("../ui/models-page.mjs", import.meta.url), "utf8");
-  const says = new Set([...pcLine(pc(16)), ...["card", "near", "shared", "slow", "big"].flatMap(fit => [fitText(fit, true), fitText(fit, false)]), ...Object.values(BRAINS).flatMap(b => [b.note, b.phone].filter(Boolean)), BRAINS[OWN_MODEL_ID].name,
+  const says = new Set([...pcLine(pc(16)), ...["card", "near", "shared", "slow", "big"].flatMap(fit => [fitText(fit, true), fitText(fit, false)]), ...Object.values(BRAINS).flatMap(b => [b.note, b.phone].filter(Boolean)), BRAINS[OWN_MODEL_ID].name, GROWN_UP, "Glimmer uncensored", "changed by hletrd",
     ...[...source.matchAll(/(?<=[(:?] ?|, )"([A-Z][a-z][^"]+)"/g)].map(m => m[1]), ...[...source.matchAll(/`((?:Add|Carry|Download|Paused|by)[^`]*)`/g)].map(m => m[1].replace(/\$\{[^}]*\}/g, "7")),
     "Change her brain", "Pick or download an AI model", "Gemma is here. Press Use to think with it.", "Gemma can see photos now."]);
   assert.ok(says.size > 45, `${says.size}`);

@@ -24,6 +24,7 @@ local data folder, so an app update never downloads them again.
 | Gemma 4 12B | 7.0 GB | `models/` |
 | Seeing photos, with Gemma 4 12B | 175 MB | `models/` |
 | gpt-oss 20B | 12.1 GB | `models/` |
+| The uncensored versions (`docs/MODEL_POLICY.md`, "Uncensored versions") | 0.5 to 35.2 GB | `models/` |
 
 The brains stand on the page Settings, Models, with their photo file as one
 download. Everything else stands below them on the same page. What the page says

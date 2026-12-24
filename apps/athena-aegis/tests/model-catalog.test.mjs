@@ -10,7 +10,7 @@ import {
   PC_MODEL_IDS,
   PHONE_MODEL_ID,
   activeModelIdFor,
-  bestBrain,
+  bestBrain, isUncensored,
   brainNamed,
   catalogView,
   fitOf,
@@ -207,8 +207,9 @@ test("the bundled registry snapshot renders through the real catalog rules", () 
     platform: "windows",
     activeModelId: activeModelIdFor(snapshot, "Qwen3.5-4B"),
   });
-  assert.deepEqual(rows.map((r) => r.id), ["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b"]);
-  for (const row of rows.slice(6)) { assert.equal(row.actions.select.allowed, true, row.id); assert.equal(row.scores, null); }
+  assert.deepEqual(rows.map((r) => r.id), ["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b",
+    ...["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b"].map(id => `${id}-uncensored`)]);
+  for (const row of rows.slice(6, -2)) { assert.equal(row.actions.select.allowed, true, row.id); assert.equal(row.scores, null); }
   assert.equal(rows[0].isDefault, false); // Qwen4 stays listed; product model is Qwen3.5 4B (Kshot 2026-12-06)
   assert.equal(rows[0].isActive, false);
   // APP-PC-MODELS-1 (Kyle 2026-12-08): on PC the owner may choose Qwen4
@@ -310,4 +311,18 @@ test("the owner's own file joins the list only while there is one", () => {
   assert.equal(catalogView(own, { platform: "windows" }).at(-1).actions.select.allowed, true);
   assert.equal(activeModelIdFor(own, "Your own model"), OWN_MODEL_ID);
   assert.equal(withOwnModel(own, [{ id: OWN_MODEL_ID, source: "missing" }]).models.length, REGISTRY.models.length);
+});
+
+test("an uncensored brain is only ever picked by its owner", () => {
+  const snapshot = JSON.parse(readFileSync(new URL("../ui/model-registry.json", import.meta.url), "utf8")), free = Object.keys(BRAINS).filter(isUncensored);
+  assert.equal(free.length, 9);
+  for (const id of free) {
+    const own = id.replace("-uncensored", "");
+    assert.ok(BRAINS[own] && BRAINS[id].from && !BRAINS[id].hers && BRAINS[id].split === BRAINS[own].split, id);
+    assert.equal(brainNamed(`uncensored ${BRAINS[own].name}`), id);
+  }
+  for (const memory of [8, 16, 32, 64, 128]) for (const video of [0, 8, 12, 24, 48]) assert.equal(isUncensored(bestBrain(pc(memory, video))), false);
+  // The name the app reports finds the row of the version that runs, not of the other one.
+  for (const [name, id] of [["Qwen3.5-4B", "qwen3.5-4b"], ["Qwen3.5-4B uncensored", "qwen3.5-4b-uncensored"], ["Muse Glimmer 1.5 30B uncensored", "glimmer-30b-uncensored"], ["Qwen3.5-0.8B uncensored", "qwen3.5-0.8b-uncensored"]]) assert.equal(activeModelIdFor(snapshot, name), id);
+  assert.equal(brainNamed("my uncensored model"), null); assert.equal(brainNamed("uncensored"), null);
 });
