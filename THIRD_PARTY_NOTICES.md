@@ -601,6 +601,20 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   or in the installer. The owner downloads them from the addresses pinned in
   `apps/athena-aegis/src-tauri/packs.json`; the program's archive carries its
   own license texts.
+
+## FastWan2.2 TI2V 5B, Wan2.2 VAE and UMT5-XXL (videos)
+
+- Projects: https://huggingface.co/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers
+  (as GGUF from https://huggingface.co/Green-Sky/FastWan2.2-TI2V-5B-FullAttn-GGUF),
+  https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B (its VAE as packed by
+  https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF),
+  https://huggingface.co/google/umt5-xxl (as GGUF from
+  https://huggingface.co/city96/umt5-xxl-encoder-gguf)
+- License: Apache-2.0, all of them. They run in stable-diffusion.cpp, see above.
+- Use: making short videos on the PC. None of these files are in this repository
+  or in the installer. The owner downloads them from the addresses pinned in
+  `apps/athena-aegis/src-tauri/packs.json`.
+
 ## Wake word model (HANDS-FREE-1)
 
 - Project: sherpa-onnx keyword spotting models, by the k2-fsa / Next-gen Kaldi

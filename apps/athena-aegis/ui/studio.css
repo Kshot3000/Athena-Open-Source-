@@ -48,7 +48,7 @@
 .studio-brush::before {content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#f0d9a6;animation:studio-turn 1.6s linear infinite;animation-play-state:var(--motion-play)}
 @media (prefers-reduced-motion:reduce) {.studio-brush::before {animation:none}}
 .studio-canvas .studio-wait {position:absolute;inset:0}
-.studio[data-kind=picture] .studio-strip button {width:calc(96*var(--a-px));height:calc(66*var(--a-px));overflow:hidden}
+.studio:is([data-kind=picture],[data-kind=video]) .studio-strip button {width:calc(96*var(--a-px));height:calc(66*var(--a-px));overflow:hidden}
 .studio-strip :is(.studio-picture,.studio-soon) {width:100%;height:100%;object-fit:cover;display:block;background:#0d2a42}
 .studio-lost {color:#cfe0ea;text-align:center;margin:auto;padding:calc(12*var(--a-px));font-size:var(--a-type-small)}
 .studio-row select {flex:1}
@@ -111,3 +111,9 @@
  .studio .pulse-tools {flex-wrap:nowrap;gap:calc(6*var(--a-px))}.studio .pulse-tools button {padding:calc(6*var(--a-px));font-size:var(--a-type-small)}
  .studio .studio-start {inset:calc(72*var(--a-px)) calc(12*var(--a-px)) 0}.studio[data-any=false] [data-studio=browse] {display:none}
 }
+/* VIDEO-1: five cards in a row, or three and two. What she says there has a line of its own above them. */
+.studio-start .start-kinds {grid-template-columns:repeat(5,minmax(0,1fr));width:min(calc(1320*var(--a-px)),100%)}
+@media (max-width:1240px) {.studio-start .start-kinds {grid-template-columns:repeat(6,minmax(0,1fr))}.studio-start .start-kind {grid-column:span 2}.studio-start .start-kind:nth-child(n+4) {grid-column:span 3}.studio-start .start-kind:nth-child(n+4) img {aspect-ratio:3/1}}
+@media (max-width:760px) {.studio-start .start-kinds {grid-template-columns:repeat(2,minmax(0,1fr))}.studio-start .start-kind:nth-child(n) {grid-column:auto}.studio-start .start-kind:nth-child(n+4) img {aspect-ratio:16/9}.studio-start .start-kind:last-child {grid-column:span 2}}
+.studio .studio-status:has(span:not(:empty))~.studio-start {top:calc(132*var(--a-px))}
+@media (max-width:760px) {.studio .studio-status:has(span:not(:empty)):has(~.studio-start:not([hidden])) {top:calc(72*var(--a-px))}}

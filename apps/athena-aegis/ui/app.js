@@ -153,6 +153,7 @@ import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { createRoom } from "./room-view.mjs";
 import { olympusState, plainRefusal } from "./olympus-state.mjs";
+import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
@@ -4485,16 +4486,20 @@ function briefMaterial(brief,budget){
 // MAKE-2: pictures are painted by a program of their own (pictures.rs), so
 // she can go on talking meanwhile. They stay in the app's own data folder.
 const PICTURE_PACK="pictures-flux2-klein";
-const picturePart={ready:false};
+// VIDEO-1: short videos come from the same program with a download of their own.
+const VIDEO_PACK="videos-fastwan22";
+const picturePart={ready:false,video:false};
 const pictures={
   offered:()=>nativeAvailable()&&platform==="windows",
-  missing:()=>!pictures.offered()?"Painting works in Athena on a Windows PC.":picturePart.ready?"":"She needs her paints first: Painting pictures under Downloads, 5.2 GB, once.",
+  missing:video=>!pictures.offered()?video?"Making videos works in Athena on a Windows PC.":"Painting works in Athena on a Windows PC."
+    :video?picturePart.video?"":"She needs her camera first: Making videos under Downloads, 10.5 GB, once. It is made for a graphics card."
+    :picturePart.ready?"":"She needs her paints first: Painting pictures under Downloads, 5.2 GB, once.",
   get(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});},
-  make(request,seen){
+  make(request,seen,video=false){
     const onProgress=new globalThis.__TAURI__.core.Channel();onProgress.onmessage=seen;
-    return globalThis.__TAURI__.core.invoke("make_picture",{request,onProgress});
+    return globalThis.__TAURI__.core.invoke(video?"make_video":"make_picture",{request,onProgress});
   },
-  read:async id=>new Uint8Array(await globalThis.__TAURI__.core.invoke("read_picture",{id})),
+  read:async(id,video=false)=>new Uint8Array(await globalThis.__TAURI__.core.invoke("read_picture",{id,video})),
   remove:id=>globalThis.__TAURI__.core.invoke("remove_picture",{id}),
   stop(){if(pictures.offered())void globalThis.__TAURI__.core.invoke("stop_picture").catch(()=>{});},
 };
@@ -4554,21 +4559,31 @@ function handleOneMore({about,named},content,t,options){
   void adding.then(done=>{message.content=done?`“${work.title}” has a new ${one} about ${about}. It is the last one, and you can change it there.`:`The ${one} about ${about} is not finished. ${studio.status}`;persistConversations();renderAll();});
   return true;
 }
+/** VIDEO-1: "make it move", right after a picture she painted. */
+function handleMove(content,t,options){
+  if(t.messages.at(-1)?.source!=="studio")return false;
+  const moving=studio.move();if(!moving)return false;
+  answerLocally(t,content,studio.busy?`I'm making a video of the scene in “${studio.work.title}”. It is new, so it will not look exactly like the picture.`:studio.status,"studio",options);
+  if(!studio.busy)return true;
+  const message=t.messages.at(-1),work=studio.work;
+  void moving.then(done=>{message.content=done?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:`Your video is not made. ${studio.status}`;persistConversations();renderAll();});
+  return true;
+}
 function handleStudioRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   if(request.brief&&studio.busy){info("She is still writing the last one in the Studio.");studio.open();return true;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
   const name=STUDIO_KINDS[request.kind]?.name.toLowerCase();
-  const picture=request.kind==="picture";
-  message.content=picture&&request.brief&&!studio.busy?studio.status:made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
+  const picture=request.kind==="picture",film=request.kind==="video",art=picture||film;
+  message.content=art&&request.brief&&!studio.busy?studio.status:made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   const work=studio.work;
   void made?.then(done=>{
-    message.content=done?picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.`
-      :picture?`Your picture is not painted. ${studio.status}`
+    message.content=done?film?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.`
+      :art?`Your ${film?"video is not made":"picture is not painted"}. ${studio.status}`
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
   });
@@ -5722,6 +5737,7 @@ async function sendMessage(options={}){
   if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsSheet(said)){const xt=current();if(xt&&handleSheetRequest(content,xt,options))return;}
   const more=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"&&!state.recapping?oneMore(said):null;
   if(more){const xt=current();if(xt&&handleOneMore(more,content,xt,options))return;}
+  if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"&&!state.recapping&&asksToMove(said)){const vt=current();if(vt&&handleMove(content,vt,options))return;}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(asked):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
   const workshopRequest=!studioRequest&&!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkshopRequest(said):null;
@@ -6394,7 +6410,7 @@ $("profile-name").textContent=who.people.length>1?who.active.name:"";
 if(childHere){
   document.documentElement.dataset.profile="child";
   closeForChild(document,info);
-  document.querySelectorAll('#studio [data-kind=picture][data-example],#studio-kind option[value=picture],#whiteboard [data-draw=look]').forEach(node=>node.remove());
+  document.querySelectorAll('#studio :is([data-kind=picture],[data-kind=video])[data-example],#studio-kind :is(option[value=picture],option[value=video]),#whiteboard [data-draw=look]').forEach(node=>node.remove());
 }
 let knownPacks=[];
 function closedToChild(content){
@@ -6405,7 +6421,7 @@ function closedToChild(content){
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
 function openNamed(button,say){
@@ -6979,6 +6995,7 @@ if(packApi.available){
   const packChanged=pack=>{
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
+    if(pack.id===VIDEO_PACK)picturePart.video=packReady(pack);
     if(pack.kind==="encyclopedia")void wiki.refresh();
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision
@@ -7013,7 +7030,7 @@ if(packApi.available){
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
   void packDesk.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
-  void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
+  void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));picturePart.video=packReady(list.find(pack=>pack.id===VIDEO_PACK));}).catch(()=>{});
 }
 mountModelsPage();
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
