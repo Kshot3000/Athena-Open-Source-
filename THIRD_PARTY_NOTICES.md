@@ -207,6 +207,10 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 - Use: `apps/athena-aegis/ui/vendor/pdfjs`, unmodified. It reads the text of PDF files.
   Its `cmaps` folder is from Adobe's cmap-resources (BSD-3-Clause), with the
   notice in `apps/athena-aegis/ui/vendor/pdfjs/cmaps/LICENSE`.
+  The PDF pages view also uses these folders of the same package, unmodified, each with its licences beside it:
+  `standard_fonts`, the Foxit fonts (BSD-3-Clause, PDFium) and Liberation Sans (SIL Open Font License 1.1), and
+  `wasm`, the readers for scanned pictures from OpenJPEG (BSD-2-Clause) and PDFium's JBIG2 (BSD-3-Clause and
+  Apache-2.0), built by Mozilla (Apache-2.0).
 
 ## Mermaid
 
@@ -775,3 +779,12 @@ the licenses recorded in `athena/models.json`.
 - Source: https://github.com/highlightjs/highlight.js, npm package `@highlightjs/cdn-assets`
 - Licence: BSD 3-Clause, Copyright (c) 2006, Ivan Sagalaev, in `apps/athena-aegis/ui/vendor/highlight/LICENSE`
 - Use: `es/highlight.min.js` with its 36 common languages, unchanged.
+
+## pdf-lib, Cantoo's maintained version, 2.11.1 (the PDF pages view, PDF-PAGES-1)
+
+- Source: https://github.com/cantoo-scribe/pdf-lib, npm package `@cantoo/pdf-lib`, a continuation of https://github.com/Hopding/pdf-lib
+- Licence: MIT, Copyright (c) 2019 Andrew Dillon, in `apps/athena-aegis/ui/vendor/pdf-lib/LICENSE`, with the licences of
+  what is built into the file: culori, fflate, html-entities and node-html-better-parser (MIT) and tslib (0BSD).
+- Use: `dist/pdf-lib.esm.min.js`, unchanged, as `pdf-lib.min.mjs`. SHA-256
+  `ac197f002ca7b6f7789334be108ee13a97928b561eafa774d303d43bb7dd7fd1`. Package integrity on npm:
+  `sha512-lYuRJFfXgoP8WVE8HYSeoLfDcnSXmjMLmdZS7YvmYHngbcZfiqDOruHrZBqjYizkrNa4ad1yW4WCrPYyb26T3Q==`.

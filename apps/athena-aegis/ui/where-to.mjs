@@ -83,6 +83,7 @@ const PLACES = [
   ["Instruments", "instruments?", "open instruments"],
   ["the piano", "piano", "open the piano"],
   ["Chess", "chess|chess ?board|chess game|game of chess", "open chess"],
+  ["PDF pages", "pdfs?(?: (?:pages?|editor|tools?))?", "open PDF pages"],
   ["QR codes", "qr(?:[- ]?codes?)?", "open QR codes"],
   ["Whiteboard", "white ?boards?|drawing board", "open the whiteboard"],
   ["Maps", "maps?", "open maps"],

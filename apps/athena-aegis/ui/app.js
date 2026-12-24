@@ -163,6 +163,8 @@ import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
 import { createTrackView } from "./track-view.mjs";
 import { hideSecret, parseQrRequest, qrAnswer } from "./qr-source.mjs";
 import { createQrView } from "./qr-view.mjs";
+import { parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
+import { createPdfView } from "./pdf-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
@@ -4677,6 +4679,9 @@ $("nav-track").addEventListener("click",()=>{closeMenu();trackView.open();});
 // QR-CODE-1: a code for the wifi, a link or a contact, drawn here and kept nowhere.
 const qrView=createQrView($("qr"),{save:saveMadeFile,print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node))});
 $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
+// PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
+const pdfView=createPdfView($("pdf"),{save:saveMadeFile,locale:LOCALE});
+$("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 /** What her last answer wrote down or looked up, which is what "make that 15" means. */
 const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
 function handleTrackRequest(request,content,t,options={}){
@@ -5217,6 +5222,8 @@ async function sendMessage(options={}){
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   if(qrRequest){const qt=current();if(qt){answerLocally(qt,qrRequest.kind==="wifi"?hideSecret(content):content,qrAnswer(qrRequest),"qr",options);qrView.open(qrRequest);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
+  const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said):null;
+  if(pdfRequest){const pt=current();if(pt){answerLocally(pt,content,pdfAnswer(pdfRequest.task),"pdf",options);pdfView.open(pdfRequest);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
@@ -6092,7 +6099,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -6715,5 +6722,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parsePdfRequest
 ]),3000);

@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -170,6 +170,11 @@ const SCENES = {
       <path d="M0 130q60-34 120-12t120-8 120 4v90H0z" fill="#2a5cab" opacity=".45"/><path d="M252 92L-20 30v92z" fill="url(#beam)" opacity=".8"/><path d="M268 92l110-26v52z" fill="#ffe7b0" opacity=".45"/>
       <rect y="196" width="360" height="90" fill="url(#sea)"/><path d="M96 286C140 232 190 212 240 200q50-6 120 48v38z" fill="#0b1c46"/><path d="M245 108h30l10 92h-50z" fill="#eef7ff"/><path d="M243 128h34l3 22h-40zM238 172h44l2 20h-48z" fill="#d8573c"/><rect x="240" y="100" width="40" height="8" rx="2" fill="#12306e"/><rect x="248" y="80" width="24" height="20" rx="3" fill="#ffe7a8" filter="url(#glow)"/><path d="M243 81l17-17 17 17z" fill="#12306e"/>
       ${range(5, at => `<path d="M${-20 + at * 9} ${214 + at * 15}q26-${13 - at} 52 0t52 0 52 0 52 0 52 0 52 0 52 0 52 0" fill="none" stroke="#d9f0ff" stroke-width="${2.6 - at * .3}" opacity="${.75 - at * .12}"/>`)}</svg>`, "photo"),
+  // Pages in order, and the front one is signed by hand.
+  pdf: () => page("left:118px;top:92px;transform:rotateY(24deg) rotateZ(-6deg) translateZ(-110px);opacity:.75", -1)
+    + page("left:352px;top:92px;transform:rotateY(-24deg) rotateZ(6deg) translateZ(-110px);opacity:.75", -1)
+    + panel("left:216px;top:62px;width:208px;height:272px;padding:28px 24px;transform:translateZ(60px)", line(58, "bright", "height:10px;margin-bottom:18px") + range(6, at => line([96, 88, 94, 72, 92, 48][at]))
+      + `<svg viewBox="0 0 160 70" style="display:block;width:100%;margin-top:8px;overflow:visible"><path d="M4 58h152" stroke="#bfe6ff" stroke-width="1.6" opacity=".7"/><path d="M12 48C28 8 48 0 45 22 42 44 26 54 32 38 38 24 54 26 52 38 51 46 62 42 66 32 70 24 78 26 74 38 72 46 84 42 90 30 96 20 104 22 98 38 96 48 118 40 148 26" fill="none" stroke="url(#gold)" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/></svg>`, "front"),
   // A real code, for the name of the app, and the phone that reads it.
   qr: () => { const code = qrCode("Athena"), side = code.size; return panel("left:112px;top:44px;width:300px;height:300px;padding:28px;transform:rotateY(18deg) rotateX(4deg)", `<svg viewBox="0 0 ${side} ${side}" style="display:block;width:100%;height:100%;overflow:visible"><path d="${qrPath(code, 0)}" fill="#f4fbff" filter="drop-shadow(0 0 .5px #8fd8ff)"/><path d="M0 0h7v7h-7zM1 1v5h5v-5z" fill="#ffd27a" fill-rule="evenodd"/><path d="M2 2h3v3h-3z" fill="#ffd27a"/></svg>`)
     + panel("left:388px;top:96px;width:140px;height:252px;padding:14px;border-radius:26px;transform:rotateY(-20deg) rotateZ(3deg) translateZ(80px)", `<div style="height:100%;border-radius:15px;background:linear-gradient(180deg,rgb(6 24 66/.72),rgb(6 24 66/.45));display:grid;place-items:center;position:relative"><s class="corner" style="left:16px;top:52px;border-width:4px 0 0 4px;border-radius:9px 0 0 0"></s><s class="corner" style="right:16px;top:52px;border-width:4px 4px 0 0;border-radius:0 9px 0 0"></s><s class="corner" style="left:16px;bottom:52px;border-width:0 0 4px 4px;border-radius:0 0 0 9px"></s><s class="corner" style="right:16px;bottom:52px;border-width:0 4px 4px 0;border-radius:0 0 9px 0"></s><svg viewBox="0 0 24 24" width="52" fill="none" stroke="#ffd98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="drop-shadow(0 0 5px #ffc45a)"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div>`, "front"); },

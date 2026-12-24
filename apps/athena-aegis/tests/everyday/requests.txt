@@ -1337,6 +1337,10 @@ pulse | pull up the past month on the Lakers
 world | show me Chicago
 world | pull up tokyo
 explore | show me your tools
+pdf | sign a PDF
+pdf | combine these two pdfs into one
+pdf | turn my photos into a pdf
+pdf | remove a page from my pdf
 qr | make a QR code for my wifi
 qr | turn example.com into a QR code
 qr | share my wifi with my guests

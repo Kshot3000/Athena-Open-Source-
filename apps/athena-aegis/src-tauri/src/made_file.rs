@@ -11,6 +11,7 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("pptx", "PowerPoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
     ("docx", "Word document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
     ("xlsx", "Excel workbook", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ("pdf", "PDF", "application/pdf"),
     ("png", "Picture", "image/png"),
     ("md", "Markdown", "text/markdown"),
     ("txt", "Text", "text/plain"),
@@ -93,7 +94,7 @@ mod tests {
     use super::*;
     #[test]
     fn names_are_plain_and_of_a_known_type() {
-        for name in ["The Birth of Black Holes.pptx", "Déjà vu.docx", "a.b.xlsx", "Athena.png", "Athena 2026-12-22.athena-backup"] { assert!(checked_name(name).is_ok(), "{name}"); }
+        for name in ["The Birth of Black Holes.pptx", "Déjà vu.docx", "a.b.xlsx", "Lease (new).pdf", "Athena.png", "Athena 2026-12-22.athena-backup"] { assert!(checked_name(name).is_ok(), "{name}"); }
         for name in ["", ".pptx", "a.exe", "a.PPTX", "../a.docx", "C:\\a.docx", "a/b.md", "con.txt", "COM1.x.txt", "nul .md", "a..png", "a .png", " a.png", "a\u{0}.png", "a.docx.lnk"] { assert!(checked_name(name).is_err(), "{name:?}"); }
         assert!(checked_name(&format!("{}.md", "a".repeat(130))).is_err());
     }
