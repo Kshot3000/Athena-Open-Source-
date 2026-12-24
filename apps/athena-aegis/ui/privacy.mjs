@@ -29,6 +29,7 @@ export const KEPT = Object.freeze([
   { id: "places", label: "Places you typed", keys: ["athena.now.place.v1", "athena.sky.place.v1"], one: "place", many: "places" },
   { id: "chess", label: "Your chess game", keys: ["athena.chess.v1"], one: "game", many: "games", open: "nav-chess" },
   { id: "chessPuzzles", label: "Chess puzzles you tried", keys: ["athena.chess.puzzles.v1"], one: "puzzle", many: "puzzles", open: "nav-chess" },
+  { id: "guess", label: "Your word games", keys: ["athena.guess.v1"], one: "game", many: "games", open: "nav-guess" },
   { id: "visits", label: "When you last opened her", keys: ["athena.lastSeenAt", "athena.briefDay", "athena.followUpsDismissed.v1"], one: "date", many: "dates" },
 ].map(Object.freeze));
 

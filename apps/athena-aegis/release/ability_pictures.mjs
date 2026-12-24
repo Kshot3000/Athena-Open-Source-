@@ -186,6 +186,11 @@ const SCENES = {
     + [[150, 96, 116], [494, 92, 96], [112, 218, 92], [532, 222, 118], [198, 322, 104]].map(([x, y, wide]) => panel(`left:${x - wide / 2 - 16}px;top:${y - 21}px;width:${wide + 32}px;height:42px;padding:16px;border-radius:30px`, line(100, "bright", "height:9px;margin:0"))).join("")
     + panel("left:384px;top:305px;width:140px;height:46px;padding:18px;border-radius:30px", line(100, "gold", "height:9px;margin:0"), "warm")
     + panel("left:208px;top:150px;width:224px;height:92px;padding:0;border-radius:50px;display:grid;place-items:center", `<i style="width:142px;height:18px;border-radius:12px;background:linear-gradient(90deg,#fff,#a9e2ff);box-shadow:0 0 26px #8fe0ff"></i>`, "front"),
+  // Three tries of a word without a letter in it: dark, a ring, and the last one all gold on a line of light.
+  guess: () => svg([["no", "near", "no", "no", "near"], ["near", "right", "no", "near", "no"], ["right", "right", "right", "right", "right"]].map((row, y) => (y === 2 ? `<path d="M128 308h384" stroke="#ffd27a" stroke-width="3" filter="url(#glow)"/>` : "") + row.map((mark, x) => {
+    const at = `cx="${128 + x * 96}" cy="${92 + y * 108}"`;
+    return mark === "right" ? `<circle ${at} r="36" fill="url(#gold)" filter="url(#glow)"/>` : mark === "near" ? `<circle ${at} r="34" fill="#5aaaff" fill-opacity=".2" stroke="url(#ice)" stroke-width="6"/>` : `<circle ${at} r="35" fill="#0b1c44" fill-opacity=".85" stroke="#9fdcff" stroke-opacity=".35" stroke-width="1.500"/>`;
+  }).join("")).join("")),
   // Four words, a key and no letters: the password of nobody.
   password: () => panel("left:96px;top:128px;width:448px;height:112px;padding:0 34px;display:flex;align-items:center;gap:14px;border-radius:26px;transform:rotateY(-10deg) rotateX(5deg)", [92, 70, 108, 56].map((wide, at) => (at ? `<i style="width:12px;height:4px;border-radius:4px;background:#ffd27a;box-shadow:0 0 10px #ffc45a"></i>` : "") + `<i style="width:${wide}px;height:16px;border-radius:9px;background:linear-gradient(90deg,#f2fbff,#8fd8ff);box-shadow:0 0 16px #59c4ff"></i>`).join(""), "front")
     + svg(`<g transform="rotate(-24 330 280)" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><circle cx="244" cy="286" r="36"/><path d="M280 286h170M412 286v32M446 286v26"/></g>`),

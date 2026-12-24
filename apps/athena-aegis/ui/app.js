@@ -166,6 +166,8 @@ import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
 import { createTrackView } from "./track-view.mjs";
 import { hideSecret, parseQrRequest, qrAnswer } from "./qr-source.mjs";
 import { createQrView } from "./qr-view.mjs";
+import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
+import { createGuessView } from "./guess-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -4703,6 +4705,9 @@ $("nav-password").addEventListener("click",()=>{closeMenu();passwordView.open();
 const wordBook=createBook();
 const wordsView=createWordsView($("words"),{book:wordBook,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}});
 $("nav-words").addEventListener("click",()=>{closeMenu();void wordsView.open();});
+// GUESS-WORD-1: a hidden word and six tries. A try is looked up in the same book; a child has no way from here into it.
+const guessView=createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)});
+$("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 async function handleWordRequest(request,content,t,options={}){
   let found=null;try{found=await wordBook.find(request.word);}catch{/* the file did not load: her model answers */}
   const reply=wordAnswer(request,found);if(!reply)return false;
@@ -5278,6 +5283,8 @@ async function sendMessage(options={}){
   // The chat keeps the sentence without the password.
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   if(qrRequest){const qt=current();if(qt){answerLocally(qt,qrRequest.kind==="wifi"?hideSecret(content):content,qrAnswer(qrRequest),"qr",options);qrView.open(qrRequest);return;}}
+  const guessWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseGuessRequest(said)??parseGuessRequest(content):null;
+  if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
   if(passwordWish){const pt=current();if(pt){answerLocally(pt,content,passwordAnswer(passwordWish),"password",options);passwordView.open(passwordWish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
@@ -6789,5 +6796,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest
 ]),3000);
