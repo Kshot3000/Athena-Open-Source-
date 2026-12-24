@@ -176,6 +176,8 @@ import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
 import { createGuessView } from "./guess-view.mjs";
 import { parseSudokuRequest, sudokuAnswer } from "./sudoku-source.mjs";
 import { createSudokuView } from "./sudoku-view.mjs";
+import { parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
+import { createWorkoutView } from "./workout-view.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
 import { createKidsView } from "./kids-view.mjs";
 import { isBook } from "./book-file.mjs";
@@ -4805,6 +4807,10 @@ $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 // SUDOKU-1: puzzles made here that never need a guess, and hints that say why.
 const sudokuView=createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
+// WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
+const workoutView=createWorkoutView($("workout"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
+  log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
+$("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
 // KIDS-1: letters, numbers, shapes, colors and drawing for children, spoken by her.
 const kidsView=createKidsView($("kids"),{storage:deviceStorage(),language,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile});
 $("nav-kids").addEventListener("click",()=>{closeMenu();kidsView.open();});
@@ -5431,6 +5437,8 @@ async function sendMessage(options={}){
   if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
+  const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content):null;
+  if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
   const kidsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseKidsRequest(said)??parseKidsRequest(content):null;
   if(kidsWish){const kt=current();if(kt){answerLocally(kt,content,kidsAnswer(kidsWish),"kids",options);kidsView.open(kidsWish);return;}}
   const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
@@ -6958,5 +6966,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);

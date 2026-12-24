@@ -58,6 +58,7 @@
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./kids.css">
+<link rel="stylesheet" href="./workout.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
@@ -195,6 +196,7 @@
           <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
           <button type="button" id="nav-track" class="ability" aria-haspopup="dialog" aria-controls="track"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep track</b></strong><span class="ability-line">Spending, water, weight, a journal</span></span></button>
+          <button type="button" id="nav-workout" class="ability" aria-haspopup="dialog" aria-controls="workout"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workout.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workouts</b></strong><span class="ability-line">Workouts and stretches she leads and shows</span></span></button>
           <button type="button" id="nav-cook" class="ability" aria-haspopup="dialog" aria-controls="cook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Cook with me</b></strong><span class="ability-line">One big step at a time, hands free</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
@@ -1921,6 +1923,36 @@
     <div class="kids-round" data-kids="round" aria-hidden="true"></div>
     <div class="kids-ways"><button type="button" data-kids="leave">See all</button><button type="button" data-kids="listen">Say it again</button><button type="button" class="kids-gold" data-kids="more">Play again</button></div>
   </section>
+</dialog>
+<dialog id="workout" class="pulse workout" aria-labelledby="workout-title">
+  <header class="pulse-bar">
+    <h2 id="workout-title" tabindex="-1">Workouts</h2>
+    <button type="button" class="pulse-close" data-workout="close" aria-label="Close Workouts">×</button>
+  </header>
+  <div class="workout-stage"><canvas data-workout="canvas" role="img"></canvas><p class="workout-gold">Gold: the muscles at work</p></div>
+  <div class="workout-side">
+    <div class="workout-told" data-workout="told"><p data-workout="when" role="status"></p><h3 data-workout="name"></h3><p data-workout="how"></p></div>
+    <section data-workout="pick" aria-label="Choose a workout">
+      <div class="workout-kinds" data-workout="kinds" role="group" aria-label="What kind"></div>
+      <div class="workout-minutes" data-workout="minutes" role="group" aria-label="How long"></div>
+      <div class="workout-moves" data-workout="moves" role="group" aria-label="The moves"></div>
+      <button type="button" class="workout-start" data-workout="start">Start</button>
+      <p class="workout-care">Stop if your chest hurts, you feel dizzy or a joint hurts.</p>
+    </section>
+    <section class="workout-now" data-workout="go" aria-label="Under way" hidden>
+      <p class="workout-count" data-workout="count" aria-hidden="true"></p>
+      <div class="workout-far"><span data-workout="left"></span><div class="workout-steps" data-workout="steps" aria-hidden="true"></div></div>
+      <div class="workout-acts"><button type="button" data-workout="back">Back</button><button type="button" class="workout-start" data-workout="pause">Pause</button><button type="button" data-workout="skip">Skip</button></div>
+      <div class="workout-more"><button type="button" data-workout="voice" aria-pressed="true">Her voice</button><button type="button" data-workout="stop">End workout</button></div>
+    </section>
+    <section data-workout="end" aria-label="How it went" hidden>
+      <p class="workout-done">Well done</p>
+      <p data-workout="stats"></p>
+      <button type="button" class="workout-start" data-workout="log">Write it down</button>
+      <p data-workout="logged" role="status" hidden></p>
+      <button type="button" data-workout="again">Another workout</button>
+    </section>
+  </div>
 </dialog>
 <dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">
   <header class="pulse-bar">

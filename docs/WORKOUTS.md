@@ -1,0 +1,38 @@
+# Workouts
+
+Workouts and stretches that Athena leads. A figure of light shows each move, the ring on the floor and a large number show the time that is left, and she says what comes next. Ask in the chat, by voice or by typing, or open **Workouts** under **My day**. On the PC and on the phone, with no internet.
+
+- "Give me a 7 minute workout", "Work out with me"
+- "A quiet 10 minute workout", "Stretch with me", "I need a desk stretch"
+- "Easy chair exercises for my mom"
+- In the app's other languages too: "Mach ein 10-Minuten-Workout", "Dame un entrenamiento de 5 minutos"
+
+"Show me your workouts" only opens the page. A question such as "what helps for bad knees" or "make me a plan for the week" goes to her model.
+
+## How it goes
+
+- Four kinds: **Whole body**, **Gentle** (no jumping), **In a chair** and **Stretches**, 3 to 30 minutes. 31 moves, none needs equipment.
+- The minutes asked for are the minutes it takes, pauses and all. Eight seconds for getting ready come on top.
+- Each workout begins with something light and ends with a stretch. The parts that work are gold.
+- **Pause**, **Back**, **Skip**, **Her voice** on or off, **End workout**. On the PC: the arrows go on and back, the space bar pauses when no button has the focus, Escape ends the workout. It pauses by itself when the window is hidden.
+- Asked by typing, she speaks only if her voice is on for answers. Started with the button, she speaks.
+- With motion off, the figure changes from pose to pose and does not move between them.
+
+The moves are common ones, put together by the makers of the app. They are not medical advice, and no trainer or doctor has checked them. The page says when to stop.
+
+## What is kept
+
+Nothing by itself. **Write it down** adds the minutes to **Keep track** as exercise. The page sends nothing. A child's profile may use it, without that button.
+
+## How it works
+
+- `ui/workout-moves.mjs`: every move as poses, and the four kinds. A new move is a few lines there and its two texts in the five `ui/lang` files.
+- `ui/workout-figure.mjs`: finds knees and elbows from where hips, feet and hands are, so limbs keep their length, and draws the figure on a plain canvas without the graphics chip.
+- `ui/workout-plan.mjs`: which move comes when. `ui/workout-source.mjs`: the sentences that ask for it.
+- `ui/workout-view.mjs` and `ui/workout.css`: the page.
+
+## Proofs
+
+- `node --test tests/workout.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/workout-browser.mjs <folder>`: whole workouts on a PC and a phone with the clock moved on, and every move whole on the picture.
+- Not yet tried on a real PC or phone, nor heard with her real voice.
