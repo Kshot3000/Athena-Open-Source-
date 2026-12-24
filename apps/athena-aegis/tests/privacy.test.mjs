@@ -20,7 +20,7 @@ test("every native sender lists its request first", () => {
     if (sends) senders.push(file);
     assert.ok(listed >= sends, `${file} sends ${sends} times and lists ${listed}`);
   }
-  assert.deepEqual(senders.sort(), ["calendar.rs", "hub.rs", "library.rs", "mail.rs", "maps.rs", "mcp.rs", "packs.rs", "page_reader.rs", "tool_runner.rs", "updates.rs", "world_feeds.rs"]);
+  assert.deepEqual(senders.sort(), ["calendar.rs", "hub.rs", "library.rs", "mail.rs", "maps.rs", "mcp.rs", "packs.rs", "page_reader.rs", "tool_runner.rs", "updates.rs", "wiki_cuts.rs", "world_feeds.rs"]);
   assert.match(read("../src-tauri/src/tool_runner.rs"), /went_online::allowed\(\)\?;\s+let mut addrs/, "offline refuses before a name is looked up");
   assert.equal((read("../src-tauri/src/lib.rs").match(/Client::builder\(\)/g) ?? []).length, 1);
   const csp = JSON.parse(read("../src-tauri/tauri.conf.json")).app.security.csp;

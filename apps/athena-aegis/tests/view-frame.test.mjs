@@ -53,12 +53,12 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
 test("the main action of each state is the gold button, and the bar's button gives way to it", () => {
   const lines = css.split("\n"), gold = lines.find(line => line.startsWith("dialog.pulse:not(.jobs[data-picked=true],.mail) .pulse-form button[type=submit]"));
   assert.match(gold, /\{[^}]*background:var\(--a-gold\)[^}]*color:var\(--a-gold-ink\)/);
-  const named = [".room-go", ".meeting-gold", ".streets-gold", ".lessons-gold", "[data-studio=tools] .studio-gold", ".now-gold", ".translate-start:not([aria-pressed=true])", "[data-wiki=get]"];
+  const named = [".room-go", ".meeting-gold", ".streets-gold", ".lessons-gold", "[data-studio=tools] .studio-gold", ".now-gold", ".translate-start:not([aria-pressed=true])", ".wiki-gold[data-pack]"];
   for (const name of named) assert.ok(gold.includes(name), `${name} is in the frame's gold list`);
   assert.ok(gold.includes("dialog.pulse:is(.jobs,.mail,.calendar) button.jobs-main"), "a calendar panel's Add it");
   // Each name is one the page or its view really uses, so the list does not go stale.
   const used = html + ["room-view", "meeting-view", "map-view", "lessons-view", "studio-view", "now-view", "translate-view", "wiki-view", "calendar-view"].map(name => read(`${name}.mjs`)).join("\n");
-  for (const word of ["room-go", "meeting-gold", "streets-gold", "lessons-gold", "studio-gold", "now-gold", "translate-start", 'data-wiki="get"', 'data-studio="tools"', "jobs-main"]) assert.ok(used.includes(word), word);
+  for (const word of ["room-go", "meeting-gold", "streets-gold", "lessons-gold", "studio-gold", "now-gold", "translate-start", "wiki-gold", 'data-studio="tools"', "jobs-main"]) assert.ok(used.includes(word), word);
   // Where a state has its own main action, the button beside the field is plain. One gold button for each state.
   const plain = lines.find(line => line.includes(".pulse-form button[type=submit] {background:var(--a-card)"));
   assert.ok(lines.indexOf(plain) > lines.indexOf(gold), "the later rule wins");

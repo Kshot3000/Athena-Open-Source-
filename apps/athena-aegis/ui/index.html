@@ -1010,17 +1010,23 @@
   <p class="wiki-status" data-wiki="status" role="status"></p>
   <section class="wiki-get" tabindex="0" aria-label="Get Wikipedia">
     <svg class="wiki-globe" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#f0d9a6" stroke-width="1.300"><circle cx="100" cy="100" r="86"/><path d="M100 14v172M14 100h172M27 56h146M27 144h146"/><ellipse cx="100" cy="100" rx="34" ry="86"/><ellipse cx="100" cy="100" rx="66" ry="86"/></g><g fill="#dff7ff"><circle cx="100" cy="14" r="3"/><circle cx="66" cy="100" r="3.600"/><circle cx="134" cy="100" r="3"/><circle cx="34" cy="100" r="3"/><circle cx="166" cy="100" r="3.600"/><circle cx="100" cy="56" r="4.200"/><circle cx="100" cy="144" r="3"/><circle cx="70" cy="56" r="2.600"/><circle cx="130" cy="144" r="3.400"/><circle cx="100" cy="186" r="3"/></g></svg>
-    <h3>241,787 articles, with no internet</h3>
+    <h3>Wikipedia, with no internet</h3>
     <p>Look things up on a plane or when the connection is down, and nobody sees what you read. Athena uses it too: she checks facts here before she answers.</p>
     <p data-wiki="size"></p>
-    <progress data-wiki="meter" max="1" value="0" aria-label="Progress" hidden></progress>
-    <button type="button" class="wiki-gold" data-wiki="get" hidden>Download</button>
+    <div class="wiki-offers" data-wiki="offers"></div>
+    <div class="wiki-work" data-wiki="work" hidden>
+      <p data-wiki="step" role="status"></p>
+      <p data-wiki="left"></p>
+      <progress data-wiki="meter" max="1" value="0" aria-label="Progress"></progress>
+      <button type="button" data-wiki="pause">Pause</button>
+    </div>
   </section>
   <section class="wiki-start" tabindex="0" aria-label="Start reading">
     <h3>What would you like to know?</h3>
     <p data-wiki="count"></p>
     <div class="wiki-chips" data-wiki="starters"></div>
-    <button type="button" class="wiki-gold" data-wiki="surprise">Surprise me</button>
+    <button type="button" data-wiki="surprise">Surprise me</button>
+    <div class="wiki-offers" data-wiki="more"></div>
   </section>
   <article class="wiki-paper" data-wiki="paper" tabindex="0" aria-labelledby="wiki-article">
     <header><h3 id="wiki-article" data-wiki="title"></h3><div><button type="button" data-wiki="back" hidden>Back</button><button type="button" data-wiki="speak">Read aloud</button><button type="button" data-wiki="ask">Ask Athena</button></div></header>

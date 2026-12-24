@@ -24,6 +24,8 @@ local data folder, so an app update never downloads them again.
 | Gemma 4 12B | 7.0 GB | `models/` |
 | Seeing photos, with Gemma 4 12B | 175 MB | `models/` |
 | gpt-oss 20B | 12.1 GB | `models/` |
+| Wikipedia in Simple English | 157 MB | `wikipedia/` |
+| The full English Wikipedia, only on a PC, 86 files (OFFLINE_WIKIPEDIA.md) | 19.6 GB | `wikipedia-full/` |
 
 The brains stand on the page Settings, Models, with their photo file as one
 download. Everything else stands below them on the same page. What the page says
@@ -46,6 +48,8 @@ Her everyday brain, voice, hearing, memory and eyes, 4 GB together, are what a n
   checked again before it is unpacked.
 - **A file gets its real name only after its size and hash match.** Until then
   it is `<name>.part`. A wrong file is deleted, never used.
+- **Only the needed stretches** of the full Wikipedia's files are fetched
+  (`wiki_cuts.rs`). The hash is that of those stretches, one after another.
 - **It resumes** after a pause, a dropped connection or a restart.
 - One download at a time. It checks for free space first.
 - Nothing starts by itself. The owner presses the button.
