@@ -1,8 +1,11 @@
 # Athena Aegis Systems — long-lived signed releases
 
-**Status:** two early test builds are public since 2026-12-23:
+**Status:** early test builds are public. The current build is
+[0.1.2 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.2),
+published 2026-12-23; the earlier
 [0.1.0 for Windows](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.0) and
-[0.1.1 for Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.1).
+[0.1.1 for Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.1)
+builds remain on the Releases page.
 
 ## The one-click installer (INSTALL-1)
 
