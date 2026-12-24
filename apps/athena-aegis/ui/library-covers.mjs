@@ -83,9 +83,9 @@ const PLACES = {
 };
 export const PLACE_CODES = Object.freeze(Object.keys(PLACES));
 
-/** @returns the shapes of one cover, from far to near, with nothing drawn yet */
+/** @returns the shapes of one cover, from far to near, with nothing drawn yet. The stars stay below the title, where one would look like an accent. */
 export function coverPlan(id, code) {
-  const any = chanceFrom(id), plan = (PLACES[code] ?? PLACES.n)(any), stars = Array.from({ length: plan.stars ?? 0 }, () => circle(any() * W, any() * 210, 0.4 + any() * 0.8)).join("");
+  const any = chanceFrom(id), plan = (PLACES[code] ?? PLACES.n)(any), stars = Array.from({ length: plan.stars ?? 0 }, () => circle(any() * W, 118 + any() * 100, 0.4 + any() * 0.8)).join("");
   return { moon: plan.moon ?? null, stars, shapes: plan.shapes.filter(([, path]) => path), turn: Math.round((any() - 0.5) * 26) };
 }
 

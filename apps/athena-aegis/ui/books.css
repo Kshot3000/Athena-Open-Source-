@@ -104,7 +104,7 @@ dialog.pulse.books .books-kinds button {flex:none;min-height:var(--a-tap);paddin
 /* The light page: dark words on warm paper. */
 .books-size svg {width:calc(21*var(--a-px));height:calc(21*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;vertical-align:middle}
 dialog.pulse.books .books-size button[aria-pressed=true] {background:#f0e2c3;border-color:#f0e2c3;color:#2b2117}
-.books[data-page=light] .books-paper {background:linear-gradient(90deg,#e3d3b0,#f5ebd6 5%,#f8f0de 50%,#f5ebd6 95%,#e3d3b0);border-radius:calc(10*var(--a-px));scrollbar-color:#b79f74 #0000;-webkit-mask-image:none;mask-image:none}
+.books[data-page=light] .books-paper {background:linear-gradient(90deg,#e3d3b0,#f5ebd6 5%,#f8f0de 50%,#f5ebd6 95%,#e3d3b0);border-radius:calc(10*var(--a-px));-webkit-mask-image:none;mask-image:none}
 .books[data-page=light] .books-words {color:#2b2117}
 .books[data-page=light] .books-words :is(h3,h4) {color:#7a4210}
 .books[data-page=light] .books-words .book-under {color:#6a563b}
