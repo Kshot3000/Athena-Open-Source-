@@ -122,9 +122,11 @@ export function lettersBefore(text, sound, seconds) {
  * (`{ index, sound, seconds }` of the player, null while no sound plays) and
  * whether the answer is still being written; or null while she says nothing in
  * the chat. `speaking()`: she is reading something aloud, in the chat or not.
+ * With `begin`, an element in `root`, the words before it are not looked at:
+ * she started to read there. `heard(range)` is told what has just been lit.
  * `scroller` is what the chat scrolls in; `still()`: nothing may glide.
  */
-export function createReadAlong({ scroller, telling, speaking, still = () => false, name = "read-along", every = 120 }) {
+export function createReadAlong({ scroller, telling, speaking, still = () => false, name = "read-along", every = 120, heard = () => {} }) {
   const view = scroller.ownerDocument.defaultView, marks = view.CSS?.highlights;
   const lit = marks && typeof view.Highlight === "function" ? new view.Highlight() : null;
   let plan = null, root = null, page = null, found = [], shown = null, words = "", at = "", timer = 0, seen = true;
@@ -179,7 +181,7 @@ export function createReadAlong({ scroller, telling, speaking, still = () => fal
     const known = found[index]?.place ? found[index] : null;
     const part = known ? Math.max(0, known.parts.findIndex(part => known.words[part.to].raw >= said)) : -1;
     if (known && `${index}:${part}` === at && intact && (shown || !now.grows)) return;
-    if (!intact || now.grows || !page) page = pageWords(root);
+    if (!intact || now.grows || !page) { page = pageWords(root); if (now.begin) page = page.filter(word => !(now.begin.compareDocumentPosition(word.node) & 2 /* before it */)); }
     const here = passage(index, now.grows);
     const sentence = here?.place ? Math.max(0, here.parts.findIndex(part => here.words[part.to].raw >= said)) : -1;
     const key = `${index}:${sentence}`, moved = key !== at;
@@ -193,7 +195,7 @@ export function createReadAlong({ scroller, telling, speaking, still = () => fal
     if (shown && intact && shown.startContainer === first.node && shown.startOffset === first.from && shown.endContainer === last.node && shown.endOffset === last.to) return;
     const range = root.ownerDocument.createRange();
     range.setStart(first.node, first.from); range.setEnd(last.node, last.to);
-    lit.clear(); lit.add(range); shown = range; words = range.toString();
+    lit.clear(); lit.add(range); shown = range; words = range.toString(); heard(range);
     // She begins an answer the owner is not looking at: the chat is not pulled to it.
     if (!begun) { begun = true; seen = inSight(root.getBoundingClientRect()); }
     if (moved && seen) follow(range);

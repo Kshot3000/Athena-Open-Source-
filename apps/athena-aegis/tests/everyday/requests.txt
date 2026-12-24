@@ -1405,3 +1405,11 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+book | show me my books
+book | read me a book
+book | read me a christmas carol
+book | can you read alice in wonderland to me
+book | open the wizard of oz
+book | keep reading my book
+chat | who wrote sherlock holmes
+chat | recommend me a good book

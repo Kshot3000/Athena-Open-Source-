@@ -170,6 +170,10 @@ import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
 import { createGuessView } from "./guess-view.mjs";
 import { parseSudokuRequest, sudokuAnswer } from "./sudoku-source.mjs";
 import { createSudokuView } from "./sudoku-view.mjs";
+import { isBook } from "./book-file.mjs";
+import { bookAnswer, parseBookRequest } from "./book-source.mjs";
+import { createBookFiles, createShelf } from "./book-shelf.mjs";
+import { createBooks } from "./book-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -550,7 +554,7 @@ const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow =
 let refusedLine = "";
 // The line that names the Replay button belongs to the chat it was said in: it
 // goes when that chat leaves the screen, where no such button is (REPLAY-LINE-2).
-let replayLine = "", readAlong = null;
+let replayLine = "", readAlong = null, bookAlong = null;
 const leftChat = () => { if (replayLine && hintNow === replayLine) { replayLine = ""; info(""); } };
 // CHAT-READ-1: an answer is read from its first line. The view follows it only
 // until the question reaches the top; from there the owner scrolls.
@@ -979,7 +983,7 @@ function renderMessages(){
       keepRoom();
       el.workspace.scrollTop=scrollTop;
       updateLatestControl();
-      readAlong?.sync();
+      readAlong?.sync();bookAlong?.sync();
       return;
     }
     const light=document.createElement("span");
@@ -994,7 +998,7 @@ function renderMessages(){
   el.workspace.scrollTop=scrollTop;
   updateLatestControl();
   // READ-ALONG-1: what is lit goes with the answer when the chat is drawn again.
-  readAlong?.sync();
+  readAlong?.sync();bookAlong?.sync();
 }
 function renderPanel(){
   const {model,mode,busy,startingModel}=state;
@@ -1059,7 +1063,7 @@ function onStreamEvent(thread,id,event){
     syncOlympus();
     const followLatest=nearLatest();
     const text=document.getElementById("chat-progress-content");
-    if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();readAlong?.sync();}
+    if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();readAlong?.sync();bookAlong?.sync();}
     else renderMessages();
     if(followLatest) scrollToLatest();
   });
@@ -1712,6 +1716,7 @@ async function lookAtScreen(onlyWindow=false){
 }
 async function attachDocument(file){
   if(!file)return;
+  if(isBook(file.name)&&!childHere){void books.take(file);return;}
   if(answering()||state.readingDocument){info("Wait for the current step to finish, then add the document.");return;}
   const t=current();if(!t)return;
   const verdict=gateToolCall("file-read",{path:file.name},state.toolPermissions);
@@ -2177,7 +2182,7 @@ function renderSpeechStream(){
   el.messages.dataset.speechStream=state.speechStream;
   el.messages.dataset.goddessPresence=speechStreamPresenceActivity(state.speechStream);
   syncPresence();
-  readAlong?.sync();
+  readAlong?.sync();bookAlong?.sync();
 }
 // ATHENA-ALIVE-2: her stage follows the ONE presence state folded
 // from the real signals (ui/athena-presence.mjs). Called by every
@@ -4172,6 +4177,7 @@ const forgetKept={
   chessPuzzles(){chess.forgetPuzzles();},
   guess(){guessView.forget();},
   sudoku(){sudokuView.forget();},
+  books(){books.forget();},
   board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
 };
@@ -4202,7 +4208,7 @@ const privacy=createPrivacy($("privacy"),{
     if(restartBusy())return restartBusy();
     // Notes and lists first, so a connected device forgets them too.
     forgetKept.notes();forgetKept.lists();
-    try{if(nativeAvailable()){if(onPc())await stay.turn(false).catch(()=>{});await forgetNative();await music.songs.forget();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
+    try{if(nativeAvailable()){if(onPc())await stay.turn(false).catch(()=>{});await forgetNative();await music.songs.forget();await bookFiles.tidy().catch(()=>{});if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
     catch(error){return String(error?.message??error);}
     location.reload();return "";
   },
@@ -4720,6 +4726,22 @@ $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 // SUDOKU-1: puzzles made here that never need a guess, and hints that say why.
 const sudokuView=createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
+// BOOKS-1: ebooks, opened by foliate-js and drawn anew, and her voice to read them.
+const bookFiles=createBookFiles(who.active.id);
+const books=createBooks($("books"),{
+  shelf:createShelf({storage:deviceStorage(),files:bookFiles}),own:!childHere,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  classic:async id=>{const got=await fetch(`./vendor/books/${id}.epub`);if(!got.ok)throw new Error("This book is missing from this copy of Athena.");return got.arrayBuffer();},
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  quiet:()=>new Promise(done=>{const look=()=>speakingAloud()?setTimeout(look,150):done();setTimeout(look,150);}),
+  ask:childHere?null:file=>{toChat();void attachDocument(file);},page:childHere?null:openPage,
+});
+bookAlong=createReadAlong({name:"read-along-book",scroller:books.scroller,speaking:()=>state.speechStream==="speaking",still:()=>reduceMotion.matches||document.documentElement.dataset.motion!=="running",heard:books.heard,telling(){
+  const here=state.speechStream==="speaking"&&state.speechPlan?books.telling():null;
+  return here?{...here,plan:state.speechPlan,place:neuralPlayer?.place()??null,grows:false}:null;
+}});
+$("nav-books").addEventListener("click",()=>{closeMenu();void books.open();});
+// What no list names any more, such as after "delete everything", goes from the disk too.
+setTimeout(()=>void books.tidy().catch(()=>{}),8000);
 async function handleWordRequest(request,content,t,options={}){
   let found=null;try{found=await wordBook.find(request.word);}catch{/* the file did not load: her model answers */}
   const reply=wordAnswer(request,found);if(!reply)return false;
@@ -5299,6 +5321,8 @@ async function sendMessage(options={}){
   if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
+  const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
+  if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);void books.open(bookWish);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
   if(passwordWish){const pt=current();if(pt){answerLocally(pt,content,passwordAnswer(passwordWish),"password",options);passwordView.open(passwordWish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
@@ -6001,8 +6025,9 @@ document.addEventListener("athena:skill",event=>{const refused=takeSkill(event.d
 function takeFiles({to,files}){
   // Photos is open: photos dropped on it are looked at there.
   if(files.every(file=>kindOf(file)==="photo")&&photos.take(files))return;
-  if(to==="nowhere"){info("I can take PDF, Word and text files, photos, songs and 3D scans. This is something else.");return;}
+  if(to==="nowhere"){info("I can take PDF, Word and text files, books, photos, songs and 3D scans. This is something else.");return;}
   if(to==="songs"){music.open();music.choose(files);return;}
+  if(to==="book"){void books.take(files[0]);return;}
   if(to==="scan"){places.open({scan:true});void places.openScan(files[0]);return;}
   // What she reads is asked about in the chat, so a full-screen view steps aside.
   if(document.querySelector("dialog:is(.pulse,.world)[open]"))toChat();
@@ -6175,7 +6200,7 @@ $("language-now").textContent=LANGUAGES.find(({code})=>code===language)?.name??"
 const profiles=createProfiles($("profiles"),{
   who,available:nativeAvailable(),storage:()=>localStorage,busy:restartBusy,
   call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
-  settle(){syncComposerDraft();persistConversations();},restart(){location.reload();},
+  settle(){syncComposerDraft();persistConversations();},restart(){location.reload();},removed:id=>void bookFiles.erase(id).catch(()=>{}),
 });
 $("nav-profiles").addEventListener("click",()=>{closeMenu();profiles.open();});
 $("profile-name").textContent=who.people.length>1?who.active.name:"";
@@ -6813,5 +6838,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,said=>parseBookRequest(said),parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);
