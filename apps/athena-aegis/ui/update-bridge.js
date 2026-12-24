@@ -20,7 +20,10 @@ export function validateCapability(data) {
 }
 export async function getUpdateCapability() {
   if (typeof globalThis.__TAURI__?.core?.invoke !== "function") {
-    return { current_version:"0.1.0", platform: /Android/i.test(globalThis.navigator?.userAgent||"") ? "android":"windows",
+    // The preview has no native side to ask, so it does not know the
+    // installed version: report null rather than a hard-coded version
+    // that goes stale at the next release.
+    return { current_version:null, platform: /Android/i.test(globalThis.navigator?.userAgent||"") ? "android":"windows",
       enabled:false, automatic_install:false, message:"Browser preview — no updater or release signing key is installed." };
   }
   return validateCapability(await invoke("app_update_capability"));

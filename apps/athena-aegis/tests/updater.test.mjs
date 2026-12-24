@@ -6,6 +6,7 @@ test("browser-only preview cannot check or install an updater", async()=>{
   delete globalThis.__TAURI__;
   const capability=await getUpdateCapability();
   assert.equal(capability.enabled,false);
+  assert.equal(capability.current_version,null,"browser preview must not invent an installed version");
   await assert.rejects(checkSignedUpdate(),/Native update service unavailable/);
   await assert.rejects(installSignedUpdate(),/channel unavailable/);
 });
