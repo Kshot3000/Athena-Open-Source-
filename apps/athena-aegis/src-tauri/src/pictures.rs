@@ -342,4 +342,22 @@ mod tests {
         println!("{}", out.display());
         assert!(std::fs::read(&out).unwrap().starts_with(b"\x89PNG") && preview.is_file());
     }
+
+    /// The same for a video: ATHENA_VIDEOS=<folder>. Small and short unless ATHENA_LARGE is set.
+    #[tokio::test]
+    async fn the_real_film_maker_films() {
+        let Some(folder) = std::env::var_os("ATHENA_VIDEOS").map(PathBuf::from) else { return };
+        let tools = tools(&folder, Craft::Video).unwrap();
+        let out = std::env::temp_dir().join(format!("athena-{}.webm", uuid::Uuid::new_v4()));
+        let preview = std::env::temp_dir().join("athena-preview.webp");
+        let words = std::env::var("ATHENA_WORDS").unwrap_or_else(|_| "Tall waves roll in and break around a white lighthouse at night while its beam turns slowly. The camera stays still.".into());
+        let from = std::env::var_os("ATHENA_FROM").map(PathBuf::from);
+        let (size, frames) = if std::env::var_os("ATHENA_LARGE").is_some() { (video_size("wide", true).unwrap(), FRAMES) } else { ((416, 224), 17) };
+        let mut seen = Vec::new();
+        let args = video_arguments(&tools, 7, &words, size, frames, from.as_deref(), &out, &preview);
+        paint(Craft::Video, &tools.program, args, &CancellationToken::new(), |p| { println!("{} {}", p.phase, p.step); seen.push(p.step); }).await.unwrap();
+        println!("{}", out.display());
+        assert_eq!(seen, [0, 1, 2, 3]);
+        assert!(std::fs::read(&out).unwrap().starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) && preview.is_file());
+    }
 }

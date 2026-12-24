@@ -35,16 +35,19 @@ The same way as [pictures](PICTURES.md), with the same program:
 
 ## Why this model
 
-Looked at on 2026-12-24, with the licences read then. FastWan2.2 is free for any
+Looked at on 2026-12-24. FastWan2.2 is free for any
 use, runs in the program Athena already has, and needs three steps where Wan 2.2
 needs dozens. MiniMax-H3 looks better, but its licence leaves out the US and the
-EU. LTX-2.5 makes sound too, but asks larger companies to pay. HunyuanVideo 1.5
+EU. LTX-2.5 makes sound too, but is reported to ask larger companies to pay (its
+licence file needs a sign-in, so this one was not read at the source). HunyuanVideo 1.5
 leaves out the EU, the UK and South Korea. Kandinsky 6.0 Lite has sound and an
 MIT licence, but does not run in this program and would bring Python with it.
 
 ## What was checked
 
 `node tests/video-browser.mjs` drives the page with a drawn test clip.
+`ATHENA_VIDEOS=<folder of the finished download> cargo test the_real_film_maker`
+makes one real small clip (`ATHENA_WORDS`, `ATHENA_FROM`, `ATHENA_LARGE=1`).
 
 Not yet proven: the real model on Windows and a graphics card, its speed, and
 how good the clips are.
