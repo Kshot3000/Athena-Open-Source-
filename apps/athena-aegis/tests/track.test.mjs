@@ -144,3 +144,51 @@ test("what names another measure is written down there, not as money", () => {
   assert.equal(readQuick("money", "weight 182 yesterday", now)[0].at < now.getTime() - 12 * 3_600_000, true);
   const view = readFileSync(new URL("../ui/track-view.mjs", import.meta.url), "utf8"); assert.match(view, /const moved = added\[0\]\.kind !== kind; if \(moved\) \{ kind = added\[0\]\.kind;/); assert.match(view, /Written down under \$\{NAMES\[kind\]\}\./);
 });
+
+// BUDGET-1
+const asks = (said, lately = null) => { const got = parseTrackRequest(said, NOW, { lately }); return got && [got.do, got.what, got.value, got.unit, got.per].filter(part => part !== undefined).join("|"); };
+test("a budget, in the ways people set one", () => {
+  for (const [said, want] of [["set a grocery budget of $400 a month", "groceries|400|$|month"], ["Can you set my grocery budget to 500?", "groceries|500||"], ["set a budget of 400 dollars for groceries", "groceries|400|$|"], ["my budget for gas is $60 a month", "gas|60|$|month"], ["set a monthly budget of $2,000", "|2000|$|month"],
+    ["set a weekly budget of 30 for eating out", "eating out|30||week"], ["budget $60 for gas", "gas|60|$|"], ["change my gas budget to 80", "gas|80||"], ["keep my coffee spending under $40 a month", "coffee|40|$|month"], ["I want to spend less than $100 a week on eating out", "eating out|100|$|week"], ["don't let me spend more than £50 a month on clothes", "clothes|50|£|month"], ["my household budget is $3000 a month", "|3000|$|month"]]) assert.equal(asks(said), `limit|${want}`, said);
+  // About a purchase, a plan or something else altogether.
+  for (const said of ["my budget is 800 dollars", "make a budget for me", "help me make a budget", "find me a laptop, my budget is $800", "set a speed limit of 60", "set a time limit of 30 minutes", "what's a good budget for a wedding", "how much money do I have left", "what's left", "how much time is left", "is $400 a month a good grocery budget?", "should my budget be 400 a month?", "I'm on a budget", "remove the milk", "delete the coffee"]) assert.equal(asks(said), null, said);
+});
+
+test("what is left is counted from what was written down", () => {
+  const { say, at, storage, book } = chat({ now: new Date(2026, 11, 22, 14) });
+  assert.match(say("am I over budget"), /^You have not set a budget yet/); assert.equal(say("how much do I have left for groceries"), null, "nothing here knows that");
+  assert.match(say("set a grocery budget of $400 a month"), /^Your budget for groceries is \$400 a month\. I count/);
+  assert.equal(say("I spent $86.20 on groceries"), "Written down: $86.20 for groceries. That leaves $313.80 of your $400 for groceries this month."); assert.equal(say("make that 100"), "Changed to $100 for groceries. That leaves $300 of your $400 for groceries this month.");
+  assert.match(say("I spent 20 on milk and eggs"), /That leaves \$280 of your \$400 for groceries/); assert.equal(say("I spent 15 on lunch"), "Written down: $15 for lunch. That makes $135 today.", "eating out is no grocery");
+  assert.equal(say("I spent 50 on groceries on november 30"), "Written down: $50 for groceries, on November 30.", "another month"); assert.equal(say("I spent 9 euros on groceries"), "Written down: €9 for groceries. That makes $135 and €9 today.", "another currency");
+  assert.equal(say("how much do I have left for groceries"), "$280 left for groceries this month: $120 of $400 is spent. There are 10 days to go, with today.");
+  assert.equal(say("make it 100"), "Your budget for groceries is $100 a month, instead of $400 a month. You have written down $120 of it this month: $20 over."); assert.match(say("am I over budget"), /^Yes, over\. \$20 over for groceries/); say("change my grocery budget to 120"); assert.match(say("how much is left in my grocery budget"), /^Nothing left for groceries/);
+  say("set a weekly budget of $30 for eating out"); at.now = NOW; assert.match(say("I spent 25 dollars on pizza"), /That is \$10 over your \$30 for eating out this week\.$/);
+  assert.match(say("what are my budgets"), /- Groceries: nothing left this month, \$120 of \$120 spent\n- Eating out: \$10 over this week/); assert.match(say("do I have a budget for clothes"), /^There is no budget for clothes\. You have a budget for groceries and a budget for eating out\.$/);
+  at.now = new Date(2027, 0, 5, 9); assert.match(say("how much is left in my grocery budget"), /^\$120 left for groceries this month: \$0 of/); assert.match(say("was I over budget last month"), /in December/);
+  // Kept beside the entries, and one step can be taken back.
+  assert.equal(createTrack({ storage: () => storage }).limits.length, 2); assert.match(say("remove my grocery budget"), /^Taken out: your budget for groceries\. What you spent stays/); assert.equal(book.limits.length, 1); say("undo"); assert.equal(book.limits.length, 2);
+  say("remove all my budgets"); assert.equal(book.limits.length, 0); assert.ok(book.size >= 6); assert.match(say("set a budget of $3000 for our trip to Rome"), /by the week or by the month/); assert.equal(book.limits.length, 0);
+});
+
+test("budgets in the log of an older version, and broken ones", () => {
+  const item = { id: "a", kind: "money", at: 5, made: 5, value: 3, unit: "$", text: "tea" }, open = limits => createTrack({ storage: () => box({ [TRACK_KEY]: JSON.stringify({ v: 1, items: [item], ...(limits && { limits }) }) }) });
+  assert.equal(open().size, 1); assert.deepEqual(open().limits, []); const good = { what: "groceries", value: 5, unit: "$", per: "month" };
+  assert.deepEqual(open([good, null, 4, { ...good, what: "a", value: -1 }, { ...good, what: "b", unit: "x" }, { ...good, what: "c", per: "year" }]).limits, [good]); assert.equal(open("no").size, 1);
+  // Another name for one that is open takes its place, in one step.
+  const book = open([good, { ...good, what: "gas" }]); book.limit({ ...good, what: "Gas", value: 9 }, book.limitFor("grocery")); assert.deepEqual(book.limits.map(l => [l.what, l.value]), [["gas", 9]]); book.undo(); assert.equal(book.limits.length, 2);
+});
+
+test("one expense goes by its name", () => {
+  const { say, book } = chat(); say("I spent 5 on coffee"); say("I spent 12 on lunch"); say("I spent 4 on coffee yesterday");
+  assert.equal(say("delete the coffee expense"), "Taken out: $5 for coffee, today. Say “undo” to have it back."); assert.equal(say("undo"), "It is back: $5 for coffee."); assert.equal(say("delete the coffee expense from yesterday"), "Taken out: $4 for coffee, yesterday. Say “undo” to have it back.");
+  assert.equal(say("delete the taxi expense"), "No expense for taxi is written down, so nothing was taken out."); say("how much did I spend today"); assert.equal(say("delete the lunch"), "Taken out: $12 for lunch, today. Say “undo” to have it back.");
+  say("I spent 7 on tea"); assert.match(say("undo that expense"), /^Taken out: \$7 for tea/); assert.equal(book.size, 1);
+});
+
+test("how the spending goes", () => {
+  const { say, at } = chat({ now: new Date(2026, 10, 5, 12) }); say("I spent $40 on gas"); assert.match(say("how much do I spend a week"), /^It is too early to say for a week/); at.now = new Date(2026, 10, 28, 12); say("I spent $100 on shoes");
+  at.now = NOW; say("I spent $90 on groceries"); assert.equal(say("did I spend more than last month"), "$50 more than at this point last month. You have spent $90 so far this month. Last month it was $40 by the same day, and $140 in all.");
+  assert.equal(say("how much did I spend on average per week"), "About $33 a week, from what you wrote down in the 49 days since November 5."); assert.equal(say("what's my biggest expense"), "The biggest since November 5 is $100 for shoes, on November 28."); assert.equal(say("what's my biggest expense this month"), "The biggest this month is $90 for groceries, today.");
+  assert.match(say("did I spend more this week than last week"), /^Nothing is written down for last week/);
+});
