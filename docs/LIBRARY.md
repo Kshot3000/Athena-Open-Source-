@@ -22,11 +22,12 @@ A child's profile has no way in: the list holds books for grown-ups, and that pr
 ## How it works
 
 - `ui/vendor/library/books.txt.gz` and `textbooks.txt.gz` are the lists, one book a line, the most read first. `release/build_library.mjs` makes them, and `ui/library-famous.mjs`, from two files that the sites offer for this. Run it before a release to have the newest books.
+- The free books come without covers. `ui/library-covers.mjs` draws one for each: every kind has its own picture, and the number of the book decides how it looks, so it is always the same. Nothing is fetched for it.
 - `ui/library-catalog.mjs` reads and searches the lists. `ui/library-source.mjs` holds the sentences. The page is part of `ui/book-view.mjs`.
 - Project Gutenberg puts its licence before and after each book. It stays in the book, and reading begins behind it.
 
 ## Proofs
 
-- `node --test tests/library.test.mjs`, `cargo test --lib library::`
+- `node --test tests/library.test.mjs tests/library-covers.test.mjs`, `cargo test --lib library::`
 - `BOOK=<an EPUB of Moby Dick from Project Gutenberg> NODE_PATH=$(npm root -g) node tests/library-browser.mjs <folder>`
 - Not yet tried on a real PC or phone. The files of the textbooks were not fetched one by one.

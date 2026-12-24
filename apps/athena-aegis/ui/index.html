@@ -58,6 +58,7 @@
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./kids.css">
+<link rel="stylesheet" href="./workout.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
@@ -195,6 +196,7 @@
           <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
           <button type="button" id="nav-track" class="ability" aria-haspopup="dialog" aria-controls="track"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep track</b></strong><span class="ability-line">Spending, water, weight, a journal</span></span></button>
+          <button type="button" id="nav-workout" class="ability" aria-haspopup="dialog" aria-controls="workout"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workout.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workouts</b></strong><span class="ability-line">Workouts and stretches she leads and shows</span></span></button>
           <button type="button" id="nav-cook" class="ability" aria-haspopup="dialog" aria-controls="cook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Cook with me</b></strong><span class="ability-line">One big step at a time, hands free</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
@@ -1865,7 +1867,7 @@
     <div class="books-tools">
       <button type="button" data-book="back" data-book-for="read">All books</button>
       <button type="button" data-book="contents" data-book-for="read" aria-expanded="false" aria-controls="books-side">Contents</button>
-      <span class="books-size" data-book-for="read" role="group" aria-label="Text size"><button type="button" data-book="smaller" title="Smaller text">A−</button><button type="button" data-book="larger" title="Larger text">A+</button></span>
+      <span class="books-size" data-book-for="read" role="group" aria-label="Text size"><button type="button" data-book="smaller" title="Smaller text">A−</button><button type="button" data-book="larger" title="Larger text">A+</button><button type="button" data-book="light" title="Light page" aria-label="Light page" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 4.700v13C7 17.500 10 18 12 19.500c2-1.500 5-2 8.500-1.800v-13C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg></button></span>
       <button type="button" data-book="ask" data-book-for="read">Ask about it</button>
       <button type="button" class="books-gold" data-book="aloud" data-book-for="read" aria-pressed="false">Read aloud</button>
       <button type="button" class="books-gold" data-book="add" data-book-for="shelf">Add a book</button>
@@ -1884,9 +1886,8 @@
       <input id="books-query" data-book="query" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A title, a writer or a subject">
       <button type="submit">Search</button>
     </form>
-    <div class="books-narrow"><div class="books-kinds" data-book="kinds" role="group" aria-label="Kind of book"></div><label class="books-tongue"><span class="sr-only">Language of the books</span><select data-book="tongue"></select></label></div>
+    <div class="books-narrow"><div class="books-kinds" data-book="kinds" role="group" aria-label="Kind of book"></div><p class="books-count" data-book="count" role="status"></p><label class="books-tongue"><span class="sr-only">Language of the books</span><select data-book="tongue"></select></label></div>
     <div class="books-kinds books-sorts" data-book="sorts" role="group" aria-label="More exactly" hidden></div>
-    <p class="books-count" data-book="count" role="status"></p>
     <ul data-book="found"></ul>
     <p class="books-more"><button type="button" data-book="rest" hidden>Show more</button></p>
     <p class="books-more books-source">The books come from Project Gutenberg and the Open Textbook Library. They are free to read. The old ones are out of copyright in the United States; if you live elsewhere, check the law there.</p>
@@ -1896,7 +1897,7 @@
     <article class="books-words" data-book="words" translate="no"></article>
     <button type="button" class="books-onward" data-book="onward">Next chapter</button>
   </div>
-  <footer class="books-foot" data-book-for="read" hidden><button type="button" data-book="before" aria-label="Chapter before">‹</button><span data-book="place" translate="no"></span><button type="button" data-book="next" aria-label="Next chapter">›</button></footer>
+  <footer class="books-foot" data-book-for="read" hidden><button type="button" data-book="before" aria-label="Chapter before">‹</button><span data-book="place" translate="no"></span><span class="books-far" aria-hidden="true"><i></i></span><button type="button" data-book="next" aria-label="Next chapter">›</button></footer>
 </dialog>
 <dialog id="kids" class="pulse kids" aria-labelledby="kids-title">
   <header class="pulse-bar">
@@ -1928,6 +1929,36 @@
     <div class="kids-round" data-kids="round" aria-hidden="true"></div>
     <div class="kids-ways"><button type="button" data-kids="leave">See all</button><button type="button" data-kids="listen">Say it again</button><button type="button" class="kids-gold" data-kids="more">Play again</button></div>
   </section>
+</dialog>
+<dialog id="workout" class="pulse workout" aria-labelledby="workout-title">
+  <header class="pulse-bar">
+    <h2 id="workout-title" tabindex="-1">Workouts</h2>
+    <button type="button" class="pulse-close" data-workout="close" aria-label="Close Workouts">×</button>
+  </header>
+  <div class="workout-stage"><canvas data-workout="canvas" role="img"></canvas><p class="workout-gold">Gold: the muscles at work</p></div>
+  <div class="workout-side">
+    <div class="workout-told" data-workout="told"><p data-workout="when" role="status"></p><h3 data-workout="name"></h3><p data-workout="how"></p></div>
+    <section data-workout="pick" aria-label="Choose a workout">
+      <div class="workout-kinds" data-workout="kinds" role="group" aria-label="What kind"></div>
+      <div class="workout-minutes" data-workout="minutes" role="group" aria-label="How long"></div>
+      <div class="workout-moves" data-workout="moves" role="group" aria-label="The moves"></div>
+      <button type="button" class="workout-start" data-workout="start">Start</button>
+      <p class="workout-care">Stop if your chest hurts, you feel dizzy or a joint hurts.</p>
+    </section>
+    <section class="workout-now" data-workout="go" aria-label="Under way" hidden>
+      <p class="workout-count" data-workout="count" aria-hidden="true"></p>
+      <div class="workout-far"><span data-workout="left"></span><div class="workout-steps" data-workout="steps" aria-hidden="true"></div></div>
+      <div class="workout-acts"><button type="button" data-workout="back">Back</button><button type="button" class="workout-start" data-workout="pause">Pause</button><button type="button" data-workout="skip">Skip</button></div>
+      <div class="workout-more"><button type="button" data-workout="voice" aria-pressed="true">Her voice</button><button type="button" data-workout="stop">End workout</button></div>
+    </section>
+    <section data-workout="end" aria-label="How it went" hidden>
+      <p class="workout-done">Well done</p>
+      <p data-workout="stats"></p>
+      <button type="button" class="workout-start" data-workout="log">Write it down</button>
+      <p data-workout="logged" role="status" hidden></p>
+      <button type="button" data-workout="again">Another workout</button>
+    </section>
+  </div>
 </dialog>
 <dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">
   <header class="pulse-bar">

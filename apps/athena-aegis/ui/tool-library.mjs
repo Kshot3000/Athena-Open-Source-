@@ -136,6 +136,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-track"
   },
   {
+    "name": "Workouts",
+    "description": "Workouts and stretches of 3 to 30 minutes, led by her voice and shown by a figure of light",
+    "target": "nav-workout"
+  },
+  {
     "name": "Cook with me",
     "description": "Any recipe, one big step at a time, with timers and hands free",
     "target": "nav-cook"

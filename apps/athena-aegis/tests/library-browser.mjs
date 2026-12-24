@@ -19,7 +19,7 @@ async function run(size, options) {
   const part = name => `#books [data-book=${name}]`, tap = to => options.isMobile ? page.tap(to) : page.click(to), text = name => page.textContent(part(name)), titles = () => page.$$eval("#books [data-free] strong", nodes => nodes.map(node => node.textContent)), stage = name => page.waitForSelector(`#books[data-stage=${name}]`);
   const found = () => page.waitForSelector("#books [data-free]");
   const inside = async when => {
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#books *")].filter(node => { const box = node.getBoundingClientRect(); return box.width && node.checkVisibility() && !node.closest("[data-book=sorts]") && (box.right > innerWidth + 1 || box.left < -1); }).map(node => node.outerHTML.slice(0, 120))), [], `${size}, ${when}: nothing past the edge`);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#books *:not(svg *)")].filter(node => { const box = node.getBoundingClientRect(); return box.width && node.checkVisibility() && !node.closest("[data-book=sorts]") && (box.right > innerWidth + 1 || box.left < -1); }).map(node => node.outerHTML.slice(0, 120))), [], `${size}, ${when}: nothing past the edge`);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#books :is(button,select,input)")].filter(node => { const box = node.getBoundingClientRect(); return box.width && node.checkVisibility() && (box.height < 43 || node.matches("button:not(.book-pick)") && node.scrollWidth > node.clientWidth + 1); }).map(node => `${node.textContent} ${node.getBoundingClientRect().height}`)), [], `${size}, ${when}: large enough`);
   };
   if (size === "child") {
