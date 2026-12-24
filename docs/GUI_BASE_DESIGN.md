@@ -127,7 +127,8 @@ words or no picture. Do not add a star or a tab without asking the owner.
   `start-page.css`): a picture, one sentence, the field, a few things to press
   and what will happen. Studio shows a picture card for each thing it makes
   (`.start-kind`), Lessons six subjects, Last 30 days six topics under the empty
-  month. While nothing has been made there is no empty list beside the page.
+  month, Photos one gold button in place of the system's grey file field
+  (PHOTO-VIEW-1). While nothing has been made there is no empty list beside the page.
   Every line in `TRY` (`groups.mjs`) is sent to the app itself, not to the
   model; `tests/groups.test.mjs` checks each.
   **Full view** (FULL-VIEW-1): the nine views that are a picture with panels
@@ -711,6 +712,14 @@ once the dark covers the home screen (`data-flight`). Only `transform` and
 `opacity` move, so it stays smooth while a 3D view is being built. With less
 motion, light graphics, a narrow window or on a phone there is no flight. A new
 view gets all of this from `frameViews` and has nothing to do for it.
+
+## A page of cards arrives (PAGE-ARRIVE-1)
+
+The cards of a page come one after the other in the order they are read, all
+within 0.8 seconds, and can be pressed from the start. On its way up to its
+place above her the orb passes behind the page, as it does behind the words of a
+chat: nothing lies over what is being read. In Explore, where typing sorts the
+cards, they stand still.
 
 ## It is a chat (words)
 

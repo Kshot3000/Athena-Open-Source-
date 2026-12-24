@@ -19,8 +19,12 @@ After installing dependencies, the normal release commands are (standard is the 
 
 `stage` and `pack` take the same `--variant` when run separately (the workflow threads one dispatch input through both). Standard staging also needs `JAVA_HOME` (a JDK with `include/jni.h`) and the NDK (`NDK_HOME`, else the newest under `ANDROID_HOME/ndk`), and fetches the pinned b13171 Snapdragon tarball into `ATHENA_HEXAGON_CACHE` on a cache miss.
 
+The public phone app is the small package signed by the owner: [UPDATES.md](../UPDATES.md), "One Android release". Test builds are staged with `--test-copy`.
+
 For an internal build, follow the workflow from Android initialization through packing. For a customer build, supply the approved publisher keystore, both passwords via environment, the correct alias, and reviewed redistribution notices. Keep the keystore outside the project. The packer verifies the Android signature, alignment, the variant word, the Hexagon digest list's presence (standard only), the reassembled model, and the Kokoro voice files plus engine libraries in the finished APK.
 
 Device acceptance requires installing the actual signed package on a supported ARM64 phone, enabling airplane mode before first launch, starting Qwen, and receiving a substantive answer from each persona. Verify cancellation, foreground/background transitions, interrupted extraction, low storage, upgrade in place and uninstall. Record device, free storage, peak memory, cold start, median first-answer time, battery and thermal behavior. The existing phone-tier VM evaluation cannot establish handset performance.
 
 The first run on a real phone (Galaxy Z Fold7, 2026-12-22) opened, and felt glitchy. `stage` now keeps the app open through folding (PHONE-FOLD-1: a fold changes the density, which restarted the activity) and starts on her night colour (PHONE-START-1). `MainActivity.kt` keeps the page between the system bars and above the keyboard (PHONE-FIT-1) and turns the back gesture into "put away what is open" (PHONE-BACK-1, `ui/phone-back.mjs`). `node tests/phone-fold-browser.mjs` checks the page at those sizes in Chromium. None of this has been seen on a phone yet.
+
+`node tests/phone-pages-browser.mjs <outdir>` (PHONE-PAGES-1) opens every page of the menu on both screens of a folding phone, checks that it fits and that back leads out again.

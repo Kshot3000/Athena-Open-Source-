@@ -64,6 +64,19 @@ class Phone08BPins(unittest.TestCase):
         self.assertEqual(yml.count('--variant "${{ inputs.variant }}"'), 3)
 
 
+class Phone2BPins(unittest.TestCase):
+    def test_the_2b_is_pinned_and_starts_first(self):
+        sha = "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+        self.assertIn(sha, VARIANT_RS)
+        packs = json.loads((APP / "src-tauri/packs.json").read_text())["packs"]
+        file = next(p for p in packs if p["id"] == "qwen3.5-2b")["files"][0]
+        self.assertEqual((file["sha256"], file["bytes"]), (sha, 1280835840))
+        self.assertIn("/f6d5376be1edb4d416d56da11e5397a961aca8ae/", file["url"])
+        self.assertIn("else { PhoneVariant::Middle }", VARIANT_RS)
+        # Only a real pick is written down, never what happened to start.
+        self.assertEqual(LIB_RS.count("android_bundle::choose("), 1)
+
+
 class HexagonOutOfLite(unittest.TestCase):
     def test_lite_never_registers_or_probes_hexagon(self):
         # One binary carries the Hexagon code; only the standard
@@ -134,8 +147,9 @@ class CpuRunner(unittest.TestCase):
     def test_lite_reaches_the_proven_child_spawn(self):
         self.assertIn('model: "Qwen3.5-0.8B"', VARIANT_RS)
         self.assertIn('const WINDOWS_MODEL: &str = "Qwen3.5-4B";', LIB_RS)
-        # Native status names the packed variant, never a guess.
-        self.assertIn("android_bundle::variant().map(|v| v.pin().model)", LIB_RS)
+        # Native status names the brain this phone runs, never a guess
+        # (the full app carries two; the owner picks: MODEL-CHOICE-1).
+        self.assertIn("android_bundle::brain().map(|b| b.pin().model)", LIB_RS)
         start = LIB_RS[LIB_RS.index("async fn start_qwen"):]
         start = start[:start.index("\n#[derive(Deserialize)]")]
         # Only the standard variant returns early; Lite falls through.

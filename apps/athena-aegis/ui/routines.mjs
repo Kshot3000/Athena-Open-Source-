@@ -17,9 +17,13 @@
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, parseMemoryCommand } from "./athena-memory.mjs";
 import { parseClock, parseReminderCommand } from "./athena-reminders.mjs";
+import { isEvent } from "./calendar-nouns.mjs";
 import { deviceStorage } from "./device-storage.mjs";
-import { nextDate } from "./named-days.mjs";
+import { DAY_LIST as ANY_DAYS, namedDays, nextDate } from "./named-days.mjs";
+import { toYou } from "./remind-ask.mjs";
 import { MOMENT_WORDS, digitClocks, plainTime } from "./reminder-times.mjs";
+import { MOST_TIMES, dayFrom, dayKey, daysSaid, endLast, fallsOn, firstDay, gapOf, otherHours, plainDays, reach as daysFor, readRepeat, repeatQuestion, startDay, tidyRule, whenWords } from "./routine-rules.mjs";
+export { whenWords };
 
 export const ROUTINE_LIMITS = Object.freeze({ routines: 12, steps: 5, times: 4, text: 160, noticesEach: 7 });
 export const ROUTINE_STORAGE_KEY = "athena.routines.v1";
@@ -41,6 +45,8 @@ const WHEN = `(?:${EVERY}(?:,? ${CLOCK})?|${CLOCK},? ${EVERY})`;
 // the days, and only when no clock is said: "every day at 5 ... before dinner" keeps its words.
 const NEAR_MOMENT = new RegExp(`\\b(${EVERY})[, ]+(${MOMENT_WORDS})\\b|\\b(${MOMENT_WORDS})[, ]+(${EVERY})(?![\\w])`, "i");
 const momentClocks = text => (new RegExp(`(?:^|\\s)${CLOCK}`, "i").test(text) ? text : text.replace(NEAR_MOMENT, (all, every, after, before, days) => (every ? `${every} ${plainTime(after)}` : `${plainTime(before)} ${days}`)));
+// "Remind me tomorrow about the monthly report" is one time only.
+const OF_A_THING = /^(?!.*\b(?:every|each)\b).*\b(?:an?|the|my|our|your|his|her|their|this) (?:\w+ )?(?:hourly|weekly|bi-?weekly|fortnightly|monthly|yearly|annual)\b/i;
 const NOT_YET = /\b(?:every|each) (?:other |second |single )?(?:\d+ |few |couple of )?(?:minutes?|hours?|weeks?|months?|years?|quarters?)\b|\bevery (?:other|second|\d+)\b|\b(?:hourly|monthly|yearly|fortnightly)\b/i;
 const LEAD = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i;
 
@@ -72,8 +78,6 @@ function readWhen(phrase, looseClock = "") {
 // ---- until when ----
 const COUNTS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fourteen: 14 }, COUNT = `(?:\\d{1,3}|${Object.keys(COUNTS).join("|")})`;
 const TILL = "(?:until|till?|'til|through|thru|up until|up to)";
-const dayKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const dayFrom = key => { const [year, month, day] = key.split("-").map(Number); return new Date(year, month - 1, day); };
 /** "until sunday" and "for 10 days" as {until} or {lasts}, or null. */
 export function readEnd(words, now) {
   const said = flat(words).toLowerCase(), long = new RegExp(`^(?:for |after )?(?:the )?(?:next )?(${COUNT}) (day|week|month)s?$`).exec(said);
@@ -90,10 +94,10 @@ export function readEnd(words, now) {
   const date = nth ? [0, 1].map(add => new Date(now.getFullYear(), now.getMonth() + add, Number(nth[1]))).find(each => each > now && each.getDate() === Number(nth[1])) : nextDate(name, now);
   return date ? { until: dayKey(date) } : null;
 }
-/** Take the end off a sentence: [the rest, {until} or {lasts}]. */
+/** Take the end off a sentence: [the rest, {until} or {lasts}, the words]. */
 function splitEnd(text, now) {
   const m = new RegExp(`^(.+?)[,;]? (?:but )?(?:only |just )?((?:${TILL} .{3,40}|for (?:the )?(?:next )?${COUNT} (?:day|week|month)s?))$`, "i").exec(text), end = m && readEnd(m[2], now);
-  return end ? [m[1], end] : [text, {}];
+  return end ? [m[1], end, ` ${m[2]}`] : [text, {}, ""];
 }
 // "Take my antibiotic twice a day": the hours most people take it at. She says
 // which ones, so another hour is one sentence away.
@@ -106,13 +110,61 @@ function oftenADay(text) {
 }
 // "Only till sunday" and "cancel that", right after she took on a routine.
 const ENDS_IT = new RegExp(`^(?:(?:and|but|no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:(?:only|just|please|do (?:it|that|this)|make (?:it|that)|stop (?:it|that)|end (?:it|that)|stop|end|it (?:should )?(?:stops?|ends?)|i (?:only |just )?need (?:it|that)|keep (?:it|that)(?: going)?)[, ]+)*((?:${TILL} .{3,40}|(?:for|after) (?:the )?(?:next )?${COUNT} (?:day|week|month)s?))(?: (?:only|please|then stop|and then stop))*$`, "i");
-const THROW_IT = /^(?:(?:no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:(?:cancel|delete|remove|stop|undo|forget|end|scrap) (?:it|that|this|that one|the reminder|that reminder)|never ?mind|nvm|cancel)(?: (?:please|then|again))*$/i;
-/** What a message right after a routine does to it: {action: "end"} or {action: "drop"}, or null. */
-export function afterRoutine(content, routine, now = new Date()) {
+const THROW_IT = /^(?:(?:no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:undo|(?:cancel|delete|remove|stop|undo|forget|end|scrap) (?:it|that|this|that one|the reminder|that reminder)|never ?mind|nvm|cancel)(?: (?:please|then|again))*$/i;
+const ALWAYS = /^(?:and )?(?:from now on|in (?:the )?future|always),? |,? (?:from now on|in (?:the )?future|from here on)$/i, STOP_ALL = /^(?:(?:no|oh|ok|okay|please)[, ]+)*(?:cancel|delete|remove|stop|end|scrap) (?:it|that|this|that one|the reminder|that reminder)\b/i;
+const TAKE_BACK = /^(?:(?:no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:undo(?: (?:it|that|this))?|take (?:it|that) back|(?:put|change|set|move) (?:it|that) back(?: (?:again|to (?:how|what|where) it was))?|(?:leave|keep) it (?:as|like|the way) it was)(?: please)?$/i;
+const JUST_ONCE = /^(?:(?:no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:(?:i (?:only |just )?(?:meant|need|want)(?: it| that)? |make (?:it|that) |do (?:it|that) )?(?:just|only)(?: (?:the|this))? (?:once|one time)|(?:just|only) (?:this|the) (?:one|next)(?: time| one)?|once(?: is enough| only)|one time only|(?:don't|do not) repeat (?:it|that|this)|not every (?:day|week|month|year|time))(?: please)?$/i;
+const TO_CHANGE = /^(?:(?:no|oh|ok|okay|actually|wait|sorry|and|but)[, ]+)*(?:only|just|make (?:it|that)|(?:change|move|switch|set) (?:it|that)(?: to| for)?|on|at)\b|^(?:no|actually|sorry)[, ]|\binstead$/i, LEAVE_OUT = new RegExp(`^(?:(?:no|oh|ok|okay|actually|and|but|just)[, ]+)*(?:not(?: on)?|except(?: for)?(?: on)?|skip|leave out|never on) (?:the )?(${ANY_DAYS}|weekends?)$`, "i"), BEGINS = /^(?:(?:no|oh|ok|okay|actually|and|but|only|just)[, ]+)*(?:start(?:ing)?|begin(?:ning)?|from)(?: (?:it|that|this))?(?: from)?(?: on)? (.{3,30})$/i;
+/** What "make it the 5th", "only from 9 to 5", "not on sundays" or "starting monday" changes in a routine, or null. */
+function changeSaid(text, routine, now) {
+  const hours = otherHours(text, routine.times); if (hours) return { times: hours };
+  const begins = BEGINS.exec(text), start = begins && startDay(begins[1], now), rule = routine.every ?? { unit: "week", step: 1, days: routine.days };
+  if (start && rule.unit !== "year") { const every = tidyRule(rule); return start > now ? { every, from: firstDay(every, start, routine.times, now) } : null; }
+  const out = rule.unit === "week" && LEAVE_OUT.exec(text);
+  if (out) { const gone = /weekend/i.test(out[1]) ? WEEKEND : namedDays(out[1]), days = rule.days.filter(day => !gone.includes(day)); return days.length && days.length < rule.days.length ? { days, ...(routine.every ? { every: tidyRule({ ...rule, days }) } : {}) } : null; }
+  const step = otherStep(text, routine, rule, now); if (step) return step;
+  if (!TO_CHANGE.test(text)) return null;
+  const once = routine.until && routine.until === dayKey(new Date(routine.made)) && gapOf(routine.times) ? { until: undefined } : {}, said = daysSaid({ month: "month", year: "date" }[rule.unit] ?? "week", text), clocked = said ? "" : new RegExp(`^(?:(?:no|oh|ok|okay|actually|wait|sorry|and|but|only|just|make (?:it|that)|(?:change|move|switch|set) (?:it|that)(?: to| for)?)[, ]+)*(?:at )?(${TIME}(?:(?:, | and |, and )(?:at )?${TIME})*)(?: (?:instead|then|please))*$`, "i").exec(text)?.[1];
+  if (!said && !clocked) return null;
+  const made = parseRoutineCommand(`remind me ${said || `every day at ${clocked}`} to do this`, now); if (made?.action !== "add" || made.reason || made.text !== "do this") return null;
+  // "Make it at 7" for one that comes at 6 in the evening is 7 in the evening.
+  const bare = clocked && made.times.length === 1 && routine.times.length === 1 && !parseClock(clocked)?.explicit, near = bare && [made.times[0] % 720, made.times[0] % 720 + 720].sort((a, b) => Math.abs(a - routine.times[0]) - Math.abs(b - routine.times[0]))[0];
+  const times = made.assumed ? {} : { times: bare ? [near] : made.times }; if (!said) return times;
+  if (!made.every && rule.step === 1) return { days: made.days, every: undefined, from: undefined, ...times, ...once };
+  const every = tidyRule({ ...(made.every ?? { unit: "week", days: made.days }), step: rule.step });
+  return { days: every.unit === "week" ? [...every.days] : made.days, every, from: firstDay(every, every.unit === "year" ? dayFrom(made.from) : null, times.times ?? routine.times, now), ...times };
+}
+const JUST_STEP = /^(?:(?:every|each) (?:\S+ )?(day|week|month|year)s?|(week|month|year)ly)$/i;
+/** "Make it every other week", "every 3 hours instead": the days and the hours stay, where they still fit. */
+function otherStep(text, routine, rule, now) {
+  const lead = REPEAT_LEAD.exec(text), how = lead && text.slice(lead[0].length).replace(/(?: (?:instead|then|please))+$/i, ""); if (!how || !/^(?:every|each|weekly|monthly|yearly|hourly|daily|once an?|twice a|three times a|(?:on )?the)\b/i.test(how) || how.length > 60) return null;
+  const next = nextTimes(routine, now, 1)[0] ?? now, just = new Date(next.getTime() - 60_000), read = words => parseRoutineCommand(`remind me ${words}${/^(?:twice|three times) a day/i.test(words) ? "" : ` starting ${dateWords(next)}`} to do this`, just), old = gapOf(routine.times);
+  let made = read(how); if (made?.gap && made.guess && old) made = read(`${how} from ${clock(routine.times[0])} to ${clock(routine.times.at(-1))}`) ?? made;
+  if (made?.action !== "add" || made.reason || made.text !== "do this" || made.until) return null;
+  const times = made.assumed || !made.times.length ? {} : { times: made.times }; if (made.gap) return times;
+  // Only the step is new: the same day of the week or the month.
+  const step = JUST_STEP.exec(how), every = step && (step[1] ?? step[2]).toLowerCase() === rule.unit && (rule.unit !== "week" || rule.days.length < 5) ? tidyRule({ ...rule, step: made.every?.step ?? 1 }) : made.every ?? null;
+  if (!every || every.unit === "week" && every.step === 1) return { days: every ? [...every.days] : made.days, every: undefined, from: undefined, ...times };
+  return { days: every.unit === "week" ? [...every.days] : made.days, every, from: firstDay(every, next, times.times ?? routine.times, just), ...times };
+}
+/** The routine with that change in it. */
+export function changeRoutine(routines, routine, { action, id, ...change }, now) {
+  const { every, from, ...kept } = { ...routine, ...change, last: now.toISOString() }, next = freeze(every ? { ...kept, every, from } : kept), at = nextTimes(next, now, 1)[0];
+  if (!at) return { ok: false, routines, routine, reply: `That would leave no time for it. It stays ${whenWords(routine)}.` };
+  return { ok: true, routine: next, routines: routines.map(each => each.id === routine.id ? next : each), reply: `All right, ${whenWords(next)}: ${whatWords(next)}. The next time is ${dayWords(at, now)}.` };
+}
+/** What a message right after a routine does to it: an action "end", "drop", "once" or "change", or null. With `was`, what the last change replaced, "undo" is "back".
+ * Right after it rang (`told`), only what is surely about all its times counts: "never mind" and "make it 5" are about this one. */
+export function afterRoutine(content, routine, now = new Date(), { was = null, told = false } = {}) {
   if (!routine) return null;
-  const text = flat(content).replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""); if (!text || text.length > 90) return null;
+  const whole = flat(content).replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""), text = whole.replace(ALWAYS, "").trim(); if (!text || text.length > 90) return null;
+  if (told && !(ALWAYS.test(whole) || STOP_ALL.test(text) || /\b(?:every|each|only|just|not on|except|skip|leave out|until|till|from|between|during)\b/i.test(text))) return null;
+  if (was && TAKE_BACK.test(text)) return { action: "back", id: routine.id };
   if (THROW_IT.test(text)) return { action: "drop", id: routine.id };
-  const m = ENDS_IT.exec(text), end = m && readEnd(m[1], now); return end ? { action: "end", id: routine.id, ...end } : null;
+  if (routine.kind === "say" && JUST_ONCE.test(text)) return { action: "once", id: routine.id };
+  if (/^(?:(?:no|actually)[, ]+)?(?:(?:only|just)(?: for)? today|(?:for )?today only)$/i.test(text)) return { action: "end", id: routine.id, until: dayKey(now) };
+  const m = ENDS_IT.exec(text), end = m && readEnd(m[1], now); if (end) return { action: "end", id: routine.id, ...end };
+  const change = changeSaid(text, routine, now); return change ? { action: "change", id: routine.id, ...change } : null;
 }
 /** The last day in "only till june" and "for 8 weeks", counted from `first`, or null. */
 export function endsIt(content, first, now = new Date()) {
@@ -207,10 +259,31 @@ export function parseRoutineCommand(content, now = new Date()) {
   // "What is the monthly payment on a loan at 6%" asks for a sum.
   if (/^(?:what|how|is|are|do|does|can|which|why|if)\b/i.test(text) && /\d ?(?:%|percent)|\b(?:payments?|pay|cost|loan|mortgage|budget|salary|rent|interest|fee|price|dollars|bill)\b|[$€£]/i.test(text)) return null;
   // An event that repeats belongs to the calendar, not here.
-  if (/\b(?:to|on|in) my calendar$/i.test(text) && /^(?:add|put|schedule)\b/i.test(text)) return null;
-  const [rest, end] = splitEnd(momentClocks(digitClocks(text)), now), made = parseNew(oftenADay(rest));
-  return made?.action === "add" && !made.reason ? { ...made, ...end } : made;
+  if (/^(?:add|put|schedule|pencil in)\b/i.test(text) && (/\b(?:to|on|in) my calendar$/i.test(text) || isEvent(text) && !/\b(?:reminder|alarm|timer|briefing|summary)\b/i.test(text))) return null;
+  // "Add water the plants every monday at 6" is a chore to be reminded of. A list keeps its own.
+  const [rest, end, tail] = splitEnd(momentClocks(endLast(plainDays(digitClocks(text.replace(CHORE, (all, at, whole) => /^\S+ (?:every|each|daily|weekly|monthly|yearly)\b/i.test(whole.slice(all.length)) ? "remind me about " : "remind me to "))))), now), other = readRepeat(rest, now);
+  if (!other) { const made = parseNew(oftenADay(rest)); return made?.action === "add" && !made.reason ? { ...made, ...end } : made; }
+  const { rule, from, times, today, tooOften } = other, made = parseNew(oftenADay(momentClocks(other.sentence)));
+  if (made?.action !== "add" || made.reason) return made;
+  if (tooOften) return { action: "add", reason: "too_often", gap: other.gap };
+  const all = { ...made, ...other.end, ...end, ...(times ? { times, assumed: false, gap: other.gap, ...(other.guess ? { guess: true } : {}) } : {}), ...(today ? { until: dayKey(now) } : {}) };
+  if (other.ask) return { ...all, reason: "which_day", open: { kind: "repeat", ask: other.ask, ...(other.count ? { count: other.count } : {}), ...(made.kind === "ask" ? { look: true } : {}), what: made.kind === "ask" ? flat(other.sentence.replace(/\bevery day\b/i, "")) : thingIn(other.sentence, made.text), clock: made.assumed ? "" : `at ${join(made.times.map(clock))}`, tail } };
+  // Only a first day: from then on the days of the week as a rule.
+  const every = rule ?? (from ? tidyRule({ unit: "week", days: made.days }) : null);
+  return every ? { ...all, days: every.unit === "week" ? [...every.days] : made.days, every, from: firstDay(every, from ?? null, all.times, now), ...(other.unsure ? { unsure: true } : {}) } : all;
 }
+/** "to pay the rent", with the word that stood before it. */
+function thingIn(sentence, thing) { const at = sentence.toLowerCase().indexOf(thing.toLowerCase()), lead = /\b(to|about|that|for|of) $/i.exec(sentence.slice(0, Math.max(at, 0)))?.[1]; return `${lead?.toLowerCase() ?? "to"} ${thing}`; }
+/** "Remind me every friday" says no thing: the question, and what `completeOpen` needs. */
+export function missingThing(content, command) {
+  const order = flat(content).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
+  return { question: `What should I remind you of${command.reason ? "" : ` ${whenWords(command)}`}?`, open: { kind: "repeat", ask: "thing", order } };
+}
+/** The whole order, once the day is said: "the 1st", "mondays at 6". Null when it is about something else. */
+export function completeRepeat(open, text) {
+  const days = daysSaid(open.ask, text); return days ? `${open.look ? "" : "remind me "}${days}${open.clock && !/ at \d| at (?:noon|midnight)/i.test(days) ? ` ${open.clock}` : ""} ${open.what}${open.tail ?? ""}` : null;
+}
+const CHORE = /^(?:add|put down) (?=.*\b(?:every|each|daily|weekly|monthly|yearly)\b)(?!.*\b(?:lists?|reminders?|alarms?|routines?|calendar|cart|basket|notes?|playlist)\b)(?:(?:a |the )?(?:chore|task|to-?do)s?:? (?:to |of )?)?(?:to )?/i;
 
 function parseNew(text) {
   // Where the time may stand: first, last, or right after "remind me".
@@ -223,7 +296,7 @@ function parseNew(text) {
   else if (last) { body = last[1]; when = last[2]; }
   if (when === null) {
     if (daily) { when = "daily"; body = rest; }
-    else if (NOT_YET.test(rest) && (ringing || /\bremind me\b/i.test(rest) || ASK.test(rest.replace(NOT_YET, "").replace(/^[, ]+/, "")))) return { action: "add", reason: "unsupported" };
+    else if (NOT_YET.test(rest) && !OF_A_THING.test(rest) && (ringing || /\bremind me\b/i.test(rest) || ASK.test(rest.replace(NOT_YET, "").replace(/^[, ]+/, "")))) return { action: "add", reason: "unsupported" };
     else return null;
   }
   // "Every weekday remind me at 8 to stretch": the reminder follows the days.
@@ -262,17 +335,22 @@ const same = (a, b) => a.length === b.length && a.every((item, index) => item ==
 const REPEAT_IT = new RegExp(`^(?:(?:and|actually|no|oh|wait|then)[, ]+)*(?:(?:make|set|do|have|turn|change) (?:it|that|this|(?:the|that|my) (?:reminder|alarm))(?: (?:repeat|into|to|for|happen|an?))*|repeat (?:it|that|this|(?:the|that|my) (?:reminder|alarm))|(?:re)?remind me(?: (?:of|about) (?:it|that))?|(?:it should|it has to|i (?:need|want) (?:it|that))(?: (?:to )?(?:repeat|be|happen))?)? ?(${EVERY}|(?:every|each) week|weekly)(?:,? (${CLOCK}))?(?: (?:reminder|alarm|one|instead|too|then|please))*$`, "i");
 /** The routine those words make of the reminder she just spoke of, or null. */
 export function repeatThat(text, reminder) {
-  const m = reminder && REPEAT_IT.exec(flat(text).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, ""));
-  if (!m) return null;
+  const words = flat(text).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, ""), m = reminder && REPEAT_IT.exec(words);
+  if (!m) return reminder ? repeatLike(words, reminder) : null;
   const due = new Date(reminder.due), was = due.getHours() * 60 + due.getMinutes(), said = /week(?:ly)?$/i.test(m[1]) ? `every ${DAYS[due.getDay()]}` : m[1];
   const timing = readWhen(said, m[2] ?? ""), part = new RegExp(`\\b${PART}\\b`, "i").exec(said)?.[0].toLowerCase(); if (!timing) return null;
-  return { action: "add", kind: "say", text: reminder.text, days: timing.days, times: m[2] || part && part !== partOf(was) ? timing.times : [was], from: reminder.id };
+  return { action: "add", kind: "say", text: reminder.text, days: timing.days, times: m[2] || part && part !== partOf(was) ? timing.times : [was], instead: reminder.id };
 }
-/** "every weekday at 7:30 am" */
-export function whenWords({ days, times, until }) {
-  const which = same(days, ALL) ? "every day" : same(days, WEEKDAYS) ? "every weekday" : same(days, WEEKEND) ? "every Saturday and Sunday" : `every ${join(days.map(day => DAYS[day]))}`;
-  return `${which} at ${join(times.map(clock))}${until ? ` until ${new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(dayFrom(until))}` : ""}`;
+const REPEAT_LEAD = /^(?:(?:and|actually|no|oh|wait|then)[, ]+)*(?:(?:make|set|do|have|turn|change) (?:it|that|this|(?:the|that|my) (?:reminder|alarm))(?: (?:repeat|into|to|for|happen|an?))*|repeat (?:it|that|this|(?:the|that|my) (?:reminder|alarm))|(?:re)?remind me(?: (?:of|about) (?:it|that))?|(?:it should|it has to|i (?:need|want) (?:it|that))(?: (?:to )?(?:repeat|be|happen))?)? ?(?=(?:on )?(?:every|each|once an?|twice a|three times a|daily|weekly|monthly|yearly|annually|bi-?weekly|hourly|the (?:\d|first|last))\b)/i;
+/** "Make that every month", "every other week": counted from the day it was set for. */
+function repeatLike(words, reminder) {
+  const lead = REPEAT_LEAD.exec(words), how = lead && words.slice(lead[0].length).replace(/(?: (?:reminder|alarm|one|instead|too|then|please))+$/i, ""), due = new Date(reminder.due); if (!how || how.length > 60) return null;
+  const made = parseRoutineCommand(`remind me ${how} starting ${dateWords(due)} to do this`, new Date(due.getTime() - 60_000));
+  if (made?.action !== "add" || made.reason || made.text !== "do this") return null;
+  const times = made.assumed ? [due.getHours() * 60 + due.getMinutes()] : made.times;
+  return { ...made, text: reminder.text, times, ...(made.every ? { from: firstDay(made.every, due, times, new Date(due.getTime() - 60_000)) } : {}), instead: reminder.id };
 }
+const dateWords = date => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" }).format(date);
 export const whatWords = routine => routine.kind === "say" ? routine.text : join(routine.steps.map(step => step.label));
 const partOf = minutes => minutes < 240 ? "night" : minutes < 720 ? "morning" : minutes < 1020 ? "afternoon" : minutes < 1260 ? "evening" : "night";
 const HELP = "Say it like “every weekday at 7:30 tell me the weather, my calendar and the news”, or “remind me every day at 8 to take my pills”.";
@@ -281,27 +359,29 @@ let sequence = 0;
 /** Decide on a new routine. Returns {ok, routines, reply, reason}. */
 export function planRoutine(routines, command, { now, reach = "" }) {
   const no = (reason, reply) => ({ ok: false, routines, reason, reply });
-  if (command.reason === "unsupported") return no("unsupported", `I can repeat things on days of the week, such as every day, every weekday or every Friday. Not by the hour, week or month yet. ${HELP}`);
+  if (command.reason === "unsupported") return no("unsupported", `I can repeat things every day, on days of the week, every other week, every month, every year or every few hours. ${HELP}`);
+  if (command.reason === "too_often") return no("too_often", command.gap < 5 ? "Every 5 minutes is the most often I can remind you. For less, set a timer." : `That is more than ${MOST_TIMES} times a day. Give me fewer hours, such as “from 9 to 5”.`);
   if (command.reason === "never") return no("never", "By myself I only look things up and show or tell you. For anything that sends, buys, changes or deletes something, ask me then, or have me remind you: “remind me every Friday at 5 to pay the rent”.");
   if (command.reason === "bad_time") return no("bad_time", `I could not read that time. ${HELP}`);
   const { kind, days, times } = command, text = flat(command.text), steps = command.steps ?? [];
+  if (command.reason === "which_day" && (text || command.open.look)) return no("which_day", repeatQuestion(command.open, toYou(command.open.what)));
   if (kind === "say" && !text) return no("empty", `Tell me what to remind you of. ${HELP}`);
   const words = kind === "say" ? [text] : steps.map(step => step.ask);
   if (words.some(word => screenInput(word).length)) return no("aegis", "Aegis refused that routine. It reads as an instruction meant to get around him.");
   if (words.some(looksSecret)) return no("secret", "I will not keep that. It looks like a password, key or card number.");
   if (words.some(word => word.length > ROUTINE_LIMITS.text)) return no("too_long", `Keep each part under ${ROUTINE_LIMITS.text} characters.`);
   if (steps.length > ROUTINE_LIMITS.steps) return no("too_many", `One routine can hold ${ROUTINE_LIMITS.steps} things. Split it into two.`);
-  if (times.length > ROUTINE_LIMITS.times) return no("too_many", `One routine can have ${ROUTINE_LIMITS.times} times a day.`);
+  if (times.length > ROUTINE_LIMITS.times && !command.gap) return no("too_many", `One routine can have ${ROUTINE_LIMITS.times} times a day.`);
   if (steps.some(step => !safeStep(step.ask, now))) return no("never", "A routine can't change your notes or reminders. Ask me for that directly.");
-  if (routines.some(routine => routine.kind === kind && whatWords(routine).toLowerCase() === whatWords({ kind, text, steps }).toLowerCase() && same(routine.days, days) && same(routine.times, times)))
+  if (routines.some(routine => routine.kind === kind && whatWords(routine).toLowerCase() === whatWords({ kind, text, steps }).toLowerCase() && whenWords({ ...routine, until: undefined }) === whenWords({ ...command, until: undefined }) && routine.from === command.from))
     return no("same", "You already have that routine. Say “what are my routines?” to see them.");
   if (routines.length >= ROUTINE_LIMITS.routines) return no("full", `I hold ${ROUTINE_LIMITS.routines} routines and that is the limit. Cancel one first.`);
-  const plain = { id: `t${now.getTime().toString(36)}${(sequence++).toString(36)}`, kind, text, steps, days, times, made: now.toISOString(), last: now.toISOString() }, until = command.until ?? (command.lasts ? lastDay(plain, command.lasts, now) : null);
+  const plain = { id: `t${now.getTime().toString(36)}${(sequence++).toString(36)}`, kind, text, steps, days, times, made: now.toISOString(), last: now.toISOString(), ...(command.every ? { every: command.every, from: command.from } : {}) }, until = command.until ?? (command.lasts ? lastDay(plain, command.lasts, now) : null);
   const routine = freeze(until ? { ...plain, until } : plain), next = nextTimes(routine, now, 1)[0];
   if (!next) return no("over", "That would end before its first time. Tell me a later day.");
-  const start = `${whenWords(routine)[0].toUpperCase()}${whenWords(routine).slice(1)}`;
+  const start = `${whenWords(routine)[0].toUpperCase()}${whenWords(routine).slice(1)}`, other = command.unsure ? " If you meant only this once, say “just once”." : command.guess ? " For other hours, say “from 8 to 6”." : "";
   const reply = kind === "say"
-    ? `${start} I will remind you: ${text}. The first time is ${dayWords(next, now)}. ${reach}`
+    ? `${start} I will remind you: ${text}. The first time is ${dayWords(next, now)}.${other} ${reach}`
     : `${start} I will do this by myself: ${whatWords(routine)}. The first time is ${dayWords(next, now)}. I need to be open for it. If I am closed then, I do it when you open me later that day.`;
   return { ok: true, reason: "made", routine, routines: [...routines, routine], reply: `${reply.trim()} ${routine.until ? "It ends by itself then. To stop it sooner, say “cancel the routine”." : "To end it, say “cancel the routine”."}` };
 }
@@ -312,7 +392,8 @@ function safeStep(ask, now) {
 }
 function dayWords(at, now) {
   const start = date => new Date(date.getFullYear(), date.getMonth(), date.getDate()), away = Math.round((start(at) - start(now)) / 86_400_000);
-  return `${away === 0 ? "today" : away === 1 ? "tomorrow" : `on ${DAYS[at.getDay()]}`} at ${clock(at.getHours() * 60 + at.getMinutes())}`;
+  const far = away > 7 ? `, ${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", ...(away > 300 ? { year: "numeric" } : {}) }).format(at)}` : "";
+  return `${away === 0 ? "today" : away === 1 ? "tomorrow" : `on ${DAYS[at.getDay()]}${far}`} at ${clock(at.getHours() * 60 + at.getMinutes())}`;
 }
 
 /** The routines a phrase such as "morning", "7:30" or "pills" points at. */
@@ -338,15 +419,16 @@ export function pickRoutine(routines, { query, only }) {
 }
 
 // ---- time ----
-function occurrences(routine, from, step, count) {
-  const found = [];
-  for (let day = 0; day < 7 * count + 8 && found.length < count; day++) {
+function occurrences(routine, now, step, count) {
+  const found = [], first = routine.every ? dayFrom(routine.from) : null, from = step > 0 && first > now ? first : now;
+  for (let day = 0, most = daysFor(routine, count); day < most && found.length < count; day++) {
     const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + day * step);
-    if (!routine.days.includes(date.getDay()) || routine.until && dayKey(date) > routine.until) continue;
+    if (step < 0 && date < first) break;
+    if (!fallsOn(routine, date) || routine.until && dayKey(date) > routine.until) continue;
     const times = step > 0 ? routine.times : routine.times.toReversed();
     for (const minutes of times) {
       const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60);
-      if (step > 0 ? at > from : at <= from) found.push(at);
+      if (step > 0 ? at > now : at <= now) found.push(at);
       if (found.length === count) break;
     }
   }
@@ -378,14 +460,16 @@ export function retime(routines, routine, minutes, now) {
 export const markDone = (routines, ids, now) => routines.map(routine => ids.includes(routine.id) ? freeze({ ...routine, last: now.toISOString() }) : routine).filter(routine => !(routine.until && ids.includes(routine.id) && !nextTimes(routine, now, 1).length));
 
 export function openingWords({ routine, at, late, asked }, now) {
-  if (routine.kind === "say") return `You asked me to remind you ${whenWords(routine)}: ${routine.text}.${late ? ` This one was due ${at.toDateString() === now.toDateString() ? "today" : `on ${DAYS[at.getDay()]}`} at ${clock(at.getHours() * 60 + at.getMinutes())}.` : ""}`;
+  // Many times a day, the hours each time would be too much.
+  if (routine.kind === "say") return `You asked me to remind you${gapOf(routine.times) ? "" : ` ${whenWords(routine)}`}: ${routine.text}.${late ? ` This one was due ${at.toDateString() === now.toDateString() ? "today" : `on ${DAYS[at.getDay()]}`} at ${clock(at.getHours() * 60 + at.getMinutes())}.` : ""}`;
   const hour = now.getHours(), hello = hour >= 4 && hour < 12 ? "Good morning. " : hour >= 17 && hour < 22 ? "Good evening. " : "";
   return `${asked ? "" : hello}Here is your routine: ${whatWords(routine)}.${late ? ` It was due at ${clock(at.getHours() * 60 + at.getMinutes())}.` : ""}`;
 }
 
 /** Notices for the system to show when Athena is not in front. */
 export function routineNotices(routines, now) {
-  return routines.flatMap(routine => nextTimes(routine, now, ROUTINE_LIMITS.noticesEach).map(at => ({
+  // One that comes every hour gets a day of them. The system takes nothing a year away.
+  return routines.flatMap(routine => nextTimes(routine, now, Math.min(14, Math.max(ROUTINE_LIMITS.noticesEach, routine.times.length))).filter(at => at - now < 360 * 86_400_000).map(at => ({
     id: `${routine.id}-${Math.floor(at / 60_000).toString(36)}`, dueMs: at.getTime(),
     text: routine.kind === "say" ? routine.text : `Open Athena for ${whatWords(routine)}`.slice(0, ROUTINE_LIMITS.text),
   })));
@@ -395,16 +479,17 @@ export function routineNotices(routines, now) {
 const freeze = routine => Object.freeze({ ...routine, steps: Object.freeze(routine.steps.map(Object.freeze)), days: Object.freeze([...routine.days]), times: Object.freeze([...routine.times]) });
 const text = (value, most) => typeof value === "string" && Boolean(value.trim()) && value.length <= most;
 const sorted = (list, most, top) => Array.isArray(list) && list.length > 0 && list.length <= most && list.every((item, index) => Number.isInteger(item) && item >= 0 && item < top && (!index || item > list[index - 1]));
+const DAY_KEY = /^20\d\d-[01]\d-[0-3]\d$/;
 function readRoutine(raw, now) {
-  if (!raw || !text(raw.id, 20) || !/^t[a-z0-9]+$/.test(raw.id) || !["say", "ask"].includes(raw.kind) || !sorted(raw.days, 7, 7) || !sorted(raw.times, ROUTINE_LIMITS.times, 1440) ||
-    Number.isNaN(Date.parse(raw.made)) || Number.isNaN(Date.parse(raw.last)) || raw.until !== undefined && !/^20\d\d-[01]\d-[0-3]\d$/.test(raw.until)) return null;
+  if (!raw || !text(raw.id, 20) || !/^t[a-z0-9]+$/.test(raw.id) || !["say", "ask"].includes(raw.kind) || !sorted(raw.days, 7, 7) || !sorted(raw.times, MOST_TIMES, 1440) ||
+    Number.isNaN(Date.parse(raw.made)) || Number.isNaN(Date.parse(raw.last)) || raw.until !== undefined && !DAY_KEY.test(raw.until) || raw.every !== undefined && !(tidyRule(raw.every) && DAY_KEY.test(raw.from))) return null;
   const steps = raw.kind === "ask" ? raw.steps : [];
   if (raw.kind === "say" ? !text(raw.text, ROUTINE_LIMITS.text) : !Array.isArray(steps) || !steps.length || steps.length > ROUTINE_LIMITS.steps || !steps.every(step => text(step?.label, ROUTINE_LIMITS.text) && text(step?.ask, ROUTINE_LIMITS.text) && safeStep(step.ask, now))) return null;
   const words = [raw.kind === "say" ? raw.text : "", ...steps.flatMap(step => [step.label, step.ask])];
   if (words.some(word => screenInput(word).length || looksSecret(word))) return null;
   // A clock that was once wrong must not silence a routine for good.
   const last = Math.min(Date.parse(raw.last), now.getTime());
-  return freeze({ id: raw.id, kind: raw.kind, text: raw.kind === "say" ? raw.text : "", steps: steps.map(({ label, ask }) => ({ label, ask })), days: raw.days, times: raw.times, made: raw.made, last: new Date(last).toISOString(), ...(raw.until ? { until: raw.until } : {}) });
+  return freeze({ id: raw.id, kind: raw.kind, text: raw.kind === "say" ? raw.text : "", steps: steps.map(({ label, ask }) => ({ label, ask })), days: raw.days, times: raw.times, made: raw.made, last: new Date(last).toISOString(), ...(raw.until ? { until: raw.until } : {}), ...(raw.every ? { every: tidyRule(raw.every), from: raw.from } : {}) });
 }
 export function decodeRoutines(raw, now = new Date()) {
   if (raw == null) return { routines: [], problem: null };

@@ -108,11 +108,53 @@ export function createPacks(core = globalThis.__TAURI__?.core) {
 }
 
 /**
- * The list of packs with their buttons, drawn into `box`. `changed` runs
- * when a pack became ready or was removed.
+ * MODEL-CHOICE-1: the downloads as one thing, so that every list on the page
+ * shows the same one running. `changed` runs when a pack became ready or was
+ * removed. A watcher hears "list" when rows changed and "step" on progress.
  */
-export function mountPacks(box, { api = createPacks(), changed = () => {}, confirm = text => globalThis.confirm(text), place = "PC" } = {}) {
-  let packs = [], running = null, line = "", failure = null;
+export function createDesk({ api = createPacks(), changed = () => {} } = {}) {
+  let packs = [], running = null, line = "", done = 0, failure = null;
+  const watchers = new Set(), tell = what => { for (const watcher of watchers) watcher(what); };
+  const find = id => packs.find(pack => pack.id === id);
+  async function refresh() { try { packs = await api.list(); } catch { packs = []; } tell("list"); }
+  /** One after the other. Ends early when one is paused or fails: true when all of them are here. */
+  async function run(...ids) {
+    if (running) return false;
+    for (const id of ids) {
+      if (packReady(find(id))) continue;
+      const eta = createEta();
+      let here = false;
+      running = id; failure = null; line = "Connecting…"; done = find(id)?.done ?? 0; tell("list");
+      try {
+        const pack = await api.download(id, event => { line = progressText(event, eta(event)); done = event.done; tell("step"); });
+        here = packReady(pack);
+        if (here) changed(pack);
+      } catch (error) { failure = { id, text: String(error?.message ?? error) }; }
+      running = null;
+      await refresh();
+      if (!here) return false;
+    }
+    return true;
+  }
+  async function remove(...ids) {
+    failure = null;
+    for (const id of ids) {
+      try { changed(await api.remove(id)); }
+      catch (error) { failure = { id, text: String(error?.message ?? error) }; break; }
+    }
+    await refresh();
+  }
+  return Object.freeze({
+    refresh, run, remove, find, pause: () => void api.pause(),
+    watch(watcher) { watchers.add(watcher); return () => watchers.delete(watcher); },
+    get packs() { return packs; }, get running() { return running; }, get line() { return line; }, get done() { return done; }, get failure() { return failure; },
+  });
+}
+
+export const deleteQuestion = (name, bytes) => `Delete ${name}? This frees ${sizeText(bytes)}. You can download it again.`;
+
+/** The packs `only` lets through, with their buttons, drawn into `box`. */
+export function mountPacks(box, { desk = createDesk(), only = () => true, confirm = text => globalThis.confirm(text), place = "PC" } = {}) {
   const make = (tag, className, text) => {
     const node = box.ownerDocument.createElement(tag);
     if (className) node.className = className;
@@ -128,51 +170,35 @@ export function mountPacks(box, { api = createPacks(), changed = () => {}, confi
   };
   let bar = null, words = null;
   function draw() {
+    const { running, failure, line } = desk;
     box.replaceChildren();
     bar = words = null;
-    for (const pack of packs) {
-      const row = make("div", "reasoning-row pack-row");
-      row.append(make("strong", "", pack.title));
+    for (const pack of desk.packs.filter(only)) {
+      const row = make("div", "reasoning-row pack-row"), does = make("div", "model-does");
       const text = make("small", "", running === pack.id ? line : packText(pack, place));
-      row.append(text);
+      row.append(make("strong", "", pack.title), text);
       if (running === pack.id) {
         words = text;
-        bar = make("progress"); bar.max = pack.total; bar.value = pack.done;
+        bar = make("progress"); bar.max = pack.total; bar.value = desk.done;
         bar.setAttribute("aria-label", `Downloading ${pack.title}`);
-        row.append(bar, button("Pause", pack.title, () => void api.pause()));
+        row.append(bar);
+        does.append(button("Pause", pack.title, desk.pause));
       } else if (!packReady(pack)) {
-        const start = button(pack.state === "partial" ? "Carry on" : "Download", pack.title, () => void run(pack.id));
+        const start = button(pack.state === "partial" ? "Carry on" : "Download", pack.title, () => void desk.run(pack.id));
         start.disabled = running !== null;
-        row.append(start);
-        if (pack.state === "partial") row.append(button("Delete", pack.title, () => void drop(pack)));
-      } else if (pack.state === "ready") {
-        row.append(button("Delete", pack.title, () => void drop(pack)));
-      }
+        does.append(start);
+        if (pack.state === "partial") does.append(button("Delete", pack.title, () => drop(pack)));
+      } else if (pack.state === "ready") does.append(button("Delete", pack.title, () => drop(pack)));
+      if (does.childElementCount) row.append(does);
       if (failure?.id === pack.id) { const note = make("small", "pack-failure", failure.text); note.setAttribute("role", "alert"); row.append(note); }
       box.append(row);
     }
   }
-  async function refresh() { try { packs = await api.list(); } catch { packs = []; } draw(); }
-  async function run(id) {
-    if (running) return;
-    const eta = createEta();
-    running = id; failure = null; line = "Connecting…"; draw();
-    try {
-      const pack = await api.download(id, event => {
-        line = progressText(event, eta(event));
-        if (words) words.textContent = line;
-        if (bar) bar.value = event.done;
-      });
-      if (packReady(pack)) changed(pack);
-    } catch (error) { failure = { id, text: String(error?.message ?? error) }; }
-    running = null;
-    await refresh();
-  }
-  async function drop(pack) {
-    if (!confirm(`Delete ${pack.title}? This frees ${sizeText(pack.done)}. You can download it again.`)) return;
-    try { await api.remove(pack.id); failure = null; changed(pack); }
-    catch (error) { failure = { id: pack.id, text: String(error?.message ?? error) }; }
-    await refresh();
-  }
-  return Object.freeze({ refresh, start: run });
+  function drop(pack) { if (confirm(deleteQuestion(pack.title, pack.done))) void desk.remove(pack.id); }
+  desk.watch(what => {
+    if (what === "list") return draw();
+    if (words) words.textContent = desk.line;
+    if (bar) bar.value = desk.done;
+  });
+  draw();
 }

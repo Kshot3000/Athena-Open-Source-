@@ -115,6 +115,20 @@ pub fn save_download(name: &str, mime: &str, bytes: &[u8]) -> Option<()> {
     })
 }
 
+/// ANDROID-RELEASE-1: the phone's own browser opens this address.
+pub fn open_in_browser(address: &str) -> Option<()> {
+    with_env(|env, bridge| {
+        let address = env.new_string(address).ok()?;
+        let uri = env.call_static_method("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;", &[JValue::Object(&address)]).ok()?.l().ok()?;
+        let view = env.new_string("android.intent.action.VIEW").ok()?;
+        let intent = env.new_object("android/content/Intent", "(Ljava/lang/String;Landroid/net/Uri;)V", &[JValue::Object(&view), JValue::Object(&uri)]).ok()?;
+        // FLAG_ACTIVITY_NEW_TASK
+        env.call_method(&intent, "addFlags", "(I)Landroid/content/Intent;", &[JValue::Int(0x1000_0000)]).ok()?;
+        env.call_method(bridge.context.as_obj(), "startActivity", "(Landroid/content/Intent;)V", &[JValue::Object(&intent)]).ok()?;
+        Some(())
+    })
+}
+
 /// (sdk, cache key) from LlamaService.deviceInfo: the cache key is
 /// sdk + app versionCode + build fingerprint, so an app update or an
 /// OS update re-probes instead of trusting a stale verdict.

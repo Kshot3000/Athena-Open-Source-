@@ -25,6 +25,11 @@ try {
     // A tab takes over: no light on a page that is not there any more.
     await star(page, "Music"); await calm(page); const before = (await discs(page)).length; await page.click('.oly-tab[data-group="files"]'); await page.waitForTimeout(300);
     assert.equal((await discs(page)).length, before); assert.equal(await page.evaluate(() => document.querySelector("dialog[open]")), null);
+    // PAGE-ARRIVE-1: the orb goes behind the cards on its way up, and every card has come. In Explore they stand still.
+    await page.click('.oly-tab[data-group="chat"]'); await page.waitForTimeout(1500); await page.click('.oly-tab[data-group="learn"]');
+    const layers = await page.evaluate(() => ["#oly-core", ".oly-pages"].map(what => Number(getComputedStyle(document.querySelector(what)).zIndex))); assert.ok(layers[0] < layers[1], String(layers));
+    await page.waitForTimeout(1500); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#page-learn .oly-abilities>*")].filter(card => card.checkVisibility()).every(card => getComputedStyle(card).opacity === "1")));
+    await page.click('.oly-tab[data-group="explore"]'); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#page-learn .oly-abilities>*")).animationName), "none");
     // A card on its page, and Escape back to it.
     await page.click('.oly-tab[data-group="create"]'); await page.click("#nav-draw"); await calm(page); await page.keyboard.press("Escape"); await page.waitForTimeout(100);
     const [into, out] = (await discs(page)).slice(-2); near(into, out); await calm(page); assert.deepEqual(errors, []); await context.close();

@@ -48,6 +48,7 @@
 <link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./calendar.css">
 <link rel="stylesheet" href="./lists.css">
+<link rel="stylesheet" href="./clocks.css">
 <link rel="stylesheet" href="./cook.css">
 <link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./mail.css">
@@ -61,6 +62,8 @@
 <link rel="stylesheet" href="./profiles.css">
 <link rel="stylesheet" href="./language.css">
 <link rel="stylesheet" href="./light.css">
+<link rel="stylesheet" href="./models-page.css">
+<link rel="stylesheet" href="./photos.css">
 <link rel="stylesheet" href="./panels.css">
 <link rel="stylesheet" href="./view-frame.css">
 <link rel="stylesheet" href="./dialogs.css">
@@ -236,14 +239,16 @@
           <header><button type="button" class="oly-button oly-back"><span aria-hidden="true">‹</span> Settings</button><h2 id="models-title" tabindex="-1">Models</h2></header>
           <div class="oly-prefs">
             <section class="oly-pref model-settings" id="model-settings" aria-label="Models">
-              <div class="oly-brain"><div class="model-status"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div><button id="info-button" type="button" class="oly-button" title="About this model">About</button></div>
+              <div class="oly-brain"><small id="model-catalog-hint">She thinks on this device, with the brain you choose here. A bigger one knows more and needs a stronger graphics card.</small><div class="model-status sr-only"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div><button id="info-button" type="button" class="oly-button" title="About this model">About</button></div>
+              <div id="model-catalog" class="brains"></div>
+              <div id="model-hub" class="brains hub" hidden></div>
+              </section>
+            <section class="oly-pref model-settings" id="thinking-settings" aria-label="How she thinks">
               <div class="reasoning-row" id="quick-replies-row">
               <label for="quick-replies"><span aria-hidden="true">↯</span> Quick replies</label>
               <input type="checkbox" id="quick-replies" aria-describedby="quick-replies-hint" checked>
               <small id="quick-replies-hint">Greetings and simple facts are answered at once. Everything else gets her full brain.</small>
               </div>
-              <div id="model-catalog"></div>
-              <small id="model-catalog-hint">She thinks on this device, with the brain you choose here. A bigger one knows more and needs a stronger graphics card.</small>
               <div class="reasoning-row">
               <label for="reasoning-select"><span aria-hidden="true">◐</span> Thinking</label>
               <select id="reasoning-select" aria-describedby="reasoning-hint">
@@ -260,7 +265,7 @@
               <p class="sidebar-label">Downloads</p>
               <button type="button" id="first-run-open" class="model-action">Check this PC and set up Athena</button>
               <div id="pack-list"></div>
-              <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
+              <small>Everything here and her brains above are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
               </div>
           </div>
         </div>
@@ -303,6 +308,7 @@
       </section>
       <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
       <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Back to the chat</button>
+      <div id="running-clocks" class="clocks" role="group" aria-label="Timers and the stopwatch" hidden></div>
       <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
       <div id="attached-part" class="attached-document" role="status" hidden></div>
       <div id="attached-skill" class="attached-document" role="status" hidden></div>
@@ -321,6 +327,7 @@
             <button id="share-folder-writing" type="button" data-sign="write" hidden><strong>Share a folder for writing</strong><small>New files only, each with your yes</small></button>
             <button id="document-open" type="button" data-sign="text" aria-haspopup="dialog" aria-controls="document-dialog"><strong>Add text</strong><small>Paste something long</small></button>
             <button id="skill-open" type="button" data-sign="skill" aria-haspopup="dialog" aria-controls="skill-dialog"><strong>Add skill</strong><small>How she works in this chat</small></button>
+            <button id="change-brain" type="button" data-sign="brain"><strong>Change her brain</strong><small>Pick or download an AI model</small></button>
             <button id="vision-look" type="button" aria-pressed="false" aria-describedby="composer-hint" hidden>Look <small id="vision-look-state">Off</small></button>
             <button id="clear-prompt" type="button" data-sign="clear"><strong>Clear draft</strong></button>
           </div>
@@ -1215,7 +1222,7 @@
   <p data-language="voice" role="status"></p>
   <button type="button" data-language="get" hidden>Go to Downloads</button>
   <h3>What is not translated yet</h3>
-  <p>Some longer explanations and ready-made answers are still in English. Commands such as “remember that” and “remind me to” work in English only. The translations were made by an AI and have not been checked by native speakers.</p>
+  <p>Some longer explanations and ready-made answers are still in English. One-time reminders, timers and alarms can be asked for in your language. Commands such as “remember that” work in English only. The translations were made by an AI and have not been checked by native speakers.</p>
 </dialog>
 <dialog id="profiles" class="about-dialog access-dialog backup profiles" aria-labelledby="profiles-title">
   <div class="dialog-head"><h2 id="profiles-title" data-profiles="title" tabindex="-1">Profiles</h2><button type="button" data-profiles="close" aria-label="Close profiles">×</button></div>
@@ -1282,8 +1289,8 @@
     <button type="button" role="switch" aria-checked="false" aria-labelledby="access-contrast-label" aria-describedby="access-contrast-hint" data-access="contrast"><i></i></button></div>
   <div class="access-row"><div><strong id="access-motion-label">Hold still</strong><span id="access-motion-hint">Stops every moving background until you switch it off.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="access-motion-label" aria-describedby="access-motion-hint" data-access="motion"><i></i></button></div>
-  <h3>Keyboard</h3>
-  <dl class="access-keys">
+  <h3 data-access="keysTitle">Keyboard</h3>
+  <dl class="access-keys" data-access="keys">
     <dt>Tab, Shift+Tab</dt><dd>Move between controls</dd>
     <dt>Arrow keys</dt><dd>Move between stars, turn the globe, the sky, the planets, a molecule, a graph or the chess board</dd>
     <dt>Plus, minus</dt><dd>Move closer or further away in those views</dd>
@@ -1409,7 +1416,7 @@
     <input id="remind-what" data-remind="what" type="text" maxlength="200" autocomplete="off" placeholder="Call mom tomorrow at 5">
     <label>Day<input type="date" data-remind="day"></label>
     <label>Time<input type="time" data-remind="time"></label>
-    <label>Repeat<select data-remind="repeat"><option value="">Once</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option></select></label>
+    <label>Repeat<select data-remind="repeat"><option value="">Once</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option><option value="week2">Every 2 weeks</option><option value="month">Every month</option><option value="year">Every year</option><option value="own" hidden>As I wrote it</option></select></label>
     <button type="submit" class="primary">Add</button>
   </form>
   <p data-remind="status" class="remind-status" role="status"></p>
@@ -1791,23 +1798,40 @@
   <p data-first="trouble" role="alert" hidden></p>
   <div class="first-actions"><button type="button" class="primary" data-first="go">Download and wake her</button><button type="button" class="primary" data-first="tour" hidden>Show me around</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
-<dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
-  <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>
-  <p id="photo-note">Your photos stay on this device. Choose one and ask her about it.</p>
-  <label for="photo-files">Choose photos</label>
-  <input id="photo-files" type="file" multiple accept="image/jpeg,image/png,image/webp">
-  <p id="photo-status" role="status"></p>
-  <button type="button" id="photo-approve" hidden>Allow preview once</button>
-  <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
-  <div id="photo-pages" hidden>
-    <button type="button" id="photo-prev">Previous</button><span id="photo-position"></span><button type="button" id="photo-next">Next</button>
-  </div>
-  <div id="photo-palette"></div>
-  <div id="photo-actions" hidden>
-    <button type="button" id="photo-ask" hidden>Ask Athena about this photo</button>
-    <button type="button" id="photo-rotate">Rotate preview</button>
-    <button type="button" id="photo-add">Add size and colors to draft</button>
-  </div>
+<dialog id="photo-dialog" class="pulse photos" data-any="false" aria-labelledby="photo-title">
+  <header class="pulse-bar">
+    <h2 id="photo-title" tabindex="-1">Photos</h2>
+    <button type="button" id="photo-more" hidden>Choose other photos</button>
+    <button type="button" class="pulse-close" id="photo-close" aria-label="Close photos">×</button>
+  </header>
+  <input id="photo-files" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" hidden>
+  <section class="photos-first start">
+    <img class="start-art" src="./assets/start/photos.webp" alt="" decoding="async">
+    <h3>Look at your photos</h3>
+    <p id="photo-note" class="start-words">Your photos stay on this device. Choose one and ask her about it.</p>
+    <div class="pulse-actions"><button type="button" class="photos-gold" id="photo-choose" autofocus>Choose photos</button></div>
+    <p id="photo-drop" class="pulse-note" hidden>or drop them here</p>
+    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Turn one the right way up</li><li id="photo-step-ask">Ask her what is in it</li></ol>
+  </section>
+  <section class="photos-stage" id="photo-stage" tabindex="-1" aria-label="Selected photo">
+    <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
+    <div class="photos-words"><p id="photo-status" role="status"></p><button type="button" class="photos-gold" id="photo-approve" hidden>Allow preview once</button></div>
+    <button type="button" class="photos-step" id="photo-prev" aria-label="Previous photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+    <button type="button" class="photos-step" id="photo-next" aria-label="Next photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+  </section>
+  <div class="photos-strip" id="photo-strip" role="group" aria-label="The photos you chose" hidden></div>
+  <footer class="photos-foot">
+    <div class="photos-about">
+      <strong id="photo-name"></strong>
+      <p><span id="photo-position"></span><span id="photo-size"></span><span id="photo-palette" role="img" aria-label="Main colors"></span></p>
+    </div>
+    <div class="photos-do" id="photo-actions" hidden>
+      <button type="button" id="photo-add">Put size and colors in my message</button>
+      <button type="button" id="photo-rotate">Turn</button>
+      <button type="button" class="photos-gold" id="photo-ask" hidden>Ask Athena about this photo</button>
+    </div>
+    <p class="photos-why" id="photo-why" hidden></p>
+  </footer>
 </dialog>
 </body>
 </html>

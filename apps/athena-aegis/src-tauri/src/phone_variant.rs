@@ -34,6 +34,8 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PhoneVariant {
     Standard,
+    /// PHONE-2B-1: a brain only, never the word of a package.
+    Middle,
     Lite,
 }
 
@@ -44,6 +46,24 @@ pub struct VariantPin {
 }
 
 impl PhoneVariant {
+    /// MODEL-CHOICE-1 (Kyle, 2026-12-23): the brains this app can run. The
+    /// standard app carries both engines: Hexagon for the 4B and the CPU
+    /// runner for the 0.8B. The Lite app has no Hexagon part.
+    /// PHONE-2B-1 (Kyle, 2026-12-23, "Its way to slow on 4b", then "Qwen3.5 2B"
+    /// on a card): the 2B comes first. It runs on Hexagon, or on the CPU runner
+    /// where Hexagon does not start.
+    pub fn brains(self) -> &'static [PhoneVariant] {
+        match self {
+            PhoneVariant::Standard => &[PhoneVariant::Middle, PhoneVariant::Lite, PhoneVariant::Standard],
+            PhoneVariant::Middle | PhoneVariant::Lite => &[PhoneVariant::Lite],
+        }
+    }
+
+    /// Its id in packs.json and the model registry.
+    pub fn id(self) -> &'static str {
+        match self { PhoneVariant::Standard => "qwen3.5-4b", PhoneVariant::Middle => "qwen3.5-2b", PhoneVariant::Lite => "qwen3.5-0.8b" }
+    }
+
     pub fn pin(self) -> VariantPin {
         match self {
             // unsloth/Qwen3.5-4B-GGUF@e87f176479d0855a907a41277aca2f8ee7a09523
@@ -51,6 +71,12 @@ impl PhoneVariant {
                 model: "Qwen3.5-4B",
                 model_sha256: "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
                 model_bytes: 2_740_937_888,
+            },
+            // unsloth/Qwen3.5-2B-GGUF@f6d5376be1edb4d416d56da11e5397a961aca8ae
+            PhoneVariant::Middle => VariantPin {
+                model: "Qwen3.5-2B",
+                model_sha256: "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+                model_bytes: 1_280_835_840,
             },
             // unsloth/Qwen3.5-0.8B-GGUF@6ab461498e2023f6e3c1baea90a8f0fe38ab64d0
             PhoneVariant::Lite => VariantPin {
@@ -60,6 +86,39 @@ impl PhoneVariant {
             },
         }
     }
+}
+
+/// Below this a phone starts with the 0.8B: the 2B with its smallest window
+/// is a lot to keep for an app on a 4 GB phone.
+const ROOMY_KIB: u64 = 5 * 1024 * 1024;
+
+/// The brain a new installation of this app starts with. A full package starts
+/// with the one it was built with (`packed`).
+fn start_of(app: PhoneVariant, packed: bool, memory_kib: Option<u64>) -> PhoneVariant {
+    if packed || app == PhoneVariant::Lite { app }
+    else if memory_kib.is_some_and(|m| m < ROOMY_KIB) { PhoneVariant::Lite }
+    else { PhoneVariant::Middle }
+}
+
+/// The brain this phone runs now. `chosen` is what the owner picked, `here`
+/// says whether a brain is on the phone, `memory_kib` is its total memory.
+/// A brain nobody picked does not win over the one to start with, even when it
+/// is the only one here: a phone that got the slow 4B from an earlier version
+/// is asked to download the 2B.
+pub fn brain_of(app: PhoneVariant, chosen: Option<PhoneVariant>, here: impl Fn(PhoneVariant) -> bool, packed: bool, memory_kib: Option<u64>) -> PhoneVariant {
+    let on_phone = |brain: &PhoneVariant| app.brains().contains(brain) && here(*brain);
+    let start = start_of(app, packed, memory_kib);
+    if let Some(brain) = chosen.filter(on_phone) { return brain; }
+    // The picked one was deleted: any that is left still answers.
+    if chosen.is_some() && !on_phone(&start) {
+        if let Some(brain) = app.brains().iter().copied().find(on_phone) { return brain; }
+    }
+    start
+}
+
+/// The owner's choice as it is kept on the phone: the id of a brain.
+pub fn parse_choice(text: &str) -> Option<PhoneVariant> {
+    PhoneVariant::Standard.brains().iter().copied().find(|brain| brain.id() == text.trim())
 }
 
 /// Parse the signed variant asset. Exact words only (the packer's
@@ -91,13 +150,35 @@ mod tests {
     }
 
     #[test]
+    fn a_phone_starts_with_the_2b_and_the_owner_picks() {
+        use PhoneVariant::{Lite, Middle, Standard};
+        let none = |_| false; let all = |_| true;
+        let (roomy, tight) = (Some(11 * 1024 * 1024), Some(3_700_000));
+        assert_eq!(brain_of(Standard, None, none, false, roomy), Middle, "a new phone starts with the 2B");
+        assert_eq!(brain_of(Standard, None, none, false, None), Middle);
+        assert_eq!(brain_of(Standard, None, none, false, tight), Lite, "with little memory the 0.8B is fetched first");
+        assert_eq!(brain_of(Standard, None, |b| b == Standard, false, roomy), Middle, "a 4B from an earlier version does not stay by itself");
+        assert_eq!(brain_of(Standard, None, all, true, roomy), Standard, "a full package starts with what is inside");
+        for pick in [Standard, Middle, Lite] {
+            assert_eq!(brain_of(Standard, Some(pick), all, false, tight), pick, "the owner's choice wins");
+            assert_eq!(brain_of(Lite, Some(pick), all, false, roomy), Lite, "the Lite app has no Hexagon part");
+            assert_eq!(parse_choice(pick.id()), Some(pick));
+        }
+        assert_eq!(brain_of(Standard, Some(Standard), |b| b == Lite, false, roomy), Lite, "a deleted brain is not started");
+        assert_eq!(brain_of(Standard, Some(Lite), |b| b != Lite, false, roomy), Middle);
+        assert_eq!(parse_choice("standard"), None);
+    }
+
+    #[test]
     fn pins_are_the_measured_lineup() {
         let standard = PhoneVariant::Standard.pin();
         assert_eq!((standard.model, standard.model_bytes), ("Qwen3.5-4B", 2_740_937_888));
         let lite = PhoneVariant::Lite.pin();
         assert_eq!((lite.model, lite.model_bytes), ("Qwen3.5-0.8B", 532_517_120));
+        let middle = PhoneVariant::Middle.pin();
+        assert_eq!((middle.model, middle.model_bytes), ("Qwen3.5-2B", 1_280_835_840));
         assert_ne!(standard.model_sha256, lite.model_sha256);
-        for pin in [standard, lite] {
+        for pin in [standard, middle, lite] {
             assert_eq!(pin.model_sha256.len(), 64);
             assert!(pin.model_sha256.bytes().all(|c| c.is_ascii_hexdigit()));
         }

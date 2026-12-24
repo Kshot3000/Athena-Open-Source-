@@ -75,12 +75,11 @@ pub fn collect(app: &AppHandle) -> Report {
     // System readiness screenshot. No log, no claim. Lite and PC keep
     // the CPU runner check; an unknown variant asset says so.
     #[cfg(target_os = "android")]
-    let standard = super::android_bundle::variant()
-        == Ok(super::phone_variant::PhoneVariant::Standard);
+    let hexagon = super::android_bundle::brain().is_ok_and(|brain| brain != super::phone_variant::PhoneVariant::Lite);
     #[cfg(not(target_os = "android"))]
-    let standard = false;
+    let hexagon = false;
     #[cfg(target_os = "android")]
-    if standard {
+    if hexagon {
         let private = super::android_bundle::private_dir().ok();
         let get = |f: &dyn Fn(&std::path::Path) -> String| {
             private.as_deref().map(f).unwrap_or_default()
@@ -105,7 +104,7 @@ pub fn collect(app: &AppHandle) -> Report {
              "No backend/op-split lines yet; no on-NPU claim without them."),
             ("hexagon_server_log", "Hexagon server log tail",
              get(&super::android_hexagon::server_log_tail),
-             "No Hexagon server log on this phone yet; the standard 4B does not serve on CPU."),
+             "No Hexagon server log on this phone yet; the 4B does not serve on CPU."),
         ] {
             checks.push(check(id, name, "info",
                 if detail.is_empty() { empty.to_string() } else { detail }));
@@ -117,7 +116,11 @@ pub fn collect(app: &AppHandle) -> Report {
             checks.push(check("phone_variant", "Phone variant", "blocked", why));
         }
     }
-    if !standard {
+    #[cfg(target_os = "android")]
+    let runner = super::android_bundle::brain() != Ok(super::phone_variant::PhoneVariant::Standard);
+    #[cfg(not(target_os = "android"))]
+    let runner = !hexagon;
+    if runner {
         checks.push(check("runner_log", "Inference runner", "info", super::runner_log_detail()));
     }
     checks.push(check("aegis_output", "Aegis output protection", "pass",

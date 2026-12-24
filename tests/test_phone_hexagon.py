@@ -110,7 +110,8 @@ class HexagonRuntimeWiring(unittest.TestCase):
         # before the PC/Lite child spawn can be reached.
         android = LIB_RS.index("Android serves Hexagon only")
         self.assertLess(android, LIB_RS.index("spawn_runner(&runtime", android))
-        self.assertIn("return match try_start_hexagon", LIB_RS)
+        # PHONE-2B-1: only the smaller 2B goes on to the CPU runner.
+        self.assertIn("Err(attempt) if brain == phone_variant::PhoneVariant::Standard.id() => return Ok(hexagon_error(&attempt))", LIB_RS)
         # Health gate precedes recording the Hexagon engine.
         self.assertLess(LIB_RS.index("/health\""), LIB_RS.index("inner.hexagon = true")
                         if LIB_RS.index("inner.hexagon = true") > LIB_RS.index("try_start_hexagon")
@@ -224,7 +225,7 @@ class VariantPins(unittest.TestCase):
         self.assertEqual(manifest["platforms"]["android_lite"]["model_id"], "qwen3.5-0.8b")
         source = (APP / "release/build_android.py").read_text()
         self.assertEqual(source.count('default="standard"'), 2)  # stage CLI + build/pack CLI
-        self.assertIn('variant="standard"):', source)
+        self.assertIn('variant="standard", test_copy=False):', source)
 
 
 class VariantPack(unittest.TestCase):

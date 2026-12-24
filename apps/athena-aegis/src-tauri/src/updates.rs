@@ -19,21 +19,123 @@ pub struct UpdateCapability {
 
 #[tauri::command]
 pub fn app_update_capability(app: AppHandle) -> UpdateCapability {
+    #[cfg(target_os = "android")]
+    let enabled = phone::is_public(&app);
+    #[cfg(not(target_os = "android"))]
     let enabled = cfg!(all(target_os = "windows", feature = "signed-updates"));
     UpdateCapability {
         current_version: app.package_info().version.to_string(),
         platform: if cfg!(target_os = "android") { "android" } else { "windows" },
         enabled,
-        automatic_install: enabled,
-        message: if enabled {
+        automatic_install: enabled && cfg!(target_os = "windows"),
+        message: if enabled && cfg!(target_os = "android") {
+            "Athena looks for a new version once a day and tells you. Android puts it in when you say so."
+        } else if enabled {
             "Athena can keep herself up to date. Every update must carry the signature this copy was built to trust."
         } else if cfg!(all(target_os = "windows", feature = "windows-msix")) {
             "Open the newer signed PC installer supplied with your installation access. Windows App Installer verifies the publisher and offers to update this installation."
         } else if cfg!(target_os = "android") {
-            "Android releases require a verified website APK and Android's installer confirmation. No APK is published yet."
+            "This is a test copy. Newer test copies are installed by hand."
         } else {
             "This copy does not update itself. It was built without an update key, so newer versions are installed by hand."
         },
+    }
+}
+
+/// ANDROID-RELEASE-1: a phone reads which version is newest, and its own browser
+/// brings it. Athena needs no permission to install apps that way, and Android
+/// takes a new version only when it is signed with the key of the installed one.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub mod phone {
+    use serde::{Deserialize, Serialize};
+
+    pub const FEED: &str = "https://github.com/Kshot3000/Athena-Open-Source-/releases/latest/download/android.json";
+    const DOWNLOADS: &str = "https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v";
+    const MAX_FEED: usize = 32 * 1024;
+
+    #[derive(Deserialize)]
+    struct Feed { version: String, url: String, #[serde(default)] notes: String }
+
+    #[derive(Serialize, Debug, PartialEq)]
+    pub struct Available {
+        pub available: bool,
+        pub version: Option<String>,
+        pub current_version: String,
+        pub message: String,
+        pub ready: bool,
+        pub notes: Option<String>,
+    }
+
+    /// 1.2.3 and nothing else.
+    fn number(version: &str) -> Option<[u32; 3]> {
+        let mut parts = version.split('.').map(|part| {
+            (!part.is_empty() && part.len() <= 6 && part.bytes().all(|b| b.is_ascii_digit())).then(|| part.parse().ok())?
+        });
+        let read = [parts.next()??, parts.next()??, parts.next()??];
+        parts.next().is_none().then_some(read)
+    }
+
+    /// The newer version and where it is, or None when this one is the newest.
+    /// The feed can only name a file on Athena's own release page.
+    pub fn newer(feed: &[u8], mine: &str) -> Result<Option<(Available, String)>, String> {
+        let odd = || "Athena's release page gave an answer that makes no sense.".to_string();
+        if feed.len() > MAX_FEED { return Err(odd()); }
+        let feed: Feed = serde_json::from_slice(feed).map_err(|_| odd())?;
+        let (there, here) = (number(&feed.version).ok_or_else(odd)?, number(mine).ok_or_else(odd)?);
+        if feed.url != format!("{DOWNLOADS}{0}/Athena-{0}-android.apk", feed.version) { return Err(odd()); }
+        if there <= here { return Ok(None); }
+        let notes = Some(feed.notes.chars().take(4000).collect::<String>()).filter(|n| !n.is_empty());
+        Ok(Some((Available { available: true, version: Some(feed.version), current_version: mine.into(),
+            message: "Release page checked.".into(), ready: false, notes }, feed.url)))
+    }
+
+    #[cfg(target_os = "android")]
+    pub use here::*;
+
+    #[cfg(target_os = "android")]
+    mod here {
+        use super::*;
+        use crate::went_online;
+        use std::sync::Mutex;
+        use tauri::{ipc::Channel, AppHandle, Manager};
+
+        static FOUND: Mutex<Option<String>> = Mutex::new(None);
+
+        /// Test copies have an app id of their own and never become the public app.
+        pub fn is_public(app: &AppHandle) -> bool {
+            app.path().app_data_dir().is_ok_and(|dir| !dir.components().any(|part| part.as_os_str() == "com.kshot.athenaaegissystems.qa"))
+        }
+
+        #[tauri::command]
+        pub async fn check_app_update(app: AppHandle) -> Result<Available, String> {
+            if !is_public(&app) { return Err("This is a test copy.".into()); }
+            let failed = |_| "Athena's release page did not answer.".to_string();
+            let feed = reqwest::Url::parse(FEED).map_err(|_| "Athena's release page did not answer.")?;
+            went_online::leaving(&feed)?;
+            let mut answer = reqwest::Client::builder().https_only(true).timeout(std::time::Duration::from_secs(30)).build().map_err(failed)?
+                .get(feed).send().await.and_then(|r| r.error_for_status()).map_err(failed)?;
+            let mut bytes = Vec::new();
+            while let Some(part) = answer.chunk().await.map_err(failed)? {
+                bytes.extend_from_slice(&part);
+                if bytes.len() > MAX_FEED { break; }
+            }
+            let mine = app.package_info().version.to_string();
+            let (found, address) = match newer(&bytes, &mine)? {
+                Some((found, address)) => (found, Some(address)),
+                None => (Available { available: false, version: None, current_version: mine, message: "Release page checked.".into(), ready: false, notes: None }, None),
+            };
+            *FOUND.lock().map_err(|_| "Update state unavailable")? = address;
+            Ok(found)
+        }
+
+        /// Hands the found address to the phone's browser. Takes no address from the page.
+        #[tauri::command]
+        pub fn install_app_update(on_event: Channel<serde_json::Value>) -> Result<(), String> {
+            let _ = on_event;
+            let address = FOUND.lock().map_err(|_| "Update state unavailable")?.clone().ok_or("Check for a new version first")?;
+            went_online::leaving(&reqwest::Url::parse(&address).map_err(|_| "Check for a new version first")?)?;
+            crate::android_hexagon::open_in_browser(&address).ok_or_else(|| "This phone has no browser that could open the download.".into())
+        }
     }
 }
 
@@ -203,6 +305,18 @@ pub mod signed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_phone_is_told_only_about_a_newer_file_on_the_release_page() {
+        let feed = |version: &str, url: &str| serde_json::json!({ "version": version, "url": url, "notes": "Quicker." }).to_string().into_bytes();
+        let page = |v: &str| format!("https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v{v}/Athena-{v}-android.apk");
+        let (found, address) = phone::newer(&feed("0.10.0", &page("0.10.0")), "0.9.9").unwrap().unwrap();
+        assert_eq!((found.version.as_deref(), found.notes.as_deref(), address), (Some("0.10.0"), Some("Quicker."), page("0.10.0")));
+        for same_or_older in ["0.9.9", "0.9.8", "0.1.10"] { assert!(phone::newer(&feed(same_or_older, &page(same_or_older)), "0.9.9").unwrap().is_none()); }
+        assert!(phone::newer(&feed("1.0.0", "https://example.com/Athena-1.0.0-android.apk"), "0.9.9").is_err());
+        assert!(phone::newer(&feed("1.0.0", &page("0.9.9")), "0.9.9").is_err(), "the file must be of the version it names");
+        for odd in ["1.0", "1.0.0-beta", "1.0.0.0", "", "1..0", "9999999.0.0", "+1.0.0"] { assert!(phone::newer(&feed(odd, &page(odd)), "0.9.9").is_err(), "{odd}"); }
+        assert!(phone::newer(b"<html>", "0.9.9").is_err());
+    }
     #[test]
     fn an_update_never_starts_while_windows_shuts_down() {
         assert!(may_install_on_close(true, false));

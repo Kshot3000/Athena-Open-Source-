@@ -43,7 +43,7 @@
  * bridge invoke wiring behind the catalog decisions.
  */
 
-import { activeModelIdFor, catalogView, isPcChoice } from "./model-catalog.mjs";
+import { activeModelIdFor, catalogView, isChoice } from "./model-catalog.mjs";
 
 export const MODEL_ACTIONS = Object.freeze(["select", "unload", "download", "promote"]);
 
@@ -83,10 +83,11 @@ export function planModelAction(registry, {
       ok: true, executed: false, action, targetId, command: "stop_qwen", args: Object.freeze({}),
     });
   }
-  if (action === "select" && isPcChoice(targetId, platform)) {
+  if (action === "select" && isChoice(registry, targetId, platform)) {
     // APP-PC-MODELS-1: the PC runtime can switch among the PC
     // models itself (pc_select_model stops the running one, remembers
     // the choice and starts the new one when its file is on this PC).
+    // MODEL-CHOICE-1: the standard phone app does the same with its two.
     return Object.freeze({
       ok: true, executed: false, action, targetId,
       command: "pc_select_model", args: Object.freeze({ modelId: targetId }),

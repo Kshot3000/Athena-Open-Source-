@@ -154,8 +154,6 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .tool-settings .sidebar-label{margin-bottom:2px}
 .tool-settings .tool-row{padding-top:8px}
 .tool-settings>small{display:block;color:#a3b5c7;font-size:12px;line-height:1.5;padding:8px 13px 0}
-.model-settings .model-row{padding-top:10px;border-top:1px solid #ffffff10}
-.model-settings .model-note{color:#a3b5c7;font-size:12px;line-height:1.5;padding:8px 13px 0}
 .pack-row strong{color:#dbe8f3;font-size:13px;font-weight:600}
 .pack-row progress{width:100%;height:6px;accent-color:#eec96f}
 .pack-row .model-action:not(:disabled){cursor:pointer;color:#e9f8ff}

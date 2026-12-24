@@ -185,7 +185,72 @@ does not ship as default, whatever its launch blog says.
 - **Phone fast tier (Kyle, 2026-12-08 — PHONE-FAST-TIER-1):** Kyle's Fold7 test of the 4B phone package answered too slowly on phone hardware, so the **Android bundle now carries Qwen3.5-2B Q4_K_M** (registry id `qwen3.5-2b`, tier `phone`, Apache-2.0, 1,280,835,840 bytes, SHA-256 `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`, unsloth/Qwen3.5-2B-GGUF@f6d5376b). The registry `default` and the PC brain stay `qwen3.5-4b`. The 2B's eval battery has NOT been run: its registry scores stay null and its status is `compatible` (unmeasured), never quoted as measured. The slot stays swappable — a future product update can promote a measured model into the phone bundle through the usual gate.
 - **Qwen3.8 27B** and **Qwen4-35B-A3B** remain `compatible` optional models. **Owner clarification (Kyle, 2026-12-06): these two ARE the later downloadable PC editions — the Qwen4-35B-A3B is the very model running with Hermes, and the Qwen3.8-27B is the other PC edition. Per Kyle they need no separate eval battery ('the same deal as Qwen3.5'); their scores stay null and unclaimed, and buyers choose between editions by hardware fit (website scanner + published specs, WEBSITE-SCANNER-1).** They are not the product plan or the registry default. Qwen4 was the default from 2026-12-04 until earlier on 2026-12-06; Qwen3.8 27B was briefly restored as the PC plan the same morning and then dropped.
 
-## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08)
+## Choosing her brain (MODEL-CHOICE-1, 2026-12-23)
+
+Settings, Models (also "Change her brain" in the + menu, or "switch to Qwen3.8
+27B" in chat) is one page: what this PC has, the brains that are here, the ones
+to download, and one button each to download, use, switch off or delete.
+
+- **On a PC** the owner's line-up comes first: Qwen3.5 4B, Muse Glimmer 1.5 30B,
+  Qwen3.8 27B, Qwen4 35B-A3B. Below, under "Other models she can use", stand
+  three more: **Qwen3.5 9B**, **Gemma 4 12B** and **gpt-oss 20B**. All are pinned
+  in `src-tauri/packs.json` and come from their public pages.
+- **On a phone** (PHONE-2B-1, Kyle, 2026-12-23: the 4B is "way to slow", then
+  "Qwen3.5 2B" on a card) the standard app starts with **Qwen3.5 2B** and also
+  offers the 0.8B and the 4B. The 2B and 4B run on Hexagon; where Hexagon does not
+  start, the 2B goes on on the CPU runner and the 4B says why it did not. A phone
+  that has only a 4B from an earlier version is asked to download the 2B, unless the
+  owner picks the 4B under Models. The pick is the file `phone-brain` in the app's
+  private folder. A phone with less than 5 GB of memory starts with the 0.8B. The
+  Lite app still runs only the 0.8B.
+- **A small brain (2B, 0.8B)** gets its own short prompt with seven examples
+  (`SMALL_BRAIN_PROMPT` in `lib.rs`) and steadier sampling. A phone hears about her
+  tools only when a message may need one: with them the instructions are 2,113
+  tokens, without them 431 with the long prompt. What changes (who holds an office,
+  prices, opening hours) is searched by the app itself (`fresh` in `ui/look-up.mjs`).
+  Tried on the real files on a 4-core PC processor, 34 questions, read by hand: the
+  0.8B called chocolate a treat for a dog and gave Michelangelo for the Mona Lisa,
+  the 2B got both right and wrote about half as fast (12 against 29 tokens a
+  second). MiniCPM5 2B and LFM3 1.7B were no better in the same questions. No speed
+  on a phone is known yet.
+- **"Best for this PC"** and the sentence under each brain come from file sizes
+  and what `pc_check` reads (`fitOf` and `bestBrain` in `ui/model-catalog.mjs`),
+  not from speed tests: Glimmer from 22 GB of video memory, Qwen4 from 11 GB
+  with 60 GB of memory, Qwen3.5 9B from 7.5 GB, otherwise the 4B.
+- **A model of your own:** any GGUF file, picked in a dialog. The app checks its
+  header, nothing more, and says so. Nothing in it is promised to work.
+- **Any other model from Hugging Face** (HUB-MODELS-1, Kyle, 2026-12-23: "add the
+  hugging face search"), on a PC only. "Find another model" on the same page takes a
+  name, a topic or a page address. In chat, "switch to Llama 3" or "find me a coding
+  model" gets an answer with a button; nothing is asked before it is pressed.
+  - `src-tauri/src/hub.rs` asks Hugging Face and puts every address together. It shows
+    only models with a chat template, a window of 32,768 tokens and a kind her engine
+    knows (`KINDS`, to be read again with every new engine; a test says so). Pages that
+    need an account and pages for adults are counted, not shown.
+  - What this PC runs quickly comes first. Models whose safety training somebody took
+    out come last and say so, and so does one whose template knows no tools. Nobody
+    has tried any of them with Athena, and the page says that too.
+  - Of up to thirty sizes on a page it offers one of each kind, starting with the usual
+    4-bit one, or with the largest that this PC can hold.
+  - An added model is kept in `hub-models.json` beside the models. It is asked the
+    careful way, like a model file of your own, because nobody knows how it thinks.
+- The default stays `qwen3.5-4b` and the quick replies stay with it. A choice is
+  the owner's, not a promotion: the scores of all of these stay `null`.
+- In a child's profile none of this is there: no page, no command, no download.
+- To add a brain: an entry in `athena/models.json` and `ui/model-registry.json`,
+  its files in `packs.json`, its line in `PC_MODELS` (`pc_models.rs`) and in
+  `BRAINS` (`ui/model-catalog.mjs`), and its sentence in the five `ui/lang` files.
+
+**Tried, 2026-12-23:** the pinned files of the three new ones on a 4-core CPU
+without a graphics card (llama.cpp b13636), with Athena's own instructions and
+tools and a few of the everyday requests her model has to answer. Qwen3.5 9B
+went to the right place in 12 of 12, Gemma 4 12B in 9 of 10, gpt-oss 20B in 4 of
+5; both misses were a web search for something they could have said themselves.
+Qwen3.5 9B and Gemma read the total and the dearest item off a receipt photo
+correctly; gpt-oss sees no photos. That shows that they work with her, not how
+good they are. None has been seen on a real PC or a graphics card yet.
+
+## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08; its list of three is replaced by the section above)
 
 - The Windows PC app lets the owner choose Athena's brain among exactly three models: **Qwen3.5 4B** (bundled, SHA-pinned, default), **Qwen3.8 27B** and **Qwen4 35B-A3B**. Android stays on Qwen3.5 4B.
 - The 27B and 35B-A3B are not in the installer. The app loads them from the owner's own GGUF file, picked through the native file dialog in the sidebar Models section, or placed in the app's models folder under the registry file name (`Qwen3.8-27B-UD-Q4_K_M.gguf`, `Qwen4-35B-A3B-UD-Q4_K_M.gguf`). They carry no pinned hash; the app checks the GGUF header, and the llama.cpp runtime stays hash-verified.

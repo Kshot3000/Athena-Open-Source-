@@ -15,9 +15,9 @@ import { daysMeant } from "../ui/write-it.mjs";
 const now = new Date(2026, 11, 23, 9), pills = { id: "r1", text: "take my pills", due: new Date(2026, 11, 24, 7, 30).toISOString(), set: now.toISOString() };
 test("\"make that every day\" turns the reminder just set into one that repeats", () => {
   for (const [text, when] of [["make that every day", "Every day at 7:30 am"], ["make it daily", "Every day at 7:30 am"], ["every day", "Every day at 7:30 am"], ["make that every monday at 8", "Every Monday at 8:00 am"], ["make that weekly", "Every Thursday at 7:30 am"], ["make that every evening", "Every day at 7:00 pm"]]) {
-    const command = repeatThat(text, pills); assert.equal(command?.from, "r1", text); assert.ok(planRoutine([], command, { now }).reply.startsWith(`${when} I will remind you: take my pills.`), text);
+    const command = repeatThat(text, pills); assert.equal(command?.instead, "r1", text); assert.ok(planRoutine([], command, { now }).reply.startsWith(`${when} I will remind you: take my pills.`), text);
   }
-  for (const text of ["make it blue", "make that every month", "every day i wake up tired"]) assert.equal(repeatThat(text, pills), null, text);
+  for (const text of ["make it blue", "every day i wake up tired"]) assert.equal(repeatThat(text, pills), null, text);
   assert.equal(repeatThat("make that every day", null), null);
 });
 test("730 is a clock where a time is wanted, and 350 in a recipe is not", () => {

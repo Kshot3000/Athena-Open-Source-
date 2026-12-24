@@ -6,6 +6,7 @@
  */
 import { LOCALE, language } from "./language.mjs";
 import { everyWords, moveAll, ruleKind, simpleRule, untilWords } from "./calendar-repeats.mjs";
+import { parseEntryAsk } from "./calendar-add.mjs";
 import { clockWords, dayName, dayStart, fixedReason, movedTo, parseCalendarRequest, sameDay, timeWords } from "./calendar-source.mjs";
 
 const HOUR_PX = 60, DAY_MIN = 1440;
@@ -226,7 +227,7 @@ export function createCalendarView(root, host) {
   ui.today.addEventListener("click", () => go(now())); ui.links.addEventListener("click", () => linking()); ui.close.addEventListener("click", () => root.close());
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); const text = ui.quick.value.trim(); if (!text) return;
-    const asked = parseCalendarRequest(text, now()) ?? parseCalendarRequest(`add ${text} to my calendar`, now()); if (asked?.do !== "add" || !asked.when || !asked.title) { say("Tell me what and when, like “Dentist Friday at 3 pm”.", "error"); return; }
+    const asked = [parseEntryAsk(text, now()), parseCalendarRequest(text, now()), parseCalendarRequest(`add ${text} to my calendar`, now())].find(each => each?.do === "add" && each.when && each.title); if (!asked) { say("Tell me what and when, like “Dentist Friday at 3 pm”.", "error"); return; }
     ui.quick.value = ""; edit({ kind: "add", title: asked.title, place: asked.place, when: asked.when, every: asked.every });
   });
   root.addEventListener("cancel", event => { if (panel) { event.preventDefault(); shut(); } });

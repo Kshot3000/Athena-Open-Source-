@@ -7,6 +7,7 @@
  * about languages; a text without a translation stays in English.
  */
 import { deviceStorage } from "./device-storage.mjs";
+import { dueWords } from "./due-words.mjs";
 
 export const LANGUAGE_KEY = "athena.language.v1";
 /** `english` is what native code is told; it knows the same codes (persona.rs). */
@@ -26,8 +27,8 @@ export function savedLanguage(storage = deviceStorage()) { try { const kept = st
 export function saveLanguage(code, storage = deviceStorage()) { try { if (known(code)) storage.setItem(LANGUAGE_KEY, code); else storage.removeItem(LANGUAGE_KEY); return true; } catch { return false; } }
 
 const flat = text => text.replace(/\s+/g, " ").trim(), LONGEST = 1200;
-/** A function from English to the pack's language; null when there is no translation. */
-export function makeTranslator(pack) {
+/** A function from English to the pack's language; null when there is no translation. `when` says a day or a length of time in it. */
+export function makeTranslator(pack, when = () => null) {
   const exact = new Map(), forms = [];
   for (const [from, to] of Object.entries(pack)) {
     if (!from.includes("{}")) { exact.set(from, to); continue; }
@@ -49,7 +50,7 @@ export function makeTranslator(pack) {
       if (!could(text, words)) continue;
       const found = form.exec(text);
       // A gap may hold a known text itself, such as the name of a planet.
-      if (found) { let next = 1; return to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? words; }); }
+      if (found) { let next = 1; return to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? when(words) ?? words; }); }
     }
     return null;
   };
@@ -124,7 +125,7 @@ export const LOCALE = { en: "en-US", pt: "pt-BR" }[language] ?? language;
 export const inLanguage = text => translator?.(text) ?? text;
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
-  try { translator = makeTranslator((await import(`./lang/${language}.mjs`)).default); } catch { return; }
+  try { translator = makeTranslator((await import(`./lang/${language}.mjs`)).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); } catch { return; }
   document.documentElement.lang = language;
   translatePage(root, translator);
 }

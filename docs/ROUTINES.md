@@ -11,6 +11,35 @@ Say once what Athena should do and when, and she does it by herself.
 - "Remind me every day after lunch to stretch", "every weekday before work remind me to pack lunch": a moment of the day beside the days is its hour (after lunch 1:00 pm, before work 7:30; the list is in `docs/REMINDERS.md`), and she says that hour back. With a clock said, the moment stays in the words: "every day at 5 to take the chicken out before dinner"
 - "Move my pills reminder to 9" gives one that reminds you another time of day
 
+## The way things come back (REPEAT-1, 2026-12-23)
+
+Of 51 everyday sentences about something that repeats, about 40 were refused or set wrongly: "every day except sunday" rang on Sundays, and "on the 1st of every month" got "Not by the hour, week or month yet". Now she takes:
+
+- **By date:** "on the 1st of every month", "on the 1st and 15th", "every 31st" and "the last day of the month" (always the last one, also in February), "on the first monday of every month", "the last friday", "every 3 months", "every year on march 3"
+- **Every so many days or weeks:** "every other thursday", "every 2 weeks on friday", "every 3 days", "every other week on mondays and thursdays"
+- **Many times a day:** "every 2 hours", "every hour from 9 to 5", "every 30 minutes during work hours on weekdays", "every 20 minutes for the next 2 hours". Without hours it is 9 am to 9 pm, and she says that "from 8 to 6" changes it. Medicine and a baby, every 3 hours or more, are counted from now, day and night. "Check the oven every 10 minutes" is for the next two hours only.
+- **Days:** "every day except sunday", "monday to friday", "mondays and wednesdays", "every mon, wed and fri", "every single day"
+- **From and until:** "starting january 11", "every other day until january 10", "for 2 weeks"
+- "Add water the plants every monday at 6" is a chore to be reminded of. "Add gym every monday at 6" stays an entry in the calendar.
+
+**A day is missing.** "Remind me every month to pay the rent": "On which day of the month should I remind you to pay the rent?" *The 1st*, *The 15th* and *The last day* are there to press, or the answer is typed or spoken: "the 5th at 10". "Once a week", "twice a week" and "every year" ask in the same way. "Never mind" ends it. "Remind me every friday" lacks the thing instead: "What should I remind you of every Friday at 9:00 am?" Asked beside something else ("... every month to pay the rent and add milk to my shopping list"), the rest is done first and her question comes last.
+
+**Right afterwards** a few words change it: "make it the 5th", "at 6pm", "from 8 to 6", "not on weekends", "make it every other week", "starting monday", "only till june". "Undo" puts it back as it was. "On the 15th of the month" may mean this one time, so *Just once* is there to press. "Make that every month" turns a single reminder into one that repeats from its own day, and "undo" makes it a single one again.
+
+**When one rings**, "not on sundays", "from now on at 6" and "stop that" are about all of its times. "Never mind", "make it 6" and *Snooze* are about this one only.
+
+**Cancelled ones come back** with *Put it back* or "undo", however they were cancelled.
+
+In the **Reminders** window, Repeat has *Every 2 weeks*, *Every month* and *Every year* as well, and a line such as "pay the rent on the 1st of every month" fills in the fields. What no choice says, such as "drink water every 2 hours", shows *As I wrote it* with her reading of it below.
+
+In Spanish, French, German, Italian and Portuguese the window shows these times in that language ("Jeden Monat: 1. Freitag, 18:00", `ui/routine-words.mjs`). Her answers in the chat still name them in English.
+
+**Offered, not only ordered (REMIND-OFFER-1).** "I need to water the plants every Sunday", "I have to call the bank tomorrow at 3" and "my rent is due on the 1st of every month" are no orders, so her model answers them. Under that answer stands *Remind me*, and "yes, remind me" does the same. Nothing is set before that. There is no such button without a day or a time, for a question, for what the body does or what fills every day (work, sleep), or for a hard day such as a funeral. The rules are in `ui/remind-offer.mjs`.
+
+The rules for what repeats are in `ui/routine-rules.mjs`. Proofs: `tests/routine-rules.test.mjs`, `tests/remind-offer.test.mjs`, `tests/repeats-browser.mjs`. Not seen on a real PC (PC_TEST 4.200 and 4.202).
+
+## Asking, listing, ending
+
 She repeats the days, the time and what she will do. "What are my routines?" lists them, "run my morning routine" does one now, "cancel the routine about the news" ends one. "Remind me to take my antibiotic twice a day for 10 days" and "every day at 8 until sunday" end by themselves after the last day. Right after she took one on, "only till sunday" gives it a last day and "cancel that" drops it. They are also under **Memory**, and each is an orb in the Constellation.
 
 ## When the time comes
@@ -18,7 +47,7 @@ She repeats the days, the time and what she will do. "What are my routines?" lis
 - **A look-up** needs Athena running: open, minimized or [by the clock](STAY_READY.md). She goes through the parts one after the other in a chat called "Your routines", and speaks if her voice is on. Views she opens for one part are put away before the next.
 - **She waits for you.** Nothing starts while you type, talk to her, take meeting notes or have a screen open. A view that only shows something, such as the globe, is put away once nobody has touched it for ten minutes. If you ask something in between, or press Stop, the rest is left.
 - **She was closed or you were busy:** she does it later the same day and says when it was due. A look-up missed on an earlier day is passed over.
-- **A reminder that repeats** is told like any other [reminder](REMINDERS.md), also as a notification when Athena is closed. For a look-up the notification says to open her. The next seven times of each routine are handed to the system, up to 32 notices in all with one-time reminders and calendar events.
+- **A reminder that repeats** is told like any other [reminder](REMINDERS.md), also as a notification when Athena is closed. For a look-up the notification says to open her. The next seven times of each routine (up to 14 for one that comes every hour) are handed to the system, up to 32 notices in all with one-time reminders and calendar events.
 
 ## What a routine can't do
 
@@ -30,12 +59,13 @@ A routine holds questions, not actions. Each one is sent the way the owner's own
 
 ## Limits
 
-- Days of the week only. Every hour, every second week or every month is refused with an explanation.
-- Twelve routines, five parts each, four times a day.
+- Every 5 minutes is the most often, and 48 times a day the most.
+- Twelve routines, five parts each. Up to four times a day at hours of their own, such as "8am, noon and 9pm".
+- One that comes every hour, with Athena closed, rings 14 times at most until she is opened again.
 - With no clock named, morning is 8 am, afternoon 2 pm, evening 7 pm, night 9 pm, and a day alone 9 am.
 - Not yet seen on a real Windows PC or phone.
 
 ## Checking it
 
-- `node --test tests/routines.test.mjs`
-- `NODE_PATH=$(npm root -g) node tests/routines-browser.mjs`
+- `node --test tests/routines.test.mjs tests/routine-rules.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/routines-browser.mjs` and `tests/repeats-browser.mjs`

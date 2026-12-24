@@ -38,7 +38,7 @@ const MAX_CHARS = 400;
 const tidy = text => text.replace(/^[\s,]+|[\s,;.!]+$/g, "");
 const reminder = (text, now) => { const said = parseReminderCommand(text, now); return said?.action === "set" ? said : null; };
 /** She could do this now, as it stands. */
-const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutineCommand(text)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add" || Boolean(parseMoveRequest(text, now)?.when);
+const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutineCommand(text, now)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add" || Boolean(parseMoveRequest(text, now)?.when);
 
 /**
  * The parts of a message, the ones the app keeps first, or null to leave it as
@@ -47,7 +47,9 @@ const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutin
  */
 export function splitAsks(content, now) {
   const text = String(content ?? "").trim().replace(/[’]/g, "'");
-  if (!text || text.length > MAX_CHARS || /[\n\r]/.test(text) || WHOLE.test(text) || screenInput(text).length || parseRoutineCommand(text)) return null;
+  if (!text || text.length > MAX_CHARS || /[\n\r]/.test(text) || WHOLE.test(text) || screenInput(text).length ) return null;
+  // "Every day at 8 tell me the news and the weather" is one routine. A reminder that repeats may have something else beside it.
+  const routine = parseRoutineCommand(text, now); if (routine && routine.kind !== "say") return null;
   const pieces = [];
   let from = 0;
   for (const joint of text.matchAll(JOIN)) {
@@ -66,7 +68,7 @@ export function splitAsks(content, now) {
   const keeps = pieces.filter(piece => KEEP.test(piece)), rest = pieces.filter(piece => !KEEP.test(piece) && !GREETING.test(piece));
   // Without a time she asks for one, but only where it is surely a reminder.
   if (!keeps.every(piece => complete(piece, now) || new RegExp(`^${POLITE}remind me to `, "i").test(piece) && reminder(piece, now))) return null;
-  // One that lacks its time comes last, so her question about it is the last thing said.
-  const ready = keeps.filter(piece => complete(piece, now)), late = keeps.filter(piece => !ready.includes(piece));
+  // One that lacks its time or its day comes last, so her question about it is the last thing said.
+  const ready = keeps.filter(piece => complete(piece, now) && !parseRoutineCommand(piece, now)?.reason), late = keeps.filter(piece => !ready.includes(piece));
   return [...ready, ...(rest.length ? [rest.join(" and then ")] : []), ...late];
 }

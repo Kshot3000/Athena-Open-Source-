@@ -13,6 +13,7 @@
  * where `told` holds the reminders that just came due: [{ text, due, set }],
  * and `rows` those just cancelled, as they were.
  */
+import { pausedAt, roughly } from "./clocks.mjs";
 import { stems } from "./list-words.mjs";
 import { reminderQuestion, toYou } from "./remind-ask.mjs";
 import { DAY, SPAN, atHour, isClock, isDay, isWhole, parseClock, resolveTime, spanMs } from "./reminder-times.mjs";
@@ -91,7 +92,7 @@ const LESS = new RegExp(`^(?:take|remove|subtract|shave|knock|cut)(?: off)? (${S
 const SNOOZE = /^(?:hit |press )?snooze(?: (.{1,120}))?$/i;
 const AGAIN = /^(?:remind|tell|ask) me(?: (?:about|of) (?:it|that|this))?(?: again)?(?: (.{1,60}))?$/i;
 const RESTART = /^(?:restart|reset|rerun|redo|start|run|begin)(?: (.{1,90}?))?(?: (?:again|over|over again|from the (?:start|beginning)|anew))?$/i;
-const PAUSE = /^(?:pause|freeze|hold|resume|unpause)(?: (.{1,90}))$/i;
+const PAUSE = /^(pause|freeze|hold|resume|unpause|continue|go on with|carry on with) (.{1,90})$/i, GO_ON = /^(?:resume|unpause|continue|go on|carry on|keep going|start again)$/i, ALL_TIMERS = /^(?:(?:all|both)(?: of)? )?(?:(?:the|my|these|those) )?timers$/i;
 const NOT_NOW = /^(?:(?:remind me |ask me |tell me )?(?:again )?(later|in a (?:bit|little while|while|minute|moment|sec(?:ond)?))|not (?:now|yet|right now))(?:[,.]? (.{1,60}))?$/i;
 // "Nvm cancel it", "never mind, don't remind me".
 const NVM = /^(?:nvm|nm|never ?mind|forget it|scratch that)[,.!]* (?=\S)/i;
@@ -147,8 +148,10 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
     if (rest && !split && !when) return null;
     return { action: "snooze", ...(split?.ref ?? {}), when: when ?? { by: SNOOZE_MS } };
   }
+  if (GO_ON.test(text) && lately?.ids?.length === 1 && open.some(r => r.paused && r.id === lately.ids[0])) return { action: "resume", kind: "timer", it: true };
   m = PAUSE.exec(text);
-  if (m && refIn(m[1], lately)?.kind === "timer") return { action: "pause" };
+  // Carried out by the app, which keeps a paused one (clocks.mjs). "It" must be a timer.
+  if (m) { const ref = ALL_TIMERS.test(m[2]) ? { kind: "timer", all: true } : refIn(m[2], lately), it = ref?.it && lately.ids?.length === 1 && open.some(r => r.id === lately.ids[0] && isKind(r, "timer")); if (ref?.kind === "timer" || it) return { action: /^(?:resume|unpause|continue)$/i.test(m[1]) ? "resume" : "pause", ...ref }; }
   m = RESTART.exec(text);
   if (m && /^(?:restart|reset|rerun|redo)|(?:again|over|anew|beginning|from the start)$/i.test(text)) {
     const ref = m[1] ? refIn(m[1], lately) : lately && { it: true };
@@ -259,14 +262,13 @@ function matching(rows, query, now) {
  */
 export function planMove(reminders, command, now, lately = null) {
   const no = (reason, reply, about = null) => ({ ok: false, reminders, reason, reply, about });
-  if (command.action === "pause") return no("pause", "I can't pause a timer. I can add minutes to it, or start it over.");
   if (command.action === "back" && lately?.kind === "dropped") {
     // Those whose time has come meanwhile stay away.
-    const repeats = lately.routines?.length ?? 0, ahead = lately.rows.filter(r => Date.parse(r.due) - now >= REMINDER_LIMITS.shortLeadMs && !reminders.some(held => held.id === r.id)), all = lately.rows.length + repeats, some = ahead.length + repeats;
+    const repeats = lately.routines?.length ?? 0, ahead = lately.rows.filter(r => (r.paused || Date.parse(r.due) - now >= REMINDER_LIMITS.shortLeadMs) && !reminders.some(held => held.id === r.id)), all = lately.rows.length + repeats, some = ahead.length + repeats;
     if (!some) return no("gone", "It is too late to put that back.");
     if (reminders.length + ahead.length > REMINDER_LIMITS.maxOpen) return no("full", `I hold ${REMINDER_LIMITS.maxOpen} reminders and that is the limit. Cancel one first.`);
     return { ok: true, routines: lately.routines ?? [], reminders: [...reminders, ...ahead].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), about: ahead.length ? { kind: "set", ids: ahead.map(r => r.id) } : null,
-      reply: all > 1 ? `Put back, ${some === all ? some === 2 ? "both" : `all ${some}` : `${some} of ${all}. The time of the ${all - some > 1 ? "others" : "other one"} has passed`}.` : ahead.length ? `Put back. I will remind you ${dueLabel(new Date(ahead[0].due), now)}: ${ahead[0].text}.` : "Put back. It repeats as before." };
+      reply: all > 1 ? `Put back, ${some === all ? some === 2 ? "both" : `all ${some}` : `${some} of ${all}. The time of the ${all - some > 1 ? "others" : "other one"} has passed`}.` : ahead[0]?.paused ? `Put back, with ${roughly(ahead[0].paused.left)} left. It is still paused.` : ahead.length && isKind(ahead[0], "timer") ? `Put back: ${ahead[0].text}${timeLeft(ahead[0], now)}.` : ahead.length ? `Put back. I will remind you ${dueLabel(new Date(ahead[0].due), now)}: ${ahead[0].text}.` : "Put back. It repeats as before." };
   }
   if (command.action === "back") {
     const was = lately?.was ?? [], ids = was.map(([id]) => id);
@@ -279,6 +281,12 @@ export function planMove(reminders, command, now, lately = null) {
   // What just came due is not among the open ones any more.
   const fromTold = told.length && (command.action === "snooze" || command.it || command.action === "restart") && (command.it || !command.query || matching(told, command.query, now).length);
   let rows = fromTold ? matching(told.filter(r => isKind(r, kind)), command.it ? "" : command.query, now) : reminders.filter(r => isKind(r, kind));
+  // CLOCKS-1: only what runs can be paused, and only a paused one goes on.
+  if (command.action === "resume") {
+    if (!rows.some(r => r.paused)) return rows.length ? no("runs", `${capital(rows[0].text)} is running${timeLeft(rows[0], now)}.`, { kind: "listed", ids: [rows[0].id] }) : no("none", "No timer is paused.");
+    rows = rows.filter(r => r.paused);
+  }
+  if (command.action === "pause" && rows.some(r => !r.paused)) rows = rows.filter(r => !r.paused);
   if (!fromTold) {
     // "My reminder" and "all my reminders" leave timers and alarms alone.
     const plain = command.it || command.among || kind !== "reminder" || command.query ? [] : rows.filter(r => !isKind(r, "timer") && !isKind(r, "alarm"));
@@ -298,7 +306,16 @@ export function planMove(reminders, command, now, lately = null) {
   function ask(list) { return `Which one: ${list.slice(0, 5).map(r => named(r, now)).join("; or ")}?`; }
   if (rows.length > 1 && !fromTold && !command.all && command.choice !== "all" && !(command.it && lately?.ids?.length > 1 && lately.kind !== "listed")) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
   if (command.action === "ask_when") return no("when", `To when? It is set for ${dueLabel(new Date(rows[0].due), now)}.`, { kind: "when", ids: [rows[0].id] });
-  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
+  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${r.paused ? "paused" : dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : isKind(rows[0], "timer") ? `Cancelled: ${rows[0].text}.` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
+  if (command.action === "pause" || command.action === "resume") {
+    const stop = command.action === "pause", ids = rows.map(r => r.id), changed = rows.map(r => {
+      if (stop) return r.paused ? r : Object.freeze({ ...r, paused: pausedAt(r, now) });
+      const due = now.getTime() + r.paused.left; return Object.freeze({ id: r.id, text: r.text, due: new Date(due).toISOString(), set: new Date(due - r.paused.total).toISOString() });
+    });
+    const line = (r, at) => stop ? `${rows[at].paused ? "is paused already" : "is paused"}, with ${roughly(r.paused.left)} left` : `goes on: ${roughly(Date.parse(r.due) - now)}${Date.parse(r.due) - now < 60_000 ? "" : `, until ${dueLabel(new Date(r.due), now).replace(/^today at /, "")}`}`;
+    return { ok: true, reminders: [...reminders.filter(r => !rows.includes(r)), ...changed].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), about: { kind: stop ? "paused" : "listed", ids },
+      reply: changed.length > 1 ? `${stop ? "Paused" : "They go on"}:\n${changed.map(r => `- ${r.text}, ${roughly(stop ? r.paused.left : Date.parse(r.due) - now)} left`).join("\n")}` : `${capital(changed[0].text)} ${line(changed[0], 0)}.` };
+  }
   if (command.action !== "restart" && !command.when) return no("bad_time", `I could not read a time in that. ${HELP}`, { kind: "when", ids: rows.map(r => r.id) });
 
   const moved = [];
@@ -331,6 +348,6 @@ export function afterReply(reminders, repeats, asked, now) {
 }
 
 /** The words of a reminder she just told, out of what she said, or "". */
-export const toldText = said => /^You asked me to remind you(?: .{1,160}?\d [ap]m)?: ([\s\S]{1,160}?)\.(?: (?:It came due while|This one was due) .{1,60})?$/.exec(String(said ?? ""))?.[1] ?? "";
+export const toldText = said => /^You asked me to remind you(?: .{1,200}?\d [ap]m(?: until [^:]{3,40})?)?: ([\s\S]{1,160}?)\.(?: (?:It came due while|This one was due) .{1,60})?$/.exec(String(said ?? ""))?.[1] ?? /^(Your (?:[^.]{1,120} )?timer) (?:is done|was done .{4,90}, while (?:Athena was closed|I was busy))\.$/.exec(String(said ?? ""))?.[1] ?? "";
 /** Longer ago than this, "snooze" no longer means the last one told. */
 export const TOLD_FOR_MS = DAY / 8;

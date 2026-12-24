@@ -5,6 +5,7 @@
  */
 import { SPAN } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
+import { completeRepeat } from "./routines.mjs";
 import { bareReminder, completeReminder, reminderQuestion } from "./remind-ask.mjs";
 
 const LEAD = "(?:(?:hey|hi|ok|okay|so)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |please |pls |i need |i want |i'd like )?(?:please )?";
@@ -36,6 +37,11 @@ export function completeOpen(open, text, now = new Date()) {
   if (DROP.test(said)) return "drop";
   // Asked for the thing, "set a timer for 5 minutes" is an order of its own.
   if (open.kind === "reminder") return !open.what && (parseReminderCommand(text, now) || leftOpen(text)) ? null : completeReminder(open, text, now);
+  if (open.kind === "repeat" && open.ask === "thing") {
+    const thing = !(parseReminderCommand(text, now) || leftOpen(text)) && completeReminder({ what: "", when: "" }, text, now)?.replace(/^remind me:? /, "");
+    return thing ? `${open.order} ${/^(?:to|about|that|of) /i.test(thing) ? thing : `to ${thing}`}` : null;
+  }
+  if (open.kind === "repeat") return completeRepeat(open, text);
   if (open.kind === "alarm") {
     const day = open.what && !/tomorrow|morning|tonight|evening|today/i.test(said) ? ` ${open.what}` : "";
     return /^(?:at )?(?:\d{1,2}(?:[:.]\d{2})?(?: ?[ap]\.?m\.?)?|noon|midnight|(?:half past|quarter (?:past|to)) \w+|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?: ?(?:am|pm|o'clock|thirty))?)(?: (?:tomorrow(?: morning)?|in the morning|tonight|today))?$/i.test(said) ? `set an alarm for ${said.replace(/^at /i, "")}${day}` : null;

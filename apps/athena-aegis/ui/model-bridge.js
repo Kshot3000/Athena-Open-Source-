@@ -10,6 +10,7 @@
 import { replyLanguage } from "./language.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { executeModelAction } from "./model-manage.mjs";
+import { isHubId, readFound, readHubBrain, readSizes } from "./hub-models.mjs";
 import { isReasoningLevel, MAX_OUTPUT_TOKENS } from "./reasoning.mjs";
 import { MEMORY_LIMITS, looksSecret } from "./athena-memory.mjs";
 import { EARLIER_LIMITS } from "./earlier-chats.mjs";
@@ -109,8 +110,17 @@ export function validatePcModels(result) {
     && typeof row.id === "string" && typeof row.model === "string"
     && ["bundled", "owner_file", "missing"].includes(row.source)
     && typeof row.expected_file === "string"
-    && (row.file === undefined || typeof row.file === "string"));
+    && (row.file === undefined || typeof row.file === "string"))
+    // HUB-MODELS-1: a brain from Hugging Face says what it is; the others never do.
+    .map(({ hub, ...row }) => isHubId(row.id) ? { ...row, hub: readHubBrain(hub) } : row).filter(row => row.hub !== null);
 }
+
+/** HUB-MODELS-1: what Hugging Face has for these words. The renderer never names a file or an address. */
+export async function searchHub(words) { return readFound(await nativeCall("hub_search", { words })); }
+export async function hubSizes({ repo, revision, params }) { return readSizes(await nativeCall("hub_sizes", { repo, revision }), params); }
+/** Puts one size of it on her list, and says under which id. */
+export async function addHubModel({ repo, revision }, quant) { return String(await nativeCall("hub_add", { repo, revision, quant })); }
+export async function removeHubModel(id) { await nativeCall("hub_remove", { id }); }
 
 /** FIRST-RUN-1: this PC's memory, free space and usable graphics cards. */
 export async function checkPc() { return nativeAvailable() ? nativeCall("pc_check") : null; }
@@ -124,6 +134,11 @@ export async function listPcModels() {
 export async function choosePcModelFile(modelId) {
   takeFileTurn();
   return validatePcModels(await nativeCall("pc_choose_model_file", { modelId }));
+}
+
+/** The owner's file is no longer used; it stays where it is. */
+export async function forgetPcModelFile(modelId) {
+  return validatePcModels(await nativeCall("pc_forget_model_file", { modelId }));
 }
 
 export async function cancelQwen() {

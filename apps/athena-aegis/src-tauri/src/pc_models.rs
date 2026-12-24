@@ -6,11 +6,15 @@
 //!   * Muse Glimmer 1.5 30B — the recommended big brain (~16 GB, for a
 //!                     24 GB graphics card), downloaded or owner-supplied
 //!                     (GLIMMER-APP-1; docs/MODEL_POLICY.md, 2026-12-21).
-//!   * Qwen3.8-27B   — owner-supplied GGUF (~17 GB, not in the installer).
-//!   * Qwen4-35B-A3B — owner-supplied GGUF (~20 GB, not in the installer).
+//!   * Qwen3.5-9B, Gemma 4 12B, gpt-oss 20B, Qwen3.8-27B, Qwen4-35B-A3B —
+//!                     more to choose from (MODEL-CHOICE-1), each a pinned
+//!                     download in packs.json.
+//!   * Your own model — any other GGUF file the owner picks.
+//!   * Whatever the owner adds from Hugging Face (HUB-MODELS-1, hub.rs).
+//!     These come after PC_MODELS, in the order they were added.
 //!
-//! The larger editions are not bundled, so they carry no pinned hash:
-//! the app loads them only from a file the owner picked through the
+//! A download is checked against its pinned hash when it arrives (packs.rs).
+//! A file the owner brings carries none: the app loads it only from the
 //! native file dialog (the renderer can never supply a path) or from the
 //! app's own models folder, and only after the file proves to be a GGUF.
 //! The llama.cpp runtime that loads them is still hash-verified.
@@ -18,6 +22,7 @@
 //! The choice (and any picked file paths) persist in
 //! `<app config dir>/pc-model.json`, so Athena wakes on the same brain.
 
+use super::hub;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -42,19 +47,41 @@ pub struct PcModel {
 
 /// Its thinking works differently from Qwen's (lib.rs chat_request_body_for).
 pub const GLIMMER_ID: &str = "glimmer-30b";
+/// MODEL-CHOICE-1: OpenAI's open model. It takes an effort too, and no off switch.
+pub const GPT_OSS_ID: &str = "gpt-oss-20b";
+/// MODEL-CHOICE-1: any other GGUF the owner has. Nobody tried it with Athena,
+/// so it is in no registry and has no download.
+pub const OWN_ID: &str = "own-model";
 
 /// Index 0 is the default and the bundled model.
-pub const PC_MODELS: [PcModel; 4] = [
+pub const PC_MODELS: [PcModel; 8] = [
     PcModel { id: "qwen3.5-4b", display: super::WINDOWS_MODEL, file_name: "athena.gguf", bundled: true },
     PcModel { id: GLIMMER_ID, display: "Muse Glimmer 1.5 30B", file_name: "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", bundled: false },
+    PcModel { id: "qwen3.5-9b", display: "Qwen3.5-9B", file_name: "Qwen3.5-9B-Q4_K_M.gguf", bundled: false },
+    PcModel { id: "gemma-4-12b", display: "Gemma 4 12B", file_name: "gemma-4-12b-it-qat-q4_0.gguf", bundled: false },
+    PcModel { id: GPT_OSS_ID, display: "gpt-oss 20B", file_name: "gpt-oss-20b-MXFP4.gguf", bundled: false },
     PcModel { id: "qwen3.8-27b", display: "Qwen3.8-27B", file_name: "Qwen3.8-27B-UD-Q4_K_M.gguf", bundled: false },
     PcModel { id: "qwen4-35b-a3b", display: "Qwen4-35B-A3B", file_name: "Qwen4-35B-A3B-UD-Q4_K_M.gguf", bundled: false },
+    PcModel { id: OWN_ID, display: "Your own model", file_name: "", bundled: false },
 ];
 
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 
+/// The model a file belongs to by its name, or the owner's own.
+pub fn named(file: &Path) -> &'static PcModel {
+    let name = file.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    PC_MODELS.iter().find(|m| !m.bundled && !m.file_name.is_empty() && m.file_name.eq_ignore_ascii_case(&name))
+        .unwrap_or(&PC_MODELS[PC_MODELS.len() - 1])
+}
+
 pub fn find(id: &str) -> Option<usize> {
     PC_MODELS.iter().position(|m| m.id.eq_ignore_ascii_case(id.trim()))
+        .or_else(|| hub::place(id.trim()).map(|at| PC_MODELS.len() + at))
+}
+
+/// The model with this number; the bundled one when it is not there any more.
+pub fn at(index: usize) -> &'static PcModel {
+    PC_MODELS.get(index).or_else(|| hub::nth(index.checked_sub(PC_MODELS.len())?).map(|b| &b.model)).unwrap_or(&PC_MODELS[0])
 }
 
 pub fn active() -> &'static PcModel {
@@ -64,15 +91,15 @@ pub fn active() -> &'static PcModel {
 /// PROFILE-1: a child always gets the bundled 4B, whatever the grown-ups
 /// chose. Meta says Glimmer is not meant for anyone under 18.
 fn brain_for(chosen: usize, child: bool) -> &'static PcModel {
-    &PC_MODELS[if child { 0 } else { chosen.min(PC_MODELS.len() - 1) }]
+    at(if child { 0 } else { chosen })
 }
 
 /// The last check before a message leaves for the running engine: `serving`
-/// is the brain that engine was started with.
-pub fn may_answer(serving: &str, child: bool) -> bool { !child || serving == PC_MODELS[0].id }
+/// is the brain that engine was started with. A phone's everyday brain is the 2B.
+pub fn may_answer(serving: &str, child: bool) -> bool { !child || serving == PC_MODELS[0].id || serving == "qwen3.5-2b" }
 
 pub fn set_active(index: usize) {
-    ACTIVE.store(index.min(PC_MODELS.len() - 1), Ordering::SeqCst);
+    ACTIVE.store(index, Ordering::SeqCst);
 }
 
 #[derive(Default, Serialize, Deserialize, Debug, PartialEq)]
@@ -93,7 +120,7 @@ pub fn load_choice(config_dir: &Path) -> Choice {
     std::fs::read_to_string(choice_path(config_dir)).ok()
         .and_then(|raw| serde_json::from_str::<Choice>(&raw).ok())
         .map(|mut choice| {
-            choice.files.retain(|id, _| find(id).map(|i| !PC_MODELS[i].bundled).unwrap_or(false));
+            choice.files.retain(|id, _| find(id).map(|i| !at(i).bundled).unwrap_or(false));
             choice
         })
         .unwrap_or_default()
@@ -129,6 +156,8 @@ pub fn check_gguf(path: &Path) -> Result<(), String> {
 pub fn owner_file(model: &PcModel, choice: &Choice, models_dir: &Path) -> Option<PathBuf> {
     if model.bundled { return None; }
     let picked = choice.files.get(model.id).map(PathBuf::from).filter(|p| p.is_file());
+    if model.id == OWN_ID { return picked; }
+    if let Some(book) = hub::book(model.id) { return super::packs::brain_file(models_dir.parent()?, &book.brain); }
     picked.or_else(|| Some(models_dir.join(model.file_name)).filter(|p| p.is_file()))
         .or_else(|| super::packs::model_in(models_dir, model.id))
         .or_else(|| super::packs::from_other_app(model.id))
@@ -142,15 +171,20 @@ pub struct PcModelView {
     pub active: bool,
     /// "bundled", "owner_file" or "missing".
     pub source: &'static str,
+    /// The owner picked this file; Athena can forget it but never deletes it.
+    pub picked: bool,
     /// The file name only (never the full path) for display.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     pub expected_file: &'static str,
+    /// What Hugging Face says about a brain the owner added.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hub: Option<hub::HubView>,
 }
 
 pub fn views(choice: &Choice, models_dir: &Path) -> Vec<PcModelView> {
     let current = active().id;
-    PC_MODELS.iter().map(|m| {
+    PC_MODELS.iter().chain(hub::books().into_iter().map(|b| &b.model)).map(|m| {
         let found = owner_file(m, choice, models_dir);
         PcModelView {
             id: m.id,
@@ -158,8 +192,10 @@ pub fn views(choice: &Choice, models_dir: &Path) -> Vec<PcModelView> {
             bundled: m.bundled,
             active: m.id == current,
             source: if m.bundled { "bundled" } else if found.is_some() { "owner_file" } else { "missing" },
+            picked: choice.files.get(m.id).is_some_and(|p| found.as_deref() == Some(Path::new(p))),
             file: found.and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())),
             expected_file: m.file_name,
+            hub: hub::view(m.id),
         }
     }).collect()
 }
@@ -197,10 +233,10 @@ mod tests {
     #[test]
     fn the_pc_models_are_the_ones_kyle_chose() {
         let ids: Vec<_> = PC_MODELS.iter().map(|m| m.id).collect();
-        assert_eq!(ids, ["qwen3.5-4b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"]);
+        assert_eq!(ids, ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.8-27b", "qwen4-35b-a3b", "own-model"]);
         // Only the 4B ships in the installer; it is the default.
         assert!(PC_MODELS[0].bundled && PC_MODELS.iter().filter(|m| m.bundled).count() == 1);
-        assert_eq!(find("QWEN4-35B-A3B"), Some(3));
+        assert_eq!(find("QWEN4-35B-A3B"), Some(6));
         assert_eq!(find("unknown-30b"), None);
     }
 
@@ -208,7 +244,7 @@ mod tests {
     fn every_pc_model_is_in_the_shipped_registry() {
         let registry: serde_json::Value =
             serde_json::from_str(include_str!("../../../../athena/models.json")).unwrap();
-        for m in &PC_MODELS {
+        for m in PC_MODELS.iter().filter(|m| m.id != OWN_ID) {
             let entry = registry["models"].as_array().unwrap().iter()
                 .find(|e| e["id"] == m.id).unwrap_or_else(|| panic!("{} missing", m.id));
             // The status name must resolve back to the registry row the
@@ -257,5 +293,24 @@ mod tests {
         assert_eq!(views[1].source, "owner_file");
         let elsewhere = super::super::packs::from_other_app(PC_MODELS[2].id).is_some();
         assert_eq!(views[2].source, if elsewhere { "owner_file" } else { "missing" });
+    }
+
+    #[test]
+    fn a_file_of_the_owners_goes_by_its_name_or_is_their_own_model() {
+        let dir = TempDir::new();
+        let own = &PC_MODELS[find(OWN_ID).unwrap()];
+        assert_eq!(named(Path::new("D:/models/GEMMA-4-12b-it-qat-q4_0.gguf")).id, "gemma-4-12b");
+        assert_eq!(named(Path::new("D:/models/mistral-7b.gguf")).id, OWN_ID);
+        // Nothing stands in for a model that was never picked, a folder least of all.
+        assert_eq!(owner_file(own, &Choice::default(), dir.path()), None);
+        let file = dir.path().join("mistral-7b.gguf");
+        File::create(&file).unwrap().write_all(b"GGUF\x03\0\0\0").unwrap();
+        let mut choice = Choice::default();
+        choice.files.insert(OWN_ID.into(), file.to_string_lossy().into_owned());
+        save_choice(dir.path(), &choice).unwrap();
+        let shown = views(&load_choice(dir.path()), dir.path());
+        let row = shown.iter().find(|v| v.id == OWN_ID).unwrap();
+        assert_eq!((row.source, row.picked, row.file.as_deref()), ("owner_file", true, Some("mistral-7b.gguf")));
+        assert!(!shown[0].picked);
     }
 }
