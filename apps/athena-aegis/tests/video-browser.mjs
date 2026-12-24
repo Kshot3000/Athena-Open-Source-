@@ -45,17 +45,17 @@ await page.click("[data-studio=tools] .studio-gold"); await settled("^Saved"); a
 await page.click("button:text-is('Make a new one')"); await settled("^Done"); assert.equal(await page.locator(".studio-strip video").count(), 2); await plays(); await page.waitForTimeout(200); await shot("two");
 await page.click("[data-studio=close]"); assert.match(await lastReply(), /^I made the video “Waves breaking on a lighthouse”/);
 
-// From a picture she painted: by its button, and by saying so.
+// The scene of a picture she painted: by its button, and by saying so.
 await say("paint me a lighthouse in a storm"); await settled("^Done"); await page.waitForTimeout(1200); await shot("picture");
 const picture = made.at(-1); assert.equal(picture[0], "make_picture"); const from = `00000000-0000-4000-8000-${String(made.length).padStart(12, "0")}`;
-await page.fill("[aria-label='What should move']", "the light turns"); await page.click("button:text-is('Make it move')"); await settled("^Done"); await plays();
-assert.deepEqual([made.at(-1)[0], made.at(-1)[1].from], ["make_video", from]); assert.match(model, /begins with this picture.*white lighthouse.*the light turns/s); assert.equal(await page.locator("#studio .pulse-info select[aria-label=Shape]").count(), 0);
+await page.fill("[aria-label='What should move']", "the light turns"); await page.click("button:text-is('Film this scene')"); await settled("^Done"); await plays();
+assert.deepEqual([made.at(-1)[0], made.at(-1)[1].from], ["make_video", undefined]); assert.match(model, /scene of this picture.*white lighthouse.*the light turns/s); assert.equal(await page.locator("#studio .pulse-info select[aria-label=Shape]").count(), 1);
 await page.locator("[data-studio=browse]").click().catch(() => {}); await page.locator("[data-studio=list] button").nth(1).click(); await page.click("[data-studio=close]");
-await say("make it move"); await settled("^Done"); assert.deepEqual([made.at(-1)[0], made.at(-1)[1].from], ["make_video", from]); await page.click("[data-studio=close]"); assert.match(await lastReply(), /^I made the video/);
-// The picture's file stays for the videos that begin with it, and goes with the last of them.
+await say("make it move"); await settled("^Done"); assert.deepEqual([made.at(-1)[0], made.at(-1)[1].from], ["make_video", undefined]); await page.click("[data-studio=close]"); assert.match(await lastReply(), /^I made the video/);
+// The videos do not need the picture's file, so it goes with the picture.
 const drop = async at => { await page.locator("[data-studio=list] button").nth(at).click(); await page.click("#studio button:text-is('Delete')"); await page.click("#studio button:text-is('Delete for good?')"); await page.waitForTimeout(100); };
 await page.evaluate(() => document.getElementById("nav-studio").click()); await page.locator("[data-studio=browse]").click().catch(() => {});
-await drop(2); assert.equal(removed.includes(from), false); await drop(0); assert.equal(removed.includes(from), false); await drop(0); assert.equal(removed.includes(from), true);
+await drop(2); assert.equal(removed.includes(from), true); await drop(0); await drop(0);
 // Refused: nothing is made and nothing is left behind.
 const before = made.length; await page.click("[data-studio=close]"); await say("make a video of a famous singer"); await settled("does not make that kind"); assert.equal(made.length, before);
 await page.selectOption("#studio-kind", "video"); await page.fill("#studio-ask", "a nude woman"); await page.press("#studio-ask", "Enter"); await settled("does not make that kind"); assert.equal(made.length, before);

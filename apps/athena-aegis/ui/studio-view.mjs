@@ -52,7 +52,7 @@ export function createStudio(root, host) {
     const used = new Set(works.flatMap(idsOf));
     for (const id of ids) if (id && !used.has(id)) { seen.get(id)?.then(url => { if (url.startsWith("blob:")) URL.revokeObjectURL(url); }, () => {}); seen.delete(id); void host.pictures.remove(id).catch(() => {}); }
   }
-  const idsOf = w => w.pieces.flatMap(p => [p.id, p.picture, p.start]);
+  const idsOf = w => w.pieces.flatMap(p => [p.id, p.picture]);
   let watching = 0;
   /** Paints one picture and shows it taking shape. Null when it was stopped. */
   async function paint(request, mine, video = false) {
@@ -206,18 +206,18 @@ export function createStudio(root, host) {
       change.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } });
       parts.push(make("h3", "", "Change this picture"), wrapped("studio-change", change, go));
       if (host.pictures.offered(true)) {
-        const how = field("What should move", "", 2, { maxLength: 300, placeholder: "The waves roll in, the light turns…" }), move = button("Make it move", () => void animate(piece, how.value.trim()), "studio-gold"); move.disabled = busy;
+        const how = field("What should move", "", 2, { maxLength: 300, placeholder: "The waves roll in, the light turns…" }), move = button("Film this scene", () => void animate(piece, how.value.trim()), "studio-gold"); move.disabled = busy;
         how.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); move.click(); } });
-        parts.push(make("h3", "", "Turn it into a video"), wrapped("studio-change", how, move));
+        parts.push(make("h3", "", "Make a video of this scene"), wrapped("studio-change", how, move), make("p", "pulse-note", "A new video from the same words. It will not look exactly like this picture."));
       }
     }
     const words = field(film ? "What happens in it" : "What the painter was told", piece.words ?? "", 7, { maxLength: PICTURE_LIMITS.words, placeholder: work.brief });
     const shape = make("select"); shape.setAttribute("aria-label", "Shape"); shape.disabled = busy; for (const [id, name] of Object.entries(SHAPES)) { const o = make("option", "", name); o.value = id; shape.append(o); } shape.value = piece.shape;
     const size = make("select"); size.setAttribute("aria-label", "Size"); size.disabled = busy; for (const [id, name] of [["", "Quick"], ["1", "Large, slower"]]) { const o = make("option", "", name); o.value = id; size.append(o); } size.value = large ? "1" : ""; size.addEventListener("change", () => { large = !!size.value; });
-    const again = button(film ? piece.state === "done" ? "Make a new one" : "Make it" : piece.state === "done" ? "Paint a new one" : "Paint it", () => void version({ words: words.value.trim(), shape: shape.value, ...(piece.start ? { start: piece.start } : {}) })); again.disabled = busy || work.pieces.length >= PICTURE_LIMITS.versions && piece.state === "done";
+    const again = button(film ? piece.state === "done" ? "Make a new one" : "Make it" : piece.state === "done" ? "Paint a new one" : "Paint it", () => void version({ words: words.value.trim(), shape: shape.value })); again.disabled = busy || work.pieces.length >= PICTURE_LIMITS.versions && piece.state === "done";
     const row = (label, node) => { const r = make("label", "studio-row", label); r.append(node); return r; };
-    parts.push(make("h3", "", "What it shows"), words, ...(piece.start ? [] : [row("Shape", shape)]), row("Size", size), wrapped("pulse-actions", again));
-    if (work.pieces.length > 1 && !busy) again.after(button("Remove this one", () => { const [gone] = work.pieces.splice(at, 1); keep(); letGo([gone.id, gone.start]); render(); }));
+    parts.push(make("h3", "", "What it shows"), words, row("Shape", shape), row("Size", size), wrapped("pulse-actions", again));
+    if (work.pieces.length > 1 && !busy) again.after(button("Remove this one", () => { const [gone] = work.pieces.splice(at, 1); keep(); letGo([gone.id]); render(); }));
     if (film) parts.push(make("p", "pulse-note", `${piece.seconds ? `Made on this device in ${tookWords(piece.seconds)}. ` : ""}Five seconds, without sound. Hands, faces and fast movement often come out wrong. The saved file keeps a note of these words and that a program made it.`));
     else parts.push(make("p", "pulse-note", `${piece.seconds ? `Painted on this device in ${tookWords(piece.seconds)}. ` : ""}Hands, faces and lettering often come out wrong. The saved file keeps a note of these words and that a program painted it.`));
     return parts;
@@ -307,9 +307,9 @@ export function createStudio(root, host) {
     const i = work.pieces.indexOf(piece), old = { ...piece }, had = piece.state === "done";
     if (painted(work.kind)) {
       const film = work.kind === "video"; piece.state = "writing"; render();
-      if (!piece.words) { say("Imagining it…"); piece.words = await describe(work.brief, mine, film ? videoPrompt(work.brief, piece.scene) : undefined); if (mine !== job) return; renderSide(); }
+      if (!piece.words) { say("Imagining it…"); piece.words = await describe(piece.scene ? `${piece.scene} ${work.brief}`.slice(0, PICTURE_LIMITS.words) : work.brief, mine, film ? videoPrompt(work.brief, piece.scene) : undefined); if (mine !== job) return; renderSide(); }
       // A change is told to the painter alone, beside the picture it is made from.
-      const made = await paint({ words: piece.from ? piece.change : piece.words, shape: piece.shape, ...(piece.from || piece.start ? { from: piece.from ?? piece.start } : {}) }, mine, film); if (!made) return;
+      const made = await paint({ words: piece.from ? piece.change : piece.words, shape: piece.shape, ...(piece.from ? { from: piece.from } : {}) }, mine, film); if (!made) return;
       delete piece.from; delete piece.scene; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
     } else if (work.kind === "sheet") {
       const before = had ? pieceText(piece) : ""; piece.state = "writing"; leftBlank = false; render();
@@ -347,21 +347,21 @@ export function createStudio(root, host) {
     return words || wish;
   }
   /** Another version of this picture: changed, or painted again. */
-  async function version({ words, shape, change = "", from, start }) {
+  async function version({ words, shape, change = "", from }) {
     if (busy || !work) return;
     if (pictureRefused(words) || host.screen(words)) { say(PICTURE_REFUSED, "aegis"); return; }
     if (!paintable(work.kind)) return;
     const open = work.pieces[at].state === "done" ? null : work.pieces[at], piece = open ?? newPiece({ heading: change });
-    Object.assign(piece, { words, change, shape, large, ...(from ? { from } : {}), ...(start ? { start } : {}) }); if (!open) { work.pieces.push(piece); at = work.pieces.length - 1; }
+    Object.assign(piece, { words, change, shape, large, ...(from ? { from } : {}) }); if (!open) { work.pieces.push(piece); at = work.pieces.length - 1; }
     const shown = work, ended = await run();
     // A version that never came is taken back out; the first one stays to be tried again.
     if (!ended && !open && work === shown && !busy) { const why = status; work.pieces = work.pieces.filter(p => p !== piece); render(); say(why, "error"); }
   }
-  /** The picture that is open, as the first moment of a video. */
+  /** VIDEO-1: a new video of the scene in the open picture. Its words are used, not the picture: the model changes a picture it is given within a few frames. */
   function animate(piece, how = "") {
     if (busy || !work) return Promise.resolve(false);
     if (pictureRefused(how) || host.screen(how)) { say(PICTURE_REFUSED, "aegis"); return Promise.resolve(false); }
-    return begin({ kind: "video", brief: how || "Bring this picture to life with gentle, natural movement.", shape: piece.shape, title: work.title, start: piece.id, scene: piece.words });
+    return begin({ kind: "video", brief: how || "Bring this scene to life with gentle, natural movement.", shape: piece.shape, title: work.title, scene: piece.words });
   }
   let wanted = "picture";
   function paintable(kind = "picture") { wanted = kind; const why = host.pictures.missing(kind === "video"); ui.get.hidden = !why || !host.pictures.offered(); if (why) say(why, "error"); return !why; }
@@ -396,14 +396,14 @@ export function createStudio(root, host) {
   }
   function dropOld(all) { works = all.slice(0, LIMITS.works); letGo(all.slice(LIMITS.works).flatMap(idsOf)); }
   /** Start something new. Resolves true when every piece was written. */
-  async function begin({ kind, brief, count = 0, shape = "wide", title = "", start = "", scene = "" }) {
+  async function begin({ kind, brief, count = 0, shape = "wide", title = "", scene = "" }) {
     // "Five slides" are five with the title slide, which the deck always has.
     if (kind === "slides" && count > 2) count--;
     stopTalk(); showing = false; ui.get.hidden = true;
     if (painted(kind)) {
       if (pictureRefused(brief)) { say(PICTURE_REFUSED, "aegis"); return false; }
-      if (!paintable(kind)) { if (!start) { ui.kind.value = kind; ui.ask.value = brief; } render(); if (start) say(host.pictures.missing(true), "error"); return false; }
-      work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: brief.slice(0, LIMITS.brief), title: title || pictureTitle(brief), subtitle: "", theme: "", source: "", at: Date.now(), pieces: [newPiece({ heading: "", shape, large, ...(start ? { start, scene } : {}) })] };
+      if (!paintable(kind)) { if (!scene) { ui.kind.value = kind; ui.ask.value = brief; } render(); if (scene) say(host.pictures.missing(true), "error"); return false; }
+      work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: brief.slice(0, LIMITS.brief), title: title || pictureTitle(brief), subtitle: "", theme: "", source: "", at: Date.now(), pieces: [newPiece({ heading: "", shape, large, ...(scene ? { scene } : {}) })] };
       dropOld([work, ...works]); at = 0; const made = work, ended = await run();
       if (!ended && status === PICTURE_REFUSED && !busy) { works = works.filter(w => w !== made); if (work === made) work = null; render(); }
       return ended;

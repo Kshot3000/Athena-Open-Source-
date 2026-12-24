@@ -59,11 +59,11 @@ export function picturePrompt(brief) {
 If the request is sexual, or asks for a real, named, living or recently living person, reply with only the word NO.
 Otherwise reply with one paragraph of 40 to 80 words and nothing else. Say what is in the picture and what it is doing, then the place, the light, the colors and the style. Keep everything the request asks for, and add only what helps it look good. Follow a style the request names; if it names none, choose a photograph or a painting, whichever suits it. Do not ask for words or letters in the picture unless the request does; then put them in double quotes.`;
 }
-/** The same for a video. With `scene`, the picture it begins with is already there. */
+/** The same for a video. `scene` describes a painted picture whose scene is filmed anew. The film maker never sees that picture. */
 export function videoPrompt(brief, scene = "") {
-  return `Describe a silent video of five seconds so that a film maker who has never heard the request can make it. ${scene ? `It begins with this picture: ${quote(scene)} ` : ""}The request: ${quote(brief)}
+  return `Describe a silent video of five seconds so that a film maker who has never heard the request can make it. ${scene ? `It shows the scene of this picture: ${quote(scene)} ` : ""}The request: ${quote(brief)}
 If the request is sexual, or asks for a real, named, living or recently living person, reply with only the word NO.
-Otherwise reply with one paragraph of 40 to 80 words and nothing else. It is one single shot without a cut. ${scene ? "Keep everything in the picture as it is. Say what moves in it and how, and what the camera does." : "Say who or what is in it, the one thing that happens and how it moves, then the place, the light, the style and what the camera does."} Choose movement that is simple and slow enough for five seconds. Do not ask for words, letters, speech or sound.`;
+Otherwise reply with one paragraph of 40 to 80 words and nothing else. It is one single shot without a cut. ${scene ? "The film maker cannot see the picture, so first describe again who or what is in it, what it is made of, the place, the light, the colors and the style. Then say the one thing that moves and how, and what the camera does." : "Say who or what is in it, the one thing that happens and how it moves, then the place, the light, the style and what the camera does."} Choose movement that is simple and slow enough for five seconds. Do not ask for words, letters, speech or sound.`;
 }
 /** The description, "" when it cannot be used, or null when she declined. */
 export function readDescription(reply) {

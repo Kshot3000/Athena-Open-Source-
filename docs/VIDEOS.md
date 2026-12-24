@@ -1,7 +1,7 @@
 # Videos (VIDEO-1)
 
 "Make a video of waves breaking on a lighthouse", **Video** in the Studio, or
-**Make it move** on a picture she painted ("make it move" works too). Athena
+**Film this scene** on a picture she painted ("make it move" works too). Athena
 describes the shot, then a program on the PC makes five silent seconds of it.
 Every version stays until it is removed, and is saved as a WebM file.
 
@@ -19,8 +19,8 @@ The same way as [pictures](PICTURES.md), with the same program:
    was taught, 121 frames at 24 a second. Then it ends. One picture or video is
    made at a time.
 3. Quick is 832 x 480, Large 1280 x 704; tall and square have their own sizes.
-4. A video can begin with a picture she painted. That picture's file stays until
-   the last video that begins with it is deleted.
+4. **Film this scene** makes a new video from the words of a painted picture. It
+   does not begin with the picture itself: see "Tried on a real PC".
 5. Videos lie beside the pictures in `made-pictures`. The page plays them from
    memory, so the content policy allows `blob:` for media and nothing else.
 
@@ -28,8 +28,7 @@ The same way as [pictures](PICTURES.md), with the same program:
 
 - Nothing goes online.
 - She refuses what she refuses for pictures: nothing sexual, and no real, named
-  people. A video never begins with the owner's own photo, only with a picture
-  she painted.
+  people. No video is made from the owner's own photos.
 - Each saved file keeps the program's own note of how it was made.
 - A child's profile has neither pictures nor videos.
 
@@ -47,7 +46,26 @@ MIT licence, but does not run in this program and would bring Python with it.
 
 `node tests/video-browser.mjs` drives the page with a drawn test clip.
 `ATHENA_VIDEOS=<folder of the finished download> cargo test the_real_film_maker`
-makes one real small clip (`ATHENA_WORDS`, `ATHENA_FROM`, `ATHENA_LARGE=1`).
+makes one real small clip (`ATHENA_WORDS`, `ATHENA_LARGE=1`).
 
-Not yet proven: the real model on Windows and a graphics card, its speed, and
-how good the clips are.
+## Tried on a real PC
+
+2026-12-24, Windows, one RTX 3090, the same program, files and options as the app,
+started by hand. Each clip has 121 frames.
+
+| Clip | Time | Of which developing | Peak graphics memory |
+| --- | --- | --- | --- |
+| Lighthouse, 832 x 480 | 94 to 114 s | 72 s | 7.1 GB |
+| Lighthouse, 1280 x 704 | 313 s | 264 s | 9.6 GB |
+| Fox, 832 x 480 | 96 s | 73 s | 7.0 GB |
+
+- Edge played all three without a dropped frame, and showed the moving preview.
+- Judged from still frames: the lighthouse and its waves are good, better in
+  Large, but the beam does not clearly turn. The fox is good until the last half
+  second, when its tail and a front leg go wrong. No flicker and no seams.
+- A video given a picture to begin with (`-i`) kept it for only a few frames:
+  the marble owl grew feathers and the colors jumped. Another sampler did not
+  help. So the app makes a new video from the picture's words instead.
+
+Not yet proven: a video made inside the installed app from start to end, other
+graphics cards, and a PC without one, which will need far longer.

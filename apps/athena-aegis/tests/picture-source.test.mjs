@@ -51,11 +51,11 @@ test("an open picture is brought to life by asking", () => {
 });
 test("a video is described with its movement, and says how far it is", () => {
   assert.match(P.videoPrompt("a fox"), /five seconds.*"a fox"/s); assert.match(P.videoPrompt("x"), /reply with only the word NO/);
-  assert.match(P.videoPrompt("the light turns", "A white lighthouse."), /begins with this picture: "A white lighthouse\."/);
+  assert.match(P.videoPrompt("the light turns", "A white lighthouse."), /scene of this picture: "A white lighthouse\."/);
   assert.equal(P.progressWords({ phase: "painting", step: 2, steps: 3 }, true), "Filming, step 2 of 3…"); assert.equal(P.progressWords(), "Mixing her colors…");
 });
-test("a video is kept with the picture it began with, and never as a picture", () => {
-  const id = "00000000-0000-4000-8000-000000000001", start = "00000000-0000-4000-8000-000000000002";
-  const piece = { state: "done", id, start, words: "waves", shape: "wide", seconds: 90 }, storage = { getItem: () => JSON.stringify([{ id: "a", kind: "video", title: "Waves", pieces: [piece, { ...piece, start: "../x" }, { ...piece, id: "../x" }] }]) };
-  const [work] = loadWorks(storage); assert.equal(work.pieces.length, 2); assert.equal(work.pieces[0].start, start); assert.equal("start" in work.pieces[1], false); assert.equal(fileName(work), "Waves.webm");
+test("a video is kept, and never as a picture", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const piece = { state: "done", id, words: "waves", shape: "wide", seconds: 90 }, storage = { getItem: () => JSON.stringify([{ id: "a", kind: "video", title: "Waves", pieces: [piece, { ...piece, id: "../x" }] }]) };
+  const [work] = loadWorks(storage); assert.equal(work.pieces.length, 1); assert.equal(work.pieces[0].id, id); assert.equal(fileName(work), "Waves.webm");
 });

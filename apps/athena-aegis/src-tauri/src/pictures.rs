@@ -151,7 +151,7 @@ fn arguments(tools: &Tools, request: &PictureRequest, words: &str, (w, h): (u32,
     spare(&mut args);
     args
 }
-fn video_arguments(tools: &Tools, seed: u32, words: &str, (w, h): (u32, u32), frames: u32, from: Option<&Path>, out: &Path, preview: &Path) -> Vec<String> {
+fn video_arguments(tools: &Tools, seed: u32, words: &str, (w, h): (u32, u32), frames: u32, out: &Path, preview: &Path) -> Vec<String> {
     let path = |p: &Path| p.to_string_lossy().into_owned();
     let mut args: Vec<String> = [
         "-M", "vid_gen", "--diffusion-model", &path(&tools.model), "--t5xxl", &path(&tools.reader), "--vae", &path(&tools.finish),
@@ -160,8 +160,6 @@ fn video_arguments(tools: &Tools, seed: u32, words: &str, (w, h): (u32, u32), fr
         "--diffusion-fa", "--offload-to-cpu", "--mmap", "--vae-tiling",
         "--preview", "proj", "--preview-path", &path(preview), "-o", &path(out),
     ].iter().map(|a| a.to_string()).collect();
-    // The picture it begins with.
-    if let Some(from) = from { args.extend(["-i".into(), path(from)]); }
     spare(&mut args);
     args
 }
@@ -231,7 +229,7 @@ pub async fn make_picture(app: AppHandle, painter: State<'_, Painter>, request: 
     make(app, painter, request, on_progress, Craft::Picture).await
 }
 
-/// VIDEO-1: five silent seconds. `from` is the picture it begins with.
+/// VIDEO-1: five silent seconds, from words alone.
 #[tauri::command]
 pub async fn make_video(app: AppHandle, painter: State<'_, Painter>, request: PictureRequest, on_progress: Channel<Painting>) -> Result<Made, String> {
     make(app, painter, request, on_progress, Craft::Video).await
@@ -242,7 +240,7 @@ async fn make(app: AppHandle, painter: State<'_, Painter>, request: PictureReque
     let (width, height) = if craft == Craft::Video { video_size(&request.shape, request.large)? } else { size(&request.shape, request.large)? };
     let folder = packs::folder(&app, craft.pack()).ok_or(if craft == Craft::Video { "Get Making videos under Downloads first." } else { "Get Painting pictures under Downloads first." })?;
     let made = made_folder(&app)?;
-    let from = request.from.as_deref().map(|id| made_file(&made, id, Craft::Picture)).transpose()?;
+    let from = request.from.as_deref().filter(|_| craft == Craft::Picture).map(|id| made_file(&made, id, Craft::Picture)).transpose()?;
     if from.as_ref().is_some_and(|f| !f.is_file()) { return Err("The picture to change is no longer here.".into()); }
     let cancel = CancellationToken::new();
     {
@@ -259,7 +257,7 @@ async fn make(app: AppHandle, painter: State<'_, Painter>, request: PictureReque
     let started = Instant::now();
     let args = match craft {
         Craft::Picture => arguments(&tools, &request, &words, (width, height), from.as_deref(), &out, &preview),
-        Craft::Video => video_arguments(&tools, request.seed, &words, (width, height), FRAMES, from.as_deref(), &out, &preview),
+        Craft::Video => video_arguments(&tools, request.seed, &words, (width, height), FRAMES, &out, &preview),
     };
     let ended = paint(craft, &tools.program, args, &cancel, |p| { let _ = on_progress.send(p); }).await;
     let _ = std::fs::remove_file(&preview);
@@ -322,6 +320,10 @@ mod tests {
         assert_eq!(step_in("", 4), None);
         assert_eq!(step_in("  |=====>     | 2/3 - 40.1s/it", 3), Some(2));
         assert_eq!(step_in("  |=====>     | 2/3 - 40.1s/it", 4), None);
+        // As the real program writes it on Windows, while filming and while developing.
+        assert_eq!(step_in("\r  |=================================>                | 2/3 - 3.23s/it\x1b[K", 3), Some(2));
+        assert_eq!(step_in("\r  |==================================================| 3/3 - 3.25s/it\x1b[K\r\n", 3), Some(3));
+        assert_eq!(step_in("\r  |===============>                                  | 3/10 - 6.97s/it\x1b[K", 3), None);
     }
 
     /// The real program and model, when they are on this machine:
@@ -351,10 +353,9 @@ mod tests {
         let out = std::env::temp_dir().join(format!("athena-{}.webm", uuid::Uuid::new_v4()));
         let preview = std::env::temp_dir().join("athena-preview.webp");
         let words = std::env::var("ATHENA_WORDS").unwrap_or_else(|_| "Tall waves roll in and break around a white lighthouse at night while its beam turns slowly. The camera stays still.".into());
-        let from = std::env::var_os("ATHENA_FROM").map(PathBuf::from);
         let (size, frames) = if std::env::var_os("ATHENA_LARGE").is_some() { (video_size("wide", true).unwrap(), FRAMES) } else { ((416, 224), 17) };
         let mut seen = Vec::new();
-        let args = video_arguments(&tools, 7, &words, size, frames, from.as_deref(), &out, &preview);
+        let args = video_arguments(&tools, 7, &words, size, frames, &out, &preview);
         paint(Craft::Video, &tools.program, args, &CancellationToken::new(), |p| { println!("{} {}", p.phase, p.step); seen.push(p.step); }).await.unwrap();
         println!("{}", out.display());
         assert_eq!(seen, [0, 1, 2, 3]);

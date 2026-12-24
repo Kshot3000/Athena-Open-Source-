@@ -4563,7 +4563,7 @@ function handleOneMore({about,named},content,t,options){
 function handleMove(content,t,options){
   if(t.messages.at(-1)?.source!=="studio")return false;
   const moving=studio.move();if(!moving)return false;
-  answerLocally(t,content,studio.busy?`I'm making a video from “${studio.work.title}” in the Studio.`:studio.status,"studio",options);
+  answerLocally(t,content,studio.busy?`I'm making a video of the scene in “${studio.work.title}”. It is new, so it will not look exactly like the picture.`:studio.status,"studio",options);
   if(!studio.busy)return true;
   const message=t.messages.at(-1),work=studio.work;
   void moving.then(done=>{message.content=done?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:`Your video is not made. ${studio.status}`;persistConversations();renderAll();});
