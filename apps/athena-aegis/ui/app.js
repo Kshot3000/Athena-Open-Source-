@@ -183,7 +183,7 @@ import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
 import { createBook } from "./words-book.mjs";
 import { createWordsView } from "./words-view.mjs";
-import { parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
+import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
 import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
 import { createPdfView } from "./pdf-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
@@ -1718,6 +1718,9 @@ async function lookAtScreen(onlyWindow=false){
   }catch(error){info(error?.message||String(error));return false;}
   finally{looking=false;}
 }
+const pdfHeld=new WeakMap();
+/** The PDF in this chat, as the file that was chosen, unless it was taken out again. */
+const pdfHere=t=>{const held=!childHere&&t?pdfHeld.get(t):null;return held&&t.document===held.doc&&!t.photo?held.file:null;};
 async function attachDocument(file){
   if(!file)return;
   if(isBook(file.name)&&!childHere){void books.take(file);return;}
@@ -1725,12 +1728,14 @@ async function attachDocument(file){
   const t=current();if(!t)return;
   const verdict=gateToolCall("file-read",{path:file.name},state.toolPermissions);
   if(verdict.decision==="deny"){info("Aegis did not open this file. Its name looks like a credential, or file reading is off in Tool permissions.");return;}
+  // PDF-SMALLER-1: the file itself, for "make this PDF smaller". Also one she can't read, such as a scan.
+  const held=/\.pdf$/i.test(file.name)?{file,doc:t.document}:null;if(held)pdfHeld.set(t,held);else pdfHeld.delete(t);
   const reading=state.readingDocument={thread:t,name:file.name,page:0,total:0};
   renderComposer();
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
     const doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();}});
-    doc.since=t.messages.length;t.document=doc;delete t.photo;
+    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;
     info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
@@ -5385,8 +5390,8 @@ async function sendMessage(options={}){
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   const oddsRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseOddsRequest(said):null;
   if(oddsRequest){const ot=current();if(ot&&handleOddsRequest(oddsRequest,content,ot,options))return;}
-  const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said):null;
-  if(pdfRequest){const pt=current();if(pt){answerLocally(pt,content,pdfAnswer(pdfRequest.task),"pdf",options);pdfView.open(pdfRequest);return;}}
+  const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
+  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
   // CUT-OUT-1: with a photo in the chat, "remove the background" is about that one.
   const cutRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCutRequest(said,{photo:!!current()?.photo}):null;
   if(cutRequest){const pt=current();if(pt){const file=pt.photo?photoFile(pt.photo):null;answerLocally(pt,content,cutAnswer(!!file),"photos",options);photos.cut(cutRequest.behind,file);return;}}

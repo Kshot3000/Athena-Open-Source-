@@ -1764,13 +1764,13 @@
   <section class="pdf-first start">
     <img class="start-art" src="./assets/start/pdf.webp" alt="" decoding="async">
     <h3>Put your PDF in order</h3>
-    <p class="start-words">Combine files, change the pages, fill one in or sign it. Your files stay on this device and are never changed: you save a new one.</p>
+    <p class="start-words">Combine files, change the pages, fill one in, sign it or make it smaller. Your files stay on this device and are never changed: you save a new one.</p>
     <div class="pulse-actions"><button type="button" class="pdf-gold" data-pdf="choose">Choose PDFs or photos</button></div>
     <ol class="start-steps"><li>Choose one file or many</li><li>Put the pages in order</li><li>Write on a page or sign it</li><li>Save it as a new PDF</li></ol>
   </section>
   <section class="pdf-all" aria-label="The pages">
     <div class="pdf-tools" role="group" aria-label="Change the pages">
-      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
+      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="shrink">Make smaller</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
     </div>
     <ol class="pdf-list" data-pdf="list" tabindex="0" aria-label="The pages, in order"></ol>
     <div class="pdf-foot"><p data-pdf="count"></p><button type="button" data-pdf="part" hidden>Save chosen pages</button><button type="button" class="pdf-gold" data-pdf="save">Save PDF</button></div>
@@ -1789,6 +1789,17 @@
     <label class="pdf-line"><span>Or type your name</span><input data-pdf="name" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
     <p class="pdf-hint">This is a picture of your signature, like one on paper. It is gone when you close Athena.</p>
     <div class="pdf-do"><button type="button" data-pdf="clear">Clear</button><button type="button" data-pdf="leave">Cancel</button><button type="button" class="pdf-gold" data-pdf="place">Put it on the page</button></div>
+  </section>
+  <section class="pdf-card" data-pdf="less" role="group" aria-label="Make the PDF smaller" hidden>
+    <h3>Make it smaller</h3>
+    <p class="pdf-hint" data-pdf="now" role="status"></p>
+    <div class="pdf-sizes" role="radiogroup" aria-label="How small">
+      <label data-size="clear" hidden><input type="radio" name="pdf-size"><span><b>Clearest</b><small>Good for printing</small></span><output></output></label>
+      <label data-size="email" hidden><input type="radio" name="pdf-size"><span><b>For email</b><small>Reads well on a screen</small></span><output></output></label>
+      <label data-size="small" hidden><input type="radio" name="pdf-size"><span><b>As small as it gets</b><small>Small print in scans may blur</small></span><output></output></label>
+    </div>
+    <p class="pdf-hint" data-pdf="fits"></p>
+    <div class="pdf-do"><button type="button" data-pdf="keep">Cancel</button><button type="button" class="pdf-gold" data-pdf="least">Save smaller PDF</button></div>
   </section>
   <form class="pdf-card" data-pdf="lock" aria-label="A locked PDF" autocomplete="off" hidden>
     <h3>This PDF is locked</h3>
