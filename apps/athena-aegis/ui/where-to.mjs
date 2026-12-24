@@ -87,6 +87,7 @@ const PLACES = [
   ["PDF pages", "pdfs?(?: (?:pages?|editor|tools?))?", "open PDF pages"],
   ["Guess the word", "guess the word|word (?:game|puzzle)s?", "open guess the word"],
   ["Books", "(?:e-?)?books?|book ?shelf|e-?(?:book )?readers?|audio ?books?", "open my books"],
+  ["Kids' corner", "(?:kid'?s?'?|child(?:ren)?'?s?) (?:corner|page|learning(?: (?:tool|page|corner))?|area|section)|abc'?s|alphabet", "open the kids' corner"],
   ["Sudoku", "su ?do ?kus?|number puzzles?|sudoku (?:puzzles?|board|game)", "play sudoku"],
   ["Strong passwords", "(?:strong )?passwords?(?: (?:generator|maker|page|tool))?", "open strong passwords"],
   ["QR codes", "qr(?:[- ]?codes?)?", "open QR codes"],

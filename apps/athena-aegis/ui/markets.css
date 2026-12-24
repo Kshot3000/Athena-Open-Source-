@@ -58,7 +58,7 @@
 .markets-readout b {font-weight:600;color:#fff}
 .markets-readout small {font-size:var(--a-type-small);color:#a9c0cf}
 .markets-readout i {align-self:center;width:calc(14*var(--a-px));height:3px;border-radius:3px}
-.markets-chart {position:relative;isolation:isolate;height:clamp(calc(280*var(--a-px)),calc(100dvh - 508*var(--a-px)),calc(760*var(--a-px)));margin-top:calc(6*var(--a-px));font-size:calc(13*var(--a-px));border-radius:calc(8*var(--a-px))}
+.markets-chart {position:relative;isolation:isolate;height:clamp(calc(280*var(--a-px)),calc(100dvh - 536*var(--a-px)),calc(760*var(--a-px)));margin-top:calc(6*var(--a-px));font-size:calc(13*var(--a-px));border-radius:calc(8*var(--a-px))}
 .markets-chart[data-panes="1"] {height:clamp(calc(400*var(--a-px)),calc(100dvh - 400*var(--a-px)),calc(860*var(--a-px)))}
 .markets-chart[data-panes="2"] {height:clamp(calc(500*var(--a-px)),calc(100dvh - 300*var(--a-px)),calc(940*var(--a-px)))}
 .markets-main[data-state=loading] .markets-chart {opacity:.45;transition:opacity .2s .15s}
@@ -92,6 +92,36 @@
 .markets-found small {font-size:var(--a-type-small);color:#a9c0cf;font-weight:400}
 .markets-found small:nth-child(2) {grid-row:2}
 .markets-found small:nth-child(3) {grid-row:1/3;grid-column:2;align-self:center}
+/* The page takes the colour of the move, faintly, behind the price. The arrow and the sign say it too. */
+.markets[data-way=up] {--tide:#4ade9b}
+.markets[data-way=down] {--tide:#e8663a}
+.markets[data-way] .markets-stage {background:radial-gradient(ellipse 80% 62% at 12% 0,color-mix(in srgb,var(--tide,#4c9be8) 24%,transparent),transparent 72%),linear-gradient(170deg,#0e2549,var(--a-panel) 60%)}
+.markets-price b {letter-spacing:-.015em}
+.markets-head .now-facts div:has(.markets-track) {flex-wrap:wrap}
+.markets-track {position:relative;flex:1 0 100%;height:calc(5*var(--a-px));margin:calc(4*var(--a-px)) 0 calc(5*var(--a-px));border-radius:3px;background:linear-gradient(90deg,#4c9be840,#8fe0ffb3)}
+.markets-track i {position:absolute;top:50%;width:calc(12*var(--a-px));height:calc(12*var(--a-px));margin:calc(-6*var(--a-px)) 0 0 calc(-6*var(--a-px));border-radius:50%;background:#fff;border:2px solid #0b1a33;box-sizing:border-box}
+/* One part for each sign, in the order up, even, down. */
+.markets-lean {display:flex;gap:3px;margin-bottom:calc(10*var(--a-px))}
+.markets-lean i {flex:1;height:calc(10*var(--a-px));background:#8fa9ba}
+.markets-lean i:first-child {border-radius:calc(5*var(--a-px)) 0 0 calc(5*var(--a-px))}
+.markets-lean i:last-child {border-radius:0 calc(5*var(--a-px)) calc(5*var(--a-px)) 0}
+.markets-lean i[data-lean=up] {background:#4ade9b}
+.markets-lean i[data-lean=down] {background:#e8663a}
+/* The open Fold and a narrow window: the chart comes first, the ranges of the price after it. */
+@media (max-width:1000px) and (min-width:761px) {
+ .markets-stage {display:flex;flex-direction:column}
+ .markets-head {display:contents}
+ .markets-head .now-facts {order:2;margin-top:calc(12*var(--a-px))!important}
+ .markets-tools {order:1}
+ .markets-acts {margin-left:0}
+ .markets-readout:not([data-held]):has(.markets-line)>:not(.markets-line) {display:none}
+ .markets-under {order:3}
+ .markets-under {flex-wrap:nowrap;gap:calc(6*var(--a-px))}
+ .markets-under span {flex-basis:0}
+ .markets .markets-under button {padding-inline:calc(10*var(--a-px))}
+ .markets-chart {height:calc(300*var(--a-px))}
+ .markets-under {margin-bottom:0}
+}
 @media (max-width:1240px) {.markets .markets-body {grid-template-columns:calc(270*var(--a-px)) minmax(0,1fr)}}
 /* A phone: the list is a row to swipe above the chart, and the page scrolls as one. */
 @media (max-width:760px) {
@@ -100,18 +130,28 @@
  .markets .markets-side .now-rail {flex-wrap:nowrap;padding:2px 0 calc(8*var(--a-px));border:0}
  .markets-list {display:flex;gap:calc(8*var(--a-px));overflow-x:auto;scrollbar-width:none;padding:0!important}
  .markets-list li {flex:none;border:0!important}
- .markets-list .markets-wait {min-height:calc(76*var(--a-px));flex:1}
- .markets .markets-list .now-price {width:calc(176*var(--a-px));min-height:calc(76*var(--a-px));grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"name name" "price delta";align-content:space-between;padding:calc(9*var(--a-px)) calc(11*var(--a-px));border-radius:calc(14*var(--a-px));border:1px solid #62e5ff2e;background:var(--a-panel)}
- .markets .markets-list .now-price[aria-current] {box-shadow:none;border-color:var(--energy)}
- .markets-list .now-price>:nth-child(2),.markets-list .now-name small {display:none}
+ .markets-list .markets-wait {min-height:calc(116*var(--a-px));flex:1}
+ .markets .markets-list .now-price {width:calc(140*var(--a-px));min-height:calc(116*var(--a-px));grid-template:"name" auto "price" auto "delta" auto "chart" 1fr/minmax(0,1fr);gap:calc(1*var(--a-px)) 0;padding:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px));border-radius:calc(14*var(--a-px));border:1px solid #62e5ff2e;background:linear-gradient(170deg,#12305c,#0b1c39)}
+ .markets .markets-list .now-price[aria-current] {box-shadow:none;border-color:var(--energy);background:linear-gradient(170deg,#1f4d8a,#10294f)}
+ .markets-list .now-name small {display:none}
+ .markets-list .now-price>:last-child {justify-self:start}
+ .markets-list .now-price .now-chart {height:calc(34*var(--a-px));align-self:end;margin-top:calc(4*var(--a-px))}
+ .markets .markets-list .now-wash {fill:color-mix(in srgb,var(--way,#62e5ff) 18%,transparent)}
+ .markets-list .now-price .now-stroke {stroke-width:2}
  .markets-list .now-price b {text-align:left}
  .markets-main {overflow:visible;gap:calc(12*var(--a-px))}
- .markets-stage {padding:calc(12*var(--a-px))}
+ .markets-stage {padding:calc(14*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px))}
+ .markets-price b {font-size:calc(42*var(--a-px));line-height:1.12}
+ .markets-price .now-delta {font-size:var(--a-type-lead)}
+ .markets-price b {flex-basis:100%}
  /* The chart comes right after the price; what can be done with it stands below. */
  .markets-stage {display:flex;flex-direction:column}
  .markets-head {display:contents}
  .markets-head .now-facts {order:3;gap:calc(4*var(--a-px)) calc(16*var(--a-px));margin-top:calc(12*var(--a-px))!important}
- .markets-tools {order:1}.markets-pair {order:2}
+ .markets-tools {order:1}.markets-pair {order:2}.markets-under {order:4}
+ .markets-under {flex-wrap:nowrap;gap:calc(6*var(--a-px))}
+ .markets-under span {flex-basis:0}
+ .markets .markets-under button {padding-inline:calc(10*var(--a-px))}
  .markets-set[data-markets=ranges] {width:100%}
  .markets .markets-set[data-markets=ranges] button {flex:1;min-width:0;padding:0}
  .markets-acts {margin-left:0;position:static;width:100%}
@@ -119,8 +159,16 @@
  .markets-tools {position:relative;gap:calc(8*var(--a-px))}
  .markets-menu [data-markets=switches] {grid-template-columns:1fr}
  .markets-menu {left:0;right:0;width:auto;top:auto;bottom:calc(100% + 8*var(--a-px))}
- .markets-chart {height:42dvh;font-size:calc(12*var(--a-px))}
+ /* The chart runs to both edges of its card. */
+ .markets-chart {margin-inline:calc(-14*var(--a-px));height:max(calc(250*var(--a-px)),32dvh);border-radius:0;font-size:calc(12*var(--a-px))}
  .markets-chart[data-panes="1"] {height:58dvh}.markets-chart[data-panes="2"] {height:70dvh}
- .markets-readout {gap:calc(2*var(--a-px)) calc(12*var(--a-px))}
+ /* Two rows and no more, so the chart stays where it is: the lines by name, or the bar under the finger. */
+ .markets-readout {gap:calc(2*var(--a-px)) calc(12*var(--a-px));height:2.9em;overflow:hidden;align-content:start;line-height:1.4}
+ .markets-readout[data-held] .markets-line,.markets-readout:not([data-held]):has(.markets-line)>:not(.markets-line) {display:none}
+ .markets-readout:not(:has(.markets-line)) {height:1.5em}
+ .markets-head .now-facts div:has(.markets-track) {flex:1 1 calc(150*var(--a-px));justify-content:space-between}
+ .markets-head .now-facts dt {flex-basis:100%}
 }
+
+
 .markets-under button {flex:none;white-space:nowrap}

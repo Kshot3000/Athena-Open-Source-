@@ -38,6 +38,7 @@ const LINES = [
   ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
   ["Read you a book, a few pages or the whole of it", ["nav-books"], "read me a christmas carol"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
+  ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
 ];
 export function helpReply(tools, { child = false } = {}) {
   const here = new Set(tools.map(tool => tool.target));

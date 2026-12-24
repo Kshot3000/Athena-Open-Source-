@@ -63,7 +63,7 @@ async function round(name, options) {
   await page.waitForTimeout(400); await page.keyboard.press("Escape"); assert.equal(await page.isVisible("#markets [data-markets=menu]"), false); assert.ok(await page.isVisible("#markets"), "Escape closes the menu first");
   assert.equal(await page.locator("#markets .markets-pane").count(), 2); await shot("3-everything"); await fits(page);
   // The keyboard reads the chart.
-  await page.focus("#markets [data-markets=chart]"); const last = await text(page, "readout"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); assert.notEqual(await text(page, "readout"), last, "an arrow reads another bar"); assert.match(await text(page, "status"), /close/);
+  await page.mouse.move(2, 2); await page.focus("#markets [data-markets=chart]"); const last = await text(page, "readout"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); assert.notEqual(await text(page, "readout"), last, "an arrow reads another bar"); assert.match(await text(page, "status"), /close/);
   // The owner's own price.
   await press(page, "mark"); await page.locator("#markets [data-markets=chart]").evaluate(node => node.scrollIntoView({ block: "center" })); const box = await page.locator("#markets [data-markets=chart]").boundingBox(); await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.25); await page.waitForTimeout(300);
   assert.match(await text(page, "line"), /Marked/); assert.equal(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("athena.markets.v1")).marks).flat().length), 1);
