@@ -1,4 +1,6 @@
 import test from "node:test";
+import { plainView } from "../ui/everyday-asks.mjs";
+import { notOnGlobe } from "../ui/view-tool.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CENTER, EDGE_LY, GALAXY, JOURNEY, PLACES, SCALES, facing, factsOfPlace, farWords, findPlace, journeyLine, parseUniverseRequest, placeById, scaleById, tellOfPlace } from "../ui/universe-source.mjs";
@@ -42,4 +44,10 @@ test("places are asked for by name, and the sky keeps its own asks", () => {
 test("the journey goes outward and has a line for every stop", () => {
   for (const id of JOURNEY) assert.ok(journeyLine(id).length > 40, id); assert.equal(JOURNEY.at(-1), "universe");
   assert.match(farWords(2.5e6), /2\.5 million light years/); assert.doesNotMatch(PLACES.map(p => p.tell).join(" "), /[–—]/);
+});
+
+test("Andromeda with a capital is the galaxy, not the place in Indonesia", () => {
+  for (const [ask, place] of [["Take me to Andromeda", "andromeda"], ["Fly me to Sirius", "sirius"], ["Take me to the Whirlpool Galaxy", "whirlpool"]]) assert.equal(parseUniverseRequest(plainView(ask))?.place, place, ask);
+  for (const ask of ["Take me to Paris", "Take me to Orion, Michigan"]) assert.match(plainView(ask), /^\/world fly me to/, ask);
+  assert.equal(notOnGlobe("Andromeda")?.view, "solar_system"); assert.equal(notOnGlobe("Paris"), null);
 });

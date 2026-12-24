@@ -4,6 +4,7 @@
 // wrong, a view. Only wording changes here: each view still decides whether
 // it can answer, and the chat keeps the owner's own words.
 import { countryCalled } from "./world-places.mjs";
+import { parseUniverseRequest } from "./universe-source.mjs";
 
 const LEAD = /^(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) (?:you|we|i) (?=(?:show|see|play|open|put|bring|pull|graph|draw|plot|beat)\b))?(?:please )?/i;
 const NOT_PLACES = /^(?:the )?(?:mercury|venus|earth|mars|jupiter|saturn|uranus|neptune|pluto|sun|moon|settings|tools|files|memory|home|chat|menu|help|music|chess|graphs?|reminders|voice|night sky|solar system)\b/i;
@@ -68,7 +69,8 @@ export function plainView(text) {
   if (!raw || raw.length > 160 || /[\n\r]/.test(raw)) return raw;
   const ask = raw.replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
   const go = /^(?:[Tt]ake me|[Bb]ring me|[Ff]ly me) to ([A-Z][\p{L}' ,.-]{1,40})$/u.exec(ask);
-  if (go && !NOT_PLACES.test(go[1])) return `/world fly me to ${go[1]}`;
+  // Andromeda is a galaxy first, and a place in Indonesia second.
+  if (go && !NOT_PLACES.test(go[1]) && !parseUniverseRequest(ask)) return `/world fly me to ${go[1]}`;
   for (const [pattern, formula] of SHAPES) if (pattern.test(ask)) return `plot ${formula}`;
   for (const [pattern, words] of ASKS) { const hit = pattern.exec(ask), plain = hit && words(hit); if (plain) return plain; }
   return raw;
