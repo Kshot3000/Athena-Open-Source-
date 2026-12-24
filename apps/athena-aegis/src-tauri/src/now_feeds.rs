@@ -169,8 +169,8 @@ pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f6
         "pricehistory" => {
             let (token, span) = query.split_once(':').unwrap_or((query, ""));
             if !(10..=90).contains(&token.len()) || !token.bytes().all(|b| b.is_ascii_digit()) { return Err("That is not a market Athena can look up.".into()); }
-            let minutes = match span { "1d" => "10", "1w" => "60", "1m" => "240", "max" => "1440", _ => return Err("That is not a time span Athena can look up.".into()) };
-            build("https://clob.polymarket.com/prices-history", &[("market", token), ("interval", span), ("fidelity", minutes)], 300)
+            let seconds = match span { "1d" => "600", "1w" => "3600", "1m" => "14400", "max" => "43200", _ => return Err("That is not a time span Athena can look up.".into()) };
+            build("https://data-api.polymarket.com/v2/prices-history", &[("token_id", token), ("interval", span), ("bucket_seconds", seconds)], 300)
         }
         "crypto" => build("https://api.coingecko.com/api/v3/coins/markets", &[
             ("vs_currency", "usd"), ("order", "market_cap_desc"), ("per_page", "100"), ("page", "1"),
@@ -299,7 +299,7 @@ mod tests {
             ("news", "business", "news.google.com"), ("search", "a&ceid=evil#x", "news.google.com"),
             ("scores", "nfl", "site.api.espn.com"), ("yesterday", "nba", "site.api.espn.com"), ("day", "epl:20261226", "site.api.espn.com"),
             ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("game", "nfl:401873140", "site.api.espn.com"), ("table", "epl", "site.api.espn.com"), ("sportsnews", "nba", "site.api.espn.com"),
-            ("betmarkets", "nfl", "gamma-api.polymarket.com"), ("title", "ncaam", "gamma-api.polymarket.com"), ("pricehistory", "89150163839284868635:1w", "clob.polymarket.com"),
+            ("betmarkets", "nfl", "gamma-api.polymarket.com"), ("title", "ncaam", "gamma-api.polymarket.com"), ("pricehistory", "89150163839284868635:1w", "data-api.polymarket.com"),
             ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"), ("rates", "", "api.coinbase.com"), ("quote", "USDMXN=X", "query1.finance.yahoo.com"),
             ("quote", "^GSPC", "query1.finance.yahoo.com"), ("company", "Apple", "query1.finance.yahoo.com"),
             ("candles", "BTC-USD:5d", "query1.finance.yahoo.com"), ("candles", "^GSPC:max", "query1.finance.yahoo.com"), ("sparks", "AAPL,^IXIC,NIGHT39064-USD", "query1.finance.yahoo.com"), ("movers", "gainers", "query1.finance.yahoo.com"),
@@ -308,7 +308,9 @@ mod tests {
             let url = url(kind, query);
             assert_eq!((url.scheme(), url.host_str().unwrap()), ("https", host), "{kind}");
             assert!(url.fragment().is_none() && url.username().is_empty(), "{kind}");
-            assert!(!url.query_pairs().any(|(k, _)| k.to_lowercase().contains("key") || k.to_lowercase().contains("token")), "{kind}");
+            // Polymarket calls the public number of a market its token_id: that number alone may go under that name.
+            let market = |k: &str, v: &str| kind == "pricehistory" && k == "token_id" && query.split(':').next() == Some(v);
+            assert!(!url.query_pairs().any(|(k, v)| !market(&k, &v) && (k.to_lowercase().contains("key") || k.to_lowercase().contains("token"))), "{kind}");
             assert!(!url.query_pairs().any(|(k, v)| k == "ceid" && v == "evil"), "{kind}");
         }
         for (kind, query) in [("", ""), ("https://example.com", ""), ("news", "https://example.com"), ("news", "TOP"),

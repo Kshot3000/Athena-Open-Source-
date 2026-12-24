@@ -96,8 +96,11 @@ export function parseTitle(text) {
   const volume = number(best.volume) ?? 0, sum = items.reduce((all, item) => all + item.chance, 0);
   return { name: clean(best.title, 90), volume, early: volume < 25_000 || sum > 1.35, items };
 }
-/** Prices over time: [{time, chance}]. */
-export const parseHistory = text => list(read(text, "Polymarket")?.history).flatMap(at => { const time = number(at?.t), chance = share(at?.p); return time === null || chance === null ? [] : [{ time: time * 1000, chance }]; });
+/** Prices over time: [{time, chance}], oldest first. */
+export function parseHistory(text) {
+  const raw = read(text, "Polymarket"); if (!Array.isArray(raw?.data)) throw new Error("Polymarket changed its answer, so it cannot be read.");
+  return raw.data.flatMap(at => { const time = number(at?.timestamp), chance = share(at?.price); return time === null || chance === null ? [] : [{ time: time * 1000, chance }]; });
+}
 
 // ---- One game --------------------------------------------------------------
 const thin = (points, most) => points.length <= most ? points : points.filter((_, i) => i === points.length - 1 || i % Math.ceil(points.length / most) === 0);
