@@ -56,7 +56,8 @@ test("a scan is first seen from its open side", () => {
 });
 
 test("the content policy stays shut: WebAssembly starts only in Spark's worker", () => {
-  assert.doesNotMatch(JSON.parse(read("../src-tauri/tauri.conf.json")).app.security.csp, /unsafe-eval|blob:|worker-src/);
+  // VIDEO-1: blob: is for playing a video only, never for a program.
+  assert.doesNotMatch(JSON.parse(read("../src-tauri/tauri.conf.json")).app.security.csp.replace("; media-src 'self' blob:;", ";"), /unsafe-eval|blob:|worker-src|media-src/);
   const spark = read("../ui/vendor/spark/spark.min.js"); assert.match(spark.split("\n")[0], /MIT License/); assert.doesNotMatch(spark, /data:text\/javascript|WebAssembly\.compile\(/); assert.match(spark, /new Worker\(new URL\("\.\/spark-worker\.min\.js",import\.meta\.url\)/);
   assert.ok(existsSync(at("../ui/vendor/spark/spark-worker.min.js"))); assert.ok(existsSync(at("../ui/vendor/spark/LICENSE")));
 });

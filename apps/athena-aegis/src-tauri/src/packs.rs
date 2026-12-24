@@ -39,8 +39,8 @@ pub struct PackFile {
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing", "meaning", "languages", "vision", "pictures" or
-    /// "encyclopedia".
+    /// "model", "voice", "hearing", "meaning", "languages", "vision", "pictures",
+    /// "videos" or "encyclopedia".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -761,14 +761,14 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "videos", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
                 assert_eq!(url.scheme(), "https");
                 assert!(f.sha256.len() == 64 && f.bytes > 0);
                 assert!(!f.name.contains(['/', '\\', ':']) && !f.name.contains(".."));
-                if p.id == crate::pictures::PACK && f.name.ends_with(".zip") {
+                if [crate::pictures::PACK, crate::pictures::VIDEO_PACK].contains(&p.id.as_str()) && f.name.ends_with(".zip") {
                     assert!(url.path().starts_with("/leejet/stable-diffusion.cpp/releases/download/master-920-2f88688/"));
                     continue;
                 }

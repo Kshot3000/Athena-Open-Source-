@@ -3140,7 +3140,7 @@ pub fn run() {
             made_file::save_made_file,
             backup::backup_save, backup::backup_open, screen_look::look_at_screen, this_pc::pc_state, this_pc::pc_volume, this_pc::pc_settings,
             music_folder::music_folder, music_folder::music_read, music_folder::music_forget,
-            pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
+            pictures::make_picture, pictures::make_video, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
             wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,
             home::home_status, home::home_link, home::home_unlink, home::home_things, home::home_do,

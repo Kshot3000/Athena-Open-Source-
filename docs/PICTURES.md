@@ -41,5 +41,10 @@ one 512 x 512 picture correctly, run by hand with the options the app uses. It
 took 10 minutes on four processor cores that were partly busy.
 `node tests/picture-browser.mjs` drives the page with drawn test pictures.
 
-Not yet proven: Windows, a graphics card, the large size, changing a picture
+Tried on 2026-12-24 on Windows with an RTX 3090, the same program, files and
+options started by hand: 672 x 384 in 22 s (3.0 GB of graphics memory), 1344 x 768
+in 18 s with the files already read once (10.7 GB). Both were clean and close to
+the words.
+
+Not yet proven: painting inside the installed app on Windows, changing a picture
 with the real painter, and how often the refusals miss.
