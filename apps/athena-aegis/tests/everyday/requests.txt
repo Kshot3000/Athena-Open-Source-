@@ -1399,3 +1399,9 @@ cut | cut my dog out of this picture
 cut | blur the background of my selfie
 cut | put my picture on a white background
 chat | what's in the background of this photo
+sudoku | play sudoku
+sudoku | can you give me a hard sudoku
+sudoku | make me an easy sudoku puzzle please
+sudoku | i want to do a sudoku
+sudoku | very hard sudoku
+chat | how do i solve a sudoku
