@@ -112,15 +112,30 @@ The owner tried that file on one phone. Not proven: an update from one public ve
 
 ## Standard PC distribution
 
-Supply one signed Windows x64 MSIX per version through the customer installation
-access channel. Both personas, the complete approved Qwen3.8-27B model,
-llama.cpp runtime, compatible runtime dependencies and license notices travel
-in that file. The first model prompt must work offline on a supported PC.
-Source ZIPs are optional developer artifacts.
+Public Windows releases are the one-click installer of INSTALL-1 above,
+published free on this repository's Releases page and signed with the
+update key under the FRIENDS-1 steps. There is no customer channel and
+no other official download. The installer carries the app and the
+llama.cpp engine only (about 120 MB); her brain, voice and hearing
+arrive afterwards through the app's own checked downloads
+([docs/DOWNLOADS.md](../../../docs/DOWNLOADS.md)), so an update is the
+same small file and never downloads them again. The PC brains are the
+ones in [docs/MODEL_POLICY.md](../../../docs/MODEL_POLICY.md): Qwen3.5-4B
+is the everyday brain and Muse Glimmer 1.5 30B the recommended big
+brain; Qwen3.8-27B, Qwen4-35B-A3B and the rest are optional downloads,
+and no model is bundled into the installer.
 
-On the release machine, install Python 3.11+, the Windows SDK with x64 MakeAppx
-and SignTool, the Rust MSVC toolchain, Node and this app's npm dependencies.
-Stage the approved GGUF, runtime and the five pinned Kokoro voice files
+### The MSIX full-bundle builder (not how public releases are made)
+
+`release/` also holds an older self-contained route: `prepare_windows.py`
+and `build_pc_installer.py` stage one approved GGUF, the runtime and the
+voice into a single signed Windows x64 MSIX. No public release has been
+made with it — v0.1.0 through v0.1.2 all shipped as the installer above —
+and it stays here for a future self-contained bundle, not as the release
+process. If it is ever used, its rules stand: on the release machine,
+install Python 3.11+, the Windows SDK with x64 MakeAppx and SignTool,
+the Rust MSVC toolchain, Node and this app's npm dependencies. Stage the
+approved GGUF, runtime and the five pinned Kokoro voice files
 (`--voice`, required since KOKORO-BOTH-APPS-1) with `prepare_windows.py`
 as shown below, or use `prepare_reference_pc.py --voice`, which writes
 the voice into its inventory for you.
@@ -128,7 +143,8 @@ Create a local release inventory covering the notices for all shipped
 components, every companion DLL or backend needed by the chosen runtime,
 and all five `voice/kokoro/*` files at their pinned SHA-256 values — the
 installer refuses an inventory without her voice and always builds the
-neural-voice engine; there is no system-voice release.
+neural-voice engine; there is no system-voice release. The first model
+prompt must work offline on a supported PC.
 Paths in `source` are relative to the inventory or absolute. For example:
 
 ```json
@@ -155,9 +171,9 @@ The command writes `release/staged/windows/Athena-Aegis-<version>-windows-x64.ms
 only after Windows signature and embedded payload verification. The console
 also reports the final package SHA-256. Test initial installation, the first
 offline reply in each mode, a same-publisher version upgrade and uninstall on
-a clean supported Windows PC before giving that file to customers. Include
+a clean supported Windows PC before publishing that file. Include
 WebView2 availability in clean-machine testing. For updates, retain the package
-name and publisher and raise the version. The customer opens the new signed
+name and publisher and raise the version. The person opens the new signed
 MSIX and Windows offers the in-place upgrade.
 
 The existing Tauri updater flow below is specific to the NSIS build. Its key
