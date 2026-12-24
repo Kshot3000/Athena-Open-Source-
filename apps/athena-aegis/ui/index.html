@@ -142,7 +142,7 @@
           <button type="button" id="nav-map" class="ability" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Maps</b></strong><span class="ability-line">Find a street or a town, even offline</span></span></button>
           <button type="button" id="nav-places" class="ability" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Real places</b></strong><span class="ability-line">Walk around real places in 3D</span></span></button>
           <button type="button" id="nav-sky" class="ability" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Night sky</b></strong><span class="ability-line">The stars above you tonight</span></span></button>
-          <button type="button" id="nav-solar" class="ability" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solar system</b></strong><span class="ability-line">Visit the planets</span></span></button>
+          <button type="button" id="nav-solar" class="ability" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Universe</b></strong><span class="ability-line">Planets, stars and galaxies</span></span></button>
           <button type="button" id="nav-pulse" class="ability" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Last 30 days</b></strong><span class="ability-line">What people are saying about a topic</span></span></button>
         </div>
       </section>
@@ -1213,14 +1213,14 @@
   <canvas data-solar="canvas" aria-hidden="true"></canvas>
   <div class="solar-labels" data-solar="labels" aria-hidden="true"></div>
   <header class="pulse-bar">
-    <h2 id="solar-title" tabindex="-1" autofocus>Solar system</h2>
+    <h2 id="solar-title" tabindex="-1" autofocus>Universe</h2>
     <form class="pulse-form" data-solar="form">
-      <label class="sr-only" for="solar-find">Find a planet or moon</label>
-      <input id="solar-find" data-solar="find" list="solar-names" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Saturn, the Moon, Europa">
+      <label class="sr-only" for="solar-find">Find a planet, a star or a galaxy</label>
+      <input id="solar-find" data-solar="find" list="solar-names" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Saturn, Sirius, Andromeda">
       <datalist id="solar-names" data-solar="names"></datalist>
       <button type="submit">Go</button>
     </form>
-    <button type="button" class="pulse-close" data-solar="close" aria-label="Close solar system">×</button>
+    <button type="button" class="pulse-close" data-solar="close" aria-label="Close universe">×</button>
   </header>
   <section class="pulse-panel pulse-side" aria-label="Choose where to go">
     <div class="pulse-head"><p data-solar="status" role="status" aria-live="polite"></p></div>
@@ -1232,9 +1232,11 @@
     <p data-solar="line"></p>
   </div>
   <footer class="pulse-foot">
+    <p class="solar-far" data-solar="far" hidden></p>
     <div class="solar-day"><button type="button" class="solar-when" data-solar="when" title="Choose a day"></button><input type="date" data-solar="date" aria-label="Choose a day" tabindex="-1"></div>
+    <div class="solar-scales" data-solar="scales" role="group" aria-label="How far out"></div>
     <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
-    <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
+    <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button><button type="button" data-solar="journey">Journey to the edge</button></div>
   </footer>
 </dialog>
 

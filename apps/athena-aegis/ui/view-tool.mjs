@@ -17,6 +17,7 @@ import { readFormulas } from "./graph-source.mjs";
 import { THINGS, parseGraphRequest } from "./graph-things.mjs";
 import { findTarget } from "./sky-math.mjs";
 import { factsOf, findBody } from "./solar-source.mjs";
+import { findPlace, universeAnswer } from "./universe-source.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
 import { parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
@@ -64,7 +65,7 @@ function solarRequest(subject) {
   if (WHOLE_SYSTEM.test(subject)) return { body: null, sizes: false };
   if (/\bsizes?\b|\bside by side\b/i.test(subject)) return { body: null, sizes: true };
   const found = findBody(subject.replace(/^(?:the )?(?:planet|moon) (?=\w)/i, "").replace(/(?:'s)? (?:rings|moons|planet|distance|size|surface|up close|right now|now|today|(?:great )?(?:red )?(?:spot|storms?))$/i, "").replace(/^(?:rings|moons|surface|distance (?:to|from)) (?:of )?/i, ""));
-  return found ? { body: found.id, sizes: false } : fail(`The solar system view has nothing called ${subject}. It has the Sun, the planets, Pluto, the Moon, Io, Europa, Ganymede and Callisto.`);
+  return found ? { body: found.id, sizes: false } : findPlace(subject) ?? fail(`The solar system view has nothing called ${subject}. It has the Sun, the planets, Pluto, the Moon, Io, Europa, Ganymede, Callisto, near stars, nebulas, a black hole, the Milky Way and other galaxies.`);
 }
 function moleculeRequest(subject) {
   if (!subject) return { id: null };
@@ -92,7 +93,7 @@ export function openView({ view, subject = "" }, { sky, solar, places, anatomy, 
     text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}${facts ? `\nThe view lists these facts beside it: ${facts}.` : ""}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
   switch (view) {
     case "night_sky": return opened(sky.open(skyRequest(about), tour), "Opened Night sky");
-    case "solar_system": { const request = solarRequest(about); return opened(solar.open(request, tour), "Opened Solar system", request.body ? factsOf(request.body, request.day ?? new Date()).map(([name, value]) => `${name} ${value}`).join("; ") : ""); }
+    case "solar_system": { const request = solarRequest(about); return opened(solar.open(request, tour), "Opened Solar system", request.place || request.scale ? universeAnswer(request) : request.body ? factsOf(request.body, request.day ?? new Date()).map(([name, value]) => `${name} ${value}`).join("; ") : ""); }
     case "real_place": return opened(places.open(parsePlacesRequest(`/places ${about}`) ?? { place: null }, tour), "Opened Real places");
     case "human_body": return opened(anatomy.open(parseBodyRequest(`/body ${about}`) ?? { look: "whole" }, tour), "Opened Human body");
     case "living_water": return opened(water.open(parseWaterRequest(`/${about ? "breathe" : "water"} ${about}`) ?? {}, tour), "Opened Living water");

@@ -29,14 +29,31 @@ dialog.pulse.solar button.solar-when:not(.w) {min-height:calc(34*var(--a-px));pa
 .solar .pulse-tools button {white-space:nowrap}
 .solar .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
 .solar .pulse-tools button:disabled {opacity:.5}
-.solar .pulse-caption {bottom:calc(122*var(--a-px))}
+.solar .pulse-caption {bottom:calc(176*var(--a-px))}
 .solar [data-solar=browse] {display:none}
-@media (max-width:1240px) {.solar .pulse-caption {bottom:calc(172*var(--a-px))}.solar :is(.pulse-side,.pulse-info) {max-height:calc(100dvh - calc(280*var(--a-px)))}}
+@media (max-width:1240px) {.solar .pulse-caption {bottom:calc(226*var(--a-px))}.solar :is(.pulse-side,.pulse-info) {max-height:calc(100dvh - calc(330*var(--a-px)))}}
+/* UNIVERSE-1: how far out, the counter, and the places beyond the planets. */
+.solar-scales {flex-basis:100%;display:flex;justify-content:center;gap:0}
+dialog.pulse.solar .solar-scales button {min-height:calc(44*var(--a-px));padding:0 calc(20*var(--a-px));border-radius:0;margin-left:-1px;background:#0a1a36d9;color:var(--a-ink-2)}
+dialog.pulse.solar .solar-scales button:first-child {border-radius:calc(22*var(--a-px)) 0 0 calc(22*var(--a-px));margin-left:0}
+dialog.pulse.solar .solar-scales button:last-child {border-radius:0 calc(22*var(--a-px)) calc(22*var(--a-px)) 0}
+dialog.pulse.solar .solar-scales button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink);position:relative;z-index:1}
+dialog.pulse.solar [data-solar=journey] {border-color:var(--a-light)}
+.solar-far {flex-basis:100%;margin:0;text-align:center;font:500 calc(25*var(--a-px))/1.2 var(--a-face-title);letter-spacing:.04em;color:#eaf4ff;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #020812,0 0 calc(18*var(--a-px)) #020812}
+.solar-dot {flex:none;width:calc(24*var(--a-px));height:calc(24*var(--a-px));margin-inline:calc(7*var(--a-px));border-radius:50%;background:radial-gradient(circle,#fff,var(--one) 34%,#0000 70%)}
+.solar-dot[data-look=cloud] {background:radial-gradient(circle at 42% 45%,var(--two),var(--one) 45%,#0000 72%)}
+.solar-dot[data-look=galaxy] {background:radial-gradient(circle,#ffe9c4 0 14%,#7fa6ff 38%,#0000 70%);transform:rotate(-24deg) scaleY(.42)}
+.solar-dot[data-look=swarm] {background:radial-gradient(circle at 30% 34%,#fff 0 7%,#0000 12%),radial-gradient(circle at 66% 28%,#ffd9a0 0 6%,#0000 11%),radial-gradient(circle at 54% 60%,#fff 0 9%,#0000 15%),radial-gradient(circle at 26% 70%,#8fb4ff 0 7%,#0000 12%),radial-gradient(circle at 78% 72%,#8fb4ff 0 6%,#0000 11%)}
+.solar-dot[data-look=hole] {box-sizing:border-box;background:#000;border:calc(4*var(--a-px)) solid #ffb870;outline:1px solid #ffb87066;outline-offset:2px}
+.solar-tag[data-kind=ring] {color:#8cc8ff}
+.solar:not([data-scale=planets]) [data-solar=whole] {display:none}
+.solar[data-loading] [data-solar=canvas] {opacity:.55}
 /* On a PC the worlds stand in a row down the left side, without a card. */
 @media (min-width:761px) {
  /* Paths of light pass behind the list and the buttons, never across their words. */
  .solar-labels::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#02050be0,#02050bd4 calc(130*var(--a-px)),#02050b8c calc(190*var(--a-px)),#02050b2e calc(260*var(--a-px)),#0000 calc(340*var(--a-px))),linear-gradient(0deg,#02050bd9,#02050bb8 calc(80*var(--a-px)),#02050b52 calc(120*var(--a-px)),#0000 calc(170*var(--a-px))),linear-gradient(180deg,#02050bb8,#02050b70 calc(60*var(--a-px)),#0000 calc(110*var(--a-px)))}
- dialog.pulse.solar .pulse-side {width:calc(164*var(--a-px));top:calc(84*var(--a-px));bottom:calc(118*var(--a-px));max-height:none;border:0;background:none;box-shadow:none;overflow:visible}
+ dialog.pulse.solar:not([data-scale=planets]) .pulse-side {width:calc(236*var(--a-px))}
+ dialog.pulse.solar .pulse-side {width:calc(164*var(--a-px));top:calc(84*var(--a-px));bottom:calc(170*var(--a-px));max-height:none;border:0;background:none;box-shadow:none;overflow:visible}
  .solar .pulse-side .sky-scroll {flex:1;min-height:0;overflow:hidden auto;scrollbar-width:none;display:grid;align-content:center}
  .solar .pulse-list {padding:0;display:grid;gap:calc(2*var(--a-px))}
  .solar .pulse-list li {border:0}
@@ -49,7 +66,10 @@ dialog.pulse.solar button.solar-when:not(.w) {min-height:calc(34*var(--a-px));pa
  /* Seen from afar the words need no card. */
  dialog.pulse.solar .pulse-info[data-brief] {left:calc(200*var(--a-px));right:calc(60*var(--a-px));width:auto;max-height:none;margin:0 auto;max-width:calc(760*var(--a-px));padding:0;border:0;background:none;text-align:center;text-wrap:balance;text-shadow:0 1px 4px #020812,0 0 calc(14*var(--a-px)) #020812}
  dialog.pulse.solar .pulse-info[data-brief] h3 {clip-path:inset(50%);position:absolute;width:1px;height:1px;margin:0;overflow:hidden}
+ dialog.pulse.solar:not([data-scale=planets]) .pulse-info[data-brief] h3 {position:static;width:auto;height:auto;clip-path:none;margin:0 0 calc(6*var(--a-px));font:500 calc(38*var(--a-px))/1.15 var(--a-face-title);letter-spacing:.03em;color:#f4f8ff}
  dialog.pulse.solar .pulse-info[data-brief] .pulse-note {margin-top:calc(4*var(--a-px));color:var(--a-ink-3)}
+ dialog.pulse.solar:not([data-scale=planets]) .pulse-info[data-brief] {left:calc(150*var(--a-px));right:calc(10*var(--a-px));max-width:calc(880*var(--a-px))}
+ dialog.pulse.solar:not([data-scale=planets]) .pulse-info[data-brief] p:not(.pulse-note) {max-width:calc(720*var(--a-px));margin-inline:auto}
  .solar li[data-of]:not([data-shown]) {display:none}
  .solar .solar-row[data-moon] {padding-left:calc(20*var(--a-px));min-height:calc(40*var(--a-px))}
  .solar .pulse-side .pulse-head {position:fixed;top:calc(76*var(--a-px));left:calc(100vw - var(--view-w)/2);transform:translateX(-50%);max-width:calc(420*var(--a-px));width:max-content;padding:calc(8*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel);z-index:3}
@@ -61,14 +81,30 @@ dialog.pulse.solar button.solar-when:not(.w) {min-height:calc(34*var(--a-px));pa
 }
 @media (max-width:760px) {
  .solar [data-solar=browse] {display:block}
- .solar [data-solar=canvas],.solar-labels {top:calc(116*var(--a-px));height:calc(54dvh - calc(116*var(--a-px)));bottom:auto}
+ dialog.pulse.solar {background:#02050b}
+ .solar [data-solar=whole] {display:none}
+ .solar {--foot:calc(232*var(--a-px) + env(safe-area-inset-bottom))}
+ .solar:not([data-scale=planets]) {--foot:calc(164*var(--a-px) + env(safe-area-inset-bottom))}
+ .solar [data-solar=canvas],.solar-labels {top:calc(116*var(--a-px));height:calc(56dvh - calc(116*var(--a-px)));bottom:auto}
+ .solar:not([data-scale=planets]) :is([data-solar=canvas],.solar-labels) {height:calc(62dvh - calc(116*var(--a-px)))}
+ .solar:not([data-scale=planets]) :is(.pulse-info,.pulse-side) {top:62dvh}
+ .solar-scales {gap:0}
+ dialog.pulse.solar .solar-scales button {flex:1 1 auto;padding:0 calc(6*var(--a-px));font-size:var(--a-type-small);white-space:nowrap}
+ .solar-far {font-size:min(calc(19*var(--a-px)),4.3vw);white-space:nowrap}
  .solar .pulse-side,.solar[data-browse] .pulse-info {display:none}
  .solar[data-browse] .pulse-side {display:flex}
- .solar :is(.pulse-info,.pulse-side) {top:54dvh;bottom:calc(calc(154*var(--a-px)) + env(safe-area-inset-bottom));max-height:none}
+ .solar :is(.pulse-info,.pulse-side) {top:56dvh;max-height:none}
  .solar .pulse-foot {gap:calc(6*var(--a-px))}
- .solar :is(.pulse-info,.pulse-side) {bottom:calc(calc(182*var(--a-px)) + env(safe-area-inset-bottom))}
+ .solar :is(.pulse-info,.pulse-side) {bottom:var(--foot)}
  dialog.pulse.solar button.solar-when:not(.w) {min-height:calc(28*var(--a-px));padding-block:0}
  .solar .pulse-tools {flex-basis:100%;gap:calc(6*var(--a-px))}
  .solar .pulse-tools button {padding:calc(6*var(--a-px)) 4px;font-size:var(--a-type-small);white-space:normal}
- .solar .pulse-caption {bottom:calc(46dvh + calc(6*var(--a-px)))}
+ .solar .pulse-caption {bottom:calc(44dvh + calc(6*var(--a-px)))}
+}
+/* A small phone: the planets keep less of the height, so the words below them can be read. */
+@media (max-width:760px) and (max-height:700px) {
+ .solar[data-scale=planets] :is([data-solar=canvas],.solar-labels) {height:calc(47dvh - calc(116*var(--a-px)))}
+ .solar[data-scale=planets] :is(.pulse-info,.pulse-side) {top:47dvh}
+ .solar:not([data-scale=planets]) :is([data-solar=canvas],.solar-labels) {height:calc(56dvh - calc(116*var(--a-px)))}
+ .solar:not([data-scale=planets]) :is(.pulse-info,.pulse-side) {top:56dvh}
 }

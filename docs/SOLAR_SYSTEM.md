@@ -1,10 +1,16 @@
-# Solar system
+# Universe
+
+The page called Universe starts at the planets and goes out to the edge of what
+can be seen. It was called Solar system before, and that name still opens it.
+The first half of this guide is about the planets, the second about everything beyond them.
+
+## The planets
 
 Say "show me the solar system", "take me to Saturn" or "compare the sizes of the
 planets", and Athena flies there. It also opens from the menu and from its own
 orb. It works offline and uses no language model.
 
-## Using it
+### Using it
 
 - Tap a planet, or type its name. Drag to look around; pinch or use the wheel to zoom.
 - Let time run: an hour, a day or a month every second. Press the same button again
@@ -15,7 +21,7 @@ orb. It works offline and uses no language model.
 - **Talk me through it** is a tour of the whole system, or of one planet and its moons.
 - "Show me Saturn" flies to the planet. "Where is Saturn tonight" opens the Night sky, which shows where to look for it.
 
-## What is real
+### What is real
 
 - Where each planet and moon is, which way its axis points, and which side faces
   the Sun, worked out for the moment shown by astronomy-engine (MIT) in
@@ -29,7 +35,7 @@ orb. It works offline and uses no language model.
 - Distances and light times are worked out for that moment. Other facts are
   fixed text in the same file.
 
-## What is not
+### What is not
 
 - Distances and sizes on the map are squeezed, because at true scale every
   planet would be too small to see. Close to one planet, the others are drawn smaller still.
@@ -41,3 +47,35 @@ orb. It works offline and uses no language model.
   astronomy-engine gives no position for it.
 
 Picture makers and licences: `ui/vendor/planets/LICENSE`.
+
+## Beyond the planets
+
+Say "take me to a black hole", "fly to Andromeda", "show me the Milky Way" or
+"explore the universe". In the page:
+
+- Five buttons jump between **Planets, Stars, Milky Way, Galaxies and Universe**. Zooming out far enough passes
+  from one to the next by itself, and zooming in comes back.
+- The counter says how far from home you are, all the way through a flight.
+- 17 places have a page of their own: near stars, a giant star, a star cluster, nebulas, the
+  black hole in the middle of the Milky Way, and other galaxies. Tap one, pick it from the list or type its name.
+- **Journey to the edge** flies through nine of them and home again while Athena tells about each.
+
+### What is real
+
+- 16,666 stars stand at their measured places and shine in their own brightness and color (Hipparcos and Gaia,
+  through the Big Sky Catalogue).
+- 9,680 galaxies stand in their real direction, at a distance worked out from how fast they move away
+  (OpenNGC, 70 km/s for every megaparsec).
+- The black hole bends the light behind it as gravity does: every point of the picture follows its own ray.
+- Places, sizes, temperatures and distances of the 17 places are fixed text in `ui/universe-source.mjs`.
+
+### What is drawn
+
+- The Milky Way and other galaxies from outside, the nebulas, and the faces of the stars. They follow rules, no photo is
+  used, and the view says so in each place.
+- The threads of galaxies beyond the map. Nobody has mapped that far; the look of the threads is right, their places are made up.
+- Galaxies are drawn larger than they are when several are in view, and stars are points until you are close.
+- The colors of the gas around the black hole.
+
+The flight and the drawing are in `ui/universe-scene.mjs` and `ui/universe-shaders.mjs`. Licences:
+`ui/vendor/universe/LICENSE`.
