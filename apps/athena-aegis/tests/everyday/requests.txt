@@ -1369,4 +1369,4 @@ password | I need a new password for netflix
 password | give me a random 6 digit pin
 password | make a password for my wifi that I can remember
 chat | what makes a password strong
-chat | I forgot my password
+howto | I forgot my password
