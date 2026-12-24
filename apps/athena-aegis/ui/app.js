@@ -182,6 +182,8 @@ import { isBook } from "./book-file.mjs";
 import { bookAnswer, parseBookRequest } from "./book-source.mjs";
 import { createBookFiles, createShelf } from "./book-shelf.mjs";
 import { createBooks } from "./book-view.mjs";
+import { createCatalog } from "./library-catalog.mjs";
+import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -4808,7 +4810,13 @@ const kidsView=createKidsView($("kids"),{storage:deviceStorage(),language,motion
 $("nav-kids").addEventListener("click",()=>{closeMenu();kidsView.open();});
 // BOOKS-1: ebooks, opened by foliate-js and drawn anew, and her voice to read them.
 const bookFiles=createBookFiles(who.active.id);
+const freeBooks=createCatalog();
 const books=createBooks($("books"),{
+  // LIBRARY-1: the list is here. Only a book that is pressed goes over the internet.
+  library:childHere?null:{all:freeBooks.all,stop:()=>void nativeInvoke("library_stop").catch(()=>{}),async get(id,told){
+    const progress=new globalThis.__TAURI__.core.Channel();progress.onmessage=({done,total})=>told(total>done?`${Math.round(done/total*100)}%`:`${(done/1e6).toFixed(1)} MB`);
+    const file=await nativeInvoke("library_book",{id,onProgress:progress});return file instanceof ArrayBuffer?file:new Uint8Array(file).buffer;
+  }},
   shelf:createShelf({storage:deviceStorage(),files:bookFiles}),own:!childHere,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   classic:async id=>{const got=await fetch(`./vendor/books/${id}.epub`);if(!got.ok)throw new Error("This book is missing from this copy of Athena.");return got.arrayBuffer();},
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
@@ -4819,7 +4827,7 @@ bookAlong=createReadAlong({name:"read-along-book",scroller:books.scroller,speaki
   const here=state.speechStream==="speaking"&&state.speechPlan?books.telling():null;
   return here?{...here,plan:state.speechPlan,place:neuralPlayer?.place()??null,grows:false}:null;
 }});
-$("nav-books").addEventListener("click",()=>{closeMenu();void books.open();});
+$("nav-books").addEventListener("click",()=>{closeMenu();void books.library();});
 // What no list names any more, such as after "delete everything", goes from the disk too.
 setTimeout(()=>void books.tidy().catch(()=>{}),8000);
 async function handleWordRequest(request,content,t,options={}){
@@ -5427,6 +5435,8 @@ async function sendMessage(options={}){
   if(kidsWish){const kt=current();if(kt){answerLocally(kt,content,kidsAnswer(kidsWish),"kids",options);kidsView.open(kidsWish);return;}}
   const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
   if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);void books.open(bookWish);return;}}
+  const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
+  if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);void books.library(libraryWish);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
   if(passwordWish){const pt=current();if(pt){answerLocally(pt,content,passwordAnswer(passwordWish),"password",options);passwordView.open(passwordWish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
@@ -6948,5 +6958,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,parseKidsRequest,said=>parseBookRequest(said),parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);

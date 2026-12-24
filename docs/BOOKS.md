@@ -1,6 +1,8 @@
 # Books
 
-Read an ebook, or let Athena read it aloud. Ask for it in the chat, by voice or by typing, or open **Books** under **Learn**. On the PC and on the phone, with no internet.
+This is the reader. Where the free books come from and how they are found: [LIBRARY.md](LIBRARY.md).
+
+Read an ebook, or let Athena read it aloud. Ask for it in the chat, by voice or by typing, or open **Library** under **Learn**. On the PC and on the phone, with no internet.
 
 - "Show me my books", "Read me a book"
 - "Read me A Christmas Carol", "Open Alice in Wonderland", "Read the Wizard of Oz from the beginning"
@@ -14,7 +16,7 @@ Four classics come with her: A Christmas Carol, Alice's Adventures in Wonderland
 
 On this device only. The list of books, the place in each and the text size are in `athena.books.v1`. The files of added books and their covers lie in the window's database `athena-books`, each under the person they belong to. **Remove**, "forget everything", the Books line on the Privacy page and deleting a profile delete them. A backup holds the list and the places, not the files: add the same file again, and it opens where you were.
 
-A child's profile reads the four classics. Adding books, asking about them and the link to more books are closed there.
+A child's profile reads the four classics. Adding books, asking about them and the free books of the library are closed there.
 
 ## Limits
 

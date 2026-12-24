@@ -196,8 +196,8 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-guess"
   },
   {
-    "name": "Books",
-    "description": "Read ebooks, or let her read them to you. Four classics are there already",
+    "name": "Library",
+    "description": "Find free books of every kind, read them, or let her read them to you",
     "target": "nav-books"
   },
   {
