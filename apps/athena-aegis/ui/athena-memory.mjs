@@ -1,5 +1,6 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { NEAR } from "./meaning.mjs";
+import { parseNoteAsk } from "./note-asks.mjs";
 
 // ATHENA-ALIVE-1: Athena's owner-directed memory — pure logic, no DOM.
 //
@@ -147,7 +148,7 @@ export function parseMemoryCommand(text) {
   if (NOTE_THAT.test(flat)) return { action: "remember", from: "last" };
   if (NOTE_BARE.test(flat)) return { action: "remember", note: "" };
   let m = flat.match(NOTE_ABOUT);
-  if (m) return { action: "forget", query: m[1].replace(/[.?!]+$/, "").trim() };
+  if (m) return { action: "forget", query: m[1].replace(/[.?!]+$/, "").trim(), note: true };
   m = flat.match(NOTE_SAVE);
   if (m) {
     const note = m[1].replace(/^to (?=\w)/i, "").replace(/[\s.,]+$/, "").trim();
@@ -164,7 +165,8 @@ export function parseMemoryCommand(text) {
   if (m && !/^(?:when|how|what|if|why|where|who|the time)\b/i.test(m[1])) {
     return { action: "remember", note: m[1].replace(/\s*\.$/, "").trim() };
   }
-  return null;
+  // NOTE-FIND-1: looking for a note, and changing one.
+  return parseNoteAsk(flat);
 }
 
 // Owner phrasing is first person ("my name is Kyle"); keep it as said.
@@ -207,15 +209,18 @@ export function planRemember(notes, rawNote, { findings = [], now = Date.now() }
 
 /** Decide a forget request by text match. Only words the owner used can
  *  delete a note; a note that is merely close in meaning is named with
- *  nearestNote below, never deleted on a guess. */
-export function planForget(notes, query) {
+ *  nearestNote below, never deleted on a guess. `find` (notesWith in
+ *  note-find.mjs) reads "the note about the wifi" word by word, so that
+ *  "the" need not stand in the note. */
+export function planForget(notes, query, find = null) {
   const q = flatten(query).toLowerCase().replace(/[.?]+$/, "");
   if (!q) return { ok: false, notes, reason: "empty", reply: "Tell me which note to forget." };
-  const hits = notes.filter(n => n.text.toLowerCase().includes(q));
+  let hits = notes.filter(n => n.text.toLowerCase().includes(q));
+  if (!hits.length && find) hits = find(notes, q);
   if (hits.length === 0) return { ok: false, notes, reason: "not_found", reply: "I hold nothing that matches that." };
   if (hits.length > 1) {
     return { ok: false, notes, reason: "ambiguous", matches: hits,
-      reply: `${hits.length} notes match. Be more specific, or forget them in the Memory panel.` };
+      reply: `${hits.length} notes match, so I forgot none:\n\n${hits.slice(0, 6).map(n => `- ${n.text}`).join("\n")}${hits.length > 6 ? `\n\nAnd ${hits.length - 6} more.` : ""}\n\nSay forget with more words of the one you mean, or press Forget beside it in Memory.` };
   }
   return { ok: true, notes: notes.filter(n => n !== hits[0]), reason: "forgotten", removed: hits[0],
     reply: `Forgotten. ${hits[0].text}` };

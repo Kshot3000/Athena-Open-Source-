@@ -30,6 +30,35 @@ Her model has no tool for notes, so the app itself reads these, in English:
 
 Proof: `tests/note-words.test.mjs`, `tests/note-words-browser.mjs`.
 
+## Finding and changing a note (NOTE-FIND-1)
+
+Her model is sent eight notes at most, without their days, so the app looks
+for a note itself (`ui/note-asks.mjs` reads the ask, `ui/note-find.mjs`
+answers it), in English:
+
+- **Find:** "search my notes for wifi", "do I have a note about the dentist",
+  "which notes mention mom", "what did I write down about the car". One note
+  comes with the day you asked her to keep it, several as a list, newest first.
+  "Wi-Fi" and "wifi" are one word, and so are "mom" and "mother".
+- **By day:** "show me my notes from last week", "what was my last note".
+- **When no note has every word** she says so and shows the closest, by shared
+  words or by meaning. With nothing close she says that you have no such note,
+  and names the day you said it in an earlier chat, if you did.
+- **Change:** "change my note about the gate code to 5544" keeps "The gate code
+  is" and names both the new note and the old one. "Change 14th to 16th in my
+  note about Lisbon" and "add to my note about the car: …" work too, and "change
+  it to …" right after she showed one note. Without new words, or when it is
+  not clear what they replace, the note goes into the Ask bar for you to edit.
+  When two notes fit, nothing changes and she lists them.
+- **In the Memory window** every note has Change beside Forget.
+
+A changed note is screened like a new one and gets a new id, so a connected
+device drops the old one. Notes of a meeting stay with Meeting notes, and with
+a document in the chat "my notes on …" means the document unless a kept note
+fits.
+
+Proof: `tests/note-find.test.mjs`, `tests/note-find-browser.mjs`.
+
 ## Asking for what you told her (TOLD-ME-1)
 
 "Where did I park?" and "how long until mom's birthday?" have one right

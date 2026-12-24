@@ -1,6 +1,7 @@
 // MEMORY-WINDOW-1: the notes in the Memory window. Newest first, each with the
 // day it was kept; a few at a time, with a field to find one once there are
 // many. It changes nothing by itself: the app hands in what a press does.
+import { MEMORY_LIMITS } from "./athena-memory.mjs";
 import { whenFull, whenShort } from "./chat-days.mjs";
 
 /** So many notes stand in the window before "Show all". */
@@ -47,18 +48,53 @@ export function notesToShow(notes, looked = "", all = false, first = FIRST_NOTES
 
 /**
  * @param {(id: string) => HTMLElement} $ finds a part of the window
- * @param {{ notes: () => object[], forget: (note: object) => void, forgetAll: () => void, start: (words: string) => void, locale?: string }} host
+ * @param {{ notes: () => object[], forget: (note: object) => void, change: (note: object, words: string) => {ok: boolean, reply: string, id?: string}, forgetAll: () => void, start: (words: string) => void, locale?: string }} host
  */
-export function createMemoryView($, { notes, forget, forgetAll, start, locale }) {
+export function createMemoryView($, { notes, forget, change, forgetAll, start, locale }) {
   const list = $("memory-list"), find = $("memory-find"), more = $("memory-more"), every = $("memory-forget-all");
   const ideas = [...$("memory-empty").querySelectorAll("[data-start]")];
-  let all = false, sure = 0;
+  let all = false, sure = 0, writing = null;
 
   const tell = () => notes().length ? $("memory-tell") : ideas[0];
   const notSure = () => { clearTimeout(sure); sure = 0; every.textContent = "Forget all notes"; delete every.dataset.sure; };
 
+  // NOTE-FIND-1: a note is put right where it stands. What is being written outlives a new
+  // drawing of the list, which happens when another device hands over its notes.
+  function writingRow(note) {
+    const [li, box, field, wrong, buttons, save, cancel] = ["li", "form", "textarea", "p", "div", "button", "button"].map(tag => document.createElement(tag));
+    li.dataset.writing = ""; field.value = writing.text; field.rows = 2; field.maxLength = MEMORY_LIMITS.maxNoteChars - 1; field.setAttribute("aria-label", "Your note"); field.enterKeyHint = "done";
+    wrong.setAttribute("role", "status"); wrong.textContent = writing.wrong; wrong.hidden = !writing.wrong;
+    save.type = "submit"; save.textContent = "Save changes"; cancel.type = "button"; cancel.textContent = "Cancel";
+    const back = id => { writing = null; draw(); (list.querySelector(`[data-note="${CSS.escape(id)}"] button`) ?? tell()).focus(); };
+    field.addEventListener("input", () => { writing.text = field.value; });
+    field.addEventListener("keydown", event => {
+      if (event.isComposing) return;
+      if (event.key === "Enter") { event.preventDefault(); box.requestSubmit(); }
+      // The first Escape leaves the note, not the window.
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); back(note.id); }
+    });
+    box.addEventListener("submit", event => {
+      event.preventDefault();
+      // The app draws the list again as soon as a note is stored, so the row closes first.
+      const held = writing; writing = null;
+      const done = change(note, field.value);
+      if (done.ok) { find.value = ""; back(done.id ?? note.id); return; }
+      writing = { ...held, wrong: done.reply }; draw(); list.querySelector("textarea")?.focus();
+    });
+    cancel.addEventListener("click", () => back(note.id));
+    buttons.append(save, cancel); box.append(field, wrong, buttons); li.append(box);
+    return li;
+  }
+
   function row(note, looked) {
-    const [li, box, text, when, button] = ["li", "div", "span", "time", "button"].map(tag => document.createElement(tag));
+    if (writing?.id === note.id) return writingRow(note);
+    const [li, box, text, when, button] = ["li", "div", "span", "time", "button"].map(tag => document.createElement(tag)), edit = document.createElement("button"), acts = document.createElement("div");
+    li.dataset.note = note.id; acts.className = "memory-acts";
+    edit.type = "button"; edit.textContent = "Change"; edit.setAttribute("aria-label", "Change: " + note.text);
+    edit.addEventListener("click", () => {
+      writing = { id: note.id, text: note.text.replace(/\.$/, ""), wrong: "" }; draw();
+      const field = list.querySelector("textarea"); field.focus(); field.setSelectionRange(field.value.length, field.value.length);
+    });
     text.translate = false;
     text.append(...litNotePieces(note.text, looked).map(piece => {
       if (!piece.found) return piece.text;
@@ -71,14 +107,14 @@ export function createMemoryView($, { notes, forget, forgetAll, start, locale })
       const at = [...list.children].indexOf(li);
       forget(note);
       // The list was drawn again: the keyboard goes on with the note that took its place.
-      (list.children[Math.min(at, list.children.length - 1)]?.querySelector("button") ?? tell()).focus();
+      (list.children[Math.min(at, list.children.length - 1)]?.querySelector(".memory-acts button:last-child") ?? tell()).focus();
     });
-    box.append(text, ...(day ? [when] : [])); li.append(box, button);
+    box.append(text, ...(day ? [when] : [])); acts.append(edit, button); li.append(box, acts);
     return li;
   }
 
   function draw() {
-    const held = notes(), many = held.length >= FIND_FROM;
+    const held = notes(), field = document.activeElement?.matches("#memory-list textarea"), many = held.length >= FIND_FROM;
     if (!many) find.value = "";
     const { found, shown } = notesToShow(held, find.value, all);
     list.replaceChildren(...shown.map(note => row(note, find.value)));
@@ -90,6 +126,7 @@ export function createMemoryView($, { notes, forget, forgetAll, start, locale })
     more.textContent = all ? "Show fewer" : `Show all ${held.length} notes`;
     more.setAttribute("aria-expanded", String(all));
     notSure();
+    if (field) { const next = list.querySelector("textarea"); next?.focus(); next?.setSelectionRange(next.value.length, next.value.length); }
   }
 
   find.addEventListener("input", draw);
@@ -108,6 +145,6 @@ export function createMemoryView($, { notes, forget, forgetAll, start, locale })
   return {
     draw,
     /** The window was closed: next time it opens on its first notes. */
-    closed() { all = false; find.value = ""; notSure(); },
+    closed() { all = false; writing = null; find.value = ""; notSure(); },
   };
 }
