@@ -818,3 +818,31 @@ the licenses recorded in `athena/models.json`.
 - Shipped in `apps/athena-aegis/ui/vendor/cutout/` with its `LICENSE` and `manifest.json`;
   `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
   0.10.35 listed under Hand tracking.
+
+## foliate-js, with zip.js and fflate (the Books page, BOOKS-1)
+
+- Source: https://github.com/johnfactotum/foliate-js, commit `78914aef4466eb960965702401634c2cb348e9b1` (2026-05-01; the
+  project makes no numbered releases). Licence: MIT, Copyright (c) 2022 John Factotum, in
+  `apps/athena-aegis/ui/vendor/foliate/LICENSE`.
+- Use: the files that find the chapters of a book, unchanged, in `apps/athena-aegis/ui/vendor/foliate/`. Its page
+  renderer is not used. SHA-256:
+  - `epub.js` `dfe347495039e9b5991478986ec6b7713cf9efbcd8f475a77ef7b967c5176298`
+  - `epubcfi.js` `e1a688ad5c84bf31f33cef467f92c7a6d060a0f17ec37c1d3c048e9c7b1cf645`
+  - `mobi.js` `016526df13a9f11ee6671a8c74346e1cf41fe6bdfe50165fdcbf744f015694f3`
+  - `vendor/zip.js` `2a0d43157e4a447c6e43351225758795b75a33e8dfec10c6767248df2182949a`: parts of
+    [zip.js](https://github.com/gildas-lormeau/zip.js), BSD-3-Clause, Copyright (c) 2023 Gildas Lormeau, as foliate-js
+    ships them. Licence in `vendor/LICENSE-zip.js`.
+  - `vendor/fflate.js` `e63bcc21f83a43e5f71d5cbefd351ff4d4dbd57bef8b29ad65c8bd65752f6e6b`: one function of
+    [fflate](https://github.com/101arrowz/fflate), MIT, Copyright (c) 2023 Arjun Barrett, as foliate-js ships it. Licence in
+    `vendor/LICENSE-fflate`.
+
+## Standard Ebooks (four books that come with Athena, BOOKS-1)
+
+- Source: https://github.com/standardebooks, one repository for each book, at the commits named in
+  `apps/athena-aegis/release/build_books.mjs`: A Christmas Carol (Charles Dickens), Alice's Adventures in Wonderland (Lewis
+  Carroll, pictures by John Tenniel), The Wonderful Wizard of Oz (L. Frank Baum) and The Adventures of Sherlock Holmes
+  (Arthur Conan Doyle). The checksums of the files made from them are in `apps/athena-aegis/ui/vendor/books/books.json`.
+- Licence: the texts and pictures are in the public domain in the United States, and Standard Ebooks gives its own work to
+  the public domain with CC0 1.0. Its statement is in `apps/athena-aegis/ui/vendor/books/LICENSE.md`. Standard Ebooks does
+  not endorse Athena.
+- Use: every word as it is. The style sheets are left out and the pictures made smaller.

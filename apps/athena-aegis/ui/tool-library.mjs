@@ -181,6 +181,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-guess"
   },
   {
+    "name": "Books",
+    "description": "Read ebooks, or let her read them to you. Four classics are there already",
+    "target": "nav-books"
+  },
+  {
     "name": "Sudoku",
     "description": "Four levels, small notes, and hints that tell you why",
     "target": "nav-sudoku"
