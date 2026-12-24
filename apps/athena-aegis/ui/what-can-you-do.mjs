@@ -16,6 +16,7 @@ const LINES = [
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
   ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],
   ["Make a QR code for your wifi, a link or a contact", ["nav-qr"], "make a QR code for my wifi"],
+  ["Read a QR code or a barcode before you open it", ["nav-qr"], "scan a QR code"],
   ["Make a strong password you can remember", ["nav-password"], "make me a strong password"],
   ["Cook with you, one step at a time, hands free", ["nav-cook"], "cook pancakes with me"],
   ["Tell you what is going on in the world, on a live globe", ["nav-world"], "what's going on in the world?"],
