@@ -3,7 +3,7 @@
  * place, a blue ring when it belongs elsewhere, dark when it is not in the
  * word. Typed on the keys of the page or of the computer.
  */
-import { KINDS, TRIES, createGuess, known, marks, meaningOf, over, shareText, solved } from "./guess-game.mjs";
+import { GUESS_KEY, KINDS, TRIES, createGuess, known, marks, meaningOf, over, shareText, solved } from "./guess-game.mjs";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const TELLS = { right: "in its place", near: "in the word, elsewhere", no: "not in the word" };
@@ -98,6 +98,8 @@ export function createGuessView(root, host) {
 
   return {
     get isOpen() { return root.open; },
+    /** Privacy deleted the games: the next opening starts from what is stored then. */
+    forget() { play = null; host.storage?.removeItem(GUESS_KEY); },
     /** @param wish {kind} from parseGuessRequest */
     open({ kind } = {}) {
       play ??= createGuess({ storage: host.storage, book: host.book, now: host.now });

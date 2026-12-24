@@ -4163,6 +4163,7 @@ const forgetKept={
   places(){rightNow.forgetPlace();sky.forgetPlace();},
   chess(){chess.forget();},
   chessPuzzles(){chess.forgetPuzzles();},
+  guess(){guessView.forget();},
   board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
 };
