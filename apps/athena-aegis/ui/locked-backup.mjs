@@ -7,6 +7,7 @@
 import { MEMORY_STORAGE_KEY, newId } from "./athena-memory.mjs";
 import { restoredLists } from "./lists-share.mjs";
 import { loadForgotten } from "./memory-share.mjs";
+import { LOCALE } from "./language.mjs";
 import { KEPT, SETTINGS, countKept } from "./privacy.mjs";
 
 export const BACKUP_KEY = "athena.backup.v1";
@@ -41,9 +42,9 @@ export function describeBackup(items, storage) {
     if (kind.id === "visits") return [];
     const inside = countKept(kind, boxOf(items)), here = countKept(kind, storage);
     if (!inside) return [];
-    return [{ id: kind.id, label: kind.label, inside: `${inside} ${inside === 1 ? kind.one : kind.many}`, replaces: here ? `replaces ${here} here` : "" }];
+    return [{ id: kind.id, label: kind.label, count: inside, inside: `${inside} ${inside === 1 ? kind.one : kind.many}`, replaces: here ? `replaces ${here} here` : "" }];
   });
-  if (SETTINGS.some(key => Object.hasOwn(items, key))) lines.push({ id: "settings", label: "Your settings", inside: "", replaces: "" });
+  if (SETTINGS.some(key => Object.hasOwn(items, key))) lines.push({ id: "settings", label: "Your settings", count: 0, inside: "", replaces: "" });
   return lines;
 }
 
@@ -83,6 +84,14 @@ export function passwordProblem(password, again) {
   return password === again ? "" : "The two passwords are not the same.";
 }
 
+/** What stands under the two fields while they are filled in. A half typed second one is not a mistake yet. */
+export function passwordHint(password, again) {
+  const short = passwordProblem(password, password);
+  if (short) return { text: short, tone: "" };
+  if (password === again) return { text: "The two passwords match.", tone: "good" };
+  return password.startsWith(again) ? { text: "Now type it once more.", tone: "" } : { text: passwordProblem(password, again), tone: "error" };
+}
+
 /** "Back up my data", "make a backup", "restore my backup". Whole sentences only. */
 export function parseBackupRequest(content) {
   const text = String(content).trim().toLowerCase().replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you |i want to |help me )+/, "").replace(/ please$/, "");
@@ -94,46 +103,76 @@ export function parseBackupRequest(content) {
 const base64 = bytes => { let text = ""; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(text); };
 const dayOf = at => new Date(at).toLocaleDateString("en-CA");
 
+const FEW = 4;
+const sizeOf = bytes => new Intl.NumberFormat(LOCALE, { style: "unit", unit: bytes < 1e6 ? "kilobyte" : "megabyte", maximumFractionDigits: bytes < 1e6 ? 0 : 1 }).format(Math.max(1, bytes / 1000) / (bytes < 1e6 ? 1 : 1000));
+
 export function createBackup(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-backup]")].map(node => [node.dataset.backup, node]));
-  let working = false, opened = null, sure = 0;
-  const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
-  const nice = at => new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" }).format(at);
+  const ways = [...ui.which.querySelectorAll("input")];
+  let working = false, opened = null, sure = 0, all = false;
+  // The words stand under the button that was pressed, and come into sight on a small screen.
+  const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; show(); };
+  const show = () => { if (ui.status.textContent) ui.status.scrollIntoView({ block: "nearest" }); };
+  const nice = at => new Intl.DateTimeFormat(LOCALE, { dateStyle: "long", timeStyle: "short" }).format(at);
+  const way = () => ways.find(input => input.checked).value;
+  function row(line, replaces) {
+    const item = document.createElement("li"), name = document.createElement("span"), count = document.createElement("strong");
+    name.textContent = line.label; count.textContent = line.count ? line.count.toLocaleString(LOCALE) : "";
+    item.append(name, count);
+    if (replaces && line.replaces) { const over = document.createElement("small"); over.textContent = line.replaces; item.append(over); }
+    return item;
+  }
   function draw() {
-    const last = Number(host.storage()?.getItem(BACKUP_KEY));
+    root.dataset.state = opened ? "found" : way();
+    const last = Number(host.storage()?.getItem(BACKUP_KEY)), inside = describeBackup(collect(host.storage()), null);
     ui.last.textContent = last > 0 ? `Last backup from this device: ${nice(last)}.` : "No backup made on this device yet.";
+    ui.inside.replaceChildren(...(all ? inside : inside.slice(0, FEW)).map(line => row(line)));
+    ui.more.hidden = inside.length <= FEW; ui.more.ariaExpanded = String(all);
+    ui.more.textContent = all ? "Show fewer" : `Show all ${inside.length}`;
     ui.chats.hidden = host.keepsChats();
     for (const node of [ui.save, ui.open, ui.restore]) node.disabled = working || !host.available;
+    for (const node of [...ways, ui.file, ui.other]) node.disabled = working;
     ui.found.hidden = !opened;
     if (opened) {
       ui.when.textContent = `Backup from ${nice(opened.madeAt)}`;
-      ui.list.replaceChildren(...describeBackup(opened.items, host.storage()).map(line => {
-        const row = document.createElement("li"), name = document.createElement("strong"), rest = document.createElement("span");
-        name.textContent = line.label; rest.textContent = [line.inside, line.replaces].filter(Boolean).join(", "); row.append(name, rest); return row;
-      }));
+      ui.list.replaceChildren(...describeBackup(opened.items, host.storage()).map(line => row(line, true)));
       ui.restore.textContent = sure ? "Replace what is here now?" : "Put it back";
     }
   }
-  function forgetPasswords() { for (const node of [ui.password, ui.again, ui.key]) node.value = ""; }
+  function hint() { const now = passwordHint(ui.password.value, ui.again.value); ui.hint.textContent = now.text; ui.hint.dataset.tone = now.tone; }
+  function file() {
+    const chosen = ui.file.files[0];
+    ui.name.textContent = chosen ? chosen.name : "Choose your backup file"; ui.name.translate = !chosen;
+    ui.size.textContent = chosen ? sizeOf(chosen.size) : "or drop it here"; ui.size.dataset.chosen = String(Boolean(chosen));
+  }
+  function forgetPasswords() {
+    for (const node of [ui.password, ui.again, ui.key]) { node.value = ""; node.type = "password"; }
+    ui.show.checked = ui.peek.checked = false; hint();
+  }
   function reset() { opened = null; clearTimeout(sure); sure = 0; }
   async function work(words, job) {
     if (working) return;
     working = true; say(words); draw();
     try { await job(); } catch (error) { say(String(error?.message ?? error), "error"); }
-    working = false; draw();
+    working = false; draw(); show();
   }
 
-  ui.show.addEventListener("change", () => { for (const node of [ui.password, ui.again, ui.key]) node.type = ui.show.checked ? "text" : "password"; });
+  ui.which.addEventListener("change", () => { reset(); say(""); draw(); });
+  ui.more.addEventListener("click", () => { all = !all; draw(); });
+  ui.show.addEventListener("change", () => { for (const node of [ui.password, ui.again]) node.type = ui.show.checked ? "text" : "password"; });
+  ui.peek.addEventListener("change", () => { ui.key.type = ui.peek.checked ? "text" : "password"; });
+  for (const node of [ui.password, ui.again]) node.addEventListener("input", () => { hint(); if (ui.status.dataset.tone === "error") say(""); });
   ui.make.addEventListener("submit", event => {
     event.preventDefault();
-    const password = ui.password.value, problem = passwordProblem(password, ui.again.value) || host.busy();
+    const password = ui.password.value, wrong = passwordProblem(password, ui.again.value), problem = wrong || host.busy();
+    if (wrong) (passwordProblem(password, password) ? ui.password : ui.again).focus();
     if (problem) return say(problem, "error");
     void work("Locking your backup…", async () => {
       host.settle();
       const at = Date.now(), name = await host.call("backup_save", { name: `Athena ${dayOf(at)}.athena-backup`, password, items: collect(host.storage()) });
       if (!name) return say("Nothing was saved.");
       try { host.storage()?.setItem(BACKUP_KEY, String(at)); } catch { /* Only the date is lost. */ }
-      forgetPasswords(); say(`Saved ${name}. Keep it somewhere other than this device, and keep the password.`);
+      forgetPasswords(); say(`Saved ${name}. Keep it somewhere other than this device, and keep the password.`, "good");
     });
   });
   ui.unlock.addEventListener("submit", event => {
@@ -141,14 +180,16 @@ export function createBackup(root, host) {
     const file = ui.file.files[0]; reset(); draw();
     if (!file) return say("Choose your backup file first.", "error");
     if (file.size > MAX_FILE) return say("This is not a backup Athena can read.", "error");
-    if (!ui.key.value) return say("Type the password of that backup.", "error");
+    if (!ui.key.value) { ui.key.focus(); return say("Type the password of that backup.", "error"); }
     void work("Opening your backup…", async () => {
       const found = admitBackup(await host.call("backup_open", { data: base64(new Uint8Array(await file.arrayBuffer())), password: ui.key.value }));
       if (!found) return say("There is nothing in that backup this Athena can use.", "error");
-      opened = found; forgetPasswords(); say("Your backup is open. Nothing has been changed yet."); draw(); ui.when.focus();
+      opened = found; forgetPasswords(); say(""); draw(); root.scrollTop = 0; ui.when.focus({ preventScroll: true });
     });
   });
-  ui.file.addEventListener("change", () => { reset(); say(""); draw(); });
+  ui.file.addEventListener("change", () => { reset(); say(""); file(); draw(); if (ui.file.files[0]) ui.key.focus(); });
+  for (const [name, on] of [["dragenter", true], ["dragleave", false], ["drop", false]]) ui.file.addEventListener(name, () => { ui.file.parentElement.toggleAttribute("data-over", on); });
+  ui.other.addEventListener("click", () => { reset(); say(""); ui.file.value = ""; file(); draw(); ui.file.focus(); });
   ui.restore.addEventListener("click", () => {
     if (!opened) return;
     if (!sure) { sure = setTimeout(() => { sure = 0; draw(); }, 5000); return draw(); }
@@ -157,16 +198,20 @@ export function createBackup(root, host) {
     if (problem) { say(problem, "error"); return draw(); }
     host.restart();
   });
-  ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { if (!working) { forgetPasswords(); reset(); say(""); } });
+  for (const node of [ui.close, ui.done]) node.addEventListener("click", () => root.close());
+  root.addEventListener("close", () => { if (!working) { forgetPasswords(); reset(); ui.file.value = ""; file(); say(""); } });
+  hint();
 
   return Object.freeze({
     open(part = "make") {
+      if (working) { if (!root.open) root.showModal(); return; }
+      ways.find(input => input.value === part).checked = true; reset(); all = false;
       if (!root.open) root.showModal();
-      say(host.available ? "" : "Backups need the installed Athena app."); draw();
-      (part === "restore" ? ui.file : ui.password).focus();
+      draw(); say(host.available ? "" : "Backups need the installed Athena app.");
+      // On a phone a field in use brings up the keyboard, over what this page has to say.
+      (matchMedia("(pointer:coarse)").matches ? root.querySelector("h2") : part === "restore" ? ui.file : ui.password).focus();
     },
     /** The window has reloaded with what came back. */
-    restored() { if (!root.open) root.showModal(); draw(); say("Your backup is back in place."); ui.close.focus(); },
+    restored() { if (!root.open) root.showModal(); draw(); root.dataset.state = "back"; say("Your backup is back in place.", "good"); ui.done.focus(); },
   });
 }

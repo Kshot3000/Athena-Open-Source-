@@ -1364,32 +1364,47 @@
     <p>A PIN keeps a child in their profile and others out of yours. It does not encrypt your notes and chats: someone who knows computers and can sign in to this device could still read them.</p>
   </section>
 </dialog>
-<dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title">
-  <div class="dialog-head"><h2 id="backup-title">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
-  <p data-backup="status" role="status"></p>
-  <h3>Make a backup</h3>
-  <p>One file with everything she keeps for you: notes, chats, reminders, tasks, the things she made, and your settings. It is locked on this device before it is saved.</p>
-  <p data-backup="chats" hidden>Chats are not kept on this device, so they will not be in it.</p>
-  <form data-backup="make" class="backup-two">
-    <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
-    <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
-    <button type="submit" data-backup="save" class="primary">Save a backup</button>
-  </form>
-  <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
-  <p data-backup="last"></p>
-  <h3>Put a backup back</h3>
-  <form data-backup="unlock" class="backup-two">
-    <label>Backup file<input type="file" data-backup="file"></label>
-    <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
-    <button type="submit" data-backup="open">Open the backup</button>
-  </form>
-  <section data-backup="found" aria-labelledby="backup-when" hidden>
-    <h4 id="backup-when" data-backup="when" tabindex="-1"></h4>
-    <ul data-backup="list"></ul>
-    <button type="button" data-backup="restore">Put it back</button>
+<dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title" data-state="make">
+  <div class="dialog-head"><h2 id="backup-title" tabindex="-1">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
+  <div class="oly-choice backup-which" data-backup="which" role="radiogroup" aria-labelledby="backup-title">
+    <label><input type="radio" name="backup-which" value="make" checked><span>Make a backup</span></label>
+    <label><input type="radio" name="backup-which" value="restore"><span>Put a backup back</span></label>
+  </div>
+  <section class="backup-make" aria-label="Make a backup">
+    <p>One file with everything she keeps for you. It is locked on this device before it is saved.</p>
+    <div class="backup-inside">
+      <ul data-backup="inside" aria-label="What goes in"></ul>
+      <button type="button" data-backup="more" aria-expanded="false" hidden></button>
+      <p data-backup="chats" hidden>Chats are not kept on this device, so they will not be in it.</p>
+      <p data-backup="last"></p>
+    </div>
+    <form data-backup="make" class="backup-two">
+      <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200" aria-describedby="backup-hint"></label>
+      <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200" aria-describedby="backup-hint"></label>
+      <p id="backup-hint" data-backup="hint"></p>
+      <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
+      <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
+      <button type="submit" data-backup="save" class="primary">Save a backup</button>
+    </form>
   </section>
-  <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
-  <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p>
+  <section class="backup-restore" aria-label="Put a backup back">
+    <form data-backup="unlock">
+      <label class="backup-file"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span><span><strong data-backup="name">Choose your backup file</strong><small data-backup="size">or drop it here</small></span><input type="file" data-backup="file" aria-label="Backup file"></label>
+      <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
+      <label class="backup-show"><input type="checkbox" data-backup="peek">Show the password</label>
+      <button type="submit" data-backup="open" class="primary">Open the backup</button>
+    </form>
+  </section>
+  <section class="backup-found" data-backup="found" aria-labelledby="backup-when" hidden>
+    <h3 id="backup-when" data-backup="when" tabindex="-1" aria-describedby="backup-calm"></h3>
+    <p id="backup-calm">Your backup is open. Nothing has been changed yet.</p>
+    <div class="backup-inside"><ul data-backup="list"></ul></div>
+    <p>What is not in this backup stays as it is.</p>
+    <div class="backup-end"><button type="button" data-backup="restore" class="primary">Put it back</button><button type="button" data-backup="other">Choose another file</button></div>
+  </section>
+  <p class="backup-said" data-backup="status" role="status"></p>
+  <button type="button" class="backup-done primary" data-backup="done">Done</button>
+  <details class="text-more"><summary>What is not in a backup</summary><p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p></details>
 </dialog>
 <dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title" closedby="any">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
