@@ -1405,6 +1405,14 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+law | can my landlord keep my deposit
+law | is it legal to record a phone call
+law | can my boss fire me for being pregnant
+law | roe v wade
+law | find court cases about school searches
+law | what does 15 usc 1692g say
+law | check my lease
+law | write a demand letter for my security deposit
 markets | show me a chart of bitcoin
 markets | tesla chart for the last 5 years
 markets | technical analysis of nvidia
