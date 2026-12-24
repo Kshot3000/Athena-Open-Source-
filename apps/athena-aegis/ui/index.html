@@ -1596,15 +1596,15 @@
     <label>Day<input type="date" data-remind="day"></label>
     <label>Time<input type="time" data-remind="time"></label>
     <label>Repeat<select data-remind="repeat"><option value="">Once</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option><option value="week2">Every 2 weeks</option><option value="month">Every month</option><option value="year">Every year</option><option value="own" hidden>As I wrote it</option></select></label>
-    <button type="submit" class="primary">Add</button>
+    <button type="submit" class="primary" data-remind="submit">Add</button>
   </form>
   <p data-remind="status" class="remind-status" role="status"></p>
-  <h3>Coming up</h3>
+  <h3 data-remind="nexthead">Coming up</h3>
   <ul id="reminder-list" data-remind="next" class="memory-list" aria-label="Reminders"></ul>
-  <p id="reminder-empty" data-remind="none">No reminders set.</p>
-  <h3>Again and again</h3>
+  <div id="reminder-empty" class="memory-empty" data-remind="none"><strong>No reminders set.</strong><p>Write one above the way you would say it, or start with one of these:</p><div class="remind-ideas" data-remind="ideas"></div></div>
+  <h3 data-remind="repeatshead">Again and again</h3>
   <ul id="routine-list" data-remind="repeats" class="memory-list" aria-label="Routines"></ul>
-  <p id="routine-empty" data-remind="never">Nothing repeats yet. In the chat, say <strong>every weekday at 7:30 tell me the weather, my calendar and the news</strong>.</p>
+  <p id="routine-empty" class="memory-hint" data-remind="never">Nothing repeats yet. In the chat, say <strong>every weekday at 7:30 tell me the weather, my calendar and the news</strong>.</p>
   <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
   <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
 </dialog>

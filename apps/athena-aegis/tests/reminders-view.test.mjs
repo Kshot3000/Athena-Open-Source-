@@ -2,7 +2,7 @@
 // form makes the same command as the chat.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { commandOf, dateOf, fieldsOf, firstOffer, readLine, whenOf } from "../ui/reminders-view.mjs";
+import { IDEAS, byDay, commandOf, dateOf, fieldsOf, firstOffer, readLine, soonOf, whenOf } from "../ui/reminders-view.mjs";
 import { whenWords } from "../ui/routines.mjs";
 
 const NOW = new Date(2026, 11, 22, 19, 12, 30);   // a Tuesday evening
@@ -54,4 +54,24 @@ test("a day is named the way people name it", () => {
   assert.equal(whenOf(new Date(2026, 11, 25, 9, 30), NOW, "en-US"), "Friday, 9:30 AM");
   assert.equal(whenOf(new Date(2027, 0, 5, 9, 0), NOW, "en-US"), "Tuesday, January 5, 9:00 AM");
   assert.equal(whenOf(new Date(2026, 11, 23, 17, 0), NOW, "de-DE"), "Morgen, 17:00");
+});
+
+test("reminders stand under their day, in their order", () => {
+  const at = (day, hour) => ({ due: new Date(2026, 11, day, hour).toISOString() }), all = [at(22, 21), at(23, 9), at(23, 17), at(29, 9)];
+  assert.deepEqual(byDay(all, NOW, "en-US"), [["Today", [all[0]]], ["Tomorrow", [all[1], all[2]]], ["Tuesday, December 29", [all[3]]]]);
+  assert.deepEqual(byDay([], NOW), []);
+});
+
+test("the next one says how far off it is, while that is near", () => {
+  const soon = (minutes, locale = "en-US") => soonOf(new Date(NOW.getTime() + minutes * 60_000), NOW, locale);
+  assert.deepEqual([soon(.2), soon(40), soon(89), soon(90), soon(300), soon(720)], ["In 1 minute", "In 40 minutes", "In 89 minutes", "In 2 hours", "In 5 hours", "In 12 hours"]);
+  assert.equal(soon(40, "de-DE"), "In 40 Minuten");
+  for (const minutes of [0, -5, 721]) assert.equal(soon(minutes), "", `${minutes}`);
+});
+
+test("every idea of the empty window can be read, at any hour", () => {
+  for (let hour = 0; hour < 24; hour++) for (const idea of IDEAS) {
+    const now = new Date(2026, 11, 22, hour, 40), read = readLine(idea.join(" "), now);
+    assert.ok(read && read.due > now && read.text === idea[0] && !read.command, `${idea} at ${hour}`);
+  }
 });

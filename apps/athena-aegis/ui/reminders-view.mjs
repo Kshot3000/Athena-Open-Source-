@@ -1,7 +1,8 @@
 // REMINDERS-1: her reminders in one window. A line and a time make a new one,
-// below it stand the next ones and what repeats. The rules (what is allowed,
+// below it stand the next ones and what repeats. REMIND-LOOK-1: they stand under
+// their day, the time first, and a cancelled one can be put back. The rules (what is allowed,
 // how many, how far ahead) stay in athena-reminders.mjs and routines.mjs.
-import { LOCALE } from "./language.mjs";
+import { LOCALE, inLanguage } from "./language.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { TIME } from "./reminder-times.mjs";
 import { nextTimes, parseRoutineCommand } from "./routines.mjs";
@@ -59,20 +60,40 @@ export function readLine(line, now) {
   const once = parseReminderCommand(first ? `remind me ${first[1]} to ${first[2]}` : `remind me to ${words}`, now);
   return once?.action === "set" && once.due && once.text ? { text: once.text, due: once.due, repeat: "" } : null;
 }
-/** "Tomorrow, 17:00" in the owner's language. */
-export function whenOf(due, now, locale = LOCALE) {
+const timeOf = (due, locale = LOCALE) => due.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+/** "Tomorrow" or "Friday" in the owner's language. */
+export function dayOf(due, now, locale = LOCALE) {
   const days = Math.round((new Date(due.getFullYear(), due.getMonth(), due.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / (1440 * MINUTE));
-  const time = due.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
   const day = days === 0 || days === 1 ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")
     : due.toLocaleDateString(locale, { weekday: "long", ...(days > 6 || days < 0 ? { day: "numeric", month: "long" } : {}) });
-  return `${day[0].toLocaleUpperCase(locale)}${day.slice(1)}, ${time}`;
+  return `${day[0].toLocaleUpperCase(locale)}${day.slice(1)}`;
 }
+/** "Tomorrow, 17:00" in the owner's language. */
+export const whenOf = (due, now, locale = LOCALE) => `${dayOf(due, now, locale)}, ${timeOf(due, locale)}`;
+/** "In 40 minutes" for what comes within the next twelve hours, or "". */
+export function soonOf(due, now, locale = LOCALE) {
+  const minutes = Math.max(1, Math.ceil((due - now) / MINUTE)), hours = Math.round(minutes / 60);
+  if (due <= now || minutes > 720) return "";
+  const said = new Intl.RelativeTimeFormat(locale).format(...(minutes < 90 ? [minutes, "minute"] : [hours, "hour"]));
+  return `${said[0].toLocaleUpperCase(locale)}${said.slice(1)}`;
+}
+/** Reminders that are in order, as [day, the ones of that day]. */
+export function byDay(reminders, now, locale = LOCALE) {
+  const days = new Map();
+  for (const one of reminders) { const day = dayOf(new Date(one.due), now, locale); days.set(day, [...days.get(day) ?? [], one]); }
+  return [...days];
+}
+/** What an empty window offers to press: the thing, and an English line her rules read the time from. */
+export const IDEAS = Object.freeze([["Take a break", "in 1 hour"], ["Call mom", "tomorrow at 9am"], ["Take my pills", "every day at 8am"]]);
 
 export function createReminders(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-remind]")].map(node => [node.dataset.remind, node]));
   let cut = null; // What she read in the line: the words without their time.
   const own = ui.repeat.querySelector("[value=own]"); // "As I wrote it", for what the other choices can't say.
+  let ticking = 0;
   const say = (words, tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
+  const make = (tag, words, kind) => { const node = document.createElement(tag); if (kind) node.className = kind; if (words) node.textContent = words; return node; };
+  const large = text => `${text[0]?.toLocaleUpperCase() ?? ""}${text.slice(1)}`;
   function offer() { const { day, time } = fieldsOf(firstOffer(host.now())); ui.day.value = day; ui.time.value = time; own.hidden = true; ui.repeat.value = ""; cut = null; }
 
   // "Call mum tomorrow at 5" fills in the day and the time while it is typed.
@@ -98,19 +119,44 @@ export function createReminders(root, host) {
   });
   ui.close.addEventListener("click", () => root.close());
 
-  function row(when, what, label, cancel) {
-    const li = document.createElement("li"), words = document.createElement("span"), strong = document.createElement("strong"), small = document.createElement("small"), button = document.createElement("button");
-    strong.textContent = `${what[0]?.toLocaleUpperCase() ?? ""}${what.slice(1)}`; small.textContent = when; words.append(strong, small);
-    button.type = "button"; button.textContent = "Cancel"; button.setAttribute("aria-label", label);
-    button.addEventListener("click", () => { cancel(); say(""); (root.querySelector(".memory-list button") ?? ui.what).focus(); });
-    li.append(words, button); return li;
+  // An idea fills in the form and nothing more: setting it stays the owner's own press.
+  ui.ideas.replaceChildren(...IDEAS.map(([what, when]) => {
+    const button = make("button"); button.type = "button"; button.append(make("strong", what), make("small"));
+    button.addEventListener("click", () => {
+      const read = readLine(`${what} ${when}`, host.now()), { day, time } = fieldsOf(read.due);
+      ui.what.value = inLanguage(what); ui.day.value = day; ui.time.value = time; own.hidden = true; ui.repeat.value = read.repeat; cut = null;
+      say(""); ui.submit.focus();
+    });
+    return button;
+  }));
+  /** A row with the way to cancel it; what was cancelled can be put back until something else is done. */
+  function row(what, label, cancel, back, ...parts) {
+    const li = make("li"), button = make("button", "×", "remind-cancel"), words = make("span"), strong = make("strong", large(what));
+    strong.translate = false; words.append(strong); button.type = "button"; button.setAttribute("aria-label", label);
+    button.addEventListener("click", () => {
+      cancel(); say("");
+      const undo = make("button", "Put it back"); undo.type = "button";
+      undo.addEventListener("click", () => { const ok = back(); say(ok ? "Put back." : "That time has already passed. Give me a later one.", ok ? "" : "error"); ui.what.focus(); });
+      // The owner's own words stay as they are, whatever language stands around them.
+      const gone = make("span", inLanguage("Cancelled: {}.").replace("{}", () => large(what))); gone.translate = false;
+      ui.status.append(gone, undo); undo.focus();
+    });
+    li.append(words, button); for (const [place, node] of parts) (place === "first" ? li : words)[place === "first" ? "prepend" : "append"](node);
+    return li;
   }
+  const soon = () => { const first = host.reminders()[0], node = ui.next.querySelector(".remind-soon"); if (node && first) node.textContent = soonOf(new Date(first.due), host.now()); };
   function draw() {
     const now = host.now(), next = host.reminders(), repeats = host.routines();
-    ui.next.replaceChildren(...next.map(one => row(whenOf(new Date(one.due), now), one.text, `Cancel reminder: ${one.text}`, () => host.cancel(one))));
-    ui.none.hidden = next.length > 0;
-    ui.repeats.replaceChildren(...repeats.map(one => row(one.when, one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id))));
-    ui.never.hidden = repeats.length > 0;
+    ui.next.replaceChildren(...byDay(next, now).flatMap(([day, ones]) => [make("li", day, "remind-day"), ...ones.map(one => {
+      const time = make("time", timeOf(new Date(one.due))); time.dateTime = one.due;
+      return row(one.text, `Cancel reminder: ${one.text}`, () => host.cancel(one), () => host.restore(one), ["first", time], ...(one === next[0] ? [["last", make("small", "", "remind-soon")]] : []));
+    })]));
+    soon();
+    ui.repeats.replaceChildren(...repeats.map(one => row(one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id), () => host.resume(one.id), ["last", make("small", one.when)])));
+    ui.none.hidden = next.length + repeats.length > 0; ui.never.hidden = repeats.length > 0;
+    for (const [list, head] of [[next, ui.nexthead], [repeats, ui.repeatshead]]) head.hidden = !list.length;
+    [...ui.ideas.children].forEach((button, i) => { const { due, repeat } = readLine(IDEAS[i].join(" "), now); button.lastChild.textContent = repeat ? `${inLanguage("Every day")}, ${timeOf(due)}` : whenOf(due, now); });
   }
-  return Object.freeze({ draw, open() { say(""); offer(); draw(); if (!root.open) root.showModal(); ui.what.focus(); } });
+  root.addEventListener("close", () => clearInterval(ticking));
+  return Object.freeze({ draw, open() { say(""); offer(); draw(); clearInterval(ticking); ticking = setInterval(soon, 20_000); if (!root.open) root.showModal(); ui.what.focus(); } });
 }

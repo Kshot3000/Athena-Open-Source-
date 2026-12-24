@@ -117,3 +117,12 @@ If the system refuses, timers inside the app do the work while it runs, and her 
 - After a phone restarts, Android's alarms are set again when Athena is next opened.
 - Only the profile in use has notifications. Another person's reminders wait in their own chat.
 - Not yet seen on a real Windows PC or phone.
+
+## The Reminders window
+
+**REMIND-LOOK-1, 2026-12-24.** My day, then Reminders. The next reminders stand under their day, the time first, and the soonest says how far off it is ("In 40 minutes") when that is within twelve hours. What repeats stands below them.
+
+- An empty window has three things to press. They fill in the form and set nothing; *Add* sets it.
+- The cross at the end of a line cancels it, and *Put it back* stands above the list until something else is done. A reminder whose time has passed meanwhile stays away, and the window says so.
+- On a phone the form takes one row less, so the list begins higher.
+- Proofs: `tests/reminders-view.test.mjs`, `tests/reminders-look-browser.mjs` (the window of a PC and a phone, German). Not seen on a real PC or phone (PC_TEST 4.238).

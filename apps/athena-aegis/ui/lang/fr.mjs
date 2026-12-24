@@ -7675,4 +7675,9 @@ export default {
   "Waves around a lighthouse": "Des vagues autour d’un phare",
   "I made the video “{}”. It is in the Studio, where you can watch it, make another, and save it.": "J’ai créé la vidéo « {} ». Elle est dans le Studio, où vous pouvez la regarder, en faire une autre et l’enregistrer.",
   "I'm making a video of the scene in “{}”. It is new, so it will not look exactly like the picture.": "Je fais une vidéo de la scène de « {} ». Elle est nouvelle, elle ne ressemblera donc pas exactement à l’image.",
+  "Take a break": "Faire une pause",
+  "Call mom": "Appeler maman",
+  "Take my pills": "Prendre mes comprimés",
+  "Put back.": "Restauré.",
+  "Write one above the way you would say it, or start with one of these:": "Écrivez-en un ci-dessus comme vous le diriez, ou commencez par l’un de ceux-ci :",
 };
