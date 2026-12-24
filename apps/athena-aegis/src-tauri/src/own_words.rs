@@ -20,7 +20,7 @@ const RUN: usize = 8;
 /// Said when nothing but instructions came, twice in a row.
 pub const NOTHING_ELSE: &str = "I began to read out my own instructions instead of answering, so I stopped. Please ask me once more, in other words if you like.";
 /// Sentences of the prompts that are true answers too, by their first words.
-const MAY_BE_SAID: [&str; 1] = ["its articles were written before"];
+const MAY_BE_SAID: [&str; 2] = ["its articles were written before", "people of every religion or none"];
 
 /// The words of a text with the byte offset where each begins.
 fn words(text: &str) -> Vec<(usize, String)> {
