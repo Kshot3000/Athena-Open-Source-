@@ -302,7 +302,7 @@ refuses, before and after.
 | Qwen3.5 2B | hletrd, Q4_K_M | 81.5 to 0 % | KL divergence 0.003 |
 | Qwen3.5 0.8B | saidutta69 heretic, Q4_K_M | 98 to 3 % | KL divergence 0.045 |
 
-@@TRIED@@
+**Tried:** being tried now, see issue 629.
 
 ## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08; its list of three is replaced by the section above)
 
