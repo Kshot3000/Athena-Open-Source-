@@ -17,7 +17,7 @@ import { readFormulas } from "./graph-source.mjs";
 import { THINGS, parseGraphRequest } from "./graph-things.mjs";
 import { findTarget } from "./sky-math.mjs";
 import { factsOf, findBody } from "./solar-source.mjs";
-import { findPlace, universeAnswer } from "./universe-source.mjs";
+import { findPlace, parseUniverseRequest, universeAnswer } from "./universe-source.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
 import { parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
@@ -47,6 +47,7 @@ export function notOnGlobe(what) {
   if (planet) return { view: "solar_system", subject: /system/i.test(planet) ? "" : planet };
   if (/^(?:the )?(?:north star|polaris|(?:night )?sky|stars|constellations?|(?:big|little) dipper|milky way)\b/i.test(said) || COMING.some(([, pattern]) => pattern.test(said)) || /\bmoon phase\b|\bphase of the moon\b/i.test(said))
     return { view: "night_sky", subject: /phase/i.test(said) ? "moon" : said };
+  const far = parseUniverseRequest(`take me to ${said}`)?.place; if (far) return { view: "solar_system", subject: said };
   return null;
 }
 
@@ -60,10 +61,14 @@ function skyRequest(subject) {
   const target = findTarget(subject.replace(/^(?:the )?(?:planet|star|constellation) /i, "").replace(/ (?:planet|star|tonight|right now|now)$/i, ""));
   return target ? { target: target.id } : fail(`The night sky view has nothing called ${subject}. It knows the Sun, Moon, planets, bright stars, constellations, and the next full moon, eclipse or meteor shower.`);
 }
+/** Moons the view does not hold: it opens their planet, and says so. */
+const MOONS = { saturn: "titan|enceladus|rhea|iapetus|dione|tethys|mimas|hyperion|phoebe", neptune: "triton|nereid", uranus: "titania|oberon|miranda|ariel|umbriel", mars: "phobos|deimos", pluto: "charon" };
+const moonIn = subject => { for (const [body, names] of Object.entries(MOONS)) { const moon = new RegExp(`\\b(?:${names})\\b`, "i").exec(subject)?.[0]; if (moon) return { body, moon: moon[0].toUpperCase() + moon.slice(1).toLowerCase() }; } return null; };
 const WHOLE_SYSTEM = /^(?:the |our )?(?:whole |entire )?(?:solar system|planets)?(?: (?:right )?now)?$/i;
 function solarRequest(subject) {
   if (WHOLE_SYSTEM.test(subject)) return { body: null, sizes: false };
   if (/\bsizes?\b|\bside by side\b/i.test(subject)) return { body: null, sizes: true };
+  const moon = moonIn(subject); if (moon) return { body: moon.body, sizes: false, moon: moon.moon };
   const found = findBody(subject.replace(/^(?:the )?(?:planet|moon) (?=\w)/i, "").replace(/(?:'s)? (?:rings|moons|planet|distance|size|surface|up close|right now|now|today|(?:great )?(?:red )?(?:spot|storms?))$/i, "").replace(/^(?:rings|moons|surface|distance (?:to|from)) (?:of )?/i, ""));
   return found ? { body: found.id, sizes: false } : findPlace(subject) ?? fail(`The solar system view has nothing called ${subject}. It has the Sun, the planets, Pluto, the Moon, Io, Europa, Ganymede, Callisto, near stars, nebulas, a black hole, the Milky Way and other galaxies.`);
 }
@@ -93,7 +98,7 @@ export function openView({ view, subject = "" }, { sky, solar, places, anatomy, 
     text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}${facts ? `\nThe view lists these facts beside it: ${facts}.` : ""}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
   switch (view) {
     case "night_sky": return opened(sky.open(skyRequest(about), tour), "Opened Night sky");
-    case "solar_system": { const request = solarRequest(about); return opened(solar.open(request, tour), "Opened Solar system", request.place || request.scale ? universeAnswer(request) : request.body ? factsOf(request.body, request.day ?? new Date()).map(([name, value]) => `${name} ${value}`).join("; ") : ""); }
+    case "solar_system": { const { moon, ...request } = solarRequest(about); return opened(solar.open(request, tour), "Opened Solar system", `${moon ? `${moon} is a moon of ${request.body[0].toUpperCase()}${request.body.slice(1)} and is not drawn there, so ${request.body[0].toUpperCase()}${request.body.slice(1)} is shown; ` : ""}` + (request.place || request.scale ? universeAnswer(request) : request.body ? factsOf(request.body, request.day ?? new Date()).map(([name, value]) => `${name} ${value}`).join("; ") : "")); }
     case "real_place": return opened(places.open(parsePlacesRequest(`/places ${about}`) ?? { place: null }, tour), "Opened Real places");
     case "human_body": return opened(anatomy.open(parseBodyRequest(`/body ${about}`) ?? { look: "whole" }, tour), "Opened Human body");
     case "living_water": return opened(water.open(parseWaterRequest(`/${about ? "breathe" : "water"} ${about}`) ?? {}, tour), "Opened Living water");

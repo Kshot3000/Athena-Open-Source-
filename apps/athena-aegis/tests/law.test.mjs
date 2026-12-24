@@ -112,3 +112,21 @@ test("a letter keeps its blanks until they are filled", () => {
 });
 
 test("she never calls herself a lawyer", () => { assert.match(L.NOT_A_LAWYER, /not a lawyer/); assert.match(L.answerPrompt("x", { sources: [] }), /not a lawyer/); });
+
+test("a lease in everyday words: every part under its own heading, and one clear count", () => {
+  const lease = `RESIDENTIAL LEASE AGREEMENT
+1. Term. This lease runs for 12 months starting February 1, 2027.
+2. Rent. The tenant pays 1,450 dollars on the first of each month. A late fee of 200 dollars is due after one day.
+3. Deposit. The tenant pays a deposit of 4,350 dollars. The deposit is not refundable for any reason.
+4. Entry. The landlord may enter the home at any time without notice.
+5. Repairs. The tenant pays for all repairs, including the roof, the heating and the plumbing.
+6. Renewal. This lease renews by itself for another 12 months unless the tenant gives notice 90 days before it ends.
+7. Disputes. The tenant gives up the right to a trial by jury and agrees to binding arbitration.`;
+  const read = readContract(lease), under = id => read.found.find(one => one.clause.id === id)?.quotes.join(" ") ?? "";
+  assert.deepEqual(read.found.map(one => one.clause.id).sort(), ["arbitration", "deposit", "entry", "late", "renews", "subject"]);
+  assert.match(under("entry"), /at any time without notice/); assert.match(under("renews"), /renews by itself/); assert.match(under("subject"), /all repairs/);
+  assert.match(contractSummary(read), /^I found 6 parts to read closely\. 2 of them are worth a question before you sign\./);
+  const changes = text => readContract(text).found.some(one => one.clause.id === "changes");
+  for (const text of ["Fees may be changed at any time without notice.", "The company may increase the rent.", "The rules of the house apply and can be replaced at any time without prior notice."]) assert.ok(changes(text), text);
+  for (const text of ["The landlord may enter the home at any time without notice.", "You may cancel at any time without notice."]) assert.ok(!changes(text), text);
+});

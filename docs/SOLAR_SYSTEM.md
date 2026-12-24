@@ -44,7 +44,8 @@ orb. It works offline and uses no language model.
   photographed well were filled in by an image model. The view says so there.
 - At a month a second the planets turn more slowly than they should, to avoid flicker.
 - Only the Moon and Jupiter's four large moons are included. Titan is not:
-  astronomy-engine gives no position for it.
+  astronomy-engine gives no position for it. When she wants to show Titan, or another
+  moon that is not in here, its planet opens and her answer says so.
 
 Picture makers and licences: `ui/vendor/planets/LICENSE`.
 
