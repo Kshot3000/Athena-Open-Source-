@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
+const { qrCode, qrPath } = await import("../ui/qr-code.mjs");
 const ui = new URL("../ui/", import.meta.url).pathname;
 const picture = path => `data:image/webp;base64,${readFileSync(join(ui, path)).toString("base64")}`;
 
@@ -169,6 +170,9 @@ const SCENES = {
       <path d="M0 130q60-34 120-12t120-8 120 4v90H0z" fill="#2a5cab" opacity=".45"/><path d="M252 92L-20 30v92z" fill="url(#beam)" opacity=".8"/><path d="M268 92l110-26v52z" fill="#ffe7b0" opacity=".45"/>
       <rect y="196" width="360" height="90" fill="url(#sea)"/><path d="M96 286C140 232 190 212 240 200q50-6 120 48v38z" fill="#0b1c46"/><path d="M245 108h30l10 92h-50z" fill="#eef7ff"/><path d="M243 128h34l3 22h-40zM238 172h44l2 20h-48z" fill="#d8573c"/><rect x="240" y="100" width="40" height="8" rx="2" fill="#12306e"/><rect x="248" y="80" width="24" height="20" rx="3" fill="#ffe7a8" filter="url(#glow)"/><path d="M243 81l17-17 17 17z" fill="#12306e"/>
       ${range(5, at => `<path d="M${-20 + at * 9} ${214 + at * 15}q26-${13 - at} 52 0t52 0 52 0 52 0 52 0 52 0 52 0 52 0" fill="none" stroke="#d9f0ff" stroke-width="${2.6 - at * .3}" opacity="${.75 - at * .12}"/>`)}</svg>`, "photo"),
+  // A real code, for the name of the app, and the phone that reads it.
+  qr: () => { const code = qrCode("Athena"), side = code.size; return panel("left:112px;top:44px;width:300px;height:300px;padding:28px;transform:rotateY(18deg) rotateX(4deg)", `<svg viewBox="0 0 ${side} ${side}" style="display:block;width:100%;height:100%;overflow:visible"><path d="${qrPath(code, 0)}" fill="#f4fbff" filter="drop-shadow(0 0 .5px #8fd8ff)"/><path d="M0 0h7v7h-7zM1 1v5h5v-5z" fill="#ffd27a" fill-rule="evenodd"/><path d="M2 2h3v3h-3z" fill="#ffd27a"/></svg>`)
+    + panel("left:388px;top:96px;width:140px;height:252px;padding:14px;border-radius:26px;transform:rotateY(-20deg) rotateZ(3deg) translateZ(80px)", `<div style="height:100%;border-radius:15px;background:linear-gradient(180deg,rgb(6 24 66/.72),rgb(6 24 66/.45));display:grid;place-items:center;position:relative"><s class="corner" style="left:16px;top:52px;border-width:4px 0 0 4px;border-radius:9px 0 0 0"></s><s class="corner" style="right:16px;top:52px;border-width:4px 4px 0 0;border-radius:0 9px 0 0"></s><s class="corner" style="left:16px;bottom:52px;border-width:0 0 4px 4px;border-radius:0 0 0 9px"></s><s class="corner" style="right:16px;bottom:52px;border-width:0 4px 4px 0;border-radius:0 0 9px 0"></s><svg viewBox="0 0 24 24" width="52" fill="none" stroke="#ffd98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="drop-shadow(0 0 5px #ffc45a)"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div>`, "front"); },
   // These three have no card of their own; they stand on a first page.
   workshop: () => panel("left:104px;top:58px;width:330px;height:250px;transform:rotateY(20deg) rotateX(4deg) translateZ(-50px)", bar() + `<div style="padding:18px 22px">${[[0, 40, "gold"], [1, 62, ""], [1, 48, "bright"], [2, 54, ""], [2, 36, "gold"], [1, 30, ""], [1, 66, "bright"], [0, 22, ""]].map(([deep, wide, tone], at) => `<div class="row" style="margin-bottom:13px;gap:8px;padding-left:${deep * 22}px">${line(wide, tone)}${at % 3 === 1 ? line(16, "dim") : ""}</div>`).join("")}</div>`)
     + panel("left:330px;top:104px;width:206px;height:236px;padding:24px;border-radius:20px;transform:rotateY(-14deg) translateZ(60px)", `${line(62, "bright", "height:11px;margin-bottom:18px")}<div style="height:54px;border-radius:12px;background:rgb(6 24 66/.5);margin-bottom:16px;display:flex;align-items:center;padding:0 14px">${line(44, "gold", "height:13px;margin:0")}</div>

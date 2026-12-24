@@ -220,6 +220,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-wiki"
   },
   {
+    "name": "QR codes",
+    "description": "A code a phone's camera reads: join your wifi, open a link, save a contact",
+    "target": "nav-qr"
+  },
+  {
     "name": "Whiteboard",
     "description": "Draw together with Athena, by hand",
     "target": "nav-draw"
