@@ -49,7 +49,7 @@ export function createTunerView(root, host) {
   /** Sounds a string, and listens for that one alone. Pressed once more, it listens for all of them again. */
   function sound(nr) {
     if (follow.pinned === nr) { follow.pin(null); hush(); heard = null; mark(); say(); return; }
-    hush(); follow.pin(nr); heard = null; told = ""; const pitch = tuning.strings[nr]; host.quiet(); swing[nr] = 1;
+    hush(); follow.pin(nr); heard = null; told = ""; const pitch = tuning.strings[nr]; host.quiet(); host.changed(); swing[nr] = 1;
     try {
       speaker ??= new window.AudioContext(); if (speaker.state === "suspended") void speaker.resume();
       const tone = pluck(pitch, speaker.sampleRate), buffer = speaker.createBuffer(1, tone.length, speaker.sampleRate), node = speaker.createBufferSource(); buffer.copyToChannel(tone, 0); node.buffer = buffer; node.connect(speaker.destination);
