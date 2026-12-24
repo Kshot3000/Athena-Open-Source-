@@ -55,6 +55,7 @@
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
+<link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
 <link rel="stylesheet" href="./pdf.css">
@@ -131,6 +132,7 @@
         <p class="oly-page-line">See what is happening, near and far.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-now" class="ability" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Right now</b></strong><span class="ability-line">Weather, news, sports and markets</span></span></button>
+          <button type="button" id="nav-sports" class="ability" aria-haspopup="dialog" aria-controls="sports"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sports.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sports and odds</b></strong><span class="ability-line">Games, odds and what people expect</span></span></button>
           <button type="button" id="nav-world" class="ability" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">World</b></strong><span class="ability-line">Events and places on a turning Earth</span></span></button>
           <button type="button" id="nav-map" class="ability" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Maps</b></strong><span class="ability-line">Find a street or a town, even offline</span></span></button>
           <button type="button" id="nav-places" class="ability" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Real places</b></strong><span class="ability-line">Walk around real places in 3D</span></span></button>
@@ -696,6 +698,37 @@
     <p data-now="line"></p>
     <div><button type="button" data-now="refresh">Check again</button><button type="button" class="now-gold" data-now="brief">Brief me</button></div>
     <span class="sr-only" role="status" aria-live="polite" data-now="status"></span>
+  </footer>
+</dialog>
+
+<dialog id="sports" class="pulse now sports" aria-labelledby="sports-title">
+  <header class="pulse-bar">
+    <h2 id="sports-title" tabindex="-1" autofocus>Sports and odds</h2>
+    <form class="pulse-form" data-sports="form">
+      <label class="sr-only" for="sports-input">Find a game</label>
+      <input id="sports-input" data-sports="input" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A team or a league">
+      <button type="submit">Find</button>
+    </form>
+    <button type="button" class="pulse-close" data-sports="close" aria-label="Close Sports and odds">×</button>
+  </header>
+  <nav class="now-rail now-leagues" data-sports="leagues" aria-label="Leagues"></nav>
+  <div class="sports-tabs" data-sports="views">
+    <div data-sports="tabs" role="group" aria-label="What to show"></div>
+    <div data-sports="format" role="group" aria-label="How prices are written"></div>
+  </div>
+  <div class="sports-stage" data-sports="stage">
+    <div class="sports-list" data-sports="list" role="region" aria-label="Games" tabindex="0"></div>
+    <div class="sports-detail" data-sports="detail" role="region" aria-label="Details" tabindex="0"></div>
+  </div>
+  <section class="pulse-panel now-consent" data-sports="consent" aria-label="Permission" hidden>
+    <p>Athena will ask ESPN and Polymarket from this device. Only the league, game or market you look at goes with it. No account or key is used, and no bet can be placed here.</p>
+    <button type="button" class="now-gold" data-sports="agree">Look it up</button>
+  </section>
+  <footer class="now-athena">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
+    <p data-sports="line" tabindex="0"></p>
+    <div><button type="button" data-sports="refresh">Check again</button><button type="button" class="now-gold" data-sports="brief">Read it to me</button></div>
+    <span class="sr-only" role="status" aria-live="polite" data-sports="status"></span>
   </footer>
 </dialog>
 

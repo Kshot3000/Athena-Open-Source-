@@ -265,6 +265,8 @@ export function byDay(games, now = Date.now()) {
   for (const g of games) { const title = g.live ? "On now" : dayTitle(g.time, now); groups.set(title, [...groups.get(title) ?? [], g]); }
   return [...groups].map(([title, items]) => ({ title, items }));
 }
+/** What is on and what comes, by time; then what is over, the latest first. */
+export const comingFirst = games => { const over = g => g.done || g.off, rank = g => g.live ? 0 : over(g) ? 2 : 1; return [...games].sort((a, b) => rank(a) - rank(b) || (over(a) ? b.time - a.time : a.time - b.time)); };
 /** "in 25 minutes", "in 7 hours", "in 2 days". Nothing once it has begun, or for a time nobody has set. */
 export function untilWords(g, now = Date.now()) {
   const minutes = Math.round((g.time - now) / 60_000), days = daysOff(g.time, now), in_ = (n, one) => `in ${n} ${one}${n === 1 ? "" : "s"}`;

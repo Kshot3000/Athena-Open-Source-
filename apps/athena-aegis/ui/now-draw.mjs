@@ -49,9 +49,10 @@ export function teamBadge(side, big = false) {
 
 const line = points => points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 /** One series. `label(i)` and `format(value)` word the readout at a point. `base` is where it
- * started from, such as yesterday's close: a dashed line, and the series is coloured by its side. */
-export function lineChart(values, { name, label, format, read = true, base = null, rest: home = values.length - 1 }) {
-  const box = document.createElement("div"), low = Math.min(...values), high = Math.max(...values), floor = Math.min(low, base ?? low), span = Math.max(high, base ?? high) - floor || 1;
+ * started from, such as yesterday's close: a dashed line, and the series is coloured by its side.
+ * `middle` is a dashed line that means nothing but the middle; `low` and `high` widen the scale. */
+export function lineChart(values, { name, label, format, read = true, base = null, middle = null, low: least = Infinity, high: most = -Infinity, rest: home = values.length - 1 }) {
+  const box = document.createElement("div"), low = Math.min(...values), high = Math.max(...values), floor = Math.min(low, base ?? low, least), span = Math.max(high, base ?? high, most) - floor || 1;
   box.className = "now-chart"; box.setAttribute("role", "img");
   box.setAttribute("aria-label", `${name}: from ${format(values[0])} to ${format(values.at(-1))}, lowest ${format(low)}, highest ${format(high)}${base === null ? "" : `, previous close ${format(base)}`}`);
   if (base !== null) box.dataset.way = values.at(-1) >= base ? "up" : "down";
@@ -60,6 +61,7 @@ export function lineChart(values, { name, label, format, read = true, base = nul
   svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
   for (const [kind, d] of [["wash", `${line(at)}L100 100L0 100Z`], ["stroke", line(at)]]) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", `now-${kind}`); path.setAttribute("d", d); svg.append(path); }
   if (base !== null) { const path = document.createElementNS(NS, "path"), y = 92 - (base - floor) / span * 80; path.setAttribute("class", "now-base"); path.setAttribute("d", `M0 ${y.toFixed(1)}H100`); svg.append(path); }
+  if (middle !== null) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", "now-base"); path.setAttribute("d", `M0 ${(92 - (middle - floor) / span * 80).toFixed(1)}H100`); svg.append(path); }
   const dot = document.createElement("i"), tip = document.createElement("span"), strong = document.createElement("strong"), small = document.createElement("small");
   const put = i => { dot.style.left = `${at[i][0]}%`; dot.style.top = `${at[i][1]}%`; };
   put(home); box.append(svg, dot);

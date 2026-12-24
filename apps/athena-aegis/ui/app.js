@@ -103,6 +103,8 @@ import { parseNowRequest } from "./now-ask.mjs";
 import { followMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
 import { sceneOf } from "./answer-scene.mjs";
+import { parseOddsRequest, sumAnswer } from "./odds-ask.mjs";
+import { createSports } from "./odds-view.mjs";
 import { createTones } from "./tones.mjs";
 import { createBell, parseStopwatchAsk, planWatch, splitPaused, withPaused } from "./clocks.mjs";
 import { createClocks } from "./clocks-view.mjs";
@@ -1767,7 +1769,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
+      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -3732,6 +3734,29 @@ const rightNow=createNow($("now"),{
   deeper:topic=>pulse.open(topic),elsewhere:id=>$(id).click(),
 });
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
+// SPORTS-ODDS-1: games, lines and prediction prices. It shows prices; no bet can be placed from here.
+const sports=createSports($("sports"),{
+  native:nativeAvailable,permission:()=>state.toolPermissions["web-fetch"],feed:nowFeed,storage:deviceStorage,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak||talking(),voiceLevel:voiceInView,speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  page:(url,from)=>openPage(url,from),draft:draftFromView,
+});
+$("nav-sports").addEventListener("click",()=>{closeMenu();sports.open();});
+function handleOddsRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.kind==="sum"){answerLocally(t,content,sumAnswer(request),"exact",options);return true;}
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"odds"};
+  const outcome=sports.open(request,{done:answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();}});
+  message.content=outcome==="searching"?"Looking that up…"
+    :outcome==="asked"?"I opened Sports and odds. Press Look it up there and I'll check the live source."
+    :"I opened Sports and odds, but nothing was looked up. The view says why.";
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
 // ANSWER-SCENES-1: weather and prices are answered in the space beside her.
 // Anything else, and anything that must be asked first, opens Right now.
 async function answerAsScene(request,message){
@@ -4177,6 +4202,7 @@ const forgetKept={
   chessPuzzles(){chess.forgetPuzzles();},
   guess(){guessView.forget();},
   sudoku(){sudokuView.forget();},
+  sports(){sports.forget();},
   books(){books.forget();},
   board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
@@ -5326,6 +5352,8 @@ async function sendMessage(options={}){
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
   if(passwordWish){const pt=current();if(pt){answerLocally(pt,content,passwordAnswer(passwordWish),"password",options);passwordView.open(passwordWish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
+  const oddsRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseOddsRequest(said):null;
+  if(oddsRequest){const ot=current();if(ot&&handleOddsRequest(oddsRequest,content,ot,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said):null;
   if(pdfRequest){const pt=current();if(pt){answerLocally(pt,content,pdfAnswer(pdfRequest.task),"pdf",options);pdfView.open(pdfRequest);return;}}
   // CUT-OUT-1: with a photo in the chat, "remove the background" is about that one.
@@ -6217,7 +6245,7 @@ function closedToChild(content){
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseCutRequest(said,{photo:true})].some(parse=>parse(content))
-    ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
+    ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
@@ -6836,7 +6864,7 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,said=>parseBookRequest(said),parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);

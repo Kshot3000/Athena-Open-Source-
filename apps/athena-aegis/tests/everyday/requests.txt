@@ -1405,6 +1405,21 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+
+# Sports and odds: prices to look at, never advice and never a bet
+odds | who is favored in the Lakers game?
+odds | what are the odds for the Bills game
+odds | NBA odds tonight
+odds | what's the spread on the Cowboys game
+odds | who will win the Super Bowl
+odds | what does Polymarket say about the Eagles game
+odds | show me the NFL standings
+odds | how much does $20 on +150 pay
+now | did the Lakers win last night
+now | NBA scores
+chat | what are the odds of winning the lottery
+chat | I think I have a gambling problem
+chat | what's a point spread
 book | show me my books
 book | read me a book
 book | read me a christmas carol

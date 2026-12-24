@@ -8,7 +8,7 @@ import { routeOf } from "./everyday/route.mjs";
 
 const now = new Date(2026, 11, 23, 18), name = (text, options) => whereTo(text, options)?.name ?? whereTo(text, options)?.do ?? null;
 const SCREENS = { "the world": "world", "night sky": "sky", "solar system": "solar", chess: "chess", music: "music", calendar: "calendar", reminders: "screenname", notes: "screenname", settings: "app", molecules: "molecule", graphs: "graph", whiteboard: "draw", "physics playground": "physics", "human body": "body", "living water": "water",
-  weather: "now", news: "now", sports: "now", "right now": "now", "last 30 days": "screenname", lessons: "lesson", translator: "translate", maps: "map", wikipedia: "wiki", studio: "studio", workshop: "workshop", photos: "screenname", "shopping list": "list", email: "mail", files: "screenname", privacy: "privacy", piano: "play", kitchen: "cook", models: "setting", home: "app", explore: "explore" };
+  weather: "now", news: "now", sports: "odds", "right now": "now", "last 30 days": "screenname", lessons: "lesson", translator: "translate", maps: "map", wikipedia: "wiki", studio: "studio", workshop: "workshop", photos: "screenname", "shopping list": "list", email: "mail", files: "screenname", privacy: "privacy", piano: "play", kitchen: "cook", models: "setting", home: "app", explore: "explore" };
 
 test("every screen is reached however it is asked for aloud", () => {
   for (const [screen, route] of Object.entries(SCREENS)) for (const say of ["Um, can you go to X?", "Okay so, take me to X, please.", "Can we go back to X?", "I want to go to X.", "Athena, could you bring me to X", "let's go to X", "switch to X", "go to X for me"])
