@@ -12,6 +12,8 @@ release/private/
 *.onnx
 # Built into the app: wake_word.rs does not compile without them.
 !src-tauri/voice/wake/*.onnx
+# The two models that read text in pictures (READ-TEXT-1), part of the app.
+!ui/vendor/ocr/*.onnx
 *.aab
 *.apk
 *.msi
