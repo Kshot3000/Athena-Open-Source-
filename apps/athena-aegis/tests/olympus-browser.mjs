@@ -124,7 +124,7 @@ async function constellation(label, options, phone) {
   await page.click("#nav-permissions");
   assert.deepEqual([await page.evaluate(() => document.activeElement.id), await page.isVisible("#settings-all"), await page.isVisible("#model-settings")], ["permissions-title", false, false]);
   await page.check('input[name="tool-perm-weather"][value="deny"]', { force: true });
-  assert.equal(await page.locator(".oly-choice input:checked").count(), await page.locator(".tool-row").count(), "each tool has one answer");
+  assert.equal(await page.locator(".tool-row .oly-choice input:checked").count(), await page.locator(".tool-row").count(), "each tool has one answer");
   await shot("permissions");
   await page.click("#settings-permissions .oly-back"); assert.equal(await page.evaluate(() => document.activeElement.id), "nav-permissions");
   await page.click("#nav-model"); assert.ok(await page.isVisible("#model-settings")); await page.click("#settings-models .oly-back"); assert.equal(await page.isVisible("#settings-models"), false);

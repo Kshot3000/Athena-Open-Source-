@@ -5,6 +5,7 @@
  * saved is always a new file.
  */
 import { PDF_LIMITS, buildPdf, markPage, movePages, newName, newPage, openForWriting, photoPdf, shiftPages, turnPages, withoutPages } from "./pdf-pages.mjs";
+import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
 
 const INK = "#0a1a52", LETTERS = '"Athena PDF",Arial,Helvetica,sans-serif', LINE = 1.2, HAND = "Caveat", MAY_CHANGE = 0x08, PHOTO_SIDE = 2600;
@@ -21,7 +22,7 @@ const plain = text => Object.assign(new Error(text), { plain: true });
 export function createPdfView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-pdf]")].map(node => [node.dataset.pdf, node]));
   const sources = new Map(), images = new Map(), thumbs = new Map();
-  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0;
+  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0, under = 0, kept = null, making = 0, made = null;
 
   function say(text, tone = "") { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text && !tone) saying = setTimeout(() => say(""), 7000); }
   const pageOf = id => pages.find(page => page.id === id), sizeOf = page => sources.get(page.source).sheets[page.index];
@@ -83,13 +84,14 @@ export function createPdfView(root, host) {
         const bytes = new Uint8Array(await file.arrayBuffer()), isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
         const read = await readPdf(file.name, isPdf ? bytes : await readPhoto(file)); if (mine !== round) { void read?.loading.destroy(); return; }
         if (!read) continue;
-        const id = `file${sources.size + 1}`; sources.set(id, read); pages = [...pages, ...read.sheets.map((_, at) => newPage(id, at))]; added += read.sheets.length;
+        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file }); pages = [...pages, ...read.sheets.map((_, at) => newPage(id, at))]; added += read.sheets.length;
       } catch (error) { trouble = error?.plain ? error.message : `${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.`; }
     }
     busy = false; if (added && before.length) past.push(before);
     say(trouble, trouble ? "error" : "");
     if (added && !before.length && (task === "sign" || task === "fill")) { openPage(task === "sign" ? pages.at(-1).id : pages[0].id); if (!trouble) say(task === "sign" ? "Go to the page that needs your name, then press Sign." : "Press Write, Today's date or Tick, then drag it to its place."); }
     else render();
+    if (added && !before.length && task === "smaller") void openLess();
     if (added) task = "";
   }
 
@@ -135,7 +137,7 @@ export function createPdfView(root, host) {
     ui.turn.hidden = !some; ui.earlier.hidden = ui.later.hidden = ui.remove.hidden = !chosen.size || only; ui.undo.hidden = !past.length; ui.turn.disabled = ui.remove.disabled = busy;
     if (ui.undo.hidden && document.activeElement === ui.undo) ui.list.focus({ preventScroll: true });
     ui.earlier.disabled = busy || !chosen.size || shiftPages(pages, chosen, -1).every((page, at) => page === pages[at]); ui.later.disabled = busy || !chosen.size || shiftPages(pages, chosen, 1).every((page, at) => page === pages[at]);
-    for (const name of ["choose", "add", "write", "save", "part", "over"]) ui[name].disabled = busy; ui.undo.disabled = busy;
+    for (const name of ["choose", "add", "write", "shrink", "save", "part", "over"]) ui[name].disabled = busy; ui.undo.disabled = busy;
     ui.part.hidden = !chosen.size || chosen.size === pages.length;
     ui.count.textContent = chosen.size ? `${chosen.size} of ${pages.length} chosen` : pages.length === 1 ? "1 page" : `${pages.length} pages. Press one to choose it.`;
     pages.forEach((page, at) => { const thumb = thumbs.get(page.id); if (!thumb) return; const words = `Page ${at + 1}`; if (thumb.words.textContent !== words) thumb.words.textContent = words; thumb.button.setAttribute("aria-pressed", String(chosen.has(page.id))); });
@@ -284,11 +286,51 @@ export function createPdfView(root, host) {
   // ── The new file ───────────────────────────────────────────
   async function save(list, how) {
     if (busy || !list.length) return; busy = true; refresh(); say("Making your PDF…", "wait");
-    try { const bytes = await buildPdf(list, sources, wordsAsPicture), name = await host.save(newName(sources.get(list[0].source).name, how), bytes); say(name ? "Saved. The files you chose are as they were." : ""); }
+    try { const bytes = await buildPdf(list, sources, wordsAsPicture), name = await host.save(newName(sources.get(list[0].source).name, how), bytes); if (name && list === pages) kept = pages; say(name ? "Saved. The files you chose are as they were." : ""); }
     catch (error) { say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; refresh(); }
   }
+
+  // ── The same file, smaller ─────────────────────────────────
+  const rows = [...root.querySelectorAll("[data-size]")];
+  /** Rounded up, so "5 MB" is never a little more than that. */
+  const sizeText = bytes => { const large = bytes >= 1e6; return new Intl.NumberFormat(host.locale, { style: "unit", unit: large ? "megabyte" : "kilobyte", maximumFractionDigits: large ? 1 : 0 }).format(large ? Math.ceil(bytes / 1e5) / 10 : Math.ceil(bytes / 1e3)); };
+  /** One picture of the file, opened once and drawn at each size. */
+  async function drawSmaller({ width, height, jpeg, dots }, sizes) {
+    const picture = jpeg ? await window.createImageBitmap(new window.Blob([jpeg], { type: "image/jpeg" }), { colorSpaceConversion: "none" }) : await window.createImageBitmap(new window.ImageData(dots, width, height)), out = [];
+    try {
+      for (const { side, quality } of sizes) {
+        const less = Math.min(1, side / Math.max(picture.width, picture.height)), canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(picture.width * less)); canvas.height = Math.max(1, Math.round(picture.height * less));
+        const pen = canvas.getContext("2d"); pen.imageSmoothingQuality = "high"; pen.drawImage(picture, 0, 0, canvas.width, canvas.height); out.push({ bytes: await bytesOf(canvas, "image/jpeg", quality), width: canvas.width, height: canvas.height });
+        canvas.width = canvas.height = 0;
+      }
+    } finally { picture.close(); }
+    return out;
+  }
+  async function openLess() {
+    if (busy || !pages.length) return; const mine = ++making, list = pages; made = null;
+    for (const row of rows) row.hidden = true; ui.fits.textContent = ""; ui.least.hidden = false; ui.least.disabled = true; ui.now.textContent = "Working out how small it can get…"; card(ui.less, true); ui.keep.focus({ preventScroll: true });
+    try {
+      const whole = await buildPdf(list, sources, wordsAsPicture); if (mine !== making) return;
+      // A file nothing was taken out of is measured as it was chosen.
+      const used = new Set(list.map(page => page.source)), all = list.length === [...used].reduce((sum, id) => sum + sources.get(id).sheets.length, 0), now = all ? [...used].reduce((sum, id) => sum + sources.get(id).bytes.length, 0) : whole.length;
+      const files = await smallerPdfs(whole, drawSmaller, (at, of) => { if (mine !== making) return false; if (of > 1) ui.now.textContent = `Picture ${at} of ${of}…`; return true; }); if (!files || mine !== making) return;
+      const sizes = files.map(file => file.length), choices = choicesOf(now, sizes), first = firstChoice(choices, sizes, under); made = { files, now };
+      ui.now.textContent = choices.length ? `This PDF is ${sizeText(now)} now.` : `This PDF is ${sizeText(now)}, and that is about as small as I can make it.`;
+      if (under) ui.fits.textContent = now <= under ? `That is already under ${sizeText(under)}.` : sizes[first] <= under ? "" : choices.length ? `It does not get under ${sizeText(under)}. Saving fewer pages at a time helps.` : "";
+      rows.forEach((row, at) => { row.hidden = !choices.includes(at); row.querySelector("input").checked = at === first; row.querySelector("output").textContent = sizeText(sizes[at]); });
+      ui.least.hidden = !choices.length; ui.least.disabled = !choices.length; if (choices.length) rows[first].querySelector("input").focus({ preventScroll: true });
+    } catch { if (mine === making) { closeLess(); say("That could not be made smaller.", "error"); } }
+  }
+  function closeLess() { making++; made = null; under = 0; ui.now.textContent = ui.fits.textContent = ""; card(ui.less, false); }
+  async function saveLess() {
+    const at = rows.findIndex(row => !row.hidden && row.querySelector("input").checked); if (!made || at < 0 || busy) return;
+    const { files, now } = made, list = pages; busy = true; ui.least.disabled = true;
+    try { const name = await host.save(newName(sources.get(list[0].source).name, "smaller"), files[at]); if (name) { kept = list; closeLess(); say(`Saved. It is ${sizeText(files[at].length)} instead of ${sizeText(now)}. Your own file is as it was.`); } }
+    catch (error) { closeLess(); say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; ui.least.disabled = false; refresh(); }
+  }
+
   function startOver() {
-    round++; for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
+    round++; kept = null; closeLess(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
     pages = []; past = []; chosen.clear(); one = null; mark = null; zoom = 1; painted = null; strokes = []; signs = 0; ui.name.value = ""; ui.paper.width = 1; closePad(); say(""); render();
   }
 
@@ -300,6 +342,7 @@ export function createPdfView(root, host) {
   on("earlier", () => { set(shiftPages(pages, chosen, -1)); render(); }); on("later", () => { set(shiftPages(pages, chosen, 1)); render(); });
   on("undo", () => { if (!past.length) return; pages = past.pop(); chosen = new Set([...chosen].filter(id => pageOf(id))); render(); }); on("over", startOver);
   on("save", () => void save(pages, "new")); on("part", () => void save(pages.filter(page => chosen.has(page.id)), "part"));
+  on("shrink", () => { under = 0; void openLess(); }); on("keep", () => { closeLess(); ui.shrink.focus({ preventScroll: true }); }); on("least", () => void saveLess());
   on("done", closePage); on("sign", () => void openPad()); on("text", () => void putText("")); on("date", () => void putText(new Date().toLocaleDateString(host.locale))); on("tick", () => void putTick()); on("away", takeAway);
   on("smaller", () => hold(resize(1 / 1.15))); on("larger", () => hold(resize(1.15)));
   ui.words.addEventListener("input", () => { const now = markOf(); if (now) hold({ text: ui.words.value, ...roomFor(ui.words.value, now.size) }, false); }); ui.words.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); ui.words.blur(); } });
@@ -311,14 +354,22 @@ export function createPdfView(root, host) {
   });
   on("close", () => root.close());
   // Escape goes one step back, not out of the page.
-  root.addEventListener("cancel", event => { if (!ui.lock.hidden) { event.preventDefault(); ui.skip.click(); } else if (!ui.pad.hidden) { event.preventDefault(); ui.leave.click(); } else if (one) { event.preventDefault(); closePage(); } });
-  root.addEventListener("close", () => { closePad(); dropEmpty(); });
+  root.addEventListener("cancel", event => { if (!ui.lock.hidden) { event.preventDefault(); ui.skip.click(); } else if (!ui.less.hidden) { event.preventDefault(); ui.keep.click(); } else if (!ui.pad.hidden) { event.preventDefault(); ui.leave.click(); } else if (one) { event.preventDefault(); closePage(); } });
+  root.addEventListener("close", () => { closePad(); if (!ui.less.hidden) closeLess(); dropEmpty(); });
   // The keyboard of a phone makes the window low for a moment: the page keeps its size then.
   let wide = 0; new window.ResizeObserver(() => { if (!one || !root.open || document.activeElement === ui.words && ui.stage.clientWidth === wide) return; wide = ui.stage.clientWidth; void showPage(); }).observe(ui.stage);
 
+  const same = file => sources.size === 1 && [...sources.values()].every(each => each.file.name === file.name && each.file.size === file.size && each.file.lastModified === file.lastModified);
   return {
     get isOpen() { return root.open; }, get pages() { return pages; }, add,
-    /** What was begun is still there when the page opens again. */
-    open(request = {}) { task = request.task ?? ""; if (!root.open) root.showModal(); if (!pages.length) { say(""); refresh(); ui.choose.focus({ preventScroll: true }); } else if (one) void showPage(); else render(); },
+    /** Can this file be put on the page without losing work that was not saved yet? */
+    takes: file => !busy && (!pages.length || pages === kept || same(file)),
+    /** What was begun is still there when the page opens again. `file` comes from the chat. */
+    open(request = {}) {
+      if (request.file && pages.length && !same(request.file)) startOver();
+      task = request.task ?? ""; under = request.under ?? 0; if (!root.open) root.showModal();
+      if (!pages.length) { say(""); refresh(); ui.choose.focus({ preventScroll: true }); if (request.file) void add([request.file]); }
+      else if (task === "smaller") { if (one) closePage(); else render(); void openLess(); } else if (one) void showPage(); else render();
+    },
   };
 }
