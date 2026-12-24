@@ -182,7 +182,8 @@ export const RUNTIME_CONTEXT_TOKENS = 4096;
 // complete on a how-to and honest about what it has saved bring the base
 // prompt to about 590 (about 620 on a phone). History gives up 224 est tokens at
 // the 4,096 base, and shorter answers fill it more slowly.
-export const SYSTEM_PROMPT_RESERVE_TOKENS = 640;
+// FAITH-1 review: 640 -> 832, for what she says when asked about faith.
+export const SYSTEM_PROMPT_RESERVE_TOKENS = 832;
 // ATHENA-ALIVE-1: room for the continuity block persona.rs appends to
 // the system prompt (owner memory notes, at most 900 bytes, plus the
 // local-time line and the framing sentence).
