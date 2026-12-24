@@ -1,6 +1,7 @@
 // WHERE-TO-1: the screens people name, in the ways they say it aloud.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { knownCity } from "../ui/world-cities.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
 import { isPlace, unknownPlace, whereTo, withoutFillers, withoutRunUp } from "../ui/where-to.mjs";
 import { routeOf } from "./everyday/route.mjs";
@@ -69,4 +70,9 @@ test("a town, a state, a country or a landmark is God's Eye", () => {
   assert.ok(isPlace("orange", true));
   assert.equal(routeOf("pull up Saturn", now), "solar"); assert.equal(routeOf("can you pull up the heart for me", now), "body");
   assert.equal(routeOf("show me the weather in Chicago", now), "now");
+});
+test("a city the app knows needs no search", () => {
+  assert.deepEqual(knownCity("Chicago"), { lat: 41.85, lon: -87.65 });
+  assert.equal(knownCity("london").lat, 51.51);
+  for (const name of ["Springfield", "Nowhere at all"]) assert.equal(knownCity(name), null, name);
 });

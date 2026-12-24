@@ -89,7 +89,7 @@ const PLACES = [
   ["Physics playground", "physics(?: playgrounds?)?", "open the physics playground"],
   ["Human body", "human body|body|anatomy", "open the human body"],
   ["Living water", "living water|breathing", "open living water"],
-  ["Home", "smart home(?: controls?)?|home assistant|home controls?", "open home"],
+  ["Home", "home assistant|home controls?", "open home"],
   ["New chat", "new chat|new conversation", "new chat"],
   ["Folders", "folders?", "open folders"],
   ["Tool permissions", "(?:tool )?permissions?", "open tool permissions"],
