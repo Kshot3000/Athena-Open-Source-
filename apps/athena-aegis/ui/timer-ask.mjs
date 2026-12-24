@@ -3,18 +3,19 @@
  * that it runs, and no timer did. She asks how long, and "10 minutes" or a
  * bare "10" is the answer.
  */
-import { SPAN } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
+import { lengthOf } from "./timer-words.mjs";
 import { completeRepeat } from "./routines.mjs";
 import { bareReminder, completeReminder, reminderQuestion } from "./remind-ask.mjs";
 
 const LEAD = "(?:(?:hey|hi|ok|okay|so)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |please |pls |i need |i want |i'd like )?(?:please )?";
 const START = "(?:set|start|create|make|give me|run|put on)(?: me)?(?: up)?";
-const TIMER = new RegExp(`^${LEAD}(?:${START} )?(?:an? |the |my )?(?:([a-z][\\w'-]*(?: [a-z][\\w'-]*)?) )?timer(?: (?:for|on|to) (?:the |my |some |a |an )?([a-z][\\w' -]{1,40}))?(?: please| pls| thanks)?[.!? ]*$`, "i");
+const TIMER = new RegExp(`^${LEAD}(?:${START} )?(?:an? |the |my )?(?:([a-z][\\w'-]*(?: [a-z][\\w'-]*){0,2}) )?timer(?: (?:for|on|to) (?:the |my |some |a |an )?([a-z][\\w' -]{1,40}))?(?: please| pls| thanks)?[.!? ]*$`, "i");
 const ALARM = new RegExp(`^${LEAD}(?:${START} (?:an? |the |my )?alarm|wake me(?: up)?)(?: (?:for )?(tomorrow(?: morning)?|in the morning|tonight))?(?: please| pls| thanks)?[.!? ]*$`, "i");
 // "What is a timer", "stop the timer", "the kitchen timer is broken".
 const NOT_A_START = /^(?:what|how|why|where|which|is|are|was|does|do|did|stop|cancel|delete|remove|turn|show|end|pause|check|add|my|the)\b/i, NO_NAME = /^(?:set|start|create|make|give|run|new|quick|short|another|visual|egg timer|countdown)$/i;
 
+const EVERYDAY = /^(?:(?:soft|hard)[ -]boiled egg|eggs?|tea|coffee|pasta|rice|pizza|bread|cookies?|cake|steak|chicken|oven|kitchen|cooking|nap|laundry|washer|dryer|workout|exercise|plank|homework|study|focus|reading|break|shower|screen time|toothbrush(?:ing)?|meditation)$/i;
 /** { kind: "timer" | "alarm" | "reminder", what } for one that names no time, else null. */
 export function leftOpen(text) {
   const reminder = bareReminder(text); if (reminder) return reminder;
@@ -23,6 +24,8 @@ export function leftOpen(text) {
   const alarm = ALARM.exec(said);
   if (alarm) return { kind: "alarm", what: (alarm[1] ?? "").toLowerCase() };
   const m = TIMER.exec(said);
+  // "Egg timer" is an order by itself; "bomb timer" needs its verb.
+  if (m?.[1] && !m[2] && EVERYDAY.test(m[1])) return { kind: "timer", what: m[1].replace(/^(?:kitchen|cooking)$/i, "").toLowerCase() };
   // "Timer for" with only a word before it, as in "bomb timer", needs an order.
   if (!m || m[1] && !new RegExp(`^${LEAD}${START} `, "i").test(said)) return null;
   const name = (m[2] ?? (NO_NAME.test(m[1] ?? "") ? "" : m[1]) ?? "").replace(/,? (?:please|pls|thanks)$/i, "").trim();
@@ -46,6 +49,6 @@ export function completeOpen(open, text, now = new Date()) {
     const day = open.what && !/tomorrow|morning|tonight|evening|today/i.test(said) ? ` ${open.what}` : "";
     return /^(?:at )?(?:\d{1,2}(?:[:.]\d{2})?(?: ?[ap]\.?m\.?)?|noon|midnight|(?:half past|quarter (?:past|to)) \w+|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?: ?(?:am|pm|o'clock|thirty))?)(?: (?:tomorrow(?: morning)?|in the morning|tonight|today))?$/i.test(said) ? `set an alarm for ${said.replace(/^at /i, "")}${day}` : null;
   }
-  const span = /^\d{1,3}$/.test(said) ? `${said} minutes` : new RegExp(`^${SPAN}$`, "i").test(said) ? said : null;
+  const span = lengthOf(said);
   return span && `set a timer for ${span}${open.what ? ` for the ${open.what}` : ""}`;
 }

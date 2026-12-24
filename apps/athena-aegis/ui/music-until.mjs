@@ -5,6 +5,7 @@
  * somebody who may be asleep by then.
  */
 import { CLOCK_WORDS, SPAN, parseClock, spanMs } from "./reminder-times.mjs";
+import { lengthOf } from "./timer-words.mjs";
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE;
 /** The longest she plays for a set time, and what "until I fall asleep" comes to. */
@@ -60,7 +61,7 @@ export function parseMusicStop(said, { playing = false, until = null, now = new 
   if (until && STAY.test(text)) return { control: "stay" };
   if (LEFT.test(text)) return { control: "left" };
   const timer = TIMER.exec(text); if (!timer) return null;
-  const long = timer[1] ?? timer[2], at = long ? inTime(long, now) : timer[3] ? nextClock(timer[3], now) : now.getTime() + SLEEP;
+  const long = timer[1] ?? timer[2] ?? (/ (?:at|to) \S+$/i.test(text) ? null : lengthOf(/^(?:\d{1,3}|[a-z]+(?:[ -][a-z]+)?)$/i.test(timer[3] ?? "") ? timer[3] : "")), at = long ? inTime(long, now) : timer[3] ? nextClock(timer[3], now) : now.getTime() + SLEEP;
   return at ? { control: "until", until: at } : null;
 }
 

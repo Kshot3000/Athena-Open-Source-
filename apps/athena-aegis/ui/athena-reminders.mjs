@@ -27,6 +27,7 @@ import { looksSecret } from "./athena-memory.mjs";
 import { asksAfter, makeSure } from "./remind-ask.mjs";
 import { roughly } from "./clocks.mjs";
 import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, isClock, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
+import { timerOrder } from "./timer-words.mjs";
 export { parseClock, resolveTime };
 
 export const REMINDER_LIMITS = Object.freeze({
@@ -51,8 +52,8 @@ const TIME_FIRST = new RegExp(String.raw`^(${TIME})[,]?\s+${JOINED}(.+)$`, "i");
 const TIME_LAST = new RegExp(String.raw`^${JOINED}(.+?)[,]?\s+(${TIME})$`, "i");
 const KIND = "(reminder|timer|alarm)";
 const LIST = new RegExp(LEAD + String.raw`(?:what are my ${KIND}s|what ${KIND}s do i have(?: set)?|(?:show|list)\s+(?:me\s+)?(?:my\s+)?${KIND}s|(?:when(?:'s| is)|what(?:'s| is)) my next ${KIND}|(?:when|what time)(?:'s| is) my ${KIND}(?: set)?(?: for)?|when (?:does|will) (?:my|the) ${KIND} (?:go off|ring|end)|how (?:much (?:time|longer)|long|many minutes)(?: is| do i have)?(?: left)?(?: on| for| until) (?:my|the) ${KIND})(?: (?:for )?(?:today|tonight|tomorrow|this week|now))?\s*\??$`, "i");
-const STOP = "(?:cancel|clear|delete|remove|stop|end)";
-const CANCEL_ALL = new RegExp(LEAD + String.raw`${STOP}\s+(?:all\s+)?(?:of\s+)?(?:(?:my|the)\s+)?${KIND}s\s*\.?$`, "i");
+const STOP = "(?:cancel|clear|delete|remove|stop|end)", OFF_ALL = "(?:turn|switch|shut)\\s+off(?=\\s+all\\b)";
+const CANCEL_ALL = new RegExp(LEAD + String.raw`(?:${STOP}|${OFF_ALL})\s+(?:all\s+)?(?:of\s+)?(?:(?:my|the)\s+)?${KIND}s\s*\.?$`, "i");
 const CANCEL = new RegExp(LEAD + String.raw`(?:cancel|delete)\s+(?:the\s+|my\s+)?reminder\s+(?:to\s+|about\s+|for\s+)?([\s\S]{1,200})$`, "i");
 // "Cancel the timer", "turn off my alarm", "remove the dentist reminder".
 const CANCEL_NAMED = new RegExp(LEAD + String.raw`(?:${STOP}|(?:turn|switch|shut) off)\s+(?:my|the|that|this)\s+(?:((?:(?!(?:about|for|from|with|on|in|files?|notes?|chats?|events?)\s)\S+\s+){0,5}?\S+)\s+)?${KIND}$`, "i");
@@ -64,7 +65,7 @@ export const OTHER_ALARM = /\b(?:house|home|smoke|fire|security|burglar|car|door
 // above. The model has no reminders of its own, so whatever slips past here
 // she could only pretend to set.
 const REPEATS = /\b(?:every (?:other )?(?:day|morning|afternoon|evening|night|week|weekday|weekend|month|year|hour|minute|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d)|each (?:day|morning|evening|night|week|month)|(?:daily|weekly|monthly|hourly)(?= at\b| to\b|$))\b/i;
-const LISTS = /^(?:do i have any (?:reminder|timer|alarm)s?|(?:are there |have i (?:got )?|have i set )?any (?:reminder|timer|alarm)s?|(?:read|tell)(?: me)? my reminders|what(?:'s| is) on my (?:list|reminders?|reminder list|to-?do list))(?: (?:set|coming up|for))*(?: (?:today|tonight|tomorrow|this week|right now|now))?$/i;
+const LISTS = /^(?:do i have any (?:reminder|timer|alarm)s?|(?:are there |have i (?:got )?|have i set )?any (?:reminder|timer|alarm)s?|(?:read|tell)(?: me)? my reminders|how many reminders (?:do i have|are there)|what(?:'s| is) on my (?:list|reminders?|reminder list|to-?do list))(?: (?:set|coming up|for))*(?: (?:today|tonight|tomorrow|this week|right now|now))?$/i;
 const hasTime = body => TIME_FIRST.test(body) || TIME_LAST.test(body);
 const CLOCK_START = new RegExp(`^${CLOCK_WORDS}(?![\\w:.])`, "i"), SPAN_ONLY = new RegExp(`^${SPAN}$`, "i");
 const atClock = text => (CLOCK_START.test(text) && !new RegExp(`^${SPAN}\\b`, "i").test(text) ? `at ${text}` : text);
@@ -156,6 +157,9 @@ function plainAsk(text) {
     if (named) m = [ask, named[2], named[1]];
   }
   if (m) return `remind me about your ${m[2] ? m[2].replace(/^(?:the|my|your) /i, "") + " " : ""}timer in ${m[1]}`;
+  // TIMER-WORDS-1: "timer 10", "egg timer 6 min", "countdown 5 minutes".
+  const short = timerOrder(ask);
+  if (short) return short.startsWith("remind") ? short : plainAsk(short);
   return flat;
 }
 /** An alarm at a bare "6:30" or "half past six" means the morning. */
