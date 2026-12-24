@@ -7,6 +7,7 @@ import { pastDay, periodOf } from "../ui/track-words.mjs";
 import { steps } from "../ui/track-view.mjs";
 import { isPrivate } from "../ui/athena-brief.mjs";
 import { untrueDone, whatIsTrue } from "../ui/true-done.mjs";
+import { KEPT, countKept } from "../ui/privacy.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
 
 // A Wednesday afternoon.
@@ -191,4 +192,8 @@ test("how the spending goes", () => {
   at.now = NOW; say("I spent $90 on groceries"); assert.equal(say("did I spend more than last month"), "$50 more than at this point last month. You have spent $90 so far this month. Last month it was $40 by the same day, and $140 in all.");
   assert.equal(say("how much did I spend on average per week"), "About $33 a week, from what you wrote down in the 49 days since November 5."); assert.equal(say("what's my biggest expense"), "The biggest since November 5 is $100 for shoes, on November 28."); assert.equal(say("what's my biggest expense this month"), "The biggest this month is $90 for groceries, today.");
   assert.match(say("did I spend more this week than last week"), /^Nothing is written down for last week/);
+});
+
+test("Privacy counts a budget that is alone in the log", () => {
+  const { say, storage } = chat(); say("set a grocery budget of $400 a month"); assert.equal(countKept(KEPT.find(kind => kind.id === "track"), storage), 1);
 });
