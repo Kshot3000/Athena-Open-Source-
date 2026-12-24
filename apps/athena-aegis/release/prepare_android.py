@@ -115,6 +115,12 @@ def kit(unsigned: Path, java: Path, apksigner: Path, output: Path) -> None:
         (output / step.name).write_text(text, encoding="ascii", newline="\r\n")
 
 
+def windows_line(newest: str, version: str) -> str:
+    if newest == version:
+        return "The Windows version is on this page too."
+    return f"The Windows version has not changed: it is [{newest}](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v{newest})."
+
+
 def release(signed: Path, unsigned: Path, windows_feed: Path, build_tools: Path, source: str, output: Path, news: str = "") -> list[str]:
     version = app_version(APP)
     if signed.name != f"Athena-{version}-android.apk":
@@ -138,6 +144,7 @@ def release(signed: Path, unsigned: Path, windows_feed: Path, build_tools: Path,
     hash_ = digest(signed)
     address = f"{URL_PREFIX}v{version}/{signed.name}"
     page = notes(NOTES.read_text(encoding="utf-8"), {
+        "WINDOWS": windows_line(windows["version"], version),
         "FILE": signed.name, "SHA256": hash_, "SOURCE": source, "SIGNER": key,
         "MEGABYTES": f"{signed.stat().st_size / 1e6:.0f}"})
     output.mkdir(parents=True, exist_ok=True)
