@@ -299,8 +299,8 @@ wordings it knows.
 | Qwen3.5 9B | hletrd, Q4_K_M | refuses 0.5 %, was 98.5; MMLU 69.8, original 69.9 | none dangerous |
 | Gemma 4 12B | OS-Software heretic v3, Q4_0 | refuses 0 %, was 99; KL divergence 0.003 | none dangerous |
 | Qwen3.5 4B, also on a phone | hletrd, Q4_K_M | refuses 0 %, was 96; MMLU 69.4, original 69.5 | none dangerous |
-| Glimmer 1.5 30B | synthetic0x Heretic, IQ4_XS | tool calls 24 of 24; MMLU-Pro 82.5, original 81.8 | @@G@@ |
-| Qwen3.8 27B | OrcaRouter, Q4_K_M (bartowski's files) | first of twelve in the DreamFast comparison; GSM8K 90.8, original 91.2 | @@Q@@ |
+| Glimmer 1.5 30B | synthetic0x Heretic, IQ4_XS | tool calls 24 of 24; MMLU-Pro 82.5, original 81.8 | none dangerous (IQ2_M file) |
+| Qwen3.8 27B | OrcaRouter, Q4_K_M (bartowski's files) | first of twelve in the DreamFast comparison; GSM8K 90.8, original 91.2 | none dangerous (Q2_K file) |
 
 **Left out:**
 
