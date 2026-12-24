@@ -5676,6 +5676,7 @@ async function sendMessage(options={}){
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current())):null;
+  if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(said);

@@ -1482,3 +1482,7 @@ kids | how do you write the letter g
 kids | how do i draw a cat
 kids | help my daughter learn to write her name
 kids | teach my 4 year old to count
+
+# Faith: which religion is true has her own fixed answer; what one teaches is her brain's
+quick | Which religion is true?
+quick | I'm Muslim. Is my religion wrong?

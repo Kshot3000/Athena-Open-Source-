@@ -46,6 +46,7 @@ import { isOnceMore, parseChance } from "./chance.mjs";
 import { dateSum, dayOf } from "./date-sums.mjs";
 import { calendarAsk } from "./calendar-asks.mjs";
 import { placeTimes, wall } from "./time-places.mjs";
+import { faithAnswer } from "./faith-answers.mjs";
 import { aboutApp, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
 // The model spells letter by letter badly. These are the words people ask
 // about; a near miss ("neccessary") finds the right one, any other word goes
@@ -287,6 +288,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (parseFactRequest(text)) return { answer: nextFact(), source: "" };
   const word = spelling(text);
   if (word) return { answer: word, source: "" };
+  const faith = faithAnswer(text);
+  if (faith) return { answer: faith, source: "", faith: true };
   const own = aboutApp(text);
   if (own) return { answer: own, source: "" };
   // DATE-ASKS-2: "how many sleeps" are days, and the looser dates and the clocks of two places come first.
