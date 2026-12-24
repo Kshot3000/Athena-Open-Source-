@@ -8,6 +8,12 @@ standard. These pins keep the corrected wording from drifting back.
 Historical/dated sections (the Fold7 4B Hexagon evidence, the
 PHONE-LINEUP-1 record) are history and stay untouched — only the
 stale current-direction strings are banned.
+
+ANDROID-README-DRIFT-1 (#602): the Android bundle build doc
+(apps/athena-aegis/release/android/README.md) presented the
+PHONE-LINEUP-1 full-package lineup as the whole story — no
+PHONE-2B-1 start model, no --small public package (PHONE-SMALL-1).
+Its pins live here too, so the build doc cannot drift back either.
 """
 
 import unittest
@@ -31,6 +37,25 @@ class ModelLineupDocsTest(unittest.TestCase):
             policy,
         )
         self.assertIn("1,280,835,840 bytes", policy)
+
+    def test_android_release_readme_names_2b_start_and_small_package(self):
+        readme = (
+            ROOT / "apps" / "athena-aegis" / "release" / "android" / "README.md"
+        ).read_text(encoding="utf-8")
+        # PHONE-2B-1: a new phone starts with the 2B, pin stated in full.
+        self.assertIn("a new phone starts with Qwen3.5-2B", readme)
+        self.assertIn(
+            "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+            readme,
+        )
+        self.assertIn("1,280,835,840 bytes", readme)
+        # PHONE-SMALL-1: the public phone download is the small package.
+        self.assertIn("the public phone download is the **small package**", readme)
+        self.assertIn("--small --sign-later", readme)
+        # The 4B bullet is scoped to the full package's packed brain; the
+        # unscoped pre-PHONE-2B-1 heading must not return.
+        self.assertIn("Standard (full package)", readme)
+        self.assertNotIn("Standard, the phone Athena", readme)
 
     def test_jarvis_mode_names_2b_phone(self):
         jarvis = (ROOT / "docs" / "ATHENA_JARVIS_MODE.md").read_text(
