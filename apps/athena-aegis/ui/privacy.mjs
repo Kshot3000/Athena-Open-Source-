@@ -60,6 +60,8 @@ export function countKept(kind, storage) {
     if (raw === null) return total;
     let value; try { value = JSON.parse(raw); } catch { return total + 1; }
     if (kind.id === "chess" || kind.id === "places" || value === null || typeof value !== "object") return total + 1;
+    // Budgets lie beside the entries.
+    if (kind.id === "track") return total + Object.values(value).filter(Array.isArray).reduce((sum, rows) => sum + rows.length, 0);
     const list = Array.isArray(value) ? value : Object.values(value).find(Array.isArray);
     return total + (list ? list.length : 1);
   }, 0);

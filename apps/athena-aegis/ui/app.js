@@ -4726,7 +4726,7 @@ $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
 function handleTrackRequest(request,content,t,options={}){
   // "How much did we spend", with a receipt beside the Ask bar, is about the receipt.
-  if(request.do==="ask"&&(t.document||t.photo&&!t.photo.message))return false;
+  if(["ask","left","compare","usual","biggest"].includes(request.do)&&(t.document||t.photo&&!t.photo.message))return false;
   const now=new Date(),got=answerTrack(request,track,{now,screen:screenInput,lately:trackLately()});
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}

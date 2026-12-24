@@ -13,12 +13,14 @@
  */
 import { looksSecret } from "./athena-memory.mjs";
 import { bodyFacts } from "./body-facts.mjs";
-import { isGrocery } from "./list-aisles.mjs";
-import { capital, dateWords, dayStart, isWeight, moneyOf, parseTrackRequest, toMl, withoutDay } from "./track-words.mjs";
+import { isFood, isGrocery } from "./list-aisles.mjs";
+import { parseSpending } from "./spend-words.mjs";
+import { capital, dateWords, dayStart, isWeight, moneyOf, parseTrackRequest as parseEntry, periodOf, toMl, weekStart, withoutDay } from "./track-words.mjs";
 
-export { parseTrackRequest };
+/** What is asked of her log, or null: a budget first (spend-words.mjs), then the rest (track-words.mjs). */
+export const parseTrackRequest = (said, now = new Date(), more = {}) => parseSpending(said, now, more) ?? parseEntry(said, now, more);
 export const TRACK_KEY = "athena.track.v1";
-export const TRACK_LIMITS = Object.freeze({ items: 6000, text: 80, journal: 6000, said: 12 });
+export const TRACK_LIMITS = Object.freeze({ items: 6000, text: 80, journal: 6000, said: 12, limits: 30 });
 export const TRACKED = Object.freeze(["money", "water", "weight", "pressure", "sugar", "medicine", "sleep", "exercise", "journal"]);
 const UNITS = Object.freeze({ money: ["$", "€", "£"], water: ["glass", "cup", "bottle", "oz", "ml", "liter"], weight: ["lb", "kg"], pressure: [""], sugar: ["mg/dL", "mmol/L"], medicine: [""], sleep: ["h"], exercise: ["min", "mi", "km", "steps"], journal: [""] });
 
@@ -38,12 +40,18 @@ export function readTrack(raw) {
   const rows = data?.v === 1 && Array.isArray(data.items) ? data.items.map(readItem).filter(Boolean) : [];
   return [...new Map(rows.map(row => [row.id, row])).values()].sort(byTime).slice(-TRACK_LIMITS.items);
 }
+/** BUDGET-1: kept beside the entries. A version that knows no budgets reads the entries as before. */
+export function readLimits(raw) {
+  let data; try { data = JSON.parse(raw ?? "null"); } catch { data = null; }
+  const rows = data?.v === 1 && Array.isArray(data.limits) ? data.limits.filter(row => row && typeof row.what === "string" && isNumber(row.value) && row.value > 0 && UNITS.money.includes(row.unit) && ["week", "month"].includes(row.per)).map(({ what, value, unit, per }) => ({ what: clean("money", what), value, unit, per })) : [];
+  return [...new Map(rows.map(row => [purposeOf(row.what), row])).values()].slice(0, TRACK_LIMITS.limits);
+}
 const makeId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, "0")).join("");
 
 export function createTrack({ storage = () => null, now = () => Date.now(), id = makeId, changed = () => {}, pounds = true } = {}) {
-  let items = [], back = null, saved = true;
-  try { items = readTrack(storage()?.getItem(TRACK_KEY)); } catch { /* nothing readable */ }
-  function keep(undo) { back = undo; items.sort(byTime); try { storage().setItem(TRACK_KEY, JSON.stringify({ v: 1, items })); saved = true; } catch { saved = false; } changed(); }
+  let items = [], limits = [], back = null, saved = true;
+  try { const raw = storage()?.getItem(TRACK_KEY); items = readTrack(raw); limits = readLimits(raw); } catch { /* nothing readable */ }
+  function keep(undo) { back = undo; items.sort(byTime); try { storage().setItem(TRACK_KEY, JSON.stringify({ v: 1, items, ...(limits.length && { limits }) })); saved = true; } catch { saved = false; } changed(); }
   const of = (kind, from = -Infinity, to = Infinity) => items.filter(i => i.kind === kind && i.at >= from && i.at < to);
   const last = kind => items.findLast(i => i.kind === kind);
   /** Nobody said dollars or pounds: what they used last time, or what is usual here. */
@@ -65,8 +73,19 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
       const out = new Set(ids), rows = items.filter(i => out.has(i.id)); if (!rows.length) return [];
       items = items.filter(i => !out.has(i.id)); keep(() => { items.push(...rows); return { kind: rows[0].kind, words: `It is back: ${andList(rows.map(named))}.` }; }); return rows;
     },
+    get limits() { return limits; },
+    limitFor: what => limits.find(limit => purposeOf(limit.what) === purposeOf(what)) ?? null,
+    /** One budget for each purpose, so a new one takes the place of the old. Null when there are too many. */
+    limit({ what, value, unit, per }, instead = null) {
+      const was = limits, same = this.limitFor(what), old = instead ?? same, known = purpose(what) || sortOf(what) !== "Other", next = { what: same?.what ?? clean("money", known ? what.toLowerCase() : what), value, unit: unit || old?.unit || unitFor("money", "", value), per: per || old?.per || "month" };
+      if (!old && limits.length >= TRACK_LIMITS.limits) return null;
+      if (JSON.stringify(old) === JSON.stringify(next)) return next;
+      limits = old ? limits.filter(limit => limit === old || limit !== same).map(limit => limit === old ? next : limit) : [...limits, next].sort((a, b) => !!a.what - !!b.what);
+      keep(() => { limits = was; return { kind: "money", words: old ? `${budget(old)} is ${rate(old)} again.` : `Taken out again: ${budget(next, "the")}.` }; }); return next;
+    },
+    unlimit(gone) { const was = limits; limits = limits.filter(limit => !gone.includes(limit)); if (limits.length === was.length) return false; keep(() => { limits = was; return { kind: "money", words: `${gone.length > 1 ? "They are" : "It is"} back: ${andList(gone.map(limit => budget(limit, "the")))}.` }; }); return true; },
     undo() { const step = back; if (!step) return null; const done = step(); keep(null); return done; },
-    forget() { items = []; back = null; try { storage().removeItem(TRACK_KEY); saved = true; } catch { saved = false; } changed(); },
+    forget() { items = []; limits = []; back = null; try { storage().removeItem(TRACK_KEY); saved = true; } catch { saved = false; } changed(); },
   };
 }
 
@@ -111,7 +130,16 @@ export function sortOf(text) { const said = String(text ?? "").toLowerCase(); re
 const stem = word => word.toLowerCase().replace(/(?:ies)$/, "y").replace(/(?<=[^s]{2})(?:s|'s)$/, "");
 const wordsIn = text => (String(text ?? "").toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []).map(stem);
 const says = (text, what) => { const have = new Set(wordsIn(text)); return wordsIn(what).every(word => have.has(word)); };
-const isFor = (item, what) => { const sort = SORTS.find(([, asks]) => asks.test(what.toLowerCase())); return says(item.text, what) || !!sort && sortOf(item.text) === sort[0]; };
+// Eating out and what is carried home are both food, and people set a budget for each.
+const EATING_OUT = /\b(?:lunch|dinner|breakfast|brunch|supper|restaurants?|take ?out|takeaway|eating out|dining|coffee|cafe|starbucks|pizza|burgers?|tacos?|sushi|drinks|pub|doordash|uber eats|grubhub|mcdonald'?s|meals?|snacks?)\b|\b(?:the|a) bar\b|^bar$/, FROM_A_SHOP = /\b(?:grocer\w*|supermarket|food shop\w*)\b/;
+const PURPOSES = [
+  ["groceries", /^(?:grocer(?:y|ies)(?: shopping| store)?|supermarket|food shopping)$/, text => FROM_A_SHOP.test(text) || !EATING_OUT.test(text) && isGrocery(text) && isFood(text) === true],
+  ["eating out", /^(?:(?:eating|dining|going) out|restaurants?|take ?out|takeaway|dining)$/, text => EATING_OUT.test(text) && !FROM_A_SHOP.test(text)],
+];
+const purpose = what => PURPOSES.find(([, asks]) => asks.test(what.toLowerCase().trim()));
+/** The same for "grocery" and "Groceries", so there is one budget for them. */
+function purposeOf(what) { return purpose(what)?.[0] ?? wordsIn(what).join(" "); }
+const isFor = (item, what) => { const own = purpose(what); if (own) return own[2](item.text.toLowerCase()); const sort = SORTS.find(([, asks]) => asks.test(what.toLowerCase())); return says(item.text, what) || !!sort && sortOf(item.text) === sort[0]; };
 /** [["Food", 34.5], ...], largest first, for one currency. */
 export function bySort(rows) { const sums = new Map(); for (const row of rows) { const sort = sortOf(row.text); sums.set(sort, cents((sums.get(sort) ?? 0) + row.value)); } return [...sums].sort((a, b) => b[1] - a[1]); }
 /** "$34.50 and €12": two currencies are never added up. */
@@ -151,11 +179,81 @@ export const line = item => item.kind === "money" ? `${amount(item)}${item.text 
 /** What an entry is called when it is taken out or put back: "$12 for lunch", "1 glass of water". */
 const named = item => item.kind === "journal" ? "what you wrote in your journal" : item.kind === "medicine" ? `your ${item.text}` : item.kind === "water" || item.kind === "sleep" ? `${amount(item)} of ${item.kind}` : line(item);
 
+// ---- budgets ----
+/** "your grocery budget" reads wrong for half of what people name, so: "your budget for groceries". */
+function budget(limit, whose = "Your") { return `${whose} budget${limit.what ? ` for ${limit.what}` : whose === "a" ? " for everything" : ""}`; }
+function rate(limit) { return `${cash(limit.value, limit.unit)} a ${limit.per}`; }
+/** How one budget stands in the week or month `when` lies in. Only its own currency counts. */
+export function standing(limit, book, when = new Date()) {
+  const day = new Date(when), from = limit.per === "week" ? weekStart(day) : new Date(day.getFullYear(), day.getMonth(), 1), to = limit.per === "week" ? dayStart(from, 7) : new Date(day.getFullYear(), day.getMonth() + 1, 1);
+  const spent = cents(book.of("money", from.getTime(), to.getTime()).filter(row => row.unit === limit.unit && (!limit.what || isFor(row, limit.what))).reduce((sum, row) => sum + row.value, 0));
+  return { from: from.getTime(), to: to.getTime(), spent, left: cents(limit.value - spent) };
+}
+const left = (limit, { left }) => left < 0 ? `${cash(-left, limit.unit)} over` : left ? `${cash(left, limit.unit)} left` : "nothing left";
+/** Said when something was spent: what it leaves of each budget it belongs to. */
+function leaves(rows, book, now) {
+  return book.limits.filter(limit => rows.some(row => row.unit === limit.unit && (!limit.what || isFor(row, limit.what)))).map(limit => ({ limit, at: standing(limit, book, now) })).filter(({ at }) => rows.some(row => row.at >= at.from && row.at < at.to))
+    .map(({ limit, at }) => `${at.left < 0 ? ` That is ${left(limit, at)}` : ` That leaves ${at.left ? cash(at.left, limit.unit) : "nothing"} of`} your ${cash(limit.value, limit.unit)}${limit.what ? ` for ${limit.what}` : ""} this ${limit.per}.`).join("");
+}
+function budgets(request, book, now) {
+  const { limits } = book, about = { kind: "money" }, how = "Say “set a grocery budget of 400 dollars a month”, and I count what you tell me you spend.";
+  if (request.do === "limit") {
+    const why = refusal([request.what]); if (why) return { refused: why, reply: TRACK_REFUSED[why] };
+    const was = book.limitFor(request.what);
+    // A wedding or a trip is paid for once, and is no budget by the month.
+    if (!request.per && !was && request.what && !purpose(request.what) && sortOf(request.what) === "Other") return { reply: `I count a budget by the week or by the month. Say “set a budget of ${cash(request.value, request.unit || book.unitFor("money", "", 1))} a month for ${request.what}”, and I will.` };
+    const limit = book.limit(request); if (!limit) return { reply: "That is more budgets than I can keep. Take one out first." };
+    const at = standing(limit, book, now), changed = was && rate(was) !== rate(limit) ? `, instead of ${rate(was)}` : "";
+    return { reply: `${budget(limit)} is ${rate(limit)}${changed}.${at.spent ? ` You have written down ${cash(at.spent, limit.unit)} of it this ${limit.per}: ${left(limit, at)}.` : ` I count what you tell me you spend, such as “${HINTS.money}”.`}${book.saved ? "" : LOST}`, lately: { ...about, limit: limit.what } };
+  }
+  const named = request.what ? book.limitFor(request.what) : null;
+  if (request.do === "nolimit") {
+    if (!limits.length) return { reply: "There is no budget to take out." };
+    const gone = named ? [named] : request.what ? [] : request.all ? limits : limits.length === 1 ? limits : limits.filter(limit => !limit.what);
+    if (!gone.length) return { reply: `${request.what ? `There is no budget for ${request.what}` : "There is more than one"}. You have ${andList(limits.map(limit => budget(limit, "a")))}.` };
+    book.unlimit(gone); return { reply: `Taken out: ${andList(gone.map(limit => budget(limit, "your")))}. What you spent stays written down. Say “undo” to have ${gone.length > 1 ? "them" : "it"} back.${book.saved ? "" : LOST}`, lately: about };
+  }
+  // Without a word about a budget, only one that is there makes it a question for the log.
+  if (!limits.length || request.what && !named) {
+    if (!request.named) return null;
+    return { reply: limits.length ? `There is no budget for ${request.what}. You have ${andList(limits.map(limit => budget(limit, "a")))}.` : `You have not set a budget yet. ${how}` };
+  }
+  const shown = named ? [named] : limits, when = request.when ?? now, all = shown.map(limit => ({ limit, at: standing(limit, book, when) }));
+  const span = ({ limit, at }) => request.when === undefined ? `this ${limit.per}` : limit.per === "month" ? `in ${dateWords(at.from).split(" ")[0]}` : `in the week from ${dateWords(at.from)}`;
+  const over = all.filter(each => each.at.left < 0), lead = !request.over ? "" : over.length ? `Yes, over${all.length > 1 ? ` on ${over.length} of ${all.length}` : ""}. ` : "No, you are within it. ";
+  if (all.length === 1) { const [one] = all, days = request.when === undefined && one.at.left > 0 ? daysAgo(one.at.to, now) * -1 : 0; return { reply: `${lead}${capital(left(one.limit, one.at))}${one.limit.what ? ` for ${one.limit.what}` : ""} ${span(one)}: ${cash(one.at.spent, one.limit.unit)} of ${cash(one.limit.value, one.limit.unit)} is spent.${days > 1 ? ` There are ${days} days to go, with today.` : ""}`, lately: { ...about, limit: one.limit.what } }; }
+  return { reply: `${lead.trim() || "Your budgets:"}
+
+${all.map(each => `- ${each.limit.what ? capital(each.limit.what) : "Everything"}: ${left(each.limit, each.at)} ${span(each)}, ${cash(each.at.spent, each.limit.unit)} of ${cash(each.limit.value, each.limit.unit)} spent`).join("\n")}`, lately: about };
+}
+
+// ---- how the spending goes ----
+function spending(request, book, now) {
+  const all = book.of("money"), about = { kind: "money" }, what = request.what ?? "", on = what ? ` on ${what}` : "", mine = rows => what ? rows.filter(row => isFor(row, what)) : rows; if (!all.length) return null;
+  if (request.do === "biggest") {
+    const rows = request.period ? book.of("money", request.period.from, request.period.to) : all, said = request.period ? ` ${request.period.words}` : ` since ${dateWords(all[0].at)}`; if (!rows.length) return { reply: `Nothing is written down${said}.` };
+    const most = [...new Set(rows.map(row => row.unit))].map(unit => rows.filter(row => row.unit === unit).reduce((a, b) => b.value > a.value ? b : a));
+    return { reply: `The biggest${said} is ${most.map(row => `${line(row)}, ${dayWords(row.at, now)}`).join("; and ")}.`, lately: about };
+  }
+  if (request.do === "usual") {
+    const days = daysAgo(all[0].at, now) + 1, size = { day: 1, week: 7, month: 365.25 / 12 }[request.per], rows = mine(all); if (!rows.length) return { reply: `Nothing is written down for ${what}.` };
+    if (days < Math.max(2, Math.floor(size))) return { reply: `It is too early to say for a ${request.per}: the first expense you told me about was ${dayWords(all[0].at, now)}. So far it is ${total(rows)}${on}.`, lately: about };
+    const mean = rows.map(row => ({ ...row, value: row.value / days * size })), sums = new Map(); for (const row of mean) sums.set(row.unit, (sums.get(row.unit) ?? 0) + row.value);
+    return { reply: `About ${andList([...sums].map(([unit, value]) => cash(value < 10 ? cents(value) : Math.round(value), unit)))} a ${request.per}${on}, from what you wrote down in the ${days} days since ${dateWords(all[0].at)}.`, lately: about };
+  }
+  const { span } = request, here = periodOf(`this ${span}`, now), before = periodOf(`last ${span}`, now), start = dayStart(now), then = new Date(before.from);
+  // The same number of days into the one before. The last month may be shorter.
+  if (span === "week") then.setDate(then.getDate() + (start.getDay() + 6) % 7 + 1); else if (span === "month") then.setDate(start.getDate() + 1); else then.setMonth(start.getMonth(), start.getDate() + 1);
+  const till = Math.min(then.getTime(), before.to), rows = mine(book.of("money", here.from, here.to)), old = mine(book.of("money", before.from, before.to)), early = old.filter(row => row.at < till), units = new Set([...rows, ...old].map(row => row.unit)); if (!old.length) return { reply: `Nothing is written down${on} for last ${span}, so I can't compare. This ${span} it is ${rows.length ? total(rows) : "nothing"} so far.`, lately: about };
+  const sum = list => cents(list.reduce((all, row) => all + row.value, 0)), [unit] = units, by = cents(sum(rows) - sum(early)), so = units.size > 1 ? "" : by ? `${cash(Math.abs(by), unit)} ${by > 0 ? "more" : "less"} than at this point last ${span}. ` : `The same as at this point last ${span}. `;
+  return { reply: `${so}You have spent ${rows.length ? total(rows) : "nothing"}${on} so far this ${span}. Last ${span} it was ${early.length ? total(early) : "nothing"} by the same day, and ${total(old)} in all.`, lately: about };
+}
+
 function kept(rows, book, now) {
   const [one] = rows, day = dayWords(one.at, now), when = day === "today" ? "" : `, ${day}`, start = dayStart(one.at).getTime(), sameDay = book.of(one.kind, start, dayStart(one.at, 1).getTime()), before = sameDay.filter(i => !rows.some(r => r.id === i.id));
   const wrote = `Written down: ${andList(rows.map(line))}${when}.`, sum = day === "today" ? "today" : day;
   switch (one.kind) {
-    case "money": return `${wrote}${before.length ? ` That makes ${total(sameDay)} ${sum}.` : ""}`;
+    case "money": return `${wrote}${before.length ? ` That makes ${total(sameDay)} ${sum}.` : ""}${leaves(rows, book, now)}`;
     case "water": return `Written down: ${amount(one)} of water${when}.${before.length ? ` That makes ${waterTotal(sameDay)} ${sum}.` : ""}`;
     case "weight": { const last = book.of("weight").filter(i => i.at < one.at && !rows.some(r => r.id === i.id)).at(-1); if (!last) return wrote; const { by, words } = gap(last, one); return `${wrote} That is ${by ? `${words} than` : `${words} as`} ${dayWords(last.at, now) === "today" ? "earlier today" : dayWords(last.at, now)}.`; }
     // Twice is what matters most here.
@@ -215,18 +313,23 @@ function look(request, book, now) {
  * @returns {null | {reply?:string, refused?:string, lately?:object, open?:string}}
  */
 export function answerTrack(request, book, { now = new Date(), screen = () => [], lately = null } = {}) {
+  if (["limit", "left", "nolimit"].includes(request.do)) return budgets(request, book, now);
+  if (["compare", "usual", "biggest"].includes(request.do)) return spending(request, book, now);
   if (request.do === "ask") { const got = look(request, book, now); return got && { ...got, lately: { kind: request.kind, asked: request } }; }
   if (request.do === "open") return { reply: request.kind === "journal" ? "Your journal is open." : `${NAMES[request.kind]} is open.${book.of(request.kind).length ? "" : ` Say “${HINTS[request.kind]}”, or write it there.`}`, open: request.kind };
   if (request.do === "when") return { reply: "I write things down by the day. Say which day it was, such as “yesterday” or “on December 3”, and I will." };
   if (request.do === "undo") { const back = book.canUndo && book.undo(); return back ? { reply: `${back.words}${book.saved ? "" : LOST}`, lately: { kind: back.kind } } : null; }
   if (request.do === "drop") {
-    const held = request.kind ? book.last(request.kind) : lately?.kind && book.last(lately.kind); if (!held) return { reply: "There is nothing written down to take out." };
+    const day = request.on, named = request.what && (day === undefined ? book.of("money") : book.of("money", day, dayStart(day, 1).getTime())).findLast(row => says(row.text, request.what) && (request.value === undefined || row.value === request.value));
+    // "Delete the coffee" may be about a list or a note when no expense has that name.
+    if (request.what && !named) return request.soft ? null : { reply: `No expense for ${request.what} is written down${day === undefined ? "" : ` ${dayWords(day, now)}`}, so nothing was taken out.` };
+    const held = named || request.that && lately?.id && book.find(lately.id) || (request.kind ? book.last(request.kind) : lately?.kind && book.last(lately.kind)); if (!held) return { reply: "There is nothing written down to take out." };
     book.remove([held.id]); return { reply: `Taken out: ${held.kind === "journal" ? `what you wrote ${dayWords(held.at, now)}` : `${line(held)}, ${dayWords(held.at, now)}`}. Say “undo” to have it back.${book.saved ? "" : LOST}`, lately: { kind: held.kind } };
   }
   if (request.do === "fix") {
     const held = lately?.id && book.find(lately.id); if (!held) return null;
     if (held.kind === "weight" && !isWeight(request.value, held.unit) || held.kind === "sleep" && request.value > 24) return null;
-    const next = book.edit(held.id, { value: request.value, ...(request.unit && { unit: request.unit }) }); return { reply: next ? `Changed to ${line(next)}.${book.saved ? "" : LOST}` : `It already says ${line(held)}.`, lately };
+    const next = book.edit(held.id, { value: request.value, ...(request.unit && { unit: request.unit }) }); return { reply: next ? `Changed to ${line(next)}.${next.kind === "money" ? leaves([next], book, now) : ""}${book.saved ? "" : LOST}` : `It already says ${line(held)}.`, lately };
   }
   const why = refusal(request.rows.map(row => row.text), screen); if (why) return { refused: why, reply: TRACK_REFUSED[why] };
   const rows = book.add(request.rows); if (!rows.length) return { reply: book.size + request.rows.length > TRACK_LIMITS.items ? "My log is full, so I did not write that down. Open Keep track and take out what you no longer need." : "I could not write that down." };
@@ -248,12 +351,12 @@ export function readQuick(kind, text, now = new Date(), elsewhere = false) {
   // TRACK-NAMED-1: "weight 182" typed under Spending was written down as $182. What names another
   // measure and reads as one is written down there; "weight loss book 20" stays money.
   if (!elsewhere) {
-    const sentence = parseTrackRequest(said, now), named = NAMED.find(([other, name]) => other !== kind && name.test(said));
+    const sentence = parseEntry(said, now), named = NAMED.find(([other, name]) => other !== kind && name.test(said));
     if (sentence?.do === "keep" && sentence.rows[0].kind !== kind && sentence.rows.every(row => row.kind === sentence.rows[0].kind)) return sentence.rows.map(row => ({ ...row, at }));
     const there = named && readQuick(named[0], named[2] ? said : said.replace(named[1], ""), now, true); if (there) return there.map(row => ({ ...row, at }));
   }
   const tries = { money: [said, `log ${said}`, `log $${said.replace(/^\$/, "")}`], water: [said, `log ${said}`, `log ${said} of water`, `log ${said} glasses of water`], weight: [said, `log my weight ${said}`], pressure: [said, `log my blood pressure ${said}`], sugar: [said, `log my blood sugar ${said}`], medicine: [said, `I took my ${said}`], sleep: [said, `log ${said} of sleep`, `log ${said} hours of sleep`], exercise: [said, `log ${said}`, `log ${said} today`] }[kind];
-  for (const each of tries) { const got = parseTrackRequest(each, now); if (got?.do === "keep" && got.rows.every(row => row.kind === kind)) return got.rows.map(row => ({ ...row, at })); }
+  for (const each of tries) { const got = parseEntry(each, now); if (got?.do === "keep" && got.rows.every(row => row.kind === kind)) return got.rows.map(row => ({ ...row, at })); }
   // "12.50 lunch" or "lunch 12.50"
   if (kind === "money") { const sum = "[$€£]?\\s?\\d[\\d.,]*(?:\\s?[$€£])?", first = new RegExp(`^(${sum})\\s+(?:(?:for|on)\\s+)?(\\D.*)$`).exec(said), end = !first && new RegExp(`^(\\D.*?)\\s+(${sum})$`).exec(said), paid = moneyOf(first?.[1] ?? end?.[2] ?? ""), what = first?.[2] ?? end?.[1]; if (paid && /\p{L}/u.test(what)) return [{ kind, ...paid, text: what.trim(), at }]; }
   // Any medicine has a name of its own.

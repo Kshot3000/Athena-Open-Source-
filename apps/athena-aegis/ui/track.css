@@ -63,6 +63,26 @@ dialog.pulse.track .track-span button[aria-pressed=true] {background:var(--a-rai
 .track-sorts i {grid-column:1/-1;height:calc(6*var(--a-px));border-radius:0 3px 3px 0;background:var(--a-light)}
 .track-value {color:var(--a-ink);font-variant-numeric:tabular-nums}
 
+/* BUDGET-1: what is left, below where it went. */
+.track-budgets {margin-top:calc(20*var(--a-px));padding-top:calc(12*var(--a-px));border-top:1px solid var(--a-line)}
+.track-budgets h4 {margin:0;font:600 var(--a-type-small)/1.5 var(--a-face);color:var(--a-ink-2)}
+.track-budgets>ul {list-style:none;margin:calc(4*var(--a-px)) 0;padding:0}
+.track-budgets li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-bottom:calc(8*var(--a-px))}
+dialog.pulse.track .track-budgets button.track-text {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 calc(12*var(--a-px));padding-inline:0;cursor:pointer}
+.track-budgets strong {font-weight:600}
+.track-budgets small {font-size:var(--a-type-small);color:var(--a-ink-3);font-variant-numeric:tabular-nums}
+.track-budgets .track-value {text-align:right}
+.track-room {grid-column:1/-1;height:calc(6*var(--a-px));border-radius:3px;background:#9cc8ff1f;overflow:hidden}
+.track-room i {display:block;height:100%;border-radius:0 3px 3px 0;background:var(--a-light)}
+.track-budgets [data-over] strong {color:var(--a-bad)}
+.track-budgets [data-over] i {background:var(--a-bad)}
+dialog.pulse.track .track-budgets>.track-quiet {margin-left:calc(-10*var(--a-px))}
+.track-budgets form {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px)) calc(12*var(--a-px));margin-top:calc(8*var(--a-px))}
+.track-budgets label {display:grid;gap:calc(4*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
+.track-budgets label:first-child {grid-column:1/-1}
+.track-budgets :is(input,select) {width:100%;min-width:0;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.3 var(--a-face);padding:calc(6*var(--a-px)) calc(12*var(--a-px))}
+.track-budgets form p {grid-column:1/-1;display:flex;justify-content:flex-end;gap:calc(8*var(--a-px));margin:0}
+
 .track-status {position:absolute;left:calc(var(--view-gap) + 256*var(--a-px));bottom:max(calc(24*var(--a-px)),env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:calc(6*var(--a-px));margin:0;max-width:calc(560*var(--a-px));padding:calc(4*var(--a-px)) calc(6*var(--a-px)) calc(4*var(--a-px)) calc(20*var(--a-px));min-height:var(--a-tap);border-radius:calc(24*var(--a-px));background:var(--a-raised);box-shadow:0 0 0 1px var(--a-line),var(--a-shade);color:var(--a-ink)}
 .track-status:not(:has([data-track=said]:not(:empty))) {visibility:hidden}
 .track-status:has([data-track=undo][hidden]) {padding-right:calc(20*var(--a-px))}

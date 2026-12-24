@@ -49,12 +49,20 @@ await Promise.all(SIZES.filter(([each]) => !only || only.includes(each)).map(asy
   await page.fill(ui("page"), "We went to the lake.\nThe water was freezing."); await page.locator("#track form[data-track=form] button").click(); assert.equal(await first().textContent(), "We went to the lake.\nThe water was freezing.");
   await page.click('#track [data-kind="sugar"] button'); await page.fill(ui("quick"), "55"); await page.press(ui("quick"), "Enter"); assert.match(await page.textContent(ui("care")), /low\. Act now/); await shot(`${name}-4-care`);
   await page.click('#track [data-kind="money"] button');
+  // BUDGET-1: a budget, on the screen and then in the chat.
+  await page.click(ui("budget")); await page.fill("#track [name=what]", "Groceries"); await page.fill("#track [name=value]", "abc"); await page.press("#track [name=value]", "Enter"); assert.match(await page.textContent(ui("said")), /can't read that/); await page.fill("#track [name=value]", "400"); await shot(`${name}-5-budget-form`); await page.press("#track [name=value]", "Enter");
+  const limits = () => page.evaluate(() => [...document.querySelectorAll("#track [data-track=limits] li")].map(li => li.querySelector("button").innerText.replace(/\s+/g, " ")));
+  assert.match((await limits())[0], /^Groceries \$[\d.]+ \$[\d.]+ of \$400 left this month$/); assert.equal((await stored()).some(i => i.value === 400), false);
+  await page.fill(ui("quick"), "set a weekly budget of 10 for eating out"); await page.press(ui("quick"), "Enter"); assert.match((await limits())[1], /^Eating out .* over this week$/);
+  await page.locator("#track [data-track=limits] .track-text").first().click(); assert.equal(await page.inputValue("#track [name=value]"), "400"); await page.fill("#track [name=value]", "450"); await page.press("#track [name=value]", "Enter"); assert.match((await limits())[0], /of \$450/); await page.locator("#track [data-track=budgets]").scrollIntoViewIfNeeded(); await page.waitForTimeout(150); await shot(`${name}-6-budgets`);
+  await page.locator("#track [data-track=limits] .track-off").last().click(); assert.equal((await limits()).length, 1); await page.click(ui("undo")); assert.equal((await limits()).length, 2);
   // Nothing lies on top of something else, and nothing is cut off at the side.
   const boxes = await page.evaluate(() => [...document.querySelectorAll("#track > .pulse-panel")].filter(node => node.checkVisibility()).map(node => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom }; }));
   for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, `${name}: panels overlap`);
   assert.deepEqual((await tooWide(page, "#track *")).filter(each => each && !/track-side/.test(each)), []);
   // Still there after a restart.
   const count = (await stored()).length; await page.reload(); await page.waitForTimeout(1200); assert.equal((await stored()).length, count);
+  assert.match(await tell("I spent 20 dollars on groceries", "leaves"), /That leaves \$[\d.]+ of your \$450 for groceries this month\.$/); assert.match(await tell("what are my budgets", "Eating out"), /Groceries: .* left this month/); await shot(`${name}-7-chat-budgets`);
   assert.deepEqual(errors, []); await context.close();
 }));
 await close(); console.log(`TRACK-1 proof passed. Pictures in ${out}`);

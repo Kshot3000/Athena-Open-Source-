@@ -1773,6 +1773,17 @@
     <p class="track-sum"><strong data-track="sum"></strong><span data-track="about"></span></p>
     <div class="track-chart" data-track="chart"></div>
     <div data-track="sorts"></div>
+    <div class="track-budgets" data-track="budgets" hidden>
+      <h4>Budgets</h4>
+      <ul data-track="limits"></ul>
+      <button type="button" class="track-quiet" data-track="budget">Set a budget</button>
+      <form data-track="limit" hidden>
+        <label><span>What for</span><input name="what" maxlength="60" autocomplete="off" enterkeyhint="next" placeholder="Everything"></label>
+        <label><span>How much</span><input name="value" maxlength="14" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="400" required></label>
+        <label><span>For how long</span><select name="per"><option value="month">A month</option><option value="week">A week</option></select></label>
+        <p><button type="button" class="track-quiet" data-track="unset">Cancel</button><button type="submit">Set it</button></p>
+      </form>
+    </div>
   </section>
   <p class="track-status" data-track="status" role="status"><span data-track="said"></span><button type="button" data-track="undo" hidden>Undo</button></p>
 </dialog>
