@@ -77,7 +77,7 @@ const PLACES = [
   ["Workshop", "workshop", "open the workshop"],
   ["Meeting notes", "meeting notes|meetings?|meeting", "open meeting notes"],
   ["Translator", "translators?|translation|translate", "open the translator"],
-  ["Lessons", "lessons?|classes", "open my lessons"],
+  ["Lessons", "lessons?|classes|courses", "open my lessons"],
   ["Molecules", "molecules?", "open molecules"],
   ["Graphs", "graphs?|graphing", "open graphs"],
   ["Music", "music|music player", "open music"],

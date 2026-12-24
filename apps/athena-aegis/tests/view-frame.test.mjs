@@ -63,7 +63,7 @@ test("the main action of each state is the gold button, and the bar's button giv
   const plain = lines.find(line => line.includes(".pulse-form button[type=submit] {background:var(--a-card)"));
   assert.ok(lines.indexOf(plain) > lines.indexOf(gold), "the later rule wins");
   for (const state of [".jobs[data-picked=true]", ".lessons:not([data-page=welcome])", ".studio:not([data-kind=none])", ".calendar[data-panel]", ".now", ".meeting"]) assert.ok(plain.includes(state), state);
-  assert.match(read("lessons-view.mjs"), /"review" : lesson \? "lesson" : "welcome"; root\.dataset\.page = page/); assert.match(read("studio-view.mjs"), /root\.dataset\.kind = work\?\.kind \?\? "none"/); assert.match(read("calendar-view.mjs"), /root\.dataset\.panel = "true"/);
+  assert.match(read("lessons-view.mjs"), /"review" : lesson \? "lesson" : place\.page; root\.dataset\.page = page/); assert.match(read("studio-view.mjs"), /root\.dataset\.kind = work\?\.kind \?\? "none"/); assert.match(read("calendar-view.mjs"), /root\.dataset\.panel = "true"/);
   // No view file tries again with a rule the frame outweighs without saying so here.
   for (const [file, rule] of [["now.css", ".now .now-gold"], ["lessons.css", ".lessons .lessons-gold"], ["wiki.css", ".wiki .wiki-gold"]]) if (read(file).includes(`${rule} {background:var(--a-gold)`)) assert.ok(gold.includes(rule.split(" ")[1]) || gold.includes("data-wiki=get"), `${rule} needs the frame`);
 });
