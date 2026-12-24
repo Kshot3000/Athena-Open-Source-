@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FIND_FROM, FIRST_NOTES, keptOn, notesToShow } from "../ui/memory-view.mjs";
+import { FIND_FROM, FIRST_NOTES, keptOn, litNotePieces, notesToShow } from "../ui/memory-view.mjs";
 import { parseMemoryCommand } from "../ui/athena-memory.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -34,6 +34,20 @@ test("finding looks for every word, in any order, without accents or capitals, a
   assert.deepEqual(notesToShow(notes, " level  josé ").shown.map(note => note.text), ["José parks on level 3"]);
   assert.equal(notesToShow(notes, "elephant").shown.length, 0);
   assert.equal(notesToShow(notes, "note").shown.length, 30, "a search shows all it found");
+});
+
+test("what is lit is what the finder matched: every word, any order, accents and capitals aside", () => {
+  const lit = (text, looked) => litNotePieces(text, looked).filter(piece => piece.found).map(piece => piece.text);
+  assert.deepEqual(lit("José parks on level 3", "JOSE"), ["José"], "an accent on the note is no bar to lighting it");
+  assert.deepEqual(lit("José parks on level 3", "level josé"), ["José", "level"], "the words may stand in any order");
+  assert.deepEqual(lit("peanut oil and peanut butter", "peanut"), ["peanut", "peanut"], "every standing of the word is lit, not only the first");
+  assert.deepEqual(lit("My notebook is blue", "note"), ["notebook"], "a word the looked-for word is part of is lit whole, never cut");
+  assert.deepEqual(lit("Dinner", "soup"), []);
+  assert.deepEqual(litNotePieces("Dinner", ""), [{ text: "Dinner", found: false }]);
+  assert.deepEqual(litNotePieces("", "soup"), []);
+  // Whatever the finder shows for a look, something in it is lit.
+  for (const [text, looked] of [["José parks on level 3", "JOSE"], ["José parks on level 3", "level josé"], ["peanut oil and peanut butter", "peanut"]])
+    assert.ok(notesToShow([{ text }], looked).shown.length === 1 && lit(text, looked).length > 0, `${looked} in ${text}`);
 });
 
 test("what the window puts in the Ask bar is a note once it is finished", () => {

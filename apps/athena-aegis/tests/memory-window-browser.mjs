@@ -24,6 +24,7 @@ try {
     await page.click("#memory-more"); assert.equal((await rows()).length, 6);
     // Finding looks among all, and lights the words.
     await page.fill("#memory-find", "peanut"); assert.deepEqual(await rows(), [TEXTS[1]]); assert.equal(await page.textContent("#memory-list mark"), "peanut");
+    await page.fill("#memory-find", "march portuguese"); assert.deepEqual(await rows(), [TEXTS[8]]); assert.deepEqual(await page.$$eval("#memory-list mark", all => all.map(each => each.textContent)), ["Portuguese", "March"], "words in any order are all lit");
     await shot(`${size}-find`);
     await page.fill("#memory-find", "elephant"); assert.equal(await page.isVisible("#memory-none"), true); await page.fill("#memory-find", "");
     // One note goes, and the keyboard stays with the notes.
