@@ -556,7 +556,9 @@ export function createWorld(dialog, deps) {
     const sources = [...new Set(wanted.flatMap(id => LAYER[id].feeds.map(feed => NAMES[feed])))].filter(name => !failed.includes(name));
     const stops = planBriefing({ entities: [...all.flatMap(l => l.items), ...layers.get("sports").items], country });
     if (stops.some(s => s.entity.layer === "sports")) sources.push("ESPN");
-    const script = briefingScript({ stops, sources, failed, stale, country, offline });
+    // Judged by what the briefing reads: other layers may still be asking.
+    const cut = all.some(l => l.fresh) ? "" : cutOff(all.flatMap(l => l.why), navigator.onLine !== false);
+    const script = briefingScript({ stops, sources, failed, stale, country, offline: cut });
     return { stops, script };
   }
   async function startBriefing(country = null) {

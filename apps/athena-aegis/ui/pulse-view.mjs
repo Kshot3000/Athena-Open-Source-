@@ -140,7 +140,7 @@ export function createPulse(root, host) {
   }
   /** The same topic once more, without a word until something answers. */
   async function retry() {
-    if (gap !== "none" || searching || !root.open) return;
+    if (gap !== "none" || searching || !root.open || host.permission() === "deny") return;
     const mine = run, found = await collectPulse(topic, { feed: host.feed, stale: () => mine !== run });
     if (mine !== run || !root.open) return;
     if (found.statuses.every(status => status.state === "failed")) { paintGap(gap); return; }
