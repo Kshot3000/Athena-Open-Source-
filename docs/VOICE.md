@@ -617,3 +617,28 @@ into the first row and was heard as "in a three-column table: Size."
 While a table is still being written its last line is left out of what she
 reads early (`feed` in `ui/speech-stream.mjs`): the row being written has empty
 places, and they were read as "blank" before she began the answer again.
+
+## Asking for a page aloud (WHERE-TO-1, 2026-12-24)
+
+`apps/athena-aegis/ui/where-to.mjs` reads where the owner asks to go before
+any other reader sees the sentence. It takes off the run-up ("um", "okay so",
+"can we"), knows every screen by the names people use for it, and hands that
+screen's own parser the plain request it already reads.
+
+- "Pull up", "go to", "take me to", "bring up", "switch to" and "let me see"
+  all count, and so does a name alone when it is spoken.
+- "Show me the last thirty days of ..." opens Last 30 days on that topic.
+- "Show me Chicago" is the globe. Towns come from the app's own table, so
+  nothing is looked up to decide. A town that is also an everyday word
+  ("Orange", "Reading") needs "take me to" or "fly to".
+- "Go home", "go back" and "close this" leave a page. The globe lets go of the
+  conversation when another page is named.
+- What Whisper base.en wrote for a name in a test with four computer voices
+  ("open chest", "open grass") is believed after "open" and "go to" only.
+- A tool that a phone leaves out, or a page nobody made, is said plainly on a
+  phone, without asking her model.
+
+Proof: `tests/where-to.test.mjs`, and `tests/where-to-browser.mjs`, which
+speaks through a stand-in microphone at phone and PC size and then asks for
+every card by name. Real voices on a real phone are for the owner to judge.
+English only.

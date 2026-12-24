@@ -20,6 +20,7 @@ export function parseScreenName(content, tools) {
   if (!text || text.length > 80) return null;
   const at = target => tools.find(tool => tool.target === target) ?? null;
   for (const [target, said] of ALSO) if (said.test(text)) return at(target);
+  if (/^open (?:the |your )?licen[cs]e$/i.test(text)) return { name: "License", target: "nav-license" };
   const name = /^(?:open|show me|go to|take me to|bring up|launch)(?: up)? (?:the |my |your )?(.+?)(?: (?:page|screen|view|panel|settings))?$/i.exec(text)?.[1].toLowerCase();
   return name ? tools.find(tool => /^(?:nav-|find-)/.test(tool.target ?? "") && tool.name.toLowerCase().replace(/^(?:the|my|your) /, "") === name) ?? null : null;
 }

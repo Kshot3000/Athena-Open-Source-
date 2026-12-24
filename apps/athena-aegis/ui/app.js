@@ -29,7 +29,7 @@ import { createOlympus } from "./olympus.mjs";
 import { SAYINGS, dayWords } from "./find-things.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
-import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
+import { PC_ONLY_WORDS, TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
 import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
@@ -91,6 +91,7 @@ import { createPulse } from "./pulse-view.mjs";
 import { createPageOpener } from "./open-page.mjs";
 import { GO_ON, stoppedAnswer, withCutEnd } from "./go-on.mjs";
 import { asTyped } from "./typing.mjs";
+import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
@@ -228,7 +229,7 @@ import { createAddonsView } from "./addons-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
-import { goBack } from "./phone-back.mjs";
+import { goBack, topDialog } from "./phone-back.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -1869,6 +1870,8 @@ const ear=createEar({
 const speakingAloud=()=>state.speechStream==="speaking"||!!worldSaying;
 const nativeInvoke=(name,args)=>globalThis.__TAURI__.core.invoke(name,args);
 let wokenByName=false,floorSession=0,spokenAsk=null;
+// An ask that was done without a line in the chat, such as "go home". Its words are not put back in the Ask bar.
+let acted=false;
 const handsFree=createHandsFree({
   listen:audio=>state.wakeReady?nativeInvoke("athena_wake_hear",audio):null,
   restart:()=>state.wakeReady?nativeInvoke("athena_wake_start"):null,
@@ -2007,6 +2010,7 @@ function syncEar(){
 // (prompt + sendMessage) only when the screen passes it; a flagged
 // final blocks the session and is never submitted or echoed back.
 function receiveVoiceTranscript(text,isFinal){
+  if(language==="en")text=withoutFillers(text);
   const plan=voiceInTranscript({text,final:isFinal,findings:screenInput(text)});
   if(plan.action==="preview"){info(`Listening… ${plan.text}`);return plan;}
   if(plan.action==="discard"){
@@ -2033,15 +2037,23 @@ function receiveVoiceTranscript(text,isFinal){
   if(state.voiceIn==="transcribing")
     state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");
   // While World is open, spoken words steer it: "fly to Japan".
+  // WHERE-TO-1: "open my calendar" and "go home" leave the globe; it looked for a town called Chess.
+  const from=world.isOpen&&language==="en"?whereTo(plan.text,{bare:true}):null;
+  if(from&&!from.town&&!from.soft&&from.name!=="the world"){
+    world.close();
+    if(from.do==="leave"){infoBriefly("Okay.");renderVoiceIn();return plan;}
+  }
   if(world.isOpen){world.hear(plan.text);renderVoiceIn();return plan;}
   // COOK-1: in the kitchen they are about the cooking.
-  if(kitchen?.hear(plan.text)){renderVoiceIn();return plan;}
+  const away=language==="en"&&kitchen?.isOpen?whereTo(plan.text):null,leaves=away&&away.do!=="leave"&&!away.town&&!away.soft&&!/list|Lists|Reminders|Cook/.test(away.name??"");
+  if(!leaves&&kitchen?.hear(plan.text)){renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
   el.prompt.value=spokenAsk=quickAsk.spoken?.(plan.text)??plan.text;
   renderComposer();
+  acted=false;
   void sendMessage(typed.trim()?{keepDraft:typed}:{});
-  if(!state.busy&&!state.pendingSend&&current()?.messages.length===before){
+  if(!acted&&!state.busy&&!state.pendingSend&&current()?.messages.length===before){
     // Not accepted, and the notice says why. Leave it ready to send.
     el.prompt.value=typed.trim()?typed+"\n"+plan.text:plan.text;
     stopTalking();renderComposer();
@@ -3744,7 +3756,7 @@ function handleCare(kind,content,t,options={}){
 // APP-ASKS-1: what the owner asks of the app itself. False when there is
 // nothing to do it with, so the words go on to her.
 function handleAppRequest(request,content,t,options={}){
-  const last=t.messages.findLast(m=>m.role==="assistant"),done=()=>{el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();};
+  const last=t.messages.findLast(m=>m.role==="assistant"),done=()=>{acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();};
   if(request.do==="new"){
     done();toChat();
     if(!t.messages.length)infoBriefly("This is a new chat.");
@@ -5111,6 +5123,22 @@ async function sendInParts(parts,{keepDraft}={}){
 }
 /** "Cancel that" while she still reads out what she set. A plain "stop" is for her voice alone. */
 const takesBack=(text,aloud=false)=>(aloud?/\bcancel that\b/i:/\bcancel\b/i).test(text)&&(["set","moved"].includes(reminderLately()?.kind)||!!calendarLately()||!!routineLately());
+const fromVoice=content=>spokenAsk!==null&&content===spokenAsk.trim();
+/** Home, Explore, another page beside her, or out of the page on top. False when there is nothing to leave. */
+function goThere(to,options={},back=false){
+  const done=()=>{acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();},open=()=>{const page=topDialog(document);return page?.classList.contains("who-door")?null:page;};
+  if(to==="leave"){
+    const page=open();
+    // "Go back" with no page open is the way home.
+    if(!page&&back){done();olympus.home();return true;}
+    if(!page)return false;
+    done();page.close();infoBriefly("Okay.");return true;
+  }
+  done();
+  for(let page=open();page;page=open()){page.close();if(page.open)break;}
+  if(to==="home")olympus.home();else if(to==="models")$("nav-model").click();else olympus.open(to);
+  return true;
+}
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -5134,6 +5162,15 @@ async function sendMessage(options={}){
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
   let said=asTyped(content);
+  // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
+  const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:heard&&!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")}):null;
+  if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
+  // The device's own file window opens only for a press, so a voice gets the page with its buttons.
+  const page=goes&&!childHere&&{Models:"models",...(heard?{Files:"files",Folders:"files"}:{})}[goes.name];
+  if(page&&goThere(page,options))return;
+  if(goes?.pc&&platform==="android"){const ct=current();if(ct){answerLocally(ct,content,PC_ONLY_WORDS,"access",options);return;}}
+  if(goes?.ask)said=goes.ask;
+  else if(heard&&language==="en")said=withoutRunUp(said);
   // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
   // lists. Anything else is a question about them, or a change to them.
   const marked=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.about?.part?current().about.text:"";
@@ -5373,6 +5410,9 @@ async function sendMessage(options={}){
   // A screen asked for by its name. Her model can open only some of them.
   const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(said,READY_TOOLS):null;
   if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){openNamed(button,line=>answerLocally(st,content,line??`${screenAsked.name} is open.`,undefined,options));return;}}
+  // A page that is not here: said plainly, where a phone's small brain would say that it went there.
+  const nowhere=platform==="android"&&heard&&language==="en"&&!task&&!seeing&&!about&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?unknownPlace(said):"";
+  if(nowhere){const nt=current();if(nt){answerLocally(nt,content,`I heard “${nowhere}”, and I have no page with that name. Say “open Explore” to see them all, or “fly to” and a place for the globe.`,undefined,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(said,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
