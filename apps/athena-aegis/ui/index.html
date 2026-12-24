@@ -56,6 +56,7 @@
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
+<link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
 <link rel="stylesheet" href="./pdf.css">
 <link rel="stylesheet" href="./mail.css">
@@ -159,6 +160,7 @@
         <div class="oly-abilities">
           <button type="button" id="nav-lessons" class="ability" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lessons</b> <small id="lessons-due"></small></strong><span class="ability-line">Learn a subject step by step</span></span></button>
           <button type="button" id="nav-wiki" class="ability" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Wikipedia</b></strong><span class="ability-line">Look things up, even offline</span></span></button>
+          <button type="button" id="nav-books" class="ability" aria-haspopup="dialog" aria-controls="books"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-books.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Books</b></strong><span class="ability-line">Read a book, or let her read it to you</span></span></button>
           <button type="button" id="nav-words" class="ability" aria-haspopup="dialog" aria-controls="words"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-words.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Dictionary</b></strong><span class="ability-line">What words mean, and better ones</span></span></button>
           <button type="button" id="nav-translate" class="ability" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Translator</b></strong><span class="ability-line">Talk with someone in another language</span></span></button>
           <button type="button" id="nav-body" class="ability" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Human body</b></strong><span class="ability-line">Explore the body in 3D</span></span></button>
@@ -1769,6 +1771,32 @@
     <p class="guess-stats" data-guess="stats"></p>
     <div class="guess-acts"><button type="button" class="guess-gold" data-guess="another">Another word</button><button type="button" data-guess="look">Look it up</button><button type="button" data-guess="copy">Copy my result</button></div>
   </section>
+</dialog>
+<dialog id="books" class="pulse books" data-stage="shelf" aria-labelledby="books-title">
+  <header class="pulse-bar">
+    <h2 id="books-title" data-book="title" tabindex="-1">Books</h2>
+    <div class="books-tools">
+      <button type="button" data-book="back" data-book-for="read">All books</button>
+      <button type="button" data-book="contents" data-book-for="read" aria-expanded="false" aria-controls="books-side">Contents</button>
+      <span class="books-size" data-book-for="read" role="group" aria-label="Text size"><button type="button" data-book="smaller" title="Smaller text">A−</button><button type="button" data-book="larger" title="Larger text">A+</button></span>
+      <button type="button" data-book="ask" data-book-for="read">Ask about it</button>
+      <button type="button" class="books-gold" data-book="aloud" data-book-for="read" aria-pressed="false">Read aloud</button>
+      <button type="button" class="books-gold" data-book="add" data-book-for="shelf">Add a book</button>
+    </div>
+    <button type="button" class="pulse-close" data-book="close" aria-label="Close Books">×</button>
+  </header>
+  <input type="file" data-book="file" aria-label="Choose a book" tabindex="-1" hidden>
+  <p class="books-status" data-book="status" role="status"></p>
+  <section class="books-shelf" data-book-for="shelf" tabindex="0" aria-label="Your books">
+    <ul data-book="shelf"></ul>
+    <p class="books-more" data-book="more"><span>You can add EPUB and Kindle books (MOBI, AZW3) that no shop has locked. They stay on this device.</span> <button type="button" data-book="free">Find free books</button></p>
+  </section>
+  <nav class="pulse-panel books-side" id="books-side" data-book="side" aria-label="Contents" hidden><ul data-book="list"></ul></nav>
+  <div class="books-paper" data-book="paper" data-book-for="read" tabindex="0" role="region" aria-labelledby="books-title" hidden>
+    <article class="books-words" data-book="words" translate="no"></article>
+    <button type="button" class="books-onward" data-book="onward">Next chapter</button>
+  </div>
+  <footer class="books-foot" data-book-for="read" hidden><button type="button" data-book="before" aria-label="Chapter before">‹</button><span data-book="place" translate="no"></span><button type="button" data-book="next" aria-label="Next chapter">›</button></footer>
 </dialog>
 <dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">
   <header class="pulse-bar">

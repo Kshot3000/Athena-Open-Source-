@@ -1412,3 +1412,11 @@ markets | compare bitcoin and ethereum this year
 markets | what are the top gainers today
 markets | add tesla to my watchlist
 now | apple stock
+book | show me my books
+book | read me a book
+book | read me a christmas carol
+book | can you read alice in wonderland to me
+book | open the wizard of oz
+book | keep reading my book
+chat | who wrote sherlock holmes
+chat | recommend me a good book

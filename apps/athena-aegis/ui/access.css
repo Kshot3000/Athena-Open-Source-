@@ -25,7 +25,7 @@
 :root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(svg *,.studio-slide *,.studio-page *,.oly-glyph,.skip-link,:disabled) {color:#fff!important;text-shadow:none}
 /* All words are white here, so what she has said is underlined instead. */
 :root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
-:root[data-contrast=more] ::highlight(read-along) {background-color:#8fe0ff52;color:#fff;text-decoration:underline}
+:root[data-contrast=more] ::highlight(read-along),:root[data-contrast=more] ::highlight(read-along-book) {background-color:#8fe0ff52;color:#fff;text-decoration:underline}
 :root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
 :root[data-contrast=more] body button:not(.oly-orb,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
 :root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}

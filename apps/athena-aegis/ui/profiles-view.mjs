@@ -2,7 +2,7 @@
 import { OWNER, drawPeople, erasePerson, readPeople } from "./who.mjs";
 
 /** Menu buttons a child keeps. A new screen stays closed until it is added here. */
-export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-guess", "nav-sudoku", "nav-solar", "nav-physics", "nav-play", "nav-places", "nav-water", "nav-draw", "nav-qr", "nav-password", "nav-lists",
+export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-guess", "nav-sudoku", "nav-books", "nav-solar", "nav-physics", "nav-play", "nav-places", "nav-water", "nav-draw", "nav-qr", "nav-password", "nav-lists",
   "find-conversations", "new-chat", "nav-memory", "nav-reminders", "nav-access", "nav-language", "nav-profiles", "nav-voice", "voice-pace", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
 /** Windows inside those screens that are not opened from the menu. */
 const CHILD_WINDOWS = Object.freeze(["mic-confirm", "about-dialog"]);
@@ -46,7 +46,7 @@ export function createProfiles(root, host) {
           clearTimeout(timer);
           if (sure !== person.id) { sure = person.id; timer = setTimeout(() => { sure = ""; draw(); }, 5000); draw(); [...ui.list.querySelectorAll(".who-remove")].find(b => b.dataset.sure)?.focus(); return; }
           sure = "";
-          void ask("profile_remove", { id: person.id }, () => { erasePerson(host.storage(), person.id); say(`${person.name}'s profile, notes and chats are gone.`); ui.title.focus(); });
+          void ask("profile_remove", { id: person.id }, () => { erasePerson(host.storage(), person.id); host.removed?.(person.id); say(`${person.name}'s profile, notes and chats are gone.`); ui.title.focus(); });
         });
         return [remove];
       },

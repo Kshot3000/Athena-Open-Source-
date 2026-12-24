@@ -64,8 +64,8 @@
 .markets-main[data-state=loading] .markets-chart {opacity:.45;transition:opacity .2s .15s}
 .markets[data-picking] .markets-chart {cursor:crosshair;outline:2px dashed var(--a-gold);outline-offset:2px}
 .markets-pane {position:absolute;left:calc(8*var(--a-px));z-index:3;font-size:var(--a-type-small);font-weight:600;color:#c3d6ec;pointer-events:none}
-.markets-under {display:flex;align-items:center;gap:calc(8*var(--a-px));margin-top:calc(6*var(--a-px))}
-.markets-under span {flex:1}
+.markets-under {display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px));margin-top:calc(6*var(--a-px))}
+.markets-under span {flex:1 1 calc(180*var(--a-px))}
 .markets .markets-under .markets-credit {background:none;border-color:transparent;padding-inline:0;color:#a9c0cf;font-weight:400;font-size:var(--a-type-small)}
 .markets .markets-under .markets-credit:hover {text-decoration:underline}
 /* What it says, and the news */

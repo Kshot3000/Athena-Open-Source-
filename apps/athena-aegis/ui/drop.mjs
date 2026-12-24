@@ -6,13 +6,15 @@
 // src-tauri/tauri.conf.json. The page then has to catch every one of them, or
 // the window would leave Athena and show the file instead.
 import { scanKind } from "./places-source.mjs";
+import { isBook } from "./book-file.mjs";
 import { placeCard } from "./tour.mjs";
 
 const SONG = /\.(?:mp3|m4a|aac|flac|wav|ogg|oga|opus)$/i, PHOTO = /\.(?:jpe?g|png|webp|gif|bmp|avif|heic|tiff?)$/i;
-const CLOSED = /\.(?:mp4|mov|mkv|avi|webm|zip|rar|7z|gz|iso|exe|msi|dll|lnk|gguf|xlsx?|pptx?|odt|ods|odp|epub|psd)$/i;
+const CLOSED = /\.(?:mp4|mov|mkv|avi|webm|zip|rar|7z|gz|iso|exe|msi|dll|lnk|gguf|xlsx?|pptx?|odt|ods|odp|psd)$/i;
 /** What a file is, from its name and what the system calls it. */
 export function kindOf({ name = "", type = "" }) {
   if (scanKind(name)) return "scan";
+  if (isBook(name)) return "book";
   if (type.startsWith("audio/") || SONG.test(name)) return "song";
   if (type.startsWith("image/") && !/svg/.test(type) || PHOTO.test(name)) return "photo";
   return type.startsWith("video/") || CLOSED.test(name) ? "other" : "document";
@@ -23,7 +25,7 @@ export function planDrop(files) {
   const kinds = files.map(kindOf), all = kind => kinds.every(one => one === kind);
   if (!files.length) return { to: "nowhere" };
   if (all("song")) return { to: "songs", files };
-  if (files.length > 1) return all("other") ? { to: "nowhere" } : { to: "list", files };
+  if (files.length > 1) return kinds.every(one => one === "other" || one === "book") ? { to: "nowhere" } : { to: "list", files };
   return { to: kinds[0] === "other" ? "nowhere" : kinds[0], files };
 }
 
