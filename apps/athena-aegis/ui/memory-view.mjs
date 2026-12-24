@@ -1,7 +1,7 @@
 // MEMORY-WINDOW-1: the notes in the Memory window. Newest first, each with the
 // day it was kept; a few at a time, with a field to find one once there are
 // many. It changes nothing by itself: the app hands in what a press does.
-import { litPieces, whenFull, whenShort } from "./chat-days.mjs";
+import { whenFull, whenShort } from "./chat-days.mjs";
 
 /** So many notes stand in the window before "Show all". */
 export const FIRST_NOTES = 6;
@@ -19,6 +19,24 @@ export function keptOn(ts, now = Date.now(), locale = undefined) {
 }
 
 const plain = text => String(text ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/gu, " ").trim();
+/**
+ * The pieces of a note with what was looked for lit. The finder matches every
+ * looked-for word, in any order, accents and capitals aside, so the lighting
+ * does the same: a word of the note is lit whole when a looked-for word is in
+ * it, every time it stands there. (Chat search keeps its own phrase lighting.)
+ */
+export function litNotePieces(text, looked = "") {
+  const whole = String(text ?? "");
+  const words = plain(looked).split(" ").filter(Boolean);
+  if (!whole || !words.length) return whole ? [{ text: whole, found: false }] : [];
+  const pieces = [];
+  for (const part of whole.match(/[\p{L}\p{N}\p{M}]+|[^\p{L}\p{N}\p{M}]+/gu) ?? []) {
+    const found = /^[\p{L}\p{N}\p{M}]/u.test(part) && words.some(word => plain(part).includes(word));
+    const last = pieces[pieces.length - 1];
+    if (last && last.found === found) last.text += part; else pieces.push({ text: part, found });
+  }
+  return pieces;
+}
 /** What the window shows: newest first, only notes with every word looked for, and `first` of them unless all are asked for. */
 export function notesToShow(notes, looked = "", all = false, first = FIRST_NOTES) {
   const words = plain(looked).split(" ").filter(Boolean);
@@ -42,7 +60,7 @@ export function createMemoryView($, { notes, forget, forgetAll, start, locale })
   function row(note, looked) {
     const [li, box, text, when, button] = ["li", "div", "span", "time", "button"].map(tag => document.createElement(tag));
     text.translate = false;
-    text.append(...litPieces(note.text, looked).map(piece => {
+    text.append(...litNotePieces(note.text, looked).map(piece => {
       if (!piece.found) return piece.text;
       const lit = document.createElement("mark"); lit.textContent = piece.text; return lit;
     }));
