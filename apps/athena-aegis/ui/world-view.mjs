@@ -846,7 +846,8 @@ export function createWorld(dialog, deps) {
     globe?.home(sunnySide(Date.now()));
   }
   async function open() {
-    if (!dialog.open) { fresh(); dialog.showModal(); }
+    if (!dialog.open) { fresh(); dialog.showModal(); if (isLight() && matchMedia("(pointer: coarse)").matches) { const title = dialog.querySelector("h1"); title.tabIndex = -1; title.focus({ preventScroll: true }); }  // On a phone the keyboard would cover the Earth.
+ }
     renderVoice(); renderLayers(); renderList(); renderTime(); renderTabs();
     await ready();
     if (!dialog.open) return;

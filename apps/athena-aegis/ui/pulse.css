@@ -131,3 +131,67 @@ dialog.pulse .pulse-start h3 {margin:0 0 calc(10*var(--a-px));font:500 var(--a-t
  .pulse-caption img {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}
  .pulse-caption p {font-size:var(--a-type-small)}
 }
+/* LAST30-PHONE-1: this view on a phone. The rules above are shared with the other views. */
+/* A source with stories is a switch for the list. */
+#pulse .pulse-source button {display:flex;align-items:center;gap:calc(6*var(--a-px));min-height:calc(24*var(--a-px));padding:0;border:0;background:none;font-weight:400;font-size:var(--a-type-small);line-height:inherit;color:inherit}
+#pulse .pulse-source:has(button[aria-pressed=true]) {color:#fff;text-decoration:underline;text-decoration-color:var(--source);text-underline-offset:4px}
+#pulse .pulse-list[data-none=true]::before {content:"–";display:block;padding:calc(12*var(--a-px));color:#a9c0cf}
+#pulse .pulse-walk {display:none;align-items:center;gap:calc(8*var(--a-px));margin-bottom:calc(14*var(--a-px))}
+#pulse .pulse-walk span {flex:1;text-align:right;font-size:var(--a-type-small);color:#a9c0cf;font-variant-numeric:tabular-nums}
+#pulse .pulse-walk button:not(:first-child) {width:calc(48*var(--a-px));padding:0;font-size:calc(22*var(--a-px))}
+#pulse .pulse-walk button:disabled {opacity:.35}
+/* An open folding phone: the list has the whole height, the picture and a story share the rest. */
+@media (min-width:761px) {
+ #pulse[data-touch] {--list:calc(312*var(--a-px))}
+ #pulse[data-touch] .pulse-side {width:var(--list);max-height:none;bottom:max(calc(14*var(--a-px)),env(safe-area-inset-bottom))}
+ #pulse[data-touch][data-state=empty] .pulse-side {bottom:auto}
+ #pulse h2:focus {outline:none}
+ #pulse[data-touch] .pulse-foot {left:calc(var(--list) + calc(34*var(--a-px)))}
+ #pulse[data-touch] .pulse-start .start-ideas {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pulse[data-touch] .pulse-hint {display:none}
+ #pulse[data-touch] .pulse-info {left:calc(var(--list) + calc(34*var(--a-px)));width:auto;top:auto;bottom:calc(98*var(--a-px));max-height:min(44dvh,calc(400*var(--a-px)))}
+ #pulse[data-touch][data-touring] .pulse-info {display:none}
+ #pulse[data-touch] .pulse-walk {display:flex}
+}
+@media (max-width:760px) {
+ #pulse {--stage:max(23dvh,calc(150*var(--a-px)));--under:calc(max(calc(10*var(--a-px)),env(safe-area-inset-top)) + calc(100*var(--a-px)));--sheet:calc(var(--under) + var(--stage) + calc(46*var(--a-px)))}
+ #pulse .pulse-bar {inset:max(calc(10*var(--a-px)),env(safe-area-inset-top)) calc(12*var(--a-px)) auto;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+ #pulse .pulse-bar h2 {font-size:var(--a-type-lead);flex:1}
+ #pulse h2:focus {outline:none}
+ #pulse .pulse-form {order:3;flex-basis:100%;min-width:0;max-width:none}
+ /* The month is a strip under the field; the stories have the rest, and all of it while they are read. */
+ #pulse [data-pulse=canvas],#pulse .pulse-labels {top:var(--under);height:var(--stage);bottom:auto}
+ #pulse .pulse-labels::before,#pulse .pulse-labels::after {display:none}
+ #pulse[data-state=empty] {--sheet:calc(var(--under) + var(--stage))}
+ #pulse .pulse-side,#pulse .pulse-info {left:calc(12*var(--a-px));right:calc(12*var(--a-px));width:auto;top:var(--sheet);bottom:calc(calc(66*var(--a-px)) + env(safe-area-inset-bottom));max-height:none}
+ #pulse[data-state=empty] .pulse-side {bottom:calc(calc(12*var(--a-px)) + env(safe-area-inset-bottom))}
+ #pulse[data-reading] .pulse-side {top:calc(var(--under) + calc(4*var(--a-px)))}
+ #pulse[data-reading] :is([data-pulse=canvas],.pulse-labels,.pulse-days) {visibility:hidden}
+ /* Her read, the sources and the stories move as one page. */
+ #pulse .pulse-side {overflow:auto;overscroll-behavior:contain;overflow-anchor:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ #pulse .pulse-list {overflow:visible;flex:none}
+ #pulse .pulse-head {flex:none}
+ #pulse:not([data-state=empty]) .pulse-sources {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-18*var(--a-px));padding-inline:calc(18*var(--a-px));gap:calc(8*var(--a-px))}
+ #pulse:not([data-state=empty]) .pulse-source {flex:none;min-height:calc(40*var(--a-px));padding:0 calc(12*var(--a-px));border:1px solid #62e5ff30;border-radius:calc(20*var(--a-px));white-space:nowrap}
+ #pulse .pulse-source button {min-height:calc(40*var(--a-px))}
+ #pulse:not([data-state=empty]) .pulse-source:has(button[aria-pressed=true]) {text-decoration:none;border-color:var(--source);background:color-mix(in srgb,var(--source) 16%,transparent)}
+ #pulse .pulse-story strong {font-size:var(--a-type);-webkit-line-clamp:3}
+ #pulse .pulse-story {padding-block:calc(13*var(--a-px))}
+ #pulse .pulse-list li+li {border-top:1px solid #62e5ff14}
+ #pulse .pulse-walk {display:flex}
+ #pulse .pulse-info {z-index:2;background:var(--a-panel);backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:pan-y}
+ #pulse .pulse-info[data-pulse=read] {position:static;border-width:0 0 1px;border-radius:0;box-shadow:none;background:none;max-height:none;flex:none;overflow:visible;padding:calc(14*var(--a-px)) calc(18*var(--a-px))}
+ #pulse .pulse-foot {inset:auto calc(12*var(--a-px)) max(calc(10*var(--a-px)),env(safe-area-inset-bottom));grid-template-columns:1fr;position:static}
+ #pulse .pulse-tools {position:absolute;inset:auto calc(12*var(--a-px)) max(calc(10*var(--a-px)),env(safe-area-inset-bottom))}
+ #pulse .pulse-hint,#pulse .pulse-hint[hidden] {display:none}
+ #pulse .pulse-day::after {display:none}
+ #pulse .pulse-day[data-here]::after {display:block;bottom:calc(100% + 2px)}
+ #pulse .pulse-days {position:absolute;top:calc(var(--under) + var(--stage));left:calc(14*var(--a-px));right:calc(14*var(--a-px));height:calc(40*var(--a-px))}
+ #pulse .pulse-day::before {height:calc(3px + var(--n)*calc(30*var(--a-px)))}
+ #pulse .pulse-tools button {flex:1}
+ #pulse .pulse-start {padding:0 calc(18*var(--a-px)) calc(14*var(--a-px))}#pulse .pulse-start .start-ideas {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8*var(--a-px))}
+ #pulse .pulse-start button.start-idea {padding:calc(11*var(--a-px)) calc(12*var(--a-px));align-items:center}#pulse .pulse-start small {display:none}
+ #pulse .pulse-caption {z-index:3;bottom:calc(calc(66*var(--a-px)) + env(safe-area-inset-bottom));width:calc(var(--view-w) - calc(24*var(--a-px)));border-radius:calc(22*var(--a-px));padding:calc(8*var(--a-px)) calc(14*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px));gap:calc(10*var(--a-px))}
+ #pulse .pulse-caption img {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}
+ #pulse .pulse-caption p {font-size:var(--a-type-small)}
+}
