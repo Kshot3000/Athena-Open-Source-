@@ -536,6 +536,16 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   owner's own press downloads it from the address above. The view names the source
   under every article.
 
+## English Wikipedia, in full (optional download, WIKI-FULL-1)
+
+- Project: https://en.wikipedia.org, in the structured form Wikimedia publishes at
+  https://huggingface.co/datasets/wikimedia/structured-wikipedia (enwiki, uploaded
+  December 2026, articles as of May 2026)
+- License: Creative Commons Attribution-ShareAlike 4.0, by the Wikipedia contributors
+- Use: the same view and tool, on a PC. It is not part of the app: the owner's own
+  press downloads it from the address above. The view names the source under every
+  article.
+
 ## Tantivy and Apache Parquet for Rust
 
 - Projects: https://github.com/quickwit-oss/tantivy (MIT) and

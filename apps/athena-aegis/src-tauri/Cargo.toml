@@ -74,7 +74,8 @@ zip = { version = "4", default-features = false, features = ["deflate"] }
 # OFFLINE-1: Wikipedia on the device. parquet reads Wikimedia's own file;
 # tantivy is the search index built from it here.
 parquet = { version = "60", default-features = false, features = ["snap"] }
-tantivy = { version = "0.27", default-features = false, features = ["mmap", "stemmer"] }
+tantivy = { version = "0.27", default-features = false, features = ["mmap", "stemmer", "lz4-compression"] }
+bytes = "1"
 # CALENDAR-1: reads what a calendar server answers.
 roxmltree = "0.21"
 # MAIL-1: reading (IMAP), sending (SMTP) and the letters themselves. TLS is
@@ -93,6 +94,8 @@ tauri-plugin-notification = "2"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 # APP-AGENT-1: the native folder picker for sharing a folder with Athena.
 tauri-plugin-dialog = "2"
+# WIKI-FULL-1: the full English Wikipedia, for PCs only, is packed with zstd.
+parquet = { version = "60", default-features = false, features = ["snap", "zstd"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # STAY-READY-1: her icon by the clock.

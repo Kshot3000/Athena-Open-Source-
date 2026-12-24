@@ -39,6 +39,8 @@ mod native_aegis;
 mod diagnostics;
 mod encyclopedia;
 mod encyclopedia_shelf;
+mod wiki_cuts;
+mod wiki_pages;
 mod map_near;
 mod map_roads;
 mod map_route;
@@ -964,9 +966,9 @@ struct ChatRequest {
     /// Set natively from the folders she may work in; never sent.
     #[serde(skip)]
     tidy_tools: bool,
-    /// OFFLINE-1: Wikipedia is on this device. Set natively; never sent.
+    /// OFFLINE-1: Wikipedia is on this device, with text up to this month. Set natively; never sent.
     #[serde(skip)]
-    wiki: bool,
+    wiki: Option<&'static str>,
     /// The owner's web/weather settings are not both "deny". Every
     /// internet request still needs per-call approval in the UI.
     #[serde(default)]
@@ -1864,9 +1866,10 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
     if set.read {
         prompt += " When the owner describes a file, or asks where one is, call find_files with their description.";
     }
-    if set.wiki {
-        prompt += " Wikipedia is on this device. For who, what, when, where and how questions about people, places, history, science or nature, call wikipedia first, even if you think you know, and answer from what it says. \
-             Name the article you used. Its articles were written before December 2023 and know nothing later: never call wikipedia for news, results, prices or who holds an office now. If you have no other way to check those, say so.";
+    if let Some(until) = set.wiki {
+        let before = if until == "May 2026" { "June 2026" } else { "December 2023" };
+        prompt += &format!(" Wikipedia is on this device. For who, what, when, where and how questions about people, places, history, science or nature, call wikipedia first, even if you think you know, and answer from what it says. \
+             Name the article you used. Its articles were written before {before} and know nothing later: never call wikipedia for news, results, prices or who holds an office now. If you have no other way to check those, say so.");
     }
     if set.tidy {
         prompt += " To tidy, sort or gather loose files, call tidy_folder: the owner sees every move and approves it first. \
@@ -1899,7 +1902,7 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
 /// OWN-WORDS-1: every text of hers that is the same for all owners, so an
 /// answer that begins to read one of them out can be stopped.
 pub(crate) fn fixed_prompts() -> Vec<String> {
-    let all = agent_tools::ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: true };
+    let all = agent_tools::ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: Some("November 2023") };
     let folder = [PathBuf::from("folder")];
     vec![
         agent_prompt(system_prompt("athena").unwrap_or_default(), &folder, &folder, all),
@@ -2187,7 +2190,7 @@ async fn local_qwen_stream(
 fn prepare_full(request: &mut ChatRequest, state: &AppState) -> Result<(Vec<Value>, ReasoningControls, agent_tools::ToolSet), String> {
     let shared = readable(state)?;
     request.tidy_tools = !pc_folder_list(state)?.is_empty();
-    request.wiki = encyclopedia_shelf::ready();
+    request.wiki = encyclopedia_shelf::written_until();
     request.open_tools &= cfg!(target_os = "windows");
     let write_shared = state.write_shared.lock().map_err(|_| "Folder lock unavailable")?.clone();
     prepare_chat(request, &shared, &write_shared, serving_context(state))
@@ -3950,7 +3953,7 @@ mod tests {
         let mut request: ChatRequest = serde_json::from_value(json!({
             "mode": "athena", "messages": [{"role": "user", "content": "@@ASK@@"}], "reasoning": "low",
             "tools": tools_on, "web_tools": tools_on, "views": tools_on, "moment": "Tuesday 22 December 2026, afternoon"})).unwrap();
-        request.wiki = tools_on && std::env::var("ATHENA_EVERYDAY_WIKI").is_ok();
+        request.wiki = std::env::var("ATHENA_EVERYDAY_WIKI").ok().filter(|_| tools_on).map(|which| if which == "full" { "May 2026" } else { "November 2023" });
         // ATHENA_EVERYDAY_CONTEXT: her window on that device (16384 on a PC), which also
         // decides how long one answer may be. Without it, the smallest window.
         let context = std::env::var("ATHENA_EVERYDAY_CONTEXT").ok().and_then(|c| c.parse().ok()).unwrap_or(LOCAL_CONTEXT_TOKENS);

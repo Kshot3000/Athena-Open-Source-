@@ -23,8 +23,18 @@ use tokio_util::sync::CancellationToken;
 use sha2::{Digest, Sha256};
 use crate::phone_variant::PhoneVariant;
 
-#[derive(Deserialize)]
-pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha256: String }
+#[derive(Deserialize, Default)]
+pub struct PackFile {
+    pub name: String, pub url: String, pub bytes: u64, pub sha256: String,
+    /// WIKI-FULL-1: only stretches of this file are fetched (wiki_cuts.rs).
+    /// Its size at the source, that of its footer, and its articles.
+    #[serde(default)]
+    pub whole: u64,
+    #[serde(default)]
+    pub footer: u64,
+    #[serde(default)]
+    pub rows: u64,
+}
 
 #[derive(Deserialize)]
 pub struct Pack {
@@ -41,6 +51,12 @@ pub struct Pack {
     /// PHONE-SMALL-1: the brain of the Lite phone app; a PC never offers it.
     #[serde(default)]
     pub phone_only: bool,
+    /// WIKI-FULL-1: too large for a phone.
+    #[serde(default)]
+    pub pc_only: bool,
+    /// Space it takes on top of its files once it is ready for use.
+    #[serde(default)]
+    pub room: u64,
     pub folder: String,
     pub license: String,
     pub files: Vec<PackFile>,
@@ -59,7 +75,7 @@ pub fn packs() -> &'static [Pack] {
         .expect("packs.json is checked by tests").packs)
 }
 
-fn find(id: &str) -> Result<&'static Pack, String> {
+pub(crate) fn find(id: &str) -> Result<&'static Pack, String> {
     packs().iter().find(|p| p.id == id).or_else(|| crate::hub::packs().into_iter().find(|p| p.id == id)).ok_or_else(|| "Athena has no download with that name.".into())
 }
 
@@ -68,6 +84,7 @@ fn find(id: &str) -> Result<&'static Pack, String> {
 fn offered(pack: &Pack, phone: Option<PhoneVariant>) -> bool {
     match phone {
         None => !pack.phone_only,
+        Some(_) if pack.pc_only => false,
         Some(app) => match pack.kind.as_str() {
             "model" => app.brains().iter().any(|brain| is_brain(pack, *brain)),
             "voice" | "hearing" | "meaning" | "languages" | "encyclopedia" => true,
@@ -237,6 +254,8 @@ pub struct PackView {
     pub state: &'static str,
     pub bytes_done: u64,
     pub bytes_total: u64,
+    /// Space it takes on top of the download once it is ready for use.
+    pub room: u64,
     /// This pack is downloading right now.
     pub active: bool,
 }
@@ -252,7 +271,7 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
     Ok(PackView {
         id: &pack.id, kind: &pack.kind, title: &pack.title, model: pack.model.as_deref(),
         starter: starter(pack), license: &pack.license, state,
-        bytes_done: if state == "installed" || state == "found" { total } else { done }, bytes_total: total, active,
+        bytes_done: if state == "installed" || state == "found" { total } else { done }, bytes_total: total, room: pack.room, active,
     })
 }
 
@@ -337,7 +356,9 @@ async fn fetch(client: &reqwest::Client, folder: &Path, file: &PackFile, cancel:
     let disk = |_| Stop::Failed("Athena could not write to this drive. Check that it has free space.".into());
     let mut have = std::fs::metadata(&part).map_or(0, |m| m.len());
     if have > file.bytes { std::fs::remove_file(&part).map_err(disk)?; have = 0; }
-    if have < file.bytes {
+    if have < file.bytes && file.whole > 0 {
+        crate::wiki_cuts::fetch(client, &part, file, cancel, &mut progress).await?;
+    } else if have < file.bytes {
         let address = reqwest::Url::parse(&file.url).map_err(|_| Stop::Failed("The download list is damaged.".into()))?;
         crate::went_online::leaving(&address).map_err(Stop::Failed)?;
         let mut request = client.get(address);
@@ -409,7 +430,7 @@ pub(crate) async fn download(client: &reqwest::Client, root: &Path, pack: &'stat
     let folder = root.join(&pack.folder);
     std::fs::create_dir_all(&folder).map_err(|_| Stop::Failed("Athena's data folder could not be made.".into()))?;
     let total = pack.bytes();
-    check_space(&folder, total - bytes_done(root, pack).min(total)).map_err(Stop::Failed)?;
+    check_space(&folder, total - bytes_done(root, pack).min(total) + pack.room).map_err(Stop::Failed)?;
     let mut last = Instant::now() - Duration::from_secs(1);
     let mut last_phase = "";
     // Every second try goes over IPv4: some home lines break off IPv6 connections.
@@ -495,10 +516,10 @@ pub fn pack_pause(downloads: State<'_, Downloads>) {
 
 /// Delete a downloaded pack, finished or not, to free its space.
 #[tauri::command]
-pub fn pack_remove(app: AppHandle, downloads: State<'_, Downloads>, id: String) -> Result<PackView, String> {
+pub async fn pack_remove(app: AppHandle, downloads: State<'_, Downloads>, id: String) -> Result<PackView, String> {
     let pack = find(&id)?;
     if downloads.active().as_deref() == Some(pack.id.as_str()) { return Err("Pause the download first.".into()); }
-    if pack.kind == "encyclopedia" { crate::encyclopedia_shelf::close(&app); }
+    if pack.kind == "encyclopedia" { crate::encyclopedia_shelf::close(&app, &pack.id).await?; }
     remove(&root(&app)?, pack)?;
     view(&app, pack, false)
 }
@@ -600,10 +621,10 @@ mod tests {
     }
 
     fn pack(url: &str, body: &[u8], sha: Option<&str>) -> &'static Pack {
-        Box::leak(Box::new(Pack { id: "test".into(), kind: "model".into(), title: "t".into(), model: None, starter: false, phone_only: false,
+        Box::leak(Box::new(Pack { id: "test".into(), kind: "model".into(), title: "t".into(), model: None, starter: false, phone_only: false, pc_only: false, room: 0,
             folder: "models".into(), license: "MIT".into(),
             files: vec![PackFile { name: "a.gguf".into(), url: url.into(), bytes: body.len() as u64,
-                sha256: sha.map(str::to_string).unwrap_or_else(|| format!("{:x}", Sha256::digest(body))) }] }))
+                sha256: sha.map(str::to_string).unwrap_or_else(|| format!("{:x}", Sha256::digest(body))), ..Default::default() }] }))
     }
 
     fn body() -> Vec<u8> { (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect() }
@@ -713,6 +734,7 @@ mod tests {
         use PhoneVariant::{Lite, Middle, Standard};
         let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
         assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b") && !ids(None).contains(&"qwen3.5-2b"));
+        assert!(ids(None).contains(&"wikipedia-full"));
         assert_eq!(ids(Some(Standard)), ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
         assert_eq!(ids(Some(Lite)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
         for brain in [Lite, Middle, Standard] {
@@ -738,8 +760,8 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "wikipedia"].contains(&p.folder.as_str()));
-            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.kind == "encyclopedia" && p.license == "CC BY-SA 3.0");
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
+            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
                 assert_eq!(url.scheme(), "https");
