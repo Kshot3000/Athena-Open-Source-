@@ -21,6 +21,7 @@ const NAMES = Object.freeze({
   list: ["Lists · on this device", "nav-lists"],
   pdf: ["PDF pages · on this device", "nav-pdf"],
   words: ["Dictionary · on this device", "nav-words"],
+  guess: ["Guess the word · on this device", "nav-guess"],
   password: ["Strong passwords · on this device", "nav-password"],
   qr: ["QR codes · on this device", "nav-qr"],
   track: ["Keep track · on this device", "nav-track"],

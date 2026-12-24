@@ -1378,3 +1378,9 @@ word | what's another word for important
 word | what's the opposite of generous
 chat | what does that mean
 chat | another word for happy in spanish
+guess | play a word game
+guess | let's play wordle
+guess | guess the word
+guess | give me a six letter word puzzle
+guess | play hangman with me
+quick | a word game for my christmas party

@@ -176,6 +176,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-chess"
   },
   {
+    "name": "Guess the word",
+    "description": "A hidden word and six tries, with a new one every day",
+    "target": "nav-guess"
+  },
+  {
     "name": "Hand control",
     "description": "Turn, zoom and open things in the air, through your camera",
     "target": "nav-hands"
