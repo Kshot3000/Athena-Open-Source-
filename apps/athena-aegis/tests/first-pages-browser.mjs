@@ -49,8 +49,8 @@ try {
     assert.equal(await page.inputValue("#studio-kind"), "sheet"); assert.equal(await page.inputValue("#studio-ask"), "a monthly household budget, planned and actual"); assert.equal(await page.getAttribute("#studio", "data-kind"), "none");
     await page.click("#studio [data-studio=make]"); await page.waitForFunction(() => document.getElementById("studio").dataset.kind === "sheet"); assert.ok(await page.locator("#studio .pulse-bar #studio-ask").count(), "with work open the field stands in the bar"); await shut();
     // Lessons: a subject begins at once, and the field goes to the bar.
-    await open("nav-lessons", "lessons"); assert.equal(await page.isVisible("#lessons .pulse-side"), false); assert.equal(await page.locator("#lessons .start-idea").count(), 6);
-    await page.click("#lessons .start-idea"); await page.waitForFunction(() => document.getElementById("lessons").dataset.page === "lesson"); assert.ok(await page.locator("#lessons .pulse-bar #lessons-field").count(), "with a lesson open the field stands in the bar"); await shut();
+    await open("nav-lessons", "lessons"); assert.equal(await page.isVisible("#lessons .pulse-side"), false); assert.equal(await page.locator("#lessons .lessons-subjects button").count(), 21);
+    await page.fill("#lessons-field", "how the tides work"); await page.press("#lessons-field", "Enter"); await page.waitForFunction(() => document.getElementById("lessons").dataset.page === "lesson"); assert.ok(await page.locator("#lessons .pulse-bar #lessons-field").count(), "with a lesson open the field stands in the bar"); await shut();
     assert.deepEqual(errors, [], size);
     await context.close();
     console.log(`${size}: passed`);

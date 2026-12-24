@@ -4621,7 +4621,10 @@ const lessons=createLessons($("lessons"),{
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   changed:()=>renderGreeting(),
-  model:{idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial},
+  // COURSES-1: a course opens the screen that shows its subject, runs its code in the Workshop and says its phrases.
+  has:id=>!!$(id)&&!$(id).hidden,elsewhere:id=>$(id).click(),copy:copyText,run:runBlock,downloads:()=>openDownloads(),
+  languages:()=>nativeAvailable()?nativeInvoke("athena_languages"):null,sayIn:sayInTongue,
+  model:{translated:()=>language!=="en",idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial},
 });
 $("nav-lessons").addEventListener("click",()=>{closeMenu();lessons.open();});
 /** An attached document, or her last answer when the owner says "this". */
@@ -4639,6 +4642,12 @@ function handleLessonRequest(request,content,t,options={}){
 // says each line in her own voice, through a player of its own.
 let translateLang="en",translateStop=0;
 const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang})});
+async function sayInTongue(words,lang){
+  const mine=++translateStop;translatePlayer.stop();if(!words.length)return;
+  if(state.speechStream==="speaking")stopSpeech();
+  const chunks=words.map((text,index)=>({text,index}));translateLang=lang;
+  for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
+}
 const translator=createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
   languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:async on=>nativeAvailable()&&nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),

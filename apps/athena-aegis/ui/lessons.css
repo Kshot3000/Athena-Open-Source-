@@ -83,3 +83,42 @@
  .lessons-question {padding:calc(18*var(--a-px)) calc(16*var(--a-px))}
  .lessons[data-any=false] [data-lessons=browse] {display:none}
 }
+/* COURSES-1: the library, a subject, a course, and what a course's lesson may hold. */
+.lessons-start {justify-content:flex-start}
+.lessons .lessons-start .start-art {height:min(17vh,calc(160*var(--a-px)))}
+.lessons-start .start-ask {margin-top:calc(18*var(--a-px))}
+.lessons :is(.lessons-subjects,.lessons-going,.lessons-courses) {display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(210*var(--a-px)),1fr));gap:calc(10*var(--a-px));width:min(calc(1180*var(--a-px)),100%);margin-top:calc(20*var(--a-px))}
+.lessons .lessons-going {grid-template-columns:repeat(auto-fit,minmax(calc(230*var(--a-px)),1fr))}
+.lessons-going+.lessons-subjects {margin-top:calc(14*var(--a-px))}
+dialog.pulse button.lessons-card {position:relative;overflow:hidden;padding:calc(13*var(--a-px)) calc(15*var(--a-px))}
+.lessons-going .lessons-card {border-color:var(--a-gold)!important}
+.lessons-meter {position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--a-gold) calc(var(--done)*100%),#ffffff1c 0)}
+.lessons-page.lessons-wide {max-width:calc(1040*var(--a-px))}
+.lessons-courses {width:100%!important}
+.lessons-course .lessons-where {margin:calc(8*var(--a-px)) 0 0}
+.lessons .lessons-up {margin-bottom:calc(12*var(--a-px));font-size:var(--a-type-small)}
+.lessons-levels {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));margin-top:calc(18*var(--a-px))}
+.lessons-row {list-style:none;margin:calc(24*var(--a-px)) 0;padding:0;display:grid;gap:calc(6*var(--a-px))}
+.lessons .lessons-row button {display:flex;align-items:center;gap:calc(14*var(--a-px));width:100%;text-align:left;font-weight:400}
+.lessons-row b {flex:none;width:calc(28*var(--a-px));height:calc(28*var(--a-px));display:grid;place-items:center;border-radius:50%;border:1px solid var(--a-line-strong);font-size:var(--a-type-small);color:var(--a-ink-2)}
+.lessons-row [data-state=done] b {background:var(--a-gold);border-color:var(--a-gold);color:#101a26}
+.lessons-row [data-state=next] b {border-color:var(--a-light);color:var(--a-light)}
+.lessons-row span {flex:1;min-width:0;overflow-wrap:anywhere}.lessons-row small {font-size:var(--a-type-small);color:var(--a-ink-3)}
+.lessons .lessons-remove {background:none;font-size:var(--a-type-small);color:var(--a-ink-3)}
+.lessons-page h4 .md-math,.lessons-words .md-math {white-space:normal}
+.lessons-page :is(.md-math-wide,.katex-display) {display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.lessons-code {margin:0 0 calc(16*var(--a-px))}
+.lessons-phrase {display:flex;align-items:center;gap:calc(14*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));margin-bottom:calc(8*var(--a-px));border-radius:var(--a-round-m);border:1px solid var(--a-line);background:var(--a-panel)}
+.lessons-page .lessons-phrase p {margin:0;display:grid;gap:2px;line-height:1.4}
+.lessons-phrase strong {font-weight:600;color:#fff}.lessons-phrase em {font-size:var(--a-type-small);color:#f7dda4}.lessons-phrase span {font-size:var(--a-type);color:var(--a-ink-2)}
+.lessons .lessons-hear {flex:none;width:var(--a-tap);padding:0;display:grid;place-items:center;border-radius:50%}.lessons-hear .start-glyph {margin:0}
+@media (max-width:760px) {
+ .lessons :is(.lessons-subjects,.lessons-courses) {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8*var(--a-px))}
+ dialog.pulse button.lessons-card {padding:calc(12*var(--a-px)) calc(11*var(--a-px));gap:calc(9*var(--a-px));overflow-wrap:anywhere}
+}
+.lessons[data-any=false] :is(.lessons-body,.lessons-top) {grid-column:1/-1}
+.lessons-head [data-lessons=tools] {display:flex;flex:none;gap:calc(8*var(--a-px))}
+@media (max-width:760px) {
+ .lessons-head {flex-direction:column;align-items:flex-start;gap:calc(8*var(--a-px))}
+ .lessons:not([data-page=welcome],[data-page=subject]) .pulse-bar .pulse-form,.lessons:not([data-page=welcome]):not([data-browse]) [data-lessons=browse] {display:none}
+}

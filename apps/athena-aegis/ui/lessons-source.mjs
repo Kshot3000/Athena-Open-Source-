@@ -10,10 +10,11 @@
  */
 import { parseQuiz } from "./body-source.mjs";
 import { deviceStorage } from "./device-storage.mjs";
+import { admitCourses, levelOf, placeInCourse, stepShape } from "./lesson-courses.mjs";
 import { plain } from "./studio-source.mjs";
 
 export const LESSONS_KEY = "athena.lessons.v1";
-export const LIMITS = Object.freeze({ lessons: 30, steps: 9, brief: 300, title: 80, heading: 80, covers: 200, text: 2400, question: 300, option: 160, why: 400 });
+export const LIMITS = Object.freeze({ lessons: 120, steps: 9, brief: 300, title: 80, heading: 80, covers: 200, text: 2400, question: 300, option: 160, why: 400 });
 export const DEFAULT_STEPS = 5;
 /** Days until a question comes back, by how many times in a row it was right. */
 export const GAPS = Object.freeze([1, 1, 3, 7, 16, 35, 90]);
@@ -27,6 +28,10 @@ const NUMBERS = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 
 const LEAD = "^(?:(?:hey |ok(?:ay)? )?athena[,:]? )?(?:(?:can|could|would|will) you (?:please )?|please |i(?:'d| would) like you to |i want you to )?";
 const TEACH = new RegExp(LEAD + "(?:teach me(?: all| more| a (?:bit|little))?(?: about| on)? |(?:give|make|start|write)(?: me)? (?:a|an|another|the) (?:(?:short|quick|new|beginner'?s?|simple|full) )*(?:(three|four|five|six|seven|eight|nine|[3-9])[- ]step )?lesson (?:on|about|in|for) |(?:i want|i'd like|i would like|help me)(?: to)? (?:learn|study) (?:about |(?!(?:to|how|for)\\b))|help me (?:study|revise|prepare) for (?:my |the |a |an )?(?=.+ (?:test|exam|quiz|final)s?$)|(?:quiz|test) me (?:on|about) (?!(?:my|our|this|that|what|(?:the )?lessons?)\\b)|start teaching me(?: about)? |be my teacher (?:for|on) |tutor me (?:in|on|about) )(.+)$", "i");
 const REVIEW = new RegExp(LEAD + "(?:(?:what (?:should|do) i (?:need to )?review(?: today| now)?|what(?:'s| is) due for review|review (?:my|the|our) lessons?|(?:quiz|test) me on (?:my|the|our) lessons?|(?:quiz|test) me on what (?:i(?:'ve| have)?|you(?:'ve| have)?|we(?:'ve| have)?) (?:learn(?:ed|t)|taught me)|start (?:my|a) review))$", "i");
+// COURSES-1: a whole course, not one lesson.
+const COURSE = new RegExp(LEAD + "(?:(?:(?:give|make|build|create|plan)(?: me)?|start|open|begin|take|continue|i(?:'d| would) like(?: to (?:take|start|do))?|i want(?: to (?:take|start|do))?) (?:a|an|the|my|another) (?:(?:full|whole|complete|short|new|beginner'?s?|free) )*course (?:on|in|about|for) (.+)|(?:start|open|begin|continue) (?:the|my) (.+) course|(?:teach me|i want to learn|i'd like to learn|help me learn) (?:everything (?:there is to know )?(?:about |on )(.+)|(.+) from (?:scratch|zero|the (?:beginning|start|ground up))))$", "i");
+const SPEAK = new RegExp(LEAD + "(?:i want|i'd like|i would like|help me|teach me)(?: to)? (?:learn )?(?:how )?(to (?:speak \\p{L}+|code|program|play (?:the )?(?:piano|guitar)))$", "iu");
+const SUBJECTS = new RegExp(LEAD + "(?:(?:open|show(?: me)?|list) (?:me )?(?:my |the |your |all (?:the |your )?)?(?:courses|subjects)|what (?:can|could) (?:you teach me|i learn(?: (?:from|with) you)?)|what (?:courses|subjects) (?:do you have|can you teach(?: me)?|are there))$", "i");
 const RESUME = new RegExp(LEAD + "(?:continue|resume|go on with|carry on with|pick up|go back to) (?:my|our|the) (?:last )?lesson(?: (?:on|about) (.+))?$", "i");
 const SHOW = new RegExp(LEAD + "(?:open|show(?: me)?|list) (?:my |the |our |your )?lessons$|^/lessons$|" + LEAD + "what (?:have|did) you (?:taught|teach) me$|" + LEAD + "what (?:have i|did i) learn(?:ed|t)?(?: from you)?$", "i");
 // "Teach me a joke" wants one now, and "teach me something" names nothing.
@@ -34,7 +39,7 @@ const NOT_A_SUBJECT = /^(?:me|you|something|anything|everything|stuff|things|new
 
 const POINTING = /^(?:it|this|that|(?:this|that|the|my) (?:one|document|file|pdf|article|chapter|book|paper|answer|page|report|notes?))$/i;
 
-/** {action:"teach",brief,count,pointing} | "review" | {action:"resume",about} | "show", else null. */
+/** {action:"course",brief} | "subjects" | {action:"teach",brief,count,pointing} | "review" | {action:"resume",about} | "show", else null. */
 export function parseLessonRequest(content) {
   const said = squeeze(content).replace(/[’]/g, "'").replace(/[.!?]+$/, "").replace(/,? please$/i, "").trim();
   if (!said || said.length > LIMITS.brief) return null;
@@ -42,6 +47,9 @@ export function parseLessonRequest(content) {
   if (REVIEW.test(said)) return Object.freeze({ action: "review" });
   const again = RESUME.exec(said);
   if (again) return Object.freeze({ action: "resume", about: again[1] ?? "" });
+  if (SUBJECTS.test(said)) return Object.freeze({ action: "subjects" });
+  const whole = COURSE.exec(said), named = whole?.slice(1).find(Boolean)?.trim() ?? SPEAK.exec(said)?.[1];
+  if (named && !POINTING.test(named) && !NOT_A_SUBJECT.test(named)) return Object.freeze({ action: "course", brief: named });
   const taught = TEACH.exec(said);
   if (!taught) return null;
   let brief = taught[2].trim(), count = Number(taught[1]) || NUMBERS[taught[1]?.toLowerCase()] || 0;
@@ -56,22 +64,27 @@ const HONEST = "Use only facts you are sure of. Do not make up figures, names, d
 const from = source => source ? `\n\nTeach only from this material, and add no facts of your own:\n${source}` : "";
 const OPTION_LINES = "A) an option\nB) an option\nC) an option";
 
-export const planPrompt = ({ brief, count, source = "" }) => `Plan a short lesson of ${count || DEFAULT_STEPS} steps for someone who asked: "teach me ${squeeze(brief).replace(/"/g, "'")}".
-The learner is a beginner. Step 1 says what the subject is, in everyday words. Each later step teaches one new idea and builds on the step before.
+export const planPrompt = ({ brief, count, source = "", course = null }) => `Plan a short lesson of ${count || DEFAULT_STEPS} steps for someone who asked: "teach me ${squeeze(brief).replace(/"/g, "'")}".
+${course ? `${placeInCourse(course)}\n` : ""}${levelOf(course?.level).learner} Step 1 says what the subject is, in everyday words. Each later step teaches one new idea and builds on the step before.
 Reply with only the plan, in exactly this layout:
 Title: the plain name of the subject, under 7 words
 1. step heading, under 7 words | the one idea it teaches, under 18 words
 2. step heading, under 7 words | the one idea it teaches, under 18 words
 ${source ? "" : HONEST}${from(source)}`;
 
-const place = (lesson, index) => `You are teaching a lesson called ${quote(lesson.title)} to someone who asked: "teach me ${squeeze(lesson.brief).replace(/"/g, "'")}".
+const place = (lesson, index) => `You are teaching a lesson called ${quote(lesson.title)} to someone who asked: "teach me ${squeeze(lesson.brief).replace(/"/g, "'")}".${lesson.course ? `\n${placeInCourse(lesson.course)}` : ""}
 The steps:
 ${lesson.steps.map((step, i) => `${i + 1}. ${step.heading}`).join("\n")}`;
 const words = step => step.text.join("\n\n");
 
+const PLAIN = 'Write two short paragraphs. Then write one line that starts with "Example:" and gives one concrete example.';
+/** What a step looks like. A lesson that belongs to no course keeps the plain words it always had. */
+const shape = ({ course }) => !course ? `Write two short paragraphs the way a friendly teacher explains something to a beginner: full sentences, everyday words, and why it works that way. Explain any new word the first time you use it. Then write one line that starts with "Example:" and gives one concrete example. Under 150 words in all. No headings, no lists, no question at the end.`
+  : `Write the way a friendly teacher ${levelOf(course.level).voice}. Explain any new word the first time you use it. ${stepShape(course) || PLAIN}${course.kind === "tongue" ? "\nNo headings" : " Under 170 words in all. No headings"}, no lists, no question at the end.`;
+
 export const stepPrompt = (lesson, index, { source = "" } = {}) => `${place(lesson, index)}
 Teach step ${index + 1} now, ${quote(lesson.steps[index].heading)}. Its one idea: ${lesson.steps[index].covers || lesson.steps[index].heading}.
-Write two short paragraphs the way a friendly teacher explains something to a beginner: full sentences, everyday words, and why it works that way. Explain any new word the first time you use it. Then write one line that starts with "Example:" and gives one concrete example. Under 150 words in all. No headings, no lists, no question at the end. ${source ? "" : HONEST}${from(source)}`;
+${shape(lesson)} ${source ? "" : HONEST}${from(source)}`;
 
 export const againPrompt = (lesson, index) => `${place(lesson, index)}
 The learner did not follow step ${index + 1}, ${quote(lesson.steps[index].heading)}, which said:
@@ -121,15 +134,19 @@ export function readPlan(text, { count = 0 } = {}) {
 export const newStep = ({ heading = "", covers = "" } = {}) => ({ heading, covers, state: "waiting", text: [], check: null, right: 0, due: null, seen: false });
 
 /** Paragraphs of one explanation, or null when nothing usable came back. */
-export function readText(text) {
+export function readText(text, { rich = false } = {}) {
   const out = [];
+  // COURSES-1: a block of code stays one piece, with its own lines. One she did not close ends with her words.
+  if (rich) text = String(text ?? "").replace(/\r/g, "").replace(/^[ \t]*```([\w+#-]*)[^\n]*\n([\s\S]*?)(?:\n[ \t]*```[^\n]*$|$(?![\s\S]))/gm, (_, lang, code) => { out.push(`\`\`\`${lang}\n${code.replace(/\s+$/, "").slice(0, LIMITS.text)}\n\`\`\``); return `\n\u0001${out.length - 1}\n`; });
+  const blocks = out.splice(0);
   for (const line of lines(text)) {
+    if (/^\u0001\d+$/.test(line)) { out.push(blocks[Number(line.slice(1))]); continue; }
     if (/^#{1,6}\s|^[-*_]{3,}$|^[*_]*note[*_]*:/i.test(line)) continue; // A note is to the app, not the learner.
-    const words = plain(line.replace(/^(?:[-*•]|\d{1,2}[.)])\s+/, ""));
-    if (/[\p{L}]/u.test(words)) out.push(words);
+    const own = line.replace(/^(?:[-*•]|\d{1,2}[.)])\s+/, ""), words = rich ? own.replace(/\s+/g, " ") : plain(own);
+    if (/[\p{L}]/u.test(words) || rich && /\d/.test(words)) out.push(words);
   }
   let left = LIMITS.text; const kept = [];
-  for (const words of out) { if (left <= 0) break; kept.push(clip(words, left)); left -= words.length; }
+  for (const words of out) { if (left <= 0) break; kept.push(rich ? words.slice(0, left) : clip(words, left)); left -= words.length; }
   return kept.join(" ").length >= 40 ? kept : null;
 }
 
@@ -143,7 +160,7 @@ export function readQuestion(text) {
   const key = /^[*_\s]*answer[*_]*\s*:[*_\s]*\(?([A-C])\b/im.exec(String(text ?? ""))?.[1];
   if (!question || !key || options.length !== 3 || new Set(options.map(o => o.toLowerCase())).size !== 3) return null;
   // The options are shown in a new order each time, so a "why" may not name a letter.
-  const why = clip(labelled(text, "Why").replace(/^the (?:provided |given )?(?:text|lesson|passage|step) (?:\w+ly )?(?:states|says|explains|mentions|notes) that /i, "").replace(/^\p{Ll}/u, c => c.toUpperCase()), LIMITS.why);
+  const why = clip(labelled(text, "Why").replace(/^the (?:provided |given )?(?:text|lesson|passage|step) (?:\w+ly )?(?:states|says|explains|mentions|notes) (?:that )?/i, "").replace(/^\p{Ll}/u, c => c.toUpperCase()), LIMITS.why);
   return { question: question.replace(/,? (?:according to|based on|in) the (?:text|lesson|passage)(?=\?$)/i, ""), options, answer: "ABC".indexOf(key), why: /\b(?:[Oo]ption|[Aa]nswer|[Cc]hoice)s? \(?[A-C]\b|^\(?[A-C]\)? (?:is|was|because)\b/.test(why) ? "" : why };
 }
 /** The option the second reading picked: an index into `check.options`, or -1. */
@@ -198,7 +215,7 @@ export function findLesson(lessons, about = "") {
 export const resumeAt = lesson => Math.max(0, lesson.steps.findIndex(step => !step.seen));
 
 /** What is written to storage: nothing about work in progress. */
-const pack = ({ id, title, brief, source, made, steps }) => ({ id, title, brief, source, made, steps });
+const pack = ({ id, title, brief, source, made, steps, course }) => ({ id, title, brief, source, made, steps, ...(course && { course: { id: course.id, at: course.at } }) });
 const str = (value, limit) => typeof value === "string" ? value.slice(0, limit) : "";
 const date = value => typeof value === "string" && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString() : null;
 function admitCheck(raw) {
@@ -212,7 +229,7 @@ function admitLesson(raw) {
     return { heading: str(s?.heading, LIMITS.heading), covers: str(s?.covers, LIMITS.covers), text, check, due, state: !text.length ? "waiting" : s.state === "done" ? "done" : "asking",
       right: Number.isInteger(s?.right) && s.right >= 0 ? Math.min(s.right, GAPS.length - 1) : 0, seen: s?.seen === true, ...(due && /^(?:right|wrong)$/.test(s.last) ? { last: s.last } : {}) };
   });
-  return steps.every(s => s.heading) ? { id: str(raw.id, 40), title: str(raw.title, LIMITS.title), brief: str(raw.brief, LIMITS.brief), source: str(raw.source, 120), made: date(raw.made), steps } : null;
+  return steps.every(s => s.heading) ? { id: str(raw.id, 40), title: str(raw.title, LIMITS.title), brief: str(raw.brief, LIMITS.brief), source: str(raw.source, 120), made: date(raw.made), steps, ...(raw.course && str(raw.course.id, 60) && Number.isInteger(raw.course.at) && raw.course.at >= 0 && { course: { id: raw.course.id, at: raw.course.at } }) } : null;
 }
 export function loadLessons(storage = deviceStorage()) {
   try {
@@ -220,10 +237,15 @@ export function loadLessons(storage = deviceStorage()) {
     return kept?.v === 1 && Array.isArray(kept.lessons) ? kept.lessons.map(admitLesson).filter(Boolean).slice(0, LIMITS.lessons) : [];
   } catch { return []; }
 }
-export function saveLessons(lessons, storage = deviceStorage()) {
+/** How far the owner is in each course. Kept beside the lessons, so an older Athena still reads those. */
+export function loadCourses(storage = deviceStorage()) {
+  try { const kept = JSON.parse(storage?.getItem(LESSONS_KEY) ?? "null"); return kept?.v === 1 ? admitCourses(kept.courses) : {}; } catch { return {}; }
+}
+export function saveLessons(lessons, storage = deviceStorage(), courses = {}) {
   try {
-    if (!lessons.length) storage.removeItem(LESSONS_KEY);
-    else storage.setItem(LESSONS_KEY, JSON.stringify({ v: 1, lessons: lessons.filter(l => l.steps.length).slice(0, LIMITS.lessons).map(pack) }));
+    const begun = Object.keys(courses).length > 0;
+    if (!lessons.length && !begun) storage.removeItem(LESSONS_KEY);
+    else storage.setItem(LESSONS_KEY, JSON.stringify({ v: 1, lessons: lessons.filter(l => l.steps.length).slice(0, LIMITS.lessons).map(pack), ...(begun && { courses }) }));
     return true;
   } catch { return false; }
 }
