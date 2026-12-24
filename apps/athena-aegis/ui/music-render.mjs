@@ -19,8 +19,9 @@ export function createStudio({ load = read, decoder = () => new OfflineAudioCont
     worker.onmessage = ({ data }) => { const one = waiting.get(data.id); waiting.delete(data.id); if (data.error) one?.fail(new Error(data.error)); else one?.done(data); };
     worker.onerror = () => { end("worker"); close(); }; return worker;
   }
-  /** Two rows of sound for the notes: { left, right, rate }. */
+  /** Two rows of sound for the notes, or for a sound such as rain: { left, right, rate }. */
   async function render(notes) {
+    if (notes.sound) { const id = ++turn; return new Promise((done, fail) => { waiting.set(id, { done, fail }); open().postMessage({ id, notes, fresh: {} }); }); }
     const audio = decoder(), fresh = {}, moved = [];
     await Promise.all(instrumentsOf(notes).filter(id => !known.has(id)).map(async id => { fresh[id] = await Promise.all(instrumentById(id).notes.map(async note => { const sound = await audio.decodeAudioData(await load(`${FOLDER}${id}/${note}.ogg`)), rows = Array.from({ length: Math.min(2, sound.numberOfChannels) }, (_, k) => sound.getChannelData(k).slice()); moved.push(...rows.map(row => row.buffer)); return [note, rows]; })); }));
     const id = ++turn; return new Promise((done, fail) => { waiting.set(id, { done, fail }); for (const name of Object.keys(fresh)) known.add(name); open().postMessage({ id, notes, fresh }, moved); });
