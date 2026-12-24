@@ -59,7 +59,7 @@ test("the title race: the right market, best first, and a thin one says so", () 
   const race = parseTitle(text(title())); assert.equal(race.name, "Pro Football Champion 2027"); assert.deepEqual(race.items.map(i => i.name), ["Houston Texans", "Buffalo Bills", "Denver Broncos", "Philadelphia Eagles"]); assert.equal(race.early, false);
   assert.equal(titleWords("nfl", race), "To win the Super Bowl, Polymarket has the Houston Texans at 31%, the Buffalo Bills at 17%, and the Denver Broncos at 5.3%."); assert.match(titleWords("nfl", race, race.items[1]), /number 2 on the list\. The Houston Texans lead with 31%/);
   const thin = parseTitle(text(title(900))); assert.equal(thin.early, true); assert.doesNotMatch(titleWords("nfl", thin), /%/); assert.match(titleWords("nfl", parseTitle('{"events":[]}')), /no open market/);
-  assert.equal(parseHistory(text(history(NOW))).length, 60); assert.deepEqual(parseHistory('{"history":[{"t":1,"p":3},{"p":0.2}]}'), []);
+  assert.equal(parseHistory(text(history(NOW))).length, 60); assert.deepEqual(parseHistory('{"data":[{"timestamp":1,"price":3},{"price":0.2}]}'), []); assert.throws(() => parseHistory('{"error":"CLOB price history has been retired"}'), /changed its answer/, "a retired address is a fault, not a quiet market");
 });
 test("tables and news", () => {
   const got = parseTable(text(table), "nfl"); assert.deepEqual(got.groups[0].rows.map(r => r.name), ["Bills", "Broncos", "Texans"]); assert.deepEqual(got.columns, ["W", "L", "T", "Pct", "Diff", "Streak"]); assert.throws(() => parseTable("{}", "nfl"), /no table/);

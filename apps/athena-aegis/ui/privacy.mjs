@@ -92,7 +92,7 @@ const SITES = Object.freeze({ __proto__: null,
   "earthquake.usgs.gov": ["US Geological Survey", "Earthquakes"], "eonet.gsfc.nasa.gov": ["NASA", "Natural events"], "www.gdacs.org": ["GDACS", "Disaster alerts"],
   "api.adsb.lol": ["adsb.lol", "Aircraft"], "celestrak.org": ["CelesTrak", "Satellites"], "www.cisa.gov": ["CISA", "Security alerts"],
   "news.un.org": ["UN News", "World news"], "feeds.bbci.co.uk": ["BBC News", "World news"], "www.aljazeera.com": ["Al Jazeera", "World news"], "en.wikipedia.org": ["Wikipedia", "Reading about a subject"],
-  "hn.algolia.com": ["Hacker News", "What people posted"], "lemmy.world": ["Lemmy", "What people posted"], "gamma-api.polymarket.com": ["Polymarket", "Prediction market prices"], "clob.polymarket.com": ["Polymarket", "Prediction market prices"],
+  "hn.algolia.com": ["Hacker News", "What people posted"], "lemmy.world": ["Lemmy", "What people posted"], "gamma-api.polymarket.com": ["Polymarket", "Prediction market prices"], "data-api.polymarket.com": ["Polymarket", "Prediction market prices"],
   "api.github.com": ["GitHub", "What people posted"], "api.stackexchange.com": ["Stack Exchange", "What people posted"], "itunes.apple.com": ["Apple Podcasts", "What people posted"], "api.dailymotion.com": ["Dailymotion", "What people posted"],
 });
 const WORDS = ["q", "query", "name", "search", "term", "titles", "srsearch", "gsrsearch", "intitle"];
