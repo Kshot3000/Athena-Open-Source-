@@ -345,15 +345,27 @@ pub fn fetch_status_error(status: u16) -> Option<String> {
     }
 }
 
+/// A redirect target on the same host, port and scheme as the checked URL.
+fn stays_there(url: &reqwest::Url, host: &str) -> bool {
+    url.scheme() == "https" && url.host_str() == Some(host) && url.port().is_none() && url.username().is_empty() && url.password().is_none()
+}
+
 /// Fetch one planned URL, pinned to its checked addresses. Returns the
 /// full capped body and its byte count; callers decide what is shown.
 pub(crate) async fn fetch_text(url: &reqwest::Url, host: &str, addrs: &[SocketAddr], user_agent: &str, max: usize) -> Result<(String, usize), String> {
+    fetch_text_within(url, host, addrs, user_agent, max, Duration::from_secs(15), false).await
+}
+
+/// The same for a public library that takes its time. `same_host` follows a
+/// redirect that stays on the same host over HTTPS, so on the checked addresses.
+pub(crate) async fn fetch_text_within(url: &reqwest::Url, host: &str, addrs: &[SocketAddr], user_agent: &str, max: usize, wait: Duration, same_host: bool) -> Result<(String, usize), String> {
+    let here = host.to_owned();
     let client = reqwest::Client::builder()
         .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
+        .redirect(if same_host { reqwest::redirect::Policy::custom(move |step| if step.previous().len() < 3 && stays_there(step.url(), &here) { step.follow() } else { step.stop() }) } else { reqwest::redirect::Policy::none() })
         .resolve_to_addrs(host, addrs)
         .connect_timeout(Duration::from_secs(5))
-        .timeout(Duration::from_secs(15))
+        .timeout(wait)
         .user_agent(user_agent)
         .build()
         .map_err(|_| "Athena could not start the fetch.".to_string())?;
@@ -572,6 +584,14 @@ pub fn shell(command: &str) -> Result<RunnerOutput, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_followed_redirect_stays_on_the_checked_host() {
+        let stays = |url: &str| stays_there(&reqwest::Url::parse(url).unwrap(), "www.ecfr.gov");
+        assert!(stays("https://www.ecfr.gov/a?b=c"));
+        for url in ["http://www.ecfr.gov/a", "https://ecfr.gov/a", "https://www.ecfr.gov.example/a", "https://www.ecfr.gov:8443/a", "https://u:p@www.ecfr.gov/a", "https://127.0.0.1/a"] { assert!(!stays(url), "{url}"); }
+    }
+
 
     fn root() -> (PathBuf, Vec<PathBuf>) {
         let dir = std::env::temp_dir().join(format!("athena-runner-{}", uuid::Uuid::new_v4()));

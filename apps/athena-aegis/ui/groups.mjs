@@ -9,7 +9,7 @@ export const GROUPS = Object.freeze([
   group("files", "Files", "files", ["nav-files", "nav-pdf", "nav-folders", "nav-photos", "nav-pc", "nav-anywhere", "nav-dictate"]),
   group("world", "World", "world", ["nav-world", "nav-now", "nav-sports", "nav-markets", "nav-map", "nav-places", "nav-sky", "nav-solar", "nav-pulse"]),
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play", "nav-qr", "nav-password"]),
-  group("learn", "Learn", "lessons", ["nav-lessons", "nav-kids", "nav-books", "nav-wiki", "nav-words", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
+  group("learn", "Learn", "lessons", ["nav-lessons", "nav-kids", "nav-books", "nav-law", "nav-wiki", "nav-words", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-guess", "nav-sudoku", "nav-music", "nav-water", "nav-room", "nav-hands"]),
   group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-track", "nav-cook", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "voice-pace", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
@@ -45,7 +45,7 @@ export const TRY = Object.freeze({
   "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place", "nav-map": "Show me a street map of Boston",
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments", "nav-qr": "Make a QR code for my wifi", "nav-password": "Make me a strong password",
   "nav-lessons": "Teach me quantum physics", "nav-kids": "Teach my child the alphabet", "nav-wiki": "Look up Mars on Wikipedia", "nav-words": "Another word for happy", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
-  "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-guess": "Play a word game", "nav-sudoku": "Play sudoku", "nav-books": "Find me a mystery novel", "nav-music": "Play something calm", "nav-water": "Breathe with me", "nav-room": "Stand in my room", "nav-hands": "Open hand control",
+  "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-guess": "Play a word game", "nav-sudoku": "Play sudoku", "nav-books": "Find me a mystery novel", "nav-law": "What are my rights if I get arrested?", "nav-music": "Play something calm", "nav-water": "Breathe with me", "nav-room": "Stand in my room", "nav-hands": "Open hand control",
   "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-track": "I spent $12 on lunch", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 
@@ -54,6 +54,7 @@ export const FIRST = Object.freeze(["nav-world", "nav-solar", "nav-body", "nav-s
 
 // Other words people use for the same thing, so Explore finds the card.
 export const WORDS = Object.freeze({
+  "nav-law": "legal lawyer attorney rights court case contract lease landlord tenant sue lawsuit statute constitution letter police arrest divorce will debt",
   "nav-markets": "stock stocks share shares crypto cryptocurrency bitcoin ethereum coin price chart candles trading technical analysis rsi macd watchlist invest nasdaq dow finance",
   "nav-pdf": "pdf compress smaller shrink reduce size combine merge join sign signature fill form contract lease split rotate reorder pages scan document",
   "nav-files": "pdf word document upload attach read text", "nav-folders": "directory project many files", "nav-photos": "picture image camera gallery crop rotate cut out cutout background remove remover transparent sticker blur",
