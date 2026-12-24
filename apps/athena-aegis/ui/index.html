@@ -59,6 +59,7 @@
 <link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./workout.css">
+<link rel="stylesheet" href="./tuner.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
@@ -182,6 +183,7 @@
           <button type="button" id="nav-chess" class="ability" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Chess</b></strong><span class="ability-line">Play a game against her</span></span></button>
           <button type="button" id="nav-guess" class="ability" aria-haspopup="dialog" aria-controls="guess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-guess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Guess the word</b></strong><span class="ability-line">Six tries, and a new word every day</span></span></button>
           <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
+          <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
           <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
           <button type="button" id="nav-room" class="ability" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">In your room</b></strong><span class="ability-line">See Athena in your own room</span></span></button>
@@ -1975,6 +1977,24 @@
       <p data-workout="logged" role="status" hidden></p>
       <button type="button" data-workout="again">Another workout</button>
     </section>
+  </div>
+</dialog>
+<dialog id="tuner" class="pulse tuner" aria-labelledby="tuner-title">
+  <header class="pulse-bar">
+    <h2 id="tuner-title" tabindex="-1">Tuner</h2>
+    <button type="button" class="pulse-close" data-tuner="close" aria-label="Close Tuner">×</button>
+  </header>
+  <div class="tuner-stage">
+    <canvas data-tuner="canvas" aria-hidden="true"></canvas>
+    <div class="tuner-dial" data-tuner="dial"><div class="tuner-told" data-tuner="told" role="status" aria-atomic="true"><h3 data-tuner="note" translate="no"></h3><p data-tuner="advice"></p></div><div class="tuner-ends" data-tuner="ends" aria-hidden="true"><span>Too low</span><span>Too high</span></div></div>
+    <div class="tuner-wires" data-tuner="wires" aria-hidden="true"></div>
+    <div class="tuner-strings" data-tuner="strings" role="group" aria-label="The strings"></div>
+  </div>
+  <div class="tuner-side">
+    <div class="tuner-kinds" data-tuner="kinds" role="group" aria-label="What you tune"></div>
+    <div class="tuner-ways" data-tuner="ways" role="group" aria-label="How the guitar is tuned"></div>
+    <button type="button" class="tuner-gold" data-tuner="listen">Start listening</button>
+    <p class="tuner-care">The sound is only measured on this device. It is never kept or sent.</p>
   </div>
 </dialog>
 <dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">

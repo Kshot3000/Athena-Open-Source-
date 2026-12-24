@@ -182,6 +182,8 @@ import { parseSudokuRequest, sudokuAnswer } from "./sudoku-source.mjs";
 import { createSudokuView } from "./sudoku-view.mjs";
 import { parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { createWorkoutView } from "./workout-view.mjs";
+import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
+import { createTunerView } from "./tuner-view.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
 import { createKidsView } from "./kids-view.mjs";
 import { isBook } from "./book-file.mjs";
@@ -2036,7 +2038,7 @@ function stopTalking(){
 // How the microphone should be open right now, or null for closed.
 function earMode(){
   // Her recorded lines are short and can hold her own name.
-  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening||dictation.listening)return null;
+  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening||dictation.listening||tunerView.listening)return null;
   const byName=state.wake&&state.wakeReady&&!(document.hidden&&platform==="android")?"name":null;
   if(!talking())return byName;
   if(speakingAloud())return "over";
@@ -3162,7 +3164,7 @@ function handleWorldRequest(request,content,t,draft=""){
 // while it was closed is delivered on the next launch and says so. A
 // reply in progress is never interrupted; the next check picks it up.
 /** News nobody just asked for is written, not said, while others are talking. */
-const mustBeQuiet=()=>meeting.listening||translator.listening||dictation.listening;
+const mustBeQuiet=()=>meeting.listening||translator.listening||dictation.listening||tunerView.listening;
 const openedAt=new Date(),toldEarly=new Set();
 // A timer of less than a minute that rang after the kitchen was closed. The bell
 // alone doesn't say what is ready, so it stands in the chat like a reminder.
@@ -4841,6 +4843,11 @@ $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
 const workoutView=createWorkoutView($("workout"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
   log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
 $("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
+// TUNER-1: she listens to one string at a time and says which way to turn. The sound is measured here and never kept.
+const tunerView=createTunerView($("tuner"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
+  quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar)});
+$("nav-tuner").addEventListener("click",()=>{closeMenu();tunerView.open();});
 // KIDS-1: letters, numbers, shapes, colors and drawing for children, spoken by her.
 const kidsView=createKidsView($("kids"),{storage:deviceStorage(),language,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile});
 $("nav-kids").addEventListener("click",()=>{closeMenu();kidsView.open();});
@@ -5483,6 +5490,8 @@ async function sendMessage(options={}){
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
   const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content):null;
   if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
+  const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
+  if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
   const kidsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseKidsRequest(said)??parseKidsRequest(content):null;
   if(kidsWish){const kt=current();if(kt){answerLocally(kt,content,kidsAnswer(kidsWish),"kids",options);kidsView.open(kidsWish);return;}}
   const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
@@ -7017,5 +7026,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);

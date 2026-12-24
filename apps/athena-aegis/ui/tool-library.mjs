@@ -216,6 +216,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-sudoku"
   },
   {
+    "name": "Tuner",
+    "description": "Hears a guitar, bass, ukulele, violin and more, and says which way to turn each string",
+    "target": "nav-tuner"
+  },
+  {
     "name": "Hand control",
     "description": "Turn, zoom and open things in the air, through your camera",
     "target": "nav-hands"

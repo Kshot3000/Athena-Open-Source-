@@ -54,6 +54,7 @@ const MARKS = Object.freeze({
   "nav-cook": "cook",
   "nav-track": "track",
   "nav-workout": "workout",
+  "nav-tuner": "tuner",
   "nav-mail": "mail",
   "nav-physics": "physics",
   "nav-play": "instruments",

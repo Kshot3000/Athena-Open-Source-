@@ -1421,6 +1421,12 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+tuner | tune my guitar
+tuner | my ukulele sounds out of tune
+tuner | can you help me tune my violin
+tuner | i need a guitar tuner
+tuner | what note am i singing
+chat | what strings should i buy for my guitar
 workout | give me a 7 minute workout
 workout | lets work out together
 workout | can you do some stretches with me
