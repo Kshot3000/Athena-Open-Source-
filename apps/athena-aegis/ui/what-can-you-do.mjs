@@ -36,7 +36,7 @@ const LINES = [
   ["Play chess", ["nav-chess"], "let's play chess"],
   ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
   ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
-  ["Read you a book, a few pages or the whole of it", ["nav-books"], "read me a christmas carol"],
+  ["Find you a free book, and read it to you", ["nav-books"], "find me a book about the sea"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
   ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
 ];

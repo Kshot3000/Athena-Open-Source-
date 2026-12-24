@@ -164,7 +164,7 @@
           <button type="button" id="nav-lessons" class="ability" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lessons</b> <small id="lessons-due"></small></strong><span class="ability-line">Learn any subject step by step</span></span></button>
           <button type="button" id="nav-kids" class="ability" aria-haspopup="dialog" aria-controls="kids"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-kids.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Kids' corner</b></strong><span class="ability-line">Letters, numbers, shapes and drawing</span></span></button>
           <button type="button" id="nav-wiki" class="ability" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Wikipedia</b></strong><span class="ability-line">Look things up, even offline</span></span></button>
-          <button type="button" id="nav-books" class="ability" aria-haspopup="dialog" aria-controls="books"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-books.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Books</b></strong><span class="ability-line">Read a book, or let her read it to you</span></span></button>
+          <button type="button" id="nav-books" class="ability" aria-haspopup="dialog" aria-controls="books"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-books.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Library</b></strong><span class="ability-line">Free books of every kind, to read or to hear</span></span></button>
           <button type="button" id="nav-words" class="ability" aria-haspopup="dialog" aria-controls="words"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-words.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Dictionary</b></strong><span class="ability-line">What words mean, and better ones</span></span></button>
           <button type="button" id="nav-translate" class="ability" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Translator</b></strong><span class="ability-line">Talk with someone in another language</span></span></button>
           <button type="button" id="nav-body" class="ability" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Human body</b></strong><span class="ability-line">Explore the body in 3D</span></span></button>
@@ -1831,7 +1831,8 @@
 </dialog>
 <dialog id="books" class="pulse books" data-stage="shelf" aria-labelledby="books-title">
   <header class="pulse-bar">
-    <h2 id="books-title" data-book="title" tabindex="-1">Books</h2>
+    <h2 id="books-title" data-book="title" tabindex="-1">Library</h2>
+    <div class="books-tabs" data-book="tabs" data-book-for="shelf find" role="group" aria-label="What to show"><button type="button" data-book="tofind" aria-pressed="false">Free books</button><button type="button" data-book="toshelf" aria-pressed="true">Your books</button></div>
     <div class="books-tools">
       <button type="button" data-book="back" data-book-for="read">All books</button>
       <button type="button" data-book="contents" data-book-for="read" aria-expanded="false" aria-controls="books-side">Contents</button>
@@ -1840,13 +1841,26 @@
       <button type="button" class="books-gold" data-book="aloud" data-book-for="read" aria-pressed="false">Read aloud</button>
       <button type="button" class="books-gold" data-book="add" data-book-for="shelf">Add a book</button>
     </div>
-    <button type="button" class="pulse-close" data-book="close" aria-label="Close Books">×</button>
+    <button type="button" class="pulse-close" data-book="close" aria-label="Close Library">×</button>
   </header>
   <input type="file" data-book="file" aria-label="Choose a book" tabindex="-1" hidden>
   <p class="books-status" data-book="status" role="status"></p>
   <section class="books-shelf" data-book-for="shelf" tabindex="0" aria-label="Your books">
     <ul data-book="shelf"></ul>
     <p class="books-more" data-book="more"><span>You can add EPUB and Kindle books (MOBI, AZW3) that no shop has locked. They stay on this device.</span> <button type="button" data-book="free">Find free books</button></p>
+  </section>
+  <section class="books-shelf books-find" data-book-for="find" data-book="find" tabindex="0" aria-label="Free books" hidden>
+    <form class="pulse-form books-ask" data-book="search" role="search">
+      <label class="sr-only" for="books-query">A title, a writer or a subject</label>
+      <input id="books-query" data-book="query" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A title, a writer or a subject">
+      <button type="submit">Search</button>
+    </form>
+    <div class="books-narrow"><div class="books-kinds" data-book="kinds" role="group" aria-label="Kind of book"></div><label class="books-tongue"><span class="sr-only">Language of the books</span><select data-book="tongue"></select></label></div>
+    <div class="books-kinds books-sorts" data-book="sorts" role="group" aria-label="More exactly" hidden></div>
+    <p class="books-count" data-book="count" role="status"></p>
+    <ul data-book="found"></ul>
+    <p class="books-more"><button type="button" data-book="rest" hidden>Show more</button></p>
+    <p class="books-more books-source">The books come from Project Gutenberg and the Open Textbook Library. They are free to read. The old ones are out of copyright in the United States; if you live elsewhere, check the law there.</p>
   </section>
   <nav class="pulse-panel books-side" id="books-side" data-book="side" aria-label="Contents" hidden><ul data-book="list"></ul></nav>
   <div class="books-paper" data-book="paper" data-book-for="read" tabindex="0" role="region" aria-labelledby="books-title" hidden>
