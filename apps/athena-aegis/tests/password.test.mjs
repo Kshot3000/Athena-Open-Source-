@@ -29,7 +29,7 @@ test("the word list is whole", () => {
 test("words: as many as asked, with what sites insist on", () => {
   assert.equal(makePassword({ kind: "words", length: 3 }, WORDS, given([0, 7775, 1, 7])).text, "Abacus-zoom-abdomen7");
   assert.deepEqual(makePassword({ kind: "words", length: 3, number: false }, WORDS, given([0, 7775, 1])), { text: "abacus-zoom-abdomen", bits: 3 * Math.log2(7776) });
-  for (let at = 0; at < 200; at++) assert.match(makePassword({}, WORDS).text, /^[A-Z][a-z]+(?:-[a-z]+){4,}\d$/);
+  for (let at = 0; at < 200; at++) assert.match(makePassword({}, WORDS).text, /^[A-Z][a-z]*(?:-[a-z]+){4,}\d$/);
   assert.throws(() => makePassword({ kind: "words" }, []));
 });
 

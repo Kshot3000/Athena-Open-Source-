@@ -6718,6 +6718,7 @@ export default {
   "Time span": "Periodo",
   "Week": "Settimana",
   "Month": "Mese",
+  "{} point": "{} punto",
   "{} points": "{} punti",
   "No trades in this time.": "Nessuno scambio in questo periodo.",
   "Form and injuries": "Forma e infortuni",

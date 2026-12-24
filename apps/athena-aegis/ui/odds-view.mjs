@@ -162,7 +162,7 @@ export function createSports(root, host) {
       if (got.error || got.points.length < 2) { body.replaceChildren(make("p", "now-empty", got.error || "No trades in this time.")); return; }
       const points = got.points, step = Math.ceil(points.length / 240), few = points.filter((_, i) => i % step === 0 || i === points.length - 1);
       const chart = lineChart(few.map(chanceAt), { name: title, base: null, format: finePercent, label: i => stamp(few[i].time) }), moved = chanceAt(few.at(-1)) - chanceAt(few[0]), ends = make("p", "odds-up"); chart.classList.add("odds-chart");
-      ends.append(make("span", "", stamp(few[0].time)), make("span", "", `${signed(Math.round(moved * 1000) / 10)} points`), make("span", "", stamp(few.at(-1).time))); body.replaceChildren(chart, ends);
+      ends.append(make("span", "", stamp(few[0].time)), make("span", "", `${signed(Math.round(moved * 1000) / 10)} ${Math.abs(Math.round(moved * 1000)) === 10 ? "point" : "points"}`), make("span", "", stamp(few.at(-1).time))); body.replaceChildren(chart, ends);
     };
     const fetchIt = async () => { draw(); const at = key(); if (courses.get(at) && !courses.get(at).error) return; courses.delete(at); draw(); try { courses.set(at, { points: await look.history(...at.split(":")) }); } catch (error) { courses.set(at, { points: [], error: plainReason(reasonOf(error)) }); } if (body.isConnected && at === key()) draw(); };
     rail.append(...SPANS.map(([id, label]) => { const node = button(label, () => { span = id; void fetchIt(); }); node.dataset.span = id; return node; }));
