@@ -1384,3 +1384,8 @@ guess | guess the word
 guess | give me a six letter word puzzle
 guess | play hangman with me
 quick | a word game for my christmas party
+cut | remove the background from my photo
+cut | cut my dog out of this picture
+cut | blur the background of my selfie
+cut | put my picture on a white background
+chat | what's in the background of this photo

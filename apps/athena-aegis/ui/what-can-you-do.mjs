@@ -13,6 +13,7 @@ const LINES = [
   ["Keep your shopping list and your to-dos", ["nav-lists"], "add milk to my shopping list"],
   ["Keep track of spending, water, weight and a journal", ["nav-track"], "I spent 12 dollars on lunch"],
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
+  ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],
   ["Make a QR code for your wifi, a link or a contact", ["nav-qr"], "make a QR code for my wifi"],
   ["Make a strong password you can remember", ["nav-password"], "make me a strong password"],
   ["Cook with you, one step at a time, hands free", ["nav-cook"], "cook pancakes with me"],

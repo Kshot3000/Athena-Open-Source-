@@ -1,0 +1,7 @@
+{
+ "model": "MagicTouch interactive segmenter float32 v1",
+ "files": {
+  "magic_touch.tflite": "e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25",
+  "LICENSE": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+ }
+}

@@ -808,3 +808,13 @@ the licenses recorded in `athena/models.json`.
 - Use: the words, meanings, examples, sounds and links between words, changed in form: cut into 515 small files by
   `apps/athena-aegis/release/build_dictionary.py`. Proper names are left out, and so are links from other words to
   those marked as obscene or as ethnic slurs. None of the project's code is used.
+
+## MagicTouch (cutting things out of photos, CUT-OUT-1)
+
+- MediaPipe's MagicTouch interactive segmenter, float32 version 1, by Google (Valentin Bazarevsky, Ben Hahn),
+  https://github.com/google-ai-edge/mediapipe. Apache-2.0, as its model card says. 6.2 MB, unmodified, from
+  https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite
+  SHA-256 `e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25`.
+- Shipped in `apps/athena-aegis/ui/vendor/cutout/` with its `LICENSE` and `manifest.json`;
+  `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
+  0.10.35 listed under Hand tracking.
