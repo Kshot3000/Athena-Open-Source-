@@ -74,7 +74,8 @@ export function createMarketChart(box, { onPoint = () => {}, onPick = () => {}, 
     chart.subscribeCrosshairMove(event => onPoint(event.logical === undefined || !event.point ? null : Math.min(bars.length - 1, Math.max(0, Math.round(event.logical)))));
     chart.subscribeClick(event => { if (event.point && (event.paneIndex ?? 0) === 0 && main) { const price = main.coordinateToPrice(event.point.y); if (price > 0) onPick(price); } });
   }
-  function reset() { if (chart) chart.timeScale().setVisibleLogicalRange({ from: shown.from - 0.5, to: shown.bars.length - 0.5 + Math.max(1, (shown.bars.length - shown.from) * 0.03) }); }
+  // Two are counted from the first bar in sight, and half a bar would bring in the one before it.
+  function reset() { if (chart) chart.timeScale().setVisibleLogicalRange({ from: shown.from - (shown.other ? 0 : 0.5), to: shown.bars.length - 0.5 + Math.max(1, (shown.bars.length - shown.from) * 0.03) }); }
   /** Move the crosshair to a bar for the keyboard, and the view with it. */
   function point(i) {
     const view = chart?.timeScale().getVisibleLogicalRange(); if (!view) return;
