@@ -84,7 +84,7 @@ async function loadCapability(){
     capabilities=result;
     if(!capabilities.enabled){available=null;renderBadge(saveCheckState(recordInstalled(loadCheckState())));}
     else renderBadge();
-    version.textContent="You have version "+capabilities.current_version;
+    version.textContent=capabilities.current_version ? "You have version "+capabilities.current_version : "Your version is not available in this preview";
     if(!busy&&!autoChecking)show(capabilityMessage());
     details.textContent=capabilities.platform==="android"
       ?"On Android a new version must carry the same signature as this one, and Android asks you before it goes in."
