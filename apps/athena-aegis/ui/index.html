@@ -57,6 +57,7 @@
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
+<link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
@@ -161,7 +162,8 @@
         <h2 id="page-learn-title">Learn</h2>
         <p class="oly-page-line">Understand anything, one step at a time.</p>
         <div class="oly-abilities">
-          <button type="button" id="nav-lessons" class="ability" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lessons</b> <small id="lessons-due"></small></strong><span class="ability-line">Learn a subject step by step</span></span></button>
+          <button type="button" id="nav-lessons" class="ability" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lessons</b> <small id="lessons-due"></small></strong><span class="ability-line">Learn any subject step by step</span></span></button>
+          <button type="button" id="nav-kids" class="ability" aria-haspopup="dialog" aria-controls="kids"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-kids.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Kids' corner</b></strong><span class="ability-line">Letters, numbers, shapes and drawing</span></span></button>
           <button type="button" id="nav-law" class="ability" aria-haspopup="dialog" aria-controls="law"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-law.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Law</b></strong><span class="ability-line">Your rights, court cases and contracts</span></span></button>
           <button type="button" id="nav-wiki" class="ability" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Wikipedia</b></strong><span class="ability-line">Look things up, even offline</span></span></button>
           <button type="button" id="nav-books" class="ability" aria-haspopup="dialog" aria-controls="books"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-books.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Books</b></strong><span class="ability-line">Read a book, or let her read it to you</span></span></button>
@@ -1034,6 +1036,7 @@
       <input id="lessons-field" data-lessons="field" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="What would you like to learn?">
       <button type="submit">Teach me</button>
     </form>
+    <button type="button" data-lessons="home" hidden>All subjects</button>
     <button type="button" data-lessons="browse" aria-pressed="false">Your lessons</button>
     <button type="button" class="pulse-close" data-lessons="close" aria-label="Close Lessons">×</button>
   </header>
@@ -1048,20 +1051,13 @@
     <header class="lessons-head" data-lessons="head" hidden><h3 data-lessons="title"></h3><div data-lessons="tools"></div></header>
     <nav class="lessons-sky" data-lessons="sky" aria-label="Steps of this lesson" hidden></nav>
   </div>
-  <section class="start lessons-start" data-lessons="welcome">
+  <section class="start lessons-start" data-lessons="welcome" tabindex="-1">
     <img class="start-art" src="./assets/start/lessons.webp" alt="" decoding="async">
     <h3>What shall I teach you?</h3>
-    <p class="start-words">I take it one idea at a time and ask you a question after each. I remember how you did, and bring the questions back on later days so it stays with you.</p>
+    <p class="start-words">Pick a subject, or write anything you want to learn. I take it one idea at a time, ask you a question after each, and bring the questions back on later days so it stays with you.</p>
     <div class="start-ask"></div>
-    <div class="start-ideas" data-many="6">
-      <button type="button" class="start-idea" data-example="how the tides work"><span class="start-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span><strong>How the tides work</strong><small>The Moon, the Earth and the sea</small></span></button>
-      <button type="button" class="start-idea" data-example="the basics of photography"><span class="start-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span><strong>The basics of photography</strong><small>Light, focus and a good frame</small></span></button>
-      <button type="button" class="start-idea" data-example="how compound interest grows money"><span class="start-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span><strong>How compound interest works</strong><small>Why savings grow faster and faster</small></span></button>
-      <button type="button" class="start-idea" data-example="how the human heart works"><span class="start-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span><strong>How the heart works</strong><small>Four rooms and two round trips</small></span></button>
-      <button type="button" class="start-idea" data-example="the night sky for beginners"><span class="start-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span><span><strong>The night sky for beginners</strong><small>Planets, stars and how to find them</small></span></button>
-      <button type="button" class="start-idea" data-example="how to read music"><span class="start-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span><strong>How to read music</strong><small>Notes, beats and a first tune</small></span></button>
-    </div>
-    <ol class="start-steps"><li>You name a subject</li><li>One idea at a time</li><li>A question after each</li><li>It comes back on later days</li></ol>
+    <div class="lessons-going" data-lessons="going" hidden></div>
+    <div class="lessons-subjects" data-lessons="subjects"></div>
   </section>
   <section class="lessons-body" data-lessons="body" tabindex="-1" aria-label="Your lesson" hidden></section>
 </dialog>
@@ -1881,6 +1877,37 @@
     <button type="button" class="books-onward" data-book="onward">Next chapter</button>
   </div>
   <footer class="books-foot" data-book-for="read" hidden><button type="button" data-book="before" aria-label="Chapter before">‹</button><span data-book="place" translate="no"></span><button type="button" data-book="next" aria-label="Next chapter">›</button></footer>
+</dialog>
+<dialog id="kids" class="pulse kids" aria-labelledby="kids-title">
+  <header class="pulse-bar">
+    <h2 id="kids-title" data-kids="title" tabindex="-1">Kids' corner</h2>
+    <button type="button" class="pulse-close" data-kids="close" aria-label="Close Kids' corner">×</button>
+  </header>
+  <div class="kids-tabs" role="group" aria-label="What to learn"><button type="button" data-kids-tab="letters" aria-pressed="true">Letters</button><button type="button" data-kids-tab="numbers" aria-pressed="false">Numbers</button><button type="button" data-kids-tab="shapes" aria-pressed="false">Shapes</button><button type="button" data-kids-tab="colors" aria-pressed="false">Colors</button><button type="button" data-kids-tab="draw" aria-pressed="false">Draw</button></div>
+  <section class="kids-pick" data-kids="pick" tabindex="0" aria-label="Pick one">
+    <div class="kids-top"><button type="button" class="kids-gold" data-kids="play">Play: find it</button><button type="button" data-kids="nameOpen">Write my name</button>
+      <form class="kids-name" data-kids="nameForm" hidden><input type="text" data-kids="name" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your first name" placeholder="Your first name"><button type="submit" class="kids-gold">Write it</button></form></div>
+    <div class="kids-cards" data-kids="cards" translate="no"></div>
+  </section>
+  <section class="kids-lesson" data-kids="lesson" hidden>
+    <div class="kids-paper"><svg data-kids="sheet" tabindex="0" role="application" aria-label="Sheet to write on. The space bar goes along the line."></svg><div class="kids-burst" data-kids="stars" aria-hidden="true"></div></div>
+    <div class="kids-side">
+      <div class="kids-look" data-kids="look" translate="no"></div>
+      <p class="kids-word" data-kids="word" translate="no"></p>
+      <div class="kids-mix" data-kids="mix" aria-hidden="true"></div>
+      <p class="kids-said" data-kids="said" role="status"></p>
+      <div class="kids-sizes" data-kids="sizes" role="group" aria-label="Big or small letter" translate="no"><button type="button" data-kids="big"></button><button type="button" data-kids="small"></button></div>
+      <div class="kids-paints" data-kids="paints" role="group" aria-label="Colors" translate="no"></div>
+      <div class="kids-acts"><button type="button" data-kids="hear">Hear it</button><button type="button" data-kids="count">Count with me</button><button type="button" data-kids="how">Show me how</button><button type="button" data-kids="again">Start over</button><button type="button" data-kids="undo">Undo</button><button type="button" data-kids="clear">Clear</button><button type="button" data-kids="keep">Save the picture</button></div>
+      <div class="kids-ways"><button type="button" data-kids="all">See all</button><button type="button" data-kids="back">Before</button><button type="button" class="kids-next" data-kids="next">Next</button></div>
+    </div>
+  </section>
+  <section class="kids-game" data-kids="game" aria-label="Find it" hidden>
+    <p class="kids-ask" data-kids="ask" role="status" translate="no"></p>
+    <div class="kids-tiles" data-kids="tiles" translate="no"></div>
+    <div class="kids-round" data-kids="round" aria-hidden="true"></div>
+    <div class="kids-ways"><button type="button" data-kids="leave">See all</button><button type="button" data-kids="listen">Say it again</button><button type="button" class="kids-gold" data-kids="more">Play again</button></div>
+  </section>
 </dialog>
 <dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">
   <header class="pulse-bar">
