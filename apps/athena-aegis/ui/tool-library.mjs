@@ -11,6 +11,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-now"
   },
   {
+    "name": "Markets",
+    "description": "Stock and crypto charts with indicators, news and what they mean",
+    "target": "nav-markets"
+  },
+  {
     "name": "Sports and odds",
     "description": "Games, betting lines, prediction market prices, standings and sports news",
     "target": "nav-sports"

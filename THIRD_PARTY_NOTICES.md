@@ -819,6 +819,17 @@ the licenses recorded in `athena/models.json`.
   `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
   0.10.35 listed under Hand tracking.
 
+## TradingView Lightweight Charts
+
+- Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0
+- License: Apache-2.0
+- Notice: TradingView Lightweight Charts™, Copyright (c) 2026 TradingView, Inc.
+  https://www.tradingview.com/. It includes parts of tslib, (c) Microsoft
+  Corporation, BSD Zero Clause License.
+- Use: draws the chart in the Markets view. The standalone production file is
+  unchanged in `apps/athena-aegis/ui/vendor/lightweight-charts/`, with the licence
+  beside it. "Charts by TradingView" under the chart opens their site.
+
 ## foliate-js, with zip.js and fflate (the Books page, BOOKS-1)
 
 - Source: https://github.com/johnfactotum/foliate-js, commit `78914aef4466eb960965702401634c2cb348e9b1` (2026-05-01; the

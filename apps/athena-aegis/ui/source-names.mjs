@@ -16,6 +16,7 @@ const NAMES = Object.freeze({
   world: ["World · public sources", "nav-world"],
   now: ["Right now · public sources", "nav-now"],
   odds: ["Sports and odds · public sources", "nav-sports"],
+  markets: ["Markets · Yahoo Finance and Google News", "nav-markets"],
   studio: ["Studio · on this device", "nav-studio"],
   mail: ["Your email", "nav-mail"],
   calendar: ["Calendar", "nav-calendar"],

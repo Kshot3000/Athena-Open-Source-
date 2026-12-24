@@ -14,6 +14,7 @@ import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { WITHOUT, besideOthers, plainReason, reachOf, reachWords } from "./now-reach.mjs";
+import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
 import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
@@ -233,7 +234,10 @@ export function createNow(root, host) {
       const facts = make("dl", "now-facts"), add = (label, value) => { if (value === null) return; const pair = make("div"); pair.append(make("dt", "", label), make("dd", "", priceText({ ...q, price: value }))); facts.append(pair); };
       add(q.kind === "coin" ? "24-hour high" : "High", q.high); add(q.kind === "coin" ? "24-hour low" : "Low", q.low); if (q.before) add("Previous close", q.before);
       if (q.cap) { const pair = make("div"); pair.append(make("dt", "", "Market value"), make("dd", "", `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(q.cap)}`)); facts.append(pair); }
-      out.append(facts, make("small", "now-note", "Prices can be delayed. Not financial advice.")); return out;
+      out.append(facts);
+      // MARKETS-1: the same price on a chart that can be worked with.
+      if (host.chart) out.append(button("Open the full chart", () => { close(); host.chart({ kind: "chart", symbol: q.kind === "coin" ? coinSymbol(q.symbol) : q.symbol }); }, "now-more"));
+      out.append(make("small", "now-note", "Prices can be delayed. Not financial advice.")); return out;
     },
     fx(data) {
       const item = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name"), row = make("p", "now-row"), facts = make("dl", "now-facts");

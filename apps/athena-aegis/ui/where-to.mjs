@@ -44,7 +44,7 @@ const PLACES = [
   ["the news", "news|headlines", "show me the news"],
   ["Sports and odds", "sports?(?: and odds| page| odds| betting)?|odds|betting(?: odds| lines?)?|gambling", "open sports and odds"],
   ["the scores", "sports scores|scores|games today", "show me the scores"],
-  ["the markets", "markets?|stocks?|stock market|stock prices", "how are the markets doing today"],
+  ["Markets", "markets?|stocks?|stock market|stock prices|(?:stock|crypto|price|market)s? charts?|stocks and crypto|crypto(?: prices)?|(?:my )?(?:stock |crypto )?watch ?list", "open markets"],
   ["Last 30 days", "last (?:30|thirty) days|past (?:30|thirty) days", "open last 30 days"],
   ["Calendar", "calend[ae]r|schedule|agenda", "open my calendar"],
   ["Reminders", "reminders?|alarms?|timers?", "open my reminders"],
