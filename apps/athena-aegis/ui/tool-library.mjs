@@ -220,6 +220,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-wiki"
   },
   {
+    "name": "PDF pages",
+    "description": "Combine PDFs and photos, change the pages, fill one in or sign it",
+    "target": "nav-pdf"
+  },
+  {
     "name": "QR codes",
     "description": "A code a phone's camera reads: join your wifi, open a link, save a contact",
     "target": "nav-qr"
