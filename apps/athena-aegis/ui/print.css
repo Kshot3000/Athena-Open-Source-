@@ -12,6 +12,9 @@ body > :not(#print-sheet) { display: none !important; }
 /* A poem or an address keeps its lines, as in the chat. */
 #print-sheet :is(p, li, blockquote) { white-space: pre-wrap; }
 #print-sheet li, #print-sheet tr, #print-sheet pre { break-inside: avoid; }
+/* A QR code alone in the middle of the page, large enough to read from a table. */
+#print-sheet .qr-sheet { padding-top: 20mm; text-align: center; font-size: 16pt; }
+#print-sheet .qr-sheet svg { width: 110mm; height: 110mm; }
 #print-sheet h2, #print-sheet h3 { break-after: avoid; }
 #print-sheet .print-list { margin: 0; padding: 0; list-style: none; font-size: 14pt; line-height: 1.9; }
 #print-sheet .print-list li::before { content: ""; display: inline-block; width: 4mm; height: 4mm; margin-right: 4mm; border: 1.5px solid #000; vertical-align: -0.5mm; }

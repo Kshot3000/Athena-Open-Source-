@@ -1337,3 +1337,7 @@ pulse | pull up the past month on the Lakers
 world | show me Chicago
 world | pull up tokyo
 explore | show me your tools
+qr | make a QR code for my wifi
+qr | turn example.com into a QR code
+qr | share my wifi with my guests
+chat | how do I scan a QR code

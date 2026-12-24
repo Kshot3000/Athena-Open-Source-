@@ -1,0 +1,45 @@
+/* QR-CODE-1. Bar, panels and the gold button are pulse.css and view-frame.css. */
+.qr {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--a-glow),var(--a-night))}
+.qr h2:focus {outline:none}
+.qr [hidden] {display:none!important}
+.qr[open] {display:grid;grid-template:auto minmax(0,1fr)/minmax(0,calc(520*var(--a-px))) minmax(0,calc(560*var(--a-px)));justify-content:center;gap:calc(18*var(--a-px)) calc(48*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
+dialog.pulse.qr .pulse-bar {position:relative;inset:auto;grid-column:1/-1}
+
+.qr-make {align-self:center;min-width:0;display:grid;gap:calc(18*var(--a-px));margin:0;padding:calc(26*var(--a-px)) calc(28*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
+.qr-make h3 {margin:0;font:500 calc(27*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
+.qr-kinds {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+dialog.pulse.qr .qr-kinds button {min-height:var(--a-tap);padding:0 calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face)}
+dialog.pulse.qr .qr-kinds button:hover {background:var(--a-card)}
+dialog.pulse.qr .qr-kinds button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+.qr-fields {display:grid;gap:calc(14*var(--a-px))}
+.qr-line {display:grid;gap:calc(6*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
+.qr-line :is(input,textarea) {box-sizing:border-box;width:100%;min-height:var(--a-tap);padding:calc(9*var(--a-px)) calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.4 var(--a-face)}
+.qr-line textarea {resize:vertical;min-height:calc(110*var(--a-px))}
+.qr-line :is(input,textarea):focus-visible {outline:2px solid var(--a-light);outline-offset:1px}
+.qr-checks {display:flex;flex-wrap:wrap;gap:0 calc(24*var(--a-px))}
+.qr-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink-2);cursor:pointer}
+.qr-check input {appearance:none;flex:none;display:grid;place-items:center;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;border:1px solid var(--a-line-strong);border-radius:calc(6*var(--a-px));background:var(--a-night);cursor:pointer}
+.qr-check input:checked {background:var(--a-light);border-color:var(--a-light)}
+.qr-check input:checked::before {content:"";width:calc(6*var(--a-px));height:calc(11*var(--a-px));margin-top:calc(-2*var(--a-px));border:solid var(--a-night);border-width:0 calc(2.5*var(--a-px)) calc(2.5*var(--a-px)) 0;rotate:45deg}
+.qr-check input:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+.qr-hint {margin:0;color:var(--a-ink-3);font-size:var(--a-type-small);line-height:1.5}
+.qr-problem {margin:0;color:var(--a-bad);line-height:1.5}
+
+.qr-show {align-self:center;min-width:0;display:grid;justify-items:center;gap:calc(16*var(--a-px));text-align:center}
+/* White to the edge of the card: a reader needs the border as much as the dots. */
+.qr-paper {width:min(100%,calc(420*var(--a-px)),56vh);aspect-ratio:1;border-radius:var(--a-round-m);overflow:hidden;background:#fff;box-shadow:0 0 calc(70*var(--a-px)) rgb(120 200 255/.28)}
+.qr-paper svg {display:block;width:100%;height:100%}
+.qr-does {margin:0;max-width:calc(460*var(--a-px));font:500 var(--a-type-lead)/1.45 var(--a-face);color:var(--a-ink);overflow-wrap:anywhere}
+.qr-acts {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
+.qr-said {margin:0;min-height:1.5em;color:var(--a-ink-2);font-size:var(--a-type-small)}
+.qr-said[data-tone=error] {color:var(--a-bad)}
+.qr-none {display:grid;justify-items:center;color:var(--a-ink-2)}
+.qr-none img {display:block;height:min(38vh,calc(320*var(--a-px)));width:auto;max-width:100%;object-fit:contain}
+.qr-none p {margin:calc(10*var(--a-px)) 0 0;max-width:calc(380*var(--a-px));font-size:var(--a-type-lead);line-height:1.5;text-wrap:balance}
+
+@media (max-width:820px) {
+ .qr[open] {grid-template:auto auto auto/minmax(0,1fr);align-content:start;gap:calc(18*var(--a-px))}
+ .qr-make {padding:calc(18*var(--a-px))}
+ .qr-paper {width:min(100%,calc(340*var(--a-px)))}
+ .qr-none img {height:calc(150*var(--a-px))}
+}
