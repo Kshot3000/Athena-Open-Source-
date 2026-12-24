@@ -101,7 +101,7 @@ export function createKidsView(root, host) {
   const sentence = () => {
     if (naming) return naming[step].toLocaleUpperCase() + "."; if (tab === "letters") return words.say("as", item, letterOf().word); if (tab === "numbers") return plainName(words.numbers[item]) + ".";
     if (tab === "shapes") return words.shapes[item].fact; if (tab === "colors") return words.colors[item].fact;
-    return !drawing() ? words.say("free") : step ? words.parts[drawing()[step][0]] + "." : `${words.say("letsDraw", words.pictures[item])} ${words.parts[drawing()[0][0]]}.`;
+    return !drawing() ? words.say("free") : step >= drawing().length ? words.say("drew", words.pictures[item]) : step ? words.parts[drawing()[step][0]] + "." : `${words.say("letsDraw", words.pictures[item])} ${words.parts[drawing()[0][0]]}.`;
   };
   const introduce = () => say(sentence());
   function finished() {

@@ -61,7 +61,7 @@ export function createPad(svg, on) {
     trace(strokes, { color, lines = false, box = null }) {
       stop(); mode = "trace"; held = null; live = null; trace = createTrace(strokes); const own = box ?? boxOf(trace.lines, 16); sheet(own); svg.style.setProperty("--ink", color);
       const rule = (y, name) => make("path", { d: `M-400 ${y}H600`, class: `kids-rule ${name}` });
-      parts = { ink: trace.lines.map(() => make("path", { class: "kids-ink" })), way: make("path", { class: "kids-way" }), arrow: make("path", { class: "kids-arrow", d: "M11 -5L18 0L11 5" }), number: make("text", { class: "kids-number", y: 3.6, "text-anchor": "middle" }) };
+      parts = { ink: trace.lines.map(() => make("path", { class: "kids-ink" })), way: make("path", { class: "kids-way" }), arrow: make("path", { class: "kids-arrow", d: "M11 -5L18 0L11 5" }), number: make("text", { class: "kids-number", "font-size": 10.5, y: 3.6, "text-anchor": "middle" }) };
       parts.spot = make("g", { class: "kids-spot" }, make("circle", { r: 13, class: "kids-pulse" }), make("circle", { r: 8.5 }), parts.arrow, parts.number);
       svg.replaceChildren(...(lines ? [rule(0, "edge"), rule(50, "middle"), rule(100, "edge")] : []), ...trace.lines.map(points => make("path", { class: "kids-bed", d: wayOf(points) })), ...parts.ink, parts.way, parts.spot); refresh();
     },
