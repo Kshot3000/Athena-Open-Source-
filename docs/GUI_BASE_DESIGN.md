@@ -721,6 +721,12 @@ place above her the orb passes behind the page, as it does behind the words of a
 chat: nothing lies over what is being read. In Explore, where typing sorts the
 cards, they stand still.
 
+## The orb beside her words (CHAT-ORB-1)
+
+In a chat, on a PC and on a phone, the small picture beside Athena's name is her
+orb, never her face. It stands still. The owner's own words have no picture.
+Proof: `tests/chat-orb-browser.mjs`.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a
