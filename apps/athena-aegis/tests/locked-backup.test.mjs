@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STAYS_HERE, admitBackup, collect, describeBackup, parseBackupRequest, passwordProblem, putBack } from "../ui/locked-backup.mjs";
+import { STAYS_HERE, admitBackup, collect, describeBackup, parseBackupRequest, passwordHint, passwordProblem, putBack } from "../ui/locked-backup.mjs";
 import { FORGOTTEN_STORAGE_KEY, loadForgotten, mergeShared } from "../ui/memory-share.mjs";
 import { KEPT, SETTINGS } from "../ui/privacy.mjs";
 
@@ -51,6 +51,12 @@ test("passwords and requests", () => {
   for (const text of ["Make a backup", "Athena, back up my chats", "can you back up everything please", "/backup"]) assert.deepEqual(parseBackupRequest(text), { action: "make" }, text);
   for (const text of ["restore my backup", "Restore my chats from a backup"]) assert.deepEqual(parseBackupRequest(text), { action: "restore" }, text);
   for (const text of ["how do I back up my iPhone?", "restore my backup of Windows", "write a backup plan", "back up my car"]) assert.equal(parseBackupRequest(text), null, text);
+});
+
+test("the words under the two passwords follow the typing", () => {
+  assert.match(passwordHint("", "").text, /8 characters/); assert.match(passwordHint("short", "short").text, /8 characters/);
+  assert.equal(passwordHint("owl and olive", "").tone, ""); assert.equal(passwordHint("owl and olive", "owl an").tone, "", "half typed is not wrong yet");
+  assert.deepEqual([passwordHint("owl and olive", "owl or").tone, passwordHint("owl and olive", "owl and olive").tone], ["error", "good"]);
 });
 
 test("the page is wired to the native lock", () => {

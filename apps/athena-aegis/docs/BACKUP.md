@@ -23,6 +23,14 @@ password is not stored, and a forgotten one cannot be recovered.
 `ATHBACKUP`, version byte, three cost numbers, salt, nonce, then the locked
 contents. A file that asks for much more memory than ours is refused.
 
+## The window
+
+One job at a time (BACKUP-LOOK-1): a choice at the top between making a backup
+and putting one back. Making one lists what goes in, with the counts of this
+device; `passwordHint` follows the typing. What she says about a press stands
+under the button and scrolls into sight, because on a phone the top of the
+window is far away. An opened backup takes the place of the forms.
+
 ## Putting it back
 
 The page first shows what is inside and what it would replace. Then all of it
