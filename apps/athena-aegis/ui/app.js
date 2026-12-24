@@ -130,6 +130,7 @@ import { createChess } from "./chess-view.mjs";
 import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
+import { parseUniverseRequest } from "./universe-source.mjs";
 import { createSolarSystem } from "./solar-view.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
 import { createPlaces } from "./places-view.mjs";
@@ -172,6 +173,7 @@ import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
 import { createTrackView } from "./track-view.mjs";
 import { hideSecret, parseQrRequest, qrAnswer } from "./qr-source.mjs";
 import { createQrView } from "./qr-view.mjs";
+import { codeAnswer, parseCodeRequest } from "./code-read.mjs";
 import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
 import { createGuessView } from "./guess-view.mjs";
 import { parseSudokuRequest, sudokuAnswer } from "./sudoku-source.mjs";
@@ -4791,8 +4793,15 @@ function handleCookRequest(request,content,t,options={}){
 const track=createTrack({storage:deviceStorage,changed(){trackView.render();},pounds:/^en-(?:US|LR)$|^my\b/i.test(navigator.language)});
 const trackView=createTrackView($("track"),{book:()=>track,screen:screenInput,save:saveMadeFile,locale:LOCALE});
 $("nav-track").addEventListener("click",()=>{closeMenu();trackView.open();});
+let readingCode=false;
+const pictureOfScreen=async()=>screenFile(await globalThis.__TAURI__.core.invoke("look_at_screen",{onlyWindow:false}));
 // QR-CODE-1: a code for the wifi, a link or a contact, drawn here and kept nowhere.
-const qrView=createQrView($("qr"),{save:saveMadeFile,print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node))});
+// READ-CODE-1: the other half reads one. A child only makes them, for a code can lead anywhere.
+const qrView=createQrView($("qr"),{save:saveMadeFile,print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node)),
+  reads:childHere?null:{locale:LOCALE,phone:platform==="android",openPage:onPc()?openPage:null,copy:copyText,claimCamera:()=>hands.stop(),
+    screen:onPc()?pictureOfScreen:null,
+    // The number goes into the Ask bar: whether it is looked up, and with it the internet used, is the owner's press.
+    look(number){if(el.prompt.value.trim()){info("Send or clear what is in the Ask bar first.");return;}toChat();el.prompt.value=`look up ${number}`;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}}});
 $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // STRONG-PASSWORD-1: a new password, drawn here. It never enters a chat, the storage or the net.
 const passwordView=createPasswordView($("password"),{locale:LOCALE,copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),wifi:password=>qrView.open({kind:"wifi",fields:{password}})});
@@ -5429,6 +5438,20 @@ async function sendMessage(options={}){
     if(ct&&button&&!button.disabled){openNamed(button,line=>answerLocally(ct,content,line??"That is open.","access",options));return;}
   }
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseTourRequest(said)){const ct=current();if(ct){answerLocally(ct,content,"Of course. Here is the way around.",undefined,options);closeMenu();tour.start();return;}}
+  // READ-CODE-1: "scan this QR code". With a photo in the chat, or the screen, she says what it holds.
+  const codeRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCodeRequest(said)??parseCodeRequest(content):null;
+  if(codeRequest){
+    const ct=current();if(!ct||readingCode)return;
+    let got=null,problem="";readingCode=true;
+    try{
+      const file=codeRequest.from==="screen"&&onPc()?await pictureOfScreen():!codeRequest.from&&ct.photo?photoFile(ct.photo):null;
+      if(file)got=await qrView.examine(file);
+    }catch(error){problem=error?.message||String(error);}
+    finally{readingCode=false;}
+    if(current()!==ct||el.prompt.value!==draft){got?.picture.close();return;}
+    // Nothing the code holds goes into the chat: it may be a password, or a stranger's words.
+    answerLocally(ct,content,problem||codeAnswer(got?.found),"qr",options);qrView.read(got);return;
+  }
   // QR-CODE-1: read from the owner's own letters, for an address or a password has no typing mistakes.
   // The chat keeps the sentence without the password.
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
@@ -5598,7 +5621,7 @@ async function sendMessage(options={}){
   const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
   if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
-  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked):null;
+  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked)??parseUniverseRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   const placesRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlacesRequest(asked):null;
   if(placesRequest){const rt=current();if(rt){if(platform==="android"){answerLocally(rt,content,TOO_HEAVY_WORDS,"access",options);return;}handlePlacesRequest(placesRequest,content,rt,options);return;}}
@@ -6344,7 +6367,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseCutRequest(said,{photo:true})].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -6963,9 +6986,9 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
-  parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
+  parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);

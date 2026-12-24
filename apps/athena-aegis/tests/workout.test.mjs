@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { figureAt, jointsOf, roomOf, roundOf } from "../ui/workout-figure.mjs";
+import { drawChair, drawFigure, figureAt, jointsOf, roomOf, roundOf } from "../ui/workout-figure.mjs";
 import { KINDS, MOVES } from "../ui/workout-moves.mjs";
 import { LONGEST, MINUTES, READY, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "../ui/workout-plan.mjs";
 import { CARE, parseWorkoutRequest, workoutAnswer } from "../ui/workout-source.mjs";
@@ -61,4 +61,17 @@ test("everything she shows or says is there in the other languages", async () =>
 test("nothing leaves the device or is kept without a press, and a child may use it", () => {
   for (const file of ["figure", "moves", "plan", "source", "view"]) assert.doesNotMatch(readFileSync(new URL(`../ui/workout-${file}.mjs`, import.meta.url), "utf8"), /https?:|localStorage|deviceStorage|fetch\(|innerHTML/);
   assert.ok(CHILD_SCREENS.includes("nav-workout")); const track = createTrack(); assert.equal(track.add([{ kind: "exercise", value: 7, unit: "min", text: "workout", at: Date.now() }]).length, 1);
+});
+
+test("the body of light: every move is drawn whole, and what works is gold", () => {
+  /** A canvas that only writes down what is asked of it. */
+  const paper = () => { const spots = [], fills = []; let open = 0, lowest = 0; const c = new Proxy({}, { get: (own, name) => name in own ? own[name] : (...given) => { if (name === "save") open++; else if (name === "restore") lowest = Math.min(lowest, --open); else if (name === "fill") fills.push(own.fillStyle); assert.ok(given.every(Number.isFinite), `${String(name)}(${given})`); if (name === "quadraticCurveTo") spots.push(given.slice(2)); }, set: (own, name, value) => { own[name] = value; return true; } }); return { c, spots, fills, even: () => open === 0 && lowest === 0 }; };
+  for (const move of Object.values(MOVES)) for (const other of move.sides ? [false, true] : [false]) for (let at = 0; at < roundOf(move) * (move.alt ? 2 : 1); at += .11) {
+    const { c, spots, fills, even } = paper(), room = roomOf(move), view = { x: 0, floor: 0, scale: 1, front: !!move.front };
+    if (move.chair) drawChair(c, view); drawFigure(c, figureAt(move, at, { other }), view, { uses: move.uses, kneel: move.kneel });
+    assert.ok(even(), `${move.id}: leaves the canvas as it was`); assert.ok(fills.length > 40);
+    for (const [x, y] of spots) assert.ok(Math.abs(x - room.middle) <= room.wide / 2 + .001 && -y <= room.top + .001 && y < .06, `${move.id} at ${at.toFixed(2)}: inside its room (${x.toFixed(2)}, ${(-y).toFixed(2)})`);
+    // Each word of a move lights up a muscle of its own.
+    for (const word of move.uses) { const one = paper(); drawFigure(one.c, figureAt(move, at, { other }), view, { uses: [word] }); assert.ok(one.fills.some(tone => /^rgb\(255 \d+ \d+\/\./.test(tone)), `${move.id}: ${word} is gold`); }
+  }
 });

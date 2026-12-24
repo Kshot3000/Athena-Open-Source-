@@ -9,7 +9,7 @@ import { namesMolecule } from "./molecule-source.mjs";
 const PLANETS = "mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|moons?|lunar|sun|solar|planets?";
 const ABOUT = {
   night_sky: new RegExp(`\\b(?:sky|skies|stars?|star(?:gaz|light)\\w*|constellations?|meteors?|shooting|eclipses?|orion|dipper|polaris|zodiac|milky way|astronom\\w*|telescope|overhead|${PLANETS})\\b|\\bbright (?:light|dot|spot|thing)\\b`, "i"),
-  solar_system: new RegExp(`\\b(?:space|orbit\\w*|europa|ganymede|callisto|io|astronaut\\w*|rings?|earth|${PLANETS})\\b`, "i"),
+  solar_system: new RegExp(`\\b(?:space|univers\\w*|nebulas?|nebulae|black holes?|galax\\w*|milky way|andromeda|sirius|orbit\\w*|europa|ganymede|callisto|io|astronaut\\w*|rings?|earth|${PLANETS})\\b`, "i"),
   real_place: /\b(?:(?:walk|stroll|wander|be|sit|stand|look) (?:me |us )?(?:\w+ ){0,3}(?:in|round|around|through|somewhere)|walk|stroll|real places?|garden|woods?|forests?|nature|outdoors?|(?:some|any)where|autumn|leaves|peaceful|scenery|countryside|take me|escape)\b/i,
   human_body: /\b(?:body|bod(?:y|ies)|anatom\w*|organs?|muscles?|bones?|skelet\w*|skull|spine|ribs?|joints?|nerves?|tendons?|hearts?|lungs?|liver|kidneys?|brains?|stomach|intestines?|spleen|pancreas|bladder|arter(?:y|ies)|veins?|blood|chest|knees?|hips?|shoulders?|elbows?|ankles?|wrists?|necks?|backs?|thighs?|calf|calves|biceps|triceps|quads|abs|tibia|femur|appendix|throat|jaw|surgery|injur\w*|hurts?|ache\w*|pain)\b/i,
   living_water: /\b(?:water|waves?|ripples?|pond|pool|breath\w*|breathe|relax\w*|calm\w*|sooth\w*|stress\w*|anxi\w*|panic\w*|nervous|overwhelm\w*|meditat\w*|unwind|wind down|sleep|asleep|insomnia|tense|mindful\w*|tired|upset)\b/i,

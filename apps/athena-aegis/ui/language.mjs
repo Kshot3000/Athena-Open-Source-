@@ -144,7 +144,7 @@ export function openByName(content, tools, translate = inLanguage, code = langua
   const said = new RegExp(`^(?:athena,? )?(?:${OPEN[code]}) (.{2,40})$`, "u").exec(plain(content));
   if (!said) return null;
   const name = said[1].replace(/^(?:el|la|los|las|le|les|l['’]|die|der|das|den|dem|il|lo|gli|i|o|a|os|as) ?(?=\p{L}{3})/u, "");
-  return tools.find(tool => [name, said[1]].includes(plain(translate(tool.name) ?? tool.name)))?.target ?? null;
+  return tools.find(tool => [tool.name, tool.also].some(called => called && [name, said[1]].includes(plain(translate(called) ?? called))))?.target ?? null;
 }
 
 // Short words that are common in one of these languages and rare in the others.

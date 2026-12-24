@@ -58,6 +58,11 @@ solar | what does Neptune look like
 solar | show me the planets side by side
 solar | let me see the moons of Jupiter
 solar/chat | how far away is Mars right now
+universe | explore the universe
+universe | take me to a black hole
+universe | show me the Milky Way
+universe | fly to Andromeda
+universe | show me the Orion Nebula
 solar/chat | how long is a day on Venus
 
 # The last 30 days
@@ -1357,7 +1362,13 @@ pdf | remove a page from my pdf
 qr | make a QR code for my wifi
 qr | turn example.com into a QR code
 qr | share my wifi with my guests
-chat | how do I scan a QR code
+code | how do I scan a QR code
+code | scan this QR code
+code | what does this QR code say
+code | read the QR code on my screen
+code | is this QR code safe
+code | scan a barcode
+chat | how do I scan a QR code with my iPhone
 # TIMER-WORDS-1: timers asked for in a few words.
 reminder | timer 10
 reminder | set a timer for 5

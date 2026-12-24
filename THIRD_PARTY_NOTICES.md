@@ -829,6 +829,15 @@ the licenses recorded in `athena/models.json`.
   `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
   0.10.35 listed under Hand tracking.
 
+## zxing-wasm and zxing-cpp (reading QR codes and barcodes, READ-CODE-1)
+
+- zxing-wasm 3.1.9, https://github.com/Sec-ant/zxing-wasm, npm `zxing-wasm`. MIT, Copyright (c) 2023 Ze-Zheng Wu.
+  It is zxing-cpp, https://github.com/zxing-cpp/zxing-cpp (commit `16f1d281f280700abb73ea14b16f6af197a98a09`),
+  built for the web. Apache-2.0, by the ZXing and zxing-cpp authors.
+- The reading half only, unmodified, about 1 MB, in `apps/athena-aegis/ui/vendor/zxing/` with both licences and
+  `manifest.json` (SHA-256 of every file); `apps/athena-aegis/scripts/vendor-zxing.mjs` checks npm's own SHA-512
+  and is the only way they change. Its built-in download address is never used.
+
 ## TradingView Lightweight Charts
 
 - Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0
@@ -874,3 +883,15 @@ the licenses recorded in `athena/models.json`.
   the public domain with CC0 1.0. Its statement is in `apps/athena-aegis/ui/vendor/books/LICENSE.md`. Standard Ebooks does
   not endorse Athena.
 - Use: every word as it is. The style sheets are left out and the pictures made smaller.
+
+## Big Sky Catalogue and OpenNGC (the stars and galaxies of Universe)
+
+- Big Sky Catalogue 0.4.0, from `starplot` 0.16.0 on PyPI: https://github.com/steveberardi/bigsky
+  - Licence: MIT, Copyright (c) 2023 Steve Berardi. It builds on ESA's Hipparcos, Tycho-2 and Gaia.
+  - Use: 16,666 stars in `stars.bin` `3159227483482a9f8d50432b29f8bab7ecb7b599517f780eb41b6a8394f70f3e`.
+- OpenNGC, from `PyOngc` 1.2.2 on PyPI: https://github.com/mattiaverga/OpenNGC
+  - Licence: Creative Commons Attribution-ShareAlike 4.0 International, by Mattia Verga.
+  - Use: 9,680 galaxies in `galaxies.bin` `504b84165ec399451fdcb277828462aeb20d1f3ecca6ff83c05e4ea05a6da9a9`,
+    which stays under the same licence.
+- Both files are in `apps/athena-aegis/ui/vendor/universe/`, with the changes made and the licences in `LICENSE`. They
+  are made by `apps/athena-aegis/scripts/build-universe-data.py`.
