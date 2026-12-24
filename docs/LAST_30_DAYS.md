@@ -39,7 +39,16 @@ the model.
   and below it, the strongest first, none over another, each with a line
   to its orb. Dragging walks around the tunnel. A story, a day or the
   mouse wheel goes inside; **Whole month** and Escape come back out. A
-  phone and an upright window start inside, as before.
+  phone and an upright PC window start inside, as before.
+- **On a phone it is for reading** (LAST30-PHONE-1). Folded, the month is a
+  strip on top, seen from the side, with the days under it. The stories have
+  the rest, and the whole height while they are scrolled; the picture rests
+  then. An open story has "All stories", the one before and the one after, or
+  a finger drawn across it. Unfolded, the list has the whole height on the
+  left and a story lies under the picture. No keyboard opens by itself, and
+  she talks through the month only when asked or where she speaks aloud.
+- **A source or a day shows only its own stories.** Press it again, or "Whole
+  month", for all of them. This is so on every screen.
 - **The wheel is a way in and a way out.** Turned down it flies in at
   today and on through the days; turned up it comes back, and through
   the mouth of the tunnel out to the whole month. The eye and what it
