@@ -106,6 +106,12 @@
 #memory-list span{overflow-wrap:anywhere;line-height:1.45;text-wrap:pretty}
 #memory-list time{color:var(--a-ink-3);font-size:var(--a-type-small);line-height:1.35}
 #memory-list mark{background:none;color:var(--a-gold);font-weight:600}
+#memory-list li>.memory-acts{display:flex;flex:none;gap:var(--a-gap-1);padding:0}
+#memory-list form{display:grid;flex:1;gap:var(--a-gap-2);min-width:0;padding:var(--a-gap-1) 0}
+#memory-list form>div{display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+#memory-list form [type=submit]{border-color:var(--a-gold);color:var(--a-gold)}
+#memory-list textarea{box-sizing:border-box;width:100%;resize:none;field-sizing:content;min-height:4.2em}
+#memory-list form p{margin:0;color:var(--a-ink);font-size:var(--a-type-small)}
 #memory-none{margin:var(--a-gap-3) 0 0}
 .memory-dialog>.memory-more{width:100%;margin-top:var(--a-gap-2);border-color:transparent!important;color:var(--a-light)!important}
 .memory-empty{margin-top:var(--a-gap-3);padding:var(--a-gap-5) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:radial-gradient(ellipse 70% 90% at 50% 0,#8fe0ff1f,transparent) var(--a-card);text-align:center}
@@ -119,8 +125,8 @@
 .memory-dialog .memory-all{border-color:transparent!important;color:var(--a-ink-2)!important;font-weight:500!important}
 .memory-dialog .memory-all[data-sure]{border-color:var(--a-bad)!important;color:var(--a-bad)!important}
 .memory-how p{margin:0 0 var(--a-gap-2)}
-/* On a phone the words of a note get the width, and the two buttons stand under each other. */
-@media (max-width:600px){#memory-list li{gap:var(--a-gap-2);padding-right:var(--a-gap-1)}#memory-list button{min-width:0;padding-inline:var(--a-gap-3)}.memory-dialog .memory-actions,#memory-actions{flex-direction:column;align-items:stretch}#memory-actions:not([hidden]),.memory-dialog .memory-all{width:100%}}
+/* On a phone the words of a note get the width, with their buttons on the line of the day, and the two buttons under the list stand under each other. */
+@media (max-width:600px){#memory-list li{flex-direction:column;align-items:stretch;gap:0;padding-right:var(--a-gap-1)}#memory-list li>.memory-acts{align-self:flex-end;margin-top:calc(var(--a-type-small)*-2.2)}#memory-list button{min-width:0;padding-inline:var(--a-gap-3)}.memory-dialog .memory-actions,#memory-actions{flex-direction:column;align-items:stretch}#memory-actions:not([hidden]),.memory-dialog .memory-all{width:100%}}
 
 /* Add text: one box, one button. Lines and counts are there for those who look for them. */
 .text-dialog{width:min(calc(var(--a-u)*44),calc(100% - 28px))}

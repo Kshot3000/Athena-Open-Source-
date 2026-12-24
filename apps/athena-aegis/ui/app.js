@@ -44,6 +44,8 @@ import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planForget, pl
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryView } from "./memory-view.mjs";
+import { noteFollow } from "./note-asks.mjs";
+import { findNotes, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations } from "./conversation-store.mjs";
@@ -2639,6 +2641,11 @@ function renderBrief(brief,review=0){
 }
 const memoryView=createMemoryView($,{notes:()=>state.memory,locale:LOCALE,
   forget(note){state.memory=state.memory.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();},
+  change(note,words){
+    const plan=replaceNote(state.memory,note,words,{findings:screenInput(words)});
+    if(plan.ok&&plan.reason!=="same"){state.memory=plan.notes;persistMemory();}
+    return plan;
+  },
   forgetAll(){state.memory=planForgetAll(state.memory).notes;forgetInChats(state.threads.map(t=>t.id));persistMemory();},
   // The words go into the Ask bar for the owner to finish. A message already begun there is never replaced.
   start(words){
@@ -2853,10 +2860,24 @@ function rejectLocalCommand(plan,t,options){
 // right after it removes that note and no other.
 const noteKept=new WeakMap();
 const justKept=t=>noteKept.get(t?.messages.at(-1));
+// NOTE-FIND-1: the one note her last answer shows. "Change it to ..." and "forget
+// that note" mean this one; a bare "forget it" does not, as she was only asked to look.
+const noteShown=new WeakMap();
+const justShown=t=>noteShown.get(t?.messages.at(-1))??justKept(t);
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
-  let reply,kept;
-  if(command.action==="remember"){
+  let reply,kept,shown;
+  if(command.action==="find"){
+    const found=findNotes(state.memory,command,{score,said:state.statements});
+    reply=found.reply;shown=found.only;
+  }else if(command.action==="change"||command.action==="add"){
+    const plan=planNoteChange(state.memory,command,{just:justShown(t),findings:screenInput});
+    if(!plan.ok)return rejectLocalCommand(plan,t,options);
+    if(!plan.unchanged)state.memory=plan.notes;
+    reply=plan.reply;shown=plan.id;
+    // Her old words wait in the Ask bar for the owner to put right.
+    if(plan.draft)options={...options,keepDraft:plan.draft};
+  }else if(command.action==="remember"){
     // "Remember that." alone keeps what the owner said just before.
     const note=command.from?noteFromChat(t.messages,isLocalCommandText):command.note;
     if(!note)return rejectLocalCommand(NOTHING_TO_KEEP,t,options);
@@ -2865,11 +2886,11 @@ function handleMemoryCommand(command,content,t,options={},score=null){
     state.memory=plan.notes;reply=plan.reply;
     if(plan.reason==="stored")kept=plan.notes.at(-1).id;
   }else if(command.action==="forget_last"){
-    const plan=planForgetLast(state.memory,command.just?justKept(t)??"":undefined);
+    const plan=planForgetLast(state.memory,command.just?(command.loose?justKept(t):justShown(t))??"":undefined);
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget"){
-    const plan=planForget(state.memory,command.query);state.memory=plan.notes;reply=plan.reply;
+    const plan=planForget(state.memory,command.query,command.note?notesWith:null);state.memory=plan.notes;reply=plan.reply;
     if(plan.reason!=="ambiguous"){
       const chats=forgetInChats(chatsMentioning(state.threads,command.query));
       if(chats)reply=(plan.ok?plan.reply+" You":"Forgotten. You")+` also said it in ${chats===1?"a chat":chats+" chats"}, and I will not bring anything up from there again.`;
@@ -2885,7 +2906,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
-  t.messages.push(message);if(kept)noteKept.set(message,kept);
+  t.messages.push(message);if(kept)noteKept.set(message,kept);if(shown)noteShown.set(message,shown);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
@@ -5554,16 +5575,22 @@ async function sendMessage(options={}){
   // Without a linked account she still writes one here in the chat.
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said):null;
   if(mailRequest&&(mail.account||!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
+  // NOTE-FIND-1: "change it to 5544" right after one note was shown.
+  const noteChange=plainAsk&&justShown(current())?noteFollow(said):null;
+  if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
   const memoryCommand=!task&&parseMemoryCommand(said);
   if(memoryCommand){
     const mt=current();if(!mt)return;
+    // With a paper in the chat, "my notes on the war" are the paper unless a kept note fits.
+    const inPaper=memoryCommand.action==="find"&&(mt.document||mt.photo)&&!(memoryCommand.query&&notesWith(state.memory,memoryCommand.query).length);
     let score=null;
-    if(memoryCommand.action==="forget"&&meaning.available){
+    if((memoryCommand.action==="forget"||memoryCommand.action==="find"&&memoryCommand.query)&&meaning.available){
       state.busy=true;
       try{score=await meaning.ask(memoryCommand.query);}finally{state.busy=false;}
     }
     // "Forget it" is ordinary talk unless she has just kept a note.
-    if(!memoryCommand.loose||justKept(mt)){handleMemoryCommand(memoryCommand,content,mt,options,score);return;}
+    if(!inPaper)
+      if(!memoryCommand.loose||justKept(mt)){handleMemoryCommand(memoryCommand,content,mt,options,score);return;}
   }
   // TOLD-ME-1: "where did I park?", "when is mom's birthday?" from what the owner told her.
   const toldAsk=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseToldAsk(said,()=>toldFacts(current()),new Date()):null;

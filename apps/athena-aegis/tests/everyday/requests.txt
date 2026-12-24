@@ -1320,6 +1320,11 @@ memory | jot down that the car is on level 3
 memory | make a note: the gate code is in my wallet
 memory | what did I ask you to remember
 memory | read me my notes
+memory | search my notes for wifi
+memory | do I have a note about the dentist
+memory | what did I write down about the car
+memory | change my note about the gate code to 5544
+memory | show me my notes from last week
 memory | how many notes do you have
 memory | delete my last note
 memory | delete the note about the gate code
