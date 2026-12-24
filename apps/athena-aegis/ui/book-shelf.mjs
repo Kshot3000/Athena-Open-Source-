@@ -21,7 +21,7 @@ export function readShelf(raw) {
     id: book.id, own: book.own === true, title: String(book.title ?? "Book").slice(0, 200), author: String(book.author ?? "").slice(0, 200), ...(/^[gt]\d{1,8}$/.test(book.from) && { from: book.from }), part: whole(book.part), line: whole(book.line),
     done: Number.isFinite(book.done) ? Math.min(1, Math.max(0, book.done)) : 0, read: whole(book.read, 1e14),
   })).filter((book, at, all) => (book.own || CLASSICS.some(classic => classic.id === book.id)) && all.findIndex(other => other.id === book.id) === at);
-  return { v: 1, size: SIZES.includes(value?.size) ? value.size : 1, books };
+  return { v: 1, size: SIZES.includes(value?.size) ? value.size : 1, ...(value?.light === true && { light: true }), books };
 }
 /** How far a place is into the whole book, from 0 to 1. */
 export function howFar(sizes, part, line, lines) {
@@ -57,6 +57,8 @@ export function createShelf({ storage, files, now = () => Date.now() }) {
   const known = id => load().books.find(book => book.id === id);
   return {
     get size() { return load().size; }, set size(size) { load().size = SIZES.includes(size) ? size : 1; save(); },
+    /** Dark words on a light page, instead of light ones in the dark. */
+    get light() { return load().light === true; }, set light(on) { if (on) load().light = true; else delete load().light; save(); },
     find: id => known(id) ?? CLASSICS.find(classic => classic.id === id) ?? null,
     /** Everything there is to read, what was read last first. */
     all() { const read = [...load().books].sort((a, b) => b.read - a.read); return [...read, ...CLASSICS.filter(classic => !known(classic.id))]; },

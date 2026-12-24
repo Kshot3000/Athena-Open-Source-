@@ -1861,7 +1861,7 @@
     <div class="books-tools">
       <button type="button" data-book="back" data-book-for="read">All books</button>
       <button type="button" data-book="contents" data-book-for="read" aria-expanded="false" aria-controls="books-side">Contents</button>
-      <span class="books-size" data-book-for="read" role="group" aria-label="Text size"><button type="button" data-book="smaller" title="Smaller text">A−</button><button type="button" data-book="larger" title="Larger text">A+</button></span>
+      <span class="books-size" data-book-for="read" role="group" aria-label="Text size"><button type="button" data-book="smaller" title="Smaller text">A−</button><button type="button" data-book="larger" title="Larger text">A+</button><button type="button" data-book="light" title="Light page" aria-label="Light page" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 4.700v13C7 17.500 10 18 12 19.500c2-1.500 5-2 8.500-1.800v-13C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg></button></span>
       <button type="button" data-book="ask" data-book-for="read">Ask about it</button>
       <button type="button" class="books-gold" data-book="aloud" data-book-for="read" aria-pressed="false">Read aloud</button>
       <button type="button" class="books-gold" data-book="add" data-book-for="shelf">Add a book</button>
@@ -1880,9 +1880,8 @@
       <input id="books-query" data-book="query" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A title, a writer or a subject">
       <button type="submit">Search</button>
     </form>
-    <div class="books-narrow"><div class="books-kinds" data-book="kinds" role="group" aria-label="Kind of book"></div><label class="books-tongue"><span class="sr-only">Language of the books</span><select data-book="tongue"></select></label></div>
+    <div class="books-narrow"><div class="books-kinds" data-book="kinds" role="group" aria-label="Kind of book"></div><p class="books-count" data-book="count" role="status"></p><label class="books-tongue"><span class="sr-only">Language of the books</span><select data-book="tongue"></select></label></div>
     <div class="books-kinds books-sorts" data-book="sorts" role="group" aria-label="More exactly" hidden></div>
-    <p class="books-count" data-book="count" role="status"></p>
     <ul data-book="found"></ul>
     <p class="books-more"><button type="button" data-book="rest" hidden>Show more</button></p>
     <p class="books-more books-source">The books come from Project Gutenberg and the Open Textbook Library. They are free to read. The old ones are out of copyright in the United States; if you live elsewhere, check the law there.</p>
@@ -1892,7 +1891,7 @@
     <article class="books-words" data-book="words" translate="no"></article>
     <button type="button" class="books-onward" data-book="onward">Next chapter</button>
   </div>
-  <footer class="books-foot" data-book-for="read" hidden><button type="button" data-book="before" aria-label="Chapter before">‹</button><span data-book="place" translate="no"></span><button type="button" data-book="next" aria-label="Next chapter">›</button></footer>
+  <footer class="books-foot" data-book-for="read" hidden><button type="button" data-book="before" aria-label="Chapter before">‹</button><span data-book="place" translate="no"></span><span class="books-far" aria-hidden="true"><i></i></span><button type="button" data-book="next" aria-label="Next chapter">›</button></footer>
 </dialog>
 <dialog id="kids" class="pulse kids" aria-labelledby="kids-title">
   <header class="pulse-bar">
