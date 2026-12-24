@@ -64,7 +64,7 @@ export const WORDS = Object.freeze({
   "nav-pulse": "research trend reddit news topic opinions internet month recent", "nav-studio": "powerpoint presentation word excel spreadsheet image photo draw art generate write create letter pdf",
   "nav-password": "password passphrase pin code generator secure random safe login security",
   "nav-words": "dictionary thesaurus word words synonym antonym opposite meaning define definition spelling vocabulary english",
-  "nav-qr": "qr code scan barcode wifi password guests link contact business card share",
+  "nav-qr": "qr code scan scanner read reader decode barcode product isbn wifi password guests link contact business card share",
   "nav-sports": "sport odds betting bet gambling spread moneyline prediction market polymarket football basketball baseball hockey soccer nfl nba mlb nhl score standings table league super bowl",
   "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra chart savings loan interest fractal mandelbrot julia butterfly chaos knot",
   "nav-play": "piano harp drums music keyboard synth song learn", "nav-lessons": "teach study school university college course subject quiz homework tutor teacher learn education math mathematics algebra calculus statistics physics quantum chemistry biology genetics history philosophy psychology economics law coding programming python language spanish", "nav-kids": "children child toddler preschool kindergarten abc alphabet letters numbers counting shapes colors colours draw drawing write writing handwriting trace tracing name learn", "nav-wiki": "encyclopedia facts search article offline",

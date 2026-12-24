@@ -155,7 +155,7 @@
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
-          <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">For your wifi, a link or a contact</span></span></button>
+          <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">Make one, or read any code</span></span></button>
           <button type="button" id="nav-password" class="ability" aria-haspopup="dialog" aria-controls="password"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-password.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Strong passwords</b></strong><span class="ability-line">Easy to remember, hard to guess</span></span></button>
         </div>
       </section>
@@ -1755,6 +1755,7 @@
 <dialog id="qr" class="pulse qr" aria-labelledby="qr-title">
   <header class="pulse-bar">
     <h2 id="qr-title" tabindex="-1">QR codes</h2>
+    <div class="qr-ways" data-qr="ways" role="group" aria-label="Make a code or read one"><button type="button" data-qr-way="make" aria-pressed="true">Make a code</button><button type="button" data-qr-way="read" aria-pressed="false">Read a code</button></div>
     <button type="button" class="pulse-close" data-qr="close" aria-label="Close QR codes">×</button>
   </header>
   <form class="qr-make" data-qr="form" autocomplete="off" novalidate>
@@ -1776,12 +1777,26 @@
     <p class="qr-problem" data-qr="problem" role="status" hidden></p>
     <p class="qr-hint" data-qr="hint">What you type stays on this device and is gone when you close this page.</p>
   </form>
-  <section class="qr-show" aria-label="Your QR code">
+  <section class="qr-show" data-qr="show" aria-label="Your QR code">
     <div class="qr-none" data-qr="none"><img src="./assets/start/qr.webp" alt="" decoding="async"><p>Your code appears here as you type. A phone's camera reads it.</p></div>
     <div class="qr-paper" data-qr="paper" hidden></div>
     <p class="qr-does" data-qr="does"></p>
     <div class="qr-acts" data-qr="acts" hidden><button type="button" class="qr-gold" data-qr="save">Save picture</button><button type="button" data-qr="print">Print</button></div>
     <p class="qr-said" data-qr="said" role="status"></p>
+  </section>
+  <section class="code-read" data-qr="reader" data-state="none" aria-label="Read a code" hidden>
+    <div class="qr-make code-from">
+      <h3>Where is the code?</h3>
+      <div class="code-ways"><button type="button" class="qr-gold" data-qr="photo">Choose a photo</button><button type="button" data-qr="camera">Use the camera</button><button type="button" data-qr="screen" hidden>Look at my screen</button></div>
+      <input type="file" data-qr="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" aria-label="Photo of a code" hidden>
+      <p class="qr-hint">QR codes, and the barcodes on food, books and medicine. The picture stays on this device, and nothing opens until you say so.</p>
+    </div>
+    <div class="code-found">
+      <div class="qr-none" data-qr="read-none"><img src="./assets/start/qr.webp" alt="" decoding="async"><p>I tell you what the code holds before anything opens.</p></div>
+      <div class="code-stage" data-qr="stage" hidden><canvas data-qr="sheet" role="img" aria-label="Your picture, with a line round each code"></canvas><video data-qr="video" muted playsinline aria-label="Camera picture" hidden></video><span class="code-aim" data-qr="aim" aria-hidden="true" hidden></span></div>
+      <p class="qr-said" data-qr="read-said" role="status"></p>
+      <ul class="code-holds" data-qr="holds" aria-label="What was found"></ul>
+    </div>
   </section>
 </dialog>
 <dialog id="pdf" class="pulse pdf" data-state="none" aria-labelledby="pdf-title">

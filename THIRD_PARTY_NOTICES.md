@@ -829,6 +829,15 @@ the licenses recorded in `athena/models.json`.
   `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
   0.10.35 listed under Hand tracking.
 
+## zxing-wasm and zxing-cpp (reading QR codes and barcodes, READ-CODE-1)
+
+- zxing-wasm 3.1.9, https://github.com/Sec-ant/zxing-wasm, npm `zxing-wasm`. MIT, Copyright (c) 2023 Ze-Zheng Wu.
+  It is zxing-cpp, https://github.com/zxing-cpp/zxing-cpp (commit `16f1d281f280700abb73ea14b16f6af197a98a09`),
+  built for the web. Apache-2.0, by the ZXing and zxing-cpp authors.
+- The reading half only, unmodified, about 1 MB, in `apps/athena-aegis/ui/vendor/zxing/` with both licences and
+  `manifest.json` (SHA-256 of every file); `apps/athena-aegis/scripts/vendor-zxing.mjs` checks npm's own SHA-512
+  and is the only way they change. Its built-in download address is never used.
+
 ## TradingView Lightweight Charts
 
 - Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0

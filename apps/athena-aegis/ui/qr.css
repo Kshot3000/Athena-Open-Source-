@@ -43,3 +43,38 @@ dialog.pulse.qr .qr-kinds button[aria-pressed=true] {background:var(--a-raised);
  .qr-paper {width:min(100%,calc(340*var(--a-px)))}
  .qr-none img {height:calc(150*var(--a-px))}
 }
+
+/* READ-CODE-1: the other half of the page reads a code. */
+.qr-ways {display:flex;gap:calc(4*var(--a-px));padding:calc(4*var(--a-px));margin-right:auto;border:1px solid var(--a-line);border-radius:var(--a-pill);background:var(--a-panel)}
+dialog.pulse.qr .pulse-bar h2 {margin-right:calc(10*var(--a-px))}
+dialog.pulse.qr .qr-ways button {min-height:var(--a-tap);padding:0 calc(18*var(--a-px));border:0;border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face)}
+dialog.pulse.qr .qr-ways button:hover {background:var(--a-card)}
+dialog.pulse.qr .qr-ways button[aria-pressed=true] {background:var(--a-raised);color:var(--a-ink)}
+.code-read {grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;min-height:0}
+.code-found .qr-none {text-align:center}
+.code-found .qr-said:empty {display:none}
+/* One gold button at a time: with a result, what can be done with it. */
+dialog.pulse.qr .code-read[data-state=picture]:has(.code-card) .code-ways .qr-gold {background:none;border-color:var(--a-line);color:var(--a-ink);font-weight:500}
+.code-ways {display:grid;gap:var(--a-gap-2)}
+.code-found {min-width:0;display:grid;justify-items:center;gap:calc(14*var(--a-px))}
+.code-stage {position:relative;max-width:100%;border-radius:var(--a-round-m);overflow:hidden;background:var(--a-panel);box-shadow:0 0 calc(70*var(--a-px)) rgb(120 200 255/.2)}
+.code-stage :is(canvas,video) {display:block;max-width:100%;max-height:44vh;width:auto;height:auto}
+.code-stage video {width:min(100%,calc(560*var(--a-px)));max-height:56vh;object-fit:cover}
+/* Where to hold the code. */
+.code-aim {position:absolute;inset:0;margin:auto;height:62%;aspect-ratio:1;border-radius:var(--a-round-m);border:2px solid var(--a-light);opacity:.8;pointer-events:none}
+.code-holds {box-sizing:border-box;width:100%;margin:0;padding:0;list-style:none;display:grid;gap:var(--a-gap-2)}
+.code-card {display:grid;gap:calc(10*var(--a-px));padding:calc(18*var(--a-px)) calc(20*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel);text-align:left}
+.code-card h3 {display:flex;align-items:center;gap:calc(8*var(--a-px));margin:0;font:500 var(--a-type-small)/1.3 var(--a-face);color:var(--a-ink-2)}
+.code-number {display:grid;place-items:center;min-width:calc(22*var(--a-px));height:calc(22*var(--a-px));border-radius:var(--a-pill);background:var(--a-light);color:var(--a-night);font-weight:600}
+.code-main {margin:0;font:500 var(--a-type-lead)/1.4 var(--a-face);color:var(--a-ink);overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+.code-card dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(4*var(--a-px)) calc(16*var(--a-px));margin:0;font-size:var(--a-type-small);line-height:1.5}
+.code-card dt {color:var(--a-ink-3)}
+.code-card dd {margin:0;color:var(--a-ink);overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+.code-warn {margin:0;padding-left:calc(12*var(--a-px));border-left:calc(3*var(--a-px)) solid var(--a-gold);color:var(--a-ink);line-height:1.5}
+.code-acts {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+@media (max-width:820px) {
+ .code-read {grid-template-columns:minmax(0,1fr);gap:calc(18*var(--a-px))}
+ dialog.pulse.qr .qr-ways {order:3;width:100%;box-sizing:border-box}
+ dialog.pulse.qr .qr-ways button {flex:1}
+ .code-stage :is(canvas,video) {max-height:38vh}
+}
