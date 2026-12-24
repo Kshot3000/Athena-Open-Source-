@@ -710,6 +710,7 @@
       <button type="submit">Show</button>
       <ul class="markets-found" data-markets="found" aria-label="Found" hidden></ul>
     </form>
+    <button type="button" class="now-again" data-markets="again" aria-label="Check again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4v5h-5"/></svg></button>
     <button type="button" class="pulse-close" data-markets="close" aria-label="Close markets">×</button>
   </header>
   <div class="markets-body" data-markets="body">
@@ -721,7 +722,7 @@
       <div data-markets="gap" hidden></div>
       <section class="now-card markets-stage" aria-label="Chart">
         <div class="markets-head">
-          <div class="markets-title"><h3 data-markets="name"></h3><button type="button" data-markets="watch" aria-pressed="false">Add to my list</button></div>
+          <div class="markets-title"><h3 data-markets="name">Chart</h3><button type="button" data-markets="watch" aria-pressed="false">Add to my list</button></div>
           <p class="markets-price" data-markets="price"></p>
           <dl class="now-facts" data-markets="facts"></dl>
         </div>
@@ -738,7 +739,7 @@
         <div class="markets-under"><button type="button" class="markets-credit" data-markets="credit">Charts by TradingView</button><span></span><button type="button" data-markets="wider" aria-label="See more of the past">−</button><button type="button" data-markets="nearer" aria-label="Look closer">+</button><button type="button" data-markets="whole">Reset view</button></div>
       </section>
       <div class="markets-pages">
-        <section class="now-card" aria-labelledby="markets-read"><header><h3 id="markets-read">What the chart says</h3><small>From the daily chart</small></header><p class="markets-said" data-markets="said"></p><div class="markets-signs" data-markets="read"></div><button type="button" class="now-more" data-markets="ask">Ask Athena about this chart</button><p class="now-note">This describes past prices. It is not a forecast or financial advice.</p></section>
+        <section class="now-card" aria-labelledby="markets-read"><header><h3 id="markets-read">What the chart says</h3><small>From the daily chart</small></header><div class="markets-lean" data-markets="lean" aria-hidden="true"></div><p class="markets-said" data-markets="said"></p><div class="markets-signs" data-markets="read"></div><button type="button" class="now-more" data-markets="ask">Ask Athena about this chart</button><p class="now-note">This describes past prices. It is not a forecast or financial advice.</p></section>
         <section class="now-card" aria-labelledby="markets-news"><header><h3 id="markets-news">In the news</h3><small>Google News</small></header><ol class="now-stories" data-markets="news"></ol></section>
       </div>
     </div>
@@ -787,6 +788,7 @@
       <input id="sports-input" data-sports="input" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A team or a league">
       <button type="submit">Find</button>
     </form>
+    <button type="button" class="now-again" data-sports="again" aria-label="Check again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4v5h-5"/></svg></button>
     <button type="button" class="pulse-close" data-sports="close" aria-label="Close Sports and odds">×</button>
   </header>
   <nav class="now-rail now-leagues" data-sports="leagues" aria-label="Leagues"></nav>
@@ -1787,13 +1789,13 @@
   <section class="pdf-first start">
     <img class="start-art" src="./assets/start/pdf.webp" alt="" decoding="async">
     <h3>Put your PDF in order</h3>
-    <p class="start-words">Combine files, change the pages, fill one in or sign it. Your files stay on this device and are never changed: you save a new one.</p>
+    <p class="start-words">Combine files, change the pages, fill one in, sign it or make it smaller. Your files stay on this device and are never changed: you save a new one.</p>
     <div class="pulse-actions"><button type="button" class="pdf-gold" data-pdf="choose">Choose PDFs or photos</button></div>
     <ol class="start-steps"><li>Choose one file or many</li><li>Put the pages in order</li><li>Write on a page or sign it</li><li>Save it as a new PDF</li></ol>
   </section>
   <section class="pdf-all" aria-label="The pages">
     <div class="pdf-tools" role="group" aria-label="Change the pages">
-      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
+      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="shrink">Make smaller</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
     </div>
     <ol class="pdf-list" data-pdf="list" tabindex="0" aria-label="The pages, in order"></ol>
     <div class="pdf-foot"><p data-pdf="count"></p><button type="button" data-pdf="part" hidden>Save chosen pages</button><button type="button" class="pdf-gold" data-pdf="save">Save PDF</button></div>
@@ -1812,6 +1814,17 @@
     <label class="pdf-line"><span>Or type your name</span><input data-pdf="name" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
     <p class="pdf-hint">This is a picture of your signature, like one on paper. It is gone when you close Athena.</p>
     <div class="pdf-do"><button type="button" data-pdf="clear">Clear</button><button type="button" data-pdf="leave">Cancel</button><button type="button" class="pdf-gold" data-pdf="place">Put it on the page</button></div>
+  </section>
+  <section class="pdf-card" data-pdf="less" role="group" aria-label="Make the PDF smaller" hidden>
+    <h3>Make it smaller</h3>
+    <p class="pdf-hint" data-pdf="now" role="status"></p>
+    <div class="pdf-sizes" role="radiogroup" aria-label="How small">
+      <label data-size="clear" hidden><input type="radio" name="pdf-size"><span><b>Clearest</b><small>Good for printing</small></span><output></output></label>
+      <label data-size="email" hidden><input type="radio" name="pdf-size"><span><b>For email</b><small>Reads well on a screen</small></span><output></output></label>
+      <label data-size="small" hidden><input type="radio" name="pdf-size"><span><b>As small as it gets</b><small>Small print in scans may blur</small></span><output></output></label>
+    </div>
+    <p class="pdf-hint" data-pdf="fits"></p>
+    <div class="pdf-do"><button type="button" data-pdf="keep">Cancel</button><button type="button" class="pdf-gold" data-pdf="least">Save smaller PDF</button></div>
   </section>
   <form class="pdf-card" data-pdf="lock" aria-label="A locked PDF" autocomplete="off" hidden>
     <h3>This PDF is locked</h3>
@@ -1881,9 +1894,10 @@
       <p class="sudoku-rule" data-sudoku="rule">Every row, column and box holds each number from 1 to 9 once.</p>
       <p data-sudoku="said" role="status"></p>
     </div>
+    <div class="sudoku-far" data-sudoku="far" aria-hidden="true"><i></i></div>
     <div class="sudoku-keys" data-sudoku="keys">
       <div class="sudoku-pad" data-sudoku="pad" role="group" aria-label="Numbers"></div>
-      <div class="sudoku-acts"><button type="button" data-sudoku="notes" aria-pressed="false">Notes</button><button type="button" data-sudoku="clear">Erase</button><button type="button" data-sudoku="undo">Undo</button><button type="button" data-sudoku="hint">Hint</button><button type="button" data-sudoku="fresh">New puzzle</button></div>
+      <div class="sudoku-acts"><button type="button" data-sudoku="notes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Notes</span></button><button type="button" data-sudoku="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500H20v13H8.500L3 12z"/><path d="M11.500 9.500l5 5M16.500 9.500l-5 5"/></svg><span>Erase</span></button><button type="button" data-sudoku="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11H9"/></svg><span>Undo</span></button><button type="button" data-sudoku="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500a6.500 6.500 0 1 1 6 0V19H9z"/><path d="M10 22h4"/></svg><span>Hint</span></button><button type="button" data-sudoku="fresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New puzzle</span></button></div>
     </div>
     <section class="sudoku-end" data-sudoku="end" aria-label="How it went" hidden>
       <p class="sudoku-title">Solved</p>

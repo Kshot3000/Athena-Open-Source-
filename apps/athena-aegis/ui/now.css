@@ -229,3 +229,14 @@
  .now-athena div {grid-column:1/-1}
  .now-athena button {flex:1}
 }
+/* PHONE-CALM-1: in Markets and Sports her row is one line high on a phone, and looking again is a button in the bar. */
+.now .now-again {display:none}
+@media (max-width:760px) {
+ .now .now-again {position:absolute;right:calc(12*var(--a-px));top:max(calc(10*var(--a-px)),env(safe-area-inset-top));display:grid;place-items:center;width:var(--a-tap);min-width:0;height:var(--a-tap);padding:0;border-color:transparent;background:none}
+ .now-again svg {width:calc(22*var(--a-px));height:calc(22*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ :is(.markets,.sports) .now-athena {grid-template-columns:auto minmax(0,1fr) auto}
+ :is(.markets,.sports) .now-athena div {grid-column:auto}
+ :is(.markets,.sports) .now-athena :is([data-markets=refresh],[data-sports=refresh]) {display:none}
+ :is(.markets,.sports) .now-athena p {line-height:1.4;max-height:4.2em}
+ :is(.markets,.sports) .now-athena button {padding-inline:calc(12*var(--a-px))}
+}

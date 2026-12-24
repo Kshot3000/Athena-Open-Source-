@@ -80,7 +80,7 @@ test("reading, finding or writing one, and other signing, is not for this page",
 });
 
 test("nothing is stored or sent, and what it is built on ships as published", () => {
-  for (const file of ["pdf-view.mjs", "pdf-pages.mjs", "pdf-source.mjs"]) assert.doesNotMatch(read(file), /localStorage|deviceStorage|sessionStorage|fetch\(|invoke/, file);
+  for (const file of ["pdf-view.mjs", "pdf-pages.mjs", "pdf-source.mjs", "pdf-smaller.mjs"]) assert.doesNotMatch(read(file), /localStorage|deviceStorage|sessionStorage|fetch\(|invoke/, file);
   const written = read("vendor/pdf-lib/pdf-lib.min.mjs"); assert.doesNotMatch(written, /\beval\(|new Function|\bfetch\(|XMLHttpRequest/);
   // @cantoo/pdf-lib 2.11.1, dist/pdf-lib.esm.min.js; pdfjs-dist 6.5.438, wasm.
   assert.equal(sha("pdf-lib/pdf-lib.min.mjs"), "ac197f002ca7b6f7789334be108ee13a97928b561eafa774d303d43bb7dd7fd1"); assert.equal(sha("pdfjs/wasm/jbig2.wasm"), "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0"); assert.equal(sha("pdfjs/wasm/openjpeg.wasm"), "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46");
@@ -92,6 +92,6 @@ test("everything she and the page say has its translation", () => {
   const page = /<dialog id="pdf"[\s\S]*?<\/dialog>/.exec(read("index.html"))[0], packs = ["de", "es", "fr", "it", "pt"].map(code => [code, read(`lang/${code}.mjs`)]);
   const texts = new Set([...page.matchAll(/(?:>|aria-label="|placeholder=")([A-Z][^<"]+)[<"]/g)].map(([, text]) => text)); for (const [, text] of read("pdf-view.mjs").matchAll(/(?:say\(|plain\(|\? |: |= )"([A-Z][^"]{8,})"/g)) texts.add(text);
   for (const [, text] of read("pdf-view.mjs").matchAll(/`((?:\$\{[^}]+\} |The |That |Page )[^`]*)`/g)) if (!/turn|px/.test(text)) texts.add(text.replace(/\$\{[^}]+\}/g, "{}"));
-  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", ""]) texts.add(pdfAnswer(task)); assert.ok(texts.size > 60, String(texts.size));
+  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", "smaller", ""]) for (const here of [false, true]) texts.add(pdfAnswer(task, here)); assert.ok(texts.size > 60, String(texts.size));
   for (const text of texts) if (!/^(?:Athena PDF|PasswordException|Backspace)/.test(text)) for (const [code, pack] of packs) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), `${code}: ${text}`);
 });
