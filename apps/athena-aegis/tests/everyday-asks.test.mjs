@@ -30,12 +30,14 @@ test("everyday wording becomes the plain request a view knows", () => {
   })) assert.equal(plainView(ask), want);
 });
 test("conversation is left alone, and so are requests that only look alike", () => {
-  for (const ask of ["where is my phone", "where is the nearest hospital", "where's John", "take me through the plan", "Take me to Settings", "how far is Chicago", "what does it look like",
+  for (const ask of ["where is my phone", "where is the nearest hospital", "where's John", "take me through the plan", "how far is Chicago", "what does it look like",
     "how do I find Orion Pharma's phone number and call them about my order", "draw a conclusion", "I like chess", "what is a stock market", "play Bohemian Rhapsody", "is there a fire extinguisher in my kitchen",
     "how do I put out a grease fire", "what do people think of me", "show me flights to Denver", "are there any fire stations near me", "put on your thinking cap", "when is the game", "what star sign am I", "line one\nwhere is Peru"]) {
     assert.equal(plainView(ask), ask);
     assert.equal(routeOf(ask, new Date(2026, 11, 22, 13)), null, ask);
   }
+  // Never a town on the globe; since WHERE-TO-1 her settings open.
+  assert.equal(plainView("Take me to Settings"), "Take me to Settings"); assert.equal(routeOf("Take me to Settings", new Date(2026, 11, 22, 13)), "app");
   // Not a graph to plot: since MAKE-2 she paints it.
   assert.equal(plainView("draw a horse"), "draw a horse"); assert.equal(routeOf("draw a horse", new Date(2026, 11, 22, 13)), "studio");
 });

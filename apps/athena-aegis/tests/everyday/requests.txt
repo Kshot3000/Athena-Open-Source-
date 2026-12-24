@@ -1318,3 +1318,16 @@ chat | when is Obama's birthday
 chat | how old is Tom Cruise
 chat | I parked on level 3
 chat | mom's birthday is May 3
+
+# Where to go, as it is said aloud
+calendar | Um, can you go to my calendar?
+sky | Okay so, take me to the night sky, please.
+chess | can we go back to chess
+app | I want to go to settings
+draw | Athena, could you bring me to the whiteboard
+explore | open explore
+now | switch to the news
+pulse | pull up the past month on the Lakers
+world | show me Chicago
+world | pull up tokyo
+explore | show me your tools
