@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="./cook.css">
 <link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./qr.css">
+<link rel="stylesheet" href="./pdf.css">
 <link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
@@ -112,6 +113,7 @@
         <p class="oly-page-line">Your files, photos and this computer.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-files" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Files</b></strong><span class="ability-line">Choose files to ask about</span></span></button>
+          <button type="button" id="nav-pdf" class="ability" aria-haspopup="dialog" aria-controls="pdf"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pdf.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">PDF pages</b></strong><span class="ability-line">Combine, fill in and sign</span></span></button>
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
           <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
@@ -1617,6 +1619,49 @@
     <div class="qr-acts" data-qr="acts" hidden><button type="button" class="qr-gold" data-qr="save">Save picture</button><button type="button" data-qr="print">Print</button></div>
     <p class="qr-said" data-qr="said" role="status"></p>
   </section>
+</dialog>
+<dialog id="pdf" class="pulse pdf" data-state="none" aria-labelledby="pdf-title">
+  <header class="pulse-bar">
+    <h2 id="pdf-title" tabindex="-1">PDF pages</h2>
+    <button type="button" class="pulse-close" data-pdf="close" aria-label="Close PDF pages">×</button>
+  </header>
+  <input type="file" data-pdf="files" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp" multiple hidden aria-label="PDFs and photos">
+  <section class="pdf-first start">
+    <img class="start-art" src="./assets/start/pdf.webp" alt="" decoding="async">
+    <h3>Put your PDF in order</h3>
+    <p class="start-words">Combine files, change the pages, fill one in or sign it. Your files stay on this device and are never changed: you save a new one.</p>
+    <div class="pulse-actions"><button type="button" class="pdf-gold" data-pdf="choose">Choose PDFs or photos</button></div>
+    <ol class="start-steps"><li>Choose one file or many</li><li>Put the pages in order</li><li>Write on a page or sign it</li><li>Save it as a new PDF</li></ol>
+  </section>
+  <section class="pdf-all" aria-label="The pages">
+    <div class="pdf-tools" role="group" aria-label="Change the pages">
+      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
+    </div>
+    <ol class="pdf-list" data-pdf="list" tabindex="0" aria-label="The pages, in order"></ol>
+    <div class="pdf-foot"><p data-pdf="count"></p><button type="button" data-pdf="part" hidden>Save chosen pages</button><button type="button" class="pdf-gold" data-pdf="save">Save PDF</button></div>
+  </section>
+  <section class="pdf-one" aria-label="One page">
+    <div class="pdf-tools" role="group" aria-label="Put on the page">
+      <button type="button" data-pdf="sign">Sign</button><button type="button" data-pdf="text">Write</button><button type="button" data-pdf="date">Today's date</button><button type="button" data-pdf="tick">Tick</button>
+      <span class="pdf-change" data-pdf="change" hidden><input data-pdf="words" maxlength="200" aria-label="The words on the page" placeholder="Your words" autocomplete="off" enterkeyhint="done"><button type="button" data-pdf="smaller">Smaller</button><button type="button" data-pdf="larger">Larger</button><button type="button" data-pdf="away">Take away</button></span>
+    </div>
+    <div class="pdf-stage" data-pdf="stage" tabindex="0" aria-label="The page"><div class="pdf-sheet" data-pdf="sheet"><canvas data-pdf="paper"></canvas></div></div>
+    <div class="pdf-foot"><button type="button" data-pdf="before" aria-label="Previous page">‹</button><p data-pdf="where"></p><button type="button" data-pdf="after" aria-label="Next page">›</button><button type="button" data-pdf="closer" aria-pressed="false">Closer</button><button type="button" class="pdf-gold" data-pdf="done">Done</button></div>
+  </section>
+  <section class="pdf-card" data-pdf="pad" role="group" aria-label="Your signature" hidden>
+    <h3>Your signature</h3>
+    <div class="pdf-pad"><canvas data-pdf="ink" role="img" aria-label="Draw your signature here"></canvas><span data-pdf="here">Draw it here</span></div>
+    <label class="pdf-line"><span>Or type your name</span><input data-pdf="name" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+    <p class="pdf-hint">This is a picture of your signature, like one on paper. It is gone when you close Athena.</p>
+    <div class="pdf-do"><button type="button" data-pdf="clear">Clear</button><button type="button" data-pdf="leave">Cancel</button><button type="button" class="pdf-gold" data-pdf="place">Put it on the page</button></div>
+  </section>
+  <form class="pdf-card" data-pdf="lock" aria-label="A locked PDF" autocomplete="off" hidden>
+    <h3>This PDF is locked</h3>
+    <p class="pdf-hint" data-pdf="why"></p>
+    <label class="pdf-line"><span>Password</span><input type="password" data-pdf="password" maxlength="127" autocomplete="off"></label>
+    <div class="pdf-do"><button type="button" data-pdf="skip">Leave it out</button><button type="submit" class="pdf-gold" data-pdf="unlock">Open it</button></div>
+  </form>
+  <p class="pdf-said" data-pdf="said" role="status"></p>
 </dialog>
 <dialog id="track" class="pulse track" aria-labelledby="track-title">
   <header class="pulse-bar">

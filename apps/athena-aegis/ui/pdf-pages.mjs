@@ -1,0 +1,115 @@
+/**
+ * PDF-PAGES-1: the work on the files themselves, with no DOM. A list of pages
+ * goes in, one new PDF comes out. The files that were opened are never changed.
+ *
+ * Writing is done by pdf-lib (ui/vendor/pdf-lib), loaded when the page is first
+ * used. A photo becomes a PDF of one page, so everything after that is a page.
+ */
+export const PDF_LIMITS = Object.freeze({ bytes: 80 * 1024 * 1024, pages: 500, side: 842 });
+
+let library;
+export const pdfLibrary = () => library ??= import("./vendor/pdf-lib/pdf-lib.min.mjs").catch(error => { library = undefined; throw error; });
+
+const turned = angle => ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
+let next = 0;
+/** One page in the list. `turn` is what the owner added to how the page stood. */
+export const newPage = (source, index) => Object.freeze({ id: `p${++next}`, source, index, turn: 0, marks: Object.freeze([]) });
+const change = (page, what) => Object.freeze({ ...page, ...what });
+
+// ── The list of pages. Each of these gives a new list. ───────
+export const turnPages = (pages, ids, by = 90) => pages.map(page => ids.has(page.id) ? change(page, { turn: turned(page.turn + by) }) : page);
+export const withoutPages = (pages, ids) => pages.filter(page => !ids.has(page.id));
+export const markPage = (pages, id, marks) => pages.map(page => page.id === id ? change(page, { marks: Object.freeze([...marks]) }) : page);
+/** The chosen pages one place earlier (-1) or later (1), together, stopping at the ends. */
+export function shiftPages(pages, ids, way) {
+  const list = [...pages], order = list.map((_, at) => at); if (way > 0) order.reverse();
+  for (const at of order) { const to = at + way; if (ids.has(list[at].id) && list[to] && !ids.has(list[to].id)) [list[at], list[to]] = [list[to], list[at]]; }
+  return list;
+}
+/** The chosen pages, in their order, put before the page `before` (or at the end). */
+export function movePages(pages, ids, before) {
+  if (before && ids.has(before)) return pages;
+  const moved = pages.filter(page => ids.has(page.id)), rest = withoutPages(pages, ids), at = before ? rest.findIndex(page => page.id === before) : rest.length;
+  return [...rest.slice(0, at < 0 ? rest.length : at), ...moved, ...rest.slice(at < 0 ? rest.length : at)];
+}
+
+/** A file name Windows and Android both take: the first file's name, and that it is a new one. */
+export function newName(name, how = "new") {
+  // eslint-disable-next-line no-control-regex
+  const stem = String(name ?? "").replace(/\.[a-z\d]{2,4}$/i, "").replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "").slice(0, 90).trim();
+  return `${stem || "PDF"} (${how}).pdf`;
+}
+
+// ── Files in ─────────────────────────────────────────────────
+/** Opens a file for writing. `password` "" also opens one that is only locked against changes. */
+export async function openForWriting(bytes, password = "") {
+  const { PDFDocument } = await pdfLibrary();
+  const file = await PDFDocument.load(bytes, { password, updateMetadata: false, throwOnInvalidObject: false });
+  file.getPageCount(); // throws when there is no PDF behind the first line
+  return file;
+}
+/** One photo (JPEG or PNG bytes) as a PDF of one page in the photo's own shape, its long side that of A4. */
+export async function photoPdf(bytes, { png = false } = {}) {
+  const { PDFDocument } = await pdfLibrary(), made = await PDFDocument.create({ updateMetadata: false }), photo = await (png ? made.embedPng(bytes) : made.embedJpg(bytes));
+  const { width, height } = photo.scale(PDF_LIMITS.side / Math.max(photo.width, photo.height));
+  made.addPage([width, height]).drawImage(photo, { x: 0, y: 0, width, height });
+  return made.save();
+}
+
+// ── One new PDF out ──────────────────────────────────────────
+/**
+ * Where a mark starts. A mark knows its middle in the page's own measure and
+ * the way the page stood when it was put there (`up`), so it stays where it
+ * is when the page is turned later. pdf-lib turns round the lower left corner.
+ */
+export function anchorOf({ x, y, w, h, up }) {
+  const at = up * Math.PI / 180, cos = Math.round(Math.cos(at)), sin = Math.round(Math.sin(at));
+  return { x: x - (cos * w - sin * h) / 2, y: y - (sin * w + cos * h) / 2 };
+}
+/** From the lower left corner of a line of text to where its letters stand, as a part of its height. */
+export const BASELINE = .21;
+
+/**
+ * @param pages the list, in order
+ * @param sources by name: {bytes, password}
+ * @param picture (mark) => PNG bytes, for words the PDF's own letters cannot write
+ */
+export async function buildPdf(pages, sources, picture) {
+  if (!pages.length) throw new Error("There are no pages to save.");
+  const { PDFDocument, StandardFonts, degrees, rgb } = await pdfLibrary(), out = await PDFDocument.create(), files = new Map(), pictures = new Map();
+  let letters, known, title;
+  for (const id of new Set(pages.map(page => page.source))) {
+    const file = await openForWriting(sources.get(id).bytes, sources.get(id).password);
+    // What was filled in has to stay when the page leaves its form behind.
+    try { const form = file.getForm(); if (form.getFields().length) form.flatten(); } catch { /* the page keeps the look it has */ }
+    title ??= file.getTitle(); files.set(id, file);
+  }
+  // Each file is copied in one go, so what its pages share (a font, a logo) is written once.
+  const copies = new Map();
+  for (const [id, file] of files) {
+    const mine = pages.filter(page => page.source === id), made = await out.copyPages(file, mine.map(page => page.index));
+    mine.forEach((page, at) => copies.set(page.id, made[at]));
+  }
+  for (const page of pages) {
+    const sheet = out.addPage(copies.get(page.id)); if (page.turn) sheet.setRotation(degrees(turned(sheet.getRotation().angle + page.turn)));
+    for (const mark of page.marks) {
+      const at = anchorOf(mark), rotate = degrees(mark.up); let written = false;
+      if (mark.kind === "text") {
+        if (!mark.text.trim()) continue;
+        letters ??= await out.embedFont(StandardFonts.Helvetica); known ??= new Set(letters.getCharacterSet());
+        // A letter this font has not got would come out as a question mark.
+        const text = mark.text.normalize("NFC");
+        if ([...text].every(letter => known.has(letter.codePointAt(0)))) {
+          const rise = mark.h * BASELINE, turn = mark.up * Math.PI / 180;
+          sheet.drawText(text, { x: at.x - Math.sin(turn) * rise, y: at.y + Math.cos(turn) * rise, size: mark.size, font: letters, rotate, color: rgb(.04, .1, .32) }); written = true;
+        }
+      }
+      if (written) continue;
+      const png = mark.png ?? await picture(mark);
+      if (!pictures.has(png)) pictures.set(png, await out.embedPng(png));
+      sheet.drawImage(pictures.get(png), { x: at.x, y: at.y, width: mark.w, height: mark.h, rotate });
+    }
+  }
+  if (title) out.setTitle(title); out.setProducer("Athena"); out.setCreator("Athena");
+  return out.save();
+}

@@ -6,7 +6,7 @@
 const group = (id, name, icon, abilities) => Object.freeze({ id, name, icon, abilities: Object.freeze(abilities) });
 
 export const GROUPS = Object.freeze([
-  group("files", "Files", "files", ["nav-files", "nav-folders", "nav-photos", "nav-pc", "nav-anywhere", "nav-dictate"]),
+  group("files", "Files", "files", ["nav-files", "nav-pdf", "nav-folders", "nav-photos", "nav-pc", "nav-anywhere", "nav-dictate"]),
   group("world", "World", "world", ["nav-world", "nav-now", "nav-map", "nav-places", "nav-sky", "nav-solar", "nav-pulse"]),
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play", "nav-qr"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-wiki", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
@@ -41,7 +41,7 @@ export function groupOf(entity) {
 // Something to say for each ability, in the words a person would use. The home
 // screen offers one or two of them and Explore shows them on the cards.
 export const TRY = Object.freeze({
-  "nav-photos": "Open my photos", "nav-pc": "Find my resume", "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-world": "Brief me on the world",
+  "nav-photos": "Open my photos", "nav-pc": "Find my resume", "nav-pdf": "Sign a PDF", "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-world": "Brief me on the world",
   "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place", "nav-map": "Show me a street map of Boston",
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments", "nav-qr": "Make a QR code for my wifi",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
@@ -54,6 +54,7 @@ export const FIRST = Object.freeze(["nav-world", "nav-solar", "nav-body", "nav-s
 
 // Other words people use for the same thing, so Explore finds the card.
 export const WORDS = Object.freeze({
+  "nav-pdf": "pdf combine merge join sign signature fill form contract lease split rotate reorder pages scan document",
   "nav-files": "pdf word document upload attach read text", "nav-folders": "directory project many files", "nav-photos": "picture image camera gallery crop rotate",
   "nav-dictate": "dictation speech voice typing speak write talk type microphone hotkey words email", "nav-anywhere": "selected highlighted text rewrite correct translate hotkey shortcut key keyboard quick bar overlay anywhere program window", "nav-pc": "computer desktop windows launch program application organize clean search disk", "nav-now": "forecast rain temperature headlines score game football stocks bitcoin crypto price today",
   "nav-world": "globe gods eye god's map satellite earthquake plane flight aircraft storm wind war country", "nav-map": "directions address road city navigate route",
