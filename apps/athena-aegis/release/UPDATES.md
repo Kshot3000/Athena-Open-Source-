@@ -88,6 +88,9 @@ version unchanged; a Windows release carries the last `android.json`.
 
 ### Both systems in one release
 
+First `NODE_PATH=$(npm root -g) node tests/update-keeps-browser.mjs v0.1.0 v0.1.1` (name every public version):
+it makes a chat, a reminder and a list in the old window and looks for them in this one.
+
 Prepare Windows as above. Give its new `latest.json` to `prepare_android.py release --windows-feed`, then
 `python release/join_release.py --windows <folder> --android <folder> --news "<what is new>" --output <folder>`
 puts everything on one page. It refuses two different versions and feeds that do not point at the files beside them.
