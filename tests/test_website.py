@@ -203,13 +203,20 @@ class WebsiteTests(unittest.TestCase):
             "https://github.com/Kshot3000/Athena-Open-Source-/releases", section)
         # One app, one in-app choice — nobody downloads two phone builds.
         self.assertIn("nobody downloads two phone builds", section.lower())
-        # Honest preview framing: still in development, first packaged
-        # release in preparation, Kokoro first listen still owed, early
+        # Honest framing (SITE-DOWNLOAD-STATUS-1): still in development
+        # and not finished yet, but the early test builds ARE published
+        # on GitHub Releases (Windows 0.1.0, Android 0.1.1) — the page
+        # must say so and must never again claim a packaged release is
+        # still "in preparation". Kokoro first listen still owed, early
         # releases unsigned.
         lowered = section.lower()
-        for pending in ("not finished yet", "in preparation",
+        for pending in ("not finished yet",
+                        "early test builds are published",
+                        "windows 0.1.0", "android 0.1.1",
                         "first listen is still owed", "unsigned"):
             self.assertIn(pending, lowered)
+        self.assertNotIn("in preparation", home.lower())
+        self.assertNotIn("being prepared", home.lower())
         # No payment path anywhere in the download section.
         for banned in ("stripe", "checkout", "$"):
             self.assertNotIn(banned, lowered)
