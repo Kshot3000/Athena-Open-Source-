@@ -251,20 +251,24 @@ Tauri updater signing key.
 
 ## Android release and update policy
 
-The current Android Qwen runner is unimplemented and no APK is ready.
-The intended channel is a signed APK downloaded from the official site;
-Google Play is optional later. Maintain the same Android application ID and
+Signed Android builds are public: v0.1.1 (2026-12-23) was the first, and
+v0.1.2 carries an Android build beside the Windows one, both published
+through the ANDROID-RELEASE-1 steps above. The channel is the signed APK
+from the GitHub Releases page; Google Play is not used. Maintain the same
+Android application ID and
 **the same protected APK signing identity** across versions. Android's OS
 installer must present the required user action before installing an APK.
-No updater command currently has Android install permissions or can silently
-run a downloaded file. Verify package installer user consent, permissions,
-recovery on low storage and offline model availability on real phones before
-enabling a website-based update flow.
+The app has no permission to install apps and cannot silently run a
+downloaded file: it hands the download to the phone's browser, as the
+release steps above describe. An update from one public version to the
+next on a real phone is still unproven (see the proof note above).
 
-Android model distribution must deliver the full approved Qwen3.5-4B model
-to the device as part of the supported installation package. Large APK/asset
-distribution requires actual device/storage/licensing testing; avoid assuming
-that packaging several gigabytes inside one APK is universally supported.
+The phone's default brain is Qwen3.5-2B (PHONE-2B-1, Kyle, 2026-12-23:
+the 4B was too slow on a phone); the 4B stays owner-selectable and the
+0.8B is the Lite option for slower phones — see docs/MODEL_POLICY.md.
+Large APK/asset distribution still requires actual device/storage
+testing; do not assume packaging several gigabytes inside one APK is
+universally supported.
 
 ## Maintenance for the life of the product
 
