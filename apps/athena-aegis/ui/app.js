@@ -3714,7 +3714,7 @@ const rightNow=createNow($("now"),{
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   page:(url,from)=>openPage(url,from),draft:draftFromView,
-  deeper:topic=>pulse.open(topic),
+  deeper:topic=>pulse.open(topic),elsewhere:id=>$(id).click(),
 });
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
 // ANSWER-SCENES-1: weather and prices are answered in the space beside her.

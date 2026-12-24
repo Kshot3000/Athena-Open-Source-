@@ -191,6 +191,12 @@
 }
 /* Behind a single answer there is room for her. */
 .now[data-layout]:not([data-layout=all])::after {content:"";z-index:0;position:absolute;right:0;bottom:0;width:min(34vw,calc(560*var(--a-px)));height:74%;pointer-events:none;opacity:.42;background:url(./assets/goddess/athena-hologram-bust.webp) 50% 0/auto 100% no-repeat;-webkit-mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent);mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent)}
+/* NOW-OFFLINE-1: nothing came back, and one page says so. */
+.now[data-gap] .now-grid {grid-template-columns:minmax(0,1fr);align-content:safe center}
+.now[data-gap]::after {display:none}
+.now .start .start-words {margin-top:calc(12*var(--a-px))}
+.now .start .start-art {height:min(24vh,calc(220*var(--a-px)))}
+@media (max-width:760px) {.now .start .start-art {height:calc(104*var(--a-px))}.now .start {padding-bottom:calc(8*var(--a-px))}.now .start-ideas {gap:calc(9*var(--a-px));margin-top:calc(18*var(--a-px))}.now .start-idea.start-idea {padding:calc(11*var(--a-px)) calc(14*var(--a-px))}}
 /* She is always here */
 .now-athena {z-index:1;position:relative;grid-row:5;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(14*var(--a-px));align-items:center;margin:0 calc(18*var(--a-px)) max(calc(14*var(--a-px)),env(safe-area-inset-bottom));padding:calc(8*var(--a-px)) calc(14*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px));border-radius:calc(40*var(--a-px));background:var(--a-panel);border:1px solid #c5a66b66;box-shadow:0 calc(-14*var(--a-px)) calc(40*var(--a-px)) #050b1499}
 .now-athena img {width:calc(56*var(--a-px));height:calc(56*var(--a-px));border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--olympian),0 0 calc(calc(8*var(--a-px)) + var(--now-voice,0)*calc(34*var(--a-px))) #62e5ff}

@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf words
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf words offline
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -67,6 +67,12 @@ const SCENES = {
   anywhere: () => panel("left:110px;top:64px;width:420px;height:270px;transform:translateZ(-90px);opacity:.8", bar(true) + `<div style="padding:22px 30px">${range(9, at => line([62, 94, 88, 96, 71, 90, 95, 84, 52][at], "dim"))}</div>`)
     + panel("left:142px;top:112px;width:356px;height:54px;border-radius:27px;display:flex;align-items:center;gap:14px;padding:0 18px 0 8px;transform:translateZ(50px)", `<img src="${picture("assets/orb-small.webp")}" style="width:44px;height:44px;filter:drop-shadow(0 0 12px #59c4ff)">${line(52, "bright", "margin:0;height:9px")}<i class="line gold" style="width:44px;height:22px;margin:0 0 0 auto;border-radius:12px"></i>`, "front")
     + panel("left:142px;top:178px;width:356px;height:104px;padding:20px 24px;transform:translateZ(50px)", range(4, at => line([92, 78, 86, 48][at], "bright", "height:8px")), "front"),
+
+  // NOW-OFFLINE-1: the connection is out, and one light stays on.
+  offline: () => svg(`<ellipse cx="320" cy="206" rx="190" ry="96" fill="#2f8cff" opacity=".22" filter="url(#soft)"/>
+      <path d="M196 292q-76 0-76-64 0-60 70-64 22-82 114-82 84 0 108 72 92-8 98 66 4 72-78 72z" fill="url(#pane)" stroke="#cdeaff" stroke-width="3.5" filter="url(#glow)"/>
+      <g fill="none" stroke="#a9dcff" stroke-width="9" stroke-linecap="round"><path d="M288 222a46 46 0 0 1 64 0" opacity=".62"/><path d="M262 194a84 84 0 0 1 116 0" opacity=".4" stroke-dasharray="2 19"/><path d="M236 166a122 122 0 0 1 168 0" opacity=".28" stroke-dasharray="2 21"/></g>
+      <circle cx="320" cy="252" r="40" fill="#ffcf6b" opacity=".5" filter="url(#soft)"/><circle cx="320" cy="252" r="12" fill="url(#gold)" filter="url(#glow)"/>`),
 
   now: () => svg(`<circle cx="250" cy="150" r="92" fill="#ffcf6b" opacity=".4" filter="url(#soft)"/><circle cx="250" cy="150" r="56" fill="url(#gold)" filter="url(#glow)"/>
       ${range(12, at => `<path d="M250 72v-20" stroke="#ffdf9a" stroke-width="6" stroke-linecap="round" transform="rotate(${at * 30} 250 150)"/>`)}

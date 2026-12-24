@@ -54,6 +54,16 @@ nothing is made up in its place.
 ESPN refuses date ranges. Scores therefore come from the current slate
 plus yesterday, and one team's games from that team's schedule.
 
+## With no internet (NOW-OFFLINE-1)
+
+When nothing at all came back, one page says so in place of every card
+giving the same reason. `ui/now-reach.mjs` decides, and claims only what is
+known: a name that cannot be found, two sources out, or the device saying so
+is "No internet right now"; one source out is named, since it may be that
+source's own trouble; "stay offline" in Privacy says so and leads there. The
+page looks again every minute while it is open, and at once when the device
+reports a connection. One source out among others keeps its own card.
+
 ## Games (NOW-GAMES-1)
 
 A league's games stand under their day: what is on now, today, the days
