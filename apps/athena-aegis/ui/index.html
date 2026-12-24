@@ -2304,7 +2304,7 @@
     <p id="photo-note" class="start-words">Your photos stay on this device. Choose one and ask her about it.</p>
     <div class="pulse-actions"><button type="button" class="photos-gold" id="photo-choose" autofocus>Choose photos</button></div>
     <p id="photo-drop" class="pulse-note" hidden>or drop them here</p>
-    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Turn one, or cut something out of it</li><li id="photo-step-ask">Ask her what is in it</li></ol>
+    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Copy its text, or cut something out of it</li><li id="photo-step-ask">Ask her what is in it</li></ol>
   </section>
   <section class="photos-stage" id="photo-stage" tabindex="-1" aria-label="Selected photo">
     <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
@@ -2329,6 +2329,18 @@
       <button type="button" class="photos-gold" id="photo-cut-save" hidden>Save picture</button>
     </div>
   </footer>
+  <section class="photos-read" id="photo-read" aria-label="Text in this photo" hidden>
+    <p class="photos-line" id="photo-text-line" role="status"></p>
+    <textarea id="photo-text" aria-label="Text in this photo" spellcheck="false" autocomplete="off" translate="no" hidden></textarea>
+    <div class="photos-do">
+      <span id="photo-text-do" hidden>
+        <button type="button" class="photos-gold" id="photo-text-copy">Copy</button>
+        <button type="button" id="photo-text-ask">Ask her about it</button>
+        <button type="button" id="photo-text-listen">Listen</button>
+      </span>
+      <button type="button" id="photo-text-back">Back to the photo</button>
+    </div>
+  </section>
   <footer class="photos-foot" id="photo-foot">
     <div class="photos-about">
       <strong id="photo-name"></strong>
@@ -2336,6 +2348,7 @@
     </div>
     <div class="photos-do" id="photo-actions" hidden>
       <button type="button" id="photo-add">Put size and colors in my message</button>
+      <button type="button" id="photo-text-take">Copy its text</button>
       <button type="button" id="photo-cut-out">Cut something out</button>
       <button type="button" id="photo-rotate">Turn</button>
       <button type="button" class="photos-gold" id="photo-ask" hidden>Ask Athena about this photo</button>

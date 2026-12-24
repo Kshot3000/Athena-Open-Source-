@@ -1415,6 +1415,11 @@ cut | cut my dog out of this picture
 cut | blur the background of my selfie
 cut | put my picture on a white background
 chat | what's in the background of this photo
+text | copy the text from a photo
+text | can you get the words out of this picture
+text | turn my photo into text
+text | extract the text from this receipt
+chat | copy the text from the email she sent
 sudoku | play sudoku
 sudoku | can you give me a hard sudoku
 sudoku | make me an easy sudoku puzzle please
