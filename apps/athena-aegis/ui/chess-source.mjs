@@ -161,6 +161,21 @@ export function parseChessRequest(content) {
   const match = /^(?:\/chess|chess|(?:let'?s |let us |can we |could we |shall we |i want to |i'd like to )?(?:play|start|have|begin) (?:me at |me in |me a )?(?:some |a |another |a new |a quick )?(?:game of |round of |match of )?(?:3d )?chess(?: game| match)?|(?:a |another )?(?:new )?(?:game of chess|chess game)|(?:open|show(?: me)?|bring up|pull up|set up) (?:the |a |our |your )?chess ?(?:board|game|set)?)((?: (?:with|against) (?:me|you|athena)| (?:as|with|i'?ll be|i'm|i am) (?:the )?(?:white|black)(?: pieces)?| (?:on|at) (?:gentle|easy|steady|strong|hard|full strength)| in 3d|,)*)$/.exec(text); if (!match) return null; const rest = match[1] ?? "";
   return { side: /black/.test(rest) ? "b" : /white/.test(rest) ? "w" : null, strength: /gentle/.test(rest) ? "gentle" : /easy/.test(rest) ? "easy" : /steady/.test(rest) ? "steady" : /hard|strong/.test(rest) ? "strong" : /full/.test(rest) ? "full" : null, fresh: /\bnew\b|\banother\b|\bstart\b|\bbegin\b/.test(text) };
 }
+const HARDER = /^(?:(?:can you |please )*(?:make (?:it|this|her|the game|yourself)|play|be|go|get)(?: (?:a (?:bit|little)|much|even))?|(?:a (?:bit|little)|much))? ?(easier|weaker|gentler|softer|less (?:hard|strong|difficult)|harder|stronger|tougher|better|more (?:difficult|challenging))(?: (?:on|for) me)?(?: please)?$/;
+/** "Make it easier": the next strength from this one, null at the end of the row, undefined for other words. */
+export function otherStrength(words, id) {
+  const hit = HARDER.exec(plainWords(words)); if (!hit && !/^(?:(?:this|it|that|you)(?:'s| is|'re| are) )?(?:way |much )?too (?:hard|strong|difficult|good|easy|weak)(?: for me)?$/.test(plainWords(words))) return undefined;
+  const down = hit ? /^(?:easier|weaker|gentler|softer|less)/.test(hit[1]) : !/too (?:easy|weak)/.test(plainWords(words));
+  return STRENGTHS[STRENGTHS.findIndex(s => s.id === strength(id).id) + (down ? -1 : 1)] ?? null;
+}
+const plainWords = words => String(words ?? "").trim().toLowerCase().replace(/[’]/g, "'").replace(/[?!.\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?/, "");
+const TAKE_BACK = /^(?:undo(?: (?:that|it|my (?:last )?move|the last move))?|take (?:it|that|my (?:last )?move|the last move) back|take back (?:that|my (?:last )?move|the last move))$/;
+/** Words for the game that lies there, said in the conversation: { said } to
+ *  hand to the board. Only right after an answer about chess. */
+export function chessTalk(content, game, id) {
+  const said = String(content ?? "").trim(); if (!said || said.length > 60) return null;
+  return TAKE_BACK.test(plainWords(said)) || otherStrength(said, id) !== undefined || readMove(game, said) ? { said } : null;
+}
 /** A saved game, checked move by move; null if any of it is off. `past` is the
  *  game before it, for a look back. */
 export function readSaved(text) {

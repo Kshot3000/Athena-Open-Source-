@@ -37,7 +37,7 @@ export function reminderDraft(what, due, now) {
 /** The night after local noon of a day the owner named (given as noon UTC). */
 const nightOf = (day, place) => ({ ...bestTime(new Date(day.getTime() - place.lon / 15 * 3600000), place), why: "picked" });
 export function skyAnswer(request, place, now) {
-  const best = request.day ? nightOf(request.day, place) : bestTime(now, place), next = comingUp(now, place);
+  const best = request.at ? { date: request.at, why: "later" } : request.night ? { ...bestTime(request.night, place), why: "later" } : request.day ? nightOf(request.day, place) : bestTime(now, place), next = comingUp(now, place);
   if (request.coming) {
     const event = next.find(e => request.coming === "eclipse" ? e.kind === "eclipse" : request.coming === "lunar" ? e.title.endsWith("Moon") && e.kind === "eclipse" : request.coming === "solar" ? e.title.endsWith("Sun") : e.kind === request.coming);
     return { best, event, text: event ? `Seen from ${place.name}: ${eventText(event, place, now)}` : `I found none you can see from ${place.name} in the next few years.` };
@@ -46,12 +46,15 @@ export function skyAnswer(request, place, now) {
   if (!target) return { best, text: skySummary(skyAt(best.date, place), best.why, now) };
   // Asked for one thing: show it when it is up in the dark, if it ever is.
   let date = best.date, sky = skyAt(date, place);
-  if (target.kind !== "sun" && sky.at(target).alt < 5) {
+  if (!request.at && target.kind !== "sun" && sky.at(target).alt < 5) {
     const { rise } = riseSet(target, date, place), later = rise && new Date(rise.getTime() + 60 * MINUTE);
     if (later && sunAltitude(later, place) < -6 && skyAt(later, place).at(target).alt > 0) { date = later; sky = skyAt(date, place); }
   }
   const at = whenLabel(date, place, now, true), look = request.near && sky.at(target).alt > 0 ? lookWords(sky, target.name) : "";
-  return { near: Boolean(look), best: { date, why: date === best.date ? best.why : "later" }, target, text: `From ${place.name} ${at}: ${tell(target, sky, now)}${LORE[target.code] ? ` ${LORE[target.code].find}` : ""}${look ? ` ${look}` : ""}` };
+  // Asked at 8, shown at 10: say why.
+  const early = best.why === "now" && date !== best.date ? `${target.kind === "moon" ? "The Moon" : target.name} is ${skyAt(best.date, place).at(target).alt < 0 ? "not up yet" : "still too low to see well"}. ` : "";
+  const light = request.at && target.kind !== "sun" && sky.sunAlt > -3 && sky.at(target).alt > 0 && target.kind !== "moon" ? " It will be light then, so you will hardly see it." : "";
+  return { near: Boolean(look), best: { date, why: date === best.date ? best.why : "later" }, target, text: `${early}From ${place.name} ${at}: ${tell(target, sky, now)}${light}${LORE[target.code] ? ` ${LORE[target.code].find}` : ""}${look ? ` ${look}` : ""}` };
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -297,5 +300,5 @@ export function createSky(root, host) {
   });
   root.addEventListener("close", () => { endTour(); playing = 0; clearInterval(timer); clearTimeout(settle); scene?.stop(); });
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
-  return Object.freeze({ open, close, forgetPlace() { place = null; }, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
+  return Object.freeze({ open, close, forgetPlace() { place = null; }, home: () => visiting || !place ? loadPlace() : place, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
 }

@@ -17,7 +17,7 @@ import { looksSecret } from "./athena-memory.mjs";
 import { AISLES, aisleOf, apart, isGrocery } from "./list-aisles.mjs";
 import { THAT, fromPaper, linesOf, readBefore, toBuy } from "./list-from-answer.mjs";
 import { capital, flat, inWords, noAmount, sameThing, several, splitItems as split, stems, tidyItem } from "./list-words.mjs";
-import { CHORE, IT, answerOffer, listTalk, takesIt, thatIsAll, undoes, withAmount } from "./list-talk.mjs";
+import { CHORE, IT, NOT_THE_THING, answerOffer, listTalk, takesIt, thatIsAll, undoes, withAmount } from "./list-talk.mjs";
 import { parseClock } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 
@@ -388,7 +388,7 @@ export function parseListRequest(content, book = createLists(), last = null, now
   if (m = ADD_TO.exec(text)) return withClock(put(m[5], place(m.slice(1, 5), true)));
   if (m = ADD_LIST.exec(text)) { const list = book.find(m[1]); if (list) return withClock(put(m[2], { list })); }
   if (m = ADD_TASK.exec(text)) return withClock(put(m[1] ?? m[2], { list: TODO }));
-  if ((m = OUT_OF.exec(text) ?? TO_BUY.exec(text) ?? WE_NEED.exec(text)) && shopOf(splitItems(m[1] ?? m[2], true))) return put(m[1] ?? m[2], { list: SHOPPING });
+  if ((m = OUT_OF.exec(text) ?? TO_BUY.exec(text) ?? WE_NEED.exec(text)) && !NOT_THE_THING.test(m[1] ?? m[2]) && shopOf(splitItems(m[1] ?? m[2], true))) return put(m[1] ?? m[2], { list: SHOPPING });
 
   if (READ_BUY.test(text)) return { do: "read", list: SHOPPING };
   if (READ_TODO.test(text)) return { do: "read", list: TODO };

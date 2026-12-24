@@ -19,7 +19,7 @@ test("plain asks name one lookup", () => {
     ["What's the weekend weather gonna be and what should i wear, we're going to the zoo with the kids", { kind: "weather", place: "", when: "weekend", wear: true }],
     ["what should I wear tomorrow", { kind: "weather", place: "", when: "tomorrow", wear: true }],
     ["Athena, will it snow tonight", { kind: "weather", place: "", when: "now" }], ["Portland, Maine weather", { kind: "weather", place: "Portland, Maine", when: "now" }],
-    ["do I need an umbrella", { kind: "weather", place: "", when: "now" }], ["weather this week in Paris", { kind: "weather", place: "Paris", when: "week" }],
+    ["do I need an umbrella", { kind: "weather", place: "", when: "now", wear: "umbrella" }], ["weather this week in Paris", { kind: "weather", place: "Paris", when: "week" }],
     ["bitcoin price", { kind: "coin", id: "bitcoin" }], ["how much is ethereum right now?", { kind: "coin", id: "ethereum" }],
     ["how's Tesla stock doing today", { kind: "quote", symbol: "TSLA" }], ["$PLTR", { kind: "quote", symbol: "PLTR" }], ["price of gold", { kind: "quote", symbol: "GC=F" }],
     ["stock price of Acme Rockets", { kind: "company", name: "Acme Rockets" }], ["how are the markets today", { kind: "topic", topic: "markets" }], ["crypto prices", { kind: "topic", topic: "crypto" }],
