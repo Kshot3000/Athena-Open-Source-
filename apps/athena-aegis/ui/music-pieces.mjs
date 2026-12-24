@@ -12,6 +12,7 @@
  *   everybody; the settings are our own.
  */
 import { instrumentById, readTune, tuneById, tuneNotes } from "./instrument-source.mjs";
+import { SOUNDS } from "./music-sounds.mjs";
 
 const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
 /** Chance that can be repeated: the same seed, the same row of numbers. */
@@ -161,10 +162,10 @@ function arranged(id, { bpm, first, second, bed }) {
 
 /** What the start page offers. `scene` is the picture a piece begins with. */
 export const PIECES = Object.freeze([
-  { id: "sea", own: true, name: "Calm sea", line: "Harp, flute and cello", scene: "aegean", words: /\b(?:calm\w*|relax\w*|sooth\w*|soft\w*|peaceful|gentle|slow|quiet|chill|nice|sea|ocean|beach|dinner|yoga|bath|lyre|harp)\b/ },
-  { id: "night", own: true, name: "Night over Olympus", line: "Piano, cello and a few high strings", scene: "constellation", words: /\b(?:night|sleep\w*|asleep|bed|bedtime|dark|evening|dreamy|sad|moody|stars?)\b/ },
-  { id: "morning", own: true, name: "Morning light", line: "Guitar, flute and xylophone", scene: "halo", words: /\b(?:morning|happy|party|clean\w*|cook\w*|bright|cheerful|upbeat|sunny|light|wake|breakfast)\b/ },
-  { id: "focus", own: true, name: "Deep focus", line: "A steady piano over long tones", scene: "nebula", words: /\b(?:focus|study\w*|work\w*|concentrat\w*|read\w*|writing|coding|thinking)\b/ },
+  { id: "sea", own: true, name: "Calm sea", line: "Harp, flute and cello", scene: "aegean", words: /\b(?:calm\w*|relax\w*|sooth\w*|soft\w*|peaceful|gentle|slow|quiet|chill|nice|sea|ocean|beach|dinner|yoga|meditat\w*|spa|massage|bath|lyre|harp)\b/ },
+  { id: "night", own: true, name: "Night over Olympus", line: "Piano, cello and a few high strings", scene: "constellation", words: /\b(?:night|sleep\w*|asleep|nap|bed|bedtime|dark|evening|dreamy|sad|moody|stars?)\b/ },
+  { id: "morning", own: true, name: "Morning light", line: "Guitar, flute and xylophone", scene: "halo", words: /\b(?:morning|happy|party|clean\w*|cook\w*|bright|cheerful|upbeat|sunny|light|wake|breakfast|workout|exercis\w*|gym)\b/ },
+  { id: "focus", own: true, name: "Deep focus", line: "A steady piano over long tones", scene: "nebula", words: /\b(?:focus|study\w*|work(?:ing)?|homework|concentrat\w*|read\w*|writing|coding|thinking)\b/ },
   { id: "prelude", name: "Prelude in C", by: "Johann Sebastian Bach", line: "Piano", scene: "constellation", play: prelude, words: /\bprelude\b|\bbach\b/ },
   { id: "canon", name: "Canon in D", by: "Johann Pachelbel", line: "Flute, piano, guitar, harp and cello", scene: "laurel", play: canon, words: /\bcanon in d\b/ },
   { id: "elise", name: "Für Elise", by: "Ludwig van Beethoven", line: "Piano, the famous first part", scene: "shield", play: elise, words: /$^/ },
@@ -173,7 +174,7 @@ export const PIECES = Object.freeze([
   { id: "ode", name: "Ode to Joy", by: "Ludwig van Beethoven", line: "Cello, then everyone", scene: "halo", play: () => arranged("ode", { bpm: 96, first: "cello", second: "flute", bed: "guitar" }), words: /$^/ },
   { id: "grace", name: "Amazing Grace", by: "American folk tune", line: "Flute, then cello and harp", scene: "nebula", play: () => arranged("grace", { bpm: 72, first: "flute", second: "cello", bed: "harp" }), words: /$^/ },
 ].map(Object.freeze));
-export const pieceById = id => PIECES.find(p => p.id === id) ?? null;
-/** The notes of a piece. A mood is a new one for every seed. */
-export const notesOf = (piece, seed = 1) => piece.own ? compose(piece.id, seed) : piece.play();
+export const pieceById = id => PIECES.find(p => p.id === id) ?? SOUNDS.find(s => s.id === id) ?? null;
+/** The notes of a piece, or which sound to make. A mood is a new one for every seed. */
+export const notesOf = (piece, seed = 1) => piece.sound ? { sound: piece.id, seed } : piece.own ? compose(piece.id, seed) : piece.play();
 export const instrumentsOf = notes => [...new Set(notes.map(n => n.on))];

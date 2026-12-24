@@ -140,6 +140,12 @@ music | I want to listen to music
 music | play the lyre
 music | can you play something calm while I work
 music | show me the music visualizer
+music | play some music for 30 minutes
+music | play rain sounds to help me sleep
+music | play white noise until 6 am
+musicstop | turn off the music in half an hour
+musickind | play some classical music
+musickind | play some jazz
 
 # Graphs
 graph | plot sin(x)

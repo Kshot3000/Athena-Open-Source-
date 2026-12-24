@@ -56,11 +56,40 @@ const SKY = `czm_material czm_getMaterial(czm_materialInput here) {
   float gone = 1.0 - near, kept = smoothstep(gone * 1.6 - 0.6, gone * 1.6, seen.r);
   float cloud = seen.r * kept * mix(0.12, 0.97, day);
   float shine = max(dot(reflect(-czm_sunDirectionEC, up), normalize(here.positionToEyeEC)), 0.0);
-  float glint = seen.g * (1.0 - cloud) * day * (0.34 * pow(shine, 30.0) + 0.07 * pow(shine, 6.0));
+  float glint = seen.g * (1.0 - cloud) * day * (0.42 * pow(shine, 34.0) + 0.08 * pow(shine, 6.0));
+  // WORLD-CLOUDS-3: clouds stand above the ground. A look at the cloud a little toward the sun says
+  // which side of it is lit, and one a little further whether this ground lies in its shadow.
+  vec3 upW = normalize((czm_inverseView * vec4(up, 0.0)).xyz), east = normalize(vec3(-upW.y, upW.x, 0.00001)), north = cross(upW, east);
+  float level = max(length(upW.xy), 0.12);
+  vec2 lean = vec2(dot(czm_sunDirectionWC, east) / (level * 6.28318), dot(czm_sunDirectionWC, north) / 3.14159) / max(sun, 0.3);
+  float sunward = texture(sky, here.st + lean * 0.0045).r, over = texture(sky, here.st + lean * 0.0085).r;
+  float body = clamp(0.95 + 0.62 * (seen.r - sunward), 0.5, 1.08), shadow = smoothstep(0.2, 0.85, over) * (1.0 - cloud) * day * 0.42 * near;
   vec3 dusk = mix(vec3(1.0, 0.72, 0.5), vec3(1.0), smoothstep(0.0, 0.3, sun));
   vec3 white = mix(vec3(0.10, 0.14, 0.24), dusk * (0.55 + 0.45 * clamp(sun * 1.6, 0.0, 1.0)), day);
-  m.diffuse = mix(vec3(1.0, 0.95, 0.84), white, cloud / max(cloud + glint, 0.001));
-  m.alpha = cloud + glint * near;
+  white *= mix(1.0, body, day);
+  float shone = glint * near, all = cloud + shone + shadow;
+  m.diffuse = (white * cloud + vec3(1.0, 0.95, 0.84) * shone) / max(all, 0.001);
+  m.alpha = min(all, 1.0);
+  return m;
+}`;
+
+/** NOAA's chance of aurora, drawn as people see it: curtains of green with violet between them that lie
+ *  along the circles around the poles, and only where it is dark. The chance itself is not changed. */
+const AURORA = `float spot(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+float mist(vec2 p, float round) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = mod(i.x, round), b = mod(i.x + 1.0, round);
+  return mix(mix(spot(vec2(a, i.y)), spot(vec2(b, i.y)), f.x), mix(spot(vec2(a, i.y + 1.0)), spot(vec2(b, i.y + 1.0)), f.x), f.y);
+}
+czm_material czm_getMaterial(czm_materialInput here) {
+  czm_material m = czm_getDefaultMaterial(here);
+  vec2 st = here.st; float chance = texture(image, st).a, up = (st.t - 0.5) * 180.0;
+  // Whole numbers of steps around the Earth, so there is no seam at 180 degrees.
+  float drift = 3.2 * mist(vec2(st.s * 14.0, up * 0.12), 14.0) + 1.1 * mist(vec2(st.s * 48.0, up * 0.3), 48.0);
+  float fold = mist(vec2(st.s * 20.0, up * 0.42 + drift), 20.0), fine = mist(vec2(st.s * 420.0, up * 0.25 + drift), 420.0);
+  float curtain = 0.3 + 0.95 * smoothstep(0.35, 0.95, fold) * (0.62 + 0.38 * fine);
+  float dark = 1.0 - smoothstep(-0.16, 0.06, dot(normalize(here.normalEC), czm_sunDirectionEC));
+  m.diffuse = mix(vec3(0.42, 0.36, 0.85), vec3(0.20, 0.98, 0.56), smoothstep(0.1, 0.5, fold));
+  m.alpha = clamp(chance * 1.25, 0.0, 1.0) * curtain * mix(0.06, 0.8, dark);
   return m;
 }`;
 
@@ -110,7 +139,7 @@ async function toneMaps() {
 /** WORLD-AIR-2: the air as a soft blue glow around the day side of the Earth, as a photograph from
  *  far away shows it. The engine's own air is a line a few points wide from there, and nearly white.
  *  Worked out for each point of the picture from how near its line of sight passes the ground. */
-const AIR = `uniform sampler2D colorTexture; in vec2 v_textureCoordinates;
+const AIR = `uniform sampler2D colorTexture; uniform float haze; in vec2 v_textureCoordinates;
 const vec3 RADII = vec3(6378137.0, 6378137.0, 6356752.3);
 const float strength = 1.8, thin = 0.016, wide = 0.07, share = 0.4;
 void main() {
@@ -128,7 +157,9 @@ void main() {
   float away = smoothstep(0.12, 0.7, length(eye) - 1.0);
   // Pale at the ground, deeper blue further out, as thin air is.
   vec3 blue = mix(vec3(0.42, 0.72, 1.0), vec3(0.10, 0.36, 1.0), smoothstep(0.0, 0.035, above));
-  out_FragColor = vec4(seen.rgb + blue * air * day * away * strength, seen.a);
+  // Where the engine's air over the ground is not drawn, the ground pales toward the edge here.
+  float over = haze * day * away * step(above, 0.0) * (0.15 + 0.6 * exp(min(above, 0.0) / 0.05));
+  out_FragColor = vec4(mix(seen.rgb, vec3(0.36, 0.62, 1.0), over) + blue * air * day * away * strength, seen.a);
 }`;
 const GLOW = { glowOnly: false, contrast: 110, brightness: -0.5, delta: 1.2, sigma: 2.4, stepSize: 2.2 };
 export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
@@ -162,13 +193,21 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   // WORLD-GLOW-1: what is bright shines a little into the dark beside it: the lit edge of the air, the
   // lights of the cities, the marks. Not on a phone.
   if (!isLight()) { const glow = scene.postProcessStages.bloom; glow.enabled = true; Object.assign(glow.uniforms, GLOW); }
-  if (!isLight()) scene.postProcessStages.add(new C.PostProcessStage({ fragmentShader: AIR }));
+  // On a phone this one pass stands for all the air there is.
+  scene.postProcessStages.add(new C.PostProcessStage({ fragmentShader: AIR, uniforms: { haze: isLight() ? 1 : 0 } }));
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
-  const light = isLight(), SHARP = Math.min(globalThis.devicePixelRatio || 1, light ? 1 : 1.5), TILES = light ? 30 : scene.globe.tileCacheSize;
+  const light = isLight(), dots = globalThis.devicePixelRatio || 1, SHARP = Math.min(dots, 2), TILES = light ? 30 : scene.globe.tileCacheSize;
   // LIGHT-1: on a phone, coarser tiles, no air glow, and 30 pictures a second.
   if (light) { scene.globe.maximumScreenSpaceError = 3; scene.skyAtmosphere.show = scene.globe.showGroundAtmosphere = false; scene.msaaSamples = 1; widget.targetFrameRate = 30; }
+  // WORLD-SHARP-1: the engine asks for hard squares when it draws fewer points than the screen has.
+  widget.canvas.style.imageRendering = "auto"; if (light) scene.postProcessStages.fxaa.enabled = true;
+  // A still Earth is drawn with every point; one that moves with fewer, and with fewer again where that is still slow.
+  let easy = Math.min(SHARP, light ? 1.5 : 2), slow = 0, scale = SHARP;
+  const sharpen = next => { if (next === scale || widget.isDestroyed()) return; scale = next; widget.resolutionScale = next; widget.resize(); widget.canvas.style.imageRendering = "auto"; draw(); };
+  const paced = elapsed => { if (scale !== easy || elapsed <= 0) return; slow = elapsed > (light ? 45 : 30) ? slow + 1 : Math.max(0, slow - 2); if (slow > 40 && easy > 1) { slow = 0; easy = Math.max(1, easy - 0.35); sharpen(easy); } };
+  camera.moveStart.addEventListener(() => sharpen(easy)); camera.moveEnd.addEventListener(() => sharpen(SHARP));
   widget.resolutionScale = SHARP;
   // EARTH-1: NASA's Blue Marble where it is day at the moment shown, and its
   // Black Marble, with the lights of the cities, where it is night.
@@ -177,7 +216,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   }), options));
   earth("day", 3, DAYLIGHT);
   // Cesium shows the night side at three tenths of its light; this gives it back.
-  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 2, gamma: 1.1 });
+  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 1.75, gamma: 1.05 });
   // Drawn with the solid things, straight after the ground: among the
   // translucent ones every glow would leave a dark hole in the clouds.
   const sky = new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: false,
@@ -225,7 +264,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     }));
     return scene.primitives.add(new C.Primitive({ geometryInstances: instances, asynchronous: false, allowPicking: false, appearance: new C.PolylineMaterialAppearance({ translucent: true, material: C.Material.fromType("Color", { color: color(css, alpha) }) }) }));
   };
-  const drawn = [lines(outlines.coast, "#8fdcff", 0.28, 1.2), lines(outlines.border, "#e8cf9a", 0.32, 1)];
+  const drawn = [lines(outlines.coast, "#8fdcff", 0.2, 1.2), lines(outlines.border, "#e8cf9a", 0.26, 1)];
   // The bundled outlines are a few kilometres coarse: right from space, wrong
   // against a close-up picture of the same shore.
   scene.preUpdate.addEventListener(() => {
@@ -301,7 +340,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
         // Marked translucent by hand: Cesium takes an image for opaque, and an
         // opaque sky hides every border, aircraft and GPS cell below it.
         appearance: new C.EllipsoidSurfaceAppearance({ flat: true, translucent: true,
-          material: new C.Material({ fabric: { type: "Image", uniforms: { image: canvas } }, translucent: true }) }) })));
+          material: new C.Material({ fabric: { type: "AthenaAurora", uniforms: { image: canvas }, source: AURORA }, translucent: true }) }) })));
     }
     draw();
   }
@@ -590,7 +629,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   function tick(now) {
     frame = 0;
     if (!running) return;
-    const elapsed = Math.min(100, now - (previous || now)); previous = now;
+    const elapsed = Math.min(100, now - (previous || now)); previous = now; paced(elapsed);
     if (shells.size) { stepShells(); draw(); }
     if (riding) stepRide(now);
     // The idle world turns slowly. A touch, a flight or a chosen place stops it.
@@ -651,7 +690,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       const w = C.SceneTransforms.worldToWindowCoordinates(scene, p, overlay);
       return w ? { x: w.x, y: w.y } : null;
     },
-    start() { if (running) return; running = true; previous = 0; scene.globe.tileCacheSize = TILES; widget.resolutionScale = SHARP; widget.useDefaultRenderLoop = true; widget.resize(); draw(); frame = requestAnimationFrame(tick); },
+    start() { if (running) return; running = true; previous = 0; scene.globe.tileCacheSize = TILES; widget.resolutionScale = scale = SHARP; widget.useDefaultRenderLoop = true; widget.resize(); draw(); frame = requestAnimationFrame(tick); },
     stop() { running = false; cancelAnimationFrame(frame); camera.cancelFlight(); widget.useDefaultRenderLoop = false; },
     /** Closed for a while: give back the graphics memory its pictures take. */
     rest() {

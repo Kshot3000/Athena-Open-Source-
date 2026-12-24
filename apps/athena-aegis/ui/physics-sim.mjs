@@ -45,6 +45,10 @@ export function templePieces() {
   put([0.46, 0.46, 0.46], [0, step + 0.46, 0], 2); put([0.5, 0.5, 0.5], [0, step + 0.92 + 0.5, 0], 1, { shape: "ball" }); return list;
 }
 
+/** Where the button's ball goes: the capitals of the front row. Lower down it
+ *  takes one or two columns and the roof stays up. */
+export const TEMPLE_AIM = Object.freeze({ low: 2.95, high: 3.35, z: 2 });
+
 /** What a piece is to the engine. A gable is three boxes, one on the other. */
 function solid(body, { size: [x, y, z], shape }) {
   if (shape === "ball") return body.addShape(new Sphere(x)); if (shape !== "gable") return body.addShape(new Box(new Vec3(x, y, z)));

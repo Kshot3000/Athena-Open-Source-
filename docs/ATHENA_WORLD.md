@@ -104,9 +104,9 @@ the chat with its sources.
   the star list and the Gaia picture the Night sky view already carries, so
   nothing is downloaded and Cesium's own sky pictures are no longer shipped.
   On a PC what is bright (city lights, the marks, the lit edge of the air)
-  shines softly into the dark. A phone gets smaller sky pictures and no glow.
+  shines softly into the dark. A phone gets smaller sky pictures and not this shine.
 - **Air around it** (WORLD-AIR-2). From far away the engine's own air is a
-  hard, nearly white line a few points wide. On a PC a last step over the
+  hard, nearly white line a few points wide. A last step over the
   finished picture adds a soft blue glow around the day side: for each point
   it works out how near the line of sight passes the ground, pale right at the
   edge and deeper blue further out, lit by where the sun stands and gone on
@@ -114,6 +114,14 @@ the chat with its sources.
   takes over. Coming nearer, the thin clouds go first and the thick ones stay
   white to the end (WORLD-CLOUDS-2); thinned all alike they lay over the sea
   as a grey film.
+- **Clouds with depth, and a sharp picture** (WORLD-CLOUDS-3, WORLD-SHARP-1).
+  The side of a cloud toward the sun is brighter, the other side darker, and
+  thick clouds lay a shadow on the ground. The aurora forecast is drawn as
+  curtains of light on the dark side of the Earth; the chance itself is
+  NOAA's, the folds are drawing. A still Earth has up to two points for each
+  point of the page. One that moves has fewer on a phone, and fewer again
+  where that is still slow. On a phone the air is one light pass for the glow
+  outside and the pale edge over the ground.
 - **Live clouds.** Once an hour the native side fetches NOAA's infrared
   mosaic of the weather satellites (open data, no key). Cold is not always
   cloud, so each place is compared with its own clear view for that month and

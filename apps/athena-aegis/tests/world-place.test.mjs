@@ -149,11 +149,14 @@ test("the air around the Earth is a soft glow that can never blacken the picture
   assert.doesNotMatch(air, /exp\(-above/);
   assert.match(air, /max\(length\(near\), 0\.001\)/);
   assert.match(air, /czm_sunDirectionWC/, "lit by where the sun stands, none on the night side");
-  assert.match(source, /if \(!isLight\(\)\) scene\.postProcessStages\.add\(new C\.PostProcessStage\(\{ fragmentShader: AIR \}\)\);/, "not on a phone");
+  // On a phone this pass is all the air there is, so there it also pales the ground toward the edge.
+  assert.match(source, /fragmentShader: AIR, uniforms: \{ haze: isLight\(\) \? 1 : 0 \}/); assert.match(air, /exp\(min\(above, 0\.0\)/);
+  // The engine sets hard squares whenever it draws fewer points than the screen has.
+  assert.match(source, /imageRendering = "auto"/);
   assert.doesNotMatch(source, /atmosphereRayleighScaleHeight/, "the engine's own air is left as thin as it is");
   // Coming nearer the thin clouds go first; far away (near = 1) every cloud is kept as it was.
   assert.match(source, /float gone = 1\.0 - near, kept = smoothstep\(gone \* 1\.6 - 0\.6, gone \* 1\.6, seen\.r\);/);
-  assert.match(source, /m\.alpha = cloud \+ glint \* near;/);
+  assert.match(source, /shone = glint \* near, all = cloud \+ shone \+ shadow;/);
 });
 
 test("World opens on the sunny side of the Earth", () => {
