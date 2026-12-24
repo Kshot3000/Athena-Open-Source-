@@ -61,6 +61,7 @@ const MARKS = Object.freeze({
   "nav-draw": "draw",
   "nav-qr": "qr",
   "nav-password": "password",
+  "nav-words": "words",
   "nav-pdf": "pdf",
   "nav-room": "room",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",

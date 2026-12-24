@@ -28,6 +28,7 @@ const LINES = [
   ["Stay ready by the clock when you close my window", ["nav-stay"], "stay ready when I close you"],
   ["Keep your calendar", ["nav-calendar"], "what's on my calendar tomorrow?"],
   ["Take meeting notes and translate between two people", ["nav-meeting"], "take meeting notes"],
+  ["Tell you what a word means, or find a better one", ["nav-words"], "another word for happy"],
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
   ["Play chess", ["nav-chess"], "let's play chess"],

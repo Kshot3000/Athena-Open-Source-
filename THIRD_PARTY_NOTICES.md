@@ -796,3 +796,15 @@ the licenses recorded in `athena/models.json`.
   `addd35536511597a02fa0a9ff1e5284677b8883b83e986e43f15a3db996b903e`). None of the package's code is used.
 - Licence: Creative Commons Attribution 3.0 United States (https://creativecommons.org/licenses/by/3.0/us/).
 - Use: all 7,776 words, without the dice numbers, in `apps/athena-aegis/ui/password-words.mjs`. EFF does not endorse Athena.
+
+## Open English WordNet 2026 (the Dictionary, DICTIONARY-1)
+
+- Source: https://github.com/globalwordnet/english-wordnet, tag `2026-edition` (commit
+  `31eff7383c1e4e23e795047ee6ffa5299cc21155`). SHA-256 of GitHub's source archive of that tag:
+  `de26452740b1440d55f095a5a2909aec96dd068caf0445328ad7a23b3c451ae5`.
+- Licence: Creative Commons Attribution 4.0 International, by the Open English WordNet team. Derived from Princeton
+  WordNet, Copyright 2011 by Princeton University, under the WordNet License. Both texts are in
+  `apps/athena-aegis/ui/vendor/wordnet/LICENSE.txt`. Neither endorses Athena.
+- Use: the words, meanings, examples, sounds and links between words, changed in form: cut into 515 small files by
+  `apps/athena-aegis/release/build_dictionary.py`. Proper names are left out, and so are links from other words to
+  those marked as obscene or as ethnic slurs. None of the project's code is used.

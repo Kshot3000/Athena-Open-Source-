@@ -220,6 +220,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-wiki"
   },
   {
+    "name": "Dictionary",
+    "description": "What a word means, other words for it and its opposite, with no internet",
+    "target": "nav-words"
+  },
+  {
     "name": "PDF pages",
     "description": "Combine PDFs and photos, change the pages, fill one in or sign it",
     "target": "nav-pdf"

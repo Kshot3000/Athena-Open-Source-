@@ -167,6 +167,9 @@ import { hideSecret, parseQrRequest, qrAnswer } from "./qr-source.mjs";
 import { createQrView } from "./qr-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
+import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
+import { createBook } from "./words-book.mjs";
+import { createWordsView } from "./words-view.mjs";
 import { parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
 import { createPdfView } from "./pdf-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
@@ -4687,6 +4690,15 @@ $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // STRONG-PASSWORD-1: a new password, drawn here. It never enters a chat, the storage or the net.
 const passwordView=createPasswordView($("password"),{locale:LOCALE,copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),wifi:password=>qrView.open({kind:"wifi",fields:{password}})});
 $("nav-password").addEventListener("click",()=>{closeMenu();passwordView.open();});
+// DICTIONARY-1: what a word means, from a book of words on this device. A word that is not in it goes to her model.
+const wordBook=createBook();
+const wordsView=createWordsView($("words"),{book:wordBook,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}});
+$("nav-words").addEventListener("click",()=>{closeMenu();void wordsView.open();});
+async function handleWordRequest(request,content,t,options={}){
+  let found=null;try{found=await wordBook.find(request.word);}catch{/* the file did not load: her model answers */}
+  const reply=wordAnswer(request,found);if(!reply)return false;
+  wordsView.hold(found.word);answerLocally(t,content,reply,"words",options);return true;
+}
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
 const pdfView=createPdfView($("pdf"),{save:saveMadeFile,locale:LOCALE});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
@@ -5379,6 +5391,9 @@ async function sendMessage(options={}){
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
+  // A child's dictionary would need another book: this one has every word.
+  const wordRequest=!task&&!seeing&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(content)??parseWordRequest(said):null;
+  if(wordRequest){const vt=current();if(vt&&await handleWordRequest(wordRequest,content,vt,options))return;}
   const drawRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseDrawRequest(asked):null;
   if(drawRequest){const kt=current();if(kt){await handleDrawRequest(drawRequest,content,kt,options);return;}}
   const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved):null;
@@ -6731,5 +6746,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parsePasswordRequest,parsePdfRequest
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest
 ]),3000);
