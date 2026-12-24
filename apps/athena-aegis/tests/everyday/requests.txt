@@ -1405,3 +1405,10 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+markets | show me a chart of bitcoin
+markets | tesla chart for the last 5 years
+markets | technical analysis of nvidia
+markets | compare bitcoin and ethereum this year
+markets | what are the top gainers today
+markets | add tesla to my watchlist
+now | apple stock

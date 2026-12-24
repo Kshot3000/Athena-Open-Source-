@@ -19,7 +19,7 @@ test("every first page has its picture and every idea its small sign", () => {
     for (const [, icon] of code.matchAll(/icon: "([\w-]+)"/g)) assert.ok(existsSync(new URL(`assets/olympus/app-${icon}.svg`, ui)), `${name}: ${icon}`);
   }
   // The eighth is Right now with no internet (NOW-OFFLINE-1).
-  assert.equal(pages, 8);
+  assert.equal(pages, 9);
 });
 test("an empty page is hidden on the main screen only, not in every window", () => {
   // Connections and Add-ons opened to nothing at all while nothing was added.

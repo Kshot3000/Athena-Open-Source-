@@ -55,7 +55,7 @@ const COMPANIES = new Map(Object.entries({
 /** `how`: "stock" when the words said so, "company" when a known company name
  * is enough, "price" when only a coin, index or ticker is: "how much is
  * Netflix" asks about a subscription, not a share. */
-function priced(raw, how) {
+export function priced(raw, how) {
   const sure = how === "stock";
   const name = raw.trim().replace(/^(?:the|a) (?=\S)/i, "").replace(/'s$/i, "").replace(/^\$/, "");
   const index = INDEXES.find(item => item.words.test(name));

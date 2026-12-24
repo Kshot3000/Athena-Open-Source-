@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./pulse.css">
 <link rel="stylesheet" href="./now.css">
+<link rel="stylesheet" href="./markets.css">
 <link rel="stylesheet" href="./sky.css">
 <link rel="stylesheet" href="./molecule.css">
 <link rel="stylesheet" href="./music.css">
@@ -130,6 +131,7 @@
         <p class="oly-page-line">See what is happening, near and far.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-now" class="ability" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Right now</b></strong><span class="ability-line">Weather, news, sports and markets</span></span></button>
+          <button type="button" id="nav-markets" class="ability" aria-haspopup="dialog" aria-controls="markets"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-markets.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Markets</b></strong><span class="ability-line">Stock and crypto charts, explained</span></span></button>
           <button type="button" id="nav-world" class="ability" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">World</b></strong><span class="ability-line">Events and places on a turning Earth</span></span></button>
           <button type="button" id="nav-map" class="ability" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Maps</b></strong><span class="ability-line">Find a street or a town, even offline</span></span></button>
           <button type="button" id="nav-places" class="ability" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Real places</b></strong><span class="ability-line">Walk around real places in 3D</span></span></button>
@@ -672,6 +674,59 @@
   </footer>
 </dialog>
 
+<dialog id="markets" class="pulse now markets" aria-labelledby="markets-title">
+  <header class="pulse-bar">
+    <h2 id="markets-title" tabindex="-1" autofocus>Markets</h2>
+    <form class="pulse-form" data-markets="form">
+      <label class="sr-only" for="markets-input">Find a stock or a coin</label>
+      <input id="markets-input" data-markets="input" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A company, a coin or a symbol">
+      <button type="submit">Show</button>
+      <ul class="markets-found" data-markets="found" aria-label="Found" hidden></ul>
+    </form>
+    <button type="button" class="pulse-close" data-markets="close" aria-label="Close markets">×</button>
+  </header>
+  <div class="markets-body" data-markets="body">
+    <aside class="markets-side" aria-label="Lists">
+      <div class="now-rail now-leagues" data-markets="lists" role="group" aria-label="Which list"></div>
+      <ul class="now-prices markets-list" data-markets="list"></ul>
+    </aside>
+    <div class="markets-main" data-markets="main" data-state="empty">
+      <div data-markets="gap" hidden></div>
+      <section class="now-card markets-stage" aria-label="Chart">
+        <div class="markets-head">
+          <div class="markets-title"><h3 data-markets="name"></h3><button type="button" data-markets="watch" aria-pressed="false">Add to my list</button></div>
+          <p class="markets-price" data-markets="price"></p>
+          <dl class="now-facts" data-markets="facts"></dl>
+        </div>
+        <div class="markets-tools">
+          <div class="markets-set" data-markets="ranges" role="group" aria-label="How far back"></div>
+          <div class="markets-acts">
+            <button type="button" data-markets="drawings" aria-expanded="false">Indicators</button><button type="button" data-markets="compare">Compare</button><button type="button" data-markets="mark" aria-pressed="false">Mark a price</button><button type="button" data-markets="unmark" hidden>Remove marks</button>
+            <div class="markets-menu" data-markets="menu" role="group" aria-label="Indicators" hidden><div class="markets-set" data-markets="style" role="group" aria-label="How it is drawn"></div><div data-markets="switches"></div></div>
+          </div>
+        </div>
+        <form class="markets-pair" data-markets="pair" hidden><label class="sr-only" for="markets-other">Compare with</label><input id="markets-other" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Compare with, such as gold or Ethereum"><button type="submit">Compare</button></form>
+        <p class="markets-readout" data-markets="readout"></p>
+        <div class="markets-chart" data-markets="chart" tabindex="0" role="application" aria-label="Chart"></div>
+        <div class="markets-under"><button type="button" class="markets-credit" data-markets="credit">Charts by TradingView</button><span></span><button type="button" data-markets="wider" aria-label="See more of the past">−</button><button type="button" data-markets="nearer" aria-label="Look closer">+</button><button type="button" data-markets="whole">Reset view</button></div>
+      </section>
+      <div class="markets-pages">
+        <section class="now-card" aria-labelledby="markets-read"><header><h3 id="markets-read">What the chart says</h3><small>From the daily chart</small></header><p class="markets-said" data-markets="said"></p><div class="markets-signs" data-markets="read"></div><button type="button" class="now-more" data-markets="ask">Ask Athena about this chart</button><p class="now-note">This describes past prices. It is not a forecast or financial advice.</p></section>
+        <section class="now-card" aria-labelledby="markets-news"><header><h3 id="markets-news">In the news</h3><small>Google News</small></header><ol class="now-stories" data-markets="news"></ol></section>
+      </div>
+    </div>
+  </div>
+  <section class="pulse-panel now-consent" data-markets="consent" aria-label="Permission" hidden>
+    <p data-markets="sources"></p>
+    <button type="button" class="now-gold" data-markets="agree">Look it up</button>
+  </section>
+  <footer class="now-athena">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
+    <p data-markets="line"></p>
+    <div><button type="button" data-markets="refresh">Check again</button><button type="button" class="now-gold" data-markets="brief">Brief me</button></div>
+    <span class="sr-only" role="status" aria-live="polite" data-markets="status"></span>
+  </footer>
+</dialog>
 <dialog id="now" class="pulse now" aria-labelledby="now-title">
   <header class="pulse-bar">
     <h2 id="now-title" tabindex="-1" autofocus>Right now</h2>

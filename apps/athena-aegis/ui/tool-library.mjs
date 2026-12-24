@@ -11,6 +11,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-now"
   },
   {
+    "name": "Markets",
+    "description": "Stock and crypto charts with indicators, news and what they mean",
+    "target": "nav-markets"
+  },
+  {
     "name": "Long jobs",
     "description": "Give her something to research and get a finished report with its sources",
     "target": "nav-jobs"

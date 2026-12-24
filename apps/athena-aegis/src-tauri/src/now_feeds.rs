@@ -54,6 +54,11 @@ const LEAGUES: [(&str, &str); 11] = [
     ("ucl", "soccer/uefa.champions"),
 ];
 
+/// How much of a chart, and how long one of its bars is.
+const CANDLES: [(&str, &str); 6] = [("5d", "5m"), ("1mo", "30m"), ("3mo", "1h"), ("2y", "1d"), ("10y", "1wk"), ("max", "1mo")];
+/// Lists Yahoo Finance keeps, and how many rows to ask for.
+const MOVERS: [(&str, &str, &str); 4] = [("gainers", "day_gainers", "20"), ("losers", "day_losers", "20"), ("active", "most_actives", "20"), ("coins", "all_cryptocurrencies_us", "80")];
+
 #[derive(Debug, PartialEq)]
 pub struct Plan {
     pub url: String,
@@ -135,6 +140,24 @@ pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f6
             let mut url = reqwest::Url::parse("https://query1.finance.yahoo.com/v8/finance/chart/").map_err(|e| e.to_string())?;
             url.path_segments_mut().map_err(|_| "Athena could not build that lookup.")?.pop_if_empty().push(&symbol(query, "^.-=", 12)?);
             build(url.as_str(), &[("range", "1d"), ("interval", "5m")], 60)
+        }
+        // MARKETS-1: one symbol's candles, "NVDA:2y". The range names the size of a bar.
+        "candles" => {
+            let (name, range) = query.split_once(':').unwrap_or((query, ""));
+            let (_, step) = CANDLES.iter().find(|(id, _)| *id == range).ok_or("That is not a range Athena can look up.")?;
+            let mut url = reqwest::Url::parse("https://query1.finance.yahoo.com/v8/finance/chart/").map_err(|e| e.to_string())?;
+            url.path_segments_mut().map_err(|_| "Athena could not build that lookup.")?.pop_if_empty().push(&symbol(name, "^.-=", 20)?);
+            build(url.as_str(), &[("range", range), ("interval", step)], if range == "5d" { 45 } else { 120 })
+        }
+        // Up to twenty prices in one answer, "AAPL,BTC-USD".
+        "sparks" => {
+            let names: Vec<String> = query.split(',').map(|name| symbol(name, "^.-=", 20)).collect::<Result<_, _>>()?;
+            if names.len() > 20 { return Err("That is more than Athena can look up at once.".into()); }
+            build("https://query1.finance.yahoo.com/v7/finance/spark", &[("symbols", &names.join(",")), ("range", "1d"), ("interval", "15m")], 45)
+        }
+        "movers" => {
+            let (_, id, count) = MOVERS.iter().find(|(name, _, _)| *name == query).ok_or("Aegis refused this lookup: that list is not on the list.")?;
+            build("https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved", &[("scrIds", id), ("count", count)], 60)
         }
         "company" => build("https://query1.finance.yahoo.com/v1/finance/search", &[
             ("q", &research_feed::check_topic(query)?), ("quotesCount", "6"), ("newsCount", "0")], 3600),
@@ -235,6 +258,7 @@ mod tests {
             ("scores", "nfl", "site.api.espn.com"), ("yesterday", "nba", "site.api.espn.com"), ("day", "epl:20261226", "site.api.espn.com"),
             ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"), ("rates", "", "api.coinbase.com"), ("quote", "USDMXN=X", "query1.finance.yahoo.com"),
             ("quote", "^GSPC", "query1.finance.yahoo.com"), ("company", "Apple", "query1.finance.yahoo.com"),
+            ("candles", "BTC-USD:5d", "query1.finance.yahoo.com"), ("candles", "^GSPC:max", "query1.finance.yahoo.com"), ("sparks", "AAPL,^IXIC,NIGHT39064-USD", "query1.finance.yahoo.com"), ("movers", "gainers", "query1.finance.yahoo.com"),
             ("place", "Denver", "geocoding-api.open-meteo.com"), ("weather", "", "api.open-meteo.com"),
         ] {
             let url = url(kind, query);
@@ -246,6 +270,7 @@ mod tests {
         for (kind, query) in [("", ""), ("https://example.com", ""), ("news", "https://example.com"), ("news", "TOP"),
             ("scores", "../nfl"), ("yesterday", ""), ("day", "epl"), ("day", "epl:2026122"), ("day", "epl:20261226&x"), ("day", "x:20261226"), ("schedule", "nba"), ("schedule", "nba:"), ("schedule", "nba:1/../2"),
             ("schedule", "nba:1:x"), ("schedule", "nba:1:next:x"), ("schedule", "nba:12345678"), ("coin", "btc"), ("rates", "EUR"), ("coin", "BTC/../x"), ("quote", ""), ("quote", "^"), ("quote", "AAPL/.."), ("quote", "AAPL?x=1"),
+            ("candles", "AAPL"), ("candles", "AAPL:1d"), ("candles", ":2y"), ("candles", "AAPL/../x:2y"), ("candles", "AAPL:2y&x=1"), ("sparks", ""), ("sparks", "AAPL,"), ("sparks", "AAPL,x y"), ("sparks", "A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A"), ("movers", "day_gainers"), ("movers", ""),
             ("search", ""), ("search", "password = Sup3rS3cretValue99"), ("place", "a\u{200b}b")] {
             assert!(plan(kind, query, None, None, NOW).is_err(), "{kind} {query}");
         }
@@ -257,6 +282,7 @@ mod tests {
         // 03:00 UTC is still the evening before in the leagues' own calendar.
         assert_eq!((yesterday(NOW), yesterday(NOW - 15 * 3600)), ("20261221".into(), "20261220".into()));
         assert_eq!(url("schedule", "nba:13").path(), "/apis/site/v2/sports/basketball/nba/teams/13/schedule");
+        assert_eq!((url("candles", "BTC-USD:2y").path(), url("candles", "BTC-USD:2y").query()), ("/v8/finance/chart/BTC-USD", Some("range=2y&interval=1d")));
         assert_eq!(url("quote", "BRK-B").path(), "/v8/finance/chart/BRK-B");
         assert!(url("search", "site:evil.example war").query_pairs().any(|(k, v)| k == "q" && v == "site evil.example war when:7d"));
         let weather = url("weather", "");

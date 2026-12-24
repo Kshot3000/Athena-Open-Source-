@@ -15,6 +15,7 @@ it works before one is loaded.
   "exchange rate for the yen", then "and in euros?", "what about 200" or
   "the other way round".
 - **Crypto:** "bitcoin price", "crypto prices".
+- **Charts and indicators** have their own page, [Markets](MARKETS.md).
 - **News:** "war news", "politics news", "tech news", "latest on the
   election".
 - **Everything at once:** "catch me up", or **Right now** in the

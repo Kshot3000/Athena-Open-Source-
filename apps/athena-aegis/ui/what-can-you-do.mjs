@@ -32,6 +32,7 @@ const LINES = [
   ["Tell you what a word means, or find a better one", ["nav-words"], "another word for happy"],
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
+  ["Chart a stock or a coin, and say what it shows", ["nav-markets"], "show me a chart of bitcoin"],
   ["Play chess", ["nav-chess"], "let's play chess"],
   ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],

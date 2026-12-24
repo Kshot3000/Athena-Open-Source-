@@ -43,7 +43,7 @@ const PLACES = [
   ["the weather", "weather|forecast|weather forecast", "show me the weather"],
   ["the news", "news|headlines", "show me the news"],
   ["the scores", "sports|sports scores|scores|games today|sport", "show me the scores"],
-  ["the markets", "markets?|stocks?|stock market|stock prices", "how are the markets doing today"],
+  ["Markets", "markets?|stocks?|stock market|stock prices|(?:stock|crypto|price|market)s? charts?|stocks and crypto|crypto(?: prices)?|(?:my )?(?:stock |crypto )?watch ?list", "open markets"],
   ["Last 30 days", "last (?:30|thirty) days|past (?:30|thirty) days", "open last 30 days"],
   ["Calendar", "calend[ae]r|schedule|agenda", "open my calendar"],
   ["Reminders", "reminders?|alarms?|timers?", "open my reminders"],
