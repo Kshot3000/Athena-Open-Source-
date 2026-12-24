@@ -181,6 +181,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-guess"
   },
   {
+    "name": "Sudoku",
+    "description": "Four levels, small notes, and hints that tell you why",
+    "target": "nav-sudoku"
+  },
+  {
     "name": "Hand control",
     "description": "Turn, zoom and open things in the air, through your camera",
     "target": "nav-hands"

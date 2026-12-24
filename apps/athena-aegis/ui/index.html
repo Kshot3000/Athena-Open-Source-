@@ -54,6 +54,7 @@
 <link rel="stylesheet" href="./qr.css">
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
+<link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./words.css">
 <link rel="stylesheet" href="./pdf.css">
 <link rel="stylesheet" href="./mail.css">
@@ -169,6 +170,7 @@
         <div class="oly-abilities">
           <button type="button" id="nav-chess" class="ability" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Chess</b></strong><span class="ability-line">Play a game against her</span></span></button>
           <button type="button" id="nav-guess" class="ability" aria-haspopup="dialog" aria-controls="guess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-guess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Guess the word</b></strong><span class="ability-line">Six tries, and a new word every day</span></span></button>
+          <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
           <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
           <button type="button" id="nav-room" class="ability" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">In your room</b></strong><span class="ability-line">See Athena in your own room</span></span></button>
@@ -1712,6 +1714,29 @@
     <p class="guess-stats" data-guess="stats"></p>
     <div class="guess-acts"><button type="button" class="guess-gold" data-guess="another">Another word</button><button type="button" data-guess="look">Look it up</button><button type="button" data-guess="copy">Copy my result</button></div>
   </section>
+</dialog>
+<dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">
+  <header class="pulse-bar">
+    <h2 id="sudoku-title" tabindex="-1">Sudoku</h2>
+    <button type="button" class="pulse-close" data-sudoku="close" aria-label="Close Sudoku">×</button>
+  </header>
+  <div class="sudoku-levels" role="group" aria-label="How hard"><button type="button" data-sudoku-level="easy" aria-pressed="true">Easy</button><button type="button" data-sudoku-level="medium" aria-pressed="false">Medium</button><button type="button" data-sudoku-level="hard" aria-pressed="false">Hard</button><button type="button" data-sudoku-level="expert" aria-pressed="false">Expert</button></div>
+  <div class="sudoku-stage"><div class="sudoku-board" data-sudoku="board" role="grid" aria-label="The board" tabindex="0"></div></div>
+  <div class="sudoku-side">
+    <div class="sudoku-words">
+      <p class="sudoku-rule" data-sudoku="rule">Every row, column and box holds each number from 1 to 9 once.</p>
+      <p data-sudoku="said" role="status"></p>
+    </div>
+    <div class="sudoku-keys" data-sudoku="keys">
+      <div class="sudoku-pad" data-sudoku="pad" role="group" aria-label="Numbers"></div>
+      <div class="sudoku-acts"><button type="button" data-sudoku="notes" aria-pressed="false">Notes</button><button type="button" data-sudoku="clear">Erase</button><button type="button" data-sudoku="undo">Undo</button><button type="button" data-sudoku="hint">Hint</button><button type="button" data-sudoku="fresh">New puzzle</button></div>
+    </div>
+    <section class="sudoku-end" data-sudoku="end" aria-label="How it went" hidden>
+      <p class="sudoku-title">Solved</p>
+      <p data-sudoku="stats"></p>
+      <button type="button" class="sudoku-gold" data-sudoku="another">Another puzzle</button>
+    </section>
+  </div>
 </dialog>
 <dialog id="password" class="pulse password" aria-labelledby="password-title">
   <header class="pulse-bar">
