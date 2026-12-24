@@ -1,6 +1,11 @@
 # Athena + Aegis — Qwen-first Windows and Android app
 
-**Status: source-level application prototype, not a downloadable release.**
+**Status: early test builds are public.** The current build is
+[0.1.2 for Windows and Android](release/UPDATES.md), published
+2026-12-23 as a free download; it is an early test build with rough
+edges, not a finished product, and the Windows installer carries no
+publisher's certificate yet. What a person downloading it is told is
+in [docs/EARLY_TEST.md](../../docs/EARLY_TEST.md).
 
 The owner requires a **locally bundled Qwen model inside every customer installation**.
 Athena and Aegis are two interchangeable assistants on top of that model,
@@ -11,9 +16,9 @@ and a supported update path.
 
 | Edition | Core model | Distribution | Current status |
 |---|---|---|---|
-| Windows PC | **Qwen3.5-4B** | One signed Windows x64 MSIX with both modes, model and runtime included | Shared app UI + guarded local runner integration in source; **no signed installer, quantized GGUF, or runtime staged** |
+| Windows PC | **Qwen3.5-4B** (bundled default; larger brains selectable under Models) | The one-click Windows installer (about 120 MB: app and engine; brain, voice and hearing arrive afterwards through the app's own checked downloads) | Early test build 0.1.2 is public; the installer is signed for updates with the owner's update key but has **no publisher's certificate** yet |
 | Windows PC on the test rig | **Qwen3.5-4B** | The same PC app (`athena-aegis-app.exe`), built unbundled by the verified-tree launcher | The rig serves the PC model itself through its local server; there is no separate Dev app (DEV-COLLAPSE-1). See [the PC app on the test rig](../../docs/DEV_APP.md). |
-| Android mobile | **Qwen3.5-4B** | Signed APK from athenaaegissystems.com, model included | Mobile-responsive app UI only; **native Android inference adapter, signing and APK/model packaging not yet implemented** |
+| Android mobile | **Qwen3.5-2B** to start (PHONE-2B-1); **Qwen3.5-4B** selectable, **Qwen3.5-0.8B** Lite | Signed APK from the Releases page / athenaaegissystems.com, model included | Native on-device runtime, signing and APK/model packaging shipped in the 0.1.1/0.1.2 early test builds; **the 2B start model has no measured speed on a real phone yet**, and the public APK's own device gate is still owed |
 
 Google Play can be considered later, but is not required for the initial
 distribution. All editions run inference on the device. The customer Windows
@@ -22,6 +27,8 @@ Dev reads the existing local server key in its native process.
 
 Official Qwen model repositories:
 - https://huggingface.co/Qwen/Qwen3.5-4B
+- https://huggingface.co/Qwen/Qwen3.5-2B
+- https://huggingface.co/Qwen/Qwen3.5-0.8B
 
 Qwen license pages currently identify Apache-2.0. Release operators must
 review the exact weights, quantization and bundled runtime licenses,
@@ -115,9 +122,10 @@ chosen Qwen GGUF build, launched by the Rust app with these restrictions:
 This is Qwen model inference, not a separate offline web service product.
 The helper is simply the computation engine that executes Qwen on the PC.
 
-The Android app must use a true native on-device model runtime. It must
+The Android app uses a true native on-device model runtime. It must
 not quietly connect to a PC, localhost proxy or external inference server.
-Until that implementation exists, Android clearly reports model unavailable.
+Where the chosen brain cannot start — for example the 4B where Hexagon
+does not start — Android says why instead of falling back silently.
 
 ## Skills
 
@@ -174,9 +182,9 @@ npm run android:init
 npm run android:dev
 \`\`\`
 
-A build or browser preview does not imply Android's local inference engine
-is ready. Android SDK/NDK, packaging, device compatibility and signed
-APK delivery need real hardware validation.
+A build or browser preview is not device proof. Android's local
+inference engine ships in the public APKs, but device compatibility
+and the 2B start model still need real hardware validation.
 
 ## Standard Windows PC installer
 
@@ -193,21 +201,27 @@ check their hashes. Stage the PC model in a separate release checkout so the
 rig checkout stays clean. See the [reference PC build](release/CANDIDATE_MODELS.md).
 On the test rig, use [the verified-tree launcher](../../docs/DEV_APP.md).
 
-## Android release blockers
+## Android device gates still owed
 
-1. Implement and benchmark a Qwen3.5-4B compatible native Android
-   inference adapter, including its tokenizer/chat template, CPU/GPU/NPU
-   behavior, failure and cancellation paths.
-2. Select a quantized model and test on real devices for storage,
-   RAM, token speed, temperature, battery and model startup.
-3. Package the model with the signed APK or approved split-install
-   mechanism **such that customers receive the full model locally**.
-4. Validate current Android sideload, developer verification, permission,
-   signing key and update requirements.
-5. Verify actual cold-start chat **with Wi-Fi and mobile data disabled**.
+The native Android inference adapter, its tokenizer/chat template,
+Hexagon/CPU behavior, failure and cancellation paths, and packaging
+the model inside the signed APK are implemented and shipped in the
+public early test builds (0.1.1/0.1.2). What is still owed is proof
+on real phones, not the implementation:
 
-Google Play remains an optional future channel. No Android APK in this
-repository has been proven to run Qwen locally.
+1. Benchmark the shipped standard APK — whose start model is now the
+   Qwen3.5-2B — on real devices for storage, RAM, token speed,
+   temperature, battery and model startup. No 2B speed on a real
+   phone is known yet.
+2. Verify actual cold-start chat on the public APK **with Wi-Fi and
+   mobile data disabled**.
+3. Keep validating Android sideload, developer verification,
+   permission, signing key and update requirements as they change.
+
+Google Play remains an optional future channel. The Qwen evidence on
+a real phone so far is the 4B's: Kyle's Fold7 Hexagon-or-error test
+build, 2026-12-12, Ready at 16.4 tok/s — one phone, test package;
+the public APK still owes its own device gate.
 
 ## Testing and limits
 
@@ -250,11 +264,11 @@ build in a sandbox that cannot reach GitHub releases, point
 The application has an **Updates & versions** panel inside the navigation. Development and browser builds show the current version and clearly report that updates are unavailable. They never make background update requests. A production Windows release built with the optional `signed-updates` feature can *check* the official HTTPS update endpoint and, after explicit user approval, download/install a release validated against the **pinned Tauri signing public key**. No arbitrary URL, file path, model provider or executable is accepted from the UI.
 
 - The standard Windows package updates when the user opens a newer signed MSIX from their installation access. The separately configured NSIS build retains its Tauri update feed.
-- Android: direct website APK plan. Android package identity and the original APK signing key must remain constant across upgrades. The OS must present an approval/install flow; there is no silent APK update or shipped native Qwen inference yet.
+- Android: direct website APK plan. Android package identity and the original APK signing key must remain constant across upgrades. The OS must present an approval/install flow; there is no silent APK update. Native Qwen inference ships in the public APKs.
 - A release signing key is **not** included in this repository. The application does not magically update until an approved release operator provisions and safeguards real keys, creates the signed installers, hosts the release metadata on the official domain and verifies it on real devices.
 - Chat threads live in memory by default. With the Memory panel's keep setting on, they are kept in the app's local webview storage (versioned envelope, ui/conversation-store.mjs). That storage is not encrypted; an encrypted native store is still owed before the commercial launch.
 
-See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. This work provides update infrastructure, **not a publicly downloadable installer**.
+See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. The early test installer built on this infrastructure **is** publicly downloadable (0.1.2, 2026-12-23); it has no publisher's certificate yet, and signing ceremonies stay the owner's.
 
 ### Native Aegis output boundary (AEGIS-NATIVE-1)
 
