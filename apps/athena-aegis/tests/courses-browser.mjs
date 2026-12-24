@@ -49,7 +49,7 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, op
   await page.reload(); await page.waitForTimeout(1200); await openAbility(page, "nav-lessons"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(1200);
   assert.equal(await page.locator(".lessons-going button").count(), 3); await shot(`${label}-again`);
   await page.click('.lessons-going button:has-text("Beekeeping")'); await page.click("text=Remove this course"); await page.click("text=Delete it and its lessons?"); assert.equal(Object.keys((await kept()).courses).length, 3);
-  await page.click('.lessons-subjects button:has-text("Mathematics")'); await page.click('.lessons-courses button:has-text("Algebra") >> nth=0'); await page.click("text=Go on with lesson 2"); await page.waitForSelector(".lessons-question"); assert.equal(await page.textContent(".lessons-head h3"), "Solving for x");
+  await page.click('.lessons-subjects button:has-text("Mathematics")'); await page.click('.lessons-courses button:has-text("Algebra") >> nth=0'); await page.click(".lessons-course >> text=Go on with lesson 2"); await page.waitForSelector(".lessons-question"); assert.equal(await page.textContent(".lessons-head h3"), "Solving for x");
   assert.deepEqual(errors, []); await context.close();
 }));
 await app.close();
