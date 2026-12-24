@@ -54,7 +54,7 @@ something after 2023.
 - Half of those files is footnotes and records of who edited what. Athena fetches only
   the stretches with an article's name, words, facts and tables, 19.6 GB of 37.2 GB
   (`wiki_cuts.rs`). The page keeps what arrived when it is paused or cut off.
-- After the download she makes it searchable, once. It took @@BUILD@@ minutes on a
+- After the download she makes it searchable, once. It took 22 minutes on a
   4-core cloud machine without a graphics card. Athena can be used meanwhile. If she is
   closed, it goes on from the last whole file the next time she starts.
 - Wikimedia's files hold 413,257 articles twice, in an older and a newer state. Only
@@ -66,9 +66,9 @@ something after 2023.
 
 How good it is: `real_wikipedia` with the folder of the full one asks the same 85
 questions and 36 more, which also set its weights: the answer was in the passages the
-model gets for @@TUNED@@ of 121. Of 25 new questions, asked only after that, it held
-@@NEW@@. A search took about @@MS@@ of a second. The questions of the weak kind are the
-same: "the first World Cup", "the author of 1984".
+model gets for 115 of 121. Of 25 new questions, asked only after that, it held
+22. A search took about a tenth of a second. The questions of the weak kind are the
+same: "the author of 1984", "who discovered gravity".
 
 ## Limits
 
