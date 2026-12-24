@@ -27,14 +27,16 @@ export const DRAWINGS = Object.freeze([
   ["levels", "Support and resistance", "Prices where it turned round more than once"], ["rsi", "RSI", "How strong the gains are against the losses, 0 to 100"], ["macd", "MACD", "Whether a move is gaining or losing pace"], ["log", "Even steps in percent", "Makes a rise of 10% as tall at $1 as at $1,000"],
 ].map(([id, label, line]) => Object.freeze({ id, label, line })));
 const LOOK = { style: "candles", volume: true, averages: true, bands: false, levels: false, rsi: false, macd: false, log: false };
+// A year of candles under three averages is a tangle on a phone: there it begins with one line.
+const SMALL = { style: "line", averages: false };
 const reasonOf = error => String(error?.message ?? error).slice(0, 220);
 
 /** What is kept on this device, checked again on load. */
-export function admitMarkets(raw) {
-  const list = Array.isArray(raw?.watch) ? raw.watch : FIRST, seen = new Set(), look = { ...LOOK }, marks = {};
+export function admitMarkets(raw, phone = false) {
+  const list = Array.isArray(raw?.watch) ? raw.watch : FIRST, seen = new Set(), look = { ...LOOK, ...(phone && SMALL) }, marks = {};
   const watch = list.flatMap(row => isSymbol(row?.symbol) && !seen.has(row.symbol) && seen.add(row.symbol) ? [{ symbol: row.symbol, name: clean(typeof row.name === "string" ? row.name : "", 60) || row.symbol }] : []).slice(0, MOST);
   for (const key of Object.keys(LOOK)) if (typeof raw?.look?.[key] === typeof LOOK[key]) look[key] = raw.look[key];
-  if (!["candles", "line"].includes(look.style)) look.style = "candles";
+  if (!["candles", "line"].includes(look.style)) look.style = LOOK.style;
   for (const [symbol, prices] of Object.entries(raw?.marks ?? {})) if (isSymbol(symbol) && Array.isArray(prices)) { const good = prices.filter(price => Number.isFinite(price) && price > 0).slice(0, 8); if (good.length) marks[symbol] = good; }
   return { watch, marks, look, range: RANGES.some(range => range.id === raw?.range) ? raw.range : "1y", last: isSymbol(raw?.last) ? raw.last : watch[0]?.symbol ?? "^GSPC" };
 }
@@ -58,10 +60,10 @@ export function createMarkets(root, host) {
   const $ = name => root.querySelector(`[data-markets="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries(["form", "input", "found", "lists", "list", "body", "main", "gap", "name", "price", "facts", "watch", "ranges", "style", "drawings", "menu", "switches", "compare", "pair", "mark", "unmark", "readout", "chart", "whole", "nearer", "wider", "said", "read", "news", "credit", "consent", "sources", "agree", "line", "ask", "brief", "refresh", "close", "status"].map(name => [name, $(name)]));
+  const ui = Object.fromEntries(["form", "input", "found", "lists", "list", "body", "main", "gap", "name", "price", "facts", "watch", "ranges", "style", "drawings", "menu", "switches", "compare", "pair", "mark", "unmark", "readout", "lean", "again", "chart", "whole", "nearer", "wider", "said", "read", "news", "credit", "consent", "sources", "agree", "line", "ask", "brief", "refresh", "close", "status"].map(name => [name, $(name)]));
   let kept = load(), list = "mine", rows = [], symbol = "", shown = null, daily = null, read = null, other = null, stories = [], run = 0, listRun = 0, foundRun = 0, turn = 0, timer = 0, typing = 0, pending = null, chart = null, talking = false, picking = false, comparing = false, held = null, frame = 0;
 
-  function load() { let raw = null; try { raw = JSON.parse(host.storage()?.getItem(MARKETS_KEY)); } catch { /* Start with the first list. */ } return admitMarkets(raw); }
+  function load() { let raw = null; try { raw = JSON.parse(host.storage()?.getItem(MARKETS_KEY)); } catch { /* Start with the first list. */ } return admitMarkets(raw, host.phone); }
   function keep() { try { host.storage()?.setItem(MARKETS_KEY, JSON.stringify(kept)); } catch { /* It lasts until the app closes. */ } }
   const say = (text, tone = "") => { ui.line.textContent = text; ui.line.dataset.tone = tone; };
   const status = text => { ui.status.textContent = text; };
@@ -109,17 +111,22 @@ export function createMarkets(root, host) {
     ui.name.replaceChildren(plain(make("strong", "", item.name)), ...(short && short !== item.name ? [plain(make("small", "", short))] : []));
     const span = range.id === "1d" ? isCoin(item) ? "in the last 24 hours" : open === false ? "in the last session" : "today" : range.words;
     ui.price.replaceChildren(make("b", "", priceOf(item)(item.price)), delta(over), make("small", "", span), make("small", "markets-when", [open === false ? "Closed" : open ? "Open" : "", `${shown.stale ? "older copy from " : ""}${stamp(item.time ?? shown.at)}`].filter(Boolean).join(" · ")));
-    const facts = [["Day's range", item.low === null || item.high === null ? null : `${priceOf(item)(item.low)} – ${priceOf(item)(item.high)}`], ["52-week range", item.yearLow === null || item.yearHigh === null ? null : `${priceOf(item)(item.yearLow)} – ${priceOf(item)(item.yearHigh)}`], ["Volume", item.volume ? compact(item.volume) : null]];
-    ui.facts.replaceChildren(...facts.filter(([, value]) => value).map(([name, value]) => { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); return pair; }));
+    const facts = [["Day's range", item.low === null || item.high === null ? null : `${priceOf(item)(item.low)} – ${priceOf(item)(item.high)}`, item.low, item.high], ["52-week range", item.yearLow === null || item.yearHigh === null ? null : `${priceOf(item)(item.yearLow)} – ${priceOf(item)(item.yearHigh)}`, item.yearLow, item.yearHigh], ["Volume", item.volume ? compact(item.volume) : null]];
+    ui.facts.replaceChildren(...facts.filter(([, value]) => value).map(([name, value, low, high]) => {
+      const pair = make("div"), said = make("dd", "", value); pair.append(make("dt", "", name), said);
+      if (high > low) { const track = make("span", "markets-track"), here = make("i"); track.setAttribute("aria-hidden", "true"); here.style.left = `${Math.max(0, Math.min(1, (item.price - low) / (high - low))) * 100}%`; track.append(here); pair.append(track); }
+      return pair;
+    }));
+    root.dataset.way = direction(over);
     const has = kept.watch.some(row => row.symbol === item.symbol); ui.watch.textContent = has ? "In my list" : "Add to my list"; ui.watch.setAttribute("aria-pressed", String(has));
     ui.unmark.hidden = !kept.marks[item.symbol]?.length || !!other;
   }
   /** The readout above the chart: the bar that is pointed at, or the last one. */
   function drawReadout(at = null) {
-    if (!shown) return;
+    if (!shown) return; ui.readout.toggleAttribute("data-held", at !== null);
     const { bars, item } = shown, i = at ?? bars.length - 1, bar = bars[i], price = priceOf(item), range = rangeOf(kept.range), many = legendNames(range), out = [];
     const when = range.step >= DAY ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(Date.parse(bar.day)) : new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(bar.time);
-    const cell = (name, value, color) => { const node = make("span"); if (color) { const key = make("i"); key.style.background = color; node.append(key); } node.append(make("b", "", value), make("small", "", name)); return node; };
+    const cell = (name, value, color) => { const node = make("span", color ? "markets-line" : ""); if (color) { const key = make("i"); key.style.background = color; node.append(key); } node.append(make("b", "", value), make("small", "", name)); return node; };
     out.push(make("strong", "", when));
     if (other) {
       const from = bars[shown.from].close, start = other.line.slice(shown.from).find(value => value !== null), twin = other.line[i];
@@ -144,7 +151,7 @@ export function createMarkets(root, host) {
     shown.from = Math.max(0, startOf(shown.bars, range, shown.item)); shown.sums = { rsi: rsi(closes), macd: macd(closes) }; for (const n of [20, 50, 200]) shown.sums[n] = sma(closes, n);
     if (other) other.line = beside(shown.bars, other.bars, range.step);
     ui.chart.dataset.panes = other ? "0" : String(Number(kept.look.rsi) + Number(kept.look.macd));
-    chart.draw({ bars: shown.bars, step: range.step, from: shown.from, format: priceOf(shown.item), look: kept.look, marks: kept.marks[shown.item.symbol] ?? [], label: shortSymbol(shown.item.symbol) || shown.item.name, other: other && { line: other.line, label: shortSymbol(other.item.symbol) || other.item.name } }, keepView);
+    chart.draw({ bars: shown.bars, step: range.step, from: shown.from, way: direction(changeOver(shown.bars, range, shown.item)), format: priceOf(shown.item), look: kept.look, marks: kept.marks[shown.item.symbol] ?? [], label: shortSymbol(shown.item.symbol) || shown.item.name, other: other && { line: other.line, label: shortSymbol(other.item.symbol) || other.item.name } }, keepView);
     const tops = chart.paneTops(); ui.chart.querySelectorAll(".markets-pane").forEach(node => node.remove());
     if (!other) ["rsi", "macd"].filter(id => kept.look[id]).forEach((id, i) => { if (tops[i + 1] === undefined) return; const tag = make("span", "markets-pane", id.toUpperCase()); tag.style.top = `${tops[i + 1] + 4}px`; ui.chart.append(tag); });
     const over = changeOver(shown.bars, range, shown.item);
@@ -153,6 +160,7 @@ export function createMarkets(root, host) {
   }
   const LEANS = { up: "Leans up", down: "Leans down", even: "Even" };
   function drawRead() {
+    ui.lean.replaceChildren(...["up", "even", "down"].flatMap(lean => (read?.signs ?? []).filter(sign => sign.lean === lean)).map(sign => { const part = make("i"); part.dataset.lean = sign.lean; return part; }));
     if (!read) { ui.said.textContent = "Checking…"; ui.read.replaceChildren(); return; }
     ui.said.textContent = readSummary(read);
     const row = (part, lean) => { const node = make("details"), top = make("summary"); if (lean) { const mark = make("i"); mark.dataset.lean = lean; mark.setAttribute("aria-hidden", "true"); top.append(mark, make("span", "sr-only", LEANS[lean])); } else top.append(make("i")); top.append(make("strong", "", part.title), make("span", "", part.value)); node.append(top, make("p", "", part.words), make("p", "markets-explain", part.explain)); return node; };
@@ -282,7 +290,7 @@ export function createMarkets(root, host) {
   function close() { if (root.open) root.close(); }
 
   ui.lists.replaceChildren(...LISTS.map(({ id, label }) => { const node = button(label, () => { const allowed = gate(""); if (allowed.ok && (!allowed.ask || root.dataset.agreed)) showList(id); else ask({ kind: "list", list: id }); }); node.dataset.list = id; node.setAttribute("aria-pressed", String(id === list)); return node; }));
-  ui.ranges.replaceChildren(...RANGES.map(range => { const node = button(range.label, () => setRange(range.id)); node.dataset.range = range.id; node.setAttribute("aria-label", { "1d": "One day", "1w": "One week", "1m": "One month", "6m": "Six months", ytd: "This year", "1y": "One year", "5y": "Five years", max: "All of it" }[range.id]); return node; }));
+  ui.ranges.replaceChildren(...RANGES.map(range => { const node = button(range.label, () => setRange(range.id)); node.dataset.range = range.id; node.title = { "1d": "One day", "1w": "One week", "1m": "One month", "6m": "Six months", ytd: "This year", "1y": "One year", "5y": "Five years", max: "All of it" }[range.id]; return node; }));
   ui.style.replaceChildren(...[["candles", "Candles"], ["line", "Line"]].map(([id, label]) => { const node = button(label, () => setLook({ style: id })); node.dataset.style = id; return node; }));
   ui.switches.replaceChildren(...DRAWINGS.map(({ id, label, line }) => { const node = make("label"), box = make("input"), words = make("span"); box.type = "checkbox"; box.dataset.look = id; box.addEventListener("change", () => setLook({ [id]: box.checked })); words.append(make("strong", "", label), make("small", "", line)); node.append(box, words); return node; }));
   ui.drawings.addEventListener("click", () => menu(ui.menu.hidden));
@@ -311,7 +319,7 @@ export function createMarkets(root, host) {
   ui.input.addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => void suggest(), 350); });
   ui.form.addEventListener("keydown", event => { if (event.key === "Escape" && !ui.found.hidden) { event.preventDefault(); event.stopPropagation(); hideFound(); } if (event.key === "ArrowDown" && !ui.found.hidden && event.target === ui.input) { event.preventDefault(); ui.found.querySelector("button")?.focus(); } });
   ui.agree.addEventListener("click", () => { const waiting = pending; pending = null; root.dataset.agreed = "yes"; if (waiting) ask(waiting.next, { ...waiting.options, approved: true }); });
-  ui.brief.addEventListener("click", () => void brief()); ui.ask.addEventListener("click", askAthena); ui.refresh.addEventListener("click", () => void refresh()); ui.close.addEventListener("click", close);
+  ui.brief.addEventListener("click", () => void brief()); ui.ask.addEventListener("click", askAthena); for (const node of [ui.refresh, ui.again]) node.addEventListener("click", () => void refresh()); ui.close.addEventListener("click", close);
   ui.credit.addEventListener("click", () => host.page("https://www.tradingview.com/", "TradingView"));
   globalThis.addEventListener("online", () => { if (root.open && root.hasAttribute("data-gap")) void refresh(); });
   root.addEventListener("cancel", event => { if (!ui.menu.hidden) { event.preventDefault(); menu(false); } else if (picking) { event.preventDefault(); picking = false; drawTools(); } else if (talking) { event.preventDefault(); stopTalking(); } });

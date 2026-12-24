@@ -12,6 +12,7 @@ Sudoku with four levels and hints that explain themselves. Ask for it in the cha
 - **Hint** first lights up where to look. Pressed again, it writes the number and says why. If a number on the board is wrong, the hint finds that first.
 - **Notes** switches to small notes. A note goes by itself when its number is written in the same row, column or box. **Undo** takes back up to 200 steps.
 - The same number twice in a row, column or box turns red and is underlined.
+- A row, column or box that is full sends a light along it. It says that it is full with no number twice, not that every number is right. The bar over the keys fills with the board, and Olympus lights up behind it when the puzzle is solved.
 - On the PC: the arrows move, 1 to 9 write, N switches the notes, Backspace erases, Ctrl+Z takes back.
 - Each level keeps its own open game. A begun game is thrown away only on a second press of **New puzzle**.
 

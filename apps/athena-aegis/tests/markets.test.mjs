@@ -87,3 +87,10 @@ test("her words name the price, the time it is from, and no advice", () => {
 test("the chart library ships unchanged with its licence, and TradingView is named with a link", () => {
   assert.match(read("../ui/vendor/lightweight-charts/LICENSE"), /Apache License/); assert.match(read("../ui/vendor/lightweight-charts/lightweight-charts.min.mjs").slice(0, 300), /v5\.4\.0/); assert.match(read("../ui/index.html"), /Charts by TradingView/); assert.match(read("../ui/markets-view.mjs"), /https:\/\/www\.tradingview\.com\//); assert.match(read("../../../THIRD_PARTY_NOTICES.md"), /Lightweight Charts/);
 });
+
+test("a phone starts with one line, a PC with candles, and what the owner chose wins", async () => {
+  const { admitMarkets } = await import("../ui/markets-view.mjs");
+  assert.deepEqual([admitMarkets(null, true).look.style, admitMarkets(null, true).look.averages], ["line", false]);
+  assert.deepEqual([admitMarkets(null).look.style, admitMarkets(null).look.averages], ["candles", true]);
+  assert.deepEqual([admitMarkets({ look: { style: "candles", averages: true } }, true).look.style, admitMarkets({ look: { style: "candles", averages: true } }, true).look.averages], ["candles", true]);
+});

@@ -3744,7 +3744,7 @@ const rightNow=createNow($("now"),{
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
 // MARKETS-1: a chart to work with. The measures are sums of the app, never of the model.
 const markets=createMarkets($("markets"),{
-  native:nativeAvailable,
+  native:nativeAvailable,phone:platform==="android"||mobileLayout.matches,
   permission:()=>state.toolPermissions["web-fetch"],
   feed:nowFeed,storage:deviceStorage,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
