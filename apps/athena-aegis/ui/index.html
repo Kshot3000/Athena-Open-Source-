@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="./cook.css">
 <link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./qr.css">
+<link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./pdf.css">
 <link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
@@ -144,6 +145,7 @@
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
           <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">For your wifi, a link or a contact</span></span></button>
+          <button type="button" id="nav-password" class="ability" aria-haspopup="dialog" aria-controls="password"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-password.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Strong passwords</b></strong><span class="ability-line">Easy to remember, hard to guess</span></span></button>
         </div>
       </section>
       <section class="oly-page" id="page-learn" aria-labelledby="page-learn-title" hidden>
@@ -1679,6 +1681,26 @@
     <div class="pdf-do"><button type="button" data-pdf="skip">Leave it out</button><button type="submit" class="pdf-gold" data-pdf="unlock">Open it</button></div>
   </form>
   <p class="pdf-said" data-pdf="said" role="status"></p>
+</dialog>
+<dialog id="password" class="pulse password" aria-labelledby="password-title">
+  <header class="pulse-bar">
+    <h2 id="password-title" tabindex="-1">Strong passwords</h2>
+    <button type="button" class="pulse-close" data-pass="close" aria-label="Close Strong passwords">×</button>
+  </header>
+  <section class="pass-show" aria-label="Your new password">
+    <div class="pass-card" data-pass="card" hidden>
+      <p class="pass-text" data-pass="text" translate="no" tabindex="0"></p>
+      <div class="pass-strong"><div class="pass-meter" data-pass="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="pass-name" data-pass="name"></p><p class="pass-holds" data-pass="holds"></p></div>
+    </div>
+    <div class="pass-acts" data-pass="acts" hidden><button type="button" class="pass-gold" data-pass="copy">Copy</button><button type="button" data-pass="another">Make another</button><button type="button" data-pass="back">The one before</button><button type="button" data-pass="wifi">Make a wifi code with it</button></div>
+    <p class="pass-said" data-pass="said" role="status"></p>
+  </section>
+  <section class="pass-make" aria-label="What it should be like">
+    <div class="pass-kinds" role="group" aria-label="What it should be like"><button type="button" data-pass-kind="words" aria-pressed="true">Easy to remember</button><button type="button" data-pass-kind="characters" aria-pressed="false">Random characters</button><button type="button" data-pass-kind="pin" aria-pressed="false">PIN</button></div>
+    <label class="pass-length"><span>Length</span><input type="range" step="1" data-pass="length" aria-label="Length"><output data-pass="count"></output></label>
+    <div class="pass-checks"><label class="qr-check"><input type="checkbox" data-pass-with="number" data-pass-for="words"><span>With a capital letter and a number</span></label><label class="qr-check"><input type="checkbox" data-pass-with="signs" data-pass-for="characters"><span>With signs like ! and ?</span></label><label class="qr-check"><input type="checkbox" data-pass-with="alike" data-pass-for="characters"><span>Also letters that look alike, like l and 1</span></label></div>
+    <p class="pass-hint">Made on this device and kept nowhere. Use each password in one place only.</p>
+  </section>
 </dialog>
 <dialog id="track" class="pulse track" aria-labelledby="track-title">
   <header class="pulse-bar">
