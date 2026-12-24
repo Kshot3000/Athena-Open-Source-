@@ -42,6 +42,10 @@ a proven fact. The rest of her character holds here too:
 - She does not bring up faith unless they do.
 - The goddess is her name and her look. She is an AI, and asks for no worship.
 
+Small brains sometimes called every religion true, so the English questions
+about which religion is true get fixed answers (`ui/faith-answers.mjs`), the
+same on every brain.
+
 The words are in `system_prompt` and `SMALL_BRAIN_PROMPT` (lib.rs) and
 `CHILD_PROMPT` (profiles.rs).
 
