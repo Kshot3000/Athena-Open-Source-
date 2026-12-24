@@ -1,6 +1,8 @@
 # Books
 
-Read an ebook, or let Athena read it aloud. Ask for it in the chat, by voice or by typing, or open **Books** under **Learn**. On the PC and on the phone, with no internet.
+This is the reader. Where the free books come from and how they are found: [LIBRARY.md](LIBRARY.md).
+
+Read an ebook, or let Athena read it aloud. Ask for it in the chat, by voice or by typing, or open **Library** under **Learn**. On the PC and on the phone, with no internet.
 
 - "Show me my books", "Read me a book"
 - "Read me A Christmas Carol", "Open Alice in Wonderland", "Read the Wizard of Oz from the beginning"
@@ -8,13 +10,15 @@ Read an ebook, or let Athena read it aloud. Ask for it in the chat, by voice or 
 
 Four classics come with her: A Christmas Carol, Alice's Adventures in Wonderland with John Tenniel's pictures, The Wonderful Wizard of Oz and The Adventures of Sherlock Holmes. **Add a book** takes EPUB and Kindle files (MOBI, AZW3); so does dropping one on the window.
 
-**Read aloud** begins with the first paragraph in sight. The sentence she is saying is lit, the page moves along, and she goes on into the next chapter. While she reads, press another paragraph and she goes on from there. **Ask about it** takes the open chapter to the chat as a document.
+**Read aloud** begins with the first paragraph in sight. The sentence she is saying is lit, the page moves along, and she goes on into the next chapter. While she reads, press another paragraph and she goes on from there. **Ask about it** takes the open chapter to the chat as a document. On a phone these two stand under the page, by the thumb.
+
+The button with the open book turns the page light: dark words on warm paper. It stays so for the next book. The book being read lies at the front of **Your books**, with how far it is read and **Go on reading**.
 
 ## What is kept
 
-On this device only. The list of books, the place in each and the text size are in `athena.books.v1`. The files of added books and their covers lie in the window's database `athena-books`, each under the person they belong to. **Remove**, "forget everything", the Books line on the Privacy page and deleting a profile delete them. A backup holds the list and the places, not the files: add the same file again, and it opens where you were.
+On this device only. The list of books, the place in each, the text size and the light page are in `athena.books.v1`. The files of added books and their covers lie in the window's database `athena-books`, each under the person they belong to. **Remove**, "forget everything", the Books line on the Privacy page and deleting a profile delete them. A backup holds the list and the places, not the files: add the same file again, and it opens where you were.
 
-A child's profile reads the four classics. Adding books, asking about them and the link to more books are closed there.
+A child's profile reads the four classics. Adding books, asking about them and the free books of the library are closed there.
 
 ## Limits
 

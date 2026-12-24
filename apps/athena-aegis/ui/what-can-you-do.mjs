@@ -11,6 +11,7 @@ const LINES = [
   ["Answer, write and explain", null, "help me write a short thank-you note"],
   ["Remember things and remind you", null, "remind me at 5 to call Sam"],
   ["Keep your shopping list and your to-dos", ["nav-lists"], "add milk to my shopping list"],
+  ["Lead you through a workout or stretches, and show every move", ["nav-workout"], "give me a 7 minute workout"],
   ["Keep track of spending, water, weight and a journal", ["nav-track"], "I spent 12 dollars on lunch"],
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
   ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],
@@ -33,11 +34,13 @@ const LINES = [
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
   ["Chart a stock or a coin, and say what it shows", ["nav-markets"], "show me a chart of bitcoin"],
+  ["Explain the law, find court cases and check a contract", ["nav-law"], "can my landlord keep my deposit"],
   ["Play chess", ["nav-chess"], "let's play chess"],
   ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
   ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
-  ["Read you a book, a few pages or the whole of it", ["nav-books"], "read me a christmas carol"],
+  ["Find you a free book, and read it to you", ["nav-books"], "find me a book about the sea"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
+  ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
 ];
 export function helpReply(tools, { child = false } = {}) {
   const here = new Set(tools.map(tool => tool.target));

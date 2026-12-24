@@ -1405,6 +1405,20 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+workout | give me a 7 minute workout
+workout | lets work out together
+workout | can you do some stretches with me
+workout | easy chair exercises for my mom
+workout | i need a quick desk stretch
+chat | make me a workout plan for the week
+law | can my landlord keep my deposit
+law | is it legal to record a phone call
+law | can my boss fire me for being pregnant
+law | roe v wade
+law | find court cases about school searches
+law | what does 15 usc 1692g say
+law | check my lease
+law | write a demand letter for my security deposit
 markets | show me a chart of bitcoin
 markets | tesla chart for the last 5 years
 markets | technical analysis of nvidia
@@ -1435,3 +1449,9 @@ book | open the wizard of oz
 book | keep reading my book
 chat | who wrote sherlock holmes
 chat | recommend me a good book
+kids | teach my son the alphabet
+kids | open the kids corner
+kids | how do you write the letter g
+kids | how do i draw a cat
+kids | help my daughter learn to write her name
+kids | teach my 4 year old to count

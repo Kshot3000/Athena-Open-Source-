@@ -1,0 +1,138 @@
+/* KIDS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.kids {--paint:#ffd84d;background:radial-gradient(ellipse 70% 60% at 42% 45%,var(--a-glow),var(--a-night))}
+.kids h2:focus {outline:none}
+.kids [hidden] {display:none!important}
+.kids p {margin:0}
+.kids svg {overflow:visible}
+.kids[open] {display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);gap:calc(14*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
+dialog.pulse.kids .pulse-bar {position:relative;inset:auto;justify-self:stretch}
+.kids-tabs {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
+dialog.pulse.kids .kids-tabs button {padding:0 calc(20*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:600 var(--a-type-lead)/1.2 var(--a-face)}
+dialog.pulse.kids .kids-tabs button:hover {background:var(--a-card)}
+dialog.pulse.kids .kids-tabs button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+
+/* The cards: large, each in its own color. */
+.kids-pick {overflow:auto;display:grid;align-content:start;justify-items:center;gap:calc(18*var(--a-px));padding:calc(4*var(--a-px)) calc(6*var(--a-px)) calc(20*var(--a-px));outline:none}
+.kids-top {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2);min-height:var(--a-tap)}
+.kids-top button {padding:0 calc(20*var(--a-px))}
+.kids-name {display:flex;gap:var(--a-gap-2);width:min(100%,calc(420*var(--a-px)))}
+.kids-name input {flex:1;min-width:0;min-height:var(--a-tap);box-sizing:border-box;padding:0 calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-card);color:var(--a-ink);font:500 max(16px,var(--a-type-lead))/1.2 var(--a-face)}
+.kids-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(136*var(--a-px)),1fr));gap:calc(14*var(--a-px));width:min(100%,calc(1180*var(--a-px)))}
+.kids-cards:is([data-tab=shapes],[data-tab=colors],[data-tab=draw]) {grid-template-columns:repeat(auto-fill,minmax(calc(176*var(--a-px)),1fr))}
+dialog.pulse.kids :is(.kids-card,.kids-tile) {position:relative;display:flex;align-items:center;justify-content:center;gap:calc(6*var(--a-px));padding:calc(14*var(--a-px));border:1px solid color-mix(in srgb,var(--paint) 45%,transparent);border-radius:calc(24*var(--a-px));background:color-mix(in srgb,var(--paint) 12%,var(--a-panel));color:var(--paint);cursor:pointer;touch-action:manipulation}
+dialog.pulse.kids .kids-card {height:calc(118*var(--a-px))}
+.kids-cards:is([data-tab=shapes],[data-tab=colors],[data-tab=draw]) .kids-card {height:calc(172*var(--a-px))!important;flex-direction:column;gap:calc(12*var(--a-px))!important}
+dialog.pulse.kids :is(.kids-card,.kids-tile):hover {background:color-mix(in srgb,var(--paint) 20%,var(--a-panel));border-color:var(--paint)}
+.kids-card > svg {min-width:0;height:100%;flex:0 1 auto;max-width:100%}
+.kids-cards:is([data-tab=shapes],[data-tab=draw]) .kids-card > svg:not(.kids-star) {height:calc(100*var(--a-px))}
+.kids-card span {color:var(--a-ink);font:600 var(--a-type)/1.2 var(--a-face);text-align:center;text-wrap:balance}
+.kids-card .kids-star {position:absolute;right:calc(9*var(--a-px));top:calc(9*var(--a-px));width:calc(20*var(--a-px));height:calc(20*var(--a-px));color:var(--a-gold)}
+.kids-blob {display:block;width:calc(92*var(--a-px));height:calc(92*var(--a-px));border-radius:47% 53% 58% 42%/52% 44% 56% 48%;background:var(--paint);border:2px solid rgb(255 255 255/.28);box-sizing:border-box}
+.kids-blank {width:calc(110*var(--a-px));height:calc(84*var(--a-px));border:3px dashed var(--a-line-strong);border-radius:calc(14*var(--a-px))}
+
+/* One of them: the sheet takes the room, the words stand beside it. */
+.kids-lesson {display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) calc(340*var(--a-px));gap:calc(28*var(--a-px));min-height:0}
+.kids-paper {position:relative;container-type:size;min-height:0;border:1px solid var(--a-line);border-radius:calc(28*var(--a-px));background:rgb(8 22 52/.72);overflow:hidden}
+.kids-paper > svg {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none!important;user-select:none;-webkit-user-select:none}
+.kids-paper:has(> svg:focus-visible) {border-color:var(--a-light)}
+.kids-lesson[data-tab=colors] .kids-paper > svg {cursor:default}
+.kids-rule {stroke:var(--a-line-strong);stroke-width:.7;fill:none}
+.kids-rule.middle {stroke-dasharray:4 4;stroke:var(--a-line)}
+.kids-bed,.kids-ink {fill:none;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.kids-bed {stroke:#223a66}
+.kids-ink {stroke:var(--ink)}
+.kids-way {fill:none;stroke:#fff;stroke-width:1.6;stroke-dasharray:.1 5;stroke-linecap:round;opacity:.85}
+.kids-spot circle {fill:#fff}
+.kids-spot .kids-pulse {fill:#fff;opacity:.22}
+.kids-arrow {fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.kids-number {fill:#14264a;font-family:var(--a-face);font-weight:700}
+[data-showing] .kids-number {fill:none}
+.kids-before path,.kids-guide path {fill:none;stroke-linecap:round;stroke-linejoin:round}
+.kids-before path {stroke:#33507f;stroke-width:2.4}
+.kids-guide path {stroke:#cfe6ff;stroke-width:2.2;stroke-dasharray:.1 4.6}
+@media (prefers-reduced-motion:no-preference) {.kids-spot .kids-pulse {animation:kids-pulse 1.5s ease-in-out infinite}}
+@keyframes kids-pulse {50% {transform:scale(1.35);opacity:.08}}
+.kids-burst {position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.kids-burst svg {grid-area:1/1;width:7cqmin;height:7cqmin;opacity:0;animation:kids-burst 1.1s cubic-bezier(.1,.7,.3,1) var(--late,0s)}
+@keyframes kids-burst {0% {opacity:0;transform:scale(.2)}20% {opacity:1}100% {opacity:0;transform:translate(var(--x),var(--y)) rotate(140deg) scale(1.1)}}
+
+.kids-side {align-self:center;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(14*var(--a-px));justify-items:center;text-align:center;max-height:100%;overflow:auto;padding:calc(4*var(--a-px))}
+.kids-look:empty,.kids-mix:empty,.kids-word:empty {display:none}
+.kids-look > svg {height:calc(150*var(--a-px));max-width:100%}
+.kids-look[data-many]:not([data-many=""]) {display:grid;grid-template-columns:repeat(var(--across,4),1fr);gap:calc(6*var(--a-px));justify-self:stretch}
+.kids-look[data-many="4"] {--across:4}.kids-look[data-many="10"],.kids-look[data-many="20"] {--across:5}
+dialog.pulse.kids .kids-thing {position:relative;display:grid;place-items:center;height:calc(62*var(--a-px));min-height:44px;padding:calc(5*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:none}
+.kids-thing svg {width:100%;height:100%;grid-area:1/1;min-height:0}
+.kids-thing b {position:absolute;right:3px;bottom:1px;opacity:0;color:var(--a-gold);font:700 var(--a-type)/1.1 var(--a-face)}
+dialog.pulse.kids .kids-thing[data-lit] {background:color-mix(in srgb,var(--paint) 26%,transparent);border-color:var(--paint)}
+.kids-thing[data-lit] b {opacity:1}
+.kids-word {color:var(--a-ink);font:600 calc(34*var(--a-px))/1.15 var(--a-face);display:flex;flex-wrap:wrap;justify-content:center;gap:.12em}
+.kids-word span {color:var(--a-ink-3)}.kids-word [data-done] {color:var(--a-gold)}.kids-word [data-now] {color:var(--a-ink);border-bottom:.09em solid var(--paint)}
+.kids-dot {width:calc(14*var(--a-px));height:calc(14*var(--a-px));margin:calc(5*var(--a-px));border-radius:50%;background:var(--a-raised);box-sizing:border-box}
+.kids-dot[data-done] {background:var(--a-gold)}.kids-dot[data-now] {border:3px solid var(--a-light)}
+.kids-said {min-height:3em;color:var(--a-ink-2);font:500 var(--a-type-lead)/1.45 var(--a-face);text-wrap:balance}
+.kids-mix {display:flex;align-items:center;gap:calc(10*var(--a-px));color:var(--a-ink);font:600 calc(26*var(--a-px))/1 var(--a-face)}
+.kids-mix .kids-blob {width:calc(46*var(--a-px));height:calc(46*var(--a-px))}
+.kids-sizes,.kids-acts,.kids-ways,.kids-paints {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px))}
+dialog.pulse.kids .kids-sizes button {width:calc(60*var(--a-px));height:calc(54*var(--a-px));font:600 calc(27*var(--a-px))/1 var(--a-face)}
+.kids-acts button,.kids-ways button {padding:0 calc(16*var(--a-px))}
+.kids-side .kids-ways {justify-self:stretch}
+.kids-side .kids-ways button {flex:1}
+.kids-side .kids-next {flex:1 0 100%!important}
+.kids button:disabled {opacity:.45}
+dialog.pulse.kids .kids-dip {width:var(--a-tap);height:var(--a-tap);padding:0;border:3px solid transparent;border-radius:50%;background:var(--paint) padding-box}
+dialog.pulse.kids .kids-dip[aria-pressed=true] {background:var(--paint) content-box;padding:4px;border-color:var(--a-ink)}
+
+/* Find it: a question and four answers. */
+.kids-game {display:grid;grid-template:auto minmax(calc(270*var(--a-px)),1fr) auto auto/minmax(0,1fr);justify-items:center;gap:calc(16*var(--a-px));min-height:0;overflow:auto}
+.kids-ask {color:var(--a-ink);font:600 calc(32*var(--a-px))/1.25 var(--a-face);text-align:center;text-wrap:balance;min-height:1.25em}
+.kids-tiles {display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:calc(16*var(--a-px));width:min(100%,calc(820*var(--a-px)));min-height:0;align-self:stretch}
+.kids-tile > svg {height:88%;max-width:88%}
+.kids-tile .kids-blob {height:auto;width:min(60%,calc(170*var(--a-px)));aspect-ratio:1}
+.kids-group {display:grid;grid-template-columns:repeat(var(--across,3),minmax(0,1fr));gap:calc(8*var(--a-px));width:min(92%,calc(250*var(--a-px)));max-height:100%}
+.kids-group:is([data-many="1"],[data-many="2"],[data-many="4"]) {--across:2}
+.kids-group:is([data-many="7"],[data-many="8"],[data-many="10"],[data-many="9"]) {--across:5}
+.kids-group svg {width:100%;height:calc(46*var(--a-px))}
+dialog.pulse.kids .kids-tile[data-wrong] {opacity:.3;cursor:default}
+dialog.pulse.kids .kids-tile[data-right] {border:3px solid var(--a-gold);background:color-mix(in srgb,var(--a-gold) 24%,var(--a-panel))}
+.kids-round {display:flex}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .kids[open] {gap:calc(10*var(--a-px))}
+ .kids-tabs {gap:calc(5*var(--a-px))}
+
+ dialog.pulse.kids .kids-tabs button {padding:0 calc(9*var(--a-px));font-size:var(--a-type)}
+ .kids-cards {grid-template-columns:repeat(auto-fill,minmax(calc(98*var(--a-px)),1fr));gap:calc(10*var(--a-px))}
+ dialog.pulse.kids .kids-card {height:calc(88*var(--a-px));padding:calc(10*var(--a-px));border-radius:calc(20*var(--a-px))}
+ .kids-cards:is([data-tab=shapes],[data-tab=colors],[data-tab=draw]) {grid-template-columns:repeat(auto-fill,minmax(calc(140*var(--a-px)),1fr))}
+ .kids-cards:is([data-tab=shapes],[data-tab=colors],[data-tab=draw]) .kids-card {height:calc(150*var(--a-px))!important}
+ .kids-lesson {grid-template:minmax(calc(200*var(--a-px)),1fr) auto/minmax(0,1fr);gap:calc(10*var(--a-px));overflow:auto}
+ .kids-side {justify-self:center;width:min(100%,calc(620*var(--a-px)));max-height:none;overflow:visible;gap:calc(8*var(--a-px));padding:0}
+ .kids-look > svg {height:calc(66*var(--a-px))}
+ .kids-look[data-many="20"] {--across:10}
+ dialog.pulse.kids .kids-look[data-many="20"] .kids-thing {padding:2px;height:44px}
+ .kids-word {font-size:calc(25*var(--a-px))}
+ .kids-said {min-height:1.4em;font-size:var(--a-type)}
+ dialog.pulse.kids .kids-sizes button {height:var(--a-tap);width:calc(54*var(--a-px));font-size:calc(22*var(--a-px))}
+ .kids-acts button,.kids-ways button {padding:0 calc(11*var(--a-px))}
+ .kids-paints {gap:calc(4*var(--a-px));flex-wrap:nowrap}
+ .kids-paints {justify-self:stretch}
+ dialog.pulse.kids .kids-dip {width:auto;flex:0 1 var(--a-tap);min-width:0;min-height:0;aspect-ratio:1;height:auto}
+ .kids-side .kids-ways {flex-wrap:nowrap}
+ .kids-side .kids-ways button {flex:none}
+ .kids-side .kids-next {flex:1!important}
+ .kids-ask {font-size:calc(24*var(--a-px))}
+}
+/* Picture and word side by side where the room is low. */
+@media (max-width:820px) {
+ dialog.pulse.kids .kids-tabs button {flex:1 1 auto;padding:0 calc(4*var(--a-px));font-size:var(--a-type-small)}
+ .kids-lesson[data-tab=letters] .kids-side {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ .kids-lesson[data-tab=letters] .kids-side > * {grid-column:1/-1}
+ .kids-lesson[data-tab=letters] .kids-look {grid-column:1;justify-self:end}
+ .kids-lesson[data-tab=letters] .kids-look + .kids-word:not(:has(span)) {grid-column:2;justify-self:start}
+}
+@media (max-width:820px) and (max-height:720px) {
+ .kids-look > svg {height:calc(44*var(--a-px))}
+ .kids-word {font-size:calc(20*var(--a-px))}
+ .kids-lesson {grid-template-rows:minmax(calc(170*var(--a-px)),1fr) auto}
+}

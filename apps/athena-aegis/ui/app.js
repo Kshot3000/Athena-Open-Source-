@@ -7,7 +7,7 @@ import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
 import { mountModels } from "./models-page.mjs";
-import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, addHubModel, hubSizes, removeHubModel, searchHub, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, lawKeyCall, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, addHubModel, hubSizes, removeHubModel, searchHub, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -104,6 +104,8 @@ import { followMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { createMarkets } from "./markets-view.mjs";
+import { parseLawRequest } from "./law-source.mjs";
+import { createLaw } from "./law-view.mjs";
 import { sceneOf } from "./answer-scene.mjs";
 import { parseOddsRequest, sumAnswer } from "./odds-ask.mjs";
 import { createSports } from "./odds-view.mjs";
@@ -174,10 +176,16 @@ import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
 import { createGuessView } from "./guess-view.mjs";
 import { parseSudokuRequest, sudokuAnswer } from "./sudoku-source.mjs";
 import { createSudokuView } from "./sudoku-view.mjs";
+import { parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
+import { createWorkoutView } from "./workout-view.mjs";
+import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
+import { createKidsView } from "./kids-view.mjs";
 import { isBook } from "./book-file.mjs";
 import { bookAnswer, parseBookRequest } from "./book-source.mjs";
 import { createBookFiles, createShelf } from "./book-shelf.mjs";
 import { createBooks } from "./book-view.mjs";
+import { createCatalog } from "./library-catalog.mjs";
+import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -225,7 +233,7 @@ import { dueWords, reminderWords } from "./due-words.mjs";
 import { openReminder } from "./remind-ask.mjs";
 import { reminderSteps } from "./reminder-steps.mjs";
 import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
-import { createSearchGate, pageClosed } from "./search-service.mjs";
+import { createSearchGate, pageClosed, webSearchUrl } from "./search-service.mjs";
 import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
@@ -3744,7 +3752,7 @@ const rightNow=createNow($("now"),{
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
 // MARKETS-1: a chart to work with. The measures are sums of the app, never of the model.
 const markets=createMarkets($("markets"),{
-  native:nativeAvailable,
+  native:nativeAvailable,phone:platform==="android"||mobileLayout.matches,
   permission:()=>state.toolPermissions["web-fetch"],
   feed:nowFeed,storage:deviceStorage,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
@@ -4237,8 +4245,10 @@ const forgetKept={
   chessPuzzles(){chess.forgetPuzzles();},
   guess(){guessView.forget();},
   sudoku(){sudokuView.forget();},
+  kids(){kidsView.forget();},
   sports(){sports.forget();},
   markets(){markets.forget();},
+  law(){law.forget();},
   books(){books.forget();},
   board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
@@ -4621,7 +4631,10 @@ const lessons=createLessons($("lessons"),{
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   changed:()=>renderGreeting(),
-  model:{idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial},
+  // COURSES-1: a course opens the screen that shows its subject, runs its code in the Workshop and says its phrases.
+  has:id=>!!$(id)&&!$(id).hidden,elsewhere:id=>$(id).click(),copy:copyText,run:runBlock,downloads:()=>openDownloads(),
+  languages:()=>nativeAvailable()?nativeInvoke("athena_languages"):null,sayIn:sayInTongue,
+  model:{translated:()=>language!=="en",idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial},
 });
 $("nav-lessons").addEventListener("click",()=>{closeMenu();lessons.open();});
 /** An attached document, or her last answer when the owner says "this". */
@@ -4639,6 +4652,12 @@ function handleLessonRequest(request,content,t,options={}){
 // says each line in her own voice, through a player of its own.
 let translateLang="en",translateStop=0;
 const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang})});
+async function sayInTongue(words,lang){
+  const mine=++translateStop;translatePlayer.stop();if(!words.length)return;
+  if(state.speechStream==="speaking")stopSpeech();
+  const chunks=words.map((text,index)=>({text,index}));translateLang=lang;
+  for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
+}
 const translator=createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
   languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:async on=>nativeAvailable()&&nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
@@ -4788,9 +4807,22 @@ $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 // SUDOKU-1: puzzles made here that never need a guess, and hints that say why.
 const sudokuView=createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
+// WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
+const workoutView=createWorkoutView($("workout"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
+  log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
+$("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
+// KIDS-1: letters, numbers, shapes, colors and drawing for children, spoken by her.
+const kidsView=createKidsView($("kids"),{storage:deviceStorage(),language,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile});
+$("nav-kids").addEventListener("click",()=>{closeMenu();kidsView.open();});
 // BOOKS-1: ebooks, opened by foliate-js and drawn anew, and her voice to read them.
 const bookFiles=createBookFiles(who.active.id);
+const freeBooks=createCatalog();
 const books=createBooks($("books"),{
+  // LIBRARY-1: the list is here. Only a book that is pressed goes over the internet.
+  library:childHere?null:{all:freeBooks.all,stop:()=>void nativeInvoke("library_stop").catch(()=>{}),async get(id,told){
+    const progress=new globalThis.__TAURI__.core.Channel();progress.onmessage=({done,total})=>told(total>done?`${Math.round(done/total*100)}%`:`${(done/1e6).toFixed(1)} MB`);
+    const file=await nativeInvoke("library_book",{id,onProgress:progress});return file instanceof ArrayBuffer?file:new Uint8Array(file).buffer;
+  }},
   shelf:createShelf({storage:deviceStorage(),files:bookFiles}),own:!childHere,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   classic:async id=>{const got=await fetch(`./vendor/books/${id}.epub`);if(!got.ok)throw new Error("This book is missing from this copy of Athena.");return got.arrayBuffer();},
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
@@ -4801,13 +4833,35 @@ bookAlong=createReadAlong({name:"read-along-book",scroller:books.scroller,speaki
   const here=state.speechStream==="speaking"&&state.speechPlan?books.telling():null;
   return here?{...here,plan:state.speechPlan,place:neuralPlayer?.place()??null,grows:false}:null;
 }});
-$("nav-books").addEventListener("click",()=>{closeMenu();void books.open();});
+$("nav-books").addEventListener("click",()=>{closeMenu();void books.library();});
 // What no list names any more, such as after "delete everything", goes from the disk too.
 setTimeout(()=>void books.tidy().catch(()=>{}),8000);
 async function handleWordRequest(request,content,t,options={}){
   let found=null;try{found=await wordBook.find(request.word);}catch{/* the file did not load: her model answers */}
   const reply=wordAnswer(request,found);if(!reply)return false;
   wordsView.hold(found.word);answerLocally(t,content,reply,"words",options);return true;
+}
+// LAW-1: the law in plain words. Only the search words on the page go out, never the question.
+const documentPlain=doc=>doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n\n");
+const law=createLaw($("law"),{
+  storage:deviceStorage,native:nativeAvailable,permission:()=>state.toolPermissions["web-fetch"],feed:lawFeed,key:lawKeyCall,now:()=>new Date(),
+  search:async words=>{const url=webSearchUrl(words);return searchHits((await webFetch({url})).text,url);},readPage:readWebPage,
+  ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,autoSpeak:()=>state.voice.autoSpeak||talking(),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},page:openPage,copy:copyText,
+  read:async file=>{if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB.");return documentPlain(await readDocument(file.name,new Uint8Array(await file.arrayBuffer())));},
+  saveWord:async(name,text)=>{const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);if(!made)throw new Error("There is nothing to save yet.");return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));},
+});
+$("nav-law").addEventListener("click",()=>{closeMenu();law.open();});
+function handleLawRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"law"};
+  if(request.do==="contract"&&t.document)Object.assign(request,{text:documentPlain(t.document),name:t.document.name});
+  message.content=law.open(request,{done:answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();}});
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
 }
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
 const pdfView=createPdfView($("pdf"),{save:saveMadeFile,locale:LOCALE});
@@ -5383,13 +5437,21 @@ async function sendMessage(options={}){
   if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
+  const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content):null;
+  if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
+  const kidsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseKidsRequest(said)??parseKidsRequest(content):null;
+  if(kidsWish){const kt=current();if(kt){answerLocally(kt,content,kidsAnswer(kidsWish),"kids",options);kidsView.open(kidsWish);return;}}
   const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
   if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);void books.open(bookWish);return;}}
+  const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
+  if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);void books.library(libraryWish);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
   if(passwordWish){const pt=current();if(pt){answerLocally(pt,content,passwordAnswer(passwordWish),"password",options);passwordView.open(passwordWish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   const oddsRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseOddsRequest(said):null;
   if(oddsRequest){const ot=current();if(ot&&handleOddsRequest(oddsRequest,content,ot,options))return;}
+  const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
+  if(lawRequest){const lt=current();if(lt&&handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
   if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
   // CUT-OUT-1: with a photo in the chat, "remove the background" is about that one.
@@ -6903,7 +6965,7 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,said=>parseBookRequest(said),parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);

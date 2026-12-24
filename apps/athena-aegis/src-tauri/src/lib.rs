@@ -39,6 +39,8 @@ mod native_aegis;
 mod diagnostics;
 mod encyclopedia;
 mod encyclopedia_shelf;
+mod wiki_cuts;
+mod wiki_pages;
 mod map_near;
 mod map_roads;
 mod map_route;
@@ -66,6 +68,7 @@ mod backup;
 mod profiles;
 #[cfg(target_os = "windows")]
 mod leash;
+mod library;
 mod made_file;
 mod music_folder;
 mod pictures;
@@ -94,6 +97,7 @@ mod speech_world;
 mod calendar;
 mod mail;
 mod sealed;
+mod law_feeds;
 mod search_key;
 mod reminder_notice;
 #[cfg(desktop)]
@@ -965,9 +969,9 @@ struct ChatRequest {
     /// Set natively from the folders she may work in; never sent.
     #[serde(skip)]
     tidy_tools: bool,
-    /// OFFLINE-1: Wikipedia is on this device. Set natively; never sent.
+    /// OFFLINE-1: Wikipedia is on this device, with text up to this month. Set natively; never sent.
     #[serde(skip)]
-    wiki: bool,
+    wiki: Option<&'static str>,
     /// The owner's web/weather settings are not both "deny". Every
     /// internet request still needs per-call approval in the UI.
     #[serde(default)]
@@ -1865,9 +1869,10 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
     if set.read {
         prompt += " When the owner describes a file, or asks where one is, call find_files with their description.";
     }
-    if set.wiki {
-        prompt += " Wikipedia is on this device. For who, what, when, where and how questions about people, places, history, science or nature, call wikipedia first, even if you think you know, and answer from what it says. \
-             Name the article you used. Its articles were written before December 2023 and know nothing later: never call wikipedia for news, results, prices or who holds an office now. If you have no other way to check those, say so.";
+    if let Some(until) = set.wiki {
+        let before = if until == "May 2026" { "June 2026" } else { "December 2023" };
+        prompt += &format!(" Wikipedia is on this device. For who, what, when, where and how questions about people, places, history, science or nature, call wikipedia first, even if you think you know, and answer from what it says. \
+             Name the article you used. Its articles were written before {before} and know nothing later: never call wikipedia for news, results, prices or who holds an office now. If you have no other way to check those, say so.");
     }
     if set.tidy {
         prompt += " To tidy, sort or gather loose files, call tidy_folder: the owner sees every move and approves it first. \
@@ -1900,7 +1905,7 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
 /// OWN-WORDS-1: every text of hers that is the same for all owners, so an
 /// answer that begins to read one of them out can be stopped.
 pub(crate) fn fixed_prompts() -> Vec<String> {
-    let all = agent_tools::ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: true };
+    let all = agent_tools::ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: Some("November 2023") };
     let folder = [PathBuf::from("folder")];
     vec![
         agent_prompt(system_prompt("athena").unwrap_or_default(), &folder, &folder, all),
@@ -2188,7 +2193,7 @@ async fn local_qwen_stream(
 fn prepare_full(request: &mut ChatRequest, state: &AppState) -> Result<(Vec<Value>, ReasoningControls, agent_tools::ToolSet), String> {
     let shared = readable(state)?;
     request.tidy_tools = !pc_folder_list(state)?.is_empty();
-    request.wiki = encyclopedia_shelf::ready();
+    request.wiki = encyclopedia_shelf::written_until();
     request.open_tools &= cfg!(target_os = "windows");
     let write_shared = state.write_shared.lock().map_err(|_| "Folder lock unavailable")?.clone();
     prepare_chat(request, &shared, &write_shared, serving_context(state))
@@ -3124,7 +3129,7 @@ pub fn run() {
             encyclopedia_shelf::encyclopedia_state, encyclopedia_shelf::encyclopedia_prepare, encyclopedia_shelf::encyclopedia_search, encyclopedia_shelf::encyclopedia_article, encyclopedia_shelf::encyclopedia_passages,
             maps_shelf::map_areas, maps_shelf::map_plan, maps_shelf::map_download, maps_shelf::map_stop, maps_shelf::map_remove, maps_shelf::map_tile, maps_shelf::map_lights, maps_shelf::map_find,
             maps_shelf::map_route, maps_shelf::map_reach, maps_shelf::map_here,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_clouds, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_open::page_open, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_clouds, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_open::page_open, pc_plan_open, pc_move, pc_open, research_feed, now_feed, library::library_book, library::library_stop, stop_qwen, local_diagnostics,
             set_text_size, window_attention,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove, hub::hub_search, hub::hub_sizes, hub::hub_add, hub::hub_remove,
@@ -3139,6 +3144,7 @@ pub fn run() {
             wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,
             home::home_status, home::home_link, home::home_unlink, home::home_things, home::home_do,
+            law_feeds::law_feed, law_feeds::law_key_status, law_feeds::law_key_link, law_feeds::law_key_unlink,
             search_key::search_key_status, search_key::search_key_link, search_key::search_key_usage, search_key::search_key_unlink, search_key::search_with_key,
             mcp::connection_list, mcp::connection_add, mcp::connection_remove, mcp::connection_tools, mcp::connection_call,
             mcp::connection_sign_in, mcp::connection_sign_out, mcp::connection_stop,
@@ -3951,7 +3957,7 @@ mod tests {
         let mut request: ChatRequest = serde_json::from_value(json!({
             "mode": "athena", "messages": [{"role": "user", "content": "@@ASK@@"}], "reasoning": "low",
             "tools": tools_on, "web_tools": tools_on, "views": tools_on, "moment": "Tuesday 22 December 2026, afternoon"})).unwrap();
-        request.wiki = tools_on && std::env::var("ATHENA_EVERYDAY_WIKI").is_ok();
+        request.wiki = std::env::var("ATHENA_EVERYDAY_WIKI").ok().filter(|_| tools_on).map(|which| if which == "full" { "May 2026" } else { "November 2023" });
         // ATHENA_EVERYDAY_CONTEXT: her window on that device (16384 on a PC), which also
         // decides how long one answer may be. Without it, the smallest window.
         let context = std::env::var("ATHENA_EVERYDAY_CONTEXT").ok().and_then(|c| c.parse().ok()).unwrap_or(LOCAL_CONTEXT_TOKENS);

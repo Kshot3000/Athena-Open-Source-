@@ -11,6 +11,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-now"
   },
   {
+    "name": "Law",
+    "description": "Your rights in plain words, court cases, contracts and letters",
+    "target": "nav-law"
+  },
+  {
     "name": "Markets",
     "description": "Stock and crypto charts with indicators, news and what they mean",
     "target": "nav-markets"
@@ -131,6 +136,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-track"
   },
   {
+    "name": "Workouts",
+    "description": "Workouts and stretches of 3 to 30 minutes, led by her voice and shown by a figure of light",
+    "target": "nav-workout"
+  },
+  {
     "name": "Cook with me",
     "description": "Any recipe, one big step at a time, with timers and hands free",
     "target": "nav-cook"
@@ -191,9 +201,14 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-guess"
   },
   {
-    "name": "Books",
-    "description": "Read ebooks, or let her read them to you. Four classics are there already",
+    "name": "Library",
+    "description": "Find free books of every kind, read them, or let her read them to you",
     "target": "nav-books"
+  },
+  {
+    "name": "Kids' corner",
+    "description": "Letters, numbers, shapes and colors to hear and trace, and pictures to draw in steps",
+    "target": "nav-kids"
   },
   {
     "name": "Sudoku",

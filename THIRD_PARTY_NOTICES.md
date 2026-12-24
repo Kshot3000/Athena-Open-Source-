@@ -536,6 +536,16 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   owner's own press downloads it from the address above. The view names the source
   under every article.
 
+## English Wikipedia, in full (optional download, WIKI-FULL-1)
+
+- Project: https://en.wikipedia.org, in the structured form Wikimedia publishes at
+  https://huggingface.co/datasets/wikimedia/structured-wikipedia (enwiki, uploaded
+  December 2026, articles as of May 2026)
+- License: Creative Commons Attribution-ShareAlike 4.0, by the Wikipedia contributors
+- Use: the same view and tool, on a PC. It is not part of the app: the owner's own
+  press downloads it from the address above. The view names the source under every
+  article.
+
 ## Tantivy and Apache Parquet for Rust
 
 - Projects: https://github.com/quickwit-oss/tantivy (MIT) and
@@ -829,6 +839,13 @@ the licenses recorded in `athena/models.json`.
 - Use: draws the chart in the Markets view. The standalone production file is
   unchanged in `apps/athena-aegis/ui/vendor/lightweight-charts/`, with the licence
   beside it. "Charts by TradingView" under the chart opens their site.
+
+## The lists of free books (the Library, LIBRARY-1)
+
+- Project Gutenberg's catalog, https://www.gutenberg.org/ebooks/offline_catalogs, taken 2026-12-24: public domain.
+- The records of the Open Textbook Library, https://open.umn.edu/opentextbooks, taken 2026-12-24: CC0 1.0.
+- Use: numbers, titles, writers, languages and subjects, in `apps/athena-aegis/ui/vendor/library/`. No book of theirs is
+  part of Athena. "Project Gutenberg" is a trademark; neither site endorses Athena.
 
 ## foliate-js, with zip.js and fflate (the Books page, BOOKS-1)
 

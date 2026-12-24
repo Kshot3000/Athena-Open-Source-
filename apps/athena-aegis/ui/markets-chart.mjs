@@ -21,7 +21,7 @@ export function createMarketChart(box, { onPoint = () => {}, onPick = () => {}, 
 
   function clear() { chart?.remove(); chart = null; main = null; }
   /**
-   * @param data {bars, step, from, format, look, marks, other}: `from` is the first bar in view, `format` writes a price,
+   * @param data {bars, step, from, format, look, marks, other}: `from` is the first bar in view, `format` writes a price, `way` the side it moved to,
    *   `look` which drawings are on, `marks` the owner's own prices, `other` {line, label} to compare with, a price or null for each bar
    * @param keep hold the part of the past that is in view
    */
@@ -30,7 +30,7 @@ export function createMarketChart(box, { onPoint = () => {}, onPick = () => {}, 
     clear(); shown = data; places = bars.map(bar => placeOf(bar, daily));
     // The hour the clock goes back would come twice; the library takes each time once, in order.
     const once = rows => rows.filter((row, i) => !i || row.time > rows[i - 1].time);
-    const small = box.clientWidth < 520, least = 10 ** -Math.min(10, Math.max(2, 3 - Math.floor(Math.log10(Math.min(...closes)))));
+    const small = box.clientWidth < 520, tint = { up: UP, down: DOWN }[data.way] ?? PRICE, least = 10 ** -Math.min(10, Math.max(2, 3 - Math.floor(Math.log10(Math.min(...closes)))));
     const priceFormat = { type: "custom", minMove: least, formatter: format }, quiet = { lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
     chart = createChart(box, {
       autoSize: true,
@@ -48,7 +48,7 @@ export function createMarketChart(box, { onPoint = () => {}, onPick = () => {}, 
       second.setData(once(against.line.map((value, i) => value === null ? { time: places[i] } : { time: places[i], value })));
     } else {
       if (look.style === "candles") { main = chart.addSeries(CandlestickSeries, { upColor: UP, borderUpColor: UP, wickUpColor: UP, downColor: DOWN, borderDownColor: DOWN, wickDownColor: DOWN, priceFormat, priceLineColor: "#c3d6ec80" }); main.setData(once(bars.map((bar, i) => ({ time: places[i], open: bar.open, high: bar.high, low: bar.low, close: bar.close })))); }
-      else { main = chart.addSeries(AreaSeries, { lineColor: PRICE, topColor: "#8fe0ff3d", bottomColor: "#8fe0ff00", lineWidth: 2, priceFormat, priceLineColor: "#c3d6ec80" }); main.setData(once(bars.map((bar, i) => ({ time: places[i], value: bar.close })))); }
+      else { main = chart.addSeries(AreaSeries, { lineColor: tint, topColor: `${tint}66`, bottomColor: `${tint}00`, lineWidth: small ? 3 : 2, priceFormat, priceLineColor: "#c3d6ec80" }); main.setData(once(bars.map((bar, i) => ({ time: places[i], value: bar.close })))); }
       if (look.volume && bars.some(bar => bar.volume)) {
         const volume = chart.addSeries(HistogramSeries, { priceScaleId: "volume", priceFormat: { type: "volume" }, ...quiet }); volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
         volume.setData(once(bars.map((bar, i) => ({ time: places[i], value: bar.volume, color: bar.close >= bar.open ? `${UP}59` : `${DOWN}59` }))));

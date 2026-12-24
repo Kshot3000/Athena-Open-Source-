@@ -17,7 +17,7 @@ export function readPack(row) {
     model: typeof row.model === "string" ? row.model : null,
     license: typeof row.license === "string" ? row.license : "",
     starter: row.starter === true, active: row.active === true,
-    done: Math.min(row.bytes_done, row.bytes_total), total: row.bytes_total,
+    done: Math.min(row.bytes_done, row.bytes_total), total: row.bytes_total, room: count(row.room) ? row.room : 0,
   });
 }
 
@@ -76,7 +76,7 @@ export function packText(pack, place = "PC") {
     case "ready": return `On this ${place} · ${sizeText(pack.total)}`;
     case "found": return "Already on this PC from another app. Athena uses that copy.";
     case "partial": return `Paused at ${percent(pack.done, pack.total)}% of ${sizeText(pack.total)}`;
-    default: return `Not on this ${place} yet · ${sizeText(pack.total)} to download`;
+    default: return pack.room ? `Not on this ${place} yet · ${sizeText(pack.total)} to download, ${sizeText(pack.total + pack.room)} on the drive` : `Not on this ${place} yet · ${sizeText(pack.total)} to download`;
   }
 }
 

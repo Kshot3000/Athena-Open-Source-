@@ -20,8 +20,17 @@
 .wiki :is(.wiki-get,.wiki-start) h3 {margin:0;font:500 clamp(calc(24*var(--a-px)),3.4vw,calc(40*var(--a-px)))/1.2 "Cinzel",Georgia,serif;color:#f6e8c8;text-wrap:balance}
 .wiki :is(.wiki-get,.wiki-start) p {margin:0;max-width:56ch;font-size:var(--a-type);line-height:1.6;color:#cfe0ea;text-wrap:pretty}
 .wiki-globe {width:min(calc(230*var(--a-px)),34vw);aspect-ratio:1;filter:drop-shadow(0 0 calc(26*var(--a-px)) #62e5ff66)}
-.wiki .wiki-gold {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
-.wiki-get progress {width:min(calc(420*var(--a-px)),80vw);height:calc(8*var(--a-px));accent-color:#e9cd8d}
+.wiki-offers {display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:calc(16*var(--a-px));width:100%}
+.wiki-offers:empty {display:none}
+.wiki-offer {flex:0 1 calc(340*var(--a-px));display:grid;grid-template-rows:auto 1fr auto auto;gap:calc(8*var(--a-px));justify-items:start;padding:calc(18*var(--a-px)) calc(20*var(--a-px));text-align:start;background:#0b1f3199;border:1px solid #f3e3c03d;border-radius:calc(16*var(--a-px))}
+.wiki .wiki-offer h4 {margin:0;font-size:var(--a-type);font-weight:600;color:#f6e8c8}
+.wiki .wiki-offer p {font-size:var(--a-type-small);line-height:1.5}
+.wiki .wiki-offer .wiki-sizes {color:#a9c0cf}
+.wiki-offer button {margin-top:4px}
+.wiki-start .wiki-offers {margin-top:calc(18*var(--a-px))}
+.wiki-work {display:grid;justify-items:center;gap:calc(14*var(--a-px))}
+.wiki-work p:empty {display:none}
+.wiki-work progress {width:min(calc(420*var(--a-px)),80vw);height:calc(8*var(--a-px));accent-color:#e9cd8d}
 .wiki .wiki-chips {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px));max-width:calc(640*var(--a-px))}
 .wiki-paper {padding:0 max(4px,calc(50% - calc(390*var(--a-px)))) max(calc(40*var(--a-px)),env(safe-area-inset-bottom));scrollbar-gutter:stable}
 .wiki-paper header {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:calc(12*var(--a-px)) calc(20*var(--a-px));padding:calc(6*var(--a-px)) 0 calc(16*var(--a-px));border-bottom:1px solid #f3e3c03d}

@@ -2,8 +2,12 @@
  * TEACHER-1: the Lessons view. Every lesson is a small constellation: a step
  * is a star, it lights when the owner has worked through it, and it turns
  * gold when they got its question right. Questions come back on later days.
+ * COURSES-1: around the lessons stands a library: subjects, courses, and how
+ * far the owner is in each.
  */
-import { LIMITS, dayWords, dueNow, findLesson, finished, loadLessons, mark, nextDue, parseLessonRequest, resumeAt, saveLessons, shuffled } from "./lessons-source.mjs";
+import { LIMITS, dayWords, dueNow, findLesson, finished, loadCourses, loadLessons, mark, nextDue, parseLessonRequest, resumeAt, saveLessons, shuffled } from "./lessons-source.mjs";
+import { LEVELS, SUBJECTS, COURSE_LIMITS, courseById, kindFor, matchCourse, matchSubject, nextIn, phraseOf, subjectOf } from "./lesson-courses.mjs";
+import { parseMarkdown, renderBlocks, renderMarkdown } from "./markdown.mjs";
 import { createTeacher } from "./lessons-teacher.mjs";
 import { seatForm } from "./start-page.mjs";
 
@@ -21,13 +25,24 @@ export function createLessons(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries([...root.querySelectorAll("[data-lessons]")].map(node => [node.dataset.lessons, node])), bar = root.querySelector(".pulse-bar");
   const extras = new WeakMap(), orders = new WeakMap(), practice = new WeakSet();
+  const courses = loadCourses(host.storage()), own = () => Object.values(courses).map(kept => kept.own).filter(Boolean), courseOf = id => courseById(id, own());
+  // Where the owner is when no lesson is open: the library, one subject, or one course.
+  let place = { page: "welcome" }, voices = null;
   let lesson = null, at = 0, review = null, drawn = "", talk = 0, talking = false, confirming = false, unsaved = false;
 
-  const teacher = createTeacher({ ...host.model, save: lessons => { unsaved = !saveLessons(lessons, host.storage()); }, changed: () => { render(); host.changed(); } }, loadLessons(host.storage()));
+  const teacher = createTeacher({ ...host.model, save: lessons => { unsaved = !saveLessons(lessons, host.storage(), courses); }, changed: () => { render(); host.changed(); } }, loadLessons(host.storage()).map(settle));
+  /** What a lesson is told about its course. Only the course's name and number are kept with it. */
+  function settle(each) {
+    const course = each.course && courseOf(each.course.id);
+    if (each.course && (!course || each.course.at >= course.lessons.length)) { delete each.course; return each; }
+    if (course) each.course = inCourse(course, each.course.at);
+    return each;
+  }
+  function inCourse(course, i) { return { id: course.id, at: i, of: course.lessons.length, name: course.name, kind: course.kind, code: course.code, tongue: course.tongue, lang: course.lang, phrases: !!course.phrases, level: courses[course.id]?.level ?? "new", before: course.lessons.slice(0, i), after: course.lessons.slice(i + 1, i + 4) }; }
   const due = () => dueNow(teacher.lessons, host.now());
   const step = () => lesson?.steps[at];
   function say(text, tone = "") { ui.status.textContent = text; ui.status.dataset.tone = tone; }
-  function stopTalk() { talk++; if (talking) { talking = false; host.hush(); } }
+  function stopTalk() { talk++; if (voices) host.sayIn([], ""); if (talking) { talking = false; host.hush(); } }
   async function read(words) {
     if (talking) { stopTalk(); render(true); return; }
     const mine = ++talk; talking = true; render(true);
@@ -57,11 +72,78 @@ export function createLessons(root, host) {
     ui.list.replaceChildren(...teacher.lessons.map(each => {
       const row = make("li"), pick = button("", () => { root.removeAttribute("data-browse"); show(each); }, "pulse-story"), seen = each.steps.filter(s => s.seen).length;
       pick.setAttribute("aria-pressed", String(each === lesson && !review));
-      pick.append(make("strong", "", each.title), make("small", "", !each.steps.length ? each.problem ? "Not planned" : "Being planned" : finished(each) ? "Finished" : `${seen} of ${plural(each.steps.length, "step")}`));
+      pick.append(make("strong", "", each.title), make("small", "", !each.steps.length ? each.problem ? "Not planned" : "Being planned" : finished(each) ? each.course ? each.course.name : "Finished" : `${seen} of ${plural(each.steps.length, "step")}`));
       row.append(pick); return row;
     }));
+    ui.home.hidden = root.dataset.page === "welcome";
     const next = nextDue(teacher.lessons);
     ui.none.textContent = !teacher.lessons.length ? "What you learn is kept here, on this device, until you delete it." : !waiting.length && next ? `The next question comes back ${dayWords(next, host.now())}.` : "";
+  }
+
+  // ── The library ───────────────────────────────────────────────
+  const glyph = name => { const node = make("span", "start-glyph"); node.style.setProperty("--icon", `url(./assets/olympus/${name}.svg)`); node.setAttribute("aria-hidden", "true"); return node; };
+  const progress = course => { const kept = courses[course.id], done = kept?.done.length ?? 0; return !kept ? plural(course.lessons.length, "lesson") : done === course.lessons.length ? "Finished" : `${done} of ${plural(course.lessons.length, "lesson")}`; };
+  const meter = course => { const node = make("i", "lessons-meter"); node.style.setProperty("--done", (courses[course.id]?.done.length ?? 0) / course.lessons.length); node.setAttribute("aria-hidden", "true"); return node; };
+  function card(name, line, icon, act, course) {
+    const node = button("", act, "start-idea lessons-card"), words = make("span"); words.append(make("strong", "", name), make("small", "", line));
+    if (icon) node.append(glyph(icon)); node.append(words); if (course && courses[course.id]) node.append(meter(course)); return node;
+  }
+  function renderLibrary() {
+    const going = Object.entries(courses).map(([id, kept]) => ({ course: courseOf(id), kept })).filter(({ course, kept }) => course && nextIn(course, kept) >= 0).sort((a, b) => b.kept.last.localeCompare(a.kept.last));
+    ui.going.hidden = !going.length;
+    ui.going.replaceChildren(...going.slice(0, 3).map(({ course, kept }) => card(course.name, `Go on with lesson ${nextIn(course, kept) + 1}`, subjectOf(course.id)?.icon ?? "app-lessons", () => enterCourse(course), course)));
+    if (!ui.subjects.children.length) ui.subjects.append(...SUBJECTS.map(subject => card(subject.name, plural(subject.courses.length, "course"), subject.icon, () => goTo({ page: "subject", subject }))));
+  }
+  function goTo(next) { stopTalk(); say(""); lesson = null; review = null; confirming = false; root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); place = next; render(true); ui.body.scrollTop = 0; ui.welcome.scrollTop = 0; if (next.page !== "welcome") ui.body.focus({ preventScroll: true }); }
+  const enterCourse = course => goTo({ page: "course", course });
+  function subjectPage({ subject }) {
+    const page = make("article", "lessons-page lessons-wide"), grid = make("div", "lessons-courses");
+    page.append(make("p", "lessons-where", "Subject"), make("h3", "", subject.name));
+    grid.append(...subject.courses.map(course => card(course.name, progress(course), "", () => enterCourse(course), course)));
+    page.append(grid, make("p", "pulse-note", "Something else? Write it in the field above, and I plan a course on it.")); return page;
+  }
+  const lessonAt = (course, i) => teacher.lessons.find(each => each.course?.id === course.id && each.course.at === i);
+  function coursePage({ course, brief, problem: trouble }) {
+    const page = make("article", "lessons-page lessons-course");
+    if (!course) { page.append(make("p", "lessons-where", "A course for you"), make("h3", "", brief), trouble ? make("p", "lessons-problem", trouble) : wait("Planning your course")); if (trouble) page.append(button("Try again", () => void planCourse(brief), "lessons-gold")); return page; }
+    const kept = courses[course.id], subject = subjectOf(course.id), next = nextIn(course, kept), level = kept?.level ?? "new";
+    if (subject) { const up = button(subject.name, () => goTo({ page: "subject", subject }), "lessons-up"); page.append(up); } else page.append(make("p", "lessons-where", "A course for you"));
+    page.append(make("h3", "", course.name), make("p", "lessons-where", progress(course)));
+    const pick = make("div", "lessons-levels"); pick.setAttribute("role", "group"); pick.setAttribute("aria-label", "How much you know already");
+    pick.append(...LEVELS.map(each => { const node = button(each.name, () => { keepCourse(course).level = each.id; for (const one of teacher.lessons) if (one.course?.id === course.id) one.course.level = each.id; teacher.keep(); render(true); ui.body.querySelector(".lessons-levels [aria-pressed=true]")?.focus({ preventScroll: true }); }); node.setAttribute("aria-pressed", String(each.id === level)); return node; }));
+    const row = make("div", "pulse-actions"), checks = checksOf(course);
+    row.append(button(next < 0 ? "Go through it again" : kept?.done.length || lessonAt(course, next) ? `Go on with lesson ${next + 1}` : "Start the course", () => enterLesson(course, Math.max(0, next)), "lessons-gold"));
+    if (checks.length > 2) row.append(button("Test me on it", () => startReview(checks)));
+    if (subject?.view && host.has(subject.view)) row.append(button(`Open ${subject.viewName}`, () => { root.close(); host.elsewhere(subject.view); }));
+    if (!course.phrases) page.append(pick);
+    page.append(row);
+    const list = make("ol", "lessons-row");
+    course.lessons.forEach((name, i) => {
+      const item = make("li"), node = button("", () => enterLesson(course, i)), had = lessonAt(course, i), state = kept?.done.includes(i) ? "done" : i === next ? "next" : "later";
+      node.dataset.state = state; node.append(make("b", "", String(i + 1)), make("span", "", had?.title && had.steps.length ? had.title : name), make("small", "", state === "done" ? "Done" : had ? "Begun" : state === "next" ? "Next" : "")); item.append(node); list.append(item);
+    });
+    page.append(list);
+    if (kept) page.append(button(confirming ? "Delete it and its lessons?" : "Remove this course", () => { if (!confirming) { confirming = true; render(true); setTimeout(() => { if (confirming) { confirming = false; render(true); } }, 4000); return; } confirming = false; delete courses[course.id]; for (const each of teacher.lessons.filter(one => one.course?.id === course.id)) teacher.remove(each); teacher.keep(); goTo({ page: "welcome" }); }, "lessons-remove"));
+    page.append(make("p", "pulse-note", course.phrases ? "These phrases come with the app. They were written by an AI and not checked by a native speaker." : !subject ? NOTE : "The lessons are written for you by the model on this device when you open them. It can be wrong, so check anything that matters."));
+    return page;
+  }
+  /** The kept progress of a course, begun now if it is new. */
+  function keepCourse(course) { return courses[course.id] ??= { level: "new", done: [], last: host.now().toISOString(), ...(!subjectOf(course.id) && { own: course }) }; }
+  function enterLesson(course, i) {
+    keepCourse(course).last = host.now().toISOString(); place = { page: "course", course };
+    const had = lessonAt(course, i); teacher.keep();
+    if (had) show(had, finished(had) ? 0 : undefined); else begin({ brief: course.lessons[i], course: inCourse(course, i) });
+  }
+  const checksOf = course => teacher.lessons.filter(each => each.course?.id === course.id).sort((a, b) => a.course.at - b.course.at).flatMap(each => each.steps.map((step, index) => ({ lesson: each, step, index }))).filter(({ step }) => step.check && step.seen);
+  /** A course the library does not have: she names its lessons first. */
+  async function planCourse(brief) {
+    const mine = { page: "course", brief: brief.replace(/^to (?=\S)/, "").replace(/^./, c => c.toUpperCase()) }; goTo(mine);
+    try {
+      const got = await teacher.outline(brief, "new"), course = { id: `own-${host.model.id()}`.slice(0, 60), brief, lang: "", code: "", tongue: "", ...kindFor(brief), ...got };
+      for (const old of Object.entries(courses).filter(([, kept]) => kept.own).sort((a, b) => a[1].last.localeCompare(b[1].last)).slice(0, Math.max(0, own().length - COURSE_LIMITS.own + 1))) delete courses[old[0]];
+      keepCourse(course); teacher.keep(); mine.course = course;
+    } catch (error) { mine.problem = String(error?.message ?? error); }
+    if (place === mine) render(true);
   }
 
   // ── The constellation ─────────────────────────────────────────
@@ -89,12 +171,13 @@ export function createLessons(root, host) {
   function questionCard(owner, target, { fresh = true, after }) {
     const { check } = target, box = make("section", "lessons-question"), done = target.picked !== undefined || !fresh && !practice.has(target);
     box.setAttribute("aria-label", "Question");
-    box.append(make("h4", "", check.question));
+    const set = (tag, text) => owner.course ? inline(tag, "", text) : make(tag, "", text);
+    box.append(set("h4", check.question));
     let order = orders.get(target); if (!order) orders.set(target, order = shuffled(3));
     const list = make("div", "lessons-options");
     for (const [i, option] of order.entries()) {
       const pick = button("", () => choose(owner, target, option)), right = option === check.answer;
-      pick.append(make("b", "", "ABC"[i]), make("span", "", check.options[option])); pick.disabled = done;
+      pick.append(make("b", "", "ABC"[i]), set("span", check.options[option])); pick.disabled = done;
       if (done && right) { pick.dataset.mark = "right"; pick.append(make("small", "", "Right answer")); }
       else if (done && target.picked === option) { pick.dataset.mark = "wrong"; pick.append(make("small", "", "Your answer")); }
       list.append(pick);
@@ -104,7 +187,7 @@ export function createLessons(root, host) {
       const right = target.picked === undefined ? target.last === "right" : target.picked === check.answer, back = target.due && dayWords(new Date(target.due), host.now()), verdict = make("div", "lessons-verdict");
       verdict.dataset.mark = right ? "right" : "wrong"; verdict.setAttribute("role", "status");
       verdict.append(make("strong", "", right ? "That is right." : "Not this time."));
-      if (check.why) verdict.append(make("p", "", check.why));
+      if (check.why) verdict.append(set("p", check.why));
       if (back) verdict.append(make("p", "pulse-note", `This question comes back ${back}.`));
       const row = make("div", "pulse-actions");
       if (!right && !review) row.append(button("Try again", () => { delete target.picked; practice.add(target); orders.delete(target); render(true); }));
@@ -124,6 +207,24 @@ export function createLessons(root, host) {
   }
 
   // ── A step ────────────────────────────────────────────────────
+  // One line of a course: words with formulas in them, or a formula standing alone.
+  const inline = (tag, className, text) => { const node = make(tag, className), [block] = parseMarkdown(text, { rich: true }); if (block?.type === "para") node.append(...renderBlocks(document, [block]).firstChild.childNodes); else if (block) node.replaceChildren(make("span", "", text)), text.startsWith("$$") && node.replaceChildren(...renderBlocks(document, parseMarkdown(text, { rich: true })).childNodes); else node.textContent = text; return node; };
+  /** Words in a course may hold formulas, code and phrases. Elsewhere they are plain. */
+  const said = text => {
+    const phrase = lesson?.course?.kind === "tongue" && phraseOf(text);
+    if (phrase) return phraseRow(phrase);
+    if (!lesson?.course) return paragraph(text);
+    if (text.startsWith("```")) { const box = make("div", "lessons-code"); box.append(renderMarkdown(document, text, { onCopy: host.copy, onRun: host.run && ((code, lang) => { const go = host.run(code, lang); return go && (() => { root.close(); go(); }); }) })); return box; }
+    const example = /^\**example\**\s*:\**\s*/i.exec(text), node = inline("p", example ? "lessons-example" : "", example ? text.slice(example[0].length) : text);
+    if (example) node.prepend(make("b", "", "Example:"), " "); return node;
+  };
+  const canSay = () => !!lesson?.course?.lang && !!voices?.speaks?.includes(lesson.course.lang);
+  function phraseRow({ words, sound, means }) {
+    const row = make("div", "lessons-phrase"), text = make("p"), strong = make("strong", "", words); strong.lang = lesson.course.lang; strong.translate = false;
+    text.append(strong, make("em", "", sound), make("span", "", means));
+    if (canSay()) { const play = button("", () => { stopTalk(); void host.sayIn([words], lesson.course.lang).catch(() => say("Her voice stopped working, so read the words instead.", "error")); }, "lessons-hear"); play.setAttribute("aria-label", `Hear “${words}”`); play.append(glyph("app-voice")); row.append(play); }
+    row.append(text); return row;
+  }
   const paragraph = text => {
     const example = /^example\s*:\s*/i.exec(text);
     if (!example) return make("p", "", text);
@@ -133,17 +234,22 @@ export function createLessons(root, host) {
   const problem = act => { const box = make("div", "lessons-problem"); box.append(make("p", "", lesson.problem), button("Try again", act)); return box; };
   function stepPage() {
     const page = make("article", "lessons-page"), now = step(), last = at === lesson.steps.length - 1;
-    page.append(make("p", "lessons-where", `Step ${at + 1} of ${lesson.steps.length}`), make("h3", "", now.heading));
+    page.append(make("p", "lessons-where", lesson.course ? `Lesson ${lesson.course.at + 1}, step ${at + 1} of ${lesson.steps.length}` : `Step ${at + 1} of ${lesson.steps.length}`), make("h3", "", now.heading));
     if (now.state === "failed") { const box = make("div", "lessons-problem"); box.append(make("p", "", "I could not write this step."), button("Write it again", () => teacher.retry(lesson, now))); page.append(box); return page; }
     if (!now.text.length) { page.append(lesson.problem ? problem(() => teacher.resume(lesson)) : wait(lesson.reason || (now.state === "writing" ? "Writing this step" : "This step is next in line"))); return page; }
-    const words = make("div", "lessons-words"); words.append(...now.text.map(paragraph)); page.append(words);
+    const words = make("div", "lessons-words"); words.append(...now.text.map(said)); page.append(words);
+    if (lesson.course?.kind === "tongue" && voices && !canSay()) {
+      const spoken = ["es", "fr", "it", "pt"].includes(lesson.course.lang), note = make("p", "pulse-note", spoken ? "I can say these aloud once my voices for other languages are on this device." : "I can write this language but not say it aloud yet, so go by the spelling."); page.append(note);
+      if (spoken) { const get = make("div", "pulse-actions"); get.append(button("Open Downloads", () => { root.close(); host.downloads(); })); page.append(get); }
+    }
     for (const extra of extras.get(now) ?? []) {
       const box = make("section", "lessons-extra"); box.append(make("h4", "", extra.title));
-      if (extra.text) box.append(...extra.text.map(paragraph)); else if (extra.problem) box.append(make("p", "", extra.problem)); else box.append(wait("Thinking about it"));
+      if (extra.text) box.append(...extra.text.map(said)); else if (extra.problem) box.append(make("p", "", extra.problem)); else box.append(wait("Thinking about it"));
       page.append(box);
     }
-    const asking = (extras.get(now) ?? []).some(e => !e.text && !e.problem), tools = make("div", "pulse-actions"), again = button("Explain it another way", () => void more(now, "Another way to see it", () => teacher.again(lesson, lesson.steps.indexOf(now))));
-    again.disabled = asking; tools.append(button(talking ? "Stop reading" : "Read it to me", () => void read(now.text.join("\n\n"))), again); page.append(tools);
+    const asking = (extras.get(now) ?? []).some(e => !e.text && !e.problem), phrases = lesson.course?.kind === "tongue" ? now.text.map(phraseOf).filter(Boolean).map(each => each.words) : [], tools = make("div", "pulse-actions"), again = button("Explain it another way", () => void more(now, "Another way to see it", () => teacher.again(lesson, lesson.steps.indexOf(now))));
+    again.disabled = asking; if (phrases.length && canSay()) tools.append(button("Hear them all", () => { stopTalk(); void host.sayIn(phrases, lesson.course.lang).catch(() => say("Her voice stopped working, so read the words instead.", "error")); }));
+    if (!phrases.length) tools.append(button(talking ? "Stop reading" : "Read it to me", () => void read(now.text.filter(text => !text.startsWith("```")).join("\n\n")))); tools.append(again); page.append(tools);
     const form = make("form", "lessons-ask"), field = make("input"), send = make("button", "", "Ask"); send.type = "submit"; send.disabled = asking;
     field.maxLength = 300; field.placeholder = "Ask me about this step"; field.setAttribute("aria-label", "Ask about this step"); field.autocomplete = "off"; field.enterKeyHint = "send"; field.dataset.keep = "ask"; field.dataset.step = `${lesson.id}/${at}`;
     form.append(field, send); page.append(form);
@@ -158,7 +264,7 @@ export function createLessons(root, host) {
     // Honest when no question passed her own second reading.
     if (now.state === "done" && !now.check) page.append(make("p", "pulse-note", "I could not write a question for this step that I was sure of, so there is none."));
     if (!now.check) { const row = make("div", "pulse-actions"); row.append(...next()); page.append(row); }
-    page.append(make("p", "pulse-note", lesson.source ? `Written by the model on this device from ${lesson.source}. Check it against the original.` : NOTE));
+    page.append(make("p", "pulse-note", lesson.course?.phrases ? "These phrases come with the app. They were written by an AI and not checked by a native speaker." : lesson.source ? `Written by the model on this device from ${lesson.source}. Check it against the original.` : NOTE));
     return page;
   }
   async function more(target, title, act) {
@@ -170,20 +276,26 @@ export function createLessons(root, host) {
     const now = step(); stopTalk();
     if (!now.seen) { now.seen = true; teacher.keep(); host.changed(); }
     const next = lesson.steps.findIndex((s, i) => i > at && !s.seen), any = next < 0 ? lesson.steps.findIndex(s => !s.seen) : next;
-    if (any < 0) { at = -1; render(true); ui.body.scrollTop = 0; return; }
+    if (any < 0) { if (lesson.course) { const kept = keepCourse(courseOf(lesson.course.id)); if (!kept.done.includes(lesson.course.at)) kept.done.push(lesson.course.at); teacher.keep(); } at = -1; render(true); ui.body.scrollTop = 0; return; }
     go(any);
   }
   function donePage() {
     const page = make("article", "lessons-page lessons-done"), asked = lesson.steps.filter(s => s.check && s.due), right = asked.filter(s => s.last === "right").length, next = nextDue([lesson]);
     page.append(make("h3", "", `You finished ${lesson.title}`));
     if (asked.length) page.append(make("p", "", `${right} of ${plural(asked.length, "question")} right.${next ? ` I will ask you again ${dayWords(next, host.now())}, so it stays with you.` : ""}`));
+    const course = lesson.course && courseOf(lesson.course.id);
+    if (course) {
+      const next = nextIn(course, courses[course.id]), row = make("div", "pulse-actions");
+      if (next < 0) page.append(make("p", "", `That was the last lesson. You have finished ${course.name}.`));
+      row.append(next < 0 ? button("Test me on it", () => startReview(checksOf(course)), "lessons-gold") : button(`Go on with lesson ${next + 1}`, () => enterLesson(course, next), "lessons-gold"), button("Back to the course", () => enterCourse(course))); page.append(row); return page;
+    }
     const row = make("div", "pulse-actions"); row.append(button("Teach me the next thing", () => { void begin({ brief: `what comes after "${lesson.title}"`.slice(0, LIMITS.brief) }); }, "lessons-gold"), button("Go through it again", () => go(0))); page.append(row);
     return page;
   }
 
   // ── Review ────────────────────────────────────────────────────
-  function startReview() {
-    stopTalk(); const items = due();
+  function startReview(items = due()) {
+    stopTalk();
     if (!items.length) return 0;
     for (const { step } of items) { delete step.picked; practice.delete(step); orders.delete(step); }
     review = { items, at: 0, right: 0 }; confirming = false; render(true); ui.body.scrollTop = 0; return items.length;
@@ -205,26 +317,28 @@ export function createLessons(root, host) {
   // ── Drawing ───────────────────────────────────────────────────
   function render(force = false) {
     if (!root.open) return;
-    renderSide();
     if (lesson && !teacher.lessons.includes(lesson)) { lesson = null; at = 0; }
     if (review) review.items = review.items.filter((item, i) => i < review.at || teacher.lessons.includes(item.lesson));
-    const page = review ? "review" : lesson ? "lesson" : "welcome"; root.dataset.page = page; root.dataset.any = String(teacher.lessons.length > 0);
+    const page = review ? "review" : lesson ? "lesson" : place.page; root.dataset.page = page; root.dataset.any = String(teacher.lessons.length > 0);
     // Redraw the page only when it changed: the owner may be typing in it.
-    const stamp = JSON.stringify([page, lesson?.id, at, lesson?.title, lesson?.problem, lesson?.reason, lesson?.steps.map(s => [s.state, s.seen, s.last]), talking, confirming]);
+    renderSide();
+    const stamp = JSON.stringify([page, place.course?.id, place.subject?.id, page === "lesson" ? "" : teacher.lessons.map(each => [each.course?.id, each.steps.length > 0]), voices?.speaks, lesson?.id, at, lesson?.title, lesson?.problem, lesson?.reason, lesson?.steps.map(s => [s.state, s.seen, s.last]), talking, confirming]);
     if (!force && stamp === drawn) return;
     drawn = stamp;
     if (unsaved) { unsaved = false; say("This device would not keep your lessons. They last until the app closes.", "error"); }
     ui.welcome.hidden = page !== "welcome"; seatForm(ui.form, bar, page === "welcome" ? ui.welcome : null); ui.body.hidden = page === "welcome"; ui.sky.hidden = page !== "lesson" || !lesson.steps.length; ui.head.hidden = page !== "lesson";
-    if (page === "welcome") return;
+    if (page === "welcome") { renderLibrary(); return; }
     if (page === "lesson") {
       ui.title.textContent = lesson.title;
-      const drop = button(confirming ? "Delete for good?" : "Delete", () => { if (confirming) { stopTalk(); confirming = false; const gone = lesson; lesson = null; teacher.remove(gone); render(true); } else { confirming = true; render(true); ui.tools.querySelector("button")?.focus(); setTimeout(() => { if (confirming) { confirming = false; render(true); } }, 4000); } });
-      const held = ui.tools.contains(document.activeElement); ui.tools.replaceChildren(drop); if (held) drop.focus();
+      const drop = button(confirming ? "Delete for good?" : "Delete", () => { if (confirming) { stopTalk(); confirming = false; const gone = lesson; lesson = null; teacher.remove(gone); render(true); } else { confirming = true; render(true); ui.tools.querySelector("button:last-child")?.focus(); setTimeout(() => { if (confirming) { confirming = false; render(true); } }, 4000); } });
+      const held = ui.tools.contains(document.activeElement); ui.tools.replaceChildren(...(lesson.course ? [button(lesson.course.name, () => enterCourse(courseOf(lesson.course.id)))] : []), drop); if (held) drop.focus();
       renderSky();
     }
     const field = ui.body.querySelector("[data-keep=ask]"), typed = field && { step: field.dataset.step, words: field.value, on: field === document.activeElement, from: field.selectionStart }, top = ui.body.scrollTop;
     let shown;
     if (page === "review") shown = reviewPage();
+    else if (page === "subject") shown = subjectPage(place);
+    else if (page === "course") shown = coursePage(place);
     else if (!lesson.steps.length) { shown = make("article", "lessons-page"); shown.append(lesson.problem ? problem(() => teacher.resume(lesson)) : wait(lesson.reason || (lesson.source ? `Reading ${lesson.source} and planning your lesson` : "Planning your lesson"))); }
     else shown = at < 0 ? donePage() : stepPage();
     ui.body.replaceChildren(shown); ui.body.scrollTop = top;
@@ -240,13 +354,25 @@ export function createLessons(root, host) {
     review = null; stopTalk(); say(""); confirming = false; lesson = each ?? null; at = lesson ? index ?? resumeAt(lesson) : 0;
     if (lesson) { delete step()?.picked; if (!lesson.problem) teacher.resume(lesson); }
     render(true); ui.body.scrollTop = 0;
+    if (lesson?.course?.kind === "tongue" && !voices) void Promise.resolve(host.languages?.()).then(can => { voices = can ?? null; render(true); }, () => {});
   }
   function begin(request) { const made = teacher.begin(request); show(made); return made; }
 
+  /** A course or a subject by its name. Returns the words for the chat, or "" when the library has neither. */
+  function openNamed(brief) {
+    const course = matchCourse(brief, own()), subject = course ? null : matchSubject(brief);
+    if (subject) { goTo({ page: "subject", subject }); return `${subject.name} has ${plural(subject.courses.length, "course")}. Pick the one you want to begin with.`; }
+    if (!course) return "";
+    const next = Math.max(0, nextIn(course, courses[course.id]));
+    enterLesson(course, next); return `We are at lesson ${next + 1} of ${course.lessons.length} in the course “${course.name}”.${course.phrases ? "" : " On the course page you can say how much you know already."}`;
+  }
   /** Open the view. Returns the true words for the chat. */
   function open(request = null) {
     if (!root.open) root.showModal();
     const now = host.now(), count = due().length;
+    if (request?.action === "subjects") { goTo({ page: "welcome" }); return `Here are ${SUBJECTS.length} subjects, from mathematics to everyday skills. If yours is not there, tell me its name and I will plan a course on it.`; }
+    if (request?.action === "course") { const words = openNamed(request.brief); if (words) return words; void planCourse(request.brief); return "I'm planning a course on that. Its lessons appear in a moment, and you can start with the first one."; }
+    if (request?.action === "teach" && !request.count && !request.pointing) { const words = openNamed(request.brief); if (words) return words; }
     if (request?.action === "teach") { const made = begin(request); return made.source ? `I'm making a lesson from ${made.source}. It opens step by step, with a question after each one.` : "I'm making your lesson now. It opens step by step, with a question after each one, and I will remember how you did."; }
     if (request?.action === "review") {
       if (startReview()) return `${plural(count, "question")} from your lessons ${count === 1 ? "is" : "are"} ready to go over.`;
@@ -258,7 +384,7 @@ export function createLessons(root, host) {
       if (!found) { show(null); return request.about ? `I have no lesson on ${request.about} yet. Say “teach me about ${request.about}” and I will make one.` : "You have no lessons yet. Say “teach me about” and a subject."; }
       show(found); return finished(found) ? `You finished “${found.title}”. It is open so you can go through it again.` : `We are at step ${at + 1} of “${found.title}”.`;
     }
-    if (!lesson && !review) show(teacher.lessons[0]); else { if (lesson && !review && !lesson.problem) teacher.resume(lesson); render(true); }
+    if (!lesson && !review) render(true); else { if (lesson && !review && !lesson.problem) teacher.resume(lesson); render(true); }
     if (!teacher.lessons.length) ui.field.focus();
     return teacher.lessons.length ? `You have ${plural(teacher.lessons.length, "lesson")} with me${count ? `, and ${plural(count, "question")} to review` : ""}.` : "You have no lessons yet. Tell me there what you would like to learn.";
   }
@@ -267,17 +393,18 @@ export function createLessons(root, host) {
     e.preventDefault(); const words = ui.field.value.trim(); if (!words) return;
     if (host.screen(words)) { say("Aegis stopped that request. Say it another way.", "aegis"); return; }
     ui.field.value = ""; ui.field.blur(); const asked = parseLessonRequest(words);
-    if (asked && asked.action !== "teach") { say(open(asked)); return; }
-    begin(asked ?? { brief: words.slice(0, LIMITS.brief) });
+    if (asked && !/^(?:teach|course|subjects)$/.test(asked.action)) { say(open(asked)); return; }
+    if (asked) { open(asked); return; }
+    if (!openNamed(words)) begin({ brief: words.slice(0, LIMITS.brief) });
   });
-  for (const node of root.querySelectorAll("[data-example]")) node.addEventListener("click", () => begin({ brief: node.dataset.example }));
   ui.due.addEventListener("click", () => { root.removeAttribute("data-browse"); startReview(); });
+  ui.home.addEventListener("click", () => goTo({ page: "welcome" }));
   ui.browse.addEventListener("click", () => { const on = root.toggleAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", String(on)); });
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { stopTalk(); if (review && !review.items[review.at]) review = null; });
   return Object.freeze({
     open, close: () => { if (root.open) root.close(); },
-    forget() { stopTalk(); review = null; lesson = null; at = 0; teacher.forget(); if (root.open) render(true); },
+    forget() { stopTalk(); review = null; lesson = null; at = 0; place = { page: "welcome" }; for (const id of Object.keys(courses)) delete courses[id]; teacher.forget(); if (root.open) render(true); },
     due: () => due().length, get lessons() { return teacher.lessons; }, get isOpen() { return root.open; },
   });
 }

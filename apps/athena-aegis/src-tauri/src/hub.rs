@@ -123,11 +123,11 @@ impl Kept {
     }
     fn pack(&self, id: String, kind: &str, title: String, files: &[HubFile]) -> Pack {
         Pack {
-            id, kind: kind.into(), title, model: Some(self.id.clone()), starter: false, phone_only: false,
+            id, kind: kind.into(), title, model: Some(self.id.clone()), starter: false, phone_only: false, pc_only: false, room: 0,
             folder: format!("models/hub/{}", self.id), license: self.license.clone(),
             files: files.iter().map(|f| PackFile {
                 name: file_name(&f.path).into(), bytes: f.bytes, sha256: f.sha256.clone(),
-                url: format!("{HOME}/{}/resolve/{}/{}", self.repo, self.revision, f.path.replace(' ', "%20")),
+                url: format!("{HOME}/{}/resolve/{}/{}", self.repo, self.revision, f.path.replace(' ', "%20")), ..Default::default()
             }).collect(),
         }
     }

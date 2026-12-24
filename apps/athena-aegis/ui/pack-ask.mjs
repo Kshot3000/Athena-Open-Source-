@@ -1,6 +1,7 @@
 // FIRST-RUN-1: "Athena, download Glimmer". Whole sentences only, and only for
 // files on the pinned list, so "download this report" stays a question.
 import { packReady, percent, sizeText } from "./packs.mjs";
+import { WIKI_FULL, WIKI_PACK } from "./wiki-source.mjs";
 import { BIG_MODEL_ID, brainNamed, isUncensored } from "./model-catalog.mjs";
 
 // Everyday names, by pack id. A pack is also found by the first part of its
@@ -30,7 +31,9 @@ export function parsePackRequest(content, list = []) {
   if (/^(?:what (?:else )?can (?:you|i|we) download|what (?:downloads|extras) (?:are there|do you have)|(?:show|open)(?: me)?(?: the| your)? (?:downloads|extras))$/.test(text)) return { action: "list" };
   const name = /^(?:download|install)(?: me)? (?:(?:the|your|a) )?(.+?)$/.exec(text)?.[1];
   const brain = brainNamed(name), pack = name && (packs.find(p => namesOf(p).includes(name)) ?? packs.find(p => brain && p.kind === "model" && (p.model ?? p.id) === brain));
-  return pack ? { action: "get", pack } : null;
+  // WIKI-FULL-1: with the small one here, the Wikipedia page offers all of it, sizes first.
+  if (pack?.id === WIKI_PACK && packReady(pack) && packs.some(p => p.id === WIKI_FULL && !packReady(p))) return null;
+  return pack && pack.id !== WIKI_FULL ? { action: "get", pack } : null;
 }
 
 /** What is still to come for one ask: a larger brain brings its own photo file. */

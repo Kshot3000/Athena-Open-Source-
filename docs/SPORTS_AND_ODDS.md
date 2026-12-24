@@ -13,6 +13,7 @@ One page with the games of a league, who is favored and by how much, what a bet 
 | ESPN's own forecast, the win chance during a game, form and injuries | ESPN |
 | Standings and sports news | ESPN |
 
+- **The list:** each game in both teams' colours, with the price and the chance. On a phone the game that is on or comes next leads, large, and the way prices are written stands with **The lines** inside a game.
 - **Who wins?** puts the sources next to each other. A bookmaker's prices add up to more than 100%: that extra is its cut, and it is taken out before a chance is shown.
 - **What would it pay?** works out the payout, the profit, how often the bet must win to come out even, and what it loses on average.
 - **A finished game** shows what was expected, and whether the favorite won by enough.

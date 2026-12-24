@@ -54,11 +54,11 @@ pub struct ToolSet {
     pub tidy: bool,
     pub open: bool,
     /// OFFLINE-1: the Wikipedia on this device.
-    pub wiki: bool,
+    pub wiki: Option<&'static str>,
 }
 
 impl ToolSet {
-    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view && !self.tidy && !self.open && !self.wiki }
+    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view && !self.tidy && !self.open && self.wiki.is_none() }
     pub fn names(self) -> Vec<&'static str> {
         let mut names = Vec::new();
         if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording", "find_files"]); }
@@ -66,7 +66,7 @@ impl ToolSet {
         if self.web { names.extend(["web_fetch", "get_weather", "show_on_globe"]); }
         if self.tidy { names.push("tidy_folder"); }
         if self.open { names.push("open_on_pc"); }
-        if self.wiki { names.push("wikipedia"); }
+        if self.wiki.is_some() { names.push("wikipedia"); }
         if self.view { names.push("show_view"); }
         names
     }
@@ -113,10 +113,10 @@ pub fn tool_schemas(set: ToolSet) -> Value {
             "parameters":{"type":"object","properties":{
                 "description":{"type":"string","description":"The owner's own words, for example: the lease pdf from March"}},"required":["description"]}}}));
     }
-    if set.wiki {
+    if let Some(until) = set.wiki {
         tools.push(json!({"type":"function","function":{
             "name":"wikipedia",
-            "description":"Look something up in the Wikipedia on this device, with no internet: people, places, history, science, nature, art, what a word means. Nothing after November 2023. Returns the best passages with their article titles.",
+            "description":format!("Look something up in the Wikipedia on this device, with no internet: people, places, history, science, nature, art, what a word means. Nothing after {until}. Returns the best passages with their article titles."),
             "parameters":{"type":"object","properties":{
                 "question":{"type":"string","description":"The question, or the name of the article, for example: capital of Mongolia / Ada Lovelace"}},"required":["question"]}}}));
     }
@@ -806,7 +806,7 @@ mod tests {
         assert_eq!(names(ToolSet { read: true, ..Default::default() }), ["list_folder", "read_file", "search_files", "watch_recording", "find_files"]);
         assert_eq!(names(ToolSet { tidy: true, ..Default::default() }), ["tidy_folder"]);
         assert_eq!(names(ToolSet { open: true, ..Default::default() }), ["open_on_pc"]);
-        assert_eq!(names(ToolSet { wiki: true, ..Default::default() }), ["wikipedia"]);
+        assert_eq!(names(ToolSet { wiki: Some("November 2023"), ..Default::default() }), ["wikipedia"]);
         assert_eq!(names(ToolSet { write: true, ..Default::default() }), ["write_file"]);
         // Weather needs no shared folder: that gate was the whole bug.
         assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch", "show_on_globe"]);
@@ -816,7 +816,7 @@ mod tests {
         assert_eq!(views(ToolSet { view: true, web: true, ..Default::default() }), Some(json!(VIEW_NAMES)));
         assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "solar_system", "real_place", "human_body", "living_water", "physics", "in_your_room", "molecule", "graph", "chess", "music"])),
             "with web access off, a view that searches is not offered");
-        let all = ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: true };
+        let all = ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: Some("November 2023") };
         assert_eq!(all.count(), 13);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));
