@@ -9,6 +9,7 @@ const list = (ready = []) => shipped.map(p => readPack({ ...p, state: ready.incl
 
 test("a download is asked for by its everyday name", () => {
   const get = text => parsePackRequest(text, list())?.pack?.id ?? null;
+  assert.equal(parsePackRequest("download glimmer uncensored", list()), null, "the Models page asks for a grown-up first");
   assert.equal(get("Athena, download Glimmer"), "glimmer-30b");
   assert.equal(get("Can you install the big brain, please?"), "glimmer-30b");
   assert.equal(get("download more languages"), "languages-whisper-small");

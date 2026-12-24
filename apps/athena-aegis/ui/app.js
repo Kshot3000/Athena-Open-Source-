@@ -20,7 +20,7 @@ import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, spee
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
-import { activeModelIdFor, catalogView, bestBrain, withOwnModel, withPhoneChoices, BIG_MODEL_ID, BRAINS, OWN_MODEL_ID, OWN_MODEL_NAME, LITE_MODEL_ID, PC_MODEL_IDS, PRODUCT_MODEL_ID } from "./model-catalog.mjs";
+import { activeModelIdFor, catalogView, bestBrain, isUncensored, withOwnModel, withPhoneChoices, BIG_MODEL_ID, BRAINS, OWN_MODEL_ID, OWN_MODEL_NAME, LITE_MODEL_ID, PC_MODEL_IDS, PRODUCT_MODEL_ID } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
@@ -6493,7 +6493,7 @@ const settingsHost={
   /** A brain by its name, or the big or the small one; without either she says where to choose. */
   async useBrain(to){
     const phone=platform==="android",active=state.registry&&activeModelIdFor(state.registry,state.model.model),known=id=>state.pcModels.find(m=>m.id===id),here=id=>(known(id)?.source??"missing")!=="missing";
-    const big=()=>phone?PRODUCT_MODEL_ID:[BIG_MODEL_ID,...PC_MODEL_IDS].find(id=>![PRODUCT_MODEL_ID,OWN_MODEL_ID].includes(id)&&here(id))??BIG_MODEL_ID;
+    const big=()=>phone?PRODUCT_MODEL_ID:[BIG_MODEL_ID,...PC_MODEL_IDS].find(id=>![PRODUCT_MODEL_ID,OWN_MODEL_ID].includes(id)&&!isUncensored(id)&&here(id))??BIG_MODEL_ID;
     const id=to==="big"?big():to==="small"?phone?LITE_MODEL_ID:PRODUCT_MODEL_ID:to;
     if(id&&id===active&&state.model.state==="ready")return `I think with ${state.model.model} already.`;
     let plan=null;try{plan=id&&here(id)&&planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId:active,action:"select",targetId:id});}catch{/* The page says why. */}
@@ -6502,6 +6502,7 @@ const settingsHost={
     if(!state.pcModels.length)return this.toModels(choose);
     if(phone&&id&&!known(id))return this.toModels(`${name} does not run in this phone app.`);
     if(id===OWN_MODEL_ID&&!here(id))return this.toModels("Choose the file of your own model under Models in Settings. It has to be a GGUF file.");
+    if(id&&!here(id)&&isUncensored(id))return answerSetting({set:"models",to:"free",name:id},this);
     if(id&&!here(id))return this.toModels(phone?`${name} is not on this phone yet.`:`${name} is not on this PC yet.`,id);
     await lookAtPc();
     return this.toModels(state.pc?`${choose} ${BRAINS[bestBrain(state.pc)].name} suits this PC best.`:choose);

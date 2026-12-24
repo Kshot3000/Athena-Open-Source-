@@ -111,7 +111,7 @@ class HexagonRuntimeWiring(unittest.TestCase):
         android = LIB_RS.index("Android serves Hexagon only")
         self.assertLess(android, LIB_RS.index("spawn_runner(&runtime", android))
         # PHONE-2B-1: only the smaller 2B goes on to the CPU runner.
-        self.assertIn("Err(attempt) if brain == phone_variant::PhoneVariant::Standard.id() => return Ok(hexagon_error(&attempt))", LIB_RS)
+        self.assertIn("Err(attempt) if pc_models::kin(brain) == phone_variant::PhoneVariant::Standard.id() => return Ok(hexagon_error(&attempt))", LIB_RS)
         # Health gate precedes recording the Hexagon engine.
         self.assertLess(LIB_RS.index("/health\""), LIB_RS.index("inner.hexagon = true")
                         if LIB_RS.index("inner.hexagon = true") > LIB_RS.index("try_start_hexagon")

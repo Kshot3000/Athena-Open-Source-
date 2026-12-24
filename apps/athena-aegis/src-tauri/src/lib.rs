@@ -494,7 +494,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
             // vanishing at the next status poll. State stays
             // not_installed so a fresh start can retry.
             #[cfg(target_os = "android")]
-            if android_bundle::brain() == Ok(phone_variant::PhoneVariant::Standard) {
+            if android_bundle::brain().map(phone_variant::PhoneVariant::kin) == Ok(phone_variant::PhoneVariant::Standard) {
                 if let Some(last) = android_bundle::private_dir().ok()
                     .and_then(|private| android_hexagon::last_result(&private))
                     .filter(|last| last.code != "ok") {
@@ -843,7 +843,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     // entirely and reaches the proven CPU child spawn; a missing or
     // unknown variant asset fails closed here.
     #[cfg(target_os = "android")]
-    let hexagon_private = match android_bundle::brain() {
+    let hexagon_private = match android_bundle::brain().map(phone_variant::PhoneVariant::kin) {
         Ok(phone_variant::PhoneVariant::Standard) => match hexagon_probe_phase().await {
             Ok(private) => Some(private),
             Err(attempt) => return Ok(hexagon_error(&attempt)),
@@ -851,7 +851,8 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
         // PHONE-2B-1: small enough for the CPU runner, so a phone without a
         // working Hexagon part still gets its answers.
         Ok(phone_variant::PhoneVariant::Middle) => hexagon_probe_phase().await.ok(),
-        Ok(phone_variant::PhoneVariant::Lite) => None,
+        // The 0.8B. `kin` leaves no other.
+        Ok(_) => None,
         Err(why) => return Ok(view("error", why)),
     };
 
@@ -901,7 +902,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
                 warm_phone(state.client.clone(), state.engine.lock().ok().and_then(|inner| inner.port).unwrap_or(0), key);
                 return qwen_status(state).await;
             }
-            Err(attempt) if brain == phone_variant::PhoneVariant::Standard.id() => return Ok(hexagon_error(&attempt)),
+            Err(attempt) if pc_models::kin(brain) == phone_variant::PhoneVariant::Standard.id() => return Ok(hexagon_error(&attempt)),
             Err(_) => {}
         }
     }
@@ -1060,11 +1061,11 @@ const SMALL_LOCAL: &str = "small-local";
 /// MODEL-CHOICE-1: how the running brain thinks, as the model name of a
 /// request. The bundled server takes any name.
 fn wire_name(brain: &str) -> &'static str {
-    match brain {
+    match pc_models::kin(brain) {
         pc_models::GLIMMER_ID => "glimmer-local",
         pc_models::GPT_OSS_ID => "gpt-oss-local",
         // Nobody knows either how one from Hugging Face thinks.
-        id if id == pc_models::OWN_ID || hub::book(id).is_some() => "own-local",
+        id if id == pc_models::OWN_ID || hub::book(brain).is_some() => "own-local",
         id if small_brain(id) => SMALL_LOCAL,
         _ => "qwen-local",
     }
@@ -1323,7 +1324,7 @@ const SMALL_BRAIN_PROMPT: &str = "You are Athena, a wise, calm and kind assistan
      Athena: Why did the scarecrow win a prize? He was outstanding in his field.";
 
 /// A phone's brain that gets the short prompt and steadier sampling.
-fn small_brain(id: &str) -> bool { ["qwen3.5-2b", "qwen3.5-0.8b"].contains(&id) }
+fn small_brain(id: &str) -> bool { ["qwen3.5-2b", "qwen3.5-0.8b"].contains(&pc_models::kin(id)) }
 
 /// The trusted base prompt for this platform. PHONE-SPEED-1 adds a
 /// brevity line on the phone only, inside the cached prefix.
@@ -4018,6 +4019,9 @@ mod tests {
         }
         assert!(SMALL_BRAIN_PROMPT.len() < system_prompt("athena").unwrap().len());
         assert!(!SMALL_BRAIN_PROMPT.contains("cannot"), "a small brain repeats what it is told it cannot do");
+        // UNCENSORED-1: each is asked exactly like the one it was made from.
+        for m in &pc_models::PC_MODELS { assert_eq!((wire_name(m.id), thinking_room(m.id)), (wire_name(pc_models::kin(m.id)), thinking_room(pc_models::kin(m.id))), "{}", m.id); }
+        assert!(small_brain("qwen3.5-2b") && small_brain("qwen3.5-0.8b") && !small_brain("qwen3.5-4b-uncensored"));
         for id in ["qwen3.5-9b", "gemma-4-12b", "qwen3.8-27b"] { assert_eq!((wire_name(id), thinking_room(id)), ("qwen-local", 0)); }
     }
 

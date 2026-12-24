@@ -5,7 +5,7 @@
 // This page only shows and asks. What may be used is decided in
 // model-catalog.mjs and model-manage.mjs, what may be downloaded in the native
 // list (src-tauri/packs.json) and its search of Hugging Face (hub-models.mjs).
-import { BRAINS, OWN_MODEL_ID, PC_MODEL_IDS, bestBrain, fitOf } from "./model-catalog.mjs";
+import { BRAINS, OWN_MODEL_ID, PC_MODEL_IDS, bestBrain, fitOf, isUncensored } from "./model-catalog.mjs";
 import { deleteQuestion, packReady, percent, sizeText } from "./packs.mjs";
 import { memoryText } from "./first-run.mjs";
 import { mountHub, warnings } from "./hub-models.mjs";
@@ -33,6 +33,9 @@ export function fitText(fit, card) {
   }
 }
 
+/** UNCENSORED-1: asked once, before one of them is downloaded. */
+export const GROWN_UP = "This version refuses almost nothing, even when something is dangerous, illegal or only for adults, and it can be wrong about it. Download it only if you are 18 or older.";
+
 /** What is said about a brain that was added from Hugging Face. */
 const fromHub = hub => hub && { name: hub.name, maker: hub.maker, hub, note: ["Added by you. Nobody has tried it with Athena, so it may answer oddly.", ...warnings(hub)] };
 
@@ -56,7 +59,7 @@ export function brainRows({ ids = PC_MODEL_IDS, packs = [], pcModels = [], pc = 
     const bytes = (pack?.total ?? 0) + (eyes?.total ?? 0), done = (pack?.done ?? 0) + (eyes?.done ?? 0);
     return {
       id, ...about(id), note: phone && BRAINS[id].phone || about(id).note, here, active, picked, file: file?.file ?? "", state: active ? model.state ?? "ready" : here ? "here" : done ? "partial" : "missing",
-      bytes, done, pack, eyes, photos: Boolean(eyes),
+      bytes, done, pack, eyes, photos: Boolean(eyes), free: isUncensored(id),
       fit: phone || id === OWN_MODEL_ID ? "" : fitOf(id, bytes, pc), best: id === best, fresh: id === fresh && !active,
     };
   }).filter(row => row.here || row.pack);
@@ -67,7 +70,7 @@ export function brainRows({ ids = PC_MODEL_IDS, packs = [], pcModels = [], pc = 
   // While hers is switched off, switching it on comes first.
   const gold = rows.find(r => r.active && r.state === "off") ?? rows.find(r => r.fresh) ?? rows.find(r => r.best && !r.active && r.fit !== "big");
   // Her own line-up first, with the best one for this PC; what else can be used stands below it.
-  return { mine, found: missing.filter(r => r.hub), more: missing.filter(r => r.hers || r.best), other: missing.filter(r => !r.hub && !r.hers && !r.best), gold: gold?.id ?? null };
+  return { mine, found: missing.filter(r => r.hub), more: missing.filter(r => r.hers || r.best), other: missing.filter(r => !r.hub && !r.hers && !r.best && !r.free), free: missing.filter(r => r.free), gold: gold?.id ?? null };
 }
 
 /** The packs of a brain that are still to come: itself, then its file for photos. */
@@ -81,7 +84,7 @@ export const stillToCome = row => [...(row.here ? [] : [row.pack]), row.eyes].fi
 export function mountModels(box, { desk, host, more: hubBox = null, place = "PC", confirm = text => globalThis.confirm(text) }) {
   const doc = box.ownerDocument;
   // A download can show in two places: its row, and where it was found.
-  let bars = [], known = {}, shownRows = [];
+  let bars = [], known = {}, shownRows = [], freeOpen = false;
   const make = (tag, className, text) => {
     const node = doc.createElement(tag);
     if (className) node.className = className;
@@ -105,7 +108,7 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
     const chip = row.state === "waking" ? "Waking up" : row.active ? row.state === "off" ? "Switched off" : "In use" : row.best ? "Best for this PC" : "";
     if (chip) head.append(make("span", row.active ? "brain-chip brain-now" : "brain-chip", chip));
     const facts = make("p", "brain-facts");
-    facts.append(...[row.bytes ? sizeText(row.bytes) : "", row.id === OWN_MODEL_ID ? row.file : row.hub ? `from ${row.maker}` : row.maker ? `by ${row.maker}` : "", row.id === OWN_MODEL_ID ? "" : row.photos ? "Sees photos" : "No photos", row.pack?.state === "found" ? "From another app on this PC" : "", row.hub?.quant, row.hub?.license ? `Licence: ${row.hub.license}` : ""].filter(Boolean).map(text => make("span", "", text)));
+    facts.append(...[row.bytes ? sizeText(row.bytes) : "", row.id === OWN_MODEL_ID ? row.file : row.hub ? `from ${row.maker}` : row.maker ? `by ${row.maker}` : "", row.from ? `changed by ${row.from}` : "", row.id === OWN_MODEL_ID ? "" : row.photos ? "Sees photos" : "No photos", row.pack?.state === "found" ? "From another app on this PC" : "", row.hub?.quant, row.hub?.license ? `Licence: ${row.hub.license}` : ""].filter(Boolean).map(text => make("span", "", text)));
     if (row.id === OWN_MODEL_ID && row.file) facts.firstElementChild.setAttribute("translate", "no");
     node.append(head, ...[row.note].flat().map(line => make("p", "brain-note", line)));
     const fit = fitText(row.fit, card);
@@ -134,7 +137,10 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
       else if (row.state === "ready" && host.off) does.append(button("Switch off", row, host.off));
     } else if (row.here) does.append(button("Use", row, () => host.use(row.id), look));
     if (left.length && desk) {
-      const get = button(row.here ? `Add photos · ${sizeText(size)}` : row.state === "partial" ? `Carry on · ${sizeText(size)} left` : `Download · ${sizeText(size)}`, row, () => void host.get(row, left.map(p => p.id)), row.here ? "" : look);
+      const get = button(row.here ? `Add photos · ${sizeText(size)}` : row.state === "partial" ? `Carry on · ${sizeText(size)} left` : `Download · ${sizeText(size)}`, row, () => {
+        if (row.free && row.state === "missing" && !confirm(GROWN_UP)) return;
+        void host.get(row, left.map(p => p.id));
+      }, row.here ? "" : look);
       get.disabled = desk.running != null;
       if (get.disabled) get.title = "One download at a time";
       does.append(get);
@@ -157,8 +163,8 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
   function draw() {
     const held = box.contains(doc.activeElement) ? doc.activeElement.dataset.key : null;
     known = host.read();
-    const { mine, found, more, other, gold } = brainRows(known), card = known.pc?.card?.dedicated === true;
-    shownRows = [...mine, ...found, ...more, ...other]; bars = [];
+    const { mine, found, more, other, free, gold } = brainRows(known), card = known.pc?.card?.dedicated === true;
+    shownRows = [...mine, ...found, ...more, ...other, ...free]; bars = [];
     box.replaceChildren();
     const facts = known.phone ? [] : pcLine(known.pc);
     if (facts.length) {
@@ -176,13 +182,21 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
     group("Found on Hugging Face", found);
     group("More to download", more);
     group("Other models she can use", other);
+    if (free.length) {
+      const part = make("details", "brain-group brain-free"), title = make("summary"), first = make("h3", "", "Uncensored versions");
+      title.dataset.key = "free"; title.append(first);
+      part.open = freeOpen ||= free.some(row => row.state === "partial" || busy(row));
+      part.addEventListener("toggle", () => { freeOpen = part.open; });
+      part.append(title, make("p", "brain-note", "The same brains, changed by other people so that they refuse almost nothing. For adults only."), ...free.map(row => brain(row, gold, card)));
+      box.append(part);
+    }
     if (host.choose) {
       const own = make("section", "brain-own"), text = make("div");
       text.append(make("h3", "", "A model of your own"), make("p", "", "Use any GGUF model file you already have. Aegis protects you with every brain."));
       own.append(text, button(mine.some(r => r.id === OWN_MODEL_ID) ? "Choose another file…" : "Choose a file…", { id: "own" }, host.choose));
       box.append(own);
     }
-    if (held) [...box.querySelectorAll("button")].find(node => node.dataset.key === held)?.focus({ preventScroll: true });
+    if (held) [...box.querySelectorAll("[data-key]")].find(node => node.dataset.key === held)?.focus({ preventScroll: true });
     hub?.draw();
   }
   desk?.watch(what => {

@@ -87,7 +87,7 @@ pub fn brain() -> Result<PhoneVariant, String> {
     let app = variant()?;
     let chosen = fs::read_to_string(private_dir()?.join(CHOICE)).ok().and_then(|id| parse_choice(&id));
     let memory = fs::read_to_string("/proc/meminfo").ok().as_deref().and_then(super::context_plan::mem_total_kib);
-    Ok(brain_of(app, chosen, has_brain, packed_with(app), memory))
+    Ok(brain_of(app, chosen, has_brain, packed_with(app), memory, super::profiles::child()))
 }
 
 /// Keep the owner's pick as the one to start, also after another one arrives.

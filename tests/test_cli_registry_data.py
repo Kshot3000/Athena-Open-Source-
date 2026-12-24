@@ -208,7 +208,7 @@ class RegistryDeepShapeTests(unittest.TestCase):
     def test_shipped_registry_still_loads(self):
         reg = load_registry()  # athena/models.json as committed
         self.assertEqual(reg.default, "qwen3.5-4b")
-        self.assertEqual([m.id for m in reg.models],
+        self.assertEqual([m.id for m in reg.models if not m.id.endswith("-uncensored")],  # those: test_models.py, UNCENSORED-1
                          ["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-4b",
                           "qwen3.5-2b",  # PHONE-2B-1, the phone default since 2026-12-23
                           "qwen3.5-0.8b",  # + phone fast tier, PHONE-FAST-TIER-1

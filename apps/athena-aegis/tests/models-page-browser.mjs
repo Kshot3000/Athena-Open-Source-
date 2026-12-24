@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { PHONE, launch, tooWide } from "./view-harness.mjs";
 
 const shipped = JSON.parse(await readFile(new URL("../src-tauri/packs.json", import.meta.url), "utf8")).packs;
-const listFor = (phone, ...ready) => shipped.filter(p => phone ? ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro"].includes(p.id) : !p.phone_only).map(p => {
+const listFor = (phone, ...ready) => shipped.filter(p => phone ? ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro"].includes(p.id.replace(/-uncensored$/, "")) : !p.phone_only).map(p => {
   const total = p.files.reduce((n, f) => n + f.bytes, 0), here = ready.includes(p.id);
   return { id: p.id, kind: p.kind, title: p.title, model: p.model ?? null, starter: p.starter, license: p.license, state: here ? "ready" : "missing", bytes_done: here ? total : 0, bytes_total: total, active: false };
 });
@@ -17,6 +17,7 @@ const HERS = ["qwen3.5-4b", "vision-qwen3.5-4b", "voice-kokoro"];
 const init = ([list, brains]) => {
   const core = globalThis.__TAURI__.core, GIB = 1024 ** 3, rig = globalThis.rig = { active: "qwen3.5-4b", own: null, calls: [], go: null };
   const NAMES = { "qwen3.5-4b": "Qwen3.5-4B", "qwen3.5-2b": "Qwen3.5-2B", "qwen3.5-0.8b": "Qwen3.5-0.8B", "glimmer-30b": "Muse Glimmer 1.5 30B", "qwen3.5-9b": "Qwen3.5-9B", "gemma-4-12b": "Gemma 4 12B", "gpt-oss-20b": "gpt-oss 20B", "qwen3.8-27b": "Qwen3.8-27B", "qwen4-35b-a3b": "Qwen4-35B-A3B", "own-model": "Your own model" };
+  for (const id of Object.keys(NAMES)) NAMES[`${id}-uncensored`] = `${NAMES[id]} uncensored`;
   const invoke = core.invoke, find = id => list.find(p => p.id === id);
   const models = () => brains.map(id => ({ id, model: NAMES[id], bundled: id === "qwen3.5-4b", active: id === rig.active, expected_file: "",
     source: id === "own-model" ? rig.own ? "owner_file" : "missing" : find(id)?.state === "ready" ? id === "qwen3.5-4b" ? "bundled" : "owner_file" : "missing", picked: id === "own-model" && !!rig.own, ...(rig.own && id === "own-model" ? { file: rig.own } : {}) }));
@@ -42,7 +43,7 @@ const init = ([list, brains]) => {
     return invoke(command, args);
   };
 };
-const PC = ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.8-27b", "qwen4-35b-a3b", "own-model"];
+const PC = ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b", "qwen3.8-27b", "qwen4-35b-a3b", "own-model"], FREE = ["qwen3.5-4b", "glimmer-30b", "qwen3.5-9b", "gemma-4-12b", "qwen3.8-27b"].map(id => `${id}-uncensored`);
 const app = await launch(process.argv[2] ?? "/tmp/models", { answer: () => "Understood." });
 const start = async (options, list, brains, storage = {}) => {
   const opened = await app.open(options, { storage });
@@ -56,11 +57,12 @@ const start = async (options, list, brains, storage = {}) => {
   return { ...opened, groups, row, press, gold, told: () => page.evaluate(() => rig.calls.filter(c => /^pc_select|^pack_(?!list)|^pc_forget/.test(c))) };
 };
 try {
-  const { page, errors, groups, row, press, gold, told, shot, say, lastReply } = await start({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, listFor(false, ...HERS), PC);
+  const { page, errors, groups, row, press, gold, told, shot, say, lastReply } = await start({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, listFor(false, ...HERS), [...PC, ...FREE]);
   // The way in from the message box.
   await page.click("#oly-more > summary"); await page.click("#change-brain"); await page.waitForSelector(".brain-pc");
   assert.equal(await page.textContent(".brain-pc"), "This PCNVIDIA GeForce RTX 4060, 8 GB32 GB of memory412.0 GB of free space");
-  assert.deepEqual(await groups(), { "On this PC": ["qwen3.5-4b"], "More to download": ["qwen3.5-9b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"], "Other models she can use": ["gpt-oss-20b", "gemma-4-12b"] });
+  const { "Uncensored versions": apart, ...shown } = await groups(); assert.deepEqual(apart.toSorted(), FREE.toSorted()); assert.equal(await row(FREE[0]).isVisible(), false, "closed until it is asked for");
+  assert.deepEqual(shown, { "On this PC": ["qwen3.5-4b"], "More to download": ["qwen3.5-9b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"], "Other models she can use": ["gpt-oss-20b", "gemma-4-12b"] });
   assert.equal(await gold(), 1); assert.match(await row("qwen3.5-9b").textContent(), /Best for this PC.*Fits your graphics card/);
   assert.match(await row("glimmer-30b").textContent(), /not for anyone under 18.*Too big for your graphics card/);
   assert.equal(await row("qwen3.5-4b").getByRole("button", { name: /Delete/ }).count(), 0, "the one in use cannot be deleted");
@@ -79,6 +81,14 @@ try {
   await page.getByRole("button", { name: "Choose a file…" }).click(); await row("own-model").waitFor(); assert.match(await row("own-model").textContent(), /mistral-small-q4\.gguf/);
   await press("own-model", /^Forget/); await row("own-model").waitFor({ state: "detached" });
 
+  // An uncensored one: asked for in chat, opened, and downloaded only by a grown-up.
+  await page.locator(".brain-free summary").click(); const own = row("qwen3.5-9b-uncensored"); await own.scrollIntoViewIfNeeded(); assert.match(await own.textContent(), /Qwen3\.5 9B uncensored.*It refuses almost nothing.*by Alibaba.*changed by hletrd/); await shot("uncensored");
+  assert.deepEqual(await tooWide(page, "#model-catalog, #model-catalog *"), []);
+  let asked = ""; const before = (await told()).length;
+  page.once("dialog", box => { asked = box.message(); void box.dismiss(); }); await press("qwen3.5-9b-uncensored", /^Download/); assert.match(asked, /only if you are 18 or older/); assert.equal((await told()).length, before, "nothing is fetched after a no");
+  page.once("dialog", box => void box.accept()); await press("qwen3.5-9b-uncensored", /^Download/); await page.waitForFunction(() => rig.calls.includes("pack_download qwen3.5-9b-uncensored")); assert.equal(await own.isVisible(), true, "it stays open while one comes");
+  await page.evaluate(() => rig.stop()); await page.waitForTimeout(100); await page.evaluate(() => { rig.calls = rig.calls.filter(c => !c.includes("uncensored")); });
+
   // In plain words: switch, ask for one that is not here, download, and one that never runs here.
   const ask = async (words, answer) => { await page.keyboard.press("Escape"); await say(words); await page.waitForFunction(part => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent.includes(part), answer); };
   await ask("switch to Qwen3.5 4B", "I am changing my brain."); await page.waitForFunction(() => rig.active === "qwen3.5-4b");
@@ -86,6 +96,7 @@ try {
   await page.getByRole("button", { name: "Download · 17.4 GB" }).click(); await page.waitForFunction(() => /I am downloading Muse Glimmer 1\.5 30B: 17\.4 GB, with its file for seeing photos/.test(document.querySelector("#messages").textContent)); await shot("asked"); await page.evaluate(() => rig.stop());
   await ask("download Qwen4 35B A3B", "I am downloading Qwen4 35B-A3B: 35.2 GB."); await page.evaluate(() => rig.go());
   await page.waitForFunction(() => /Say “switch to Qwen4 35B-A3B”/.test(document.body.innerText)); await ask("switch to Qwen4 35B-A3B", "I am changing my brain."); await page.waitForFunction(() => rig.active === "qwen4-35b-a3b");
+  await ask("download uncensored gemma", "The uncensored versions are under Models in Settings. They are for adults only."); assert.equal(await page.getByRole("button", { name: /^Download · / }).filter({ visible: true }).count(), 0);
   await ask("use ChatGPT instead", "ChatGPT runs only on its maker's computers"); assert.match(await lastReply(), /gpt-oss 20B is by the same maker/);
   await ask("which model is best for my pc?", "Qwen3.5 9B suits this PC best."); await ask("delete the 9b", "You can delete Qwen3.5 9B under Models in Settings."); await page.getByRole("button", { name: "Open Models" }).click();
   page.once("dialog", box => { assert.match(box.message(), /Delete Qwen3\.5 9B\? This frees 6\.6 GB/); void box.accept(); });
@@ -94,17 +105,19 @@ try {
   assert.deepEqual(errors, []);
 
   // The smallest window, in German: nothing cut off, nothing left in English.
-  const small = await start({ viewport: { width: 850, height: 610 }, reducedMotion: "reduce" }, listFor(false, ...HERS), PC, { "athena.language.v1": "de" });
-  await small.page.evaluate(() => document.getElementById("nav-model").click()); await small.page.waitForSelector(".brain-pc"); await small.page.waitForTimeout(400);
+  const small = await start({ viewport: { width: 850, height: 610 }, reducedMotion: "reduce" }, listFor(false, ...HERS), [...PC, ...FREE], { "athena.language.v1": "de" });
+  await small.page.evaluate(() => document.getElementById("nav-model").click()); await small.page.waitForSelector(".brain-pc"); await small.page.waitForTimeout(400); await small.page.locator(".brain-free summary").click();
   const words = await small.page.evaluate(() => document.querySelector("#settings-models").innerText); await small.shot("small-german");
   assert.doesNotMatch(words, /\b(?:the|with|your|this|she|her|download a|free space)\b/i, words); assert.deepEqual(await tooWide(small.page, "#model-catalog, #model-catalog *"), []); assert.deepEqual(small.errors, []);
 
   // A phone has the two brains made for it, and switches between them.
-  const phone = await start({ ...PHONE, reducedMotion: "reduce" }, listFor(true, "qwen3.5-4b", "voice-kokoro"), ["qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-4b"]);
-  await phone.page.evaluate(() => document.getElementById("nav-model").click()); await phone.row("qwen3.5-0.8b").waitFor();
-  assert.deepEqual(await phone.groups(), { "On this phone": ["qwen3.5-4b"], "More to download": ["qwen3.5-2b", "qwen3.5-0.8b"] }); assert.equal(await phone.page.locator(".brain-pc, .brain-own, .brain-fit").count(), 0);
+  const phone = await start({ ...PHONE, reducedMotion: "reduce" }, listFor(true, "qwen3.5-4b", "voice-kokoro"), ["qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-4b", "qwen3.5-4b-uncensored"]);
+  await phone.page.evaluate(() => document.getElementById("nav-model").click()); await phone.row("qwen3.5-0.8b").waitFor(); await phone.page.locator(".brain-free").waitFor();
+  const { "Uncensored versions": freed, ...plain } = await phone.groups(); assert.deepEqual(freed.toSorted(), ["qwen3.5-4b-uncensored"]);
+  assert.deepEqual(plain, { "On this phone": ["qwen3.5-4b"], "More to download": ["qwen3.5-2b", "qwen3.5-0.8b"] }); assert.equal(await phone.page.locator(".brain-pc, .brain-own, .brain-fit").count(), 0);
   await phone.press("qwen3.5-0.8b", /^Download/); await phone.page.waitForTimeout(100); await phone.page.evaluate(() => rig.go()); await phone.press("qwen3.5-0.8b", /^Use/); await phone.page.waitForFunction(() => /In use/.test(document.querySelector('[data-brain="qwen3.5-0.8b"]').textContent)); await phone.shot("phone");
   await phone.press("qwen3.5-4b", /^Use/); await phone.page.waitForFunction(() => rig.active === "qwen3.5-4b"); assert.deepEqual(await phone.told(), ["pack_download qwen3.5-0.8b", "pc_select_model qwen3.5-0.8b", "pc_select_model qwen3.5-4b"]);
+  await phone.page.locator(".brain-free summary").click(); await phone.page.locator(".brain-free").scrollIntoViewIfNeeded(); await phone.page.locator(".brain-free").evaluate(e => e.scrollIntoView()); await phone.shot("phone-uncensored");
   assert.deepEqual(await tooWide(phone.page, "#model-catalog, #model-catalog *"), []); assert.deepEqual(phone.errors, []);
   console.log("Her brain is chosen, downloaded, switched and removed, on a PC and on a phone.");
 } finally { await app.close(); }

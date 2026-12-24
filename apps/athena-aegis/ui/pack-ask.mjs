@@ -2,7 +2,7 @@
 // files on the pinned list, so "download this report" stays a question.
 import { packReady, percent, sizeText } from "./packs.mjs";
 import { WIKI_FULL, WIKI_PACK } from "./wiki-source.mjs";
-import { BIG_MODEL_ID, brainNamed } from "./model-catalog.mjs";
+import { BIG_MODEL_ID, brainNamed, isUncensored } from "./model-catalog.mjs";
 
 // Everyday names, by pack id. A pack is also found by the first part of its
 // title, and a brain by what people call it (brainNamed).
@@ -23,7 +23,9 @@ export const shortTitle = pack => pack.title.split(",")[0];
 const namesOf = pack => [...(NAMES[pack.id] ?? []), plain(shortTitle(pack))];
 
 /** { action: "list" } or { action: "get", pack }, or null when it is about something else. */
-export function parsePackRequest(content, packs = []) {
+export function parsePackRequest(content, list = []) {
+  // UNCENSORED-1: those are downloaded on the Models page, which asks for a grown-up first.
+  const packs = list.filter(p => !isUncensored(p.id));
   const text = plain(String(content)).replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you |i want you to |i want to )+/, "").replace(/,? please$/, "");
   if (!packs.length) return null;
   if (/^(?:what (?:else )?can (?:you|i|we) download|what (?:downloads|extras) (?:are there|do you have)|(?:show|open)(?: me)?(?: the| your)? (?:downloads|extras))$/.test(text)) return { action: "list" };
@@ -41,7 +43,7 @@ export function packsFor(pack, packs) {
 
 export function packReply(request, packs, busy = false) {
   if (request.action === "list") {
-    const rows = packs.filter(p => !packReady(p));
+    const rows = packs.filter(p => !packReady(p) && !isUncensored(p.id));
     return rows.length ? `These can still be downloaded:\n\n${rows.map(p => `- ${p.title}: ${sizeText(p.total)}${p.done ? `, ${percent(p.done, p.total)}% here` : ""}`).join("\n")}\n\nSay “download” and the name, or get it in Settings under Models.`
       : "Everything on my list is already here.";
   }

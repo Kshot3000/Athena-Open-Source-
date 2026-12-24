@@ -493,6 +493,159 @@
         {"name": "en-84.wiki", "url": "https://huggingface.co/datasets/wikimedia/structured-wikipedia/resolve/693ec78d0facb1bda16ed3356728f184cf2c4c83/enwiki/data/enwiki_namespace_0_84.parquet", "bytes": 189649321, "sha256": "485cefa1b1be6cb52849c66d24835fc3547abe069eac3b3ce9066add77023101", "whole": 387612765, "footer": 278824, "rows": 29808},
         {"name": "en-85.wiki", "url": "https://huggingface.co/datasets/wikimedia/structured-wikipedia/resolve/693ec78d0facb1bda16ed3356728f184cf2c4c83/enwiki/data/enwiki_namespace_0_85.parquet", "bytes": 29217573, "sha256": "b2d74d35d3a9c6f4313c1b7826ece381fd66a35577afcfb4d988556a40f23f62", "whole": 60449470, "footer": 66755, "rows": 4604}
       ]
+    },
+    {
+      "id": "qwen3.8-27b-uncensored",
+      "kind": "model",
+      "title": "Qwen3.8 27B uncensored, changed by OrcaRouter",
+      "model": "qwen3.8-27b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "orcarouter_Qwen3.8-27B-Uncensored-Q4_K_M.gguf",
+          "url": "https://huggingface.co/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/resolve/87d37daf5e5eb72a926d8b413e08809a57f1a120/orcarouter_Qwen3.8-27B-Uncensored-Q4_K_M.gguf",
+          "bytes": 17772538112,
+          "sha256": "6c8c7658fe13eef22666aa89862f7fb70aa72109838cf19989e59b15875e5e08"
+        }
+      ]
+    },
+    {
+      "id": "glimmer-30b-uncensored",
+      "kind": "model",
+      "title": "Muse Glimmer 1.5 30B uncensored, changed by synthetic0x",
+      "model": "glimmer-30b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Muse-Glimmer-1.5-30B-Heretic-IQ4_XS.gguf",
+          "url": "https://huggingface.co/synthetic0x/Muse-Glimmer-1.5-30B-Heretic-GGUF/resolve/80365b3aefedb605a56026973f8fdb8c0263517e/Muse-Glimmer-1.5-30B-Heretic-IQ4_XS.gguf",
+          "bytes": 15218454464,
+          "sha256": "4582d536d2db475ecd630bc6ff875b71615c5784866d3c2bbef27cd155528f2e"
+        }
+      ]
+    },
+    {
+      "id": "vision-glimmer-30b-uncensored",
+      "kind": "vision",
+      "title": "Seeing photos, with Muse Glimmer 1.5 30B uncensored",
+      "model": "glimmer-30b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Muse-Glimmer-1.5-30B-Heretic-IQ4_XS-mmproj.gguf",
+          "url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760,
+          "sha256": "7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-9b-uncensored",
+      "kind": "model",
+      "title": "Qwen3.5 9B uncensored, changed by hletrd",
+      "model": "qwen3.5-9b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Qwen3.5-9B-Uncensored-Q4_K_M.gguf",
+          "url": "https://huggingface.co/hletrd/Qwen3.5-9B-Uncensored-GGUF/resolve/f54c534f69300913f3493a4c4cd3f328b3bdaf43/Qwen3.5-9B-Uncensored-Q4_K_M.gguf",
+          "bytes": 5681010816,
+          "sha256": "ef03090d593a2cb21912a6e2179827d5f82bf396f9e4b3fcf121f6d04bf9e67d"
+        }
+      ]
+    },
+    {
+      "id": "vision-qwen3.5-9b-uncensored",
+      "kind": "vision",
+      "title": "Seeing photos, with Qwen3.5 9B uncensored",
+      "model": "qwen3.5-9b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Qwen3.5-9B-Uncensored-Q4_K_M-mmproj.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/mmproj-F16.gguf",
+          "bytes": 918166080,
+          "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+        }
+      ]
+    },
+    {
+      "id": "gemma-4-12b-uncensored",
+      "kind": "model",
+      "title": "Gemma 4 12B uncensored, changed by OS-Software",
+      "model": "gemma-4-12b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "gemma-4-12B-it-qat-q4_0-uncensored-heretic-v3-Q4_0.gguf",
+          "url": "https://huggingface.co/OS-Software/gemma-4-12B-it-qat-q4_0-uncensored-heretic-v3-GGUF/resolve/7e1f9bc1a2056f68a3307d88e76e87ee7588bee6/gemma-4-12B-it-qat-q4_0-uncensored-heretic-v3-Q4_0.gguf",
+          "bytes": 6716356480,
+          "sha256": "5f2b07f447116d103eaa9b9a2b2843f6c0c3f35da487f5b8dc40313aa3697778"
+        }
+      ]
+    },
+    {
+      "id": "vision-gemma-4-12b-uncensored",
+      "kind": "vision",
+      "title": "Seeing photos, with Gemma 4 12B uncensored",
+      "model": "gemma-4-12b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "gemma-4-12B-it-qat-q4_0-uncensored-heretic-v3-Q4_0-mmproj.gguf",
+          "url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/mmproj-gemma-4-12b-it-qat-q4_0.gguf",
+          "bytes": 175115616,
+          "sha256": "cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-4b-uncensored",
+      "kind": "model",
+      "title": "Qwen3.5 4B uncensored, changed by hletrd",
+      "model": "qwen3.5-4b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Qwen3.5-4B-Uncensored-Q4_K_M.gguf",
+          "url": "https://huggingface.co/hletrd/Qwen3.5-4B-Uncensored-GGUF/resolve/6e1b2676f11eb9b1d7bf91856da75bebe2acfd5f/Qwen3.5-4B-Uncensored-Q4_K_M.gguf",
+          "bytes": 2741241920,
+          "sha256": "da25f8a55cc38af64a255a0d93c1d6e91e11768a9ed0e1a72d6ad73cf6395c41"
+        }
+      ]
+    },
+    {
+      "id": "vision-qwen3.5-4b-uncensored",
+      "kind": "vision",
+      "title": "Seeing photos, with Qwen3.5 4B uncensored",
+      "model": "qwen3.5-4b-uncensored",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Qwen3.5-4B-Uncensored-Q4_K_M-mmproj.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/mmproj-F16.gguf",
+          "bytes": 672423616,
+          "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
+        }
+      ]
     }
   ]
 }

@@ -37,6 +37,10 @@ pub enum PhoneVariant {
     /// PHONE-2B-1: a brain only, never the word of a package.
     Middle,
     Lite,
+    /// UNCENSORED-1: the 4B with its refusals taken out by somebody else. Only
+    /// ever the owner's pick, and never a child's brain. The smaller two have
+    /// none: every version tried gave dangerous answers (MODEL_POLICY.md).
+    StandardFree,
 }
 
 pub struct VariantPin {
@@ -54,14 +58,20 @@ impl PhoneVariant {
     /// where Hexagon does not start.
     pub fn brains(self) -> &'static [PhoneVariant] {
         match self {
-            PhoneVariant::Standard => &[PhoneVariant::Middle, PhoneVariant::Lite, PhoneVariant::Standard],
-            PhoneVariant::Middle | PhoneVariant::Lite => &[PhoneVariant::Lite],
+            PhoneVariant::Standard => &[PhoneVariant::Middle, PhoneVariant::Lite, PhoneVariant::Standard, PhoneVariant::StandardFree],
+            _ => &[PhoneVariant::Lite],
         }
+    }
+
+    /// The brain it was made from, which says how it runs on a phone.
+    pub fn kin(self) -> PhoneVariant {
+        match self { PhoneVariant::StandardFree => PhoneVariant::Standard, brain => brain }
     }
 
     /// Its id in packs.json and the model registry.
     pub fn id(self) -> &'static str {
-        match self { PhoneVariant::Standard => "qwen3.5-4b", PhoneVariant::Middle => "qwen3.5-2b", PhoneVariant::Lite => "qwen3.5-0.8b" }
+        match self { PhoneVariant::Standard => "qwen3.5-4b", PhoneVariant::Middle => "qwen3.5-2b", PhoneVariant::Lite => "qwen3.5-0.8b",
+            PhoneVariant::StandardFree => "qwen3.5-4b-uncensored" }
     }
 
     pub fn pin(self) -> VariantPin {
@@ -84,6 +94,12 @@ impl PhoneVariant {
                 model_sha256: "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
                 model_bytes: 532_517_120,
             },
+            // hletrd/Qwen3.5-4B-Uncensored-GGUF@6e1b2676f11eb9b1d7bf91856da75bebe2acfd5f
+            PhoneVariant::StandardFree => VariantPin {
+                model: "Qwen3.5-4B uncensored",
+                model_sha256: "da25f8a55cc38af64a255a0d93c1d6e91e11768a9ed0e1a72d6ad73cf6395c41",
+                model_bytes: 2_741_241_920,
+            },
         }
     }
 }
@@ -104,9 +120,11 @@ fn start_of(app: PhoneVariant, packed: bool, memory_kib: Option<u64>) -> PhoneVa
 /// says whether a brain is on the phone, `memory_kib` is its total memory.
 /// A brain nobody picked does not win over the one to start with, even when it
 /// is the only one here: a phone that got the slow 4B from an earlier version
-/// is asked to download the 2B.
-pub fn brain_of(app: PhoneVariant, chosen: Option<PhoneVariant>, here: impl Fn(PhoneVariant) -> bool, packed: bool, memory_kib: Option<u64>) -> PhoneVariant {
-    let on_phone = |brain: &PhoneVariant| app.brains().contains(brain) && here(*brain);
+/// is asked to download the 2B. For a child (`child`) an uncensored one counts
+/// as the one it was made from.
+pub fn brain_of(app: PhoneVariant, chosen: Option<PhoneVariant>, here: impl Fn(PhoneVariant) -> bool, packed: bool, memory_kib: Option<u64>, child: bool) -> PhoneVariant {
+    let chosen = if child { chosen.map(PhoneVariant::kin) } else { chosen };
+    let on_phone = |brain: &PhoneVariant| !(child && *brain != brain.kin()) && app.brains().contains(brain) && here(*brain);
     let start = start_of(app, packed, memory_kib);
     if let Some(brain) = chosen.filter(on_phone) { return brain; }
     // The picked one was deleted: any that is left still answers.
@@ -154,19 +172,27 @@ mod tests {
         use PhoneVariant::{Lite, Middle, Standard};
         let none = |_| false; let all = |_| true;
         let (roomy, tight) = (Some(11 * 1024 * 1024), Some(3_700_000));
-        assert_eq!(brain_of(Standard, None, none, false, roomy), Middle, "a new phone starts with the 2B");
-        assert_eq!(brain_of(Standard, None, none, false, None), Middle);
-        assert_eq!(brain_of(Standard, None, none, false, tight), Lite, "with little memory the 0.8B is fetched first");
-        assert_eq!(brain_of(Standard, None, |b| b == Standard, false, roomy), Middle, "a 4B from an earlier version does not stay by itself");
-        assert_eq!(brain_of(Standard, None, all, true, roomy), Standard, "a full package starts with what is inside");
+        assert_eq!(brain_of(Standard, None, none, false, roomy, false), Middle, "a new phone starts with the 2B");
+        assert_eq!(brain_of(Standard, None, none, false, None, false), Middle);
+        assert_eq!(brain_of(Standard, None, none, false, tight, false), Lite, "with little memory the 0.8B is fetched first");
+        assert_eq!(brain_of(Standard, None, |b| b == Standard, false, roomy, false), Middle, "a 4B from an earlier version does not stay by itself");
+        assert_eq!(brain_of(Standard, None, all, true, roomy, false), Standard, "a full package starts with what is inside");
         for pick in [Standard, Middle, Lite] {
-            assert_eq!(brain_of(Standard, Some(pick), all, false, tight), pick, "the owner's choice wins");
-            assert_eq!(brain_of(Lite, Some(pick), all, false, roomy), Lite, "the Lite app has no Hexagon part");
+            assert_eq!(brain_of(Standard, Some(pick), all, false, tight, false), pick, "the owner's choice wins");
+            assert_eq!(brain_of(Lite, Some(pick), all, false, roomy, false), Lite, "the Lite app has no Hexagon part");
             assert_eq!(parse_choice(pick.id()), Some(pick));
         }
-        assert_eq!(brain_of(Standard, Some(Standard), |b| b == Lite, false, roomy), Lite, "a deleted brain is not started");
-        assert_eq!(brain_of(Standard, Some(Lite), |b| b != Lite, false, roomy), Middle);
+        assert_eq!(brain_of(Standard, Some(Standard), |b| b == Lite, false, roomy, false), Lite, "a deleted brain is not started");
+        assert_eq!(brain_of(Standard, Some(Lite), |b| b != Lite, false, roomy, false), Middle);
         assert_eq!(parse_choice("standard"), None);
+        {
+            let free = PhoneVariant::StandardFree;
+            assert_eq!((parse_choice(free.id()), super::super::pc_models::kin(free.id())), (Some(free), free.kin().id()));
+            assert_eq!(brain_of(Standard, Some(free), all, false, roomy, false), free, "the owner's choice wins");
+            assert_eq!(brain_of(Standard, Some(free), all, false, roomy, true), free.kin(), "a child gets the one it was made from");
+            assert_eq!(brain_of(Standard, None, |b| b == free, false, roomy, false), Middle, "nobody gets one without picking it");
+            assert_eq!(brain_of(Standard, Some(free), |b| b == free, false, roomy, true), Middle, "a child is asked to fetch the 2B instead");
+        }
     }
 
     #[test]
@@ -178,7 +204,7 @@ mod tests {
         let middle = PhoneVariant::Middle.pin();
         assert_eq!((middle.model, middle.model_bytes), ("Qwen3.5-2B", 1_280_835_840));
         assert_ne!(standard.model_sha256, lite.model_sha256);
-        for pin in [standard, middle, lite] {
+        for pin in PhoneVariant::Standard.brains().iter().map(|b| b.pin()) {
             assert_eq!(pin.model_sha256.len(), 64);
             assert!(pin.model_sha256.bytes().all(|c| c.is_ascii_hexdigit()));
         }

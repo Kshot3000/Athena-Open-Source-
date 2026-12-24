@@ -4,7 +4,7 @@
 // what suits it, and works through the downloads with the PACKS-1 calls. What
 // it advises comes from file sizes against memory. Nothing here is measured
 // on the owner's device, and the words say so.
-import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PHONE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain } from "./model-catalog.mjs";
+import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PHONE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain, isUncensored } from "./model-catalog.mjs";
 import { createEta, packReady, percent, progressText, sizeText } from "./packs.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
@@ -27,7 +27,7 @@ export const memoryText = bytes => `${Math.ceil(bytes / GIB - 0.1)} GB`;
 function advisePhone(pc, packs) {
   // The standard app runs three brains, the Lite app only the small one. The
   // native side picks the one to start with (phone_variant.rs brain_of).
-  const several = packs.filter(p => p.kind === "model").length > 1, everyday = packs.some(p => p.id === PHONE_MODEL_ID && p.starter), small = packs.some(p => p.id === LITE_MODEL_ID && p.starter);
+  const several = packs.filter(p => p.kind === "model" && !isUncensored(p.id)).length > 1, everyday = packs.some(p => p.id === PHONE_MODEL_ID && p.starter), small = packs.some(p => p.id === LITE_MODEL_ID && p.starter);
   const memory = pc?.memory ?? 0, roomy = memory >= (everyday ? 5 : 7) * GIB;
   const facts = [
     ["Memory (RAM)", memory ? memoryText(memory) : "Could not check"],

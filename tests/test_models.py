@@ -95,7 +95,10 @@ class LoadTests(unittest.TestCase):
             ["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-4b",
              "qwen3.5-2b",  # PHONE-2B-1, the phone default since 2026-12-23
              "qwen3.5-0.8b",  # + the phone fast tier, PHONE-FAST-TIER-1 (2026-12-08)
-             "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b"])  # more to choose from on a PC, MODEL-CHOICE-1
+             "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b",  # more to choose from on a PC, MODEL-CHOICE-1
+             # UNCENSORED-1: only those that gave no dangerous answer (docs/MODEL_POLICY.md).
+             "qwen3.8-27b-uncensored", "glimmer-30b-uncensored", "qwen3.5-9b-uncensored",
+             "gemma-4-12b-uncensored", "qwen3.5-4b-uncensored"])
         m = next(m for m in reg.models if m.id == "qwen3.8-27b")
         self.assertEqual(m.tier, "local")
         self.assertEqual(m.endpoint, "http://127.0.0.1:18434/v1")

@@ -66,7 +66,7 @@ export const PHONE_MODEL_ID = "qwen3.5-2b";
  */
 export function bundledModelIdFor(platform, statusModelName = null) {
   if (platform === "android" && typeof statusModelName === "string"
-      && nameKey(statusModelName) === nameKey("Qwen3.5-0.8B")) {
+      && nameKey(statusModelName).startsWith(nameKey("Qwen3.5-0.8B"))) {
     return LITE_MODEL_ID;
   }
   return PRODUCT_MODEL_ID;
@@ -95,7 +95,7 @@ export const BIG_MODEL_ID = "glimmer-30b";
  * `split`: built so that a graphics card and ordinary memory share the work.
  * `phone`: what to say about it on a phone.
  */
-export const BRAINS = Object.freeze({
+const MADE = {
   "qwen3.5-4b": { name: "Qwen3.5 4B", maker: "Alibaba", hers: true, note: "Small and quick. She starts with this one.", phone: "The largest one for a phone, and the slowest." },
   "qwen3.5-9b": { name: "Qwen3.5 9B", maker: "Alibaba", note: "A step up from the 4B, for an everyday graphics card." },
   "gemma-4-12b": { name: "Gemma 4 12B", maker: "Google", note: "Google's open model, for a graphics card with 10 GB or more." },
@@ -106,9 +106,20 @@ export const BRAINS = Object.freeze({
   [OWN_MODEL_ID]: { name: OWN_MODEL_NAME, maker: "", note: "Nobody has tried this one with Athena, so it may answer oddly or miss her tools." },
   [PHONE_MODEL_ID]: { name: "Qwen3.5 2B", maker: "Alibaba", hers: true, note: "Her everyday brain on a phone. Smaller than the 4B, so she answers sooner." },
   "qwen3.5-0.8b": { name: "Qwen3.5 0.8B", maker: "Alibaba", hers: true, note: "The smallest one, for an older phone or one with little memory. It gets more facts wrong." },
-});
+};
 
-export const PC_MODEL_IDS = Object.freeze(Object.keys(BRAINS).filter(id => id !== LITE_MODEL_ID && id !== PHONE_MODEL_ID));
+/**
+ * UNCENSORED-1 (Kyle, 2026-12-24): the best version of each brain with its
+ * refusals taken out, by who changed it. Always the owner's own pick: never
+ * pointed out, never a default, and not there for a child.
+ */
+const CHANGED_BY = { "glimmer-30b": "synthetic0x", "qwen3.8-27b": "OrcaRouter", "gemma-4-12b": "OS-Software", "qwen3.5-9b": "hletrd", "qwen3.5-4b": "hletrd" };
+const FREE = "-uncensored";
+export const isUncensored = id => String(id).endsWith(FREE);
+export const BRAINS = Object.freeze({ ...MADE, ...Object.fromEntries(Object.entries(CHANGED_BY).map(([id, from]) =>
+  [id + FREE, { name: `${MADE[id].name} uncensored`, maker: MADE[id].maker, split: MADE[id].split, from, note: "It refuses almost nothing. It knows no more than the original does." }])) });
+
+export const PC_MODEL_IDS = Object.freeze(Object.keys(BRAINS).filter(id => ![LITE_MODEL_ID, PHONE_MODEL_ID].includes(id.replace(FREE, ""))));
 
 /** What people call them, as whole phrases. */
 const SAID = Object.entries({
@@ -126,7 +137,9 @@ const SAID = Object.entries({
 /** The brain someone means by "gemma" or "Google's model", or null. */
 export function brainNamed(words) {
   const text = String(words ?? "").replace(/[’]/g, "'").trim();
-  return /^my(?: own)?$/i.test(text) ? null : SAID.find(([, form]) => form.test(text))?.[0] ?? null;
+  const plain = text.replace(/ ?\b(?:uncensored|unfiltered|unrestricted|abliterated)\b/i, "").trim();
+  const id = /^my(?: own)?$/i.test(plain) ? null : SAID.find(([, form]) => form.test(plain))?.[0] ?? null;
+  return plain === text || !id ? id : BRAINS[id + FREE] ? id + FREE : null;
 }
 
 const GIB = 1024 ** 3;
