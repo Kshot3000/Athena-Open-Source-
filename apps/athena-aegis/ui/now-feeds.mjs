@@ -110,7 +110,7 @@ export function weatherWords(place, w, when = "now", wear = false) {
   if (wear) { const asked = daysAsked(w, when); return `${weatherWords(place, w, when)} ${wearWords(asked.length ? asked.map(i => w.days[i]) : w.days.slice(0, 1))}`.trim(); }
   const f = usesFahrenheit(place), t = value => degrees(value, f), [today, tomorrow] = w.days;
   const rain = day => day.rain === null ? "" : `, ${Math.round(day.rain)}% chance of rain or snow`;
-  const now = `It's ${t(w.temp)} in ${placeLabel(place)} with ${skyFor(w.code).label.toLowerCase()}${w.feels !== null && Math.abs(w.feels - w.temp) >= 2 ? `, and it feels like ${t(w.feels)}` : ""}.`;
+  const now = `It's ${t(w.temp)} in ${placeLabel(place)} with ${skyFor(w.code).label.toLowerCase()}${w.code <= 3 ? " skies" : ""}${w.feels !== null && Math.abs(w.feels - w.temp) >= 2 ? `, and it feels like ${t(w.feels)}` : ""}.`;
   const next = tomorrow ? `Tomorrow: ${skyFor(tomorrow.code).label.toLowerCase()}, high ${t(tomorrow.high)}, low ${t(tomorrow.low)}${rain(tomorrow)}.` : "";
   const day = today ? `Today's high is ${t(today.high)} and the low is ${t(today.low)}${rain(today)}.` : "";
   if (when === "tomorrow" && tomorrow) return `${next.replace("Tomorrow:", `Tomorrow in ${placeLabel(place)}:`)} Right now it's ${t(w.temp)}.`;
