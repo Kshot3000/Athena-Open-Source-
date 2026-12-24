@@ -196,6 +196,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-books"
   },
   {
+    "name": "Kids' corner",
+    "description": "Letters, numbers, shapes and colors to hear and trace, and pictures to draw in steps",
+    "target": "nav-kids"
+  },
+  {
     "name": "Sudoku",
     "description": "Four levels, small notes, and hints that tell you why",
     "target": "nav-sudoku"

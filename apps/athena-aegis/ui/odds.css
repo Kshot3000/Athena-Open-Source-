@@ -14,20 +14,33 @@
 .sports:not([data-tab=games]) .sports-detail {padding-left:calc(18*var(--a-px))}
 .sports .now-day h3 {font-size:var(--a-type-small);font-weight:600;color:#a9c0cf}
 .odds-games {display:grid;gap:calc(8*var(--a-px))}
-.sports .odds-game {width:100%;display:grid;gap:calc(7*var(--a-px));padding:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));text-align:left;border-radius:var(--a-round-s)}
+dialog.pulse.sports .odds-game {width:100%;display:grid;gap:calc(7*var(--a-px));padding:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));text-align:left;border-radius:var(--a-round-m);
+ background:radial-gradient(ellipse 62% 74% at 0 30%,color-mix(in srgb,var(--away) 40%,transparent),transparent),radial-gradient(ellipse 62% 74% at 0 86%,color-mix(in srgb,var(--home) 40%,transparent),transparent),linear-gradient(#0d2145,#091831)}
+dialog.pulse.sports .odds-game:hover {border-color:var(--a-line-strong)}
+dialog.pulse.sports .odds-game[aria-pressed=true] {border-color:var(--a-light);outline:1px solid var(--a-light)}
+.odds-game .now-badge:not([data-big]) {width:calc(40*var(--a-px));min-width:0;height:calc(40*var(--a-px));padding:0;border-radius:50%;border-width:2px;font-size:max(12px,calc(12.5*var(--a-px)))}
+.odds-game .now-badge[data-long]:not([data-big]) {width:auto;padding:0 calc(6*var(--a-px));border-radius:calc(20*var(--a-px))}
+/* The game that leads a phone's list: the picture fills the card. */
+dialog.pulse.sports .odds-game[data-large] {padding:0 0 calc(14*var(--a-px));overflow:hidden;background:#091831;border-radius:calc(20*var(--a-px))}
+.odds-game[data-large] .now-match {border:0;border-radius:0;padding-top:calc(24*var(--a-px));font-weight:400;
+ background:radial-gradient(ellipse 66% 120% at 0 30%,color-mix(in srgb,var(--away) 78%,transparent),transparent),radial-gradient(ellipse 66% 120% at 100% 30%,color-mix(in srgb,var(--home) 78%,transparent),transparent),linear-gradient(#04101e,#091831)}
+.odds-game[data-large] .odds-share {margin-inline:calc(16*var(--a-px))}
+.odds-share {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(10*var(--a-px))}
+.odds-share small {font-size:var(--a-type-small);font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.sports-list {container-type:inline-size}
 .odds-game p {display:flex;justify-content:space-between;gap:calc(10*var(--a-px));font-size:var(--a-type-small);font-weight:400;color:#a9c0cf}
 .odds-game[data-live] p span:first-child {color:#ffe3ac;font-weight:700}
 .odds-side {display:flex;align-items:center;gap:calc(10*var(--a-px));min-width:0}
-.odds-side strong {flex:0 1 auto;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.odds-side strong {flex:0 1 auto;min-width:0;font-size:var(--a-type-lead);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .odds-side :is(b,small) {margin-left:auto;font-variant-numeric:tabular-nums}
 .odds-side small {font-size:var(--a-type-small);color:#a9c0cf}
-.odds-side b {font-weight:600;font-size:var(--a-type-lead)}
-.odds-side .odds-price {font-size:var(--a-type);font-weight:500;color:var(--a-ink)}
+.odds-side b {font-weight:600;font-size:calc(26*var(--a-px));line-height:1.1}
+.odds-side .odds-price {font-size:var(--a-type);font-weight:600;color:#fff;padding:calc(3*var(--a-px)) calc(10*var(--a-px));border-radius:calc(9*var(--a-px));background:#04101e8c}
 .odds-side[data-won] :is(strong,b) {font-weight:700;color:#fff}
 .odds-star {font-style:normal;color:var(--a-gold)}
-.odds-bar {display:flex;gap:3px;height:calc(12*var(--a-px))}
-.odds-bar i {flex:1 1 0;min-width:3px;border-radius:calc(6*var(--a-px));background:color-mix(in srgb,var(--team,#7f97a8) 82%,#fff);transition:flex-grow .5s ease-out}
-.odds-thin {height:calc(4*var(--a-px));margin-top:2px}
+.odds-bar {display:flex;gap:3px;height:calc(16*var(--a-px))}
+.odds-bar i {flex:1 1 0;min-width:3px;border-radius:calc(8*var(--a-px));background:linear-gradient(color-mix(in srgb,var(--team,#7f97a8) 62%,#fff),color-mix(in srgb,var(--team,#7f97a8) 88%,#fff));transition:flex-grow .5s ease-out}
+.odds-thin {height:calc(8*var(--a-px))}
 
 .sports .now-match {margin:0}
 .odds-acts {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
@@ -45,7 +58,7 @@
 .odds-ends {display:flex;justify-content:space-between;font-size:var(--a-type-small);color:#c3d5e0}
 .odds-ends>span {display:flex;align-items:baseline;gap:calc(7*var(--a-px))}
 .odds-ends>span:last-child {flex-direction:row-reverse}
-.odds-ends b {font-size:calc(24*var(--a-px));line-height:1.1;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.odds-ends b {font-size:calc(30*var(--a-px));line-height:1.1;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
 .odds-agree {line-height:1.5;color:#fff}
 
 .odds-lines {display:grid;gap:calc(8*var(--a-px))}
@@ -57,7 +70,7 @@
 .odds-row .odds-who {flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}
 .odds-row .odds-who strong {max-width:100%;font-size:var(--a-type-small)}
 .odds-who strong {font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sports .odds-cell {display:grid;align-content:center;justify-items:center;gap:2px;min-height:calc(58*var(--a-px));padding:calc(6*var(--a-px)) 2px;font-variant-numeric:tabular-nums}
+dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);display:grid;align-content:center;justify-items:center;gap:2px;min-height:calc(58*var(--a-px));padding:calc(6*var(--a-px)) 2px;font-variant-numeric:tabular-nums}
 .sports .odds-cell:disabled {opacity:1;cursor:default}
 .odds-cell b {font-size:var(--a-type);font-weight:600;white-space:nowrap}
 .odds-cell :is(small,em) {font-size:var(--a-type-small);font-style:normal;font-weight:400;color:#a9c0cf;white-space:nowrap}
@@ -97,7 +110,7 @@
 .odds-runner strong {font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .odds-runner b {text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .odds-reach {height:calc(12*var(--a-px));border-radius:calc(6*var(--a-px));background:#62e5ff14;overflow:hidden}
-.odds-reach i {display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--team,#62b8e5) 82%,#fff)}
+.odds-reach i {display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--team,#62b8e5) 92%,#fff),color-mix(in srgb,var(--team,#62b8e5) 66%,#fff))}
 .odds-scroll {overflow-x:auto}
 .odds-table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .odds-table :is(th,td) {padding:calc(7*var(--a-px)) calc(8*var(--a-px));text-align:right;white-space:nowrap;font-weight:400;border-top:1px solid #62e5ff17}
@@ -124,6 +137,12 @@
  .sports-tabs {padding-inline:calc(12*var(--a-px));flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
  .sports-tabs>div {flex:none;overflow:visible}
  .sports[data-chosen] :is(.now-leagues,[data-sports=views]) {display:none}
+ /* How prices are written stands with the prices, inside a game. */
+ .sports-tabs [data-sports=format] {display:none}
+ .odds-card [data-sports=format] {display:flex;gap:calc(6*var(--a-px))}
+ .odds-card [data-sports=format] button {flex:1;padding-inline:4px}
+ .sports-detail>.now-match {margin-inline:calc(-12*var(--a-px));border-radius:0;border-inline:0;padding-block:calc(30*var(--a-px)) calc(20*var(--a-px))}
+ .sports-detail .odds-acts button {flex:1 1 auto}
  .sports .sports-tabs button {padding-inline:calc(12*var(--a-px))}
  .odds-who strong {font-size:var(--a-type-small)}
  .odds-row {grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:calc(6*var(--a-px))}

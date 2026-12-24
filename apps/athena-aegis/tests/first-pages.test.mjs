@@ -6,6 +6,7 @@ import test from "node:test";
 import { LIST_IDEAS, starsOf } from "../ui/lists-view.mjs";
 import { PULSE_SOURCES } from "../ui/pulse-rank.mjs";
 import { SHOPPING, TODO } from "../ui/lists.mjs";
+import { SUBJECTS } from "../ui/lesson-courses.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), packs = ["de", "es", "fr", "it", "pt"].map(code => [code, read(`lang/${code}.mjs`)]);
@@ -65,11 +66,12 @@ test("Studio, Lessons and Last 30 days offer something to begin with, in every l
   const cards = [...view("studio").matchAll(/data-kind="(\w+)"><img src="\.\/([^"]+)"[^>]*><strong>([^<]+)<\/strong><small>([^<]+)<\/small><em>([^<]+)<\/em>/g)];
   assert.deepEqual(cards.map(([, kind]) => kind), ["slides", "document", "sheet", "picture"], "one card for each thing she can make");
   for (const [, , file, ...words] of cards) { assert.ok(existsSync(new URL(`../ui/${file}`, import.meta.url)), file); words.forEach(known); }
-  for (const id of ["lessons", "pulse"]) {
+  for (const id of ["pulse"]) {
     const ideas = [...view(id).matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small><\/span><\/button>/g)]; assert.equal(ideas.length, 6, id);
     for (const [, name, line] of ideas) { known(name); known(line); }
   }
-  [...view("lessons").matchAll(/<li>([^<]+)<\/li>/g)].forEach(([, text]) => known(text)); known("Start with one of these");
+  // Lessons offers its subjects instead (COURSES-1).
+  for (const { name, icon, courses } of SUBJECTS) { known(name); assert.ok(existsSync(new URL(`../ui/assets/olympus/${icon}.svg`, import.meta.url)), icon); assert.ok(courses.length > 2, name); }
   const names = PULSE_SOURCES.map(source => source.label); known(`${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
   // A topic is looked up as it stands on the button, and a press is a press on Search beside the words on where it goes.
   for (const [, topic, name] of view("pulse").matchAll(/data-topic="([^"]+)">.*?<strong>([^<]+)</g)) assert.equal(topic, name);
