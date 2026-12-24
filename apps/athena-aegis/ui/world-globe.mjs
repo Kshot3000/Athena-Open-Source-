@@ -335,12 +335,15 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
         glow.data.set([70 + 90 * strength, 245 - 10 * strength, 150 + 50 * strength, 255 * 0.72 * Math.min(1, strength * 1.6) ** 0.8], i * 4);
       });
       c.putImageData(glow, 0, 0);
+      // Cesium keeps the first material of a type and copies it for the next one.
+      // A canvas in it cannot be copied, so the picture goes in afterwards.
+      const material = new C.Material({ fabric: { type: "AthenaAurora", uniforms: { image: C.Material.DefaultImageId }, source: AURORA }, translucent: true });
+      material.uniforms.image = canvas;
       marks.set("aurora", scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false,
         geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 110_000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }),
         // Marked translucent by hand: Cesium takes an image for opaque, and an
         // opaque sky hides every border, aircraft and GPS cell below it.
-        appearance: new C.EllipsoidSurfaceAppearance({ flat: true, translucent: true,
-          material: new C.Material({ fabric: { type: "AthenaAurora", uniforms: { image: canvas }, source: AURORA }, translucent: true }) }) })));
+        appearance: new C.EllipsoidSurfaceAppearance({ flat: true, translucent: true, material }) })));
     }
     draw();
   }

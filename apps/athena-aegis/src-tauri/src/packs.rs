@@ -309,8 +309,14 @@ fn allowed_host(host: &str) -> bool {
     ["huggingface.co", "hf.co"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
-pub(crate) fn client() -> Result<reqwest::Client, String> {
+/// From this address a connection goes over IPv4 only.
+pub(crate) const OLDER_LINE: std::net::IpAddr = std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED);
+
+pub(crate) fn client() -> Result<reqwest::Client, String> { client_over(None) }
+
+fn client_over(line: Option<std::net::IpAddr>) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
+        .local_address(line)
         .https_only(true)
         .user_agent("Athena-Aegis")
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
@@ -406,13 +412,15 @@ pub(crate) async fn download(client: &reqwest::Client, root: &Path, pack: &'stat
     check_space(&folder, total - bytes_done(root, pack).min(total)).map_err(Stop::Failed)?;
     let mut last = Instant::now() - Duration::from_secs(1);
     let mut last_phase = "";
+    // Every second try goes over IPv4: some home lines break off IPv6 connections.
+    let older = client_over(Some(OLDER_LINE)).map_err(Stop::Failed)?;
     for file in pack.files.iter().filter(|f| !finished(root, pack, f)) {
         let others = bytes_done(root, pack) - std::fs::metadata(part_path(&folder, file)).map_or(0, |m| m.len().min(file.bytes));
         let mut failures = 0;
         let mut reached = 0;
         loop {
             let mut newest = reached;
-            let result = fetch(client, &folder, file, cancel, |phase, done| {
+            let result = fetch(if failures % 2 == 1 { &older } else { client }, &folder, file, cancel, |phase, done| {
                 newest = done;
                 // Four reports a second is plenty for a progress bar.
                 if phase != last_phase || last.elapsed() >= Duration::from_millis(250) {
