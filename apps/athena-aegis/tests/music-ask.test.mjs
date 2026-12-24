@@ -51,6 +51,7 @@ test("rain, the sea and noise are sounds, not a harp piece", () => {
 test("she finds what she knows by kind and by composer, and says honestly what she has not", () => {
   for (const [text, first] of Object.entries({ "play some classical music": "prelude", "play Beethoven": "elise", "play something by Bach": "prelude", "play piano music": "prelude", "play relaxing piano music": "prelude", "play lullabies": "lullaby", "play romantic music": "canon", "play folk music": "greensleeves" })) assert.equal(ask(text)?.pieces?.[0] ?? ask(text)?.piece, first, text);
   for (const text of ["play some jazz", "play rock songs", "i want to listen to 80s music", "play lofi for an hour"]) { const got = ask(text); assert.equal(got?.play, false, text); assert.match(musicAnswer(got), /^I cannot play .+, because I have no music service\./, text); }
+  for (const text of ["play a movie", "play a video game", "play house", "give me a rap", "give me a love song"]) assert.equal(ask(text), null, text); assert.equal(ask("play dance music").lacks, "dance music");
   assert.match(musicAnswer(ask("play something by Mozart")), /^I know nothing by Mozart\. I know pieces by Bach/); assert.equal(ask("play workout music").piece, "morning"); assert.equal(ask("play music while I work").piece, "focus");
 });
 

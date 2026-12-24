@@ -153,15 +153,18 @@ function soundOf(text) {
 const PIANO = /\bpiano (?:music|songs?|pieces?|tunes?)\b|\bsomething on the piano\b/;
 const MAKERS = { bach: ["prelude"], "johann sebastian bach": ["prelude"], pachelbel: ["canon"], beethoven: ["elise", "ode"], "ludwig van beethoven": ["elise", "ode"], brahms: ["lullaby"], "johannes brahms": ["lullaby"] };
 const OTHERS = "mozart|chopin|vivaldi|debussy|tchaikovsky|handel|haydn|schubert|schumann|liszt|verdi|wagner|satie|ravel|dvorak|grieg|rachmaninoff|strauss|mendelssohn|puccini|einaudi";
-const STYLES = "jazz|smooth jazz|blues|rock|classic rock|hard rock|soft rock|pop|k-?pop|metal|heavy metal|punk|country|hip[- ]?hop|rap|trap|r ?(?:&|and|n) ?b|soul|funk|disco|techno|house|edm|electronic|electronica|dance|trance|dubstep|drum and bass|synthwave|reggae|reggaeton|salsa|latin|bossa nova|indie|alternative|grunge|lo-?fi|chillhop|gospel|worship|opera|swing|big band|motown|bollywood|mariachi|(?:19)?[5-9]0'?s|(?:20)?00'?s|oldies|top 40|movie|film|soundtrack|video game|anime";
+const STYLES = "jazz|smooth jazz|blues|rock|classic rock|hard rock|soft rock|pop|k-?pop|metal|heavy metal|punk|country|hip[- ]?hop|rap|r ?(?:&|and|n) ?b|soul|funk|disco|techno|edm|electronic|electronica|trance|dubstep|drum and bass|synthwave|reggae|reggaeton|salsa|bossa nova|indie|grunge|lo-?fi|chillhop|gospel|opera|swing|big band|motown|bollywood|mariachi|(?:19)?[5-9]0'?s|(?:20)?00'?s|oldies|top 40";
+// Words with another meaning on their own: "play house", "play a movie".
+const MORE_STYLES = "house|dance|trap|latin|alternative|worship|movie|film|video game|anime|electro|club|marching band", TUNE = "(?: (?:music|songs?|tunes?|pieces?|playlist|stuff))";
 /** Asked by kind or by composer: the pieces she knows, or honestly that she
  *  has none. Asked last, so a song of the owner's own always comes first. */
 export function parseMusicKind(content, { now = new Date() } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 90 || /[\n\r]/.test(raw)) return null;
   const ending = withEnd(raw, rest => parseMusicKind(rest), now); if (ending) return ending;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "").replace(/,? please$/, "");
-  const hit = new RegExp(`^${HEAR} (?:some |a |any |the |something |a bit of |a little )*(.{3,40})$`).exec(text); if (!hit) return null;
-  const about = hit[1].replace(/^(?:nice|good|great|famous|old|relaxing|calm|soft|quiet|gentle|beautiful|slow|happy|sad) /, ""), sort = pattern => new RegExp(`^(?:${pattern})(?: (?:music|songs?|tunes?|pieces?|playlist|stuff))?$`).test(about);
+  // "Give me a rap" asks her to write one.
+  const hit = /^give /.test(text) ? null : new RegExp(`^${HEAR} (?:some |a |any |the |something |a bit of |a little )*(.{3,40})$`).exec(text); if (!hit) return null;
+  const about = hit[1].replace(/^(?:nice|good|great|famous|old|relaxing|calm|soft|quiet|gentle|beautiful|slow|happy|sad) /, ""), sort = pattern => new RegExp(`^(?:${pattern})${TUNE}?$`).test(about);
   const maker = new RegExp(`^(?:(?:music|songs?|pieces?) )?(?:(?:by|from) )?(${Object.keys(MAKERS).join("|")}|(?:[a-z]+ )?(?:${OTHERS}))(?: (?:music|songs?|pieces?))?$`).exec(about)?.[1];
   if (maker) return Object.hasOwn(MAKERS, maker) ? { play: true, pieces: MAKERS[maker] } : { play: false, lacks: maker.replace(/(^|\s)[a-z]/g, letter => letter.toUpperCase()), maker: true };
   if (sort("classical|classic|orchestral|baroque")) return { play: true, pieces: ["prelude", "canon", "elise", "lullaby", "ode"] };
@@ -169,7 +172,7 @@ export function parseMusicKind(content, { now = new Date() } = {}) {
   if (sort("lullaby|lullabies|baby|bedtime")) return { play: true, pieces: ["lullaby"] };
   if (sort("romantic|love|wedding")) return { play: true, pieces: ["canon", "elise"] };
   if (sort("folk|traditional")) return { play: true, pieces: ["greensleeves", "grace"] };
-  return sort(STYLES) ? { play: false, lacks: hit[1].replace(/^(?:nice|good|great) /, "") } : null;
+  return sort(STYLES) || new RegExp(`^(?:${MORE_STYLES})${TUNE}$`).test(about) ? { play: false, lacks: hit[1].replace(/^(?:nice|good|great) /, "") } : null;
 }
 
 export function musicAnswer(request, song = null, volume = 1, stops = null) {
