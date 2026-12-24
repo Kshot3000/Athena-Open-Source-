@@ -30,7 +30,10 @@ lease?"
 
 ## Limits
 
-- Scanned pages are pictures. She says which pages had no text.
+- Scanned pages are pictures. They are read by the text reader in
+  [PHOTOS.md](PHOTOS.md#copying-the-text-read-text-1), up to 60 pages, or 10 when she opens the file from a
+  shared folder herself. **Stop reading** keeps what was read. Under the answer
+  stands which pages came from pictures, because a letter or number can be wrong.
 - Matching is by words, so a question in very different words can miss.
 - A summary of a long document covers parts of it, and says so.
 - 25 MB and 500 pages. No passwords, old .doc files, spreadsheets or slides.

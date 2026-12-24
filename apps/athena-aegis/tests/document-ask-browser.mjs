@@ -84,7 +84,7 @@ async function run(label, options) {
 
   // A bad file leaves the good one in place and says why.
   await attach("scan.pdf", pdf([[], []]));
-  assert.match(await hint.textContent(), /no readable text.*scanned.*lease\.pdf is still attached/);
+  assert.match(await hint.textContent(), /no text she can read in this PDF.*lease\.pdf is still attached/);
   assert.match(await chip.textContent(), /^lease\.pdf/);
   await attach("id_rsa", lease);
   assert.match(await hint.textContent(), /Aegis did not open this file/);
