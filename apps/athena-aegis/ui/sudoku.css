@@ -1,5 +1,9 @@
 /* SUDOKU-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
-.sudoku {background:radial-gradient(ellipse 70% 60% at 42% 45%,var(--a-glow),var(--a-night))}
+.sudoku {background:var(--a-night)}
+/* Olympus at night, far behind the board. It lights up when the puzzle is solved. */
+.sudoku::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.32;transition:opacity 1.6s ease-out}
+.sudoku[open] {isolation:isolate}
+.sudoku[data-done]::before {opacity:.95}
 .sudoku :is(h2,.sudoku-board):focus {outline:none}
 .sudoku [hidden] {display:none!important}
 .sudoku p {margin:0}
@@ -12,55 +16,80 @@ dialog.pulse.sudoku .sudoku-levels button:hover {background:var(--a-card)}
 dialog.pulse.sudoku .sudoku-levels button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
 
 .sudoku-stage {grid-area:stage;container-type:size;display:grid;place-items:center;min-height:calc(270*var(--a-px))}
-.sudoku-board {--cell:calc((min(100cqw,100cqh,calc(760*var(--a-px))) - 4px)/9);width:calc(var(--cell)*9);border:2px solid var(--a-line-strong);border-radius:calc(var(--cell)*.2);overflow:hidden;background:rgb(8 22 52/.72);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sudoku-board {--cell:calc((min(100cqw,100cqh,calc(760*var(--a-px))) - 4px)/9);width:calc(var(--cell)*9);border:2px solid #7fb4e8a6;border-radius:calc(var(--cell)*.26);overflow:hidden;background:linear-gradient(160deg,#12305ceb,#081a3aeb 55%,#0a2148eb);box-shadow:0 calc(20*var(--a-px)) calc(60*var(--a-px)) #0009,0 0 calc(44*var(--a-px)) #4c9be82e;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .sudoku-row {display:grid;grid-template-columns:repeat(9,1fr)}
-.sudoku-cell {position:relative;box-sizing:border-box;height:var(--cell);display:grid;place-items:center;border:0 solid var(--a-line);border-width:0 1px 1px 0;color:var(--a-light);font:500 calc(var(--cell)*.56)/1 var(--a-face);cursor:pointer}
-.sudoku-cell:nth-child(3n) {border-right:2px solid var(--a-line-strong)}
-.sudoku-row:nth-child(3n) .sudoku-cell {border-bottom:2px solid var(--a-line-strong)}
-.sudoku-cell:last-child {border-right:0}
+.sudoku-cell {position:relative;box-sizing:border-box;height:var(--cell);display:grid;place-items:center;border:0 solid var(--a-line);border-width:0 1px 1px 0;color:#8fe0ff;font:600 calc(var(--cell)*.58)/1 var(--a-face);cursor:pointer}
+/* The nine boxes take turns, so the eye finds them without counting lines. */
+.sudoku-row:is(:nth-child(-n+3),:nth-child(n+7)) .sudoku-cell:is(:nth-child(-n+3),:nth-child(n+7)),.sudoku-row:nth-child(n+4):nth-child(-n+6) .sudoku-cell:nth-child(n+4):nth-child(-n+6) {background-image:linear-gradient(#8fc4ff14,#8fc4ff14)}
+.sudoku .sudoku-cell:nth-child(3n) {border-right:2px solid #7fb4e88c}
+.sudoku-row:nth-child(3n) .sudoku-cell {border-bottom:2px solid #7fb4e88c}
+.sudoku .sudoku-cell:last-child {border-right:0}
 .sudoku-row:last-child .sudoku-cell {border-bottom:0}
 .sudoku-cell[data-given] {color:var(--a-ink);font-weight:650}
-.sudoku-cell[data-peer] {background:rgb(120 180 255/.07)}
-.sudoku-cell[data-same] {background:rgb(120 180 255/.24)}
-.sudoku-cell[data-lit] {background:rgb(255 190 80/.24)}
+.sudoku .sudoku-cell[data-peer] {background-color:rgb(140 195 255/.17)}
+.sudoku .sudoku-cell[data-same] {background-color:rgb(98 184 255/.42);color:#fff}
+.sudoku .sudoku-cell[data-lit] {background-color:rgb(255 190 80/.26)}
 /* An outline, because phones draw no shadows here (light.css). */
-.sudoku-cell[data-chosen] {background:rgb(120 180 255/.2);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-light);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
-.sudoku-cell[data-lit][data-chosen] {background:rgb(255 190 80/.36);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-gold);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
+.sudoku .sudoku-cell[data-chosen] {background-color:rgb(98 200 255/.34);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-light);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
+.sudoku .sudoku-cell[data-lit][data-chosen] {background-color:rgb(255 190 80/.36);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-gold);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
 /* The same number twice: another colour and a line under it. */
-.sudoku-cell[data-clash] {color:var(--a-bad);text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.14em}
+.sudoku .sudoku-cell[data-clash] {color:var(--a-bad);text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.14em}
 .sudoku-notes {position:absolute;inset:6%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;color:var(--a-ink-2);font:500 calc(var(--cell)*.25)/1 var(--a-face)}
 .sudoku-notes i {font-style:normal}
 .sudoku[data-done] .sudoku-cell {color:var(--a-gold);cursor:default}
 .sudoku[data-done] .sudoku-cell[data-given] {color:#ffe9bd}
+/* A number lands, and a row, column or box that is full sends a light along it. */
+@media (prefers-reduced-motion:no-preference) {
+ .sudoku-cell[data-new] b {animation:sudoku-land .28s ease-out}
+ .sudoku-cell[data-full]::after {content:"";position:absolute;inset:0;pointer-events:none;background:#8fe0ff;opacity:0;animation:sudoku-full .6s ease-out calc(var(--far,0)*.05s)}
+}
+.sudoku-cell b {font:inherit}
+@keyframes sudoku-land {0% {transform:scale(1.7);opacity:.2}}
+@keyframes sudoku-full {30% {opacity:.5}}
 @media (prefers-reduced-motion:no-preference) {.sudoku[data-done] .sudoku-cell {animation:sudoku-light .7s ease-out calc(var(--far,0)*.07s) backwards}}
 @keyframes sudoku-light {0% {color:var(--a-light)}35% {background:rgb(241 204 116/.5);color:#fff}}
 
 .sudoku-side {grid-area:keys;align-self:center;display:grid;gap:calc(18*var(--a-px))}
+/* How much of the board is written. */
+.sudoku-far {height:calc(6*var(--a-px));border-radius:calc(3*var(--a-px));background:#8fc4ff26;overflow:hidden}
+.sudoku-far i {display:block;height:100%;width:calc(var(--far-part,0)*100%);border-radius:inherit;background:linear-gradient(90deg,#4c9be8,#8fe0ff);transition:width .35s ease-out}
 .sudoku-words {min-height:calc(110*var(--a-px));display:grid;align-content:end;line-height:1.5;color:var(--a-ink)}
 .sudoku-rule {color:var(--a-ink-2)}
 .sudoku-keys {display:grid;gap:calc(10*var(--a-px))}
 .sudoku-pad {display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8*var(--a-px))}
-dialog.pulse.sudoku .sudoku-key {position:relative;height:calc(62*var(--a-px));padding:0;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-card);color:var(--a-ink);font:600 calc(24*var(--a-px))/1 var(--a-face);touch-action:manipulation}
-.sudoku-key small {position:absolute;right:.5em;top:.45em;color:var(--a-ink-3);font:500 var(--a-type-small)/1 var(--a-face)}
+dialog.pulse.sudoku .sudoku-key {position:relative;height:calc(62*var(--a-px));padding:0;border:1px solid #7fb4e852;border-radius:var(--a-round-s);background:linear-gradient(#1b3f74,#10284f);color:#fff;font:600 calc(27*var(--a-px))/1 var(--a-face);touch-action:manipulation}
+.sudoku-key small {position:absolute;right:.5em;top:.45em;color:#b6cbe0;font:500 var(--a-type-small)/1 var(--a-face)}
 .sudoku[data-noting] .sudoku-key {color:var(--a-ink-2);border-style:dashed!important}
 .sudoku-acts {display:grid;grid-template-columns:repeat(2,1fr);gap:calc(8*var(--a-px))}
 dialog.pulse.sudoku .sudoku-acts button {padding:0 calc(6*var(--a-px))}
+.sudoku-key small::before {content:attr(data-left)}
+.sudoku-key[data-now] {border-color:var(--a-light)!important;background:linear-gradient(#2f68ad,#1c4480)!important}
 .sudoku button:disabled {opacity:.45}
+.sudoku-acts button {display:flex;align-items:center;justify-content:center;gap:calc(8*var(--a-px))}
+.sudoku-acts svg {flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a-light);background:var(--a-raised);color:var(--a-ink)}
 .sudoku-acts button:last-child {grid-column:span 2}
 .sudoku-end {display:grid;justify-items:start;gap:calc(10*var(--a-px))}
+.sudoku[data-done] .sudoku-side {padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8}
+.sudoku[data-done] .sudoku-words {display:none}
 .sudoku-title {font:500 calc(34*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold)}
 .sudoku-end button {margin-top:calc(8*var(--a-px));padding:0 calc(20*var(--a-px))}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
+ .sudoku::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
+ .sudoku[data-done] .sudoku-stage {align-items:start}
  .sudoku[open] {grid-template:"bar" auto "levels" auto "stage" minmax(0,1fr) "keys" auto/minmax(0,1fr);gap:calc(10*var(--a-px))}
  .sudoku-side {width:min(100%,calc(620*var(--a-px)));justify-self:center;gap:calc(8*var(--a-px))}
  .sudoku-words {min-height:calc(66*var(--a-px));align-content:center;text-align:center;font-size:var(--a-type-small);text-wrap:balance}
- .sudoku-pad {grid-template-columns:repeat(9,1fr);gap:calc(4*var(--a-px))}
- dialog.pulse.sudoku .sudoku-key {height:calc(54*var(--a-px));display:grid;align-content:center;justify-items:center;gap:3px}
- .sudoku-key small {position:static;min-height:1em;font-size:calc(11*var(--a-px))}
- .sudoku-acts {grid-template-columns:repeat(6,1fr)}
- .sudoku-acts button {grid-column:span 2}
- .sudoku-acts button:is(:nth-child(4),:last-child) {grid-column:span 3}
+ /* Two rows of keys a thumb can hit, the tenth takes a number away; then four things to do. */
+ .sudoku-keys {grid-template-columns:repeat(20,1fr);gap:calc(7*var(--a-px))}
+ .sudoku-pad,.sudoku-acts {display:contents}
+ .sudoku-key,.sudoku-acts [data-sudoku=clear] {grid-column:span 4}
+ .sudoku-acts button {grid-column:span 5;order:1}
+ .sudoku-acts [data-sudoku=clear] {order:0}
+ .sudoku-acts button:last-child {grid-column:span 5}
+ dialog.pulse.sudoku :is(.sudoku-key,.sudoku-acts [data-sudoku=clear]) {height:calc(60*var(--a-px))}
+ dialog.pulse.sudoku .sudoku-acts button {flex-direction:column;gap:3px;height:calc(60*var(--a-px));padding:0 2px;font-size:var(--a-type-small);line-height:1.1}
  .sudoku-end {justify-items:center;text-align:center}
 }
 @media (max-width:820px) {
@@ -69,6 +98,7 @@ dialog.pulse.sudoku .sudoku-acts button {padding:0 calc(6*var(--a-px))}
 }
 @media (max-width:820px) and (max-height:760px) {
  .sudoku[open] {gap:calc(6*var(--a-px))}
- dialog.pulse.sudoku .sudoku-key {height:var(--a-tap)}
- .sudoku-words {min-height:calc(56*var(--a-px));line-height:1.35}
+ dialog.pulse.sudoku :is(.sudoku-key,.sudoku-acts [data-sudoku=clear],.sudoku-acts button) {height:var(--a-tap)}
+ .sudoku-acts svg {display:none}
+ .sudoku-words {min-height:calc(48*var(--a-px));line-height:1.35}
 }

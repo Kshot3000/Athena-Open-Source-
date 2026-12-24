@@ -12,14 +12,14 @@ const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowR
 /** @param host.storage where games are kept  @param host.tone(name) a soft sound */
 export function createSudokuView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-sudoku]")].map(node => [node.dataset.sudoku, node])), tabs = [...root.querySelectorAll("[data-sudoku-level]")];
-  let play = null, chosen = 40, noting = false, hint = null, asked = false;
+  let play = null, chosen = 40, noting = false, hint = null, asked = false, fresh = -1;
 
   const cells = Array.from({ length: 81 }, (_, at) => {
     const cell = document.createElement("div"); cell.className = "sudoku-cell"; cell.id = `sudoku-${at}`; cell.dataset.at = at; cell.setAttribute("role", "gridcell"); return cell;
   });
   for (let row = 0; row < 9; row++) { const line = document.createElement("div"); line.className = "sudoku-row"; line.setAttribute("role", "row"); line.append(...cells.slice(row * 9, row * 9 + 9)); ui.board.append(line); }
   const pad = Array.from({ length: 9 }, (_, at) => {
-    const key = document.createElement("button"), left = document.createElement("small"); key.type = "button"; key.className = "sudoku-key"; key.dataset.number = at + 1; key.append(String(at + 1), left); return key;
+    const key = document.createElement("button"), left = document.createElement("small"); left.setAttribute("aria-hidden", "true"); key.type = "button"; key.className = "sudoku-key"; key.dataset.number = at + 1; key.append(String(at + 1), left); return key;
   });
   ui.pad.prepend(...pad);
 
@@ -31,7 +31,7 @@ export function createSudokuView(root, host) {
       const number = game.values[at], notes = number ? [] : numbersIn(game.notes[at]), shown = number ? String(number) : notes.join(" ");
       if (cell.dataset.shown !== shown) {
         cell.dataset.shown = shown;
-        if (number || !notes.length) cell.textContent = shown;
+        if (number) { const mark = document.createElement("b"); mark.textContent = shown; cell.replaceChildren(mark); flag(cell, "new", !game.start[at] && fresh === at); } else if (!notes.length) cell.textContent = "";
         else { const small = document.createElement("span"); small.className = "sudoku-notes"; small.append(...notes.map(note => { const each = document.createElement("i"); each.textContent = note; each.style.gridArea = `${Math.ceil(note / 3)} / ${(note - 1) % 3 + 1}`; return each; })); cell.replaceChildren(small); }
       }
       flag(cell, "given", game.start[at]); flag(cell, "clash", clashes.has(at)); flag(cell, "lit", lit.has(at) && !done);
@@ -40,11 +40,11 @@ export function createSudokuView(root, host) {
       cell.setAttribute("aria-selected", String(at === chosen)); cell.setAttribute("aria-readonly", String(!!game.start[at]));
     }
     ui.board.setAttribute("aria-activedescendant", cells[chosen].id);
-    for (const [at, key] of pad.entries()) { const left = 9 - game.values.filter(number => number === at + 1).length; key.lastChild.textContent = left > 0 ? left : ""; key.disabled = left <= 0 && !noting && value !== at + 1; key.setAttribute("aria-label", left > 0 ? `Number ${at + 1}: ${left} to place` : `Number ${at + 1}: all placed`); }
+    for (const [at, key] of pad.entries()) { const left = 9 - game.values.filter(number => number === at + 1).length; key.lastChild.dataset.left = left > 0 ? left : ""; flag(key, "now", !done && value === at + 1); key.disabled = left <= 0 && !noting && value !== at + 1; key.setAttribute("aria-label", left > 0 ? `Number ${at + 1}: ${left} to place` : `Number ${at + 1}: all placed`); }
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.sudokuLevel === play.level));
     ui.notes.setAttribute("aria-pressed", String(noting)); flag(root, "noting", noting); ui.undo.disabled = !game.back.length; ui.clear.disabled = !!game.start[chosen] || !value && !game.notes[chosen];
-    ui.hint.textContent = !hint ? "Hint" : hint.kind === "wrong" ? "Take it out" : "Show me why";
-    ui.keys.hidden = done; ui.end.hidden = !done; ui.rule.hidden = done || !!ui.said.textContent; flag(root, "done", done);
+    ui.hint.lastElementChild.textContent = !hint ? "Hint" : hint.kind === "wrong" ? "Take it out" : "Show me why";
+    ui.keys.hidden = ui.far.hidden = done; ui.far.style.setProperty("--far-part", ((81 - game.values.filter(number => !number).length) / 81).toFixed(3)); ui.end.hidden = !done; ui.rule.hidden = done || !!ui.said.textContent; flag(root, "done", done);
     if (done) { const { solved } = play, { hints } = game; ui.stats.textContent = [hints === 1 ? "You used one hint." : hints ? `You used ${hints} hints.` : "You did it without a hint.", solved > 1 ? `You have solved ${solved} puzzles.` : ""].filter(Boolean).join(" "); }
   }
   /** Something was written: what a hint lit up is over, and the last number ends the game. */
@@ -54,18 +54,24 @@ export function createSudokuView(root, host) {
     draw(); if (done) ui.another.focus({ preventScroll: true });
     return { done, full };
   }
+  /** A row, column or box that this square filled, with no number twice, sends a light out from it. */
+  function shine() {
+    const { game, clashes, done } = play, full = done ? [] : HOUSES.filter(house => house.includes(chosen) && house.every(at => game.values[at] && !clashes.has(at))), lit = new Set(full.flat());
+    for (const [at, cell] of cells.entries()) { flag(cell, "full", false); if (lit.has(at)) cell.style.setProperty("--far", Math.max(Math.abs(rowOf(at) - rowOf(chosen)), Math.abs(colOf(at) - colOf(chosen)))); }
+    if (lit.size) requestAnimationFrame(() => { for (const at of lit) flag(cells[at], "full", true); });
+  }
   function choose(at) { chosen = at; if (asked) { asked = false; say(""); } draw(); }
   function write(number) {
     if (play.game.start[chosen]) return say("That number was there from the start. Choose an empty square.");
     if (noting && play.game.values[chosen]) return say("Erase the number first, then make notes.");
-    if (!play.write(chosen, number, noting)) return;
-    say(""); const { done, full } = after(); if (full && !done) say("The board is full, but something does not fit yet. A hint shows where.");
+    fresh = chosen; if (!play.write(chosen, number, noting)) return;
+    say(""); const { done, full } = after(); fresh = -1; if (!noting) shine(); if (full && !done) say("The board is full, but something does not fit yet. A hint shows where.");
   }
   const clear = () => { if (play.clear(chosen)) { say(""); after(); } }, undo = () => { if (play.undo()) { say(""); after(); } };
   function help() {
     if (play.done) return;
     if (!hint) { hint = play.hint(); if (hint.house === undefined) chosen = hint.at; say(whereToLook(hint)); return draw(); }
-    const told = hint; chosen = told.at; play.follow(told); say(why(told)); const words = ui.said.textContent; const { done } = after(); if (!done) { say(words); draw(); }
+    const told = hint; chosen = fresh = told.at; play.follow(told); say(why(told)); const words = ui.said.textContent; const { done } = after(); fresh = -1; if (!done) { say(words); draw(); shine(); }
   }
   function another() {
     // A game that was begun is thrown away only on a second press.
