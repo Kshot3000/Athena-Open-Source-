@@ -1420,3 +1420,11 @@ now | NBA scores
 chat | what are the odds of winning the lottery
 chat | I think I have a gambling problem
 chat | what's a point spread
+book | show me my books
+book | read me a book
+book | read me a christmas carol
+book | can you read alice in wonderland to me
+book | open the wizard of oz
+book | keep reading my book
+chat | who wrote sherlock holmes
+chat | recommend me a good book
