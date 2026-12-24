@@ -5218,6 +5218,8 @@ function selectConversation(thread){
     previous.draft=el.prompt.value;
     previous.scrollTop=el.workspace.scrollTop;
     previous.followLatest=nearLatest();
+    // "Ask anything about lease.txt" belongs to the chat that holds the file.
+    if(previous!==thread&&(previous.document||previous.photo))info("");
   }
   state.selectedId=thread.id;
   el.prompt.value=thread.draft;
