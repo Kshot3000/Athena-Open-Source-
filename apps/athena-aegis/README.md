@@ -1,8 +1,8 @@
 # Athena + Aegis — Qwen-first Windows and Android app
 
 **Status: early test builds are public.** The current build is
-[0.1.2 for Windows and Android](release/UPDATES.md), published
-2026-12-23 as a free download; it is an early test build with rough
+[0.1.3 for Windows and Android](release/UPDATES.md), published
+2026-12-24 as a free download; it is an early test build with rough
 edges, not a finished product, and the Windows installer carries no
 publisher's certificate yet. What a person downloading it is told is
 in [docs/EARLY_TEST.md](../../docs/EARLY_TEST.md).
@@ -16,9 +16,9 @@ and a supported update path.
 
 | Edition | Core model | Distribution | Current status |
 |---|---|---|---|
-| Windows PC | **Qwen3.5-4B** (bundled default; larger brains selectable under Models) | The one-click Windows installer (about 120 MB: app and engine; brain, voice and hearing arrive afterwards through the app's own checked downloads) | Early test build 0.1.2 is public; the installer is signed for updates with the owner's update key but has **no publisher's certificate** yet |
+| Windows PC | **Qwen3.5-4B** (bundled default; larger brains selectable under Models) | The one-click Windows installer (about 160 MB: app and engine; brain, voice and hearing arrive afterwards through the app's own checked downloads) | Early test build 0.1.3 is public; the installer is signed for updates with the owner's update key but has **no publisher's certificate** yet |
 | Windows PC on the test rig | **Qwen3.5-4B** | The same PC app (`athena-aegis-app.exe`), built unbundled by the verified-tree launcher | The rig serves the PC model itself through its local server; there is no separate Dev app (DEV-COLLAPSE-1). See [the PC app on the test rig](../../docs/DEV_APP.md). |
-| Android mobile | **Qwen3.5-2B** to start (PHONE-2B-1); **Qwen3.5-4B** selectable, **Qwen3.5-0.8B** Lite | Signed APK from the Releases page / athenaaegissystems.com, model included | Native on-device runtime, signing and APK/model packaging shipped in the 0.1.1/0.1.2 early test builds; **the 2B start model has no measured speed on a real phone yet**, and the public APK's own device gate is still owed |
+| Android mobile | **Qwen3.5-2B** to start (PHONE-2B-1); **Qwen3.5-4B** selectable, **Qwen3.5-0.8B** Lite | Signed APK from the Releases page / athenaaegissystems.com, model included | Native on-device runtime, signing and APK/model packaging shipped since the 0.1.1 early test builds; **the 2B start model has no measured speed on a real phone yet**, and the public APK's own device gate is still owed |
 
 Google Play can be considered later, but is not required for the initial
 distribution. All editions run inference on the device. The customer Windows
@@ -206,7 +206,7 @@ On the test rig, use [the verified-tree launcher](../../docs/DEV_APP.md).
 The native Android inference adapter, its tokenizer/chat template,
 Hexagon/CPU behavior, failure and cancellation paths, and packaging
 the model inside the signed APK are implemented and shipped in the
-public early test builds (0.1.1/0.1.2). What is still owed is proof
+public early test builds (since 0.1.1). What is still owed is proof
 on real phones, not the implementation:
 
 1. Benchmark the shipped standard APK — whose start model is now the
