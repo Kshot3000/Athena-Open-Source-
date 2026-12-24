@@ -67,7 +67,9 @@ test("her notes are read back and counted by asking", () => {
     "what are my notes", "read me my notes", "read my notes", "read my notes back to me", "list my notes", "list all my notes",
     "what's in your memory", "how many notes do you have", "how many notes do I have?", "tell me my notes please",
   ]) assert.deepEqual(parseMemoryCommand(said), { action: "recall" }, said);
-  for (const said of ["read me my notes from the meeting", "read my notes on chapter 3", "what are my notes about", "what did I ask you to remember about the car"]) assert.equal(parseMemoryCommand(said), null, said);
+  for (const said of ["read me my notes from the meeting", "read my notes on chapter 3", "what are my notes about"]) assert.equal(parseMemoryCommand(said), null, said);
+  // NOTE-FIND-1 looks for the note instead of leaving this to her model.
+  assert.deepEqual(parseMemoryCommand("what did I ask you to remember about the car"), { action: "find", query: "the car" });
 });
 
 test("a note is removed by asking for the last one, the one just kept, or one about something", () => {
@@ -76,7 +78,7 @@ test("a note is removed by asking for the last one, the one just kept, or one ab
   for (const said of ["delete that note", "erase that note", "forget that note", "forget what I just told you", "scratch that note"]) assert.deepEqual(parseMemoryCommand(said), { action: "forget_last", just: true }, said);
   for (const said of ["forget that", "forget it", "Forget that."]) assert.deepEqual(parseMemoryCommand(said), { action: "forget_last", just: true, loose: true }, said);
   for (const [said, query] of [["delete the note about the filter", "the filter"], ["remove my note about the gate code.", "the gate code"], ["erase the note that says buy stamps", "buy stamps"]])
-    assert.deepEqual(parseMemoryCommand(said), { action: "forget", query }, said);
+    assert.deepEqual(parseMemoryCommand(said), { action: "forget", query, note: true }, said);
 
   let notes = [];
   for (const [text, now] of [["the filter is 20x25", 1000], ["the vet is on Elm street", 3000], ["bins go out Friday", 2000]]) notes = planRemember(notes, text, { now }).notes;
