@@ -659,6 +659,10 @@ export const addonFetch = url => nativeCall("addon_fetch", { url });
 /** HOME-1: the smart home (src-tauri/src/home.rs). */
 export const homeCall = (command, args = {}) => ["status", "link", "unlink", "things", "do"].includes(command)
   ? nativeCall(`home_${command}`, args) : Promise.reject(new Error("Unknown home command."));
+/** LAW-1: one approved lookup in the public law sources (src-tauri/src/law_feeds.rs). */
+export const lawFeed = (kind, query) => nativeCall("law_feed", { kind, query });
+const LAW_KEY = Object.freeze({ __proto__: null, status: "law_key_status", link: "law_key_link", unlink: "law_key_unlink" });
+export const lawKeyCall = (command, args = {}) => LAW_KEY[command] ? nativeCall(LAW_KEY[command], args) : Promise.reject(new Error("Unknown law key command."));
 /** SEARCH-KEY-1: web search with the owner's own key (src-tauri/src/search_key.rs). */
 const SEARCH_KEY = Object.freeze({ __proto__: null, status: "search_key_status", link: "search_key_link", usage: "search_key_usage", unlink: "search_key_unlink", search: "search_with_key" });
 export const searchKeyCall = (command, args = {}) => SEARCH_KEY[command] ? nativeCall(SEARCH_KEY[command], args) : Promise.reject(new Error("Unknown search key command."));

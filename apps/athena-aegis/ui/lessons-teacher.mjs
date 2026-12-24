@@ -5,7 +5,9 @@
  * again afterwards.
  */
 import { createTurns } from "./model-turn.mjs";
-import { DEFAULT_STEPS, LIMITS, againPrompt, askPrompt, checkPrompt, planPrompt, questionPrompt, readLetter, readPlan, readQuestion, readText, shuffled, stepPrompt } from "./lessons-source.mjs";
+import { outlinePrompt, readOutline } from "./lesson-courses.mjs";
+import { phraseSteps } from "./lesson-phrases.mjs";
+import { DEFAULT_STEPS, LIMITS, againPrompt, askPrompt, checkPrompt, newStep, planPrompt, questionPrompt, readLetter, readPlan, readQuestion, readText, shuffled, stepPrompt } from "./lessons-source.mjs";
 
 const TRIES = 2, QUESTION_TRIES = 3;
 const written = step => step.state === "done" || step.state === "failed";
@@ -25,10 +27,11 @@ export function createTeacher(host, kept = []) {
   const material = (lesson, about) => sources.get(lesson.id)?.(about) ?? "";
 
   async function plan(lesson, item) {
-    const prompt = planPrompt({ brief: lesson.brief, count: lesson.count, source: material(lesson, lesson.brief) });
+    const prompt = planPrompt({ brief: lesson.brief, count: lesson.count, source: material(lesson, lesson.brief), course: lesson.course });
     for (let go = 0; go < TRIES; go++) {
       const got = readPlan(await writer.think(item, prompt, "off"), { count: lesson.count || DEFAULT_STEPS });
-      if (got) { Object.assign(lesson, got); return; }
+      // A lesson of a course keeps the name it has on the course page.
+      if (got) { Object.assign(lesson, got, lesson.course && !host.translated?.() && { title: lesson.brief.slice(0, LIMITS.title) }); return; }
     }
     throw new Error("I could not plan that lesson. Say a little more about what you want to learn.");
   }
@@ -49,7 +52,7 @@ export function createTeacher(host, kept = []) {
     if (!step.text.length) {
       step.state = "writing"; changed();
       const prompt = stepPrompt(lesson, index, { source: material(lesson, `${step.heading} ${step.covers}`) });
-      for (let go = 0; go < TRIES && !step.text.length; go++) step.text = readText(await writer.think(item, prompt, "off")) ?? [];
+      for (let go = 0; go < TRIES && !step.text.length; go++) step.text = readText(await writer.think(item, prompt, "off"), { rich: !!lesson.course }) ?? [];
       if (!step.text.length) { step.state = "failed"; return; }
     }
     step.state = "asking"; keep(); changed();
@@ -86,19 +89,21 @@ export function createTeacher(host, kept = []) {
     if (lesson.steps.length && lesson.steps.every(written)) return;
     drop(lesson); queue.unshift(lesson); lesson.problem = ""; void run(); changed();
   }
-  function begin({ brief, count = 0 }) {
-    const from = host.material(brief), lesson = { id: host.id(), title: brief.replace(/^./, c => c.toUpperCase()).slice(0, LIMITS.title), brief: brief.slice(0, LIMITS.brief), source: from?.name ?? "", made: host.now().toISOString(), steps: [], count };
+  function begin({ brief, count = 0, course = null }) {
+    const from = course ? null : host.material(brief), lesson = { id: host.id(), title: brief.replace(/^./, c => c.toUpperCase()).slice(0, LIMITS.title), brief: brief.slice(0, LIMITS.brief), source: from?.name ?? "", made: host.now().toISOString(), steps: [], count, ...(course && { course }) };
+    // The phrases of a language course stand in the app, so that lesson is ready at once.
+    if (course?.phrases) { lesson.title = brief; lesson.steps = phraseSteps(course.lang, course.at).map(step => ({ ...newStep(step), ...step, state: "done" })); }
     if (from) sources.set(lesson.id, from.pick);
-    lessons = [lesson, ...lessons].slice(0, LIMITS.lessons);
+    lessons = [lesson, ...lessons].slice(0, LIMITS.lessons); if (lesson.steps.length) keep();
     resume(lesson); return lesson;
   }
   /** Something the owner is waiting for now. Returns paragraphs, or throws. */
-  async function urgent(lesson, prompt) {
+  async function urgent(lesson, prompt, read = text => readText(text, { rich: !!lesson?.course }), none = "I could not find the words for that. Ask me another way.") {
     asked++;
     if (writer.asking) host.cancelAsk();
     try {
-      for (let go = 0; go < TRIES; go++) { const text = readText(await helper.think({ lesson, reason: "" }, prompt, "off")); if (text) return text; }
-      throw new Error("I could not find the words for that. Ask me another way.");
+      for (let go = 0; go < TRIES; go++) { const text = read(await helper.think({ lesson, reason: "" }, prompt, "off")); if (text) return text; }
+      throw new Error(none);
     } finally { asked--; }
   }
   function remove(lesson) {
@@ -110,6 +115,8 @@ export function createTeacher(host, kept = []) {
   return Object.freeze({
     begin, resume, remove, keep,
     retry(lesson, step) { if (step.state === "failed") step.state = "waiting"; resume(lesson); },
+    /** The lesson names of a course on a subject the library does not have. */
+    outline: (brief, level) => urgent(null, outlinePrompt(brief, level), readOutline, "I could not plan that course. Say a little more about what you want to learn."),
     again: (lesson, index) => urgent(lesson, againPrompt(lesson, index)),
     answer: (lesson, index, words) => urgent(lesson, askPrompt(lesson, index, words)),
     forget() { const busy = writer.asking; lessons = []; queue.length = 0; sources.clear(); if (busy) host.cancelAsk(); changed(); },

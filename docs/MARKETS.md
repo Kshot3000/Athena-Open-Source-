@@ -13,10 +13,12 @@ A plain price question, such as "Apple stock", still gets the quick answer in [R
 ## What is on the page
 
 - **The chart:** candles or a line, from one day to all of it. Move over it to read a bar; drag, scroll or pinch to look closer. The arrow keys work too.
+- **On a phone** the page starts calm: one line in the colour of the move, large, with volume below. Candles and averages are under **Indicators**. The list is a row of small charts to swipe, and looking again is the round arrow at the top.
+- **Day's range and 52-week range** are tracks with a dot where the price stands.
 - **Indicators:** volume, 20, 50 and 200-bar averages, Bollinger bands, support and resistance, RSI, MACD, and even steps in percent.
 - **Compare** puts two on one chart, both in percent from the same day.
 - **Mark a price** draws a line that stays on that chart.
-- **What the chart says:** five signs that lean up, lean down or neither, and four facts. Press one to read how it is worked out. **Brief me** reads it aloud.
+- **What the chart says:** five signs that lean up, lean down or neither, one part of a bar for each, and four facts. Press one to read how it is worked out. **Brief me** reads it aloud.
 - **Lists:** your own (up to 20), crypto, most up, most down, most traded.
 - **In the news:** headlines about the company or coin, which open in the browser.
 

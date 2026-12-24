@@ -493,7 +493,7 @@ body.mode-athena .workspace-body.has-messages .hero{position:sticky;top:0;z-inde
  transform:translateY(-50%);border-radius:50%;border:1px solid var(--accent);
  background:#10243a url("./assets/goddess/athena-hologram-face.webp") center / cover no-repeat;
  box-shadow:0 0 14px var(--highlight)}.message-athena .message-avatar,.message-aegis .message-avatar{
- color:transparent;background:#10243a url("./assets/goddess/athena-hologram-face.webp") center / cover no-repeat;
+ color:transparent;background:#10243a url("./assets/orb-small.webp") center / cover no-repeat;
  border-radius:50%;border-color:#86ddf78c}
 .message-aegis .message-avatar{background-image:url("./assets/aegis-flaming-shield.webp?v=1ea345a2");background-position:center;background-size:cover;background-color:#29141e;border-color:#ff9b788c}
 .app-shell:has(.sidebar[data-activity="thinking"]) .workspace-title::before,

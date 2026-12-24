@@ -9,6 +9,8 @@ export const isBook = name => /\.(?:epub|mobi|azw3?|prc)$/i.test(String(name ?? 
 export const BOOK_BYTES = 150 * 1024 * 1024;
 const TEXT_BYTES = 24 * 1024 * 1024, PICTURE_BYTES = 16 * 1024 * 1024;
 export const LOCKED = "This book is locked by the shop it came from, so only the shop's own app can open it.";
+/** Project Gutenberg puts its own words before and after a book. These name the first line behind the one and the first of the other. */
+export const BEFORE = "#before", AFTER = "#after";
 const NOT_A_BOOK = "I can open EPUB, MOBI and AZW3 books. This file is something else, or it is damaged.";
 
 /** "epub", "mobi", "locked" or "" from the first bytes of a file. */
@@ -102,16 +104,21 @@ export function buildChapter(from, document, wanted = new Map()) {
   const start = [...from.getElementsByTagName("*")].find(node => nameOf(node) === "body") ?? from.documentElement;
   reach(start);
   if (start) blocks(start, body);
-  const lines = [];
+  const lines = [], empty = new Set();
   for (const node of body.querySelectorAll(".book-line")) {
     const words = node.textContent.replace(/[\s\u00a0\u200b]+/g, "");
-    if (words) { lines.push(node); continue; }
+    if (words) {
+      // What led to an empty line leads to this one.
+      if (empty.size) { for (const [name, to] of found) if (empty.has(to)) found.set(name, node); empty.clear(); }
+      lines.push(node); continue;
+    }
+    empty.add(node);
     const drawn = node.querySelectorAll("img");
     if (drawn.length) { const box = make("figure"); box.append(...drawn); node.replaceWith(box); } else node.remove();
   }
   for (const node of [...body.querySelectorAll("li,blockquote,ul,ol,table")].reverse()) if (!node.textContent.trim() && !node.querySelector("img")) node.remove();
   for (const [at, node] of lines.entries()) { node.dataset.line = at; node.dir = "auto"; }
-  // An empty line is gone: the one after it is meant.
+  // Nothing came after it.
   for (const [name, node] of found) if (!node.isConnected && !body.contains(node)) found.delete(name);
   return { body, lines, pictures, found };
 }
@@ -190,6 +197,8 @@ export async function openBook(buffer, name = "") {
     async chapter(part, document) {
       const from = await documentOf(parts[part]), wanted = new Map();
       for (const { href } of contents.filter(item => item.part === part)) { try { const node = (await resolve(href))?.anchor(from); if (node?.nodeType === 1) wanted.set(node, [...wanted.get(node) ?? [], href]); } catch { /* the chapter's own beginning */ } }
+      const at = name => [...from.getElementsByTagName("*")].find(node => node.getAttribute("id") === name), mark = (node, name) => { if (node) wanted.set(node, [...wanted.get(node) ?? [], name]); };
+      mark(at("pg-header")?.nextElementSibling, BEFORE); mark(at("pg-footer"), AFTER);
       return { ...buildChapter(from, document, wanted), address: source => address(source, part) };
     },
     close() { try { book.destroy?.(); } catch { /* nothing to let go of */ } },

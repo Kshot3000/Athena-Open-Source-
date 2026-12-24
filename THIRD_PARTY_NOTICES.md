@@ -840,6 +840,13 @@ the licenses recorded in `athena/models.json`.
   unchanged in `apps/athena-aegis/ui/vendor/lightweight-charts/`, with the licence
   beside it. "Charts by TradingView" under the chart opens their site.
 
+## The lists of free books (the Library, LIBRARY-1)
+
+- Project Gutenberg's catalog, https://www.gutenberg.org/ebooks/offline_catalogs, taken 2026-12-24: public domain.
+- The records of the Open Textbook Library, https://open.umn.edu/opentextbooks, taken 2026-12-24: CC0 1.0.
+- Use: numbers, titles, writers, languages and subjects, in `apps/athena-aegis/ui/vendor/library/`. No book of theirs is
+  part of Athena. "Project Gutenberg" is a trademark; neither site endorses Athena.
+
 ## foliate-js, with zip.js and fflate (the Books page, BOOKS-1)
 
 - Source: https://github.com/johnfactotum/foliate-js, commit `78914aef4466eb960965702401634c2cb348e9b1` (2026-05-01; the

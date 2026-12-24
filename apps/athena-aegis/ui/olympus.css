@@ -297,6 +297,8 @@
 .olympus .message-heading :is(strong,small){font-size:var(--a-type-small)}
 .olympus .message-heading strong{color:var(--a-ink-2);font-weight:600}
 .olympus .message-heading small{color:var(--a-ink-3)}
+/* CHAT-ORB-1: in a chat her picture is the orb, not her face. */
+.olympus .message-athena .message-heading::before{content:"";flex:none;width:calc(var(--a-u)*1.9);height:calc(var(--a-u)*1.9);min-width:28px;min-height:28px;border-radius:50%;background:url("./assets/orb-small.webp") center/100% 100% no-repeat}
 /* His own words stand by themselves: the side and the colour say whose they are. */
 .olympus .message-user .message-heading{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
 .olympus .message-user .message-actions{position:absolute;right:0;top:100%;margin:2px 0 0}
