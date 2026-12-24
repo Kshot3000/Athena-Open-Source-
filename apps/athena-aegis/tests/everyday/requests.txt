@@ -203,7 +203,12 @@ reminder | set a reminder for 3pm to check the oven
 reminder | remind me in 20 minutes to stretch
 reminder | remind me tomorrow morning to email Dave
 reminder | what are my reminders
-reminder | do I have any reminders today
+due | do I have any reminders today
+due | what's due tomorrow
+due | what do I have to do on Friday
+due | did I miss any reminders
+done | check off milk
+done | mark pay the rent as done
 reminder | cancel my reminder about the trash
 reminder | can you remind me to water the plants at 6pm
 reminder | set an alarm for 7am
