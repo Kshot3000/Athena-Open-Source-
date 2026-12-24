@@ -97,7 +97,7 @@ export function createWorkoutView(root, host) {
     c.save(); c.translate(mid, y); c.scale(1, ry / rx); c.fillStyle = pool; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore();
     c.lineCap = "round"; c.lineWidth = Math.max(3, goal.scale * .018); c.strokeStyle = "rgb(150 205 255/.24)"; c.beginPath(); c.ellipse(mid, y, rx, ry, 0, 0, TAU); c.stroke();
     if (spot) { c.strokeStyle = work ? "#f1cc74" : "#8fe0ff"; c.lineWidth *= 1.7; c.beginPath(); c.ellipse(mid, y, rx, ry, 0, Math.PI / 2, Math.PI / 2 + TAU * (1 - spot.part)); c.stroke(); }
-    const seen = { ...view, front: !!shown.front }; if (shown.chair) drawChair(c, seen, t); drawFigure(c, joints, seen, { uses: shown.uses });
+    const seen = { ...view, front: !!shown.front }; if (shown.chair) drawChair(c, seen, t); drawFigure(c, joints, seen, { uses: shown.uses, kneel: shown.kneel });
   }
   function loop(now) {
     if (!root.open) return; frame = window.requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(1, (now - last) / 1000 || 0); last = now;

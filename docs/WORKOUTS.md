@@ -13,7 +13,7 @@ Workouts and stretches that Athena leads. A figure of light shows each move, the
 
 - Four kinds: **Whole body**, **Gentle** (no jumping), **In a chair** and **Stretches**, 3 to 30 minutes. 31 moves, none needs equipment.
 - The minutes asked for are the minutes it takes, pauses and all. Eight seconds for getting ready come on top.
-- Each workout begins with something light and ends with a stretch. The parts that work are gold.
+- Each workout begins with something light and ends with a stretch. The muscles that work are gold: the front of the thigh in one move, the back of it in another.
 - **Pause**, **Back**, **Skip**, **Her voice** on or off, **End workout**. On the PC: the arrows go on and back, the space bar pauses when no button has the focus, Escape ends the workout. It pauses by itself when the window is hidden.
 - Asked by typing, she speaks only if her voice is on for answers. Started with the button, she speaks.
 - With motion off, the figure changes from pose to pose and does not move between them.
@@ -27,7 +27,7 @@ Nothing by itself. **Write it down** adds the minutes to **Keep track** as exerc
 ## How it works
 
 - `ui/workout-moves.mjs`: every move as poses, and the four kinds. A new move is a few lines there and its two texts in the five `ui/lang` files.
-- `ui/workout-figure.mjs`: finds knees and elbows from where hips, feet and hands are, so limbs keep their length, and draws the figure on a plain canvas without the graphics chip.
+- `ui/workout-figure.mjs`: finds knees and elbows from where hips, feet and hands are, so limbs keep their length, and draws the figure on a plain canvas without the graphics chip. `SIDE` and `FRONT` are the outline of the body, `MUSCLES` says what a word in `uses` lights up. The whole body is painted again and again, each time a little narrower and deeper blue, so the light stands on its edges and no joint shows.
 - `ui/workout-plan.mjs`: which move comes when. `ui/workout-source.mjs`: the sentences that ask for it.
 - `ui/workout-view.mjs` and `ui/workout.css`: the page.
 
