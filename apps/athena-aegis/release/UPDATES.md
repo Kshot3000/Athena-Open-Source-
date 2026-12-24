@@ -199,12 +199,26 @@ for PE executables and the separate MSIX package format. [SignTool limits](https
    developer credentials, certificate private keys, APK keystores and model
    weights **outside Git** and make encrypted, access-controlled backups.
 
-## NSIS updater build — owner/release operator
+## NSIS updater build — owner/release operator (not how public releases are made)
 
-Prerequisite: approved and independently verified Qwen3.8-27B GGUF, matching
-llama.cpp native runtime, licensing/redistribution review, performance and
-cold-start/airplane-mode tests, Windows code-signing certificate, and production
-Tauri updater signing key.
+This is the older Tauri signed-updater path: it stages one full model into
+the installer with `prepare_windows.py`, the same staging the MSIX builder
+above uses. No public release has been made with it — v0.1.0 through v0.1.2
+all shipped as the INSTALL-1 one-click installer above, which bundles no
+model at all and is signed with the update key made by `update_key.ps1`,
+not with a key from step 2 below. The steps and scripts stay here, with
+their tests, for a future self-contained bundle; they are not the release
+process, and the prerequisite below binds only this path.
+
+Prerequisite (this path only): approved and independently verified
+Qwen3.8-27B GGUF — the reviewed artifact `prepare_windows.py` names —
+matching llama.cpp native runtime, licensing/redistribution review,
+performance and cold-start/airplane-mode tests, Windows code-signing
+certificate, and production Tauri updater signing key. Under the current
+policy in [docs/MODEL_POLICY.md](../../../docs/MODEL_POLICY.md) no model
+is bundled into a public release: Qwen3.5-4B is the everyday PC brain and
+arrives as a checked in-app download, and Qwen3.8-27B is an optional
+download only.
 
 1. Update app version consistently in `package.json`, `src-tauri/Cargo.toml`
    and `src-tauri/tauri.conf.json`. Use immutable release tags.
@@ -254,10 +268,12 @@ Tauri updater signing key.
 
 ### Critical restrictions
 
-- A huge bundled model can make full-installer updates costly. Initial release
-  prioritizes correctness and verified model packaging. Later model packs may
-  use separate signed content-addressed manifests and resumable downloads,
-  but cannot replace the mandatory shipped initial model.
+- A huge bundled model can make full-installer updates costly. This bundle
+  path prioritizes correctness and verified model packaging. Later model
+  packs may use separate signed content-addressed manifests and resumable
+  downloads, but cannot replace the mandatory shipped initial model — a
+  rule of this bundle path only; the public INSTALL-1 releases ship no
+  initial model, as the top of this file describes.
 - Before production, add encrypted local conversation storage, schema-versioned
   migrations, backup/export, and interrupted-update recovery. Do not claim
   lifetime data retention until migration tests pass.
