@@ -3075,6 +3075,7 @@ pub fn run() {
         .manage(AppState::default())
         .manage(reminder_notice::NoticeSchedule::default())
         .manage(packs::Downloads::default())
+        .manage(pictures::Painter::default())
         .manage(encyclopedia_shelf::Shelf::default())
         .manage(maps_shelf::Shelf::default())
         .setup(move |app| {
