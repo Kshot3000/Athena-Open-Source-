@@ -94,6 +94,7 @@ mod speech_world;
 mod calendar;
 mod mail;
 mod sealed;
+mod law_feeds;
 mod search_key;
 mod reminder_notice;
 #[cfg(desktop)]
@@ -3138,6 +3139,7 @@ pub fn run() {
             wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,
             home::home_status, home::home_link, home::home_unlink, home::home_things, home::home_do,
+            law_feeds::law_feed, law_feeds::law_key_status, law_feeds::law_key_link, law_feeds::law_key_unlink,
             search_key::search_key_status, search_key::search_key_link, search_key::search_key_usage, search_key::search_key_unlink, search_key::search_with_key,
             mcp::connection_list, mcp::connection_add, mcp::connection_remove, mcp::connection_tools, mcp::connection_call,
             mcp::connection_sign_in, mcp::connection_sign_out, mcp::connection_stop,

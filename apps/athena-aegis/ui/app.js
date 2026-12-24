@@ -7,7 +7,7 @@ import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
 import { mountModels } from "./models-page.mjs";
-import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, addHubModel, hubSizes, removeHubModel, searchHub, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, lawKeyCall, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, addHubModel, hubSizes, removeHubModel, searchHub, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -104,6 +104,8 @@ import { followMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { createMarkets } from "./markets-view.mjs";
+import { parseLawRequest } from "./law-source.mjs";
+import { createLaw } from "./law-view.mjs";
 import { sceneOf } from "./answer-scene.mjs";
 import { parseOddsRequest, sumAnswer } from "./odds-ask.mjs";
 import { createSports } from "./odds-view.mjs";
@@ -225,7 +227,7 @@ import { dueWords, reminderWords } from "./due-words.mjs";
 import { openReminder } from "./remind-ask.mjs";
 import { reminderSteps } from "./reminder-steps.mjs";
 import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
-import { createSearchGate, pageClosed } from "./search-service.mjs";
+import { createSearchGate, pageClosed, webSearchUrl } from "./search-service.mjs";
 import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
@@ -4234,6 +4236,7 @@ const forgetKept={
   sudoku(){sudokuView.forget();},
   sports(){sports.forget();},
   markets(){markets.forget();},
+  law(){law.forget();},
   books(){books.forget();},
   board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
@@ -4803,6 +4806,28 @@ async function handleWordRequest(request,content,t,options={}){
   let found=null;try{found=await wordBook.find(request.word);}catch{/* the file did not load: her model answers */}
   const reply=wordAnswer(request,found);if(!reply)return false;
   wordsView.hold(found.word);answerLocally(t,content,reply,"words",options);return true;
+}
+// LAW-1: the law in plain words. Only the search words on the page go out, never the question.
+const documentPlain=doc=>doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n\n");
+const law=createLaw($("law"),{
+  storage:deviceStorage,native:nativeAvailable,permission:()=>state.toolPermissions["web-fetch"],feed:lawFeed,key:lawKeyCall,now:()=>new Date(),
+  search:async words=>{const url=webSearchUrl(words);return searchHits((await webFetch({url})).text,url);},readPage:readWebPage,
+  ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,autoSpeak:()=>state.voice.autoSpeak||talking(),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},page:openPage,copy:copyText,
+  read:async file=>{if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB.");return documentPlain(await readDocument(file.name,new Uint8Array(await file.arrayBuffer())));},
+  saveWord:async(name,text)=>{const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);if(!made)throw new Error("There is nothing to save yet.");return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));},
+});
+$("nav-law").addEventListener("click",()=>{closeMenu();law.open();});
+function handleLawRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"law"};
+  if(request.do==="contract"&&t.document)Object.assign(request,{text:documentPlain(t.document),name:t.document.name});
+  message.content=law.open(request,{done:answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();}});
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
 }
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
 const pdfView=createPdfView($("pdf"),{save:saveMadeFile,locale:LOCALE});
@@ -5385,6 +5410,8 @@ async function sendMessage(options={}){
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   const oddsRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseOddsRequest(said):null;
   if(oddsRequest){const ot=current();if(ot&&handleOddsRequest(oddsRequest,content,ot,options))return;}
+  const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
+  if(lawRequest){const lt=current();if(lt&&handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said):null;
   if(pdfRequest){const pt=current();if(pt){answerLocally(pt,content,pdfAnswer(pdfRequest.task),"pdf",options);pdfView.open(pdfRequest);return;}}
   // CUT-OUT-1: with a photo in the chat, "remove the background" is about that one.
@@ -6897,7 +6924,7 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseQrRequest,parseGuessRequest,parseSudokuRequest,said=>parseBookRequest(said),parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said)
 ]),3000);

@@ -33,6 +33,7 @@ const LINES = [
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
   ["Chart a stock or a coin, and say what it shows", ["nav-markets"], "show me a chart of bitcoin"],
+  ["Explain the law, find court cases and check a contract", ["nav-law"], "can my landlord keep my deposit"],
   ["Play chess", ["nav-chess"], "let's play chess"],
   ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
   ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
