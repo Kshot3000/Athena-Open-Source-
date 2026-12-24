@@ -19,7 +19,7 @@ export function createChess(root, host) {
   const ui = Object.fromEntries(PARTS.map(name => [name, root.querySelector(`[data-chess="${name}"]`)]));
   // `game` is the one that is kept. A puzzle and a look back have their own.
   let mode = "game", game = newGame(), you = "w", level = "easy", past = null, puzzle = null, review = null, book = null, progress = readProgress(null);
-  let scene = null, pending = null, chosen = null, turnId = 0, thinking = false, above = false, danger = false, helper = null, asks = 0, hinted = null, waiting = null, flash = null;
+  let scene = null, pending = null, chosen = null, turnId = 0, thinking = false, above = false, danger = false, helper = null, asks = 0, hinted = null, waiting = null, flash = null, line = [];
 
   const option = (value, text) => { const o = make("option", "", text); o.value = value; return o; };
   ui.strength.replaceChildren(...STRENGTHS.map(s => option(s.id, s.name))); ui.idea.replaceChildren(option("", "A mix of everything"), ...Object.entries(IDEAS).map(([id, { name }]) => option(id, name)));
@@ -92,7 +92,7 @@ export function createChess(root, host) {
   }
 
   // --- One mode at a time.
-  function stopThinking() { turnId++; thinking = false; scene?.think(false); chosen = hinted = waiting = flash = null; ui.promote.hidden = true; }
+  function stopThinking() { turnId++; thinking = false; scene?.think(false); chosen = hinted = waiting = flash = null; line = []; ui.promote.hidden = true; }
   function enter(next) { stopThinking(); mode = next; if (next !== "review") review = null; if (next !== "puzzle") puzzle = null; }
   function toGame({ tell = true } = {}) { enter("game"); lay(); render(); if (!yours() && !game.isGameOver()) void reply(); if (tell) quietly(game.history().length ? `Here is our game, just as we left it. ${game.isGameOver() ? ending(game, you).text : yours() ? "It is your move." : "It is my move."}` : firstWords()); }
   const toggle = () => { danger = !danger; lights(); render(); if (danger && ready()) quietly(dangerWords(game, you)); };
@@ -172,9 +172,19 @@ export function createChess(root, host) {
   const SAID = [[/^(?:a )?hint|^help(?: me)?$|^what (?:should|would|can) (?:i|you)\b/, () => void hint()], [/^(?:take (?:it |that )?back|undo)/, () => { if (mode === "game" && !ui.back.disabled) back(); }], [/^(?:new game|start (?:again|over)|play again)/, () => fresh()], [/^(?:from above|above|top)/, () => ui.above.click()], [/^(?:show (?:me )?)?(?:the )?(?:solution|answer)$|^show me$/, () => void showSolution()], [/^(?:what(?:'s| is) )?(?:in danger|under attack)|^(?:show )?danger/, toggle], [/^(?:back|previous)$/, () => step((review?.at ?? 0) - 1)], [/^(?:next|forward)$/, () => mode === "puzzle" ? void nextPuzzle() : step((review?.at ?? 0) + 1)], [/^(?:back to )?(?:the |our )?game$|^play$/, () => toGame()], [/^(?:look back|review)/, () => lookBack()], [/^two (?:players|people)/, () => fresh({ side: "both" })]];
   function typed(words) {
     const puzzleAsk = parsePuzzleRequest(words, true); if (puzzleAsk) { ui.say.value = ""; void nextPuzzle(puzzleAsk); return; } if (parseReviewRequest(words)) { ui.say.value = ""; lookBack(); return; } const text = words.trim().toLowerCase().replace(/[’]/g, "'").replace(/[?!.\s]+$/, ""), said = SAID.find(([pattern]) => pattern.test(text)); if (said) { ui.say.value = ""; said[1](); return; }
-    if (mode === "review") { quietly("Step through the game, or press Play from here to go on with it."); return; } if (ready() && scene?.busy) { const mine = turnId; setTimeout(() => { if (still(mine)) typed(words); }, 60); return; }   // The last piece is still on its way.
-    if (!ready()) { quietly(mode === "puzzle" ? "This one is done. Press Next puzzle." : game.isGameOver() ? "This game is over. Start a new one to play on." : "One moment, it is my move."); return; }
-    const found = readMove(board(), words); if (found?.move) { ui.say.value = ""; if (host.phone) ui.say.blur(); void act(found.move); } else quietly(found?.problem ?? "I did not catch a move in that. Try e4, or knight to f3.");
+    if (mode === "review") { quietly("Step through the game, or press Play from here to go on with it."); return; } if (ready() && (scene?.busy || line.length)) { line.push(words); ui.say.value = ""; if (line.length === 1) setTimeout(follow, 60, turnId, line); return; }
+    enterMove(words);
+  }
+  /** Moves typed while a piece is still on its way wait their turn, in the order they were typed. */
+  function follow(mine, moves) {
+    if (!still(mine)) { moves.length = 0; return; } if (scene?.busy) { setTimeout(follow, 60, mine, moves); return; }
+    const words = moves.shift(); if (!enterMove(words)) { moves.length = 0; ui.say.value ||= words; } else if (moves.length) setTimeout(follow, 60, mine, moves);
+  }
+  /** Plays a move said in words. False, with a word about why, when it is none. */
+  function enterMove(words) {
+    if (!ready()) { quietly(mode === "puzzle" ? "This one is done. Press Next puzzle." : game.isGameOver() ? "This game is over. Start a new one to play on." : "One moment, it is my move."); return false; }
+    const found = readMove(board(), words); if (!found?.move) { quietly(found?.problem ?? "I did not catch a move in that. Try e4, or knight to f3."); return false; }
+    if (ui.say.value === words) ui.say.value = ""; if (host.phone) ui.say.blur(); void act(found.move); return true;
   }
 
   /** Open on a request from parseChessRequest, parsePuzzleRequest or
