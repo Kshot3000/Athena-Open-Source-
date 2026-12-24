@@ -6,8 +6,8 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("asking for the translator opens it, and an ordinary translation stays in the chat", () => {
   for (const [words, pair] of [["open the translator", []], ["/translate", []], ["Athena, be my interpreter for Spanish", ["es"]], ["translate between English and French", ["en", "fr"]], ["Can you interpret between me and my German neighbor?", ["de"]], ["I need to talk to someone who speaks Mandarin", ["zh"]], ["help me talk to a Portuguese speaker", ["pt"]],
-    ["start live translation", []], ["please translate our conversation into Italian", ["it"]], ["act as a Spanish translator", ["es"]], ["I need an interpreter for Korean", ["ko"]].slice(0, 2)]) assert.deepEqual(T.parseTranslateRequest(words), { pair }, words);
-  for (const words of ["translate hello into Spanish", "how do you say thank you in French?", "translate this document to German", "help me talk to my boss", "I need to talk to someone", "what is a good translator app?", "translate \"where is the station\" to Italian", "teach me Spanish"]) assert.equal(T.parseTranslateRequest(words), null, words);
+    ["start live translation", []], ["translate something for me", []], ["can you translate something?", []], ["please translate our conversation into Italian", ["it"]], ["act as a Spanish translator", ["es"]], ["I need an interpreter for Korean", ["ko"]].slice(0, 2)]) assert.deepEqual(T.parseTranslateRequest(words), { pair }, words);
+  for (const words of ["translate hello into Spanish", "translate something nice into French", "how do you say thank you in French?", "translate this document to German", "help me talk to my boss", "I need to talk to someone", "what is a good translator app?", "translate \"where is the station\" to Italian", "teach me Spanish"]) assert.equal(T.parseTranslateRequest(words), null, words);
 });
 test("the pair is always two different languages, the owner's first", () => {
   assert.deepEqual(T.settlePair(["es"], ["en", "fr"]), ["en", "es"]); assert.deepEqual(T.settlePair(["en"], ["en", "fr"]), ["en", "fr"]); assert.deepEqual(T.settlePair(["fr", "en"], ["en", "es"]), ["en", "fr"]);
