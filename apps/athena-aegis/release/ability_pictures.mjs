@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf words
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -175,6 +175,11 @@ const SCENES = {
     + page("left:352px;top:92px;transform:rotateY(-24deg) rotateZ(6deg) translateZ(-110px);opacity:.75", -1)
     + panel("left:216px;top:62px;width:208px;height:272px;padding:28px 24px;transform:translateZ(60px)", line(58, "bright", "height:10px;margin-bottom:18px") + range(6, at => line([96, 88, 94, 72, 92, 48][at]))
       + `<svg viewBox="0 0 160 70" style="display:block;width:100%;margin-top:8px;overflow:visible"><path d="M4 58h152" stroke="#bfe6ff" stroke-width="1.6" opacity=".7"/><path d="M12 48C28 8 48 0 45 22 42 44 26 54 32 38 38 24 54 26 52 38 51 46 62 42 66 32 70 24 78 26 74 38 72 46 84 42 90 30 96 20 104 22 98 38 96 48 118 40 148 26" fill="none" stroke="url(#gold)" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/></svg>`, "front"),
+  // One word in the middle and its neighbours: alike in blue, the opposite in gold.
+  words: () => svg([[150, 96], [494, 92], [112, 218], [532, 222], [198, 322]].map(([x, y]) => `<path d="M320 196L${x} ${y}" stroke="#9fdcff" stroke-width="2.500" opacity=".75"/>`).join("") + `<path d="M320 196L454 328" stroke="#ffd27a" stroke-width="3" filter="url(#glow)"/>`)
+    + [[150, 96, 116], [494, 92, 96], [112, 218, 92], [532, 222, 118], [198, 322, 104]].map(([x, y, wide]) => panel(`left:${x - wide / 2 - 16}px;top:${y - 21}px;width:${wide + 32}px;height:42px;padding:16px;border-radius:30px`, line(100, "bright", "height:9px;margin:0"))).join("")
+    + panel("left:384px;top:305px;width:140px;height:46px;padding:18px;border-radius:30px", line(100, "gold", "height:9px;margin:0"), "warm")
+    + panel("left:208px;top:150px;width:224px;height:92px;padding:0;border-radius:50px;display:grid;place-items:center", `<i style="width:142px;height:18px;border-radius:12px;background:linear-gradient(90deg,#fff,#a9e2ff);box-shadow:0 0 26px #8fe0ff"></i>`, "front"),
   // Four words, a key and no letters: the password of nobody.
   password: () => panel("left:96px;top:128px;width:448px;height:112px;padding:0 34px;display:flex;align-items:center;gap:14px;border-radius:26px;transform:rotateY(-10deg) rotateX(5deg)", [92, 70, 108, 56].map((wide, at) => (at ? `<i style="width:12px;height:4px;border-radius:4px;background:#ffd27a;box-shadow:0 0 10px #ffc45a"></i>` : "") + `<i style="width:${wide}px;height:16px;border-radius:9px;background:linear-gradient(90deg,#f2fbff,#8fd8ff);box-shadow:0 0 16px #59c4ff"></i>`).join(""), "front")
     + svg(`<g transform="rotate(-24 330 280)" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><circle cx="244" cy="286" r="36"/><path d="M280 286h170M412 286v32M446 286v26"/></g>`),

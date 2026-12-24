@@ -317,7 +317,7 @@ quick | what is 347 times 29
 quick | convert 5 miles to kilometers
 quick | how many ounces in a cup
 quick | spell necessary
-chat | what does ubiquitous mean
+word | what does ubiquitous mean
 quick | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
@@ -355,7 +355,7 @@ quick | are you listening to me all the time
 quick | is my data private
 chat | proofread this: their going to the store tomorow
 chat | make this sound more professional: hey can u send me the file asap
-chat | what's a synonym for happy
+word | what's a synonym for happy
 chat | how do I change a flat tire
 quick | give me a fun fact
 chat | what rhymes with orange
@@ -1370,3 +1370,8 @@ password | give me a random 6 digit pin
 password | make a password for my wifi that I can remember
 chat | what makes a password strong
 howto | I forgot my password
+word | define serendipity
+word | what's another word for important
+word | what's the opposite of generous
+chat | what does that mean
+chat | another word for happy in spanish

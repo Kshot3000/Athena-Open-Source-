@@ -89,6 +89,7 @@ const PLACES = [
   ["Whiteboard", "white ?boards?|drawing board", "open the whiteboard"],
   ["Maps", "maps?", "open maps"],
   ["Wikipedia", "wikipedia", "open wikipedia"],
+  ["Dictionary", "dictionary|dictionaries|thesaurus|word finder", "open the dictionary"],
   ["Physics playground", "physics(?: playgrounds?)?", "open the physics playground"],
   ["Human body", "human body|body|anatomy", "open the human body"],
   ["Living water", "living water|breathing", "open living water"],

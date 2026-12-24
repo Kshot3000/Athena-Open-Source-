@@ -18,7 +18,7 @@ test("every first page has its picture and every idea its small sign", () => {
     const picture = /picture: "(\w+)"/.exec(code)[1], file = new URL(`assets/start/${picture}.webp`, ui); assert.ok(statSync(file).size < 80_000, `${picture} is small`);
     for (const [, icon] of code.matchAll(/icon: "([\w-]+)"/g)) assert.ok(existsSync(new URL(`assets/olympus/app-${icon}.svg`, ui)), `${name}: ${icon}`);
   }
-  assert.equal(pages, 6);
+  assert.equal(pages, 7);
 });
 test("an empty page is hidden on the main screen only, not in every window", () => {
   // Connections and Add-ons opened to nothing at all while nothing was added.

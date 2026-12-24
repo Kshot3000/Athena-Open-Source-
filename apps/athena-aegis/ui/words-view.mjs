@@ -1,0 +1,124 @@
+/**
+ * DICTIONARY-1: the page of a word. Its neighbours stand around it like stars:
+ * what is alike in blue, what is opposite in gold, what it is a kind of above.
+ * A press on any of them goes there. Nothing is sent and nothing is kept.
+ */
+import { EDITION, KINDS, sameKey, wordFor } from "./words-book.mjs";
+import { seatForm, startPage } from "./start-page.mjs";
+
+const FEW = 4;
+/** Where the stars stand, in hundredths of the map. The middle is the word's own. */
+const SIDES = Object.freeze([[21, 36], [79, 36], [21, 64], [79, 64], [27, 19], [73, 19], [27, 81], [73, 81]]);
+
+/**
+ * The neighbours of one meaning, each with its place. Pure, so it can be tested.
+ * @returns {{word: string, kind: "like" | "against" | "wide", x: number, y: number}[]}
+ */
+export function starsAround(word, sense, narrow = false) {
+  const fits = each => each.length <= (narrow ? 15 : 20), seen = new Set([word.toLowerCase()]), fresh = words => (words ?? []).filter(each => fits(each) && !seen.has(each.toLowerCase()) && seen.add(each.toLowerCase()));
+  const wide = fresh(sense.b).slice(0, 1), against = fresh(sense.o?.length ? sense.o : sense.f).slice(0, 1), like = fresh([...(sense.s ?? []), ...(sense.n ?? []), ...(sense.u ?? [])]).slice(0, SIDES.length);
+  return [...wide.map(each => ({ word: each, kind: "wide", x: 50, y: 6 })), ...like.map((each, at) => ({ word: each, kind: "like", x: SIDES[at][0], y: SIDES[at][1] })), ...against.map(each => ({ word: each, kind: "against", x: 50, y: 94 }))];
+}
+
+/**
+ * @param host.speak(text) says it aloud and resolves to "silent" when she has no voice here
+ * @param host.ask(word) puts a question about it in the Ask bar
+ */
+export function createWordsView(root, host) {
+  const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-word]")].map(node => [node.dataset.word, node])), bar = root.querySelector(".pulse-bar");
+  const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const button = (text, act, className) => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  const link = word => { const node = button(word, () => void show(word), "word-link"); node.translate = false; return node; };
+  let asked = 0, typed = 0, held = "", now = null, saying = 0; const before = [];
+
+  function say(text, tone = "", ...more) { ui.said.replaceChildren(text, ...more); ui.said.dataset.tone = tone; }
+  function closeList() { typed++; ui.begins.hidden = true; ui.begins.replaceChildren(); }
+  function stage(name) { root.dataset.stage = name; seatForm(ui.form, bar, name === "start" ? ui.start : null); if (name !== "start") bar.querySelector("h2").after(ui.form); }
+
+  async function start() {
+    const mine = ++asked, word = wordFor(host.now()); now = null; before.length = 0; stage("start"); say("");
+    const idea = (title, line, act, tag) => ({ title, line, act, tag });
+    const page = startPage(document, { picture: "words", title: "Find the right word", words: "What it means, other words for it, and its opposite. With no internet.",
+      ideas: [idea("A word for today", "", () => void show(word), word), idea("Other words for “happy”", "", () => void show("happy")), idea("The opposite of “brave”", "", () => void show("brave"))] });
+    page.querySelector(".start-idea em").translate = false; ui.start.replaceChildren(page); seatForm(ui.form, bar, ui.start);
+    // The meaning of today's word, when its file has been read.
+    const found = await host.book.find(word).catch(() => null); if (mine !== asked || !found) return;
+    const line = make("small", "", found.parts[0].s[0].d); line.translate = false; page.querySelector(".start-idea em").after(line);
+  }
+
+  function drawMap(word, sense) {
+    const stars = starsAround(word, sense, root.clientWidth < 760), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    for (const star of stars) { const line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("d", `M50 50L${star.x} ${star.y}`); line.dataset.kind = star.kind; svg.append(line); }
+    ui.map.hidden = !stars.length; const self = make("strong", "word-self", word); self.dataset.long = String(word.length > 11);
+    ui.map.replaceChildren(svg, self, ...stars.map(star => {
+      const node = button("", () => void show(star.word), "word-star"); node.dataset.kind = star.kind; node.style.left = `${star.x}%`; node.style.top = `${star.y}%`;
+      if (star.kind !== "like") { const small = make("small", "", star.kind === "wide" ? "a kind of" : "opposite"); node.append(small); }
+      node.append(make("span", "", star.word)); return node;
+    }));
+  }
+  const row = (label, words, tone = "") => { const line = make("p", "word-row"); line.dataset.tone = tone; line.append(make("span", "", label), ...words.map(link)); return line; };
+  function meaning(sense) {
+    const item = make("li"), said = make("p", "word-means", sense.d); said.translate = false; item.append(said);
+    if (sense.l?.length) { const marks = make("p", "word-marks"); marks.append(...sense.l.map(each => make("span", "", each))); item.append(marks); }
+    for (const each of sense.e ?? []) { const line = make("p", "word-says", `“${each}”`); line.translate = false; item.append(line); }
+    const alike = [...(sense.s ?? []), ...(sense.n ?? [])].slice(0, 8);
+    if (alike.length) item.append(row("Similar", alike)); if (sense.o?.length || sense.f?.length) item.append(row("Opposite", sense.o ?? sense.f, "against"));
+    return item;
+  }
+  function draw(found) {
+    const { word, parts, of, form } = found, head = make("header"), name = make("h3", "", word), sound = parts.find(part => part.i)?.i; name.id = "word-name"; name.tabIndex = -1; name.translate = false; head.append(name);
+    if (sound) { const line = make("span", "word-sound", `/${sound}/`); line.translate = false; line.setAttribute("aria-hidden", "true"); head.append(line); }
+    const hear = button("Hear it", async () => {
+      const mine = ++saying; host.hush(); const how = await host.speak(`${word}. ${parts[0].s[0].d}.`);
+      if (mine === saying && how === "silent" && now === found) say("Her voice is not available right now.", "error");
+    }); hear.dataset.word = "hear"; const acts = make("div", "word-acts"); acts.append(hear); head.append(acts);
+    if (before.length) { const back = button(`Back to ${before.at(-1)}`, () => { const last = before.pop(); if (last) void show(last, false); }); back.dataset.word = "back"; acts.append(back); }
+    const kinds = parts.flatMap(part => {
+      const list = make("ol", "word-senses"), few = part.s.slice(0, FEW), rest = part.s.slice(FEW), title = make("h4"); title.append(make("span", "", KINDS[part.p])); if (part.w !== word) { const other = make("b", "", part.w); other.translate = false; title.prepend(other, " "); }
+      list.append(...few.map(meaning)); if (part.s.length === 1) list.dataset.one = "";
+      if (!rest.length) return [title, list];
+      const more = button(rest.length === 1 ? "One more meaning" : `${rest.length} more meanings`, () => { const first = rest.map(meaning); list.append(...first); more.remove(); first[0].tabIndex = -1; first[0].focus({ preventScroll: true }); }, "word-more"); return [title, list, more];
+    });
+    const family = [...new Set(parts.flatMap(part => part.s.flatMap(sense => sense.r ?? [])))].slice(0, 6), foot = [];
+    if (family.length) foot.push(row("Same family", family)); if (of.length) foot.push(row("Also a form of", of));
+    foot.push(make("p", "word-source", `${EDITION}, from Princeton's WordNet.`));
+    ui.paper.replaceChildren(head, ...kinds, ...foot);
+    const main = parts[0].s; drawMap(word, main.find(sense => starsAround(word, sense).length > 2) ?? main[0]);
+    if (form && form !== word.toLowerCase()) { say(""); const line = make("p", "word-of"); const own = make("b", "", form); own.translate = false; line.append(own, " ", make("span", "", "is a form of this word.")); head.after(line); }
+  }
+  /** Looks a word up and shows it. Shared by the box, a star, a link and the chat. */
+  async function show(word, keep = true) {
+    const mine = ++asked, was = now?.word; closeList(); saying++; host.hush(); word = word.trim(); if (!word) return;
+    let found = null, close = [];
+    try { found = await host.book.find(word); if (!found) close = await host.book.near(word); } catch { if (mine === asked) say("The dictionary did not load. Close this page and open it again.", "error"); return; }
+    if (mine !== asked || !root.open) return;
+    if (!found) {
+      const more = close.length ? [make("span", "", "Did you mean"), ...close.map(link)] : [];
+      const ask = button("Ask Athena", () => { root.close(); host.ask(word); }, "word-link"); say(make("span", "", "This word is not in the dictionary."), "none", ...more, ask); return;
+    }
+    if (keep && was && was !== found.word) { before.push(was); if (before.length > 30) before.shift(); }
+    now = found; held = found.word; say(""); stage("read"); draw(found); ui.field.value = ""; ui.read.scrollTop = 0; ui.paper.querySelector("h3").focus({ preventScroll: true });
+  }
+  async function begins() {
+    const mine = ++typed, text = ui.field.value, words = await host.book.begins(text).catch(() => []); if (mine !== typed) return;
+    const some = words.filter(word => !sameKey(word, text)); ui.begins.hidden = !some.length;
+    ui.begins.replaceChildren(...some.map(word => { const item = make("li"); item.append(button(word, () => void show(word))); return item; }));
+  }
+
+  ui.form.addEventListener("submit", event => { event.preventDefault(); void show(ui.field.value); });
+  ui.field.addEventListener("input", () => void begins());
+  ui.form.addEventListener("focusout", event => { if (!ui.form.contains(event.relatedTarget)) closeList(); });
+  ui.form.addEventListener("keydown", event => {
+    const all = [...ui.begins.querySelectorAll("button")], at = all.indexOf(document.activeElement); if (ui.begins.hidden) return;
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeList(); ui.field.focus(); }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); const next = at + (event.key === "ArrowDown" ? 1 : -1); (all[next] ?? ui.field).focus(); }
+  });
+  ui.close.addEventListener("click", () => root.close());
+  root.addEventListener("close", () => { asked++; saying++; closeList(); host.hush(); ui.field.value = ""; now = null; before.length = 0; });
+
+  return {
+    /** The word the chat spoke about last: the page opens at it. */
+    hold(word) { held = word; },
+    async open(word = held) { if (!root.open) root.showModal(); if (word) await show(word); if (!now) await start(); },
+  };
+}
