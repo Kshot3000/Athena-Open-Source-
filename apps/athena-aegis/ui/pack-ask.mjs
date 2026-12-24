@@ -14,6 +14,7 @@ const NAMES = {
   "vision-qwen3.5-4b": ["eyes", "photo file", "photo eyes"],
   "vision-glimmer-30b": ["glimmer's eyes"],
   "pictures-flux2-klein": ["picture maker", "picture painter", "painter", "painting"],
+  "videos-fastwan22": ["video maker", "film maker", "videos"],
   "languages-whisper-small": ["languages", "other languages", "more languages", "translator", "translator languages"],
   "wikipedia-simple": ["wikipedia", "offline wikipedia", "encyclopedia"],
 };

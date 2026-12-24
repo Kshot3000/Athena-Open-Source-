@@ -103,4 +103,4 @@ export async function makeXlsx(work) {
   { columns: widths, stickyRowsCount: 1, sheet: (work.title || "Sheet").replace(/[[\]:*?/\\']/g, " ").trim().slice(0, 31) || "Sheet" }, { fontFamily: FONTS.body, fontSize: 11 });
   return new Uint8Array(await (await file.toBlob()).arrayBuffer());
 }
-export const makeFile = (work, ext, picture) => work.kind === "picture" ? picture(work.pieces.at(-1).id) : ext === "md" ? Promise.resolve(new TextEncoder().encode(workMarkdown(work))) : { slides: makePptx, document: makeDocx, sheet: makeXlsx }[work.kind](work, picture);
+export const makeFile = (work, ext, picture) => ["picture", "video"].includes(work.kind) ? picture(work.pieces.at(-1).id, work.kind === "video") : ext === "md" ? Promise.resolve(new TextEncoder().encode(workMarkdown(work))) : { slides: makePptx, document: makeDocx, sheet: makeXlsx }[work.kind](work, picture);

@@ -18,6 +18,7 @@ test("a download is asked for by its everyday name", () => {
   for (const [text, id] of [["Download Qwen3.8 27B.", "qwen3.8-27b"], ["download qwen4", "qwen4-35b-a3b"], ["Download Glimmer 1.5 30B", "glimmer-30b"], ["please download gemma", "gemma-4-12b"], ["install Google's model", "gemma-4-12b"],
     ["download gpt-oss", "gpt-oss-20b"], ["download the 9b", "qwen3.5-9b"], ["download qwen", "qwen3.5-4b"]]) assert.equal(get(text), id, text);
   assert.equal(get("download painting pictures"), "pictures-flux2-klein");
+  assert.equal(get("download making videos"), "videos-fastwan22"); assert.equal(get("download the video maker"), "videos-fastwan22");
   for (const text of ["download this report", "download my photos", "how do I download Glimmer?", "download glimmer wallpapers", "install Windows", "voice"]) assert.equal(get(text), null, text);
   assert.equal(parsePackRequest("what can you download?", list()).action, "list");
   assert.equal(parsePackRequest("download glimmer", []), null, "a preview without a downloader");

@@ -341,6 +341,41 @@
       ]
     },
     {
+      "id": "videos-fastwan22",
+      "kind": "videos",
+      "title": "Making videos",
+      "starter": false,
+      "pc_only": true,
+      "folder": "videos",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "sd-master-2f88688-bin-win-vulkan-x64.zip",
+          "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-920-2f88688/sd-master-2f88688-bin-win-vulkan-x64.zip",
+          "bytes": 31998883,
+          "sha256": "63e84439c20dde75487a933066318ae01353e9e80ee70e031acad48e857e1cb9"
+        },
+        {
+          "name": "FastWan2.2-TI2V-5B-q8_0.gguf",
+          "url": "https://huggingface.co/Green-Sky/FastWan2.2-TI2V-5B-FullAttn-GGUF/resolve/3e8fe5537b1200654868aa24ea8d0f4012fb3a1e/FastWan2.2-TI2V-5B-q8_0.gguf",
+          "bytes": 5412844128,
+          "sha256": "b62f50ff87c4dfa2910c6883d45015e05b709366581698b302e259e7f25c9208"
+        },
+        {
+          "name": "umt5-xxl-encoder-Q4_K_M.gguf",
+          "url": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q4_K_M.gguf",
+          "bytes": 3655145312,
+          "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40"
+        },
+        {
+          "name": "Wan2.2_VAE.safetensors",
+          "url": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/57437632ddd08bdcbd1508c866aa22e126ed51d2/VAE/Wan2.2_VAE.safetensors",
+          "bytes": 1409400960,
+          "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156"
+        }
+      ]
+    },
+    {
       "id": "qwen3.8-27b",
       "kind": "model",
       "title": "Qwen3.8 27B, for a strong graphics card",
