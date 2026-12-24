@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { WITHOUT, besideOthers, plainReason, reachOf, reachWords } from "../ui/now-reach.mjs";
 import { COINS, LEAGUES, NEWS_TOPICS, WATCH, INDEXES, parseNowQuery, parseNowRequest, teamNamed } from "../ui/now-ask.mjs";
 import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, dayTitle, mainGame, untilWords, dayDetail, daysAsked, placeTime, wearWords, gameWords, marketOpen, money, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather, priceWords, splitPlace, teamIn, teamWords, weatherWords } from "../ui/now-feeds.mjs";
 import { createLookups, moving, planCards, planNow } from "../ui/now-view.mjs";
@@ -246,4 +247,26 @@ test("the list of coins leaves out what stands still and what is no coin, and ne
   const coin = (id, price, symbol = id.toUpperCase(), change = 0) => ({ id, price, symbol, change });
   for (const shown of [coin("bitcoin", 47079), coin("ripple", 1.02, "XRP"), coin("dogecoin", 0.05, "DOGE"), coin("hyperliquid", 68.5, "HYPE")]) assert.equal(moving(shown), true, shown.id);
   for (const left of [coin("tether", 0.9991, "USDT"), coin("usd-coin", 1, "USDC"), coin("figure-heloc", 1.04, "FIGR_HELOC", 3.87), coin("some-dollar", 1.01, "SUSD", 2)]) assert.equal(moving(left), false, left.id);
+});
+
+// NOW-OFFLINE-1: what the native reader really says with the cable out is the second kind (plan_fetch cannot find the name).
+const no = name => ({ data: null, raw: `${name} did not answer. Check the internet connection.` }), lost = { data: null, raw: "Athena could not resolve that host." }, good = { data: { items: [] }, raw: "" };
+test("with nothing back, one reason stands for all of them, and only what is known is said", () => {
+  assert.deepEqual(reachOf([lost, lost]), { kind: "none" }); assert.deepEqual(reachOf([lost]), { kind: "none" });
+  assert.deepEqual(reachOf([no("ESPN"), no("Google News")]), { kind: "none" });
+  assert.deepEqual(reachOf([no("Open-Meteo")]), { kind: "one", name: "Open-Meteo" }, "one source out is no proof that the internet is");
+  assert.deepEqual(reachOf([no("Open-Meteo")], false), { kind: "none" }, "unless the device says so");
+  assert.equal(reachOf([no("ESPN"), good]), null); assert.equal(reachOf([no("ESPN"), { data: null, raw: "" }]), null, "still looking"); assert.equal(reachOf([]), null);
+  assert.equal(reachOf([{ data: null, raw: "I could not find a place called Xyz. Try a city with its state or country." }]), null, "the box for a city stays");
+  const stay = readFileSync(new URL("../src-tauri/src/went_online.rs", import.meta.url), "utf8").match(/OFFLINE: &str = "([^"]+)"/)[1];
+  assert.deepEqual(reachOf([{ data: null, raw: stay }, no("ESPN")]), { kind: "stay" });
+  const child = "Athena stays offline in a child's profile."; assert.deepEqual(reachOf([{ raw: child }, { raw: child }]), { kind: "same", reason: child });
+  assert.match(readFileSync(new URL("../src-tauri/src/tool_runner.rs", import.meta.url), "utf8"), /"Athena could not resolve that host\."/); assert.match(readFileSync(new URL("../src-tauri/src/now_feeds.rs", import.meta.url), "utf8"), /"\{\} did not answer\. Check the internet connection\."/);
+  assert.equal(besideOthers(no("ESPN").raw), "ESPN is not answering right now."); assert.doesNotMatch(plainReason(lost.raw), /host/);
+});
+test("the page for no internet is in every language and leads to real screens", () => {
+  const packs = ["de", "es", "fr", "it", "pt"].map(code => readFileSync(new URL(`../ui/lang/${code}.mjs`, import.meta.url), "utf8")), html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
+  const gaps = [{ kind: "none" }, { kind: "one", name: "{}" }, { kind: "stay" }], texts = [...gaps.flatMap(gap => Object.values(reachWords(gap))), "Open Privacy", "Still nothing. I checked at {}.", ...WITHOUT.flatMap(({ title, line }) => [title, line]), plainReason(lost.raw), besideOthers(lost.raw)];
+  for (const pack of packs) for (const text of texts) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), text);
+  for (const { id } of [...WITHOUT, { id: "nav-privacy" }]) assert.ok(html.includes(`id="${id}"`), id);
 });

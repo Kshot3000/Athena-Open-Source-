@@ -18,10 +18,11 @@ const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(proc
 mkdirSync(out, { recursive: true });
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const live = process.env.NOW_ANSWERS ? (await import(pathToFileURL(resolve(process.env.NOW_ANSWERS)))).default : null;
-const down = new Set();
+const down = new Set(); let cable = "";
 const sample = { place: F.place, weather: F.weather(), scores: F.scores, yesterday: F.scores, teams: F.teams, schedule: F.schedule, crypto: F.crypto, coin: { data: { amount: "5", currency: "USD" } }, company: { quotes: [] }, rates: { data: { currency: "USD", rates: { USD: "1", EUR: "0.8", MXN: "20" } } },
   news: F.news(["Sample headline one, long enough to wrap on to a second line in a narrow card", "Sample headline two", "Sample headline three", "Sample headline four", "Sample headline five"]), search: F.news(["Sample search result", "Another sample result"]) };
 async function answer(kind, query, lat, lon) {
+  if (cable) return { error: cable };
   if (down.has(kind)) return { error: `${kind} did not answer.` };
   if (live) { try { return { text: await live(kind, query, lat, lon), fetched_at: Date.now(), stale: false, note: "" }; } catch (error) { return { error: String(error.message ?? error) }; } }
   const value = kind === "quote" ? (/^[A-Z]{6}=X$/.test(query) ? F.quote(query, { USDMXN: 20, USDJPY: 160, EURUSD: 1.25 }[query.slice(0, 6)], 19, { instrumentType: "CURRENCY", currency: query.slice(3, 6) }) : F.quote(query)) : sample[kind];
@@ -132,6 +133,19 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     await shot(`${label}-source-down`); down.clear();
     await page.click("[data-now=brief]"); await page.waitForSelector(".now-card[data-on]"); await shot(`${label}-briefing`);
     await page.keyboard.press("Escape"); assert.equal(await page.locator(".now-card[data-on]").count(), 0); assert.equal(await page.isVisible("#now"), true);
+  }
+  if (!live) {
+    // NOW-OFFLINE-1: the cable is out. One page says so once, and the way back needs nobody.
+    cable = "Athena could not resolve that host."; await page.click("[data-topic=all]"); await page.waitForSelector("#now[data-gap] .start");
+    assert.equal(await page.locator("#now .now-card").count(), 0); assert.equal(await page.textContent("#now .start h3"), "No internet right now"); assert.match(await line(page), /can't reach the internet/);
+    assert.equal(await page.isVisible("[data-now=brief]"), false, "there is nothing to read out");
+    const fits = () => page.evaluate(() => { const grid = document.querySelector("#now .now-grid"), box = grid.getBoundingClientRect(), art = grid.querySelector(".start-art").getBoundingClientRect(), last = [...grid.querySelectorAll(".start-idea")].at(-1).getBoundingClientRect(); return art.top >= box.top - 8 && last.bottom <= box.bottom + 1 && grid.scrollWidth <= grid.clientWidth + 1; });
+    await page.waitForTimeout(400); assert.equal(await fits(), true, `${label}: all of it is in sight`); await shot(`${label}-no-internet`);
+    await page.click("[data-now=refresh]"); await page.waitForFunction(() => /^Still nothing/.test(document.querySelector("[data-now=line]").textContent));
+    cable = ""; await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForSelector("#now:not([data-gap]) .now-card[data-state=ready]"); await settled(page);
+    assert.equal(await page.locator(".now-card[data-state=ready]").count(), 7); assert.match(await line(page), /what's happening/); assert.equal(await page.isVisible("[data-now=brief]"), true);
+    cable = "Athena is set to stay offline. Turn that off in Privacy to use the internet."; await page.click("[data-topic=weather]"); await page.waitForSelector("#now[data-gap] .start"); await page.waitForTimeout(300); await shot(`${label}-stay-offline`);
+    await page.click("#now .start >> text=Open Privacy"); await page.waitForSelector("#privacy[open]"); assert.equal(await page.isVisible("#now"), false); cable = "";
   }
   assert.deepEqual(errors, []); await context.close();
 }
