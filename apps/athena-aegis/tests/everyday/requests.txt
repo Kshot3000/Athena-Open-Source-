@@ -1345,3 +1345,22 @@ qr | make a QR code for my wifi
 qr | turn example.com into a QR code
 qr | share my wifi with my guests
 chat | how do I scan a QR code
+# TIMER-WORDS-1: timers asked for in a few words.
+reminder | timer 10
+reminder | set a timer for 5
+reminder | egg timer 6 min
+reminder | set a 3 minute egg timer
+reminder | countdown 5 minutes
+reminder | start a 5 minute countdown
+reminder | timer 1h 20m
+reminder | half hour timer
+reminder | set a timer for the pasta for 10 minutes
+reminder | set a timer until 5:30
+reminder | time me for 5 minutes
+reminder | start a pomodoro
+reminder | set two timers, 5 and 10 minutes
+reminder | set a timer for 5 minutes and another for 10
+reminder | turn off all alarms
+reminder | how many reminders do I have
+chat | how long is a pomodoro
+chat | how many days until christmas countdown
