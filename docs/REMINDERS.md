@@ -57,6 +57,17 @@ A line under the Ask bar that says why something could not be done ("That time h
 - Not yet: reminders that repeat ("todos los días"), moving one to another time, snoozing by words, and two asks in one sentence. Those stay with her model, which is held to saying that nothing was set. The words were chosen by an AI and not checked by native speakers.
 - `ui/reminder-tongues.mjs` turns only the time into English, for the one place that reads times (`ui/reminder-times.mjs`); the thing stays as the owner wrote it. Proofs: `tests/reminder-tongues.test.mjs`, `tests/reminder-tongues-browser.mjs`. Not seen on a real PC (PC_TEST 4.202).
 
+## What is due, and what is done
+
+**REMIND-DONE-1, 2026-12-24.** "What's due tomorrow", "mark pay the rent as done" and "I called mom" went to her model, which holds no reminders: it could only say that it was done, and the reminder rang all the same.
+
+- **Due on a day:** "what's due today", "anything due tomorrow", "what do I have to do on Friday", "what's my plan for tomorrow". One answer with the reminders, those that repeat, the calendar, and what is on the to-do list. "What do I have to do tomorrow" used to answer with today. "What reminders do I have tomorrow" names those of that day only.
+- **Missed:** "what's overdue" and "did I miss any reminders" name what she told you in the last 24 hours, read from the chats on this device. Nothing stays overdue: what came due while Athena was closed is told when she opens.
+- **Done before it rings:** "mark pay the rent as done", "check off call mom", "tick off the rent". If two fit, she asks which one. *Put it back* is under her answer. "I paid the rent", said in passing, counts only when a reminder for today or tomorrow says exactly that, so a talk takes none away. One that repeats stays for next time, and she says so.
+- **A list and its reminder are one errand:** "add pay the rent tomorrow at 5pm to my to-do list" makes both. Crossed off the list, by words, with a press or on a connected device, the reminder no longer rings. Undo brings both back.
+- "Check off the tent", when nothing says tent, is answered with that, never with "done".
+- These sentences are in English for now. The rules are in `ui/reminder-day.mjs`. Proofs: `tests/reminder-day.test.mjs`, `tests/reminder-day-browser.mjs` (the window of a PC and a phone). Not seen on a real PC or phone (PC_TEST 4.213).
+
 ## Another time
 
 - "Move my dentist reminder to Friday at 3", "push it back an hour", "change my alarm to 6:30", "add 5 minutes to my timer", "start the timer again", "move all my reminders to tomorrow".

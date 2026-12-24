@@ -56,6 +56,7 @@ import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
+import { dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
 import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
@@ -1487,7 +1488,7 @@ function cancelEdit(announce){
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
 const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseChangeAsk(text,new Date(),book.events(),calendarLately())||parseEntryAsk(text,new Date())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
-const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),openReminders())||(stopwatchAsk(text)?{action:"stopwatch"}:null)||timersApart(text)||toOpenAsk(text);
+const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),openReminders())||(stopwatchAsk(text)?{action:"stopwatch"}:null)||timersApart(text)||toOpenAsk(text)||parseDueAsk(text,new Date())||doneSaid(text);
 // Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
 const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
 const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks)||reminderInTongue(raw,new Date(),language));};
@@ -4599,8 +4600,16 @@ function agendaToday(now){
 }
 // LISTS-1: shopping, to-dos and any list of the owner's own. The app keeps them
 // and answers at once; her model only reads one, when the question is about it.
-const lists=createLists({storage:deviceStorage,changed(){share.listsChanged();listsView.render();clearTimeout(listsSettle);listsSettle=setTimeout(renderGreeting,400);}});
+const lists=createLists({storage:deviceStorage,changed(){share.listsChanged();remindersFollow();listsView.render();clearTimeout(listsSettle);listsSettle=setTimeout(renderGreeting,400);}});
 let listsSettle=0;
+// REMIND-DONE-1: crossed off a list, here or on a connected phone, its reminder no longer rings.
+let followed=null;
+const listItems=()=>lists.names().flatMap(each=>lists.things(each.id));
+const remindersFollow=followLists({items:listItems,reminders:()=>state.reminders,keep(next,change){
+  state.reminders=next;followed=change;void persistReminders();
+  // After the list has said its own word.
+  setTimeout(()=>listsView.tell(followWords(change,new Date()).trim()),0);
+}});
 const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,tone:name=>tones.play(name),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false)});
 $("nav-lists").addEventListener("click",()=>{closeMenu();listsView.open();});
@@ -4746,13 +4755,14 @@ function listFromAnswer(request,reply){
 }
 function handleListRequest(request,content,t,options={}){
   const now=new Date(),at=answerAt(t);
+  followed=null;
   const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,photos:!!state.model.vision,
     remind(set){const plan=planReminder(state.reminders,set,{findings:screenInput(set.text),now,whenClosed:""});if(!plan.ok)return plan.reply;state.reminders=plan.reminders;void persistReminders();return `I will remind you ${dueLabel(set.due,now)}.`;},
-    also(){const due=remindersToday(state.reminders,now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
+    also(){const due=remindersToday(dayRows({from:dayStart(now),to:dayStart(now,1)},now),now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
-  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{}),...(got.list?{named:got.named??[]}:{}),...(got.back?{back:true}:{})};
+  const message={role:"assistant",content:got.reply+(followed?followWords(followed,now):""),mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{}),...(got.list?{named:got.named??[]}:{}),...(got.back?{back:true}:{})};
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4785,6 +4795,32 @@ function handleCalendarRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   void calendarReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+}
+/** REMIND-DONE-1: her reminders in one stretch of time, those that repeat too. */
+function dayRows(span,now){
+  const repeats=state.routines.filter(r=>r.kind==="say").map(r=>({text:r.text,when:whenWords(r),times:nextTimes(r,now,Math.max(1,Math.min(200,r.times.length*(Math.ceil((span.to-now)/864e5)+1))))}));
+  return dueRows(state.reminders,repeats,span,now);
+}
+const doneSaid=text=>parseDoneAsk(text,{now:new Date(),open:state.reminders,repeats:state.routines.filter(r=>r.kind==="say"),lately:reminderLately()});
+/** What is due, and the reminders of one day. What she told in the last day is read from the chats. */
+function handleDueRequest(request,content,t,options={}){
+  if(request.do==="due"){handleCalendarRequest(request,content,t,options);return;}
+  const now=new Date(),rows=request.span?dayRows(request.span,now):[],ids=rows.map(r=>r.id).filter(Boolean);
+  const told=request.do==="missed"?[...new Set([t,...state.threads.filter(each=>!isPrivate(each))])].flatMap(each=>each.messages).filter(m=>m.source==="reminder"&&m.role==="assistant"&&toldText(m.content)).map(m=>({text:toldText(m.content),at:new Date(m.ts),late:/while Athena was closed/.test(m.content)})):[];
+  sayReminder(answerReminder(content,request.do==="missed"?missedReply(told,now):remindersReply(rows,request.span,now),ids.length?{kind:"listed",ids}:null,t,options));
+}
+/** Something is done: its reminder goes. True when it was answered here. */
+function handleDone(done,content,t,options={}){
+  if(done.action){handleMoveRequest(done,content,t,options);return true;}
+  if(done.miss){
+    // "Milk", with oat milk and almond milk on the list: the list asks which one.
+    const near=nearItem(done.miss,listItems()),ask=near&&parseListAsk(`check off ${done.miss} from my ${lists.nameOf(near.list)} list`,null,lists);
+    if(ask)return handleListRequest(ask,content,t,options);
+    // What her own last answer speaks of is not for the lists.
+    if(near||t.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content?.toLowerCase().includes(done.miss.toLowerCase()))return false;
+  }
+  const reply=done.miss?missReply(done.miss,listItems()):done.over?`Good. ${done.over.length>1?"Those reminders are over":"That reminder is over"}: ${done.over.join("; ")}.`:`“${done.repeats.text}” comes ${whenWords(done.repeats)}, so it stays for next time. To end it, say “cancel my reminder to ${done.repeats.text}”.`;
+  sayReminder(answerReminder(content,reply,null,t,options));return true;
 }
 /** What her last answer put on her own calendar, which is what "it" means next. */
 const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get(current()?.messages.at(-1));return id?book.own.find(e=>e.id===id)??null:null;};
@@ -4835,8 +4871,9 @@ async function calendarReply(request,message){
   if(request.do==="again"){calendarAbout.set(message,request.event.id);return aboutReply([request.event],{tell:request.tell,what:request.event.title},now);}
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=request.span?book.events(request.span.from,request.span.to):book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
+  if(request.do==="due")return dueReply({rows:dayRows(request.span,now),events:childHere?null:all,todo:lists.open(TODO).map(i=>i.text),span:request.span,now})+missed;
   if(request.do==="look"){
-    const due=state.reminders.filter(r=>{const at=new Date(r.due);return at>=request.span.from&&at<request.span.to;}).map(r=>`${dueLabel(new Date(r.due),now)}, ${r.text}`);
+    const due=dayRows(request.span,now).slice(0,20).map(r=>`${dueLabel(r.due,now)}, ${r.text}`);
     return lookReply(all,request.span,now)+(due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
   }
   if(request.do==="free")return freeReply(all,request.span,now,request.busy)+missed;
@@ -5273,6 +5310,9 @@ async function sendMessage(options={}){
   // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
   const ticksRead=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()&&!listLately()?answerTicks(said,current(),state.earlier.on?state.threads.filter(t=>t!==current()&&!isPrivate(t)&&!state.earlier.aside.has(t.id)):[]):null;
   if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
+  // REMIND-DONE-1: "what's due tomorrow". Before the lists, which only know today.
+  const plainAsk=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure,dueAsk=plainAsk?parseDueAsk(said,new Date()):null;
+  if(dueAsk&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
@@ -5289,6 +5329,9 @@ async function sendMessage(options={}){
   const undone=reminderLately()?undoInTongue(content,language):"";
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(undone?parseMoveRequest(undone,new Date(),reminderLately(),openReminders()):null)??parseMoveRequest(said,new Date(),reminderLately(),openReminders()):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
+  // REMIND-DONE-1: "mark pay the rent as done", "I called mom". After the lists, which cross off their own.
+  const doneAsk=plainAsk&&said?doneSaid(said):null;
+  if(doneAsk&&current()&&handleDone(doneAsk,content,current(),options))return;
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
   const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??beforeNamed(said)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
@@ -6739,7 +6782,7 @@ mountModelsPage();
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
-  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,
+  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,

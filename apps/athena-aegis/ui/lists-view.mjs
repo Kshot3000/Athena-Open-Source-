@@ -193,6 +193,8 @@ export function createListsView(root, host) {
      * @param {string} [words] what was just put on it, with a way back
      */
     open(to, words) { if (to) list = to; writing = null; settling = 0; if (!root.open) root.showModal(); render(); if (words) { say(words, { undo: book().canUndo }); kept(); } },
+    /** Says a line under the open list, with a way back. */
+    tell(words) { if (root.open) say(words, { undo: book().canUndo }); },
     get isOpen() { return root.open; },
   };
 }
