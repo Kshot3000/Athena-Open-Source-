@@ -37,7 +37,7 @@ async function open(name, options, permission, language) {
   await page.exposeFunction("athenaLaw", answer); await page.exposeFunction("athenaReply", reply);
   await page.addInitScript(({ permission, language }) => {
     if (permission) localStorage.setItem("athena.tool.permissions.v1", JSON.stringify({ "web-fetch": permission }));
-    if (language) localStorage.setItem("athena.settings.language.v1", language);
+    if (language) localStorage.setItem("athena.language.v1", language);
     let key = false;
     globalThis.__TAURI__ = { core: { Channel: class { onmessage = null; }, invoke: async (command, args) => {
       if (command === "qwen_status") return { model: "Qwen3.5-4B", platform: "windows", state: "ready", local_only: true, description: "" };
@@ -61,6 +61,9 @@ const has = (page, words) => page.waitForFunction(words => document.querySelecto
 async function round(name, options) {
   const { context, page, errors, shot } = await open(name, options);
   await openAbility(page, "nav-law"); await page.waitForSelector("#law .law-topics button"); await page.waitForTimeout(400); await shot("1-open"); await fits(page);
+  // The state is the only thing kept.
+  const kept = () => page.evaluate(() => localStorage.getItem("athena.law.v1"));
+  await page.selectOption("#law [data-law=state]", "Texas"); assert.equal(await kept(), JSON.stringify({ state: "Texas" })); await page.selectOption("#law [data-law=state]", ""); assert.equal(await kept(), null);
   // A question: what is certain, her words, and only sources that are on the page.
   await page.fill("#law-input", "Can a debt collector keep calling me at work?"); await page.press("#law-input", "Enter"); await has(page, "may not keep calling");
   let text = await body(page); assert.doesNotMatch(text, /Nobody|123 F\.3d|\$5,000|Yes, a debt/); assert.match(text, /left out a line/); assert.match(text, /15 U\.S\.C\. § 1692g/); assert.doesNotMatch(asked.join("\n"), /work/i, "the question itself stays here");
@@ -80,8 +83,6 @@ async function round(name, options) {
   await page.evaluate(() => document.querySelector("#law .law-found").scrollIntoView()); await shot("6b-found"); await page.fill("#law .law-found input", "Can I leave early?"); await page.locator("#law .law-found form button").click(); await has(page, "costs a fee"); assert.ok(await page.locator("#law .law-told blockquote").count()); assert.equal(asked.length, before, "a contract goes nowhere");
   // A letter.
   await page.fill("#law-input", "write a demand letter for my security deposit"); await page.press("#law-input", "Enter"); await page.waitForSelector("#law .law-letter"); await page.locator("#law .law-fields input").first().fill("Sam Sample"); assert.match(await page.inputValue("#law .law-letter"), /Sam Sample/); await shot("7-letter"); await fits(page);
-  // The state is the only thing kept.
-  await page.selectOption("#law [data-law=state]", "Texas"); assert.deepEqual(await page.evaluate(() => localStorage.getItem("athena.law.v1")), JSON.stringify({ state: "Texas" }));
   await page.click("#law [data-law=close]"); assert.equal(await page.locator("dialog[open]").count(), 0);
   // Asked in the chat.
   await say(page, "roe v wade"); await page.waitForSelector("#law[open]"); assert.match(await lastMessage(page), /overruled/); await page.click("#law [data-law=close]");
@@ -91,7 +92,7 @@ async function round(name, options) {
 const PC = { viewport: { width: 1396, height: 889 } }, PHONE = { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const jobs = {
   desktop: () => round("desktop", PC), phone: () => round("phone", PHONE),
-  async german() { const { context, page, errors, shot } = await open("german", PHONE, undefined, "de"); await openAbility(page, "nav-law"); await page.waitForSelector("#law .law-topics button"); await page.waitForTimeout(500); await shot("1-open"); await fits(page); await page.locator("#law .law-topics button").nth(4).click(); await page.waitForTimeout(400); await shot("2-topic"); await fits(page); assert.deepEqual(errors, []); await context.close(); },
+  async german() { const { context, page, errors, shot } = await open("german", PHONE, undefined, "de"); await openAbility(page, "nav-law"); await page.waitForSelector("#law .law-topics button"); await has(page, "Kenne deine Rechte"); await page.waitForTimeout(500); await shot("1-open"); await fits(page); await page.locator("#law .law-topics button").nth(4).click(); await page.waitForTimeout(400); await shot("2-topic"); await fits(page); assert.deepEqual(errors, []); await context.close(); },
   async states() {
     { const { context, page, shot } = await open("ask", PC, "ask"); await openAbility(page, "nav-law"); await page.fill("#law-input", "Can a debt collector call me at work?"); await page.press("#law-input", "Enter"); await page.waitForSelector("#law [data-law=consent]:not([hidden])"); assert.deepEqual(asked, []); await shot("1"); await page.click("#law [data-law=agree]"); await has(page, "may not keep calling"); assert.ok(asked.length); await context.close(); }
     { const { context, page } = await open("deny", PC, "deny"); await openAbility(page, "nav-law"); await page.fill("#law-input", "Can a debt collector call me at work?"); await page.press("#law-input", "Enter"); await has(page, "Nothing was looked up"); assert.deepEqual(asked, []); await context.close(); }

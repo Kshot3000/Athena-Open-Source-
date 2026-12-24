@@ -145,6 +145,13 @@ export function searchWords(question, topic = topicOf(question)) {
   if (topic) return { rent: "landlord security deposit repairs tenant", eviction: "eviction notice tenant", debt: "debt collector communication", pay: "overtime minimum wage", fired: "employment discrimination termination", bought: "consumer refund cancel sale", small: "small claims court limit", sued: "answer summons deadline", credit: "credit report dispute", leave: "family medical leave", family: "divorce child custody", will: "will witnesses probate", copyright: "copyright fair use", speech: "freedom of speech", recording: "recording phone calls consent", status: "removal proceedings counsel", police: "search arrest right to counsel" }[topic.id];
   return [...new Set((String(question).toLowerCase().match(/[a-z][a-z'-]{2,}/g) ?? []).filter(word => !SMALL.has(word)))].slice(0, 6).join(" ");
 }
+/** Whether a found law or case is about the question. A search for "knife plane" brings rules about asbestos. */
+export function fits(words, one) {
+  const root = word => word.replace(/(?:ing|ed|es|s)$/, ""), want = [...new Set((words.toLowerCase().match(/[a-z]{3,}/g) ?? []).map(root))], have = new Set((`${one.name ?? ""} ${one.heading ?? ""} ${one.about ?? ""} ${one.line ?? ""}`.toLowerCase().match(/[a-z]{3,}/g) ?? []).map(root));
+  return want.length > 0 && want.filter(word => have.has(word)).length >= Math.min(2, want.length);
+}
+/** She answered and also said that her sources are about something else. Then there is no answer. */
+export const gaveUp = text => /\bwon['’]t guess\b|\bsources? (?:\w+ ){0,3}(?:do(?:es)? not|don['’]t|only) (?:\w+ ){0,2}(?:mention|discuss|answer|say|cover|address|talk)/i.test(text);
 /** Pages that a state, a court, a law school or a legal aid group stands behind. */
 export const OFFICIAL = url => { try { const host = new URL(url).hostname; return /\.gov$|\.state\.[a-z]{2}\.us$|(?:^|\.)law\.(?:cornell|justia)\.(?:edu|com)$|(?:^|\.)(?:lawhelp|americanbar|lsc)\.(?:org|gov)$|\.uscourts\.gov$|(?:^|\.)[a-z]*lawhelp[a-z]*\.org$/.test(host); } catch { return false; } };
 

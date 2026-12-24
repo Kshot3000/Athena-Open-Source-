@@ -55,6 +55,7 @@ dialog.pulse.law button.law-mark {display:inline-grid;place-items:center;min-wid
 .law-paper {resize:vertical}
 .law-letter {font-family:Georgia,"Times New Roman",serif;line-height:1.6;padding:calc(22*var(--a-px)) calc(24*var(--a-px))}
 .law :is(input,textarea)::placeholder {color:var(--a-ink-3)}
+.law .pulse-form input {text-overflow:ellipsis}
 .law-key {display:flex;gap:calc(8*var(--a-px))}
 .law-key input {flex:1;min-width:0}
 .law-sides {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:calc(20*var(--a-px));align-items:start}

@@ -85,6 +85,13 @@ test("only a few general words of a question go out", () => {
   assert.ok(L.OFFICIAL("https://www.texasattorneygeneral.gov/x")); assert.ok(L.OFFICIAL("https://www.law.cornell.edu/")); for (const url of ["https://law.cornell.edu.evil.com/", "https://quickdivorce.com/", "nonsense"]) assert.ok(!L.OFFICIAL(url), url);
 });
 
+test("what a search brings by accident is no source, and no answer is no answer", () => {
+  assert.ok(!L.fits("legally bring knife plane", { heading: "Asbestos", about: "Occupational safety" })); assert.ok(!L.fits("collect rain water", { heading: "Storm water discharges" }));
+  assert.ok(L.fits("school searches", { name: "Safford Unified School Dist. v. Redding", about: "Searches and seizures" })); assert.ok(!L.fits("", { heading: "x" }));
+  for (const text of ["You cannot bring a knife. The sources provided only discuss asbestos rules.", "I found no law that answers this, so I won't guess."]) assert.ok(L.gaveUp(text), text);
+  assert.ok(!L.gaveUp("Your landlord may not keep it."));
+});
+
 test("what people say opens the right thing", () => {
   const read = (text, options) => { const got = L.parseLawRequest(text, options); return got && [got.do, got.cite ?? got.law ?? got.letter ?? got.about ?? undefined].filter(Boolean).join(" "); };
   for (const [text, want] of [["I need a lawyer", "open"], ["open the legal assistant", "open"], ["Athena, can you check my lease?", "contract"], ["review this contract before I sign it", "contract"], ["roe v wade", "case 410 U.S. 113"], ["tell me about the miranda case", "case 384 U.S. 436"], ["look up 347 U.S. 483", "case 347 U.S. 483"], ["what does 15 USC 1692g say", "law 15 USC 1692g"], ["explain the fourth amendment", "law const 4"], ["find court cases about school searches", "cases school searches"], ["write a demand letter for my security deposit", "letter deposit"], ["is it legal to record a phone call", "ask"], ["can my landlord keep my deposit", "ask"], ["can my boss fire me for being pregnant", "ask"]]) assert.equal(read(text), want, text);

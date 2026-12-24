@@ -6,7 +6,7 @@
  * on the page go out, and nothing asked here is kept but the state.
  */
 import { AMENDMENTS, CASES, STATES, TOPICS } from "./law-guide.mjs";
-import { NOT_A_LAWYER, OFFICIAL, answerPrompt, caseCite, caseNamed, casePrompt, fileOf, keepSourced, lawCite, parseCase, parseCode, parseCourts, parseLawRequest, parseOpinions, parseRule, parseRules, parseSlip, parseSupreme, placeOf, readCaseReply, searchWords, sourcesFor, stateIn, topicOf, withKnown, written } from "./law-source.mjs";
+import { NOT_A_LAWYER, OFFICIAL, answerPrompt, caseCite, caseNamed, casePrompt, fileOf, fits, gaveUp, keepSourced, lawCite, parseCase, parseCode, parseCourts, parseLawRequest, parseOpinions, parseRule, parseRules, parseSlip, parseSupreme, placeOf, readCaseReply, searchWords, sourcesFor, stateIn, topicOf, withKnown, written } from "./law-source.mjs";
 import { LETTERS, contractPrompt, contractSummary, isContract, letterOf, readContract, readContractReply, writeLetter } from "./law-papers.mjs";
 import { planNow } from "./now-view.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -177,8 +177,8 @@ export function createLaw(root, host) {
         told.replaceChildren(make("h3", "", "In short"), make("p", "law-wait", "She is putting it in plain words…"));
         // With nothing to lean on, her model makes the law up. So then she says that she found nothing.
         const reply = topic || sources.length ? await ask(answerPrompt(question, { topic, state, sources }), still) : null; if (!still()) return;
-        const safe = reply === null ? null : keepSourced(reply, sources), text = safe?.text;
-        const fallback = topic ? topic.sure.join(" ") : sources.length ? "She could not put this in plain words. The sources below are the place to look." : state ? "I found no law or official page that answers this, so I won't guess. Try it in other words, or ask a lawyer." : "I found no law or official page that answers this, so I won't guess. Choose your state at the top and ask again, or ask a lawyer.";
+        const safe = reply === null ? null : keepSourced(reply, sources), text = !topic && gaveUp(safe?.text ?? "") ? "" : safe?.text;
+        const fallback = topic ? topic.sure.join(" ") : sources.length && !gaveUp(safe?.text ?? "") ? "She could not put this in plain words. The sources below are the place to look." : state ? "I found no law or official page that answers this, so I won't guess. Try it in other words, or ask a lawyer." : "I found no law or official page that answers this, so I won't guess. Choose your state at the top and ask again, or ask a lawyer.";
         told.replaceChildren(...[make("h3", "", "In short"), ...inWords(text || fallback, sources), note ? make("p", "law-note", note) : null, safe?.dropped ? make("p", "law-note", "She left out a line that named a law or case she could not check.") : null, aloud(text || fallback)].filter(Boolean));
         const plainText = text || fallback; done?.(`${plainText}${sources.length ? `\n\n${sources.map(one => `[${one.number}] [${one.kind === "page" ? one.title : one.name}](${one.url})`).join("  \n")}` : ""}\n\n${NOT_A_LAWYER}`); done = null;
         if (host.autoSpeak()) void host.speak(plainText.replace(/\[\d+\]/g, ""));
@@ -188,8 +188,8 @@ export function createLaw(root, host) {
         const [rights, cases] = builtIn();
         const [laws, rules, found, pages] = await Promise.all([
           Promise.all((topic?.laws ?? []).filter(id => lawCite(id)?.kind !== "right").map(id => loadLaw(id).catch(() => ({ ...lawCite(id), heading: "" })))),
-          topic || !search ? [] : get("rules", search, text => parseRules(text, 3)).catch(() => []),
-          topic || !search ? [] : Promise.race([findCases(search), host.wait(20000).then(() => [])]).then(got => got.slice(0, 3)).catch(() => []),
+          topic || !search ? [] : get("rules", search, text => parseRules(text, 8).filter(one => fits(search, one)).slice(0, 3)).catch(() => []),
+          topic || !search ? [] : Promise.race([findCases(search), host.wait(20000).then(() => [])]).then(got => got.filter(one => fits(search, one)).slice(0, 3)).catch(() => []),
           statePages(topic, question)]);
         if (!still()) return; sources = sourcesFor(topic, [...rights, ...laws, ...rules], [...cases, ...found], pages);
         await finish(!laws.length && !rules.length && !pages.length && !cases.length && !found.length ? "None of the law sources answered, so this is only what she knows without them." : state && !pages.length ? `She found no official page about this for ${state}. Look at the website of its courts or its attorney general.` : "");
