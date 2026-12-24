@@ -95,7 +95,8 @@ developer installs **and updates** only after the person has switched on "Allow 
 developers", with a day's wait. Registering is the owner's decision: an account under their legal name.
 
 **Proof so far.** Both steps ran in Wine with a throwaway key, a wrong password included, and the
-result passed step 5. Not proven: the public app on a phone, and an update from one public version to the next.
+result passed step 5. The owner's own key signed 0.1.1 on 2026-12-24 and it passed step 5.
+Not proven: the public app on a phone, and an update from one public version to the next.
 
 ## Standard PC distribution
 
