@@ -40,7 +40,7 @@ export function readContract(text) {
   found.sort((a, b) => b.clause.level - a.clause.level);
   const near = pattern => { const seen = new Set(); return all.flatMap(part => [...part.matchAll(pattern)].map(hit => ({ value: hit[0].trim(), words: part.slice(Math.max(0, hit.index - 60), hit.index + hit[0].length + 60).trim() }))).filter(one => !seen.has(one.value) && seen.add(one.value)).slice(0, 10); };
   const whole = plain(text);
-  return { found, money: near(/\$\s?\d[\d,]*(?:\.\d\d)?(?: (?:per|a|each) \w+)?/g), dates: near(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2},? \d{4}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g),
+  return { found, money: near(/(?:\$\s?\d[\d,]*(?:\.\d\d)?|\b\d[\d,]*(?:\.\d\d)? (?:US )?dollars)(?: (?:per|a|each) \w+)?/gi), dates: near(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2},? \d{4}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g),
     blanks: (whole.match(/_{4,}|\[(?:\s*|[A-Z][A-Za-z ]{2,30})\]/g) ?? []).length,
     missing: [["how it can be ended", /\bterminat\w*|\bcancel\w*/i], ["when it ends", /\bterm of\b|\bexpires?\b|\buntil\b|\bends? on\b|\bmonth-to-month\b/i], ["a place to sign", /\bsignatures?\b|\bsigned\b|\bsign(?:ed)? (?:here|below)\b|\bby:\s/i]].filter(([, words]) => !words.test(whole)).map(([name]) => name) };
 }
