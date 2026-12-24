@@ -25,9 +25,9 @@ export const SNOOZE_MS = 10 * MINUTE;
 const LATER_MS = 60 * MINUTE;
 
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
-const LEAD = /^(?:(?:hey|hi|ok|okay|oh|h+m+|um+|uh+|erm?|so|well|yeah|yes|on second thoughts?)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i(?:'d| would) like (?:you )?to|i (?:want|need) (?:you )?to|let's) )?(?:please )?(?:just )?/i;
+export const LEAD = /^(?:(?:hey|hi|ok|okay|oh|h+m+|um+|uh+|erm?|so|well|yeah|yes|on second thoughts?)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i(?:'d| would) like (?:you )?to|i (?:want|need) (?:you )?to|let's) )?(?:please )?(?:just )?/i;
 const FIXES = /^(?:(?:no|nope|sorry|wait|oops|actually|i mean|i meant|make that|rather)[,.]? +)+/i;
-const TAIL = /(?:,? (?:please|for me|thanks|thank you|then))+$/i;
+export const TAIL = /(?:,? (?:please|for me|thanks|thank you|then))+$/i;
 const KIND = "(reminder|timer|alarm)";
 
 const VERB = /^(move|change|push|shift|switch|reschedule|postpone|delay|bump|bring|pull|extend|update|adjust|make|set|slide|put|hold)\s+/i;
@@ -245,7 +245,7 @@ const capital = text => text[0].toUpperCase() + text.slice(1);
 const named = (r, now) => `“${r.text}”, ${dueLabel(new Date(r.due), now)}`;
 const HELP = "Say it like “move it to 5pm” or “push it back an hour”.";
 /** Those the words name: in the text, by its words, or by its time. */
-function matching(rows, query, now) {
+export function matching(rows, query, now) {
   const words = flat(query).toLowerCase().replace(/^(?:the|my) /, "");
   if (!words) return rows;
   const nth = NTH.exec(words);
@@ -306,7 +306,7 @@ export function planMove(reminders, command, now, lately = null) {
   function ask(list) { return `Which one: ${list.slice(0, 5).map(r => named(r, now)).join("; or ")}?`; }
   if (rows.length > 1 && !fromTold && !command.all && command.choice !== "all" && !(command.it && lately?.ids?.length > 1 && lately.kind !== "listed")) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
   if (command.action === "ask_when") return no("when", `To when? It is set for ${dueLabel(new Date(rows[0].due), now)}.`, { kind: "when", ids: [rows[0].id] });
-  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${r.paused ? "paused" : dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : isKind(rows[0], "timer") ? `Cancelled: ${rows[0].text}.` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
+  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: command.done ? doneWords(rows, now) : rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${r.paused ? "paused" : dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : isKind(rows[0], "timer") ? `Cancelled: ${rows[0].text}.` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
   if (command.action === "pause" || command.action === "resume") {
     const stop = command.action === "pause", ids = rows.map(r => r.id), changed = rows.map(r => {
       if (stop) return r.paused ? r : Object.freeze({ ...r, paused: pausedAt(r, now) });
@@ -346,6 +346,9 @@ export function afterReply(reminders, repeats, asked, now) {
   if (all.length === 1) return { reply: `${asked.yes ? "Yes, " : ""}I will remind you ${all[0].when}: ${all[0].text}.`, about };
   return { reply: `${asked.yes ? "Yes, there are" : "There are"} ${all.length}:\n${all.map(each => `- ${each.when}: ${each.text}`).join("\n")}`, about };
 }
+
+/** REMIND-DONE-1: "Done: pay the rent. I will not remind you tomorrow at 9:00 am." */
+const doneWords = (rows, now) => rows.length > 1 ? `Done. I will not remind you of these any more:\n${rows.map(r => `- ${dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : `Done: ${rows[0].text}. I will not remind you ${dueLabel(new Date(rows[0].due), now)}.`;
 
 /** The words of a reminder she just told, out of what she said, or "". */
 export const toldText = said => /^You asked me to remind you(?: .{1,200}?\d [ap]m(?: until [^:]{3,40})?)?: ([\s\S]{1,160}?)\.(?: (?:It came due while|This one was due) .{1,60})?$/.exec(String(said ?? ""))?.[1] ?? /^(Your (?:[^.]{1,120} )?timer) (?:is done|was done .{4,90}, while (?:Athena was closed|I was busy))\.$/.exec(String(said ?? ""))?.[1] ?? "";
