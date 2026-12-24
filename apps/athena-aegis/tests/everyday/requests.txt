@@ -1435,3 +1435,9 @@ book | open the wizard of oz
 book | keep reading my book
 chat | who wrote sherlock holmes
 chat | recommend me a good book
+kids | teach my son the alphabet
+kids | open the kids corner
+kids | how do you write the letter g
+kids | how do i draw a cat
+kids | help my daughter learn to write her name
+kids | teach my 4 year old to count

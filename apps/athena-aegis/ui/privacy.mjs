@@ -32,6 +32,7 @@ export const KEPT = Object.freeze([
   { id: "guess", label: "Your word games", keys: ["athena.guess.v1"], one: "game", many: "games", open: "nav-guess" },
   { id: "markets", label: "Your stock and coin list", keys: ["athena.markets.v1"], one: "name", many: "names", open: "nav-markets" },
   { id: "sudoku", label: "Your sudoku puzzles", keys: ["athena.sudoku.v1"], one: "game", many: "games", open: "nav-sudoku" },
+  { id: "kids", label: "What was learned in the kids' corner", keys: ["athena.kids.v1"], one: "star", many: "stars", open: "nav-kids" },
   { id: "sports", label: "Teams you follow", keys: ["athena.sports.v1"], one: "team", many: "teams", open: "nav-sports" },
   { id: "books", label: "Books you read, and how far", keys: ["athena.books.v1"], one: "book", many: "books", open: "nav-books" },
   { id: "visits", label: "When you last opened her", keys: ["athena.lastSeenAt", "athena.briefDay", "athena.followUpsDismissed.v1"], one: "date", many: "dates" },
