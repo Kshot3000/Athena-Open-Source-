@@ -54,6 +54,22 @@ const LEAGUES: [(&str, &str); 11] = [
     ("ucl", "soccer/uefa.champions"),
 ];
 
+/// SPORTS-ODDS-1: league id, Polymarket's tag for its games, and the words that
+/// find its season-long market. No words where that search answers with far too much.
+const MARKETS: [(&str, &str, &str); 11] = [
+    ("nfl", "450", "Pro Football Champion"),
+    ("nba", "745", "NBA Champion"),
+    ("mlb", "100381", "World Series Champion"),
+    ("nhl", "899", "NHL Champion"),
+    ("wnba", "100254", ""),
+    ("ncaaf", "100351", "NCAA Football National Champion"),
+    ("ncaam", "101178", "Men's College Basketball National Champion"),
+    ("epl", "306", "EPL Champion"),
+    ("laliga", "780", "LALIGA Champion"),
+    ("mls", "100100", ""),
+    ("ucl", "1234", "UEFA Champions League Champion"),
+];
+
 #[derive(Debug, PartialEq)]
 pub struct Plan {
     pub url: String,
@@ -125,6 +141,33 @@ pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f6
             };
             build(&format!("{base}/teams/{id}/schedule"), ahead, 300)
         }
+        // One game, "nfl:401873140": its lines, form, injuries and course.
+        "game" => {
+            let (id, event) = query.split_once(':').unwrap_or((query, ""));
+            if !(1..=12).contains(&event.len()) || !event.bytes().all(|b| b.is_ascii_digit()) { return Err("That is not a game Athena can look up.".into()); }
+            build(&format!("{}/summary", league(id)?), &[("event", event)], 30)
+        }
+        "table" => build(&format!("{}/standings", league(query)?.replacen("/apis/site/v2/", "/apis/v2/", 1)), &[], 1800),
+        "sportsnews" => build(&format!("{}/news", league(query)?), &[("limit", "30")], 300),
+        // Prices only: nothing here can place a bet, and no account is used.
+        "betmarkets" | "title" => {
+            let (_, tag, words) = MARKETS.iter().find(|(name, _, _)| *name == query)
+                .ok_or("Aegis refused this lookup: that league is not on the list.")?;
+            if kind == "betmarkets" {
+                return build("https://gamma-api.polymarket.com/markets", &[("limit", "100"), ("closed", "false"), ("tag_id", tag),
+                    ("sports_market_types", "moneyline"), ("order", "gameStartTime"), ("ascending", "true")], 60);
+            }
+            if words.is_empty() { return Err("There is no title market to read for this league.".into()); }
+            build("https://gamma-api.polymarket.com/public-search", &[("q", words), ("limit_per_type", "6"),
+                ("events_status", "active"), ("search_tags", "false"), ("search_profiles", "false")], 600)
+        }
+        // One outcome's price over time, "<its number>:1w".
+        "pricehistory" => {
+            let (token, span) = query.split_once(':').unwrap_or((query, ""));
+            if !(10..=90).contains(&token.len()) || !token.bytes().all(|b| b.is_ascii_digit()) { return Err("That is not a market Athena can look up.".into()); }
+            let minutes = match span { "1d" => "10", "1w" => "60", "1m" => "240", "max" => "1440", _ => return Err("That is not a time span Athena can look up.".into()) };
+            build("https://clob.polymarket.com/prices-history", &[("market", token), ("interval", span), ("fidelity", minutes)], 300)
+        }
         "crypto" => build("https://api.coingecko.com/api/v3/coins/markets", &[
             ("vs_currency", "usd"), ("order", "market_cap_desc"), ("per_page", "100"), ("page", "1"),
             ("sparkline", "true"), ("price_change_percentage", "24h")], 60),
@@ -183,7 +226,7 @@ fn plain(host: &str, error: &str) -> String {
 /// A source by the name people know, not by its address.
 fn known(host: &str) -> &str {
     [("yahoo.com", "Yahoo Finance"), ("google.com", "Google News"), ("espn.com", "ESPN"), ("coingecko.com", "CoinGecko"),
-     ("coinbase.com", "Coinbase"), ("open-meteo.com", "Open-Meteo")].iter().find(|(end, _)| host.ends_with(end)).map_or(host, |(_, name)| name)
+     ("coinbase.com", "Coinbase"), ("polymarket.com", "Polymarket"), ("open-meteo.com", "Open-Meteo")].iter().find(|(end, _)| host.ends_with(end)).map_or(host, |(_, name)| name)
 }
 
 pub async fn read(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f64>) -> Result<FeedOutput, String> {
@@ -233,7 +276,9 @@ mod tests {
             ("news", "top", "news.google.com"), ("news", "politics", "news.google.com"), ("news", "war", "news.google.com"),
             ("news", "business", "news.google.com"), ("search", "a&ceid=evil#x", "news.google.com"),
             ("scores", "nfl", "site.api.espn.com"), ("yesterday", "nba", "site.api.espn.com"), ("day", "epl:20261226", "site.api.espn.com"),
-            ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"), ("rates", "", "api.coinbase.com"), ("quote", "USDMXN=X", "query1.finance.yahoo.com"),
+            ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("game", "nfl:401873140", "site.api.espn.com"), ("table", "epl", "site.api.espn.com"), ("sportsnews", "nba", "site.api.espn.com"),
+            ("betmarkets", "nfl", "gamma-api.polymarket.com"), ("title", "ncaam", "gamma-api.polymarket.com"), ("pricehistory", "89150163839284868635:1w", "clob.polymarket.com"),
+            ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"), ("rates", "", "api.coinbase.com"), ("quote", "USDMXN=X", "query1.finance.yahoo.com"),
             ("quote", "^GSPC", "query1.finance.yahoo.com"), ("company", "Apple", "query1.finance.yahoo.com"),
             ("place", "Denver", "geocoding-api.open-meteo.com"), ("weather", "", "api.open-meteo.com"),
         ] {
@@ -244,7 +289,8 @@ mod tests {
             assert!(!url.query_pairs().any(|(k, v)| k == "ceid" && v == "evil"), "{kind}");
         }
         for (kind, query) in [("", ""), ("https://example.com", ""), ("news", "https://example.com"), ("news", "TOP"),
-            ("scores", "../nfl"), ("yesterday", ""), ("day", "epl"), ("day", "epl:2026122"), ("day", "epl:20261226&x"), ("day", "x:20261226"), ("schedule", "nba"), ("schedule", "nba:"), ("schedule", "nba:1/../2"),
+            ("scores", "../nfl"), ("yesterday", ""), ("day", "epl"), ("day", "epl:2026122"), ("day", "epl:20261226&x"), ("day", "x:20261226"), ("game", "nfl"), ("game", "nfl:1/../2"), ("game", "x:1"), ("table", "cricket"), ("sportsnews", ""), ("betmarkets", "450"), ("title", "mls"), ("title", "Super Bowl"),
+            ("pricehistory", "89150163839284868635"), ("pricehistory", "89150163839284868635:9y"), ("pricehistory", "12&x=1:1w"), ("schedule", "nba"), ("schedule", "nba:"), ("schedule", "nba:1/../2"),
             ("schedule", "nba:1:x"), ("schedule", "nba:1:next:x"), ("schedule", "nba:12345678"), ("coin", "btc"), ("rates", "EUR"), ("coin", "BTC/../x"), ("quote", ""), ("quote", "^"), ("quote", "AAPL/.."), ("quote", "AAPL?x=1"),
             ("search", ""), ("search", "password = Sup3rS3cretValue99"), ("place", "a\u{200b}b")] {
             assert!(plan(kind, query, None, None, NOW).is_err(), "{kind} {query}");
@@ -257,6 +303,9 @@ mod tests {
         // 03:00 UTC is still the evening before in the leagues' own calendar.
         assert_eq!((yesterday(NOW), yesterday(NOW - 15 * 3600)), ("20261221".into(), "20261220".into()));
         assert_eq!(url("schedule", "nba:13").path(), "/apis/site/v2/sports/basketball/nba/teams/13/schedule");
+        assert_eq!(url("game", "nfl:401873140").as_str(), "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873140");
+        assert_eq!(url("table", "epl").as_str(), "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings");
+        assert!(LEAGUES.iter().all(|(id, _)| MARKETS.iter().any(|(name, _, _)| name == id)));
         assert_eq!(url("quote", "BRK-B").path(), "/v8/finance/chart/BRK-B");
         assert!(url("search", "site:evil.example war").query_pairs().any(|(k, v)| k == "q" && v == "site evil.example war when:7d"));
         let weather = url("weather", "");

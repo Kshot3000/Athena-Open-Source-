@@ -34,6 +34,7 @@ const LINES = [
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
   ["Play chess", ["nav-chess"], "let's play chess"],
   ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
+  ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
 ];
 export function helpReply(tools, { child = false } = {}) {

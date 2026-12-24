@@ -15,6 +15,7 @@ const NAMES = Object.freeze({
   task: ["Task you taught her"],
   world: ["World · public sources", "nav-world"],
   now: ["Right now · public sources", "nav-now"],
+  odds: ["Sports and odds · public sources", "nav-sports"],
   studio: ["Studio · on this device", "nav-studio"],
   mail: ["Your email", "nav-mail"],
   calendar: ["Calendar", "nav-calendar"],

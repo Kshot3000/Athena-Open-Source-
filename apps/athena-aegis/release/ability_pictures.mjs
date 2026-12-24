@@ -191,6 +191,10 @@ const SCENES = {
     const at = `cx="${128 + x * 96}" cy="${92 + y * 108}"`;
     return mark === "right" ? `<circle ${at} r="36" fill="url(#gold)" filter="url(#glow)"/>` : mark === "near" ? `<circle ${at} r="34" fill="#5aaaff" fill-opacity=".2" stroke="url(#ice)" stroke-width="6"/>` : `<circle ${at} r="35" fill="#0b1c44" fill-opacity=".85" stroke="#9fdcff" stroke-opacity=".35" stroke-width="1.500"/>`;
   }).join("")).join("")),
+  // A ball in the air, and under it the chance of each side as one bar of light.
+  sports: () => svg(`<ellipse cx="320" cy="164" rx="150" ry="120" fill="#ffc45a" opacity=".2" filter="url(#soft)"/><path d="M112 262C178 92 262 60 320 60" fill="none" stroke="#9fdcff" stroke-width="3" stroke-dasharray="2 13" stroke-linecap="round" filter="url(#glow)"/>
+      <circle cx="320" cy="160" r="94" fill="#0f2c66" fill-opacity=".9" stroke="url(#gold)" stroke-width="5" filter="url(#glow)"/><g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"><path d="M226 160h188M320 66v188M256 91c34 42 34 96 0 138M384 91c-34 42-34 96 0 138"/></g>
+      <g filter="url(#glow)"><path d="M130 326h228" stroke="url(#gold)" stroke-width="24" stroke-linecap="round"/><path d="M394 326h116" stroke="url(#ice)" stroke-width="24" stroke-linecap="round"/></g>`),
   // A box of the board with some of its numbers, and the one that was missing in gold.
   sudoku: () => panel("left:176px;top:56px;width:288px;height:288px;padding:0;border-radius:22px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);transform:rotateY(-12deg) rotateX(6deg)", [5, 0, 8, 0, 7, 2, 9, 4, 0].map((number, at) => `<i style="display:grid;place-items:center;font:600 54px/1 DM Sans,system-ui,sans-serif;color:${at === 4 ? "#2a1a02" : "#f2fbff"};border:0 solid rgb(224 242 255/.45);border-width:0 ${at % 3 < 2 ? 1.5 : 0}px ${at < 6 ? 1.5 : 0}px 0;text-shadow:${at === 4 ? "none" : "0 0 16px #59c4ff"};${at === 4 ? "background:linear-gradient(160deg,#fff0c8,#ffc45a);box-shadow:0 0 40px #ffc45a" : ""}">${number || ""}</i>`).join(""), "front"),
   // Four words, a key and no letters: the password of nobody.
