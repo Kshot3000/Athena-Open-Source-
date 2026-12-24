@@ -126,3 +126,12 @@ test("the native list and the app list are one list, and a phone offers it when 
   assert.equal(phoneToolIntent("show me what a parabola looks like"), true);
   assert.equal(phoneToolIntent("tell me a story about a fox"), false);
 });
+
+test("a moon the view does not hold opens its planet and says so", () => {
+  let shown; const solar = { open: request => { shown = request; return "Saturn."; } };
+  for (const subject of ["Titan", "Saturn's largest moon Titan"]) {
+    const got = openView({ view: "solar_system", subject }, { solar, aloud: true });
+    assert.deepEqual(shown, { body: "saturn", sizes: false }); assert.match(got.text, /Titan is a moon of Saturn and is not drawn there/);
+  }
+  assert.throws(() => openView({ view: "solar_system", subject: "Vulcan" }, { solar, aloud: true }), /nothing called Vulcan/);
+});
