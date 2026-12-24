@@ -7,6 +7,8 @@ const SMALL = new Set("a an the my our some any more few to for of at in on off 
 // Only the forms no rule finds: what was done, and what there was to do.
 const PAST = new Map(`bought buy; brought bring; built build; caught catch; chose choose; cut cut; did do; done do; drew draw; drove drive; ate eat; fed feed; found find; fixed fix; gave give; went go; gone go; got get; gotten get; hung hang; held hold; kept keep; left leave; lent lend; made make; met meet; paid pay; put put; read read; ran run; said say; sold sell; sent send; set set; spoke speak; swept sweep; swam swim; took take; taken take; taught teach; told tell; thought think; threw throw; wrote write; written write; shipped ship; mopped mop; mowed mow; fried fry; tidied tidy; replied reply; applied apply; emptied empty; studied study; dried dry; tried try`
   .split(";").map(pair => pair.trim().split(" ")));
+/** "Called", "paid", "took": what was done, not what is to be done. */
+export const isPast = word => PAST.has(String(word).toLowerCase()) || /[a-z]{2}ed$/i.test(word) && !/^(?:need|feed|speed|bleed|breed|seed|weed|proceed|succeed|exceed|embed)$/i.test(word);
 const VOWEL = /[aeiouy]/;
 
 function stem(word) {

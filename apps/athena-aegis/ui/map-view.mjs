@@ -5,6 +5,7 @@
  * MAP-2: the way from here to there on foot, by bike and by car, worked out on
  * this device, house numbers, and how far ten minutes on foot reach.
  */
+import { plainReason } from "./now-reach.mjs";
 import { isLight } from "./light.mjs";
 import { restAfter } from "./rest.mjs";
 import { createEta, progressText, sizeText } from "./packs.mjs";
@@ -28,7 +29,7 @@ export function createMap(root, host) {
   // Directions: both ends, how one travels, and the three ways once they are worked out.
   let going = false, ends = { from: null, to: null }, mode = "walk", ways = {}, plots = 0, flags = [], lit = null, reading = false;
   const say = (words, tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
-  const wrong = error => String(error?.message ?? error);
+  const wrong = error => plainReason(String(error?.message ?? error));
   // "2.9 km" is "2,9 km" in the five other languages she speaks.
   const miles = () => /^en-(?:US|GB|LR|MM)$/.test(host.language()), local = text => /^(?:de|es|fr|it|pt)\b/.test(host.language()) ? text.replace(".", ",") : text;
   const far = (a, b) => local(farText(apart(a, b), miles())), long = meters => local(farText(Math.max(meters, 10) / 1000, miles()));

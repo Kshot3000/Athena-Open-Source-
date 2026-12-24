@@ -18,10 +18,11 @@ const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(proc
 mkdirSync(out, { recursive: true });
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const live = process.env.NOW_ANSWERS ? (await import(pathToFileURL(resolve(process.env.NOW_ANSWERS)))).default : null;
-const down = new Set();
+const down = new Set(); let cable = "";
 const sample = { place: F.place, weather: F.weather(), scores: F.scores, yesterday: F.scores, teams: F.teams, schedule: F.schedule, crypto: F.crypto, coin: { data: { amount: "5", currency: "USD" } }, company: { quotes: [] }, rates: { data: { currency: "USD", rates: { USD: "1", EUR: "0.8", MXN: "20" } } },
   news: F.news(["Sample headline one, long enough to wrap on to a second line in a narrow card", "Sample headline two", "Sample headline three", "Sample headline four", "Sample headline five"]), search: F.news(["Sample search result", "Another sample result"]) };
 async function answer(kind, query, lat, lon) {
+  if (cable) return { error: cable };
   if (down.has(kind)) return { error: `${kind} did not answer.` };
   if (live) { try { return { text: await live(kind, query, lat, lon), fetched_at: Date.now(), stale: false, note: "" }; } catch (error) { return { error: String(error.message ?? error) }; } }
   const value = kind === "quote" ? (/^[A-Z]{6}=X$/.test(query) ? F.quote(query, { USDMXN: 20, USDJPY: 160, EURUSD: 1.25 }[query.slice(0, 6)], 19, { instrumentType: "CURRENCY", currency: query.slice(3, 6) }) : F.quote(query)) : sample[kind];
@@ -69,14 +70,14 @@ async function scene(page, name, words) {
   const cut = await page.evaluate(() => [...document.querySelectorAll("#oly-scene, #oly-scene *")].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== "inline" && !node.closest(".sr-only,.now-chart")).map(node => node.className || node.tagName));
   assert.deepEqual(cut, [], `${name} fits its width`);
 }
-const settled = page => page.waitForFunction(() => { const cards = [...document.querySelectorAll(".now-card")]; return cards.length && cards.every(card => card.dataset.state !== "loading"); });
+const settled = page => page.waitForFunction(() => { const cards = [...document.querySelectorAll("#now .now-card")]; return cards.length && cards.every(card => card.dataset.state !== "loading"); });
 const line = page => page.textContent("[data-now=line]");
 const lastReply = page => page.evaluate(() => [...document.querySelectorAll("#messages .message")].at(-1)?.textContent ?? "");
 
 for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
   const { context, page, errors, shot } = await open({ deviceScaleFactor: process.env.NOW_SCALE ? Number(process.env.NOW_SCALE) : 1, ...options });
   await openAbility(page, "nav-now"); await settled(page); await page.waitForTimeout(300);
-  assert.equal(await page.locator(".now-card").count(), 7);
+  assert.equal(await page.locator("#now .now-card").count(), 7);
   await shot(`${label}-everything`);
   for (const [name, words] of [["tomorrow", "whats the weather in Denver, CO tomorrow and what should i wear"], ["weather", "what's the weather in Denver, CO"], ["team", "did the Lakers win?"], ["coin", "bitcoin price"], ["stock", "Apple stock"], ["war", "war news"], ["scores", "nba scores"]]) {
     await page.click("[data-now=close]");
@@ -93,19 +94,19 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     assert.deepEqual(wide, [], `${label} ${name} fits its width`);
     // NOW-GAMES-1: the next game stands large, the last one under it, and nobody is said to have lost a game they won.
     if (name === "team") {
-      assert.equal(await page.locator(".now-match .now-badge").count(), 2);
-      if (!live) { assert.match(await page.textContent(".now-match"), /Next game.*(?:Tomorrow|Today)/s); assert.doesNotMatch(await page.textContent(".now-day"), /Lost/); }
+      assert.equal(await page.locator("#now .now-match .now-badge").count(), 2);
+      if (!live) { assert.match(await page.textContent("#now .now-match"), /Next game.*(?:Tomorrow|Today)/s); assert.doesNotMatch(await page.textContent("#now .now-day"), /Lost/); }
       assert.ok(await page.evaluate(() => [...document.querySelectorAll("#now .now-badge")].every(node => node.scrollWidth <= node.clientWidth + 1)), "letters fit their badge");
     }
     // The wide forecast and the large lead story are really drawn on a PC.
     if (label === "desktop" && ["weather", "war"].includes(name)) assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#now :is(.now-weather, .now-card[data-big] .now-stories)")).display), "grid", `${name} uses the width`);
     await shot(`${label}-${name}`);
     if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); assert.equal(await page.isVisible("#oly-scene"), true, "the picture is still there"); await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
-    if (name === "stock") { await page.focus(".now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible("#now .now-tip"), true); }
+    if (name === "stock") { await page.focus("#now .now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible("#now .now-tip"), true); }
   }
   // NOW-TILES-1: a page of prices is tiles with a chart each on a PC, and rows on a phone, all names in one size.
   await page.click("[data-now=close]"); await say(page, "crypto prices"); await page.waitForSelector("#now[open] .now-prices"); await settled(page); await page.waitForTimeout(250);
-  const tiles = await page.evaluate(() => { const list = document.querySelector("#now [data-big] .now-prices"), names = [...list.querySelectorAll(".now-name strong")]; return { columns: getComputedStyle(list).display === "grid" ? getComputedStyle(list).gridTemplateColumns.split(" ").length : 1, sizes: new Set(names.map(n => getComputedStyle(n).fontSize)).size, key: document.querySelector("#now .now-key").checkVisibility(), wide: [...list.querySelectorAll(".now-price")].filter(n => n.scrollWidth > n.clientWidth + 1).length }; });
+  const tiles = await page.evaluate(() => { const list = document.querySelector("#now [data-big] .now-prices"), names = [...list.querySelectorAll("#now .now-name strong")]; return { columns: getComputedStyle(list).display === "grid" ? getComputedStyle(list).gridTemplateColumns.split(" ").length : 1, sizes: new Set(names.map(n => getComputedStyle(n).fontSize)).size, key: document.querySelector("#now .now-key").checkVisibility(), wide: [...list.querySelectorAll("#now .now-price")].filter(n => n.scrollWidth > n.clientWidth + 1).length }; });
   assert.deepEqual(tiles, label === "desktop" ? { columns: 3, sizes: 1, key: true, wide: 0 } : { columns: 1, sizes: 1, key: false, wide: 0 }); await shot(`${label}-tiles`);
   // MONEY-ABROAD-1: an amount in other money, the question after it, and the boxes to change it.
   await page.click("[data-now=close]"); await say(page, "how much is 50 dollars in pesos");
@@ -115,10 +116,10 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await say(page, "and in yen?"); await page.waitForFunction(() => /Japanese yen/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? ""));
   if (!live) assert.match(await lastReply(page), /50 US dollars is 8,000 Japanese yen, at 160 to the US dollar, as of .*Source: Yahoo Finance/);
   await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open] .now-convert"); await settled(page); await page.waitForTimeout(250); await shot(`${label}-money`);
-  await page.fill(".now-convert input", "1,200"); await page.selectOption(".now-convert select >> nth=1", "EUR"); await page.click(".now-convert >> text=Convert"); await settled(page);
+  await page.fill("#now .now-convert input", "1,200"); await page.selectOption("#now .now-convert select >> nth=1", "EUR"); await page.click("#now .now-convert >> text=Convert"); await settled(page);
   if (!live) assert.match(await line(page), /^1,200 US dollars is 960 euros, at 1\.25 to the euro/);
-  await page.click(".now-convert >> text=Swap"); await page.waitForFunction(() => /^1,200 euros/.test(document.querySelector("[data-now=line]").textContent)); await settled(page);
-  await page.fill(".now-convert input", "lots"); await page.click(".now-convert >> text=Convert"); assert.match(await line(page), /amount above zero/);
+  await page.click("#now .now-convert >> text=Swap"); await page.waitForFunction(() => /^1,200 euros/.test(document.querySelector("[data-now=line]").textContent)); await settled(page);
+  await page.fill("#now .now-convert input", "lots"); await page.click("#now .now-convert >> text=Convert"); assert.match(await line(page), /amount above zero/);
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card, .now-convert")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className)), [], `${label} money fits its width`);
   if (!live) {
     // Yahoo has nothing for the pair, then nobody has.
@@ -130,15 +131,28 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     assert.match(await page.textContent('.now-card[aria-label=Crypto]'), /did not answer/);
     assert.equal(await page.locator('.now-card[data-state=ready]').count(), 6);
     await shot(`${label}-source-down`); down.clear();
-    await page.click("[data-now=brief]"); await page.waitForSelector(".now-card[data-on]"); await shot(`${label}-briefing`);
-    await page.keyboard.press("Escape"); assert.equal(await page.locator(".now-card[data-on]").count(), 0); assert.equal(await page.isVisible("#now"), true);
+    await page.click("[data-now=brief]"); await page.waitForSelector("#now .now-card[data-on]"); await shot(`${label}-briefing`);
+    await page.keyboard.press("Escape"); assert.equal(await page.locator("#now .now-card[data-on]").count(), 0); assert.equal(await page.isVisible("#now"), true);
+  }
+  if (!live) {
+    // NOW-OFFLINE-1: the cable is out. One page says so once, and the way back needs nobody.
+    cable = "Athena could not resolve that host."; await page.click("[data-topic=all]"); await page.waitForSelector("#now[data-gap] .start");
+    assert.equal(await page.locator("#now .now-card").count(), 0); assert.equal(await page.textContent("#now .start h3"), "No internet right now"); assert.match(await line(page), /can't reach the internet/);
+    assert.equal(await page.isVisible("[data-now=brief]"), false, "there is nothing to read out");
+    const fits = () => page.evaluate(() => { const grid = document.querySelector("#now .now-grid"), box = grid.getBoundingClientRect(), art = grid.querySelector(".start-art").getBoundingClientRect(), last = [...grid.querySelectorAll(".start-idea")].at(-1).getBoundingClientRect(); return art.top >= box.top - 8 && last.bottom <= box.bottom + 1 && grid.scrollWidth <= grid.clientWidth + 1; });
+    await page.waitForTimeout(400); assert.equal(await fits(), true, `${label}: all of it is in sight`); await shot(`${label}-no-internet`);
+    await page.click("[data-now=refresh]"); await page.waitForFunction(() => /^Still nothing/.test(document.querySelector("[data-now=line]").textContent));
+    cable = ""; await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForSelector("#now:not([data-gap]) .now-card[data-state=ready]"); await settled(page);
+    assert.equal(await page.locator("#now .now-card[data-state=ready]").count(), 7); assert.match(await line(page), /what's happening/); assert.equal(await page.isVisible("[data-now=brief]"), true);
+    cable = "Athena is set to stay offline. Turn that off in Privacy to use the internet."; await page.click("[data-topic=weather]"); await page.waitForSelector("#now[data-gap] .start"); await page.waitForTimeout(300); await shot(`${label}-stay-offline`);
+    await page.click("#now .start >> text=Open Privacy"); await page.waitForSelector("#privacy[open]"); assert.equal(await page.isVisible("#now"), false); cable = "";
   }
   assert.deepEqual(errors, []); await context.close();
 }
 if (!live) for (const permission of ["ask", "deny"]) {
   const { context, page, shot } = await open({ viewport: { width: 1440, height: 860 }, reducedMotion: "reduce" }, permission);
   await ask(page, "bitcoin price");
-  assert.equal(await page.locator(".now-card").count(), 0, "nothing is looked up first");
+  assert.equal(await page.locator("#now .now-card").count(), 0, "nothing is looked up first");
   await shot(`permission-${permission}`);
   if (permission === "ask") { await page.click("[data-now=agree]"); await settled(page); assert.match(await line(page), /^Bitcoin/); } else assert.match(await line(page), /set to Deny/);
   await context.close();

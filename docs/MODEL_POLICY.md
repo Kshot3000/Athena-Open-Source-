@@ -34,20 +34,37 @@ word fails closed with an honest error.
     app as the recommended big brain; see "Glimmer in the PC app".
   - **Windows weak PC = Qwen3.5-4B** (registry roles
     `[pc-lite, phone]`, still the registry `default`).
-  - **Android = Qwen3.5-4B** — the same 4B that already runs on
-    Android (Hexagon build); the Android lineup is unchanged.
+  - **Android standard = Qwen3.5-2B** (PHONE-2B-1, Kyle,
+    2026-12-23: the 4B is "way to slow" on a phone, then "Qwen3.5
+    2B") — a new phone starts with the 2B, on Hexagon or on the CPU
+    runner where Hexagon does not start. The 4B stays a selectable
+    phone model the owner can pick under Models, and the 0.8B is
+    Lite / the low-memory start. This supersedes the 2026-12-21
+    "Android lineup is unchanged" line below it in this section's
+    history and the PHONE-LINEUP-1 standard in the dated sections.
 - **Capable PC (previous direction) = Qwen4-35B-A3B** (registry role
   `pc`, status `compatible`; the entry stays in the registry as a
   selectable model, superseded as the strong-PC slot by Glimmer
   above).
-- **Phone standard = Qwen3.5-4B Q4_K_M on Hexagon HTP0**:
-  2,740,937,888 bytes, SHA-256
+- **Phone standard = Qwen3.5-2B Q4_K_M** (PHONE-2B-1, Kyle,
+  2026-12-23): 1,280,835,840 bytes, SHA-256
+  `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`,
+  unsloth/Qwen3.5-2B-GGUF@f6d5376be1edb4d416d56da11e5397a961aca8ae,
+  pinned in `phone_variant.rs` (Middle). It runs on Hexagon, or on
+  the CPU runner where Hexagon does not start — the runner used is
+  stated honestly, never dressed up. A phone with less than 5 GB of
+  memory starts with the 0.8B instead. No speed on a real phone is
+  known yet for the 2B; do not quote the 4B's Fold7 numbers for it.
+- **Phone optional = Qwen3.5-4B Q4_K_M**: 2,740,937,888 bytes,
+  SHA-256
   `00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4`,
   unsloth/Qwen3.5-4B-GGUF@e87f176479d0855a907a41277aca2f8ee7a09523,
   RAM-sized context (4,096 base; 12,288 on Fold7-class RAM),
-  in-process llama.cpp b13171 Snapdragon build, `-ngl 99`, or a
-  reason-coded error — **never a silent CPU fallback**, and CPU is
-  never called Hexagon. Slower phones get Lite.
+  in-process llama.cpp b13171 Snapdragon build, `-ngl 99`, on
+  Hexagon HTP0 or a reason-coded error — **never a silent CPU
+  fallback**, and CPU is never called Hexagon. It was the standard
+  under PHONE-LINEUP-1 (2026-12-12) until PHONE-2B-1 superseded it;
+  the Hexagon evidence below is the 4B's, kept as its history.
 - **Phone Lite = Qwen3.5-0.8B Q4_K_M on the bundled CPU runner**:
   532,517,120 bytes, SHA-256
   `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517`,
@@ -252,7 +269,7 @@ good they are. None has been seen on a real PC or a graphics card yet.
 
 ## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08; its list of three is replaced by the section above)
 
-- The Windows PC app lets the owner choose Athena's brain among exactly three models: **Qwen3.5 4B** (bundled, SHA-pinned, default), **Qwen3.8 27B** and **Qwen4 35B-A3B**. Android stays on Qwen3.5 4B.
+- The Windows PC app lets the owner choose Athena's brain among exactly three models: **Qwen3.5 4B** (bundled, SHA-pinned, default), **Qwen3.8 27B** and **Qwen4 35B-A3B**. Android stayed on Qwen3.5 4B at this section's 2026-12-08 date; since PHONE-2B-1 (Kyle, 2026-12-23) a new phone starts with Qwen3.5-2B instead, with the 4B selectable under Models — see "Current direction" at the top of this file.
 - The 27B and 35B-A3B are not in the installer. The app loads them from the owner's own GGUF file, picked through the native file dialog in the sidebar Models section, or placed in the app's models folder under the registry file name (`Qwen3.8-27B-UD-Q4_K_M.gguf`, `Qwen4-35B-A3B-UD-Q4_K_M.gguf`). They carry no pinned hash; the app checks the GGUF header, and the llama.cpp runtime stays hash-verified.
 - The choice persists in `<app config>/pc-model.json`. The registry default stays `qwen3.5-4b`; this is an owner choice, not a promotion, and the larger models' scores stay null and unclaimed.
 - Every model runs in the same 4096-token window (the renderer's history budget is pinned to it).

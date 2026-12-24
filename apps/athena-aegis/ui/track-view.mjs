@@ -4,8 +4,8 @@
  * the last days went. The chart draws only what was written down: a day without
  * an entry is a gap, never a zero.
  */
-import { HINTS, NAMES, TRACKED, TRACK_REFUSED, amount, asTable, bySort, cash, daily, hours, line, moveTotal, readQuick, refusal, total, urgent, waterTotal } from "./track.mjs";
-import { dayStart } from "./track-words.mjs";
+import { HINTS, NAMES, TRACKED, TRACK_REFUSED, amount, asTable, bySort, cash, daily, hours, line, moveTotal, parseTrackRequest, readQuick, refusal, standing, total, urgent, waterTotal } from "./track.mjs";
+import { dayStart, moneyOf } from "./track-words.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", WIDE = 400, HIGH = 210, PAD = { left: 46, right: 8, top: 14, bottom: 26 };
 const TYPE = { money: "12.50 lunch", water: "2 glasses", weight: "180", pressure: "120 over 80", sugar: "105", medicine: "Vitamins", sleep: "7.5 hours", exercise: "30 minutes walk" };
@@ -43,7 +43,7 @@ export function createTrackView(root, host) {
       node.append(make("span", "", NAMES[each]), make("small", "", last ? dayLabel(last.at) : "")); if (each === kind) node.setAttribute("aria-current", "true"); row.append(node); return row;
     }));
   }
-  function choose(next) { kind = next; shown = page(); writing = null; ui.care.hidden = true; say(""); render(); }
+  function choose(next) { kind = next; shown = page(); writing = null; ui.limit.hidden = true; ui.care.hidden = true; say(""); render(); }
 
   // ── What was written down ───────────────────────────────────
   function field(item) {
@@ -78,7 +78,7 @@ export function createTrackView(root, host) {
   // ── The last days ───────────────────────────────────────────
   const short = when => new Date(when).toLocaleDateString(locale, { month: "short", day: "numeric" });
   function drawLook() {
-    const from = dayStart(now(), 1 - days).getTime(), rows = book().of(kind, from); ui.look.hidden = kind === "journal" || kind === "medicine" || !book().of(kind).length; root.toggleAttribute("data-wide", ui.look.hidden); if (ui.look.hidden) return;
+    const from = dayStart(now(), 1 - days).getTime(), rows = book().of(kind, from); ui.look.hidden = kind === "journal" || kind === "medicine" || !book().of(kind).length && !(kind === "money" && book().limits.length); root.toggleAttribute("data-wide", ui.look.hidden); if (ui.look.hidden) return;
     for (const each of spans) each.setAttribute("aria-pressed", String(Number(each.dataset.days) === days));
     const newest = rows.at(-1), points = newest ? daily(book(), kind, days, now()) : [], full = points.filter(p => p.value !== null), unit = newest?.unit, adds = ADDS.has(kind);
     const mean = key => full.reduce((sum, p) => sum + p[key], 0) / full.length;
@@ -86,7 +86,28 @@ export function createTrackView(root, host) {
     ui.about.textContent = !newest ? `in the last ${days} days` : kind === "sleep" ? "a night, on average" : adds ? `in the last ${days} days` : "on average";
     ui.chart.replaceChildren(...(newest ? chart(points, full, unit, adds) : []));
     const signs = new Set(rows.map(r => r.unit)), sorts = kind === "money" && signs.size === 1 ? bySort(rows) : [];
-    ui.sorts.replaceChildren(...(sorts.length > 1 ? [bars(sorts, unit)] : []));
+    ui.sorts.replaceChildren(...(sorts.length > 1 ? [bars(sorts, unit)] : [])); drawBudgets();
+  }
+  // ── Budgets ─────────────────────────────────────────────────
+  function drawBudgets() {
+    ui.budgets.hidden = kind !== "money"; if (ui.budgets.hidden) return; const { limits } = book();
+    ui.limits.hidden = !limits.length; ui.budget.hidden = !ui.limit.hidden;
+    ui.limits.replaceChildren(...limits.map(limit => {
+      const { spent, left } = standing(limit, book(), now()), row = make("li"), open = button("", () => writeBudget(limit), "track-text"), bar = make("i"), name = limit.what ? own(make("span", "", limit.what.charAt(0).toUpperCase() + limit.what.slice(1))) : make("span", "", "Everything");
+      bar.style.width = `${Math.min(100, spent / limit.value * 100)}%`; row.toggleAttribute("data-over", left < 0);
+      open.append(name, make("strong", "track-value", cash(Math.abs(left), limit.unit)), make("small", "", `${cash(spent, limit.unit)} of ${cash(limit.value, limit.unit)}`), make("small", "track-value", `${left < 0 ? "over" : "left"} this ${limit.per}`));
+      const off = button("×", () => { book().unlimit([limit]); say("Taken out.", { undo: true }); kept(); ui.budget.focus({ preventScroll: true }); }, "track-off"), room = make("div", "track-room"); off.setAttribute("aria-label", "Take it out"); room.append(bar); row.append(open, off, room); return row;
+    }));
+  }
+  function writeBudget(limit) {
+    const { what, value, per } = ui.limit.elements; ui.limit.hidden = false; what.value = limit?.what ?? ""; value.value = limit?.value ?? ""; per.value = limit?.per ?? "month"; ui.limit.dataset.was = limit?.what ?? ""; ui.limit.toggleAttribute("data-old", !!limit);
+    drawBudgets(); (limit ? value : what).focus(); ui.limit.scrollIntoView({ block: "nearest" }); if (limit) value.select();
+  }
+  function shutBudget() { ui.limit.hidden = true; drawBudgets(); ui.budget.focus({ preventScroll: true }); }
+  function setBudget(limit, old) {
+    if (refused([{ text: limit.what }])) return false;
+    if (!book().limit(limit, old)) { say("That is more budgets than she can keep. Take one out first.", { tone: "error" }); return false; }
+    say("Budget set.", { undo: true }); kept(); return true;
   }
   const words = (value, unit) => kind === "money" ? cash(value, unit) : kind === "sleep" ? hours(value) : kind === "water" ? amount({ kind, unit: "glass", value }) : amount({ kind, unit, value: Math.round(value * 10) / 10 });
   function chart(points, full, unit, adds) {
@@ -119,6 +140,8 @@ export function createTrackView(root, host) {
   }
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); const input = kind === "journal" ? ui.page : ui.quick, said = input.value.trim(); if (!said) return;
+    // "Set a grocery budget of 400 a month" is no expense.
+    const asked = kind === "money" && parseTrackRequest(said, now()); if (asked?.do === "limit") { if (setBudget(asked)) input.value = ""; render(); return; }
     const rows = readQuick(kind, said, now()); if (!rows) { say(`She can't read that. Write it like “${TYPE[kind]}”.`, { tone: "error" }); return; } if (refused(rows)) return;
     const added = book().add(rows); if (!added.length) { say("Her log is full. Take out what you no longer need first.", { tone: "error" }); return; }
     // What named another measure went there, and the page follows it.
@@ -126,11 +149,18 @@ export function createTrackView(root, host) {
     input.value = ""; ui.care.textContent = urgent(added[0], now()).replaceAll("**", ""); ui.care.hidden = !ui.care.textContent; say(moved ? `Written down under ${NAMES[kind]}.` : "Written down.", { undo: true }); kept();
   });
   ui.page.addEventListener("keydown", event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); ui.form.requestSubmit(); } });
+  ui.budget.addEventListener("click", () => writeBudget()); ui.unset.addEventListener("click", shutBudget);
+  ui.limit.addEventListener("keydown", event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); shutBudget(); } });
+  ui.limit.addEventListener("submit", event => {
+    event.preventDefault(); const { what, value, per } = ui.limit.elements, got = /^[\s\d.,$€£]+$/.test(value.value) ? moneyOf(value.value) : null, old = ui.limit.hasAttribute("data-old") ? book().limitFor(ui.limit.dataset.was) : null;
+    if (!got) { say("She can't read that. Write it like “400”.", { tone: "error" }); value.focus(); return; }
+    if (setBudget({ what: what.value.trim(), ...got, unit: got.unit || old?.unit || "", per: per.value }, old)) shutBudget();
+  });
   for (const each of spans) each.addEventListener("click", () => { days = Number(each.dataset.days); drawLook(); });
   ui.more.addEventListener("click", () => { shown += 60; render(); });
   ui.undo.addEventListener("click", () => { const back = book().undo(); if (back) kind = back.kind; say(""); render(); focusOn(); });
   ui.save.addEventListener("click", () => void Promise.resolve(host.save(`${NAMES[kind]}.csv`, new TextEncoder().encode(`\ufeff${asTable(book().of(kind))}`))).then(name => { if (name) say("Saved. Any spreadsheet opens it."); }, () => say("That could not be saved.", { tone: "error" })));
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { writing = null; ui.care.hidden = true; say(""); });
+  root.addEventListener("close", () => { writing = null; ui.limit.hidden = true; ui.care.hidden = true; say(""); });
   return { render, open(to) { if (to) kind = to; shown = page(); writing = null; if (!root.open) root.showModal(); render(); if (to) focusOn(); }, get isOpen() { return root.open; } };
 }

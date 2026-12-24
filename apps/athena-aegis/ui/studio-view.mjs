@@ -376,6 +376,8 @@ export function createStudio(root, host) {
   function dropOld(all) { works = all.slice(0, LIMITS.works); letGo(all.slice(LIMITS.works).flatMap(idsOf)); }
   /** Start something new. Resolves true when every piece was written. */
   async function begin({ kind, brief, count = 0, shape = "wide" }) {
+    // "Five slides" are five with the title slide, which the deck always has.
+    if (kind === "slides" && count > 2) count--;
     stopTalk(); showing = false; ui.get.hidden = true;
     if (kind === "picture") {
       if (pictureRefused(brief)) { say(PICTURE_REFUSED, "aegis"); return false; }

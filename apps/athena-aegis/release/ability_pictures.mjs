@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf words offline
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
+const { qrCode, qrPath } = await import("../ui/qr-code.mjs");
 const ui = new URL("../ui/", import.meta.url).pathname;
 const picture = path => `data:image/webp;base64,${readFileSync(join(ui, path)).toString("base64")}`;
 
@@ -66,6 +67,12 @@ const SCENES = {
   anywhere: () => panel("left:110px;top:64px;width:420px;height:270px;transform:translateZ(-90px);opacity:.8", bar(true) + `<div style="padding:22px 30px">${range(9, at => line([62, 94, 88, 96, 71, 90, 95, 84, 52][at], "dim"))}</div>`)
     + panel("left:142px;top:112px;width:356px;height:54px;border-radius:27px;display:flex;align-items:center;gap:14px;padding:0 18px 0 8px;transform:translateZ(50px)", `<img src="${picture("assets/orb-small.webp")}" style="width:44px;height:44px;filter:drop-shadow(0 0 12px #59c4ff)">${line(52, "bright", "margin:0;height:9px")}<i class="line gold" style="width:44px;height:22px;margin:0 0 0 auto;border-radius:12px"></i>`, "front")
     + panel("left:142px;top:178px;width:356px;height:104px;padding:20px 24px;transform:translateZ(50px)", range(4, at => line([92, 78, 86, 48][at], "bright", "height:8px")), "front"),
+
+  // NOW-OFFLINE-1: the connection is out, and one light stays on.
+  offline: () => svg(`<ellipse cx="320" cy="206" rx="190" ry="96" fill="#2f8cff" opacity=".22" filter="url(#soft)"/>
+      <path d="M196 292q-76 0-76-64 0-60 70-64 22-82 114-82 84 0 108 72 92-8 98 66 4 72-78 72z" fill="url(#pane)" stroke="#cdeaff" stroke-width="3.5" filter="url(#glow)"/>
+      <g fill="none" stroke="#a9dcff" stroke-width="9" stroke-linecap="round"><path d="M288 222a46 46 0 0 1 64 0" opacity=".62"/><path d="M262 194a84 84 0 0 1 116 0" opacity=".4" stroke-dasharray="2 19"/><path d="M236 166a122 122 0 0 1 168 0" opacity=".28" stroke-dasharray="2 21"/></g>
+      <circle cx="320" cy="252" r="40" fill="#ffcf6b" opacity=".5" filter="url(#soft)"/><circle cx="320" cy="252" r="12" fill="url(#gold)" filter="url(#glow)"/>`),
 
   now: () => svg(`<circle cx="250" cy="150" r="92" fill="#ffcf6b" opacity=".4" filter="url(#soft)"/><circle cx="250" cy="150" r="56" fill="url(#gold)" filter="url(#glow)"/>
       ${range(12, at => `<path d="M250 72v-20" stroke="#ffdf9a" stroke-width="6" stroke-linecap="round" transform="rotate(${at * 30} 250 150)"/>`)}
@@ -169,6 +176,38 @@ const SCENES = {
       <path d="M0 130q60-34 120-12t120-8 120 4v90H0z" fill="#2a5cab" opacity=".45"/><path d="M252 92L-20 30v92z" fill="url(#beam)" opacity=".8"/><path d="M268 92l110-26v52z" fill="#ffe7b0" opacity=".45"/>
       <rect y="196" width="360" height="90" fill="url(#sea)"/><path d="M96 286C140 232 190 212 240 200q50-6 120 48v38z" fill="#0b1c46"/><path d="M245 108h30l10 92h-50z" fill="#eef7ff"/><path d="M243 128h34l3 22h-40zM238 172h44l2 20h-48z" fill="#d8573c"/><rect x="240" y="100" width="40" height="8" rx="2" fill="#12306e"/><rect x="248" y="80" width="24" height="20" rx="3" fill="#ffe7a8" filter="url(#glow)"/><path d="M243 81l17-17 17 17z" fill="#12306e"/>
       ${range(5, at => `<path d="M${-20 + at * 9} ${214 + at * 15}q26-${13 - at} 52 0t52 0 52 0 52 0 52 0 52 0 52 0 52 0" fill="none" stroke="#d9f0ff" stroke-width="${2.6 - at * .3}" opacity="${.75 - at * .12}"/>`)}</svg>`, "photo"),
+  // Pages in order, and the front one is signed by hand.
+  pdf: () => page("left:118px;top:92px;transform:rotateY(24deg) rotateZ(-6deg) translateZ(-110px);opacity:.75", -1)
+    + page("left:352px;top:92px;transform:rotateY(-24deg) rotateZ(6deg) translateZ(-110px);opacity:.75", -1)
+    + panel("left:216px;top:62px;width:208px;height:272px;padding:28px 24px;transform:translateZ(60px)", line(58, "bright", "height:10px;margin-bottom:18px") + range(6, at => line([96, 88, 94, 72, 92, 48][at]))
+      + `<svg viewBox="0 0 160 70" style="display:block;width:100%;margin-top:8px;overflow:visible"><path d="M4 58h152" stroke="#bfe6ff" stroke-width="1.6" opacity=".7"/><path d="M12 48C28 8 48 0 45 22 42 44 26 54 32 38 38 24 54 26 52 38 51 46 62 42 66 32 70 24 78 26 74 38 72 46 84 42 90 30 96 20 104 22 98 38 96 48 118 40 148 26" fill="none" stroke="url(#gold)" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/></svg>`, "front"),
+  // One word in the middle and its neighbours: alike in blue, the opposite in gold.
+  words: () => svg([[150, 96], [494, 92], [112, 218], [532, 222], [198, 322]].map(([x, y]) => `<path d="M320 196L${x} ${y}" stroke="#9fdcff" stroke-width="2.500" opacity=".75"/>`).join("") + `<path d="M320 196L454 328" stroke="#ffd27a" stroke-width="3" filter="url(#glow)"/>`)
+    + [[150, 96, 116], [494, 92, 96], [112, 218, 92], [532, 222, 118], [198, 322, 104]].map(([x, y, wide]) => panel(`left:${x - wide / 2 - 16}px;top:${y - 21}px;width:${wide + 32}px;height:42px;padding:16px;border-radius:30px`, line(100, "bright", "height:9px;margin:0"))).join("")
+    + panel("left:384px;top:305px;width:140px;height:46px;padding:18px;border-radius:30px", line(100, "gold", "height:9px;margin:0"), "warm")
+    + panel("left:208px;top:150px;width:224px;height:92px;padding:0;border-radius:50px;display:grid;place-items:center", `<i style="width:142px;height:18px;border-radius:12px;background:linear-gradient(90deg,#fff,#a9e2ff);box-shadow:0 0 26px #8fe0ff"></i>`, "front"),
+  // Three tries of a word without a letter in it: dark, a ring, and the last one all gold on a line of light.
+  guess: () => svg([["no", "near", "no", "no", "near"], ["near", "right", "no", "near", "no"], ["right", "right", "right", "right", "right"]].map((row, y) => (y === 2 ? `<path d="M128 308h384" stroke="#ffd27a" stroke-width="3" filter="url(#glow)"/>` : "") + row.map((mark, x) => {
+    const at = `cx="${128 + x * 96}" cy="${92 + y * 108}"`;
+    return mark === "right" ? `<circle ${at} r="36" fill="url(#gold)" filter="url(#glow)"/>` : mark === "near" ? `<circle ${at} r="34" fill="#5aaaff" fill-opacity=".2" stroke="url(#ice)" stroke-width="6"/>` : `<circle ${at} r="35" fill="#0b1c44" fill-opacity=".85" stroke="#9fdcff" stroke-opacity=".35" stroke-width="1.500"/>`;
+  }).join("")).join("")),
+  // A ball in the air, and under it the chance of each side as one bar of light.
+  sports: () => svg(`<ellipse cx="320" cy="164" rx="150" ry="120" fill="#ffc45a" opacity=".2" filter="url(#soft)"/><path d="M112 262C178 92 262 60 320 60" fill="none" stroke="#9fdcff" stroke-width="3" stroke-dasharray="2 13" stroke-linecap="round" filter="url(#glow)"/>
+      <circle cx="320" cy="160" r="94" fill="#0f2c66" fill-opacity=".9" stroke="url(#gold)" stroke-width="5" filter="url(#glow)"/><g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"><path d="M226 160h188M320 66v188M256 91c34 42 34 96 0 138M384 91c-34 42-34 96 0 138"/></g>
+      <g filter="url(#glow)"><path d="M130 326h228" stroke="url(#gold)" stroke-width="24" stroke-linecap="round"/><path d="M394 326h116" stroke="url(#ice)" stroke-width="24" stroke-linecap="round"/></g>`),
+  // Candles climbing, with their average through them. The prices of nothing.
+  markets: () => panel("left:104px;top:62px;width:432px;height:276px;border-radius:22px;transform:rotateY(-10deg) rotateX(5deg)", `<svg viewBox="0 0 432 276" width="100%" height="100%">${range(4, at => `<path d="M0 ${54 + at * 56}h432" stroke="#e0f2ff" stroke-opacity=".16"/>`)}${[[196, 40, 1], [178, 34, 1], [186, 30, 0], [150, 52, 1], [140, 28, 1], [152, 34, 0], [120, 48, 1], [96, 44, 1], [108, 28, 0], [66, 58, 1]].map(([y, tall, up], at) => `<g fill="${up ? "url(#ice)" : "url(#gold)"}" ${at === 9 ? 'filter="url(#glow)"' : ""}><rect x="${41 + at * 38}" y="${y - 16}" width="3" height="${tall + 32}" rx="1.5"/><rect x="${32 + at * 38}" y="${y}" width="21" height="${tall}" rx="5"/></g>`).join("")}<path d="M30 236C110 226 170 196 230 176S340 134 402 84" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round" filter="url(#glow)"/></svg>`, "front"),
+  // An open book with a light that lies on one of its lines, as when she reads it.
+  books: () => svg(`<g filter="url(#glow)"><path d="M320 118C270 84 176 78 104 98v196c72-20 166-14 216 20 50-34 144-40 216-20V98c-72-20-166-14-216 20z" fill="url(#pane)" stroke="url(#ice)" stroke-width="3"/><path d="M320 118v196" stroke="#dff4ff" stroke-opacity=".7" stroke-width="2.500"/></g>`
+    + range(6, at => `<path d="M136 ${134 + at * 25}c54-9 106-5 152 13" fill="none" stroke="${at === 2 ? "url(#gold)" : "#dff4ff"}" stroke-opacity="${at === 2 ? 1 : .55}" stroke-width="${at === 2 ? 9 : 6}" stroke-linecap="round"${at === 2 ? ' filter="url(#glow)"' : ""}/><path d="M352 ${147 + at * 25}c46-18 98-22 152-13" fill="none" stroke="#dff4ff" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/>`)),
+  // A box of the board with some of its numbers, and the one that was missing in gold.
+  sudoku: () => panel("left:176px;top:56px;width:288px;height:288px;padding:0;border-radius:22px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);transform:rotateY(-12deg) rotateX(6deg)", [5, 0, 8, 0, 7, 2, 9, 4, 0].map((number, at) => `<i style="display:grid;place-items:center;font:600 54px/1 DM Sans,system-ui,sans-serif;color:${at === 4 ? "#2a1a02" : "#f2fbff"};border:0 solid rgb(224 242 255/.45);border-width:0 ${at % 3 < 2 ? 1.5 : 0}px ${at < 6 ? 1.5 : 0}px 0;text-shadow:${at === 4 ? "none" : "0 0 16px #59c4ff"};${at === 4 ? "background:linear-gradient(160deg,#fff0c8,#ffc45a);box-shadow:0 0 40px #ffc45a" : ""}">${number || ""}</i>`).join(""), "front"),
+  // Four words, a key and no letters: the password of nobody.
+  password: () => panel("left:96px;top:128px;width:448px;height:112px;padding:0 34px;display:flex;align-items:center;gap:14px;border-radius:26px;transform:rotateY(-10deg) rotateX(5deg)", [92, 70, 108, 56].map((wide, at) => (at ? `<i style="width:12px;height:4px;border-radius:4px;background:#ffd27a;box-shadow:0 0 10px #ffc45a"></i>` : "") + `<i style="width:${wide}px;height:16px;border-radius:9px;background:linear-gradient(90deg,#f2fbff,#8fd8ff);box-shadow:0 0 16px #59c4ff"></i>`).join(""), "front")
+    + svg(`<g transform="rotate(-24 330 280)" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><circle cx="244" cy="286" r="36"/><path d="M280 286h170M412 286v32M446 286v26"/></g>`),
+  // A real code, for the name of the app, and the phone that reads it.
+  qr: () => { const code = qrCode("Athena"), side = code.size; return panel("left:112px;top:44px;width:300px;height:300px;padding:28px;transform:rotateY(18deg) rotateX(4deg)", `<svg viewBox="0 0 ${side} ${side}" style="display:block;width:100%;height:100%;overflow:visible"><path d="${qrPath(code, 0)}" fill="#f4fbff" filter="drop-shadow(0 0 .5px #8fd8ff)"/><path d="M0 0h7v7h-7zM1 1v5h5v-5z" fill="#ffd27a" fill-rule="evenodd"/><path d="M2 2h3v3h-3z" fill="#ffd27a"/></svg>`)
+    + panel("left:388px;top:96px;width:140px;height:252px;padding:14px;border-radius:26px;transform:rotateY(-20deg) rotateZ(3deg) translateZ(80px)", `<div style="height:100%;border-radius:15px;background:linear-gradient(180deg,rgb(6 24 66/.72),rgb(6 24 66/.45));display:grid;place-items:center;position:relative"><s class="corner" style="left:16px;top:52px;border-width:4px 0 0 4px;border-radius:9px 0 0 0"></s><s class="corner" style="right:16px;top:52px;border-width:4px 4px 0 0;border-radius:0 9px 0 0"></s><s class="corner" style="left:16px;bottom:52px;border-width:0 0 4px 4px;border-radius:0 0 0 9px"></s><s class="corner" style="right:16px;bottom:52px;border-width:0 4px 4px 0;border-radius:0 0 9px 0"></s><svg viewBox="0 0 24 24" width="52" fill="none" stroke="#ffd98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="drop-shadow(0 0 5px #ffc45a)"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div>`, "front"); },
   // These three have no card of their own; they stand on a first page.
   workshop: () => panel("left:104px;top:58px;width:330px;height:250px;transform:rotateY(20deg) rotateX(4deg) translateZ(-50px)", bar() + `<div style="padding:18px 22px">${[[0, 40, "gold"], [1, 62, ""], [1, 48, "bright"], [2, 54, ""], [2, 36, "gold"], [1, 30, ""], [1, 66, "bright"], [0, 22, ""]].map(([deep, wide, tone], at) => `<div class="row" style="margin-bottom:13px;gap:8px;padding-left:${deep * 22}px">${line(wide, tone)}${at % 3 === 1 ? line(16, "dim") : ""}</div>`).join("")}</div>`)
     + panel("left:330px;top:104px;width:206px;height:236px;padding:24px;border-radius:20px;transform:rotateY(-14deg) translateZ(60px)", `${line(62, "bright", "height:11px;margin-bottom:18px")}<div style="height:54px;border-radius:12px;background:rgb(6 24 66/.5);margin-bottom:16px;display:flex;align-items:center;padding:0 14px">${line(44, "gold", "height:13px;margin:0")}</div>

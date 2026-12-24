@@ -1,0 +1,82 @@
+/* PDF-PAGES-1. Bar and buttons are pulse.css and view-frame.css, the first page is start-page.css. */
+/* The letters a PDF uses for its own Helvetica, so words stand on the screen as they do in the file. */
+@font-face {font-family:"Athena PDF";src:url("./vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf") format("truetype");font-display:block}
+.pdf:is([open],.leaving) {display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:calc(12*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(calc(12*var(--a-px)),env(safe-area-inset-bottom))}
+.pdf .pulse-bar {position:static}
+.pdf h2:focus {outline:none}
+.pdf [hidden],.pdf:not([data-state=none]) .pdf-first,.pdf:not([data-state=all]) .pdf-all,.pdf:not([data-state=one]) .pdf-one {display:none!important}
+.pdf-first {grid-area:2/1/-1/-1;overflow:hidden auto}
+.pdf .pdf-first .pdf-gold {min-width:calc(260*var(--a-px));min-height:calc(48*var(--a-px));font-size:var(--a-type-lead)}
+.pdf-all,.pdf-one {grid-row:2;min-height:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:calc(14*var(--a-px))}
+.pdf-tools {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+.pdf-tools button:disabled,.pdf-foot button:disabled {opacity:.45}
+.pdf-foot {display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2)}
+.pdf-foot p {margin:0;color:var(--a-ink-2);line-height:1.4}
+.pdf-all .pdf-foot p {margin-right:auto}
+.pdf-one .pdf-gold {margin-left:auto}
+.pdf-said {grid-row:3;margin:0;min-height:1.4em;color:var(--a-ink-2);line-height:1.4;overflow-wrap:anywhere}
+.pdf[data-state=none] .pdf-said {justify-self:center;text-align:center}
+.pdf-said[data-tone=error] {color:var(--a-bad)}
+
+/* All pages, as they will be saved. */
+.pdf-list {list-style:none;margin:0;padding:calc(4*var(--a-px));display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(176*var(--a-px)),1fr));align-content:start;gap:calc(14*var(--a-px));overflow:hidden auto}
+.pdf-list:focus-visible,.pdf-stage:focus-visible {outline:2px solid var(--a-light);outline-offset:2px;border-radius:var(--a-round-s)}
+.pdf-list li {position:relative;min-width:0}
+dialog.pulse button.pdf-thumb {box-sizing:border-box;width:100%;height:calc(236*var(--a-px));display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:calc(8*var(--a-px));padding:calc(12*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px));border-radius:var(--a-round-m);background:var(--a-panel);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+dialog.pulse button.pdf-thumb[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);box-shadow:0 0 0 1px var(--a-light)}
+.pdf-thumb canvas {max-width:100%;max-height:100%;background:#fff;border-radius:2px;pointer-events:none}
+.pdf-thumb span {font-size:var(--a-type-small);color:var(--a-ink-2);font-variant-numeric:tabular-nums}
+.pdf-list li[data-drop=before]::before,.pdf-list li[data-drop=after]::after {content:"";position:absolute;top:0;bottom:0;width:3px;border-radius:2px;background:var(--a-gold)}
+.pdf-list li[data-drop=before]::before {left:calc(-8.5*var(--a-px))}
+.pdf-list li[data-drop=after]::after {right:calc(-8.5*var(--a-px))}
+.pdf-list li[data-moving] {opacity:.45}
+.pdf-list[data-dragging] * {cursor:grabbing!important}
+
+/* One page, large. */
+.pdf-change {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);flex:1 1 calc(420*var(--a-px))}
+.pdf-change input {flex:1 1 calc(160*var(--a-px));min-width:0}
+.pdf :is(.pdf-change,.pdf-line) input {box-sizing:border-box;min-height:var(--a-tap);padding:calc(9*var(--a-px)) calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.4 var(--a-face)}
+.pdf-stage {min-height:0;overflow:auto;display:grid}
+.pdf-sheet {position:relative;margin:auto;background:#fff;box-shadow:var(--a-shade);overflow:hidden}
+.pdf-sheet canvas {display:block;width:100%;height:100%}
+.pdf-mark {position:absolute;left:0;top:0;box-sizing:content-box;color:#0a1a52;font-family:"Athena PDF",Arial,Helvetica,sans-serif;line-height:1.2;white-space:pre;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:1px dashed transparent;outline-offset:4px}
+/* A small word is still large enough to take hold of. */
+.pdf-mark::before {content:"";position:absolute;inset:min(0px,calc((100% - 40px)/2))}
+.pdf-mark img {display:block;width:100%;height:100%;pointer-events:none}
+.pdf-mark:hover {outline-color:#2a5cab80}
+.pdf-mark[data-on],.pdf-mark:focus-visible {outline:2px solid #1f6fd0}
+.pdf-mark[data-empty] {color:#5a6b8c}
+.pdf-mark i {display:none}
+.pdf-mark[data-on] i {display:block;position:absolute;right:-31px;bottom:-31px;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#1f6fd0 0 7px,#fff 7.5px 9px,transparent 9.5px);cursor:nwse-resize;touch-action:none}
+
+/* The signature, and a file that wants its password. */
+.pdf-card {position:absolute;inset:0;z-index:3;margin:auto;height:fit-content;box-sizing:border-box;width:min(100% - 2*var(--view-gap),calc(600*var(--a-px)));max-height:100%;overflow:auto;display:grid;gap:calc(14*var(--a-px));padding:calc(24*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel);box-shadow:var(--a-shade),0 0 0 100vmax #02061099}
+.pdf-card h3 {margin:0;font:500 calc(26*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
+.pdf-pad {position:relative;height:calc(200*var(--a-px));border-radius:var(--a-round-m);background:#fff;overflow:hidden}
+.pdf-pad::after {content:"";position:absolute;left:8%;right:8%;bottom:26%;height:1px;background:#0a1a5240;pointer-events:none}
+.pdf-pad canvas {display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.pdf-pad span {position:absolute;inset:auto 0 calc(26% + 8px);text-align:center;color:#4b5a7a;pointer-events:none}
+.pdf-line {display:grid;gap:calc(6*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
+.pdf-line input[data-pdf=name] {font-family:"Caveat",cursive;font-size:calc(26*var(--a-px));line-height:1.1}
+.pdf-hint {margin:0;color:var(--a-ink-3);font-size:var(--a-type-small);line-height:1.5;overflow-wrap:anywhere}
+.pdf-do {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+.pdf-do .pdf-gold {margin-left:auto}
+.pdf-sizes {display:grid;gap:calc(8*var(--a-px))}
+.pdf-sizes:not(:has(label:not([hidden]))),.pdf-hint:empty {display:none}
+.pdf-sizes label {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(14*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:var(--a-night);cursor:pointer}
+.pdf-sizes label:has(:checked) {border-color:var(--a-light);background:var(--a-raised)}
+.pdf-sizes label:has(:focus-visible) {outline:2px solid var(--a-light);outline-offset:2px}
+.pdf-sizes input {margin:0;width:calc(20*var(--a-px));height:calc(20*var(--a-px));accent-color:var(--a-light);outline:none}
+.pdf-sizes span {display:grid;gap:calc(2*var(--a-px));min-width:0}
+.pdf-sizes b {font-weight:500;color:var(--a-ink)}
+.pdf-sizes small {font-size:var(--a-type-small);color:var(--a-ink-3)}
+.pdf-sizes output {color:var(--a-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+@media (max-width:820px) {
+ .pdf-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
+ dialog.pulse button.pdf-thumb {height:calc(210*var(--a-px))}
+ .pdf .pdf-tools button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
+ .pdf-card {padding:calc(18*var(--a-px))}
+ .pdf-foot p {flex:1 1 auto}
+ .pdf-one .pdf-foot p {flex:0 1 auto}
+}

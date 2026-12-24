@@ -8,19 +8,22 @@
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, dayTitle, daysAsked, mainGame, untilWords, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
+  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { badgeLook, lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
+import { WITHOUT, besideOthers, plainReason, reachOf, reachWords } from "./now-reach.mjs";
+import { coinSymbol } from "./markets-feeds.mjs";
+import { startPage } from "./start-page.mjs";
+import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
+import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
 
 export const NOW_PLACE_KEY = "athena.now.place.v1";
 const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
 const REFRESH = 60_000, MAIN_LEAGUES = ["nfl", "nba", "nhl", "mlb", "epl"];
 const SOURCES = "Google News, ESPN, Yahoo Finance, CoinGecko, Coinbase and Open-Meteo";
 const labelOf = id => TOPICS.find(topic => topic.id === id)?.label ?? "";
-const leagueLabel = id => LEAGUES.find(league => league.id === id)?.label ?? "";
 const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
 const reasonOf = error => String(error?.message ?? error).slice(0, 220);
 
@@ -123,7 +126,7 @@ export const moving = coin => (COINS.some(known => known.id === coin.id) && !STI
 export function planCards(request, look, place) {
   const news = (topic, more = {}) => ({ id: `news-${topic}`, title: labelOf(topic), kind: "news", load: () => look.news(topic), say: d => d.items.length ? `${topic === "top" ? "Top stories" : labelOf(topic)}. ${headlineSpeech(d.items)}` : `No ${labelOf(topic)} headlines came back.`, write: d => `${topic === "top" ? "Top stories" : labelOf(topic)} right now, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}`, ...more });
   const search = (query, more = {}) => ({ id: "search", title: `News: ${query}`, kind: "news", deeper: query, load: () => look.search(query), say: d => d.items.length ? `Here is the latest on ${query}. ${headlineSpeech(d.items)}` : `I found no headlines about ${query} in the last week.`, write: d => d.items.length ? `The latest on ${query}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines about ${query} in the last week.`, ...more });
-  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => (more.sun ? sunWords(d.place, d.items[0], when, more.sun) : weatherWords(d.place, d.items[0], when, more.wear)), ...more });
+  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => (more.sun ? sunWords(d.place, d.items[0], when, more.sun) : weatherWords(d.place, d.items[0], when, more.wear, more.hour)), ...more });
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
   const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
@@ -132,7 +135,7 @@ export function planCards(request, look, place) {
     write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
   switch (request.kind) {
-    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: true }), ...(request.sun && { sun: request.sun }) })] };
+    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: request.wear }), ...(request.hour !== undefined && { hour: request.hour }), ...(request.sun && { sun: request.sun }) })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "fx": return { topic: "markets", cards: [{ id: "answer", title: "Exchange rate", kind: "fx", big: true, load: () => look.abroad(request), say: d => moneyWords(d.items[0], stamp(d.items[0].time)), write: d => `${moneyWords(d.items[0], stamp(d.items[0].time))} Banks and card companies usually give a little less.` }, markets()] };
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
@@ -157,7 +160,7 @@ export function createNow(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "input", "topics", "leagues", "grid", "consent", "agree", "status", "line", "brief", "refresh", "close"].map(name => [name, $(name)]));
   const look = createLookups({ feed: host.feed, zone: () => Intl.DateTimeFormat().resolvedOptions().timeZone });
-  let request = { kind: "topic", topic: "all" }, plan = null, cards = [], run = 0, turn = 0, talking = false, timer = 0, frame = 0, pending = null, place = null, painters = [];
+  let request = { kind: "topic", topic: "all" }, plan = null, cards = [], run = 0, turn = 0, talking = false, timer = 0, frame = 0, pending = null, place = null, painters = [], gap = null, columns = [];
 
   function loadPlace() { try { return admitNowPlace(JSON.parse(host.storage()?.getItem(NOW_PLACE_KEY))); } catch { return null; } }
   function keepPlace(found) { place = found; try { host.storage()?.setItem(NOW_PLACE_KEY, JSON.stringify(found)); } catch { /* It lasts until the app closes. */ } }
@@ -167,16 +170,6 @@ export function createNow(root, host) {
   const status = text => { ui.status.textContent = text; };
 
   // --- Games
-  /** The Heat and the Stars keep their names in every language. */
-  const named = s => { const node = make("strong", "", s.name); node.translate = false; return node; };
-  const clock = ms => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(ms), scored = (g, s) => (g.live || g.done) && s.score !== null;
-  const shortDay = ms => { const day = dayTitle(ms); return /,/.test(day) ? new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(ms) : day; };
-  /** When a game is, or how it ended. Under a day's heading the day is not said again. */
-  function gameWhen(g, dated = false) {
-    if (g.live) return g.detail;
-    const day = dated ? "" : shortDay(g.time), end = g.done ? g.detail || "Final" : g.off ? g.detail : g.tbd ? "time not set" : clock(g.time);
-    return g.done || g.off ? [end, /^(?:To|Yes)/.test(day) ? day.toLowerCase() : day].filter(Boolean).join(", ") : [day, end].filter(Boolean).join(", ");
-  }
   function gameRow(g, { mixed, dated }) {
     const row = make("li"), head = make("p"), won = g.done && g.sides.some(s => g.mine && s.team === g.mine) && g.sides.find(s => s.won); if (g.live) row.dataset.live = "";
     const first = g.live ? "Live" : mixed ? leagueLabel(g.league) : won ? won.team === g.mine ? "Won" : "Lost" : "";
@@ -187,19 +180,6 @@ export function createNow(root, host) {
       side.append(teamBadge(s), named(s), scored(g, s) ? make("b", "", String(s.score)) : make("small", "", s.record)); row.append(side);
     }
     return row;
-  }
-  /** One game, large: both teams in their colours, and between them the score or the time. */
-  function matchup(g, mixed) {
-    const out = make("div", "now-match"), middle = make("div", "now-versus"), [away, home] = g.sides, until = untilWords(g), played = scored(g, away) && scored(g, home);
-    out.style.setProperty("--away", badgeLook(away.color, away.trim).glow); out.style.setProperty("--home", badgeLook(home.color, home.trim).glow); if (g.live) out.dataset.live = "";
-    const team = s => { const side = make("div", "now-team"); if (g.done && s.won) side.dataset.won = ""; side.append(teamBadge(s, true), named(s), make("small", "", s.record)); return side; };
-    const over = g.live ? "Live" : g.done ? "Last game" : g.off ? g.detail : "Next game";
-    middle.append(make("small", "now-kicker", mixed ? `${over} · ${leagueLabel(g.league)}` : over));
-    if (played) { const score = make("b", "now-score"); for (const s of g.sides) { const n = make("span", "", String(s.score)); if (g.done && !s.won && g.sides.some(other => other.won)) n.dataset.less = ""; score.append(n); } middle.append(score, make("span", "", g.live ? g.detail : gameWhen(g))); }
-    else { const day = dayTitle(g.time).split(", "); middle.append(make("b", "now-day-name", day[0]), make("span", "", [day[1], g.tbd ? "time not set" : clock(g.time)].filter(Boolean).join(", "))); if (until) middle.append(make("em", "", until)); }
-    const where = [g.venue.name, g.venue.city].filter((part, i, all) => part && all.indexOf(part) === i).join(", "), facts = make("p", "now-where");
-    if (where) facts.append(make("span", "", where)); if (g.tv.length && !g.done) facts.append(make("span", "", `US TV: ${g.tv.join(", ")}`));
-    out.append(team(away), middle, team(home)); if (facts.childElementCount) out.append(facts); return out;
   }
 
   // --- Cards
@@ -254,7 +234,10 @@ export function createNow(root, host) {
       const facts = make("dl", "now-facts"), add = (label, value) => { if (value === null) return; const pair = make("div"); pair.append(make("dt", "", label), make("dd", "", priceText({ ...q, price: value }))); facts.append(pair); };
       add(q.kind === "coin" ? "24-hour high" : "High", q.high); add(q.kind === "coin" ? "24-hour low" : "Low", q.low); if (q.before) add("Previous close", q.before);
       if (q.cap) { const pair = make("div"); pair.append(make("dt", "", "Market value"), make("dd", "", `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(q.cap)}`)); facts.append(pair); }
-      out.append(facts, make("small", "now-note", "Prices can be delayed. Not financial advice.")); return out;
+      out.append(facts);
+      // MARKETS-1: the same price on a chart that can be worked with.
+      if (host.chart) out.append(button("Open the full chart", () => { close(); host.chart({ kind: "chart", symbol: q.kind === "coin" ? coinSymbol(q.symbol) : q.symbol }); }, "now-more"));
+      out.append(make("small", "now-note", "Prices can be delayed. Not financial advice.")); return out;
     },
     fx(data) {
       const item = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name"), row = make("p", "now-row"), facts = make("dl", "now-facts");
@@ -309,6 +292,7 @@ export function createNow(root, host) {
     const { card, node, data, error } = entry, held = root.contains(document.activeElement) && node.contains(document.activeElement);
     // A refresh never takes a chart, a box or an open story away from the owner.
     if (data && entry.drawn && (held || node.querySelector("[data-reading],[aria-expanded=true]"))) return;
+    if (!data && error && held) return;
     node.dataset.state = data ? "ready" : error ? "failed" : "loading";
     const parts = [heading(card, data)];
     if (data) {
@@ -321,7 +305,7 @@ export function createNow(root, host) {
       if (card.more) parts.push(button(`More ${card.more === "top" ? "stories" : labelOf(card.more).toLowerCase()}`, () => ask({ kind: "topic", topic: card.more }), "now-more"));
       entry.drawn = true;
     } else if (error) {
-      parts.push(make("p", "now-empty", error));
+      parts.push(make("p", "now-empty", cards.some(other => other.data) ? besideOthers(error) : plainReason(error)));
       if (card.kind === "weather") parts.push(cityForm());
     } else parts.push(make("p", "now-empty", "Checking…"));
     node.replaceChildren(...parts); paintSkies(performance.now());
@@ -361,11 +345,33 @@ export function createNow(root, host) {
   async function fill(entry, mine) {
     try { const data = await entry.card.load(); if (mine !== run) return; entry.data = data; entry.error = ""; }
     catch (error) { if (mine !== run) return; if (!entry.data) entry.error = reasonOf(error); }
-    paint(entry);
+    paint(entry); reach();
   }
+  // NOW-OFFLINE-1: when nothing at all came back, one page says why instead of every card.
+  function reach() {
+    const found = reachOf(cards.map(({ data, error }) => ({ data, raw: error })), navigator.onLine !== false), same = JSON.stringify(found) === JSON.stringify(gap);
+    if (cards.every(entry => entry.data || entry.error)) for (const entry of cards) if (entry.error && !entry.data) paint(entry);
+    if (same) return;
+    const back = gap && !found; gap = found; frameGap();
+    if (gap) {
+      const { title, words } = reachWords(gap), more = [];
+      if (gap.kind === "stay") { const row = make("div", "pulse-actions"); row.append(button("Open Privacy", () => { close(); host.elsewhere("nav-privacy"); }, "now-gold")); more.push(row); }
+      const page = startPage(document, { picture: "offline", title, words, ask: false, more, ideas: WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } })) });
+      ui.grid.replaceChildren(page); ui.grid.scrollTop = 0; say(reachWords(gap).line); status(reachWords(gap).line);
+    } else if (back) {
+      ui.grid.replaceChildren(...columns); const first = cards[0], line = plan.topic === "all" ? HERE : first.data ? first.card.say(first.data) : plainReason(first.error);
+      say(line); status(line);
+    }
+  }
+  /** With nothing to read out, looking again is the one thing to do. */
+  function frameGap() {
+    root.toggleAttribute("data-gap", Boolean(gap)); ui.brief.hidden = Boolean(gap);
+    ui.refresh.classList.toggle("now-gold", Boolean(gap) && gap.kind !== "stay");
+  }
+  const HERE = "Here is what's happening right now.";
   async function show(next, { done = () => {}, aloud = null } = {}) {
     stopTalking();
-    const mine = ++run; request = next; ui.consent.hidden = true; painters = [];
+    const mine = ++run; request = next; ui.consent.hidden = true; painters = []; gap = null; frameGap();
     let where = homePlace;
     if (next.kind === "weather" && next.place) { let found; where = async () => found ??= await look.place(next.place); }
     plan = planCards(next, look, where); renderRails();
@@ -373,17 +379,18 @@ export function createNow(root, host) {
     cards = plan.cards.map(card => { const node = make("section", "now-card"); node.setAttribute("aria-label", card.title); node.dataset.kind = card.kind; if (card.big) node.dataset.big = ""; return { card, node, data: null, error: "", drawn: false }; });
     // Columns are fixed, so nothing jumps sideways as answers arrive. A phone
     // shows one column in the order the cards were planned.
-    const columns = Array.from({ length: { all: 3, pair: 2, one: 1 }[root.dataset.layout] }, () => make("div", "now-col"));
+    columns = Array.from({ length: { all: 3, pair: 2, one: 1 }[root.dataset.layout] }, () => make("div", "now-col"));
     cards.forEach((entry, i) => { entry.node.style.order = String(i); columns[plan.topic === "all" ? i % 3 : i && !entry.card.big ? columns.length - 1 : 0].append(entry.node); });
     ui.grid.replaceChildren(...columns); ui.grid.scrollTop = 0; for (const entry of cards) paint(entry);
-    say(next.kind === "topic" && next.topic === "all" ? "Here is what's happening right now." : "Checking the live source…"); status("Looking it up.");
+    say(next.kind === "topic" && next.topic === "all" ? HERE : "Checking the live source…"); status("Looking it up.");
     clearInterval(timer); timer = setInterval(() => { if (root.open && !document.hidden) void refresh(true); }, REFRESH);
     const jobs = cards.map(entry => fill(entry, mine));
-    if (next.kind === "topic" && next.topic === "all") { await Promise.all(jobs); if (mine === run) { status(`${cards.filter(c => c.data).length} of ${cards.length} sections loaded.`); done("Right now is open with the weather, scores, markets and headlines."); } return; }
+    if (next.kind === "topic" && next.topic === "all") { await Promise.all(jobs); if (mine === run && gap) done(reachWords(gap).line); else if (mine === run) { status(`${cards.filter(c => c.data).length} of ${cards.length} sections loaded.`); done("Right now is open with the weather, scores, markets and headlines."); } return; }
     await jobs[0];
     if (mine !== run) return done("I moved on to another lookup before this one finished.");
-    const first = cards[0], spoken = first.data ? first.card.say(first.data) : `I couldn't get that. ${first.error}`;
-    say(spoken, first.data ? "" : "error"); status(spoken);
+    const first = cards[0], spoken = first.data ? first.card.say(first.data) : `I couldn't get that. ${plainReason(first.error)}`;
+    // The page already says why; her line stays the short one.
+    if (!gap) { say(spoken, first.data ? "" : "error"); status(spoken); }
     done(written(first));
     if (root.open && (aloud ?? host.autoSpeak())) void host.speak(spoken);
   }
@@ -391,7 +398,7 @@ export function createNow(root, host) {
     if (!plan || !ui.consent.hidden) return;
     const mine = run; if (!quiet) say("Checking again…");
     await Promise.all(cards.map(entry => fill(entry, mine)));
-    if (!quiet && mine === run) say(`Checked at ${stamp(Date.now())}.`);
+    if (!quiet && mine === run) say(gap ? `Still nothing. I checked at ${stamp(Date.now())}.` : `Checked at ${stamp(Date.now())}.`);
   }
 
   // --- Athena
@@ -415,7 +422,7 @@ export function createNow(root, host) {
 
   /** What goes in the conversation once a lookup has finished. */
   function written({ card, data, error }) {
-    if (!data) return `I couldn't get that. ${error}`;
+    if (!data) return `I couldn't get that. ${plainReason(error)}`;
     const source = card.kind !== "news" ? ` Source: ${[...new Set(data.items.map(i => i.source))].filter(Boolean).join(", ") || (card.kind === "weather" ? "Open-Meteo" : "ESPN")}${data.stale ? `, an older copy from ${stamp(data.at)}` : ""}.` : "";
     return `${(card.write ?? card.say)(data)}${card.write && card.kind === "games" ? "" : source}`;
   }
@@ -433,9 +440,9 @@ export function createNow(root, host) {
   /** One lookup from any door: chat, a chip, a row or the box. */
   function ask(next, options = {}) {
     const gate = planNow(wordsOf(next), { permission: host.permission(), native: host.native() });
-    if (!gate.ok) { stopTalking(); run++; plan = planCards(next, look, homePlace); cards = []; ui.grid.replaceChildren(); clearInterval(timer); renderRails(); ui.consent.hidden = true; say(gate.reason, gate.aegis ? "aegis" : "error"); status(gate.reason); return "refused"; }
+    if (!gate.ok) { stopTalking(); run++; plan = planCards(next, look, homePlace); cards = []; gap = null; frameGap(); ui.grid.replaceChildren(); clearInterval(timer); renderRails(); ui.consent.hidden = true; say(gate.reason, gate.aegis ? "aegis" : "error"); status(gate.reason); return "refused"; }
     if (gate.ask && !options.approved) {
-      stopTalking(); run++; pending = { next, options }; cards = []; ui.grid.replaceChildren(); clearInterval(timer);
+      stopTalking(); run++; pending = { next, options }; cards = []; gap = null; frameGap(); ui.grid.replaceChildren(); clearInterval(timer);
       ui.consent.hidden = false; say("Shall I look this up?"); ui.agree.focus(); return "asked";
     }
     void show(next, options); wake(); return "searching";
@@ -447,6 +454,8 @@ export function createNow(root, host) {
   ui.agree.addEventListener("click", () => { const held = pending; pending = null; if (held) { void show(held.next, held.options); wake(); } });
   ui.brief.addEventListener("click", () => void brief());
   ui.refresh.addEventListener("click", () => void refresh());
+  // The connection is back: look at once, not at the next minute.
+  globalThis.addEventListener("online", () => { if (root.open && gap) void refresh(true); });
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } });
   root.addEventListener("close", () => { stopTalking(); host.hush(); clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; });

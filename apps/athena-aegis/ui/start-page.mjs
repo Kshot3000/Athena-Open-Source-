@@ -6,6 +6,14 @@
  */
 const make = (document, tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 
+/** Things to press: {title, line, icon, tag, act}. */
+export const ideaCards = (document, ideas) => ideas.map(({ title: name, line, icon, tag, act }) => {
+  const card = make(document, "button", "start-idea"); card.type = "button"; card.addEventListener("click", act);
+  if (icon) { const glyph = make(document, "span", "start-glyph"); glyph.style.setProperty("--icon", `url(./assets/olympus/app-${icon}.svg)`); card.append(glyph); }
+  const said = make(document, "span"); said.append(make(document, "strong", "", name)); if (line) said.append(make(document, "small", "", line)); if (tag) said.append(make(document, "em", "", tag)); card.append(said);
+  return card;
+});
+
 /**
  * @param ask whether there is a place for the form; seatForm puts it there
  * @param ideas {title, line, icon, tag, act}: a press fills the box or opens something
@@ -18,12 +26,7 @@ export function startPage(document, { picture, title, words, ask = true, ideas =
   if (ask) page.append(make(document, "div", "start-ask"));
   if (ideas.length) {
     const list = make(document, "div", "start-ideas"); list.dataset.many = String(ideas.length);
-    for (const { title: name, line, icon, tag, act } of ideas) {
-      const card = make(document, "button", "start-idea"); card.type = "button"; card.addEventListener("click", act);
-      if (icon) { const glyph = make(document, "span", "start-glyph"); glyph.style.setProperty("--icon", `url(./assets/olympus/app-${icon}.svg)`); card.append(glyph); }
-      const said = make(document, "span"); said.append(make(document, "strong", "", name)); if (line) said.append(make(document, "small", "", line)); if (tag) said.append(make(document, "em", "", tag)); card.append(said); list.append(card);
-    }
-    page.append(list);
+    list.append(...ideaCards(document, ideas)); page.append(list);
   }
   if (steps.length) { const list = make(document, "ol", "start-steps"); list.append(...steps.map(step => make(document, "li", "", step))); page.append(list); }
   page.append(...more);

@@ -5,6 +5,8 @@
  * clocks: the figures, the stopwatch, a paused timer and the bell. Pure logic:
  * no DOM, no model, and `now` is always given. The row is in clocks-view.mjs.
  */
+import { timerOrder } from "./timer-words.mjs";
+
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 const two = n => String(n).padStart(2, "0");
 /** "9:58", "1:02:03". A timer shows the second that has begun, a stopwatch the one that is over. */
@@ -44,7 +46,8 @@ const AWAY = new RegExp(`^(?:cancel|clear|close|delete|remove|hide|dismiss|get r
 export function parseStopwatchAsk(content, watch = null, lately = false) {
   const said = flat(content).replace(/[.!?]+$/, ""); if (!said || said.length > 80) return null;
   const text = said.replace(LEAD, "").replace(TAIL, "");
-  if (START.test(text)) return "start";
+  // "Time me for 5 minutes" names its end, so it is a timer.
+  if (START.test(text)) return timerOrder(text) ? null : "start";
   if (!watch && !NAMED.test(text)) return null;
   if (lately) { const it = /^(?:(stop|done|time|halt|pause)|(go(?: on)?|resume|continue)|(reset|restart|start over|again))(?: it)?$/i.exec(text); if (it) return it[1] ? "stop" : it[2] ? "go" : "reset"; }
   return RESET.test(text) ? "reset" : GO_ON.test(text) ? "go" : HALT.test(text) ? "stop" : AWAY.test(text) ? "away" : READ.test(text) ? "read" : LAP.test(text) ? "lap" : null;

@@ -14,10 +14,13 @@ const parsers = await Promise.all(order.map(async name =>
 const { availableTools } = await import("../../ui/tool-library.mjs"), screens = availableTools(true, "windows");
 const { splitAsks } = await import("../../ui/two-asks.mjs");
 const { asTyped } = await import("../../ui/typing.mjs");
+const { whereTo } = await import("../../ui/where-to.mjs");
 const { plainView } = await import("../../ui/everyday-asks.mjs");
 /** The app's own route, such as "world" or "reminder", or null for the model. */
 export function routeOf(said, now = new Date()) {
-  const ask = asTyped(splitAsks(said, now)?.[0] ?? said);
+  const typed = asTyped(splitAsks(said, now)?.[0] ?? said), way = whereTo(typed), ask = way?.ask ?? typed;
+  // Out of a page only when one is open, so here "close" goes on.
+  if (["home", "explore"].includes(way?.do)) return way.do === "home" ? "app" : "explore";
   const plain = plainView(ask);
   for (const [name, parse] of parsers) {
     const hit = name === "screenname" ? parse(ask, screens) : name === "task" ? parse(ask, []) : name === "home" ? parse(ask, [], false) : ["reminder", "move", "calendar", "entry", "change", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : name === "meeting" ? parse(ask, { live: true }) : parse(plainly.has(name) ? plain : ask);

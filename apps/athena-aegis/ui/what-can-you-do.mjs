@@ -12,6 +12,10 @@ const LINES = [
   ["Remember things and remind you", null, "remind me at 5 to call Sam"],
   ["Keep your shopping list and your to-dos", ["nav-lists"], "add milk to my shopping list"],
   ["Keep track of spending, water, weight and a journal", ["nav-track"], "I spent 12 dollars on lunch"],
+  ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
+  ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],
+  ["Make a QR code for your wifi, a link or a contact", ["nav-qr"], "make a QR code for my wifi"],
+  ["Make a strong password you can remember", ["nav-password"], "make me a strong password"],
   ["Cook with you, one step at a time, hands free", ["nav-cook"], "cook pancakes with me"],
   ["Tell you what is going on in the world, on a live globe", ["nav-world"], "what's going on in the world?"],
   ["Look things up and write reports with sources", ["nav-jobs"], "research quiet fans and write me a report"],
@@ -25,9 +29,15 @@ const LINES = [
   ["Stay ready by the clock when you close my window", ["nav-stay"], "stay ready when I close you"],
   ["Keep your calendar", ["nav-calendar"], "what's on my calendar tomorrow?"],
   ["Take meeting notes and translate between two people", ["nav-meeting"], "take meeting notes"],
+  ["Tell you what a word means, or find a better one", ["nav-words"], "another word for happy"],
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
+  ["Chart a stock or a coin, and say what it shows", ["nav-markets"], "show me a chart of bitcoin"],
   ["Play chess", ["nav-chess"], "let's play chess"],
+  ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
+  ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
+  ["Read you a book, a few pages or the whole of it", ["nav-books"], "read me a christmas carol"],
+  ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
 ];
 export function helpReply(tools, { child = false } = {}) {
   const here = new Set(tools.map(tool => tool.target));

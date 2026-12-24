@@ -9,7 +9,9 @@ Money, water, weight, blood pressure, blood sugar, medicine, sleep, exercise and
 - "Write in my journal that we went to the lake", "Dear diary, ..."
 - "How much did I spend this week?", "What did I spend on food in November?", "And last month?"
 - "How much weight have I lost this month?", "What's my average blood pressure this week?", "Did I take my pills today?", "What did I write in my journal about the lake?"
-- "No, it was 15", "Undo", "Delete my last expense"
+- "What's my biggest expense this month?", "Did I spend more than last month?", "How much do I spend a week on average?"
+- "Set a grocery budget of $400 a month", "How much is left in my grocery budget?", "Am I over budget?"
+- "No, it was 15", "Undo", "Delete my last expense", "Delete the coffee expense"
 
 These sentences, and the amounts, are in English for now. The rest of the screen is in every language of the menus.
 
@@ -26,13 +28,28 @@ The app reads these sentences itself (`ui/track-words.mjs`), so they work at onc
 - "Did I take my pills?" is answered from what she was told, and she says that she can't know more than that.
 - With a document or a new photo beside the Ask bar, "how much did we spend?" is about that.
 
+## Budgets
+
+A budget is for a week or a month, for one thing or for everything: "Set a grocery budget of $400 a month", "I want to spend less than $100 a week on eating out", "Change my gas budget to 80", "Remove my grocery budget" (`ui/spend-words.mjs`).
+
+- She counts it from what is written down, and from nothing else. She has no look into a bank.
+- When an expense belongs to a budget, she says what it leaves: "That leaves $313.80 of your $400 for groceries this month."
+- "Groceries" are what a shop sells to eat or drink, by the names in `ui/list-aisles.mjs`. "Eating out" is lunch, pizza, a coffee, a restaurant. Both are "Food".
+- One currency each. What was paid in another one is not counted.
+- A week begins on Monday and a month on the 1st. Nothing left over is carried on.
+- "Set a budget of $400 for groceries" means a month. For a trip or a wedding she asks for a week or a month, because a budget for one event can't be kept yet. "My budget is $800" without a week or a month stays a conversation: it is often about something to buy.
+- "Did I spend more than last month?" compares with the same day of last month, and gives the whole month too.
+
 ## On the screen
+
+**Set a budget** is below the chart of Spending. Each budget shows what is left. Press one to change it and × to take it out.
+
 
 Press an entry to change it and × to take it out. **Undo** takes the last change back. The chart draws only what was written down: a day without an entry is a gap, not a zero. **Save as a table** writes a CSV file that any spreadsheet opens. A kind with nothing written down yet shows a picture and how to say it to her. Nothing is written into a log by a press on an example: what is in it is what you wrote or said.
 
 ## Where it is kept
 
-On this device, under `athena.track.v1`, one log for each profile, up to 6,000 entries. It is not shared with a connected phone yet. **Privacy** shows and deletes it, and a backup includes it. Her model is not given the log. It can read what was said in the chat that is open, like everything there, and such a chat never comes back on the home screen or in other chats. What reads as a password or as an order to Athena is refused. It is closed in a child's profile.
+On this device, under `athena.track.v1`, one log for each profile, up to 6,000 entries and 30 budgets. It is not shared with a connected phone yet. **Privacy** shows and deletes it, and a backup includes it. Her model is not given the log. It can read what was said in the chat that is open, like everything there, and such a chat never comes back on the home screen or in other chats. What reads as a password or as an order to Athena is refused. It is closed in a child's profile.
 
 ## Checking it
 

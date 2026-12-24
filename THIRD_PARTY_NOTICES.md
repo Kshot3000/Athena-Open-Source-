@@ -207,6 +207,10 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 - Use: `apps/athena-aegis/ui/vendor/pdfjs`, unmodified. It reads the text of PDF files.
   Its `cmaps` folder is from Adobe's cmap-resources (BSD-3-Clause), with the
   notice in `apps/athena-aegis/ui/vendor/pdfjs/cmaps/LICENSE`.
+  The PDF pages view also uses these folders of the same package, unmodified, each with its licences beside it:
+  `standard_fonts`, the Foxit fonts (BSD-3-Clause, PDFium) and Liberation Sans (SIL Open Font License 1.1), and
+  `wasm`, the readers for scanned pictures from OpenJPEG (BSD-2-Clause) and PDFium's JBIG2 (BSD-3-Clause and
+  Apache-2.0), built by Mozilla (Apache-2.0).
 
 ## Mermaid
 
@@ -775,3 +779,81 @@ the licenses recorded in `athena/models.json`.
 - Source: https://github.com/highlightjs/highlight.js, npm package `@highlightjs/cdn-assets`
 - Licence: BSD 3-Clause, Copyright (c) 2006, Ivan Sagalaev, in `apps/athena-aegis/ui/vendor/highlight/LICENSE`
 - Use: `es/highlight.min.js` with its 36 common languages, unchanged.
+
+## pdf-lib, Cantoo's maintained version, 2.11.1 (the PDF pages view, PDF-PAGES-1)
+
+- Source: https://github.com/cantoo-scribe/pdf-lib, npm package `@cantoo/pdf-lib`, a continuation of https://github.com/Hopding/pdf-lib
+- Licence: MIT, Copyright (c) 2019 Andrew Dillon, in `apps/athena-aegis/ui/vendor/pdf-lib/LICENSE`, with the licences of
+  what is built into the file: culori, fflate, html-entities and node-html-better-parser (MIT) and tslib (0BSD).
+- Use: `dist/pdf-lib.esm.min.js`, unchanged, as `pdf-lib.min.mjs`. SHA-256
+  `ac197f002ca7b6f7789334be108ee13a97928b561eafa774d303d43bb7dd7fd1`. Package integrity on npm:
+  `sha512-lYuRJFfXgoP8WVE8HYSeoLfDcnSXmjMLmdZS7YvmYHngbcZfiqDOruHrZBqjYizkrNa4ad1yW4WCrPYyb26T3Q==`.
+
+## EFF's long word list (passwords made of words, STRONG-PASSWORD-1)
+
+- Source: https://www.eff.org/dice, `eff_large_wordlist.txt`, by Joseph Bonneau for the Electronic Frontier Foundation,
+  taken from the PyPI package `diceware` 1.0.1 (SHA-256 of that file
+  `addd35536511597a02fa0a9ff1e5284677b8883b83e986e43f15a3db996b903e`). None of the package's code is used.
+- Licence: Creative Commons Attribution 3.0 United States (https://creativecommons.org/licenses/by/3.0/us/).
+- Use: all 7,776 words, without the dice numbers, in `apps/athena-aegis/ui/password-words.mjs`. EFF does not endorse Athena.
+
+## Open English WordNet 2026 (the Dictionary, DICTIONARY-1)
+
+- Source: https://github.com/globalwordnet/english-wordnet, tag `2026-edition` (commit
+  `31eff7383c1e4e23e795047ee6ffa5299cc21155`). SHA-256 of GitHub's source archive of that tag:
+  `de26452740b1440d55f095a5a2909aec96dd068caf0445328ad7a23b3c451ae5`.
+- Licence: Creative Commons Attribution 4.0 International, by the Open English WordNet team. Derived from Princeton
+  WordNet, Copyright 2011 by Princeton University, under the WordNet License. Both texts are in
+  `apps/athena-aegis/ui/vendor/wordnet/LICENSE.txt`. Neither endorses Athena.
+- Use: the words, meanings, examples, sounds and links between words, changed in form: cut into 515 small files by
+  `apps/athena-aegis/release/build_dictionary.py`. Proper names are left out, and so are links from other words to
+  those marked as obscene or as ethnic slurs. None of the project's code is used.
+
+## MagicTouch (cutting things out of photos, CUT-OUT-1)
+
+- MediaPipe's MagicTouch interactive segmenter, float32 version 1, by Google (Valentin Bazarevsky, Ben Hahn),
+  https://github.com/google-ai-edge/mediapipe. Apache-2.0, as its model card says. 6.2 MB, unmodified, from
+  https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite
+  SHA-256 `e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25`.
+- Shipped in `apps/athena-aegis/ui/vendor/cutout/` with its `LICENSE` and `manifest.json`;
+  `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
+  0.10.35 listed under Hand tracking.
+
+## TradingView Lightweight Charts
+
+- Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0
+- License: Apache-2.0
+- Notice: TradingView Lightweight Charts™, Copyright (c) 2026 TradingView, Inc.
+  https://www.tradingview.com/. It includes parts of tslib, (c) Microsoft
+  Corporation, BSD Zero Clause License.
+- Use: draws the chart in the Markets view. The standalone production file is
+  unchanged in `apps/athena-aegis/ui/vendor/lightweight-charts/`, with the licence
+  beside it. "Charts by TradingView" under the chart opens their site.
+
+## foliate-js, with zip.js and fflate (the Books page, BOOKS-1)
+
+- Source: https://github.com/johnfactotum/foliate-js, commit `78914aef4466eb960965702401634c2cb348e9b1` (2026-05-01; the
+  project makes no numbered releases). Licence: MIT, Copyright (c) 2022 John Factotum, in
+  `apps/athena-aegis/ui/vendor/foliate/LICENSE`.
+- Use: the files that find the chapters of a book, unchanged, in `apps/athena-aegis/ui/vendor/foliate/`. Its page
+  renderer is not used. SHA-256:
+  - `epub.js` `dfe347495039e9b5991478986ec6b7713cf9efbcd8f475a77ef7b967c5176298`
+  - `epubcfi.js` `e1a688ad5c84bf31f33cef467f92c7a6d060a0f17ec37c1d3c048e9c7b1cf645`
+  - `mobi.js` `016526df13a9f11ee6671a8c74346e1cf41fe6bdfe50165fdcbf744f015694f3`
+  - `vendor/zip.js` `2a0d43157e4a447c6e43351225758795b75a33e8dfec10c6767248df2182949a`: parts of
+    [zip.js](https://github.com/gildas-lormeau/zip.js), BSD-3-Clause, Copyright (c) 2023 Gildas Lormeau, as foliate-js
+    ships them. Licence in `vendor/LICENSE-zip.js`.
+  - `vendor/fflate.js` `e63bcc21f83a43e5f71d5cbefd351ff4d4dbd57bef8b29ad65c8bd65752f6e6b`: one function of
+    [fflate](https://github.com/101arrowz/fflate), MIT, Copyright (c) 2023 Arjun Barrett, as foliate-js ships it. Licence in
+    `vendor/LICENSE-fflate`.
+
+## Standard Ebooks (four books that come with Athena, BOOKS-1)
+
+- Source: https://github.com/standardebooks, one repository for each book, at the commits named in
+  `apps/athena-aegis/release/build_books.mjs`: A Christmas Carol (Charles Dickens), Alice's Adventures in Wonderland (Lewis
+  Carroll, pictures by John Tenniel), The Wonderful Wizard of Oz (L. Frank Baum) and The Adventures of Sherlock Holmes
+  (Arthur Conan Doyle). The checksums of the files made from them are in `apps/athena-aegis/ui/vendor/books/books.json`.
+- Licence: the texts and pictures are in the public domain in the United States, and Standard Ebooks gives its own work to
+  the public domain with CC0 1.0. Its statement is in `apps/athena-aegis/ui/vendor/books/LICENSE.md`. Standard Ebooks does
+  not endorse Athena.
+- Use: every word as it is. The style sheets are left out and the pictures made smaller.

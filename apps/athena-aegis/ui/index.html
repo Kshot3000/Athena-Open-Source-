@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./pulse.css">
 <link rel="stylesheet" href="./now.css">
+<link rel="stylesheet" href="./markets.css">
 <link rel="stylesheet" href="./sky.css">
 <link rel="stylesheet" href="./molecule.css">
 <link rel="stylesheet" href="./music.css">
@@ -51,6 +52,14 @@
 <link rel="stylesheet" href="./clocks.css">
 <link rel="stylesheet" href="./cook.css">
 <link rel="stylesheet" href="./track.css">
+<link rel="stylesheet" href="./qr.css">
+<link rel="stylesheet" href="./password.css">
+<link rel="stylesheet" href="./guess.css">
+<link rel="stylesheet" href="./sudoku.css">
+<link rel="stylesheet" href="./odds.css">
+<link rel="stylesheet" href="./books.css">
+<link rel="stylesheet" href="./words.css">
+<link rel="stylesheet" href="./pdf.css">
 <link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
@@ -111,6 +120,7 @@
         <p class="oly-page-line">Your files, photos and this computer.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-files" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Files</b></strong><span class="ability-line">Choose files to ask about</span></span></button>
+          <button type="button" id="nav-pdf" class="ability" aria-haspopup="dialog" aria-controls="pdf"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pdf.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">PDF pages</b></strong><span class="ability-line">Combine, fill in and sign</span></span></button>
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
           <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
@@ -123,6 +133,8 @@
         <p class="oly-page-line">See what is happening, near and far.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-now" class="ability" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Right now</b></strong><span class="ability-line">Weather, news, sports and markets</span></span></button>
+          <button type="button" id="nav-sports" class="ability" aria-haspopup="dialog" aria-controls="sports"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sports.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sports and odds</b></strong><span class="ability-line">Games, odds and what people expect</span></span></button>
+          <button type="button" id="nav-markets" class="ability" aria-haspopup="dialog" aria-controls="markets"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-markets.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Markets</b></strong><span class="ability-line">Stock and crypto charts, explained</span></span></button>
           <button type="button" id="nav-world" class="ability" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">World</b></strong><span class="ability-line">Events and places on a turning Earth</span></span></button>
           <button type="button" id="nav-map" class="ability" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Maps</b></strong><span class="ability-line">Find a street or a town, even offline</span></span></button>
           <button type="button" id="nav-places" class="ability" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Real places</b></strong><span class="ability-line">Walk around real places in 3D</span></span></button>
@@ -140,6 +152,8 @@
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
+          <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">For your wifi, a link or a contact</span></span></button>
+          <button type="button" id="nav-password" class="ability" aria-haspopup="dialog" aria-controls="password"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-password.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Strong passwords</b></strong><span class="ability-line">Easy to remember, hard to guess</span></span></button>
         </div>
       </section>
       <section class="oly-page" id="page-learn" aria-labelledby="page-learn-title" hidden>
@@ -148,6 +162,8 @@
         <div class="oly-abilities">
           <button type="button" id="nav-lessons" class="ability" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lessons</b> <small id="lessons-due"></small></strong><span class="ability-line">Learn a subject step by step</span></span></button>
           <button type="button" id="nav-wiki" class="ability" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Wikipedia</b></strong><span class="ability-line">Look things up, even offline</span></span></button>
+          <button type="button" id="nav-books" class="ability" aria-haspopup="dialog" aria-controls="books"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-books.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Books</b></strong><span class="ability-line">Read a book, or let her read it to you</span></span></button>
+          <button type="button" id="nav-words" class="ability" aria-haspopup="dialog" aria-controls="words"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-words.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Dictionary</b></strong><span class="ability-line">What words mean, and better ones</span></span></button>
           <button type="button" id="nav-translate" class="ability" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Translator</b></strong><span class="ability-line">Talk with someone in another language</span></span></button>
           <button type="button" id="nav-body" class="ability" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Human body</b></strong><span class="ability-line">Explore the body in 3D</span></span></button>
           <button type="button" id="nav-molecules" class="ability" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Molecules</b></strong><span class="ability-line">Turn molecules around in 3D</span></span></button>
@@ -159,6 +175,8 @@
         <p class="oly-page-line">Take a break.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-chess" class="ability" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Chess</b></strong><span class="ability-line">Play a game against her</span></span></button>
+          <button type="button" id="nav-guess" class="ability" aria-haspopup="dialog" aria-controls="guess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-guess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Guess the word</b></strong><span class="ability-line">Six tries, and a new word every day</span></span></button>
+          <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
           <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
           <button type="button" id="nav-room" class="ability" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">In your room</b></strong><span class="ability-line">See Athena in your own room</span></span></button>
@@ -424,6 +442,7 @@
     <button type="button" class="w-close" data-w="close" aria-label="Close World">×</button>
   </header>
   <div class="w-tabs"><button type="button" data-w="layers-tab" aria-expanded="false">Layers</button><button type="button" data-w="events-tab" aria-expanded="false">Events</button></div>
+  <p class="w-offline" data-w="offline" role="status" hidden><strong data-w="offline-title"></strong> <span data-w="offline-more"></span></p>
   <section class="w-panel w-layers" aria-label="Live layers"><h2>Live layers</h2><div data-w="layers"></div></section>
   <section class="w-panel w-events" aria-label="Events"><h2>Events <small data-w="count"></small></h2><p data-w="empty" class="w-empty"></p><button type="button" class="w-gold" data-w="live">Go live</button><div class="w-list" data-w="list"></div></section>
   <article class="w-card" data-w="card" aria-label="Selected event" hidden>
@@ -591,6 +610,10 @@
         <button type="button" class="start-idea" data-topic="Sleep research"><span class="start-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span><strong>Sleep research</strong><small>What studies found this month</small></span></button>
       </div>
     </section>
+    <section class="pulse-start" data-pulse="without" aria-label="Without the internet" hidden>
+      <h3>These work without the internet</h3>
+      <div class="start-ideas" data-many="3" data-pulse="without-list"></div>
+    </section>
     <p class="pulse-hint" data-pulse="hint" hidden></p>
     <div class="pulse-days" data-pulse="days" role="group" aria-label="Items found each day, oldest first"></div>
     <div class="pulse-tools">
@@ -655,6 +678,59 @@
   </footer>
 </dialog>
 
+<dialog id="markets" class="pulse now markets" aria-labelledby="markets-title">
+  <header class="pulse-bar">
+    <h2 id="markets-title" tabindex="-1" autofocus>Markets</h2>
+    <form class="pulse-form" data-markets="form">
+      <label class="sr-only" for="markets-input">Find a stock or a coin</label>
+      <input id="markets-input" data-markets="input" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A company, a coin or a symbol">
+      <button type="submit">Show</button>
+      <ul class="markets-found" data-markets="found" aria-label="Found" hidden></ul>
+    </form>
+    <button type="button" class="pulse-close" data-markets="close" aria-label="Close markets">×</button>
+  </header>
+  <div class="markets-body" data-markets="body">
+    <aside class="markets-side" aria-label="Lists">
+      <div class="now-rail now-leagues" data-markets="lists" role="group" aria-label="Which list"></div>
+      <ul class="now-prices markets-list" data-markets="list"></ul>
+    </aside>
+    <div class="markets-main" data-markets="main" data-state="empty">
+      <div data-markets="gap" hidden></div>
+      <section class="now-card markets-stage" aria-label="Chart">
+        <div class="markets-head">
+          <div class="markets-title"><h3 data-markets="name"></h3><button type="button" data-markets="watch" aria-pressed="false">Add to my list</button></div>
+          <p class="markets-price" data-markets="price"></p>
+          <dl class="now-facts" data-markets="facts"></dl>
+        </div>
+        <div class="markets-tools">
+          <div class="markets-set" data-markets="ranges" role="group" aria-label="How far back"></div>
+          <div class="markets-acts">
+            <button type="button" data-markets="drawings" aria-expanded="false">Indicators</button><button type="button" data-markets="compare">Compare</button><button type="button" data-markets="mark" aria-pressed="false">Mark a price</button><button type="button" data-markets="unmark" hidden>Remove marks</button>
+            <div class="markets-menu" data-markets="menu" role="group" aria-label="Indicators" hidden><div class="markets-set" data-markets="style" role="group" aria-label="How it is drawn"></div><div data-markets="switches"></div></div>
+          </div>
+        </div>
+        <form class="markets-pair" data-markets="pair" hidden><label class="sr-only" for="markets-other">Compare with</label><input id="markets-other" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Compare with, such as gold or Ethereum"><button type="submit">Compare</button></form>
+        <p class="markets-readout" data-markets="readout"></p>
+        <div class="markets-chart" data-markets="chart" tabindex="0" role="application" aria-label="Chart"></div>
+        <div class="markets-under"><button type="button" class="markets-credit" data-markets="credit">Charts by TradingView</button><span></span><button type="button" data-markets="wider" aria-label="See more of the past">−</button><button type="button" data-markets="nearer" aria-label="Look closer">+</button><button type="button" data-markets="whole">Reset view</button></div>
+      </section>
+      <div class="markets-pages">
+        <section class="now-card" aria-labelledby="markets-read"><header><h3 id="markets-read">What the chart says</h3><small>From the daily chart</small></header><p class="markets-said" data-markets="said"></p><div class="markets-signs" data-markets="read"></div><button type="button" class="now-more" data-markets="ask">Ask Athena about this chart</button><p class="now-note">This describes past prices. It is not a forecast or financial advice.</p></section>
+        <section class="now-card" aria-labelledby="markets-news"><header><h3 id="markets-news">In the news</h3><small>Google News</small></header><ol class="now-stories" data-markets="news"></ol></section>
+      </div>
+    </div>
+  </div>
+  <section class="pulse-panel now-consent" data-markets="consent" aria-label="Permission" hidden>
+    <p data-markets="sources"></p>
+    <button type="button" class="now-gold" data-markets="agree">Look it up</button>
+  </section>
+  <footer class="now-athena">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
+    <p data-markets="line"></p>
+    <div><button type="button" data-markets="refresh">Check again</button><button type="button" class="now-gold" data-markets="brief">Brief me</button></div>
+    <span class="sr-only" role="status" aria-live="polite" data-markets="status"></span>
+  </footer>
+</dialog>
 <dialog id="now" class="pulse now" aria-labelledby="now-title">
   <header class="pulse-bar">
     <h2 id="now-title" tabindex="-1" autofocus>Right now</h2>
@@ -677,6 +753,37 @@
     <p data-now="line"></p>
     <div><button type="button" data-now="refresh">Check again</button><button type="button" class="now-gold" data-now="brief">Brief me</button></div>
     <span class="sr-only" role="status" aria-live="polite" data-now="status"></span>
+  </footer>
+</dialog>
+
+<dialog id="sports" class="pulse now sports" aria-labelledby="sports-title">
+  <header class="pulse-bar">
+    <h2 id="sports-title" tabindex="-1" autofocus>Sports and odds</h2>
+    <form class="pulse-form" data-sports="form">
+      <label class="sr-only" for="sports-input">Find a game</label>
+      <input id="sports-input" data-sports="input" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A team or a league">
+      <button type="submit">Find</button>
+    </form>
+    <button type="button" class="pulse-close" data-sports="close" aria-label="Close Sports and odds">×</button>
+  </header>
+  <nav class="now-rail now-leagues" data-sports="leagues" aria-label="Leagues"></nav>
+  <div class="sports-tabs" data-sports="views">
+    <div data-sports="tabs" role="group" aria-label="What to show"></div>
+    <div data-sports="format" role="group" aria-label="How prices are written"></div>
+  </div>
+  <div class="sports-stage" data-sports="stage">
+    <div class="sports-list" data-sports="list" role="region" aria-label="Games" tabindex="0"></div>
+    <div class="sports-detail" data-sports="detail" role="region" aria-label="Details" tabindex="0"></div>
+  </div>
+  <section class="pulse-panel now-consent" data-sports="consent" aria-label="Permission" hidden>
+    <p>Athena will ask ESPN and Polymarket from this device. Only the league, game or market you look at goes with it. No account or key is used, and no bet can be placed here.</p>
+    <button type="button" class="now-gold" data-sports="agree">Look it up</button>
+  </section>
+  <footer class="now-athena">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
+    <p data-sports="line" tabindex="0"></p>
+    <div><button type="button" data-sports="refresh">Check again</button><button type="button" class="now-gold" data-sports="brief">Read it to me</button></div>
+    <span class="sr-only" role="status" aria-live="polite" data-sports="status"></span>
   </footer>
 </dialog>
 
@@ -948,6 +1055,10 @@
       <p>Athena composes these the moment you choose one, on recordings of real instruments. No two are the same.</p>
       <div class="music-moods" data-music="moods"></div>
     </section>
+    <section class="music-sounds" aria-labelledby="music-sounds">
+      <h3 id="music-sounds">Sounds to rest by</h3>
+      <ol class="music-rows" data-music="sounds"></ol>
+    </section>
     <section aria-labelledby="music-known">
       <h3 id="music-known">Pieces she knows</h3>
       <ol class="music-rows" data-music="known"></ol>
@@ -966,6 +1077,7 @@
   </div>
   <div class="music-card" data-music="card" aria-hidden="true"><strong></strong><span></span></div>
   <aside class="pulse-panel music-panel" data-music="queue" aria-label="Playing next" hidden><h3>Playing next</h3><ol class="music-rows" data-music="coming"></ol></aside>
+  <aside class="pulse-panel music-panel music-rest" data-music="rest" aria-label="Stop after a while" hidden><h3>Stop after a while</h3><p>The music gets softer at the end, then stops. Nothing rings.</p><div data-music="ends" role="group" aria-label="Stop after a while"></div><button type="button" data-music="unend" hidden>Let it go on</button></aside>
   <aside class="pulse-panel music-panel" data-music="looks" aria-label="Visuals" hidden><h3>Visuals</h3><div class="music-scenes" data-music="scenes" role="group" aria-label="Visuals"></div><button type="button" data-music="auto">Change by itself</button></aside>
   <footer class="pulse-foot music-bar">
     <div class="music-line"><span data-music="at"></span><div class="sky-bar"><div class="sky-track"></div><input type="range" min="0" step="1" value="0" data-music="seek" aria-label="Place in the song"></div><span data-music="long"></span></div>
@@ -978,6 +1090,7 @@
       <button type="button" data-music="once" aria-label="Repeat this one" title="Repeat this one"></button>
     </div>
     <div class="music-more">
+      <button type="button" data-music="show-rest" aria-expanded="false" aria-label="Stop after a while" title="Stop after a while"></button>
       <button type="button" data-music="show-looks" aria-expanded="false" aria-label="Visuals" title="Visuals"></button>
       <button type="button" data-music="show-queue" aria-expanded="false" aria-label="Playing next" title="Playing next"></button>
       <label class="music-volume"><span class="sr-only">Volume</span><i data-music="speaker" aria-hidden="true"></i><input type="range" min="0" max="100" value="80" data-music="volume" aria-label="Volume"></label>
@@ -1251,32 +1364,47 @@
     <p>A PIN keeps a child in their profile and others out of yours. It does not encrypt your notes and chats: someone who knows computers and can sign in to this device could still read them.</p>
   </section>
 </dialog>
-<dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title">
-  <div class="dialog-head"><h2 id="backup-title">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
-  <p data-backup="status" role="status"></p>
-  <h3>Make a backup</h3>
-  <p>One file with everything she keeps for you: notes, chats, reminders, tasks, the things she made, and your settings. It is locked on this device before it is saved.</p>
-  <p data-backup="chats" hidden>Chats are not kept on this device, so they will not be in it.</p>
-  <form data-backup="make" class="backup-two">
-    <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
-    <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
-    <button type="submit" data-backup="save" class="primary">Save a backup</button>
-  </form>
-  <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
-  <p data-backup="last"></p>
-  <h3>Put a backup back</h3>
-  <form data-backup="unlock" class="backup-two">
-    <label>Backup file<input type="file" data-backup="file"></label>
-    <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
-    <button type="submit" data-backup="open">Open the backup</button>
-  </form>
-  <section data-backup="found" aria-labelledby="backup-when" hidden>
-    <h4 id="backup-when" data-backup="when" tabindex="-1"></h4>
-    <ul data-backup="list"></ul>
-    <button type="button" data-backup="restore">Put it back</button>
+<dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title" data-state="make">
+  <div class="dialog-head"><h2 id="backup-title" tabindex="-1">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
+  <div class="oly-choice backup-which" data-backup="which" role="radiogroup" aria-labelledby="backup-title">
+    <label><input type="radio" name="backup-which" value="make" checked><span>Make a backup</span></label>
+    <label><input type="radio" name="backup-which" value="restore"><span>Put a backup back</span></label>
+  </div>
+  <section class="backup-make" aria-label="Make a backup">
+    <p>One file with everything she keeps for you. It is locked on this device before it is saved.</p>
+    <div class="backup-inside">
+      <ul data-backup="inside" aria-label="What goes in"></ul>
+      <button type="button" data-backup="more" aria-expanded="false" hidden></button>
+      <p data-backup="chats" hidden>Chats are not kept on this device, so they will not be in it.</p>
+      <p data-backup="last"></p>
+    </div>
+    <form data-backup="make" class="backup-two">
+      <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200" aria-describedby="backup-hint"></label>
+      <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200" aria-describedby="backup-hint"></label>
+      <p id="backup-hint" data-backup="hint"></p>
+      <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
+      <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
+      <button type="submit" data-backup="save" class="primary">Save a backup</button>
+    </form>
   </section>
-  <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
-  <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p>
+  <section class="backup-restore" aria-label="Put a backup back">
+    <form data-backup="unlock">
+      <label class="backup-file"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span><span><strong data-backup="name">Choose your backup file</strong><small data-backup="size">or drop it here</small></span><input type="file" data-backup="file" aria-label="Backup file"></label>
+      <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
+      <label class="backup-show"><input type="checkbox" data-backup="peek">Show the password</label>
+      <button type="submit" data-backup="open" class="primary">Open the backup</button>
+    </form>
+  </section>
+  <section class="backup-found" data-backup="found" aria-labelledby="backup-when" hidden>
+    <h3 id="backup-when" data-backup="when" tabindex="-1" aria-describedby="backup-calm"></h3>
+    <p id="backup-calm">Your backup is open. Nothing has been changed yet.</p>
+    <div class="backup-inside"><ul data-backup="list"></ul></div>
+    <p>What is not in this backup stays as it is.</p>
+    <div class="backup-end"><button type="button" data-backup="restore" class="primary">Put it back</button><button type="button" data-backup="other">Choose another file</button></div>
+  </section>
+  <p class="backup-said" data-backup="status" role="status"></p>
+  <button type="button" class="backup-done primary" data-backup="done">Done</button>
+  <details class="text-more"><summary>What is not in a backup</summary><p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p></details>
 </dialog>
 <dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title" closedby="any">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
@@ -1373,9 +1501,26 @@
     <h2 id="memory-title">What Athena remembers</h2>
     <button type="button" id="memory-close" aria-label="Close memory">×</button>
   </div>
-  <p>Athena keeps only the notes you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device, and on any device you connect below. They are refused if they look like a password, key or card number.</p>
+  <p class="memory-lead">She keeps only what you ask her to keep.</p>
+  <input type="search" id="memory-find" class="memory-find" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a note" aria-label="Find a note" hidden>
   <ul id="memory-list" class="memory-list" aria-label="Remembered notes"></ul>
-  <p id="memory-empty">Nothing remembered yet.</p>
+  <p id="memory-none" role="status" hidden>No note has these words.</p>
+  <div id="memory-empty" class="memory-empty">
+    <strong>Nothing remembered yet.</strong>
+    <p>Tell her something worth keeping. Start with one of these:</p>
+    <div class="memory-ideas">
+      <button type="button" data-start="Remember that my name is ">Your name</button>
+      <button type="button" data-start="Remember that I like my answers ">How you like answers</button>
+      <button type="button" data-start="Remember that the spare key is ">Where something is</button>
+    </div>
+  </div>
+  <button type="button" id="memory-more" class="memory-more" aria-controls="memory-list" hidden></button>
+  <div class="memory-actions"><button type="button" id="memory-tell" class="primary">Tell her something new</button><span id="memory-actions"><button type="button" id="memory-forget-all" class="memory-all">Forget all notes</button></span></div>
+  <details class="text-more memory-how">
+    <summary>How her memory works</summary>
+    <p>Start a message with <strong>remember that</strong> to keep a note, or <strong>forget that</strong> to remove one.</p>
+    <p>Notes stay on this device, and on any device you connect below. She refuses anything that looks like a password, key or card number.</p>
+  </details>
   <section id="memory-share" class="memory-share" aria-labelledby="memory-share-title">
     <h3 id="memory-share-title" class="memory-subhead">Your devices</h3>
     <p class="memory-hint">Connect your PC and phone and both have the same notes and lists. They go straight from one to the other over your own Wi-Fi, encrypted, with no cloud or account. What you remove on one is gone on both.</p>
@@ -1400,13 +1545,13 @@
     </form>
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
+  <h3>Your chats</h3>
   <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep chats on this device between launches</label>
   <p id="memory-keep-hint" class="memory-hint">Off: chats are cleared when the app closes.</p>
   <p id="unsavable-chat-hint" class="memory-hint" role="status" hidden></p>
   <button type="button" id="unsavable-chat-memory-only" class="runtime-action" hidden>Keep in memory only</button>
   <label class="memory-keep"><input type="checkbox" id="earlier-chats"> Use what I said in earlier chats when it helps</label>
   <p id="earlier-chats-hint" class="memory-hint"></p>
-  <div class="memory-actions"><button type="button" id="memory-forget-all" class="runtime-action">Forget all notes</button></div>
 </dialog>
 
 <dialog id="reminders" class="about-dialog memory-dialog reminders" aria-labelledby="reminders-title" closedby="any">
@@ -1578,6 +1723,201 @@
   <p class="lists-hint" data-lists="hint" hidden>Each thing you add becomes a star here. Tick them all off and the constellation lights up.</p>
   <p class="lists-status" data-lists="status" role="status"><span data-lists="said"></span><button type="button" data-lists="undo" hidden>Undo</button></p>
 </dialog>
+<dialog id="qr" class="pulse qr" aria-labelledby="qr-title">
+  <header class="pulse-bar">
+    <h2 id="qr-title" tabindex="-1">QR codes</h2>
+    <button type="button" class="pulse-close" data-qr="close" aria-label="Close QR codes">×</button>
+  </header>
+  <form class="qr-make" data-qr="form" autocomplete="off" novalidate>
+    <h3>What should the code do?</h3>
+    <div class="qr-kinds" role="group" aria-label="What should the code do?"><button type="button" data-qr-kind="wifi" aria-pressed="true">Join my wifi</button><button type="button" data-qr-kind="link" aria-pressed="false">Open a link</button><button type="button" data-qr-kind="phone" aria-pressed="false">Call a number</button><button type="button" data-qr-kind="contact" aria-pressed="false">Save a contact</button><button type="button" data-qr-kind="text" aria-pressed="false">Show a text</button></div>
+    <div class="qr-fields" data-qr-for="wifi">
+      <label class="qr-line"><span>Network name</span><input data-qr-field="name" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+      <label class="qr-line" data-qr="locked"><span>Password</span><input data-qr-field="password" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+      <div class="qr-checks"><label class="qr-check"><input type="checkbox" data-qr-field="open"><span>It has no password</span></label><label class="qr-check"><input type="checkbox" data-qr-field="hidden"><span>The network is hidden</span></label></div>
+    </div>
+    <div class="qr-fields" data-qr-for="link" hidden><label class="qr-line"><span>Web address</span><input data-qr-field="link" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example.com" enterkeyhint="done"></label></div>
+    <div class="qr-fields" data-qr-for="phone" hidden><label class="qr-line"><span>Phone number</span><input data-qr-field="phone" type="tel" maxlength="40" autocomplete="off" enterkeyhint="done"></label></div>
+    <div class="qr-fields" data-qr-for="contact" hidden>
+      <label class="qr-line"><span>Full name</span><input data-qr-field="full" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="next"></label>
+      <label class="qr-line"><span>Phone number</span><input data-qr-field="phone" type="tel" maxlength="40" autocomplete="off" enterkeyhint="next"></label>
+      <label class="qr-line"><span>Email address</span><input data-qr-field="email" type="email" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"></label>
+    </div>
+    <div class="qr-fields" data-qr-for="text" hidden><label class="qr-line"><span>Your text</span><textarea data-qr-field="text" rows="4"></textarea></label></div>
+    <p class="qr-problem" data-qr="problem" role="status" hidden></p>
+    <p class="qr-hint" data-qr="hint">What you type stays on this device and is gone when you close this page.</p>
+  </form>
+  <section class="qr-show" aria-label="Your QR code">
+    <div class="qr-none" data-qr="none"><img src="./assets/start/qr.webp" alt="" decoding="async"><p>Your code appears here as you type. A phone's camera reads it.</p></div>
+    <div class="qr-paper" data-qr="paper" hidden></div>
+    <p class="qr-does" data-qr="does"></p>
+    <div class="qr-acts" data-qr="acts" hidden><button type="button" class="qr-gold" data-qr="save">Save picture</button><button type="button" data-qr="print">Print</button></div>
+    <p class="qr-said" data-qr="said" role="status"></p>
+  </section>
+</dialog>
+<dialog id="pdf" class="pulse pdf" data-state="none" aria-labelledby="pdf-title">
+  <header class="pulse-bar">
+    <h2 id="pdf-title" tabindex="-1">PDF pages</h2>
+    <button type="button" class="pulse-close" data-pdf="close" aria-label="Close PDF pages">×</button>
+  </header>
+  <input type="file" data-pdf="files" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp" multiple hidden aria-label="PDFs and photos">
+  <section class="pdf-first start">
+    <img class="start-art" src="./assets/start/pdf.webp" alt="" decoding="async">
+    <h3>Put your PDF in order</h3>
+    <p class="start-words">Combine files, change the pages, fill one in, sign it or make it smaller. Your files stay on this device and are never changed: you save a new one.</p>
+    <div class="pulse-actions"><button type="button" class="pdf-gold" data-pdf="choose">Choose PDFs or photos</button></div>
+    <ol class="start-steps"><li>Choose one file or many</li><li>Put the pages in order</li><li>Write on a page or sign it</li><li>Save it as a new PDF</li></ol>
+  </section>
+  <section class="pdf-all" aria-label="The pages">
+    <div class="pdf-tools" role="group" aria-label="Change the pages">
+      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="shrink">Make smaller</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
+    </div>
+    <ol class="pdf-list" data-pdf="list" tabindex="0" aria-label="The pages, in order"></ol>
+    <div class="pdf-foot"><p data-pdf="count"></p><button type="button" data-pdf="part" hidden>Save chosen pages</button><button type="button" class="pdf-gold" data-pdf="save">Save PDF</button></div>
+  </section>
+  <section class="pdf-one" aria-label="One page">
+    <div class="pdf-tools" role="group" aria-label="Put on the page">
+      <button type="button" data-pdf="sign">Sign</button><button type="button" data-pdf="text">Write</button><button type="button" data-pdf="date">Today's date</button><button type="button" data-pdf="tick">Tick</button>
+      <span class="pdf-change" data-pdf="change" hidden><input data-pdf="words" maxlength="200" aria-label="The words on the page" placeholder="Your words" autocomplete="off" enterkeyhint="done"><button type="button" data-pdf="smaller">Smaller</button><button type="button" data-pdf="larger">Larger</button><button type="button" data-pdf="away">Take away</button></span>
+    </div>
+    <div class="pdf-stage" data-pdf="stage" tabindex="0" aria-label="The page"><div class="pdf-sheet" data-pdf="sheet"><canvas data-pdf="paper"></canvas></div></div>
+    <div class="pdf-foot"><button type="button" data-pdf="before" aria-label="Previous page">‹</button><p data-pdf="where"></p><button type="button" data-pdf="after" aria-label="Next page">›</button><button type="button" data-pdf="closer" aria-pressed="false">Closer</button><button type="button" class="pdf-gold" data-pdf="done">Done</button></div>
+  </section>
+  <section class="pdf-card" data-pdf="pad" role="group" aria-label="Your signature" hidden>
+    <h3>Your signature</h3>
+    <div class="pdf-pad"><canvas data-pdf="ink" role="img" aria-label="Draw your signature here"></canvas><span data-pdf="here">Draw it here</span></div>
+    <label class="pdf-line"><span>Or type your name</span><input data-pdf="name" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+    <p class="pdf-hint">This is a picture of your signature, like one on paper. It is gone when you close Athena.</p>
+    <div class="pdf-do"><button type="button" data-pdf="clear">Clear</button><button type="button" data-pdf="leave">Cancel</button><button type="button" class="pdf-gold" data-pdf="place">Put it on the page</button></div>
+  </section>
+  <section class="pdf-card" data-pdf="less" role="group" aria-label="Make the PDF smaller" hidden>
+    <h3>Make it smaller</h3>
+    <p class="pdf-hint" data-pdf="now" role="status"></p>
+    <div class="pdf-sizes" role="radiogroup" aria-label="How small">
+      <label data-size="clear" hidden><input type="radio" name="pdf-size"><span><b>Clearest</b><small>Good for printing</small></span><output></output></label>
+      <label data-size="email" hidden><input type="radio" name="pdf-size"><span><b>For email</b><small>Reads well on a screen</small></span><output></output></label>
+      <label data-size="small" hidden><input type="radio" name="pdf-size"><span><b>As small as it gets</b><small>Small print in scans may blur</small></span><output></output></label>
+    </div>
+    <p class="pdf-hint" data-pdf="fits"></p>
+    <div class="pdf-do"><button type="button" data-pdf="keep">Cancel</button><button type="button" class="pdf-gold" data-pdf="least">Save smaller PDF</button></div>
+  </section>
+  <form class="pdf-card" data-pdf="lock" aria-label="A locked PDF" autocomplete="off" hidden>
+    <h3>This PDF is locked</h3>
+    <p class="pdf-hint" data-pdf="why"></p>
+    <label class="pdf-line"><span>Password</span><input type="password" data-pdf="password" maxlength="127" autocomplete="off"></label>
+    <div class="pdf-do"><button type="button" data-pdf="skip">Leave it out</button><button type="submit" class="pdf-gold" data-pdf="unlock">Open it</button></div>
+  </form>
+  <p class="pdf-said" data-pdf="said" role="status"></p>
+</dialog>
+<dialog id="guess" class="pulse guess" aria-labelledby="guess-title">
+  <header class="pulse-bar">
+    <h2 id="guess-title" tabindex="-1">Guess the word</h2>
+    <button type="button" class="pulse-close" data-guess="close" aria-label="Close Guess the word">×</button>
+  </header>
+  <div class="guess-kinds" role="group" aria-label="Which word"><button type="button" data-guess-kind="day" aria-pressed="true">Today's word</button><button type="button" data-guess-kind="4" aria-pressed="false">4 letters</button><button type="button" data-guess-kind="5" aria-pressed="false">5 letters</button><button type="button" data-guess-kind="6" aria-pressed="false">6 letters</button></div>
+  <div class="guess-stage"><div class="guess-board" data-guess="board" role="list" aria-label="Your tries" tabindex="-1"></div></div>
+  <div class="guess-words">
+    <p class="guess-legend" data-guess="key"><span><i class="guess-dot" data-mark="right"></i><b>In its place</b></span><span><i class="guess-dot" data-mark="near"></i><b>Elsewhere in the word</b></span><span><i class="guess-dot" data-mark="no"></i><b>Not in the word</b></span></p>
+    <p class="guess-said" data-guess="said" role="status"></p>
+    <p class="guess-told" data-guess="told" role="status"></p>
+  </div>
+  <div class="guess-keys" data-guess="keys" role="group" aria-label="Letters" translate="no"></div>
+  <button type="button" class="guess-hint" data-guess="hint">Give me a letter</button>
+  <section class="guess-end" data-guess="end" aria-label="How it went" hidden>
+    <p class="guess-title" data-guess="title"></p>
+    <p class="guess-word" data-guess="word" translate="no"></p>
+    <p class="guess-means" data-guess="means" translate="no"></p>
+    <p class="guess-stats" data-guess="stats"></p>
+    <div class="guess-acts"><button type="button" class="guess-gold" data-guess="another">Another word</button><button type="button" data-guess="look">Look it up</button><button type="button" data-guess="copy">Copy my result</button></div>
+  </section>
+</dialog>
+<dialog id="books" class="pulse books" data-stage="shelf" aria-labelledby="books-title">
+  <header class="pulse-bar">
+    <h2 id="books-title" data-book="title" tabindex="-1">Books</h2>
+    <div class="books-tools">
+      <button type="button" data-book="back" data-book-for="read">All books</button>
+      <button type="button" data-book="contents" data-book-for="read" aria-expanded="false" aria-controls="books-side">Contents</button>
+      <span class="books-size" data-book-for="read" role="group" aria-label="Text size"><button type="button" data-book="smaller" title="Smaller text">A−</button><button type="button" data-book="larger" title="Larger text">A+</button></span>
+      <button type="button" data-book="ask" data-book-for="read">Ask about it</button>
+      <button type="button" class="books-gold" data-book="aloud" data-book-for="read" aria-pressed="false">Read aloud</button>
+      <button type="button" class="books-gold" data-book="add" data-book-for="shelf">Add a book</button>
+    </div>
+    <button type="button" class="pulse-close" data-book="close" aria-label="Close Books">×</button>
+  </header>
+  <input type="file" data-book="file" aria-label="Choose a book" tabindex="-1" hidden>
+  <p class="books-status" data-book="status" role="status"></p>
+  <section class="books-shelf" data-book-for="shelf" tabindex="0" aria-label="Your books">
+    <ul data-book="shelf"></ul>
+    <p class="books-more" data-book="more"><span>You can add EPUB and Kindle books (MOBI, AZW3) that no shop has locked. They stay on this device.</span> <button type="button" data-book="free">Find free books</button></p>
+  </section>
+  <nav class="pulse-panel books-side" id="books-side" data-book="side" aria-label="Contents" hidden><ul data-book="list"></ul></nav>
+  <div class="books-paper" data-book="paper" data-book-for="read" tabindex="0" role="region" aria-labelledby="books-title" hidden>
+    <article class="books-words" data-book="words" translate="no"></article>
+    <button type="button" class="books-onward" data-book="onward">Next chapter</button>
+  </div>
+  <footer class="books-foot" data-book-for="read" hidden><button type="button" data-book="before" aria-label="Chapter before">‹</button><span data-book="place" translate="no"></span><button type="button" data-book="next" aria-label="Next chapter">›</button></footer>
+</dialog>
+<dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">
+  <header class="pulse-bar">
+    <h2 id="sudoku-title" tabindex="-1">Sudoku</h2>
+    <button type="button" class="pulse-close" data-sudoku="close" aria-label="Close Sudoku">×</button>
+  </header>
+  <div class="sudoku-levels" role="group" aria-label="How hard"><button type="button" data-sudoku-level="easy" aria-pressed="true">Easy</button><button type="button" data-sudoku-level="medium" aria-pressed="false">Medium</button><button type="button" data-sudoku-level="hard" aria-pressed="false">Hard</button><button type="button" data-sudoku-level="expert" aria-pressed="false">Expert</button></div>
+  <div class="sudoku-stage"><div class="sudoku-board" data-sudoku="board" role="grid" aria-label="The board" tabindex="0"></div></div>
+  <div class="sudoku-side">
+    <div class="sudoku-words">
+      <p class="sudoku-rule" data-sudoku="rule">Every row, column and box holds each number from 1 to 9 once.</p>
+      <p data-sudoku="said" role="status"></p>
+    </div>
+    <div class="sudoku-keys" data-sudoku="keys">
+      <div class="sudoku-pad" data-sudoku="pad" role="group" aria-label="Numbers"></div>
+      <div class="sudoku-acts"><button type="button" data-sudoku="notes" aria-pressed="false">Notes</button><button type="button" data-sudoku="clear">Erase</button><button type="button" data-sudoku="undo">Undo</button><button type="button" data-sudoku="hint">Hint</button><button type="button" data-sudoku="fresh">New puzzle</button></div>
+    </div>
+    <section class="sudoku-end" data-sudoku="end" aria-label="How it went" hidden>
+      <p class="sudoku-title">Solved</p>
+      <p data-sudoku="stats"></p>
+      <button type="button" class="sudoku-gold" data-sudoku="another">Another puzzle</button>
+    </section>
+  </div>
+</dialog>
+<dialog id="password" class="pulse password" aria-labelledby="password-title">
+  <header class="pulse-bar">
+    <h2 id="password-title" tabindex="-1">Strong passwords</h2>
+    <button type="button" class="pulse-close" data-pass="close" aria-label="Close Strong passwords">×</button>
+  </header>
+  <section class="pass-show" aria-label="Your new password">
+    <div class="pass-card" data-pass="card" hidden>
+      <p class="pass-text" data-pass="text" translate="no" tabindex="0"></p>
+      <div class="pass-strong"><div class="pass-meter" data-pass="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="pass-name" data-pass="name"></p><p class="pass-holds" data-pass="holds"></p></div>
+    </div>
+    <div class="pass-acts" data-pass="acts" hidden><button type="button" class="pass-gold" data-pass="copy">Copy</button><button type="button" data-pass="another">Make another</button><button type="button" data-pass="back">The one before</button><button type="button" data-pass="wifi">Make a wifi code with it</button></div>
+    <p class="pass-said" data-pass="said" role="status"></p>
+  </section>
+  <section class="pass-make" aria-label="What it should be like">
+    <div class="pass-kinds" role="group" aria-label="What it should be like"><button type="button" data-pass-kind="words" aria-pressed="true">Easy to remember</button><button type="button" data-pass-kind="characters" aria-pressed="false">Random characters</button><button type="button" data-pass-kind="pin" aria-pressed="false">PIN</button></div>
+    <label class="pass-length"><span>Length</span><input type="range" step="1" data-pass="length" aria-label="Length"><output data-pass="count"></output></label>
+    <div class="pass-checks"><label class="qr-check"><input type="checkbox" data-pass-with="number" data-pass-for="words"><span>With a capital letter and a number</span></label><label class="qr-check"><input type="checkbox" data-pass-with="signs" data-pass-for="characters"><span>With signs like ! and ?</span></label><label class="qr-check"><input type="checkbox" data-pass-with="alike" data-pass-for="characters"><span>Also letters that look alike, like l and 1</span></label></div>
+    <p class="pass-hint">Made on this device and kept nowhere. Use each password in one place only.</p>
+  </section>
+</dialog>
+<dialog id="words" class="pulse words" data-stage="start" aria-labelledby="words-title">
+  <header class="pulse-bar">
+    <h2 id="words-title" tabindex="-1">Dictionary</h2>
+    <form class="pulse-form word-form" data-word="form" role="search">
+      <label class="sr-only" for="word-field">A word to look up</label>
+      <input id="word-field" data-word="field" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Any English word">
+      <button type="submit">Look up</button>
+      <ul class="word-begins" data-word="begins" translate="no" aria-label="Words that begin like this" hidden></ul>
+    </form>
+    <button type="button" class="pulse-close" data-word="close" aria-label="Close Dictionary">×</button>
+  </header>
+  <p class="word-said" data-word="said" role="status"></p>
+  <div class="word-start" data-word="start" tabindex="0" role="region" aria-label="Start here"></div>
+  <div class="word-read" data-word="read" tabindex="0" role="region" aria-label="The word">
+    <section class="word-map" data-word="map" aria-label="Its neighbours" translate="no"></section>
+    <article class="word-paper" data-word="paper" aria-labelledby="word-name"></article>
+  </div>
+</dialog>
 <dialog id="track" class="pulse track" aria-labelledby="track-title">
   <header class="pulse-bar">
     <h2 id="track-title" tabindex="-1">Keep track</h2>
@@ -1600,6 +1940,17 @@
     <p class="track-sum"><strong data-track="sum"></strong><span data-track="about"></span></p>
     <div class="track-chart" data-track="chart"></div>
     <div data-track="sorts"></div>
+    <div class="track-budgets" data-track="budgets" hidden>
+      <h4>Budgets</h4>
+      <ul data-track="limits"></ul>
+      <button type="button" class="track-quiet" data-track="budget">Set a budget</button>
+      <form data-track="limit" hidden>
+        <label><span>What for</span><input name="what" maxlength="60" autocomplete="off" enterkeyhint="next" placeholder="Everything"></label>
+        <label><span>How much</span><input name="value" maxlength="14" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="400" required></label>
+        <label><span>For how long</span><select name="per"><option value="month">A month</option><option value="week">A week</option></select></label>
+        <p><button type="button" class="track-quiet" data-track="unset">Cancel</button><button type="submit">Set it</button></p>
+      </form>
+    </div>
   </section>
   <p class="track-status" data-track="status" role="status"><span data-track="said"></span><button type="button" data-track="undo" hidden>Undo</button></p>
 </dialog>
@@ -1811,22 +2162,39 @@
     <p id="photo-note" class="start-words">Your photos stay on this device. Choose one and ask her about it.</p>
     <div class="pulse-actions"><button type="button" class="photos-gold" id="photo-choose" autofocus>Choose photos</button></div>
     <p id="photo-drop" class="pulse-note" hidden>or drop them here</p>
-    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Turn one the right way up</li><li id="photo-step-ask">Ask her what is in it</li></ol>
+    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Turn one, or cut something out of it</li><li id="photo-step-ask">Ask her what is in it</li></ol>
   </section>
   <section class="photos-stage" id="photo-stage" tabindex="-1" aria-label="Selected photo">
     <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
     <div class="photos-words"><p id="photo-status" role="status"></p><button type="button" class="photos-gold" id="photo-approve" hidden>Allow preview once</button></div>
+    <i class="photos-mark" id="photo-mark" aria-hidden="true" hidden></i>
     <button type="button" class="photos-step" id="photo-prev" aria-label="Previous photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
     <button type="button" class="photos-step" id="photo-next" aria-label="Next photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
   </section>
   <div class="photos-strip" id="photo-strip" role="group" aria-label="The photos you chose" hidden></div>
-  <footer class="photos-foot">
+  <footer class="photos-foot" id="photo-cut" hidden>
+    <p class="photos-line" id="photo-cut-line" role="status"></p>
+    <div class="photos-do" id="photo-behind" role="group" aria-label="What is behind it" hidden>
+      <button type="button" data-behind="none" aria-pressed="true">No background</button>
+      <button type="button" data-behind="white" aria-pressed="false">On white</button>
+      <button type="button" data-behind="blur" aria-pressed="false">Blurred behind</button>
+      <button type="button" data-behind="gray" aria-pressed="false">Gray behind</button>
+    </div>
+    <div class="photos-do">
+      <button type="button" id="photo-cut-more" aria-pressed="false" hidden>Keep something more</button>
+      <button type="button" id="photo-cut-undo" hidden>Undo</button>
+      <button type="button" id="photo-cut-back">Back to the photo</button>
+      <button type="button" class="photos-gold" id="photo-cut-save" hidden>Save picture</button>
+    </div>
+  </footer>
+  <footer class="photos-foot" id="photo-foot">
     <div class="photos-about">
       <strong id="photo-name"></strong>
       <p><span id="photo-position"></span><span id="photo-size"></span><span id="photo-palette" role="img" aria-label="Main colors"></span></p>
     </div>
     <div class="photos-do" id="photo-actions" hidden>
       <button type="button" id="photo-add">Put size and colors in my message</button>
+      <button type="button" id="photo-cut-out">Cut something out</button>
       <button type="button" id="photo-rotate">Turn</button>
       <button type="button" class="photos-gold" id="photo-ask" hidden>Ask Athena about this photo</button>
     </div>

@@ -11,6 +11,16 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-now"
   },
   {
+    "name": "Markets",
+    "description": "Stock and crypto charts with indicators, news and what they mean",
+    "target": "nav-markets"
+  },
+  {
+    "name": "Sports and odds",
+    "description": "Games, betting lines, prediction market prices, standings and sports news",
+    "target": "nav-sports"
+  },
+  {
     "name": "Long jobs",
     "description": "Give her something to research and get a finished report with its sources",
     "target": "nav-jobs"
@@ -176,6 +186,21 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-chess"
   },
   {
+    "name": "Guess the word",
+    "description": "A hidden word and six tries, with a new one every day",
+    "target": "nav-guess"
+  },
+  {
+    "name": "Books",
+    "description": "Read ebooks, or let her read them to you. Four classics are there already",
+    "target": "nav-books"
+  },
+  {
+    "name": "Sudoku",
+    "description": "Four levels, small notes, and hints that tell you why",
+    "target": "nav-sudoku"
+  },
+  {
     "name": "Hand control",
     "description": "Turn, zoom and open things in the air, through your camera",
     "target": "nav-hands"
@@ -218,6 +243,26 @@ export const READY_TOOLS = Object.freeze([
     "name": "Wikipedia",
     "description": "Look things up in 241,787 articles with no internet",
     "target": "nav-wiki"
+  },
+  {
+    "name": "Dictionary",
+    "description": "What a word means, other words for it and its opposite, with no internet",
+    "target": "nav-words"
+  },
+  {
+    "name": "PDF pages",
+    "description": "Combine PDFs and photos, change the pages, fill one in or sign it",
+    "target": "nav-pdf"
+  },
+  {
+    "name": "QR codes",
+    "description": "A code a phone's camera reads: join your wifi, open a link, save a contact",
+    "target": "nav-qr"
+  },
+  {
+    "name": "Strong passwords",
+    "description": "A new password nobody can guess, in words you can remember",
+    "target": "nav-password"
   },
   {
     "name": "Whiteboard",

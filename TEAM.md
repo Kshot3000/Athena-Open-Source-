@@ -40,12 +40,19 @@ in this repo, working on Muse Glimmer 1.5 30B.
    the real Windows app is still owed; PC voice is not proven until
    then.
 
-## Model lineup (owner decision, 2026-12-21)
+## Model lineup (owner decisions, 2026-12-21 as amended 2026-12-23)
 
 Windows strong PC = **Muse Glimmer 1.5 30B** (the Jarvis-mode PC
 brain; eval battery still gates any default promotion), Windows
-weak PC = **Qwen3.5-4B**, Android = **Qwen3.5-4B** on Hexagon
-(unchanged). Full policy: `docs/MODEL_POLICY.md`.
+weak PC = **Qwen3.5-4B**. Android originally started on
+**Qwen3.5-4B** on Hexagon; since PHONE-2B-1 (Kyle, 2026-12-23:
+the 4B is "way to slow" on a phone) a new phone starts with
+**Qwen3.5-2B** instead — on Hexagon, or on the CPU runner where
+Hexagon does not start, with the runner used stated honestly —
+the 4B stays selectable under Models, and **Qwen3.5-0.8B** Lite
+is there for slower phones. No 2B speed on a real phone is known
+yet; do not quote one. Full policy: `docs/MODEL_POLICY.md`
+("Current direction").
 
 ## Rules that never bend
 

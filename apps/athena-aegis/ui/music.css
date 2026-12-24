@@ -98,7 +98,15 @@ dialog.pulse.music .music-keys .music-gold:is(:hover,:disabled):not(#x) {backgro
 dialog.pulse.music .music-scenes button:not(#x) {position:relative;aspect-ratio:4/3;padding:calc(8*var(--a-px));display:flex;align-items:flex-end;background-color:var(--a-card);background-position:center;background-size:cover;overflow:hidden}
 .music-scenes button::before {content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#040b18e6)}
 .music-scenes span {position:relative;font:500 var(--a-type-small)/1.2 var(--a-face);color:#fff}
-.music [data-music=auto] {width:100%}
+.music :is([data-music=auto],[data-music=unend]) {width:100%}
+.music-rest p {margin:0 0 calc(12*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type);line-height:1.45}
+.music-rest [data-music=ends] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8*var(--a-px))}
+.music-rest [data-music=unend] {margin-top:calc(12*var(--a-px))}
+dialog.pulse.music [data-music=show-rest][data-on] {color:var(--a-gold)}
+/* Rain has no end to move to. */
+.music[data-endless] .music-line {visibility:hidden}
+.music-sounds {grid-column:1/-1}
+.music-sounds .music-rows {grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(16*var(--a-px))}
 .music :is(.pulse-bar,.music-bar,.music-card,[data-music=status]) {transition:opacity .6s,transform .9s}
 .music[data-rest] {cursor:none}
 .music[data-rest] :is(.pulse-bar,.music-bar) {opacity:0}
@@ -119,6 +127,7 @@ dialog.pulse.music .music-scenes button:not(#x) {position:relative;aspect-ratio:
  .music-page {grid-template-columns:minmax(0,1fr);padding-inline:calc(16*var(--a-px))}
  .music-moods {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
  .music-mood {aspect-ratio:1!important}
+ .music-sounds .music-rows {grid-template-columns:minmax(0,1fr);gap:2px}
  .music-own .music-rows {flex:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
  .music[data-mine] .music-drop {flex-wrap:wrap}dialog.pulse.music [data-music=find] {flex:1 1 100%}
  .music .music-bar {grid-template:"line line" auto "now more" auto "keys keys" auto/minmax(0,1fr) auto;padding-inline:calc(12*var(--a-px))}

@@ -20,8 +20,11 @@ CesiumJS) — see `docs/ATHENA_WORLD.md` and
 - **Windows strong PC: Muse Glimmer 1.5 30B** — replaces
   Qwen4-35B-A3B in the strong-PC slot; the PC brain below.
 - **Windows weak PC: Qwen3.5-4B.**
-- **Android: Qwen3.5-4B** — the same 4B already running on Android
-  (Hexagon build); the Android lineup is unchanged.
+- **Android: Qwen3.5-2B** (PHONE-2B-1, Kyle, 2026-12-23: the 4B is
+  "way to slow" on a phone) — a new phone starts with the 2B, on
+  Hexagon or on the CPU runner where Hexagon does not start; the
+  4B stays a selectable phone model and the 0.8B is Lite. This
+  supersedes the 2026-12-21 "Android lineup is unchanged" line.
 
 ## Brain: Muse Glimmer 1.5 30B (PC edition)
 
@@ -38,7 +41,8 @@ CesiumJS) — see `docs/ATHENA_WORLD.md` and
   default — models are swappable registry config, never hard-coded
   (see `docs/MODEL_POLICY.md`).
 - **Honest tier note:** 30B is PC/desktop-class. The phone edition
-  stays Qwen3.5-4B on Hexagon; Glimmer does not run on the phone.
+  starts with Qwen3.5-2B (Hexagon, or the CPU runner where Hexagon
+  does not start); Glimmer does not run on the phone.
 - Voice model switching: "Athena, use <model>" swaps the registry
   entry for the session and she confirms out loud which brain she is
   on — never a silent swap.

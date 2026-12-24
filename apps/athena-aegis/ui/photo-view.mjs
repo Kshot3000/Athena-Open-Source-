@@ -2,6 +2,7 @@ import { pickedFilePath } from "./obelisk-scope.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { addToDraft } from "./document-source.mjs";
 import { PHOTO_OFF } from "./photo-ask.mjs";
+import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
 
 export function photoAccess(file,permissions){
   const path=file && pickedFilePath(file);
@@ -35,17 +36,18 @@ const THUMB = 160;
  * PHOTO-VIEW-1: Photos is a page like the other tools. A first page says what
  * it is for; then one photo has the page, and the others wait in a strip.
  * @param canDrop whether files can be dropped on the window for this person
+ * @param save puts a picture into a file, for what was cut out (CUT-OUT-1); its answer is empty when the owner changed their mind
  * @param phone there is no photo file for a phone's brain, so Settings has nothing to get
  */
-export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask}){
+export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask,save=null,finder=createFinder}){
   const $=id=>document.getElementById(id);
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview"), stage=$("photo-stage"), strip=$("photo-strip");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
-  let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false;
+  let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, wish=null;
   const turned=()=>turns.get(files[index])??0;
   /** Nothing of the last photo can be pressed any more. `gone` also takes its picture away. */
   function clear(gone=true){
-    epoch++;
+    epoch++;endCut();
     bitmap?.close();bitmap=null;summary="";
     approve.hidden=true;
     if(!gone){canvas.dataset.old="";return;}
@@ -168,13 +170,114 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       $("photo-ask").hidden=!canAsk();
       delete canvas.dataset.old;
       actions.hidden=canvas.hidden=false;
+      if(wish){const {behind}=wish;wish=null;startCut(behind);}
     } catch(error) {
       if(ticket!==epoch)return;
       clear();
       status.textContent=error.constructor===Error?error.message:"Cannot open this photo. Try a smaller JPEG or PNG.";
     }
   }
+  // CUT-OUT-1: a tap lifts one thing off its background. `cut` is one stay in
+  // that state: a copy of the photo as it is turned, and one mask for each tap.
+  const line=$("photo-cut-line"), mark=$("photo-mark"), ways=[...$("photo-behind").children];
+  const tapWords="Tap what you want to keep: a person, a pet or a thing.", chooseWords="Choose what is behind it, or keep something more.";
+  function endCut(){
+    if(!cut)return;
+    cut.finder.end();cut.photo.width=cut.photo.height=0;cut=null;
+    delete dialog.dataset.cut;mark.hidden=$("photo-cut").hidden=true;$("photo-foot").hidden=false;
+  }
+  function backToPhoto(){endCut();draw();$("photo-cut-out").focus({preventScroll:true});}
+  function startCut(behind="none"){
+    if(!bitmap||cut)return;
+    const photo=document.createElement("canvas");photo.width=canvas.width;photo.height=canvas.height;
+    photo.getContext("2d").drawImage(canvas,0,0);
+    const mine=cut={photo,behind,masks:[],shape:null,box:null,adding:false,busy:false,spot:[.5,.5],finder:finder()};
+    const scale=Math.min(1,LOOKED_AT/Math.max(photo.width,photo.height)), broken=()=>{if(cut===mine)line.textContent="Cutting out does not work on this device.";};
+    mine.ready=createImageBitmap(photo,{resizeWidth:Math.max(1,Math.round(photo.width*scale)),resizeHeight:Math.max(1,Math.round(photo.height*scale)),resizeQuality:"high"}).then(small=>mine.finder.look(small));
+    mine.ready.catch(broken);
+    dialog.dataset.cut="true";$("photo-cut").hidden=false;$("photo-foot").hidden=true;
+    line.textContent=tapWords;drawCut();stage.focus({preventScroll:true});
+  }
+  function drawCut(){
+    const {photo,masks,shape,behind,adding}=cut, some=masks.length>0;
+    if(!some||adding)showKept(canvas,photo,shape);else compose(canvas,photo,shape,behind);
+    canvas.dataset.shows=some&&!adding?behind:"";
+    $("photo-behind").hidden=$("photo-cut-more").hidden=$("photo-cut-undo").hidden=$("photo-cut-save").hidden=!some;
+    for(const way of ways)way.setAttribute("aria-pressed",String(way.dataset.behind===behind));
+    $("photo-cut-more").setAttribute("aria-pressed",String(adding));
+  }
+  /** Put the taps together again. */
+  function join(){
+    const {masks,size}=cut, all=together(masks);
+    cut.shape=all&&maskPicture(document,all,...size);cut.box=all&&boxOf(all,...size);cut.adding=false;drawCut();
+  }
+  function setMark(){
+    const [x,y]=cut.spot;
+    mark.style.left=canvas.offsetLeft+canvas.offsetWidth*x+"px";mark.style.top=canvas.offsetTop+canvas.offsetHeight*y+"px";mark.hidden=false;
+  }
+  async function tapAt(x,y){
+    const mine=cut;
+    if(!mine||mine.busy)return;
+    mine.busy=true;mine.spot=[x,y];setMark();mark.dataset.busy="true";line.textContent="Looking…";
+    try {
+      await mine.ready;
+      const {mask,width,height}=await mine.finder.find(x,y);
+      if(cut!==mine)return;
+      if(share(mask)<.0005){line.textContent="I can't make out a thing there. Tap its middle.";return;}
+      mine.masks.push(mask);mine.size=[width,height];join();
+      line.textContent=chooseWords;
+    } catch {
+      if(cut===mine)line.textContent="Cutting out does not work on this device.";
+    } finally {
+      mine.busy=false;
+      if(cut===mine){mark.hidden=true;delete mark.dataset.busy;}
+    }
+  }
+  canvas.addEventListener("click",event=>{
+    if(!cut)return;
+    const at=canvas.getBoundingClientRect();
+    void tapAt((event.clientX-at.left)/at.width,(event.clientY-at.top)/at.height);
+  });
+  $("photo-cut-out").hidden=!save;
+  $("photo-cut-out").addEventListener("click",()=>startCut());
+  $("photo-cut-back").addEventListener("click",backToPhoto);
+  $("photo-cut-more").addEventListener("click",()=>{if(cut.busy)return;cut.adding=!cut.adding;drawCut();line.textContent=cut.adding?"Tap what else you want to keep.":chooseWords;});
+  $("photo-cut-undo").addEventListener("click",()=>{if(cut.busy)return;cut.masks.pop();join();if(!cut.masks.length){line.textContent=tapWords;stage.focus({preventScroll:true});}});
+  for(const way of ways)way.addEventListener("click",()=>{cut.behind=way.dataset.behind;cut.adding=false;drawCut();if(!cut.busy)line.textContent=chooseWords;});
+  /** Without a background the picture ends where the thing does; otherwise it is as large as the photo. */
+  async function cutPicture(){
+    const {photo,shape,behind,box}=cut, whole=document.createElement("canvas");
+    whole.width=photo.width;whole.height=photo.height;compose(whole,photo,shape,behind);
+    let out=whole;
+    if(behind==="none"){
+      const x=Math.floor(box.x*photo.width), y=Math.floor(box.y*photo.height);
+      out=document.createElement("canvas");
+      out.width=Math.max(1,Math.min(photo.width-x,Math.ceil(box.width*photo.width)));out.height=Math.max(1,Math.min(photo.height-y,Math.ceil(box.height*photo.height)));
+      out.getContext("2d").drawImage(whole,-x,-y);
+    }
+    const blob=await new Promise(done=>out.toBlob(done,"image/png"));
+    whole.width=out.width=0;
+    if(!blob)throw Error("no picture");
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  $("photo-cut-save").addEventListener("click",async()=>{
+    const mine=cut, button=$("photo-cut-save");
+    if(!mine?.masks.length||mine.busy)return;
+    button.disabled=mine.busy=true;
+    try {if(await save(cutName(files[index].name),await cutPicture())&&cut===mine)line.textContent="Saved as a picture.";}
+    catch {if(cut===mine)line.textContent="That could not be saved.";}
+    finally {button.disabled=mine.busy=false;}
+  });
+  // Escape leaves the cutting first, then Photos.
+  dialog.addEventListener("cancel",event=>{if(cut&&event.target===dialog){event.preventDefault();backToPhoto();}});
+  stage.addEventListener("keydown",event=>{
+    if(!cut||event.target!==stage||event.altKey||event.ctrlKey||event.metaKey)return;
+    const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+    if(step){event.preventDefault();if(!cut.busy){cut.spot=cut.spot.map((at,i)=>Math.min(1,Math.max(0,at+step[i]*.03)));setMark();}}
+    else if(event.key==="Enter"||event.key===" "){event.preventDefault();void tapAt(...cut.spot);}
+  });
   $("nav-photos").addEventListener("click",()=>{
+    wish=null;
     $("photo-note").textContent=canAsk()?"Your photos stay on this device. Choose one and ask her about it."
       :off()?PHOTO_OFF:phone?"Your photos stay on this device. On a phone she cannot see them yet, but she can use their size and colors.":"Your photos stay on this device. The brain she uses now cannot see them yet, but she can use their size and colors. Seeing photos is in Settings, under Models.";
     $("photo-step-ask").hidden=!canAsk();
@@ -186,7 +289,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   dialog.addEventListener("close",()=>{
     // "close" arrives late: Photos may have been opened again meanwhile.
     if(dialog.open)return;
-    clear();files=[];turns=new Map();fillStrip();picker.value="";status.textContent="";
+    clear();wish=null;files=[];turns=new Map();fillStrip();picker.value="";status.textContent="";
     dialog.dataset.any="false";$("photo-more").hidden=true;
   });
   for(const id of ["photo-choose","photo-more"])$(id).addEventListener("click",()=>picker.click());
@@ -200,7 +303,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   $("photo-next").addEventListener("click",()=>go(index+1));
   dialog.addEventListener("keydown",event=>{
     const step={ArrowLeft:-1,ArrowRight:1}[event.key];
-    if(!step||files.length<2||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(cut||!step||files.length<2||event.altKey||event.ctrlKey||event.metaKey)return;
     event.preventDefault();event.stopPropagation();go(index+step);
   });
   // A finger drawn sideways over the photo turns to the next one.
@@ -209,7 +312,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   stage.addEventListener("touchend",event=>{
     const to=event.changedTouches[0], dx=from?to.clientX-from.clientX:0, dy=from?to.clientY-from.clientY:0;
     from=null;
-    if(Math.abs(dx)>48&&Math.abs(dx)>2*Math.abs(dy))go(index+(dx<0?1:-1));
+    if(!cut&&Math.abs(dx)>48&&Math.abs(dx)>2*Math.abs(dy))go(index+(dx<0?1:-1));
   });
   approve.addEventListener("click",()=>{if(!approve.hidden){stage.focus({preventScroll:true});void show(true);}});
   $("photo-rotate").addEventListener("click",()=>{if(bitmap){turns.set(files[index],(turned()+1)%4);draw();}});
@@ -235,6 +338,13 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       if(dialog.open)return;
       dialog.showModal();
       void begin([file],approved);
+    },
+    /** CUT-OUT-1: asked for in words. `file` is the photo in the chat; without one the owner chooses. */
+    cut(behind="none",file=null){
+      if(!dialog.open)$("nav-photos").click();
+      wish={behind};
+      if(file)void begin([file],true);
+      else {const shown=bitmap&&!actions.hidden&&!cut;if(shown){wish=null;startCut(behind);}else $("photo-note").textContent="Choose a photo. Then tap what you want to keep. It all happens on this device.";}
     },
     /** Photos dropped on the window while this page is open. False when they are not for it. */
     take(all){

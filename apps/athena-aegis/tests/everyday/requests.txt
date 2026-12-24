@@ -140,6 +140,12 @@ music | I want to listen to music
 music | play the lyre
 music | can you play something calm while I work
 music | show me the music visualizer
+music | play some music for 30 minutes
+music | play rain sounds to help me sleep
+music | play white noise until 6 am
+musicstop | turn off the music in half an hour
+musickind | play some classical music
+musickind | play some jazz
 
 # Graphs
 graph | plot sin(x)
@@ -197,7 +203,10 @@ reminder | set a reminder for 3pm to check the oven
 reminder | remind me in 20 minutes to stretch
 reminder | remind me tomorrow morning to email Dave
 reminder | what are my reminders
-reminder | do I have any reminders today
+due | do I have any reminders today
+due | what's due tomorrow
+due | what do I have to do on Friday
+due | did I miss any reminders
 reminder | cancel my reminder about the trash
 reminder | can you remind me to water the plants at 6pm
 reminder | set an alarm for 7am
@@ -311,7 +320,7 @@ quick | what is 347 times 29
 quick | convert 5 miles to kilometers
 quick | how many ounces in a cup
 quick | spell necessary
-chat | what does ubiquitous mean
+word | what does ubiquitous mean
 quick | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
@@ -349,7 +358,7 @@ quick | are you listening to me all the time
 quick | is my data private
 chat | proofread this: their going to the store tomorow
 chat | make this sound more professional: hey can u send me the file asap
-chat | what's a synonym for happy
+word | what's a synonym for happy
 chat | how do I change a flat tire
 quick | give me a fun fact
 chat | what rhymes with orange
@@ -958,6 +967,16 @@ track | i paid 60 dollars for gas
 track | how much did i spend this week
 track | what have i spent on food this month
 track | show my spending
+track | set a grocery budget of 400 dollars a month
+track | my budget for gas is 60 dollars a month
+track | how much is left in my grocery budget
+track | am i over budget this month
+track | remove my gas budget
+track | undo that expense
+track | delete the coffee expense
+track | whats my biggest expense this month
+track | did i spend more than last month
+track | how much do i spend a week on average
 track | log my weight 180
 track | i weighed 181 this morning
 track | how much weight have i lost this month
@@ -1318,3 +1337,101 @@ chat | when is Obama's birthday
 chat | how old is Tom Cruise
 chat | I parked on level 3
 chat | mom's birthday is May 3
+
+# Where to go, as it is said aloud
+calendar | Um, can you go to my calendar?
+sky | Okay so, take me to the night sky, please.
+chess | can we go back to chess
+app | I want to go to settings
+draw | Athena, could you bring me to the whiteboard
+explore | open explore
+now | switch to the news
+pulse | pull up the past month on the Lakers
+world | show me Chicago
+world | pull up tokyo
+explore | show me your tools
+pdf | sign a PDF
+pdf | combine these two pdfs into one
+pdf | turn my photos into a pdf
+pdf | remove a page from my pdf
+qr | make a QR code for my wifi
+qr | turn example.com into a QR code
+qr | share my wifi with my guests
+chat | how do I scan a QR code
+# TIMER-WORDS-1: timers asked for in a few words.
+reminder | timer 10
+reminder | set a timer for 5
+reminder | egg timer 6 min
+reminder | set a 3 minute egg timer
+reminder | countdown 5 minutes
+reminder | start a 5 minute countdown
+reminder | timer 1h 20m
+reminder | half hour timer
+reminder | set a timer for the pasta for 10 minutes
+reminder | set a timer until 5:30
+reminder | time me for 5 minutes
+reminder | start a pomodoro
+reminder | set two timers, 5 and 10 minutes
+reminder | set a timer for 5 minutes and another for 10
+reminder | turn off all alarms
+reminder | how many reminders do I have
+chat | how long is a pomodoro
+chat | how many days until christmas countdown
+password | make me a strong password
+password | I need a new password for netflix
+password | give me a random 6 digit pin
+password | make a password for my wifi that I can remember
+chat | what makes a password strong
+howto | I forgot my password
+word | define serendipity
+word | what's another word for important
+word | what's the opposite of generous
+chat | what does that mean
+chat | another word for happy in spanish
+guess | play a word game
+guess | let's play wordle
+guess | guess the word
+guess | give me a six letter word puzzle
+guess | play hangman with me
+quick | a word game for my christmas party
+cut | remove the background from my photo
+cut | cut my dog out of this picture
+cut | blur the background of my selfie
+cut | put my picture on a white background
+chat | what's in the background of this photo
+sudoku | play sudoku
+sudoku | can you give me a hard sudoku
+sudoku | make me an easy sudoku puzzle please
+sudoku | i want to do a sudoku
+sudoku | very hard sudoku
+chat | how do i solve a sudoku
+markets | show me a chart of bitcoin
+markets | tesla chart for the last 5 years
+markets | technical analysis of nvidia
+markets | compare bitcoin and ethereum this year
+markets | what are the top gainers today
+markets | add tesla to my watchlist
+now | apple stock
+
+# Sports and odds: prices to look at, never advice and never a bet
+odds | who is favored in the Lakers game?
+odds | what are the odds for the Bills game
+odds | NBA odds tonight
+odds | what's the spread on the Cowboys game
+odds | who will win the Super Bowl
+odds | what does Polymarket say about the Eagles game
+odds | show me the NFL standings
+odds | how much does $20 on +150 pay
+now | did the Lakers win last night
+now | NBA scores
+chat | what are the odds of winning the lottery
+chat | I think I have a gambling problem
+chat | what's a point spread
+book | show me my books
+book | read me a book
+book | read me a christmas carol
+book | can you read alice in wonderland to me
+book | open the wizard of oz
+book | keep reading my book
+chat | who wrote sherlock holmes
+chat | recommend me a good book

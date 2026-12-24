@@ -29,7 +29,7 @@ Some Windows 11 PCs have **Smart App Control** switched on. It blocks every prog
 - She thinks on your PC, without an account. What you write stays there. When she looks something up, your search words go to that service, and **Privacy** in the app lists every address she contacted, with a switch to keep her offline.
 - She can be wrong. Check anything that matters, above all health, law and money.
 - Web search is sometimes turned away by the free service behind it. She says so when it happens.
-- Her voice is English. There is an [early test build for Android phones](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.1) too.
+- Her voice is English. There is an [early test build for Android phones](https://athenaaegissystems.com/#download) too.
 - She looks for a new version once a day and puts it in when you close her. You can switch that off under **Updates**.
 
 ## Tell us

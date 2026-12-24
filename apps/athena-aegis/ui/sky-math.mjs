@@ -365,7 +365,7 @@ export function parseSkyRequest(content) {
   const text = fold(raw).replace(/[’]/g, "'").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "");
   const when = "(?: (?:right )?now| tonight| this evening| today)?", sky = "(?:in|across) the (?:night )?sky|overhead|above (?:me|us)";
   if (/^\/sky$/.test(text) || new RegExp(`^(?:show(?: me)?|open|pull up|bring up|see) (?:the |my )?(?:night sky|sky tonight|sky|stars|planets)(?: above (?:me|us)| overhead)?${when}$`).test(text) ||
-    new RegExp(`^what(?:'s| is|s| are)? (?:up |out |visible )?(?:${sky})${when}$`).test(text) || /^what(?:'s| is|s) (?:up|out) tonight in the sky$/.test(text) ||
+    new RegExp(`^what(?:'s| is|s| are)? (?:up |out |visible )?(?:${sky})${when}$`).test(text) || /^what(?:'s| is|s) (?:up|out) tonight in the sky$/.test(text) || new RegExp(`^what(?:'s| is|s| can (?:i|we) see) (?:up|out up) there(?: in the (?:night )?sky)?(?: right now| now| tonight| this evening)$`).test(text) ||
     new RegExp(`^(?:what|which) (?:stars|planets|constellations|stars and planets)(?: can (?:i|we) see| are (?:out|up|visible))(?: ${sky.replace("|overhead", "|overhead")})?${when}$`).test(text) ||
     new RegExp(`^what (?:stars|planets|constellations) (?:is|are) (?:${sky})${when}$`).test(text) || /^what does the (?:night )?sky look like(?: right now| tonight)?$/.test(text)) return { target: null };
   const then = /^(?:show me|open|what did|what does|what will) (?:the )?(?:night )?(?:sky|stars)(?: look like)? (?:on|from) (.+)$/.exec(text), day = then && dayFrom(then[1]);
@@ -375,7 +375,7 @@ export function parseSkyRequest(content) {
   if (there && (there[1] || there[2] === "stars" || there[4])) { const place = findPlace(there[3]), named = there[5] ? dayFrom(there[5]) : null; if (place && (named || !there[5])) return { target: null, place, ...(named ? { day: named } : {}) }; }
   const scope = /^(?:show me|look at|let me see|point (?:the|your|a) telescope at) (?:the )?(.+?)(?: (?:through|with|in) (?:a|the|your) telescope)?$/.exec(text);
   if (scope && /\btelescope\b/.test(text)) { const seen = TARGETS.find(t => t.id.startsWith("body:") && t.names.includes(scope[1])); if (seen) return { target: seen.id, near: true }; }
-  if (/^when(?:'s| is|s) the next (?:full moon|(?:lunar |solar )?eclipse|meteor shower)$/.test(text)) return { target: null, coming: /full/.test(text) ? "moon" : /meteor/.test(text) ? "meteors" : /lunar/.test(text) ? "lunar" : /solar/.test(text) ? "solar" : "eclipse" };
+  if (/^(?:(?:look up|find out|check|tell me|do you know) )?when(?:(?:'s| is|s) the next (?:full moon|(?:lunar |solar )?eclipse|meteor shower)| the next (?:full moon|(?:lunar |solar )?eclipse|meteor shower) is)$/.test(text)) return { target: null, coming: /full/.test(text) ? "moon" : /meteor/.test(text) ? "meteors" : /lunar/.test(text) ? "lunar" : /solar/.test(text) ? "solar" : "eclipse" };
   if (/^what(?:'s| is|s) the (?:moon phase|phase of the moon)(?: tonight| today)?$/.test(text)) return { target: "body:Moon" };
   const ask = /^(?:where(?:'s| is|s)|show me|find|point (?:me )?to|can (?:i|we) see|is) (?:the )?(?:(?:constellation|star|planet) )?(.+?)(?: (?:constellation|star|planet))?(?: (up|visible|out))?(?: (in the (?:night )?sky|overhead|above (?:me|us)))?(?: (right now|now|tonight|this evening))?$/.exec(text);
   if (!ask) return null;
@@ -385,4 +385,57 @@ export function parseSkyRequest(content) {
   const skyWords = ask[2] || ask[3] || / (?:constellation|star|planet)\b/.test(text) || (ask[4] && /^can /.test(text));
   if (PLAIN_WORDS.has(ask[1]) && !skyWords) return null;
   return { target: target.id };
+}
+
+// ---- A time, and the reminder ----------------------------------------------
+const TIMED = /^(.*?)(?:^|,? )(?:(tomorrow(?: night| evening| morning)?|tonight)(?: (?:at|around) (\d{1,2}(?::\d{2})? ?(?:[ap]\.?m\.?)?|midnight))?|(?:at|around) (\d{1,2}(?::\d{2})? ?(?:[ap]\.?m\.?)?|midnight)(?: (tomorrow(?: night| evening| morning)?|tonight))?)$/i;
+/** The moment "tomorrow at 10" means for somebody looking at the sky, { at }; { night } for a day without an hour. */
+function momentOf(day, hour, now) {
+  const late = /tomorrow/i.test(day ?? "") ? 1 : 0, date = shift => new Date(now.getFullYear(), now.getMonth(), now.getDate() + shift);
+  if (!hour) return late ? { night: new Date(date(1).getTime() + 12 * HOUR) } : {};
+  if (/^midnight$/i.test(hour)) return { at: date(late + 1) };
+  const [, h, m = "0", half] = /^(\d{1,2})(?::(\d{2}))? ?([ap])?/i.exec(hour), n = Number(h); if (n < 1 || n > 12 || Number(m) > 59) return null;
+  // A bare 10 is the evening one, a bare 3 could be either.
+  const morning = half ? /a/i.test(half) : /morning/i.test(day ?? ""); if (!half && !morning && (n < 5 || n === 12)) return null;
+  const set = shift => { const at = date(shift); at.setHours(n % 12 + (morning ? 0 : 12), Number(m)); return at; };
+  let at = set(late + (/night/i.test(day ?? "") && morning && (n < 7 || n === 12) ? 1 : 0)); if (at < now && !late) at = set(1);
+  return { at };
+}
+/** parseSkyRequest, also with a time in it, and what follows on a sky she has
+ *  just shown: "what about tomorrow at 10", "and Saturn?". `last` is that request. */
+export function parseSkyAsk(content, { now = new Date(), last = null } = {}) {
+  const whole = parseSkyRequest(content); if (whole) return whole;
+  const said = String(content ?? "").trim().replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""); if (!said || said.length > 160 || /[\n\r]/.test(said)) return null;
+  const cut = TIMED.exec(said), moment = cut && momentOf(cut[2] ?? cut[5], cut[3] ?? cut[4], now), rest = (cut ? cut[1] : said).trim().replace(/,$/, "");
+  if (cut && moment) { const asked = parseSkyRequest(rest); if (asked && !asked.coming && !asked.day) return { ...asked, ...moment }; }
+  if (!last || last.coming) return null;
+  const follow = /^(?:(?:and|so|ok|okay|but)[, ]+)*(?:(?:what|how) about|and|(?:where|how) (?:will|is|would) (?:it|that|he|she)(?: be| look)?)?(?: (?:for|at|on))?(?: (.+))?$/i.exec(rest); if (!follow || !rest && !cut) return null;
+  if (!follow[1]) return cut && moment && (moment.at || moment.night) ? { ...last, day: undefined, at: undefined, night: undefined, ...moment } : null;
+  const other = parseSkyRequest(`where is ${follow[1]} in the sky`); if (!other?.target || !/^(?:and|(?:what|how) about)\b/i.test(rest)) return null;
+  return { ...last, target: other.target, near: undefined, ...(cut && moment ? { day: undefined, at: undefined, night: undefined, ...moment } : {}) };
+}
+
+const EVENT = "(?:the )?(?:next )?(full moon|lunar eclipse|solar eclipse|eclipse|meteor shower)", LEAD = "(?:the (evening|night|day) before|(\\d|one|two|three|a) days? before|(?:on )?(?:that|the same) (day|evening|night))", REMIND = "(?:(?:set|make|give me|create)(?: me)? (?:a|the) reminder(?: for)?|remind me)";
+const SKY_REMINDERS = [
+  [new RegExp(`^(?:(?:look up|find out|check|tell me|see) )?when(?:'s| is)? ${EVENT}(?: is)?[,.;?]*(?: and)?(?: then| also| please)* ${REMIND} ${LEAD}(?: (?:it|that))?$`, "i"), [1, 2, 3, 4]],
+  [new RegExp(`^${REMIND} (?:the (evening|night|day) before|(\\d|one|two|three|a) days? before|(?:on|of|about) ()) ?${EVENT}$`, "i"), [4, 1, 2, 3]],
+];
+/** "Look up when the next full moon is and set a reminder the evening before":
+ *  worked out here, so it is right. { action: "set", text, due } or null. */
+export function skyReminder(content, place, now = new Date()) {
+  const said = String(content ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:(?:hey |ok |okay )?athena,? )?(?:(?:can|could|would) you )?(?:please )?/i, "");
+  for (const [pattern, [what, before, days]] of SKY_REMINDERS) {
+    const m = pattern.exec(said); if (!m) continue;
+    const name = m[what].toLowerCase(), n = m[before] ? 1 : m[days] ? { one: 1, a: 1, two: 2, three: 3 }[m[days].toLowerCase()] ?? Number(m[days]) : 0, hour = /^day$/i.test(m[before] ?? "") || m[days] ? 9 : 19;
+    const fits = e => name === "full moon" ? e.kind === "moon" : name === "meteor shower" ? e.kind === "meteors" : e.kind === "eclipse" && (name === "eclipse" || e.title.endsWith(/^lunar/.test(name) ? "Moon" : "Sun"));
+    // When that evening has gone by, the one after it is meant.
+    for (let from = now, tries = 0; tries < 3; tries++) {
+      const event = comingUp(from, place).find(fits); if (!event) return null;
+      const day = event.date, due = new Date(day.getFullYear(), day.getMonth(), day.getDate() - n, hour);
+      if (due > now) return { action: "set", text: `${event.kind === "moon" ? "the full Moon" : event.title} (${new Intl.DateTimeFormat("en-US", { timeZone: place.zone, weekday: "long" }).format(day)}, ${whenLabel(day, place, now).replace(/, (?=\d+:)/, " at ")})`, due, reason: null };
+      from = new Date(day.getTime() + 2 * DAY);
+    }
+    return null;
+  }
+  return null;
 }

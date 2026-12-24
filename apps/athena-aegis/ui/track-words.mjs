@@ -60,7 +60,7 @@ export function withoutDay(text, now) {
 // ---- a stretch of time to look back on ----
 const COUNT = `\\d{1,3}|couple(?: of)?|few|${ONES.join("|")}`;
 const PERIOD = `(?:today|yesterday|last night|(?:this|last) (?:week|weekend|month|year)|(?:(?:in|over|during|for|from) )?(?:the |my )?(?:last|past) (?:(?:${COUNT}) )?(?:days?|weeks?|months?|years?)|(?:on |last )(?:${WEEKDAYS.join("|")})|(?:in |since )${MONTH}|on ${MONTH} \\d{1,2}(?:st|nd|rd|th)?|(?:of )?all time|ever|so far|in total|altogether|(?:up )?(?:to|until) now)`;
-const weekStart = now => dayStart(now, -((now.getDay() + 6) % 7));
+export const weekStart = now => dayStart(now, -((now.getDay() + 6) % 7));
 /** {from, to, words} for "this week". The week begins on Monday, and she says so. */
 export function periodOf(said, now) {
   const text = said.toLowerCase().replace(/^(?:in|over|during|for|from) (?=the |my )/, "").replace(/^(?:the|my) /, ""), end = dayStart(now, 1).getTime(), day = (from, words, days = 1) => ({ from: from.getTime(), to: dayStart(from, days).getTime(), words });
@@ -91,7 +91,7 @@ export function periodOf(said, now) {
 }
 export const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 export const dateWords = when => { const d = new Date(when); return `${capital(MONTHS[d.getMonth()])} ${d.getDate()}`; };
-function withoutPeriod(text, now) {
+export function withoutPeriod(text, now) {
   const hit = new RegExp(`,? (${PERIOD})$`, "i").exec(text) ?? new RegExp(`^(${PERIOD}),? `, "i").exec(text);
   if (!hit) return { rest: text, period: null };
   return { rest: text.replace(hit[0], "").trim(), period: periodOf(hit[1], now), said: true };
@@ -105,7 +105,7 @@ const LEAD = /^(?:(?:hey|hi|ok|okay|athena|please|also|so|well|oh|can you|could 
 const LOG = "(?:log|record|track|note|note down|write down|put down|jot down|enter|add|save)";
 const SIGNS = { "$": "$", "€": "€", "£": "£" }, NAMED = { dollar: "$", buck: "$", usd: "$", euro: "€", eur: "€", pound: "£", quid: "£", gbp: "£" };
 const COIN = "(?:dollars?|bucks?|usd|euros?|eur|pounds?|quid|gbp)";
-const PAID = `(?:[$€£] ?${NUMBER}|${NUMBER}[ -]?(?:${COIN}\\b(?:(?: and)? ${NUMBER} cents)?|[€£$])|${NUMBER})`;
+export const PAID = `(?:[$€£] ?${NUMBER}|${NUMBER}[ -]?(?:${COIN}\\b(?:(?: and)? ${NUMBER} cents)?|[€£$])|${NUMBER})`;
 /** {value, unit} of "$12.50", "12 dollars and 50 cents" or "12"; unit is "" when nobody named one. */
 export function moneyOf(said) {
   const text = said.trim(), sign = /[$€£]/.exec(text)?.[0], coin = new RegExp(COIN, "i").exec(text)?.[0].toLowerCase(), cents = new RegExp(`(${NUMBER}) cents`, "i").exec(text)?.[1];
@@ -114,8 +114,8 @@ export function moneyOf(said) {
 }
 // Somebody is telling a story or asking something.
 const TALK = /[?;]|\b(?:tomorrow|next|if|because|cause|that|which|who|whom|but|is|isn't|was|wasn't|were|are|am|how|what|why|when|should|would|could|can|can't|it|its|it's|instead|than|too much|and (?:i|now|we|he|she|they|then|my|got|still|want))\b|n't\b/i;
-const tidyWhat = text => flat(text).replace(/^(?:my|our|some|a|an|the) /i, "").replace(/[.!,]+$/, "");
-const fits = what => what.length > 0 && what.length <= 80 && /\p{L}/u.test(what) && !TALK.test(what);
+export const tidyWhat = text => flat(text).replace(/^(?:my|our|some|a|an|the) /i, "").replace(/[.!,]+$/, "");
+export const fits = what => what.length > 0 && what.length <= 80 && /\p{L}/u.test(what) && !TALK.test(what);
 
 function money(text) {
   const own = "(?:(?:i|we)(?:'ve| have)? )?(?:just |also |only )*", one = (paid, what = "") => { const got = moneyOf(paid); return got && { kind: "money", ...got, text: what }; };
@@ -231,7 +231,7 @@ function follow(text, now, lately) {
   return null;
 }
 
-const plain = content => flat(content).replace(LEAD, "").replace(/[.!?\s]+$/, "");
+export const plain = content => flat(content).replace(LEAD, "").replace(/[.!?\s]+$/, "");
 /**
  * What is asked of her log, or null.
  * @param {string} said the owner's words, tidied (typing.mjs)

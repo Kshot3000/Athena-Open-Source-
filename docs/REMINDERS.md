@@ -57,6 +57,17 @@ A line under the Ask bar that says why something could not be done ("That time h
 - Not yet: reminders that repeat ("todos los días"), moving one to another time, snoozing by words, and two asks in one sentence. Those stay with her model, which is held to saying that nothing was set. The words were chosen by an AI and not checked by native speakers.
 - `ui/reminder-tongues.mjs` turns only the time into English, for the one place that reads times (`ui/reminder-times.mjs`); the thing stays as the owner wrote it. Proofs: `tests/reminder-tongues.test.mjs`, `tests/reminder-tongues-browser.mjs`. Not seen on a real PC (PC_TEST 4.202).
 
+## What is due, and what is done
+
+**REMIND-DONE-1, 2026-12-24.** "What's due tomorrow", "mark pay the rent as done" and "I called mom" went to her model, which holds no reminders: it could only say that it was done, and the reminder rang all the same.
+
+- **Due on a day:** "what's due today", "anything due tomorrow", "what do I have to do on Friday", "what's my plan for tomorrow". One answer with the reminders, those that repeat, the calendar, and what is on the to-do list. "What do I have to do tomorrow" used to answer with today. "What reminders do I have tomorrow" names those of that day only.
+- **Missed:** "what's overdue" and "did I miss any reminders" name what she told you in the last 24 hours, read from the chats on this device. Nothing stays overdue: what came due while Athena was closed is told when she opens.
+- **Done before it rings:** "mark pay the rent as done", "check off call mom", "tick off the rent". If two fit, she asks which one. *Put it back* is under her answer. "I paid the rent", said in passing, counts only when a reminder for today or tomorrow says exactly that, so a talk takes none away. One that repeats stays for next time, and she says so.
+- **A list and its reminder are one errand:** "add pay the rent tomorrow at 5pm to my to-do list" makes both. Crossed off the list, by words, with a press or on a connected device, the reminder no longer rings. Undo brings both back.
+- "Check off the tent", when nothing says tent, is answered with that, never with "done".
+- These sentences are in English for now. The rules are in `ui/reminder-day.mjs`. Proofs: `tests/reminder-day.test.mjs`, `tests/reminder-day-browser.mjs` (the window of a PC and a phone). Not seen on a real PC or phone (PC_TEST 4.213).
+
 ## Another time
 
 - "Move my dentist reminder to Friday at 3", "push it back an hour", "change my alarm to 6:30", "add 5 minutes to my timer", "start the timer again", "move all my reminders to tomorrow".
@@ -74,6 +85,8 @@ The rules are in `ui/reminder-moves.mjs`. Her model has no part in it.
 
 What counts stands above the Ask bar, on the main screen and in every chat: each timer with the time it has left, and the stopwatch. Two signs beside it pause it and stop it. The row is only there while something counts.
 
+- **Asking for one:** short is enough. "Timer 10" is ten minutes, "timer 90s", "timer 1h 20m" and "half hour timer" are read, and "timer 1:30" is a minute and a half, as on a kitchen timer. "Egg timer 6 min", "pasta timer 9 minutes" and "set a timer for the pasta for 10 minutes" give it a name. "Countdown 5 minutes", "put 10 minutes on the clock", "time me for 5 minutes" and "beep in 5 minutes" are timers too. "Timer until 5:30" and "timer for 5pm" end at that clock. A *pomodoro* is 25 minutes unless you say otherwise; the break is a timer of its own.
+- **Several at once:** "set two timers, 5 and 10 minutes", "timers for 10 minutes for the rice and 6 for the eggs", "set a timer for 5 minutes and another for 10". If the number of timers and of times differ, nothing is set by rule. She says every time back, so a misreading shows at once (`ui/timer-words.mjs`, English only).
 - **Pause:** press the sign, or say "pause the pasta timer", "pause it" and "pause all timers". "Resume", "continue the pasta timer" or the same sign lets it go on with what was left. "How much time is left", "start it again", "add 5 minutes" and "cancel the timer" mean a paused one too.
 - **Its time is up:** a bell rings every few seconds until you touch a key or the screen, press *OK*, or say "stop": a minute for a timer, three for an alarm. While her window is out of sight it is 15 seconds, because the system shows its own notice then. The bell also rings with Sounds off, waits while she speaks, and is silent during a meeting, the translator and dictation. Reading aloud starts after its first stroke. Any other reminder gives one soft tone when she doesn't read aloud. "Stop the timer" as it rings is about that one, never about another that still runs.
 - **Stopwatch:** "start a stopwatch", "time me", "how long has it been", "lap", "stop the stopwatch", "resume", "reset the stopwatch". "Open the stopwatch" still opens a program of that name on this PC.

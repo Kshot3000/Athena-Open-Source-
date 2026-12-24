@@ -274,6 +274,11 @@ export function citiesCalled(name, state = "") {
   const region = STATES[fold(state)] ?? "";
   return rowsOf(name).filter(p => !state || p.region === region && region);
 }
+/** The one city people mean by a bare name, or null when the table holds several or none. */
+export function knownCity(name) {
+  const found = rowsOf(name), at = found.length > 1 && /^(?:london|birmingham|manchester|cambridge)$/i.test(String(name).trim()) ? found.find(p => p.code === "GB") : found.length === 1 ? found[0] : null;
+  return at ? { lat: at.lat, lon: at.lon } : null;
+}
 /** Every city of these countries: { name, code, region, lat, lon }. */
 export function citiesIn(codes) { rowsOf(""); return [...index].flatMap(([name, spots]) => spots.filter(p => codes.includes(p.code)).map(p => ({ ...p, name }))); }
 /** Where a city is, or null when it is not in the table or could be more than

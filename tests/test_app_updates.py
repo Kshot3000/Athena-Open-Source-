@@ -185,6 +185,26 @@ class AndroidReleaseTests(unittest.TestCase):
         self.assertEqual((self.dir / "out/latest.json").read_text(), self.feed.read_text())
         self.assertIn("a" * 64, (self.dir / "out/notes.md").read_text())
 
+    def test_both_systems_share_one_page(self):
+        joined = load_script("join_release")
+        setup, page = f"Athena-{self.version}-windows-x64-setup.exe", f"/releases/download/v{self.version}/"
+        pc = self.dir / "pc"
+        pc.mkdir()
+        (pc / setup).write_bytes(b"setup")
+        (pc / f"{setup}.sha256").write_text(hashlib.sha256(b"setup").hexdigest() + "  x\n")
+        (pc / "notes.md").write_text("Page\n\n## What you need\n")
+        self.feed = pc / "latest.json"
+        self.feed.write_text(json.dumps({"version": self.version, "platforms": {"windows-x86_64": {"url": "https://x" + page + setup}}}))
+        self.release()
+        made = joined.join(pc, self.dir / "out", self.dir / "both", "Quicker.")
+        self.assertTrue({"latest.json", "android.json", setup, self.signed.name} <= set(made))
+        text = (self.dir / "both/notes.md").read_text()
+        self.assertIn("### What you need", text)
+        self.assertIn("The Windows version is on this page too.", text)
+        self.feed.write_text(self.feed.read_text().replace(f'"{self.version}"', '"9.9.9"'))
+        with self.assertRaisesRegex(ValueError, "Windows is 9.9.9"):
+            joined.join(pc, self.dir / "out", self.dir / "again", "Quicker.")
+
     def test_another_key_is_refused_once_one_was_used(self):
         self.release()
         self.release(out="again")

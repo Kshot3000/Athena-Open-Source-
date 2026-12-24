@@ -1,0 +1,70 @@
+/* DICTIONARY-1. Bar, form and buttons are pulse.css and view-frame.css; the first page is start-page.css. */
+.words {background:radial-gradient(ellipse 60% 60% at 26% 46%,var(--a-glow),var(--a-night))}
+.words :is(h2,h3,li):focus {outline:none}
+.words [hidden] {display:none!important}
+.words:is([open],.leaving) {display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:var(--view-gap) var(--view-gap) 0;overflow:hidden}
+dialog.pulse.words .pulse-bar {position:relative;inset:auto;z-index:5}
+.words[data-stage=start] .word-read,.words[data-stage=read] .word-start {display:none}
+.word-start,.word-read {min-height:0;overflow-y:auto;padding-bottom:max(var(--view-gap),env(safe-area-inset-bottom))}
+.word-start .start-idea em {font:500 var(--a-type-lead)/1.3 var(--a-face-title)}
+
+.word-said {margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(4*var(--a-px)) calc(10*var(--a-px));color:var(--a-ink-2)}
+.word-said:not(:empty) {padding:calc(14*var(--a-px)) 0 0}
+.word-said[data-tone=error] {color:var(--a-bad)}
+
+/* Words that begin like what is typed, under the box. */
+.word-form {position:relative}
+.word-begins {position:absolute;z-index:6;top:calc(100% + 6px);left:0;right:0;margin:0;padding:calc(6*var(--a-px));list-style:none;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:var(--a-panel);box-shadow:var(--a-shade);text-align:left}
+dialog.pulse.words .word-begins button {display:block;width:100%;min-height:var(--a-tap);padding:0 calc(14*var(--a-px));border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink);font-weight:400;text-align:left}
+dialog.pulse.words .word-begins button:is(:hover,:focus-visible) {background:var(--a-raised)}
+
+.word-read {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:calc(36*var(--a-px));padding-top:calc(10*var(--a-px));padding-inline:calc(8*var(--a-px))}
+.word-map {position:sticky;top:0;height:min(calc(100dvh - calc(130*var(--a-px))),calc(620*var(--a-px)));min-width:0;animation:word-in .5s ease-out}
+.word-map[hidden]+.word-paper {grid-column:1/-1;width:min(calc(760*var(--a-px)),100%);margin-inline:auto}
+@keyframes word-in {from {opacity:0;transform:scale(.94)}}
+.word-map svg {position:absolute;inset:0;width:100%;height:100%}
+.word-map path {fill:none;stroke:var(--a-light);stroke-opacity:.34;stroke-width:1.3;vector-effect:non-scaling-stroke}
+.word-map path[data-kind=against] {stroke:var(--a-gold);stroke-opacity:.6}
+.word-map path[data-kind=wide] {stroke-dasharray:2 5}
+.word-self {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:46%;padding:.35em .7em;border-radius:var(--a-pill);background:radial-gradient(ellipse at center,#123a78 0,#0b2350e6 62%,#0b235000 100%);color:#fff;font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);text-align:center;overflow-wrap:anywhere;text-shadow:0 0 calc(22*var(--a-px)) #8fe0ff}
+.word-self[data-long=true] {font-size:calc(23*var(--a-px))}
+dialog.pulse.words .word-star {position:absolute;transform:translate(-50%,-50%);max-width:42%;min-height:var(--a-tap);padding:calc(4*var(--a-px)) calc(14*var(--a-px));display:grid;align-content:center;justify-items:center;border:1px solid var(--a-line);border-radius:var(--a-pill);background:var(--a-panel);color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face);white-space:nowrap}
+dialog.pulse.words .word-star:is(:hover,:focus-visible) {border-color:var(--a-light);background:var(--a-raised)}
+dialog.pulse.words .word-star[data-kind=against] {border-color:#f1cc7480;color:var(--a-gold)}
+.word-star small {font-size:max(12px,calc(var(--a-type-small)*.92));font-weight:400;color:var(--a-ink-3)}
+
+.word-paper {min-width:0;padding-bottom:calc(20*var(--a-px))}
+.word-paper header {display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px)) calc(16*var(--a-px));padding-bottom:calc(16*var(--a-px));border-bottom:1px solid var(--a-line)}
+.word-paper h3 {margin:0;font:500 calc(42*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);overflow-wrap:anywhere}
+.word-sound {color:var(--a-ink-3);font-size:var(--a-type-lead)}
+.word-acts {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-left:auto}
+.word-of b,.word-paper h4 b {color:var(--a-ink)}
+.word-of {margin:calc(14*var(--a-px)) 0 0;color:var(--a-ink-2)}
+.word-paper h4 {margin:calc(22*var(--a-px)) 0 calc(4*var(--a-px));font:500 var(--a-type-lead)/1.3 var(--a-face);color:var(--a-gold)}
+.word-senses {margin:0;padding:0 0 0 calc(26*var(--a-px));color:var(--a-ink-3)}
+.word-senses[data-one] {list-style:none;padding:0}
+.word-senses li {padding:calc(9*var(--a-px)) 0 calc(9*var(--a-px)) calc(4*var(--a-px))}
+.word-senses p {margin:0}
+.word-means {color:var(--a-ink);font-size:var(--a-type-lead);line-height:1.5;text-wrap:pretty}
+.word-senses .word-says {margin-top:calc(5*var(--a-px));color:var(--a-ink-2);font-style:italic;line-height:1.5}
+.word-marks {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px))}
+.word-senses .word-marks {margin-top:calc(6*var(--a-px))}
+.word-marks span {padding:2px calc(9*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-pill);color:var(--a-ink-2);font-size:var(--a-type-small)}
+.word-row {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 calc(14*var(--a-px));margin:0}
+.word-row>span {color:var(--a-ink-3);font-size:var(--a-type-small)}
+.word-paper>.word-row {margin-top:calc(14*var(--a-px));padding-top:calc(12*var(--a-px));border-top:1px solid var(--a-line)}
+dialog.pulse.words .word-link {min-height:calc(34*var(--a-px));padding:0 1px;border:0;border-radius:4px;background:none;color:var(--a-light);font:500 var(--a-type)/1.3 var(--a-face);text-align:left}
+dialog.pulse.words .word-link:hover {text-decoration:underline;text-underline-offset:.25em}
+dialog.pulse.words [data-tone=against] .word-link {color:var(--a-gold)}
+.word-source {margin:calc(22*var(--a-px)) 0 0;color:var(--a-ink-3);font-size:var(--a-type-small)}
+
+@media (max-width:820px) {
+ .word-read {display:block;padding-inline:0}
+ .word-map {position:relative;height:calc(384*var(--a-px));margin-bottom:calc(14*var(--a-px))}
+ .word-self {font-size:calc(21*var(--a-px))}
+ .word-self[data-long=true] {font-size:calc(16*var(--a-px))}
+ dialog.pulse.words .word-star {padding-inline:calc(10*var(--a-px))}
+ .word-paper h3 {font-size:calc(32*var(--a-px))}
+ .word-acts {margin-left:0}
+ dialog.pulse.words .word-link {min-height:var(--a-tap)}
+}

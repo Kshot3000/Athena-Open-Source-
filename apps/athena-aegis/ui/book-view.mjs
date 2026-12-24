@@ -1,0 +1,195 @@
+/**
+ * BOOKS-1: the page. A shelf of covers, and a book open on it one chapter at a
+ * time. She reads aloud from the paragraph in sight, or from the one that is
+ * pressed while she reads, and goes on into the next chapter by herself.
+ */
+import { BOOK_ACCEPT, BOOK_BYTES, isBook, openBook, spokenHeading } from "./book-file.mjs";
+import { SIZES, howFar } from "./book-shelf.mjs";
+import { inLanguage } from "./language.mjs";
+
+const AT_ONCE = 2600;      // letters she is given at a time: about three minutes
+const hex = bytes => [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+const percent = done => `${Math.min(100, Math.round(done * 100))}%`;
+
+/**
+ * @param host.shelf          createShelf (book-shelf.mjs)
+ * @param host.classic(id)    the file of a book that comes with Athena
+ * @param host.speak(text, from)  reads aloud; resolves "done", "stopped" or "silent"
+ * @param host.quiet()        resolves when she is not saying anything
+ * @param host.ask(file)      takes a chapter to the chat; null when there is no asking
+ * @param host.page(url)      opens a page on the internet; null where that is closed
+ * @param host.own            whether books may be added
+ */
+export function createBooks(root, host) {
+  const document = root.ownerDocument, window = document.defaultView, { shelf } = host, ui = Object.fromEntries([...root.querySelectorAll("[data-book]")].map(node => [node.dataset.book, node]));
+  const make = (tag, className = "", words) => { const node = document.createElement(tag); if (className) node.className = className; if (words !== undefined) node.textContent = words; return node; };
+  // Titles and chapters are the book's own words: they are never translated.
+  const own = (tag, className, words) => { const node = make(tag, className, words); node.translate = false; return node; };
+  let book = null, id = "", part = 0, lines = [], begins = [], named = "", turn = 0, reading = 0, timer = 0, voiced = null, spot = -1, removing = "";
+  const say = (words = "", tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
+  const stage = name => { root.dataset.stage = name; for (const node of root.querySelectorAll("[data-book-for]")) node.hidden = node.dataset.bookFor !== name; };
+
+  // ---- The shelf ----
+  function drawShelf() {
+    stage("shelf"); ui.title.textContent = inLanguage("Books"); ui.title.translate = true; removing = "";
+    ui.shelf.replaceChildren(...shelf.all().map(item => {
+      const row = make("li", "book-item"), pick = make("button", "book-pick"), cover = make("span", "book-cover"), words = make("span", "book-words"), name = own("strong", "", item.title);
+      pick.type = "button"; pick.dataset.bookId = item.id; cover.append(own("b", "", item.title)); words.append(name); if (item.author) words.append(own("small", "", item.author));
+      if (item.read) words.append(make("small", "book-done", item.done >= .995 ? "Finished" : inLanguage(`${percent(item.done)} read`)));
+      pick.append(cover, words); pick.addEventListener("click", () => void open({ id: item.id })); row.append(pick);
+      const show = address => { if (!address) return; const picture = make("img"); picture.alt = ""; picture.addEventListener("load", () => cover.replaceChildren(picture)); picture.src = address; };
+      if (!item.own) show(`./vendor/books/${item.id}.webp`);
+      else {
+        void shelf.file(item.id).then(kept => show(kept?.cover)).catch(() => {});
+        const gone = make("button", "book-gone", "Remove"); gone.type = "button"; gone.setAttribute("aria-label", inLanguage(`Remove ${item.title}`));
+        // A second press, because the file is deleted here.
+        gone.addEventListener("click", async () => { if (removing !== item.id) { removing = item.id; gone.textContent = "Press again to remove"; return; } await shelf.remove(item.id); drawShelf(); ui.title.focus(); });
+        row.append(gone);
+      }
+      return row;
+    }));
+  }
+  /** A small picture of the cover, for the shelf. */
+  async function small(address) {
+    if (!address) return "";
+    try { const picture = make("img"); picture.src = address; await picture.decode(); const scale = Math.min(1, 300 / picture.naturalWidth, 450 / picture.naturalHeight), canvas = make("canvas"); canvas.width = Math.max(1, Math.round(picture.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(picture.naturalHeight * scale)); canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height); return canvas.toDataURL("image/webp", .8); } catch { return ""; }
+  }
+  /** Puts a file on the shelf and opens it. */
+  async function take(file) {
+    if (!file || !host.own) return;
+    if (!root.open) { root.showModal(); drawShelf(); }
+    const mine = ++turn; hush();
+    try {
+      if (!isBook(file.name)) throw new Error("I can open EPUB, MOBI and AZW3 books. PDF and Word files are read in the chat.");
+      if (file.size > BOOK_BYTES) throw new Error("This book is over 150 MB, too large to keep here.");
+      say("Opening the book…"); const buffer = await file.arrayBuffer(), next = await openBook(buffer, file.name), key = hex(await window.crypto.subtle.digest("SHA-256", buffer)).slice(0, 24);
+      await shelf.add({ id: key, title: next.title, author: next.author, file: buffer, cover: await small(await next.cover()) }); next.close();
+      if (mine === turn) await open({ id: key });
+    } catch (error) { if (mine === turn) { drawShelf(); say(String(error?.message ?? error), "error"); } }
+  }
+
+  // ---- Reading ----
+  const letGo = () => { keepPlace(); book?.close(); book = null; id = ""; lines = []; ui.words.replaceChildren(); };
+  /** The first line that is not above the window. */
+  function lineInSight() {
+    const top = ui.paper.getBoundingClientRect().top + 4; let low = 0, high = lines.length - 1;
+    while (low < high) { const middle = low + high >> 1; if (lines[middle].getBoundingClientRect().bottom > top) high = middle; else low = middle + 1; }
+    return Math.max(0, low);
+  }
+  const atEnd = () => part >= book.sizes.length - 1 && ui.paper.scrollTop + ui.paper.clientHeight >= ui.paper.scrollHeight - 8;
+  function keepPlace(line) {
+    window.clearTimeout(timer); timer = 0; if (!book || !lines.length || !root.open) return;
+    const at = line ?? lineInSight(), done = line === undefined && atEnd() ? 1 : howFar(book.sizes, part, at, lines.length);
+    nameChapter(at); shelf.keep(id, { part, line: at, done }); ui.place.textContent = named ? `${named} · ${percent(done)}` : percent(done);
+  }
+  /** The chapter a line stands in, by the book's own contents. One part of a file may hold several. */
+  function nameChapter(line) {
+    const current = begins.findLast(each => each.line <= line)?.item ?? book.contents.findLast(item => item.part < part); named = current?.label ?? "";
+    for (const [at, pick] of [...ui.list.querySelectorAll("button")].entries()) if (book.contents[at] === current) pick.setAttribute("aria-current", "true"); else pick.removeAttribute("aria-current");
+  }
+  function drawContents() {
+    ui.contents.disabled = !book.contents.length;
+    ui.list.replaceChildren(...book.contents.map(item => { const row = make("li"), pick = own("button", "", item.label); pick.type = "button"; pick.style.setProperty("--level", item.level); pick.dataset.part = item.part; pick.addEventListener("click", () => { browse(false); void go(item.part, { href: item.href }); }); row.append(pick); return row; }));
+  }
+  const browse = (on = !("browse" in root.dataset)) => { if (on) root.dataset.browse = ""; else delete root.dataset.browse; ui.side.hidden = !on; ui.contents.setAttribute("aria-expanded", String(on)); if (on) (ui.list.querySelector("[aria-current]") ?? ui.list.querySelector("button"))?.focus(); };
+
+  async function draw(at) {
+    const mine = turn, chapter = await book.chapter(at, document); if (mine !== turn) return null;
+    if (!chapter.lines.length && !chapter.pictures.length) return chapter;
+    part = at; spot = -1; ({ lines } = chapter); ui.words.replaceChildren(chapter.body); if (book.language) ui.words.lang = book.language;
+    // Two names for one place: the first, which is the larger part. A place not found is the beginning.
+    begins = book.contents.filter(item => item.part === part).map(item => ({ item, line: Number(chapter.found.get(item.href)?.dataset.line ?? 0) })).filter(({ line }, each, all) => all.findIndex(other => other.line === line) === each).sort((a, b) => a.line - b.line);
+    ui.before.disabled = part === 0; ui.next.disabled = ui.onward.disabled = part >= book.sizes.length - 1; ui.onward.hidden = ui.next.disabled;
+    // Pictures come one after another, so the words stand there at once. Room for them is not known before.
+    void (async () => { for (const { node, source } of chapter.pictures) { const address = await chapter.address(source); if (!node.isConnected) return; if (address) { node.src = address; await node.decode().catch(() => {}); if (!node.naturalWidth) { node.remove(); continue; } const line = held(); node.hidden = false; line?.(); } else node.remove(); } })();
+    return chapter;
+  }
+  /** Keeps the line in sight where it is while something above it grows. */
+  function held() { const line = lines[lineInSight()]; if (!line || ui.paper.scrollTop < 8) return null; const before = line.getBoundingClientRect().top; return () => { ui.paper.scrollTop += line.getBoundingClientRect().top - before; }; }
+  const show = (line, smooth = false) => { const node = lines[line]; if (!node || line === 0) ui.paper.scrollTo({ top: 0 }); else ui.paper.scrollTo({ top: ui.paper.scrollTop + node.getBoundingClientRect().top - ui.paper.getBoundingClientRect().top - 12, behavior: smooth && host.motion() ? "smooth" : "auto" }); };
+  /** Another chapter. One without anything in it is passed over, forward or back. */
+  async function go(at, { line = 0, href = "", step = 1, listening = false } = {}) {
+    if (!listening) hush(); if (!book) return false; const mine = ++turn; if (listening) reading = mine;
+    try {
+      let to = at, chapter = null;
+      for (; to >= 0 && to < book.sizes.length; to += step) { chapter = await draw(to); if (!chapter) return false; if (chapter.lines.length || chapter.pictures.length) break; chapter = null; }
+      if (!chapter) return false;
+      const found = to === at ? chapter.found.has(href) ? Number(chapter.found.get(href).dataset.line) : Math.min(line, Math.max(0, lines.length - 1)) : 0;
+      show(found); say(""); keepPlace(found); return true;
+    } catch (error) { console.warn("Book", error); if (mine === turn) say("I could not open this chapter. Try the next one.", "error"); part = at; return false; }
+  }
+  /** @returns whether the book is open */
+  async function open({ id: wanted, fresh = false }) {
+    hush(); if (book) letGo(); const mine = ++turn, item = shelf.find(wanted); if (!item) { drawShelf(); return false; }
+    say("Opening the book…");
+    try {
+      const buffer = item.own ? (await shelf.file(wanted))?.file : await host.classic(wanted); if (!buffer) throw new Error("The file of this book is gone from this device. Remove it here and add it again.");
+      const next = await openBook(buffer, item.title); if (mine !== turn) { next.close(); return false; }
+      book = next; id = wanted; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size);
+      const begun = item.read && !fresh && item.done < .995; if (!await go(begun ? Math.min(item.part, book.sizes.length - 1) : book.start, { line: begun ? item.line : 0 })) return false;
+      ui.paper.focus({ preventScroll: true }); return true;
+    } catch (error) { if (mine === turn) { drawShelf(); say(String(error?.message ?? error), "error"); } return false; }
+  }
+  function size(to) { const held = lines.length ? lineInSight() : 0; shelf.size = to; root.style.setProperty("--book-size", to); const at = SIZES.indexOf(to); ui.smaller.disabled = at <= 0; ui.larger.disabled = at >= SIZES.length - 1; if (lines.length) show(held); }
+
+  // ---- Her voice ----
+  function hush() { if (!reading) return; reading = 0; voiced = null; ui.aloud.textContent = "Read aloud"; ui.aloud.setAttribute("aria-pressed", "false"); delete root.dataset.reading; host.hush(); }
+  /** Where she stopped, while that is still in sight; else the first line in sight. */
+  function whereToRead() { const box = lines[spot]?.getBoundingClientRect(), frame = ui.paper.getBoundingClientRect(); return box && box.bottom > frame.top && box.top < frame.bottom ? spot : lineInSight(); }
+  async function aloud(from = whereToRead()) {
+    if (!book) return; if (reading) { reading = 0; host.hush(); }
+    let mine = reading = ++turn, at = from; root.dataset.reading = ""; ui.aloud.textContent = "Stop reading"; ui.aloud.setAttribute("aria-pressed", "true"); say("");
+    while (mine === reading) {
+      if (at >= lines.length) {
+        if (part >= book.sizes.length - 1) { keepPlace(lines.length); hush(); return; }
+        if (!await go(part + 1, { listening: true })) { if (reading) hush(); return; } if (!reading) return;
+        mine = reading; at = 0; if (!lines.length) continue;
+      }
+      let text = "", to = at;
+      // A heading has no full stop, and would run into the first sentence.
+      do { const plain = lines[to].innerText.replace(/\s+/g, " ").trim(), words = /^H/.test(lines[to].tagName) ? spokenHeading(plain, book.language) : plain; text += `${text ? "\n\n" : ""}${/[.!?…:;,—-]["”’')\]]*$/.test(words) ? words : `${words}.`}`; to++; } while (to < lines.length && text.length + lines[to].textContent.length < AT_ONCE);
+      voiced = lines[at]; spot = at; keepPlace(at);
+      const how = await host.speak(text); if (mine !== reading) return;
+      if (how !== "done") { hush(); if (how === "silent") say("Her voice is not available here.", "error"); return; }
+      at = to;
+    }
+  }
+
+  // ---- What is pressed ----
+  ui.file.accept = BOOK_ACCEPT; ui.add.hidden = !host.own; ui.more.hidden = !host.own || !host.page; ui.ask.hidden = !host.ask;
+  if (!host.own) ui.add.removeAttribute("data-book-for"); if (!host.ask) ui.ask.removeAttribute("data-book-for");
+  ui.add.addEventListener("click", () => ui.file.click()); ui.file.addEventListener("change", () => { const [file] = ui.file.files; ui.file.value = ""; void take(file); });
+  ui.free.addEventListener("click", () => host.page?.("https://standardebooks.org/ebooks"));
+  ui.back.addEventListener("click", () => { hush(); turn++; letGo(); say(""); drawShelf(); ui.title.focus(); });
+  ui.contents.addEventListener("click", () => browse()); ui.before.addEventListener("click", () => void go(part - 1, { step: -1 })); for (const next of [ui.next, ui.onward]) next.addEventListener("click", () => void go(part + 1).then(() => ui.paper.focus({ preventScroll: true })));
+  ui.smaller.addEventListener("click", () => size(SIZES[Math.max(0, SIZES.indexOf(shelf.size) - 1)])); ui.larger.addEventListener("click", () => size(SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(shelf.size) + 1)]));
+  ui.aloud.addEventListener("click", () => { if (reading) hush(); else void aloud(); });
+  ui.words.addEventListener("click", event => { const line = event.target.closest(".book-line"); if (reading && line && !String(window.getSelection())) void aloud(Number(line.dataset.line)); });
+  ui.ask.addEventListener("click", () => { if (!lines.length) return; const text = lines.map(line => line.innerText.trim()).join("\n\n"), name = [ui.title.textContent, named].filter(Boolean).join(", ").replace(/[\\/:*?"<>|]/g, " "); root.close(); host.ask(new window.File([text], `${name}.txt`, { type: "text/plain" })); });
+  ui.paper.addEventListener("scroll", () => { if (!reading) { window.clearTimeout(timer); timer = window.setTimeout(() => keepPlace(), 300); } }, { passive: true });
+  root.addEventListener("cancel", event => { if ("browse" in root.dataset) { event.preventDefault(); browse(false); ui.contents.focus(); } });
+  ui.close.addEventListener("click", () => root.close());
+  // The dialog is closed when this is heard, so the place was kept while scrolling and reading.
+  root.addEventListener("close", () => { hush(); turn++; window.clearTimeout(timer); book?.close(); book = null; id = ""; lines = []; ui.words.replaceChildren(); say(""); });
+  stage("shelf");
+
+  return {
+    get isOpen() { return root.open; }, take,
+    /** What is on the shelf, for the sentences that name a book. */
+    titles: () => shelf.all(),
+    last: () => shelf.last(),
+    /** Where she reads, for the lit sentence (read-along.mjs), or null. */
+    telling: () => reading && voiced?.isConnected ? { root: ui.words, begin: voiced } : null, scroller: ui.paper,
+    /** The sentence that is lit now: the place in the book moves with her voice. */
+    heard(range) { const line = range?.startContainer.parentElement?.closest(".book-line"); if (reading && line && ui.words.contains(line)) { spot = Number(line.dataset.line); keepPlace(spot); } },
+    forget() { if (root.open) root.close(); shelf.forget(); },
+    tidy: () => shelf.tidy(),
+    /** @param request from parseBookRequest */
+    async open(request = { action: "shelf" }) {
+      if (!root.open) root.showModal(); const wanted = request.action === "read" ? request.id : request.action === "go on" ? shelf.last()?.id : "";
+      if (!wanted) { hush(); turn++; if (book) letGo(); say(""); drawShelf(); return; }
+      if (!await open({ id: wanted, fresh: request.fresh }) || !request.aloud) return;
+      const mine = turn; await host.quiet(); if (mine === turn && book && root.open) void aloud();
+    },
+  };
+}

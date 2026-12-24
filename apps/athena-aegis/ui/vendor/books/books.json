@@ -1,0 +1,38 @@
+[
+  {
+    "id": "christmas-carol",
+    "title": "A Christmas Carol",
+    "author": "Charles Dickens",
+    "from": "https://github.com/standardebooks/charles-dickens_a-christmas-carol",
+    "commit": "c869b75c7c9c89bb5dcc26cfea1f819dd57709f2",
+    "bytes": 112922,
+    "sha256": "9a1653b1528d1dc84123fa290524277d995d3696c2868d00a21ec8aa088fdf12"
+  },
+  {
+    "id": "alice",
+    "title": "Alice’s Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "from": "https://github.com/standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel",
+    "commit": "22e95777836f210049106f953983af7fc13cf40a",
+    "bytes": 3797610,
+    "sha256": "d5e2e333b7e73a03783971d53d875829959f5fb516f4a45315c975ae2487c9e8"
+  },
+  {
+    "id": "wizard-of-oz",
+    "title": "The Wonderful Wizard of Oz",
+    "author": "L. Frank Baum",
+    "from": "https://github.com/standardebooks/l-frank-baum_the-wonderful-wizard-of-oz",
+    "commit": "d302aeba0373fcef5224c12e36728c477f22fbb8",
+    "bytes": 141467,
+    "sha256": "9c7406f6f2c9448d2a83d8eb57f53c529119c9f3290c06a1b0ef21fd7d6f69dc"
+  },
+  {
+    "id": "sherlock-holmes",
+    "title": "The Adventures of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "from": "https://github.com/standardebooks/arthur-conan-doyle_the-adventures-of-sherlock-holmes",
+    "commit": "c01033faf1a518ce2d24cc1bfa0f7b96c6a370a4",
+    "bytes": 272395,
+    "sha256": "a8346417c6c3f5eb65c44bb3c332b8a818ee21b4c471263150ac870213c776f0"
+  }
+]
