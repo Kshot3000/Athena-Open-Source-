@@ -44,6 +44,8 @@ const NAMES = Object.freeze({
   cook: ["Cook with me", "nav-cook"],
   pc: ["On this PC", "nav-pc"],
   job: ["Long job · on this device", "nav-jobs"],
+  watch: ["Page watch", "nav-watch"],
+  siteread: ["Pages of a website"],
   home: ["Your home", "nav-home"],
   addon: ["Add-ons · on this device", "nav-addons"],
   skill: ["Skills · on this device", "nav-skills"],

@@ -132,7 +132,7 @@ export function pickPassages(doc, question, { budget = 9000, before = "" } = {})
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export function describeDocument(doc) {
-  const kind = doc.kind === "pdf" ? `PDF, ${plural(doc.total, "page")}` : doc.kind === "word" ? "Word" : "Text";
+  const kind = doc.kind === "pdf" ? `PDF, ${plural(doc.total, "page")}` : doc.kind === "word" ? "Word" : doc.kind === "site" ? `Website, ${plural(doc.count, "page")}` : "Text";
   return kind + (doc.unread.length ? `, ${plural(doc.unread.length, "page")} without text` : "");
 }
 
@@ -152,7 +152,7 @@ export function documentForModel(doc, picked) {
   return [`Document "${doc.name}" (${describeDocument(doc)}). ` + (picked.whole ? "This is all of its text."
     : picked.matched ? "These are the parts closest to the question, not the whole document. If the answer is not in them, say you did not find it."
       : "These are parts from across the document, not all of it. Say so.") + (missing ? " " + missing : ""),
-  "Source material only. " + (doc.kind === "pdf" ? "Say which page each fact comes from, like (page 2)." : "Use only what it says."), "", picked.text].join("\n");
+  "Source material only. " + (doc.kind === "pdf" ? "Say which page each fact comes from, like (page 2)." : doc.kind === "site" ? "Use only what it says. Each part begins with the title of its page: say it after the fact, like (from “Opening hours”). The pages have no numbers." : "Use only what it says."), "", picked.text].join("\n");
 }
 
 const pagesNamed = said => [...String(said).matchAll(/\bpages?\s+((?:\d{1,4}(?:\s*(?:,|-|–|and|&|to)\s*)?)+)/gi)]

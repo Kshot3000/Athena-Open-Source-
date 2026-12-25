@@ -1,0 +1,28 @@
+/* PAGE-WATCH-1. The frame, list and buttons are jobs.css. */
+.watch [hidden] {display:none!important}
+.watch-kinds {min-width:0;margin:calc(24*var(--a-px)) 0 calc(18*var(--a-px));padding:0;border:0;display:grid;gap:calc(8*var(--a-px))}
+.watch-kinds legend {margin-bottom:calc(10*var(--a-px));padding:0;font-weight:600;font-size:var(--a-type-lead);color:var(--a-ink)}
+.watch-kind {display:flex;align-items:center;gap:calc(14*var(--a-px));min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);cursor:pointer}
+.watch-kind:has(input:checked) {border-color:var(--a-gold);background:var(--a-raised)}
+.watch-kind:has(input:disabled) {opacity:.6;cursor:default}
+.watch-kind:has(input:focus-visible) {outline:2px solid var(--a-light);outline-offset:2px}
+.watch-kind input {flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin:0;accent-color:var(--a-gold)}
+.watch-kind strong {display:block;font-weight:600;color:var(--a-ink)}
+.watch-kind small {display:block;margin-top:2px;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2)}
+.watch-more {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(240*var(--a-px))),1fr));gap:calc(14*var(--a-px));padding:0 0 calc(8*var(--a-px)) calc(18*var(--a-px))}
+.watch .sites-field {min-width:0}
+.watch .sites-field select {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face);text-overflow:ellipsis}
+.watch-facts {display:flex;flex-wrap:wrap;gap:calc(12*var(--a-px)) calc(36*var(--a-px));margin:calc(22*var(--a-px)) 0}
+.watch-facts dt {font-size:var(--a-type-small);color:var(--a-ink-2)}
+.watch-facts dd {margin:2px 0 0;font-size:var(--a-type-lead);font-weight:600;color:var(--a-ink)}
+.watch-what {margin-top:calc(30*var(--a-px))!important}
+.watch-events {list-style:none;margin:calc(10*var(--a-px)) 0 0;padding:0;display:grid;gap:calc(12*var(--a-px))}
+.watch-events li {min-width:0;padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.watch-events small {font-size:var(--a-type-small);color:var(--a-ink-2)}
+.watch-events p {margin:calc(6*var(--a-px)) 0 0;line-height:1.5;overflow-wrap:anywhere}
+.watch-price {font-size:var(--a-type-lead);font-weight:600;color:var(--a-gold)}
+.watch-line {display:grid;grid-template-columns:calc(52*var(--a-px)) minmax(0,1fr);align-items:baseline}
+.watch-line b {font-size:var(--a-type-small);font-weight:600;color:var(--a-ink-2)}
+.watch-line ins {text-decoration:none;color:var(--a-ink)}
+.watch-line del {color:var(--a-ink-2)}
+.jobs-pick[data-unread=true] small {color:var(--a-gold)}

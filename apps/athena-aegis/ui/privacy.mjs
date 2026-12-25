@@ -18,6 +18,7 @@ export const KEPT = Object.freeze([
   { id: "track", label: "What you keep track of, and your journal", keys: ["athena.track.v1"], one: "entry", many: "entries", open: "nav-track" },
   { id: "tasks", label: "Tasks you taught her", keys: ["athena.tasks.v1"], one: "task", many: "tasks" },
   { id: "jobs", label: "Long jobs and their reports", keys: ["athena.jobs.v1"], one: "job", many: "jobs", open: "nav-jobs" },
+  { id: "watches", label: "Pages she watches for you", keys: ["athena.watches.v1"], one: "page", many: "pages", open: "nav-watch" },
   { id: "sites", label: "Websites you sent her to", keys: ["athena.sites.v1"], one: "task", many: "tasks", open: "nav-sites" },
   { id: "workshop", label: "Apps and scripts she built", keys: ["athena.workshop.v1"], one: "app or script", many: "apps and scripts", open: "nav-workshop" },
   { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },

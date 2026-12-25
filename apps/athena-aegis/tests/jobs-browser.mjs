@@ -46,6 +46,7 @@ function scriptedNative() {
       try {
         await new Promise((done, fail) => { rig.stop = fail; if (rig.hold?.(text)) rig.go = done; else setTimeout(done, 60); });
         if (text.startsWith("I want a report")) return { content: "How far do they go on real hills? | e-bike hill range test\nWhat do good ones cost? | e-bike hill climbing price\nWhat wears out or fails first? | e-bike hills problems owners\nAre they legal on bike paths? | e-bike path rules" };
+        if (text.startsWith("I am writing a report on this")) return { content: "How do mid-drive bikes hold up in cold weather? | mid-drive bikes cold weather range\nWho won the cup? | football cup winner" };
         if (text.startsWith("These are the findings")) return { content: "For steep hills, buy a mid-drive bike: they went 38 to 52 miles on a hard loop where hub motors stopped at 27 [1, 2]. Expect to pay from $1,899 [3], and budget for brake pads about every 700 miles [2]. Still open: how they hold up after a second winter." };
         if (text.startsWith("You check")) return { content: text.includes("What wears") && !text.includes("about 700 miles [2], and one") ? "all supported" : text.includes("What wears") ? "On long descents pads lasted about 700 miles [2], and one tester measured 41 Nm less torque once the motor was hot [1]." : "all supported" };
         if (text.startsWith("This is one part") && text.includes("A checker found")) return { content: "Riders mostly report worn brake pads. On long descents pads lasted about 700 miles [2], and one tester measured 41 Nm less torque [1]." };
@@ -160,6 +161,14 @@ async function run(label, options) {
   await page.locator(".jobs-find input").first().fill("https://www.cycletest.example/hills"); await page.locator(".jobs-find button[type=submit]").first().click();
   await page.waitForFunction(() => /This report is not complete.*Only one of the 4/s.test(document.querySelector(".jobs-gap")?.textContent)); assert.match(await page.textContent("[data-jobs=line]"), /^Not complete: 1 of 4 answered, 1 page read\. Last worked on/); assert.match(await page.textContent(".jobs-short h4"), /so far/);
   await press("Try the missing ones later"); assert.match(await page.textContent(".jobs-gap"), /She tries the missing ones again: .*Keep the app open/); await shot("gap");
+
+  // 7. Dig deeper: off until ticked; then one more search of her own, about the topic, that says it is hers.
+  await page.evaluate(() => { rig.web = []; rig.refuse = false; }); await open(); await page.evaluate(() => { document.querySelector("#nav-jobs").click(); document.querySelector("[data-jobs=new]").click(); });
+  await page.fill("#jobs-topic", "e-bikes for steep hills"); await page.press("#jobs-topic", "Enter"); await page.waitForSelector(".jobs-plan li:nth-child(4)");
+  assert.equal(await page.isChecked("[data-jobs=deeper]"), false); await page.check("[data-jobs=deeper]"); await shot("dig-plan"); await press("Start");
+  await page.waitForFunction(() => document.querySelectorAll(".jobs-report .jobs-parts > li").length === 5 && document.querySelector(".jobs-short"), null, { timeout: 25000 });
+  const dug = await page.evaluate(() => rig.web.filter(url => url.includes("duckduckgo")).map(url => new URL(url).searchParams.get("q"))); assert.equal(dug.length, 5); assert.equal(dug.at(-1), "mid-drive bikes cold weather range");
+  assert.match(await page.textContent(".jobs-report .jobs-parts > li:last-child"), /She added this question herself/); await page.locator(".jobs-report .jobs-parts > li:last-child").scrollIntoViewIfNeeded(); await shot("dig-report");
   assert.deepEqual(errors, []);
   await context.close();
 }

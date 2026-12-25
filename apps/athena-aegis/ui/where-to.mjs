@@ -73,6 +73,7 @@ const PLACES = [
   ["Add-ons", "add-?ons?|add ons?", "open add-ons"],
   ["Connections", "connections", "open connections"],
   ["Long jobs", "long jobs?|jobs", "open long jobs"],
+  ["Page watch", "page ?watch(?:er)?|watched pages?|price (?:watch|alerts?|tracker)", "open page watch"],
   ["Websites", "websites", "open websites"],
   ["Studio", "studio", "open the studio"],
   ["Workshop", "workshop", "open the workshop"],

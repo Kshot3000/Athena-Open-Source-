@@ -7,7 +7,7 @@ import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
 import { mountModels } from "./models-page.mjs";
-import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, lawKeyCall, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, addHubModel, hubSizes, removeHubModel, searchHub, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, lawKeyCall, readWebPage, jobReadyNotice, watchNotice, readSiteMap, readSitePage, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, addHubModel, hubSizes, removeHubModel, searchHub, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -278,6 +278,10 @@ import { createAddons } from "./addon-runner.mjs";
 import { createAddonsView } from "./addons-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
+import { READ_LIMITS, parseSiteRead, readSite, readWords, siteDocument } from "./site-read.mjs";
+import { loadWatches, newsWords, parseWatchRequest, saveWatches, siteOf } from "./watch-source.mjs";
+import { createWatchRunner } from "./watch-runner.mjs";
+import { createWatchView } from "./watch-view.mjs";
 import { createJobsView } from "./jobs-view.mjs";
 import { goBack, topDialog } from "./phone-back.mjs";
 
@@ -959,6 +963,10 @@ function messageNode(thread,m){
     const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="Open the report";
     read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
   }
+  if(m.watch&&watchRunner.watches.some(watch=>watch.id===m.watch)){
+    const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="See what is new";
+    read.addEventListener("click",()=>watchView.open(m.watch));right.append(read);
+  }
   // DOCS-READ-1: the passages she was given, under the answer.
   for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
   if(m.recalled?.length)right.append(recalledRow(m.recalled));
@@ -1628,7 +1636,7 @@ function renderAttached(){
   $("look-screen").hidden=!state.model.vision||!onPc();
   $("look-screen").disabled=$("attach-photo").disabled;
   box.hidden=!doc&&reading?.thread!==t;
-  const label=reading&&reading.thread===t?reading.scan?`Reading scanned page ${reading.page} of ${reading.total}: ${reading.name}`:`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
+  const label=reading&&reading.thread===t?reading.site?reading.page?`${reading.page===1?"One page":`${reading.page} pages`} read: ${reading.name}`:`Reading ${reading.name}…`:reading.scan?`Reading scanned page ${reading.page} of ${reading.total}: ${reading.name}`:`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
   // One thing to ask at once, until the first question after it was added.
   const ask=doc&&!state.busy&&t.messages.length===doc.since?doc===photo?"What is in this photo?":"Summarize this for me":"";
   const shown=label&&`${label}/${state.busy}/${ask}`;
@@ -3625,7 +3633,7 @@ function handleJobRequest(request,content,t,options={}){
     if(request.action==="status")reply=statusReply(jobRunner.jobs);
     else if(request.action==="open"){jobsView.open();reply="Your long jobs are open.";}
     else{
-      const made=jobsView.begin(topic);
+      const made=jobsView.begin(topic,{deeper:request.deep===true});
       if(made.ok)jobsView.open(made.job.id);
       reply=made.ok?`I'm drawing up a plan for ${topic}, with a helper for each question. Check it in Long jobs and press Start. Nothing is sent until you do.`:made.reason;
     }
@@ -3638,6 +3646,60 @@ function handleJobRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
   return true;
+}
+// PAGE-WATCH-1: "keep an eye on this page". She looks at it by the clock while
+// the app runs, compares it by fixed rules, and says so when there is news.
+const storedWatches=loadWatches();
+const watchRunner=createWatchRunner({
+  readPage:readWebPage,permissions:()=>state.toolPermissions,now:()=>new Date(),id:identity,
+  save:watches=>{if(!saveWatches(watches))info("This device would not save the watched pages. They last until the app closes.");},
+  changed:()=>watchView?.render(),
+  news:async(watch,news)=>{
+    if(nativeAvailable())void watchNotice(siteOf(watch.address),watch.kind).catch(()=>{});
+    if(watchView.isOpen)return;
+    // Never into the middle of an answer or an edit.
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const message={role:"assistant",content:newsWords(watch,news),mode:"athena",ts:new Date(),source:"watch",watch:watch.id};
+    t.messages.push(message);persistConversations();renderAll();scrollToLatest();
+    if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+  },
+},storedWatches.watches);
+const watchView=createWatchView($("watch"),{runner:()=>watchRunner,problem:()=>storedWatches.problem,page:url=>openPage(url),
+  when:date=>new Intl.DateTimeFormat(LOCALE,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(date)});
+$("nav-watch").addEventListener("click",()=>{closeMenu();watchView.open();});
+if(!childHere)setInterval(()=>void watchRunner.tick(),30000);
+function handleWatchRequest(wish,content,t,options={}){
+  answerLocally(t,content,wish.action==="open"?"Page watch is open. Paste the address of a page, and I will tell you when it changes."
+    :`I will read the page on ${siteOf(wish.address)} once. Then choose what to wait for and press Watch it.`,"watch",options);
+  watchView.open();
+  if(wish.action==="watch")void watchView.begin(wish.address,wish);
+}
+// SITE-READ-1: "read the whole website example.com". Its pages stay beside the
+// chat like an attached document, so her answers come from their own words.
+async function handleSiteRead(wish,content,t,options={}){
+  const name=siteOf(wish.address);
+  if(state.readingDocument){answerLocally(t,content,"I am still reading something else. Ask me again when that is done.","siteread",options);return;}
+  if(state.toolPermissions["web-fetch"]==="deny"||!nativeAvailable()){answerLocally(t,content,nativeAvailable()?"Web access is set to Deny in Tool permissions. Turn it on first.":"I can only read websites in the Athena app.","siteread",options);return;}
+  answerLocally(t,content,`I am reading ${name}, up to ${READ_LIMITS.pages} pages. You can stop me beside the Ask bar.`,"siteread",options);
+  const scan=new AbortController(),reading=state.readingDocument={thread:t,name,page:0,total:0,scan,site:true},stop={get stopped(){return scan.signal.aborted;}};
+  renderComposer();let got;
+  try{
+    got=await readSite(wish,{site:readSiteMap,page:readSitePage,permissions:()=>state.toolPermissions,wait:ms=>new Promise(done=>setTimeout(done,ms)),
+      progress:count=>{reading.page=count;renderAttached();}},stop);
+  }catch(error){got={pages:[],more:0,reason:String(error?.message??error)};}
+  finally{state.readingDocument=null;renderComposer();}
+  // Never into the middle of an answer or an edit. A chat deleted meanwhile keeps nothing.
+  while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+  if(!state.threads.includes(t))return;
+  const message={role:"assistant",content:readWords(wish.address,got,stop.stopped),mode:"athena",ts:new Date(),source:"siteread"};
+  t.messages.push(message);
+  if(got.pages.length){const doc=siteDocument(wish.address,got.pages);doc.since=t.messages.length;delete t.photo;t.document=doc;}
+  persistConversations();renderAll();
+  if(current()!==t)return;
+  scrollToLatest();
+  if(got.pages.length&&wish.question&&!stop.stopped&&!el.prompt.value.trim()){askNow(wish.question);return;}
+  if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
 }
 // SITE-USE-1: she uses a real website in a window of her own. The step she
 // proposes is settled in site-rules.mjs; sending and buying need a yes here.
@@ -4326,6 +4388,7 @@ const forgetKept={
     if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
     for(const job of [...jobRunner.jobs])jobRunner.remove(job.id);
   },
+  watches(){watchRunner.forget();},
   sites(){
     if(siteRunner.current)return "Stop the website task she is working on first.";
     for(const task of [...siteRunner.tasks])siteRunner.remove(task.id);
@@ -5583,6 +5646,11 @@ async function sendMessage(options={}){
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
+  // The address must arrive as it was typed, so `content` and not `said`.
+  const watchWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWatchRequest(content)??parseWatchRequest(said):null;
+  if(watchWish){const wt=current();if(wt){handleWatchRequest(watchWish,content,wt,options);return;}}
+  const siteWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSiteRead(content)??parseSiteRead(said):null;
+  if(siteWish){const rt=current();if(rt){void handleSiteRead(siteWish,content,rt,options);return;}}
   const guessWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseGuessRequest(said)??parseGuessRequest(content):null;
   if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
@@ -6517,7 +6585,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -7139,7 +7207,7 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
-  parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
+  parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseGuessRequest,parseSudokuRequest,parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)

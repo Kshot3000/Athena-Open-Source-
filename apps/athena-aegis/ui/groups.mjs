@@ -11,7 +11,7 @@ export const GROUPS = Object.freeze([
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play", "nav-cards", "nav-qr", "nav-password"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-kids", "nav-books", "nav-law", "nav-wiki", "nav-words", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-guess", "nav-sudoku", "nav-solitaire", "nav-tuner", "nav-music", "nav-water", "nav-room", "nav-hands"]),
-  group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-track", "nav-workout", "nav-cook", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
+  group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-track", "nav-workout", "nav-cook", "nav-mail", "nav-meeting", "nav-jobs", "nav-watch", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "voice-pace", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
     "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-stay", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
@@ -46,7 +46,7 @@ export const TRY = Object.freeze({
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments", "nav-cards": "Make a birthday card for Mom", "nav-qr": "Make a QR code for my wifi", "nav-password": "Make me a strong password",
   "nav-lessons": "Teach me quantum physics", "nav-kids": "Teach my child the alphabet", "nav-wiki": "Look up Mars on Wikipedia", "nav-words": "Another word for happy", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
   "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-guess": "Play a word game", "nav-sudoku": "Play sudoku", "nav-solitaire": "Play solitaire", "nav-tuner": "Tune my guitar", "nav-books": "Find me a mystery novel", "nav-law": "What are my rights if I get arrested?", "nav-music": "Play something calm", "nav-water": "Breathe with me", "nav-room": "Stand in my room", "nav-hands": "Open hand control",
-  "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-track": "I spent $12 on lunch", "nav-workout": "Give me a 7 minute workout", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
+  "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-track": "I spent $12 on lunch", "nav-workout": "Give me a 7 minute workout", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-watch": "Watch a page for me", "nav-translate": "Open the translator",
 });
 
 /** What Explore shows large at the top, a new one each time it opens: assets/abilities/wide/<name>.webp. */
@@ -76,7 +76,8 @@ export const WORDS = Object.freeze({
   "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-track": "spending expenses money budget water weight blood pressure sugar medicine pills sleep exercise steps journal diary health habit log", "nav-cook": "recipe kitchen food dinner bake baking meal timer ingredients chef oven step", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
   "nav-tuner": "tune tuning guitar bass ukulele violin viola cello banjo mandolin string strings pitch note out of tune microphone instrument",
   "nav-workout": "workout exercise fitness gym training stretch stretching move sport squats push-ups plank abs yoga chair desk seniors health timer interval hiit",
-  "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
+  "nav-jobs": "research agent background task report team helpers automate", "nav-watch": "watch page website price drop alert monitor track change notify stock sale deal shop",
+  "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
   "nav-voice": "speak talk sound kokoro mute", "voice-pace": "slow slower fast faster rate tempo voice", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
   "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",
   "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer gemma gpt openai google meta ai llm gguf download faster smarter brain",

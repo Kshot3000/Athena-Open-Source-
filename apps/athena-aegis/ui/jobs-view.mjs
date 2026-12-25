@@ -3,7 +3,7 @@
  * as it happens, and the finished report with its sources. It shows what the
  * runner says is true and nothing else.
  */
-import { JOB_LIMITS, cameBackEmpty, gapWords, gaps, jobProgress, jobStatus, reportDocument, reportFileName, reportMarkdown, searchFor, stillOpen } from "./jobs.mjs";
+import { JOB_LIMITS, cameBackEmpty, gapWords, gaps, jobProgress, jobStatus, ownWords, reportDocument, reportFileName, reportMarkdown, searchFor, stillOpen } from "./jobs.mjs";
 import { CHECKER, helperName } from "./job-team.mjs";
 import { createJobStage } from "./job-stage.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
@@ -84,15 +84,21 @@ export function createJobsView(root, host) {
       if (focusAt >= 0) list.children[focusAt]?.querySelector("input").focus();
     };
     const add = button("Add a question", () => { rows.push({ question: "", search: "" }); draw(rows.length - 1); });
-    const start = web => { const refused = runner().approve(each.id, rows, { web, check }); if (refused) problem.textContent = refused; else { rows = []; render(); ui.body.focus(); } };
+    const start = web => { const refused = runner().approve(each.id, rows, { web, check, deeper: each.deeper }); if (refused) problem.textContent = refused; else { rows = []; render(); ui.body.focus(); } };
     const second = make("label", "jobs-check"), tick = make("input");
     tick.type = "checkbox"; tick.checked = check;
     tick.addEventListener("change", () => { check = tick.checked; });
     second.append(tick, make("span", "", `${CHECKER} checks every answer against the pages it came from. It takes longer and catches more mistakes.`));
+    const third = make("label", "jobs-check"), dig = make("input");
+    dig.type = "checkbox"; dig.checked = each.deeper; dig.dataset.jobs = "deeper";
+    dig.addEventListener("change", () => { each.deeper = dig.checked; sent(); });
+    third.append(dig, make("span", "", `Dig deeper. When the answers are in, she looks for what is missing and sends up to ${JOB_LIMITS.followUps} more searches of her own.`));
+    const later = make("p", "pulse-note", "After that she sends her own searches, written from the answers. The report shows each one."), sent = () => { later.hidden = !each.deeper; };
+    sent();
     const actions = make("div", "pulse-actions");
     actions.append(button("Start", () => start(true), "jobs-main"), button("Start without the web", () => start(false)), add, button("Discard", () => { runner().remove(each.id); select(null); }));
-    box.append(make("h3", "", each.topic), make("p", "jobs-lead", "One helper for each question. Change anything you like, then send them out."), list, second, problem, actions,
-      make("p", "pulse-note", `Starting sends exactly these searches to ${searchGoesTo()}. Each helper then opens up to ${JOB_LIMITS.pagesPerPart + 1} of the pages their search returned. Nothing else about you is sent.`));
+    box.append(make("h3", "", each.topic), make("p", "jobs-lead", "One helper for each question. Change anything you like, then send them out."), list, second, third, problem, actions,
+      make("p", "pulse-note", `Starting sends exactly these searches to ${searchGoesTo()}. Each helper then opens up to ${JOB_LIMITS.pagesPerPart + 1} of the pages their search returned. Nothing else about you is sent.`), later);
     draw(-1);
     return box;
   }
@@ -117,6 +123,7 @@ export function createJobsView(root, host) {
       const item = make("li"), helper = make("p", "jobs-helper"); item.dataset.state = part.state; item.dataset.part = String(i); item.tabIndex = -1;
       helper.append(make("i", "team-orb"), make("strong", "", helperName(i)), make("small", "", part.state === "done" ? "" : PART_WORDS[part.state]));
       item.append(make("h4", "", part.question), helper);
+      if (part.own) item.append(make("p", "pulse-note", ownWords(part)));
       if (part.text) item.append(written(part.text));
       if (part.unmatched.length) item.append(make("p", "jobs-flag", `Not found in the pages she read: ${part.unmatched.join(", ")}. Check ${part.unmatched.length === 1 ? "this figure" : "these figures"}.`));
       if (part.doubts.length) item.append(make("p", "jobs-flag", `${CHECKER} found no support in the sources for: ${part.doubts.map(words => `“${words.replace(/\s*\[[\d,\s]+\]/g, "")}”`).join(" ")}`));
@@ -222,8 +229,8 @@ export function createJobsView(root, host) {
     ideas: IDEAS.map(idea => ({ ...idea, act: () => { ui.topic.value = inLanguage(idea.title); ui.topic.focus(); } })) });
   function select(id) { if (id !== selected) { rows = []; confirming = ""; wanted = { question: "", search: "", own: false }; if (reading) host.hush(); ui.body.scrollTop = 0; } selected = id; drawn = ""; root.dataset.picked = String(!!id); render(); }
 
-  function begin(topic) {
-    const made = runner().plan(topic, { quick: !host.modelReady() });
+  function begin(topic, { deeper = false } = {}) {
+    const made = runner().plan(topic, { quick: !host.modelReady(), deeper });
     if (!made.ok) { say(made.reason, /Aegis/.test(made.reason) ? "aegis" : "error"); return made; }
     ui.topic.value = ""; say(""); select(made.job.id);
     return made;
