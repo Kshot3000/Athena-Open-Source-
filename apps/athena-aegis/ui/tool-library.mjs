@@ -31,6 +31,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-jobs"
   },
   {
+    "name": "Page watch",
+    "description": "She looks at a web page now and then and tells you when it changes, or when a price drops",
+    "target": "nav-watch"
+  },
+  {
     "name": "Websites",
     "description": "Compare prices, fill in forms and book, stopping for your yes before anything is sent",
     "target": "nav-sites"
@@ -219,6 +224,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Solitaire",
     "description": "The card game, one or three cards at a time. Every game can be won, and hints show a way",
     "target": "nav-solitaire"
+  },
+  {
+    "name": "Sheet music",
+    "description": "96 old songs, hymns and carols as notes with their words. She plays them in any key, and you can print them",
+    "target": "nav-songbook"
   },
   {
     "name": "Tuner",

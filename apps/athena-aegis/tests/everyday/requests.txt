@@ -1506,3 +1506,30 @@ card | i need a get well card for my friend tom
 card | open greeting cards
 chat | make a birthday card for my dad who loves golf
 quick | write a birthday card for my mom
+
+# Page watch and whole websites
+watch | Watch https://shop.example.com/kettle and tell me when the price drops
+watch | let me know when https://example.com/jobs changes
+siteread | Read the whole website docs.example.com
+siteread | go through all the pages of example.com and tell me how to reset the device
+
+# Sheet music: a song that is here, and what only sounds like one
+songbook | Show me the sheet music for Amazing Grace
+songbook | lyrics to silent night
+songbook | guitar chords for amazing grace
+songbook | do you have the sheet music for Yesterday by the Beatles
+songbook | sing me happy birthday
+song | Play Joy to the World
+chat | lyrics to bohemian rhapsody
+chat | what's the score
+# MONEY-2: loans, savings and prices in plain words
+quick | mortgage on 300000 at 6.5% for 30 years
+quick | car payment on 25000 at 7 percent for 60 months
+quick | 15 year vs 30 year mortgage on 300000 at 6%
+quick | how much can i borrow for 1500 a month
+quick | compound interest on 10000 at 4% for 20 years
+quick | how much do i need to save each month to have 6000 by next christmas
+quick | 30% off 80 dollars
+quick | which is cheaper 12 rolls for 8.99 or 30 rolls for 18.99
+chat | is 6.5% a good rate on a 300000 mortgage
+chat | should i refinance my mortgage

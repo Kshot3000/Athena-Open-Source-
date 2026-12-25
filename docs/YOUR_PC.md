@@ -68,3 +68,9 @@ Her model knows an older Windows and mixes its menus up. `ui/pc-howto.mjs` holds
 - A child's profile gets the steps and no button.
 - Another device or a program with its own way of doing it ("on my iphone", "in excel") goes on to her model.
 - On the phone these questions go to her model.
+
+## How it looks (YOUR-PC-LOOK-1)
+
+`planLook` in `ui/pc-work.mjs` draws what waits for a yes: every file, whole, under the folder it
+goes to, or the one thing that opens. It shows what the preview's plain text says and leaves nothing out.
+Names of real files and folders are never translated. Proof: `tests/your-pc-look-browser.mjs`.

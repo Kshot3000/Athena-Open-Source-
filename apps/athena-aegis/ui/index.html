@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
+<link rel="stylesheet" href="./watch.css">
 <link rel="stylesheet" href="./workshop.css">
 <link rel="stylesheet" href="./start-page.css">
 <link rel="stylesheet" href="./home.css">
@@ -55,6 +56,7 @@
 <link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./qr.css">
 <link rel="stylesheet" href="./cards.css">
+<link rel="stylesheet" href="./songbook.css">
 <link rel="stylesheet" href="./scan.css">
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
@@ -190,6 +192,7 @@
           <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
           <button type="button" id="nav-solitaire" class="ability" aria-haspopup="dialog" aria-controls="solitaire"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solitaire.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solitaire</b></strong><span class="ability-line">The card game, and every deal can be won</span></span></button>
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
+          <button type="button" id="nav-songbook" class="ability" aria-haspopup="dialog" aria-controls="songbook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-songbook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sheet music</b></strong><span class="ability-line">Songs, hymns and carols she plays</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
           <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
           <button type="button" id="nav-room" class="ability" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">In your room</b></strong><span class="ability-line">See Athena in your own room</span></span></button>
@@ -209,6 +212,7 @@
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
           <button type="button" id="nav-jobs" class="ability" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Long jobs</b></strong><span class="ability-line">Research that ends in a report</span></span></button>
+          <button type="button" id="nav-watch" class="ability" aria-haspopup="dialog" aria-controls="watch"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-watch.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Page watch</b></strong><span class="ability-line">Know when a page or a price changes</span></span></button>
           <button type="button" id="nav-sites" class="ability" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Websites</b></strong><span class="ability-line">She fills in forms and compares prices</span></span></button>
           <button type="button" id="nav-home" class="ability" aria-haspopup="dialog" aria-controls="home"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-home.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Home</b></strong><span class="ability-line">Lights, heating and locks</span></span></button>
         </div>
@@ -500,6 +504,24 @@
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
   <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
+<dialog id="watch" class="pulse jobs watch" aria-labelledby="watch-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-watch="back" aria-label="Back to all watched pages">‹</button>
+    <h2 id="watch-title">Page watch</h2>
+    <form class="pulse-form" data-watch="form" novalidate>
+      <label class="sr-only" for="watch-address">Address of the page</label>
+      <input id="watch-address" data-watch="address" type="url" inputmode="url" maxlength="1500" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Address of a page">
+      <button type="submit">Read it</button>
+    </form>
+    <button type="button" class="pulse-close" data-watch="close" aria-label="Close page watch">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Watched pages">
+    <header class="jobs-top"><h3>Watched pages</h3><button type="button" data-watch="new">New</button></header>
+    <p data-watch="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-watch="list"></ol>
+  </section>
+  <div class="jobs-body" data-watch="body" tabindex="-1" role="region" aria-label="This page"></div>
 </dialog>
 <dialog id="workshop" class="pulse jobs" aria-labelledby="workshop-title">
   <header class="pulse-bar">
@@ -2064,6 +2086,31 @@
     </section>
   </div>
 </dialog>
+<dialog id="songbook" class="pulse songbook" aria-labelledby="songbook-title" data-page="list">
+  <header class="pulse-bar">
+    <h2 id="songbook-title" tabindex="-1">Sheet music</h2>
+    <button type="button" class="pulse-close" data-sb="close" aria-label="Close Sheet music">×</button>
+  </header>
+  <section class="sb-side" aria-label="Songs">
+    <form data-sb="find" role="search" autocomplete="off"><input type="search" data-sb="search" maxlength="80" placeholder="Find a song" aria-label="Find a song" enterkeyhint="search" spellcheck="false"></form>
+    <div class="sb-kinds" data-sb="kinds" role="group" aria-label="Which songs" tabindex="0"></div>
+    <div class="sb-list" tabindex="0" role="group" aria-label="The songs"><p class="sb-none" data-sb="none" hidden>No song here has that name.</p><ul class="sb-list-in" data-sb="list"></ul></div>
+    <button type="button" data-sb="open">Open a file</button>
+    <input type="file" data-sb="file" accept=".abc,.txt,text/plain" hidden aria-label="A song as an ABC file">
+  </section>
+  <section class="sb-sheet" aria-label="The open song">
+    <div class="sb-head"><button type="button" class="sb-back" data-sb="back">All songs</button><h3 data-sb="name" tabindex="-1" translate="no"></h3><p data-sb="by" translate="no"></p></div>
+    <div class="sb-scroll" data-sb="scroll" tabindex="0" role="region"><div class="sb-notes" data-sb="notes" translate="no"></div></div>
+    <div class="sb-tools">
+      <button type="button" class="sb-gold" data-sb="play"><span data-sb="playWords">Hear it</span></button>
+      <div class="sb-steps"><div class="sb-step" role="group" aria-label="Key"><span aria-hidden="true">Key</span><button type="button" data-sb="lower" aria-label="Lower">−</button><output data-sb="key" translate="no"></output><button type="button" data-sb="higher" aria-label="Higher">+</button></div><div class="sb-step" role="group" aria-label="Speed"><span aria-hidden="true">Speed</span><button type="button" data-sb="slower" aria-label="Slower">−</button><output data-sb="speed" translate="no"></output><button type="button" data-sb="faster" aria-label="Faster">+</button></div></div>
+      <select data-sb="instrument" aria-label="What plays the tune"></select>
+      <div class="sb-chips" role="group" aria-label="What is shown" tabindex="0"><select data-sb="verse" aria-label="Which words"></select><button type="button" data-sb="all">All parts</button><button type="button" data-sb="names">Note names</button><button type="button" data-sb="guitar">Guitar tab</button></div>
+      <button type="button" data-sb="save">Save as PDF</button>
+      <p class="sb-said" data-sb="said" role="status"></p>
+    </div>
+  </section>
+</dialog>
 <dialog id="tuner" class="pulse tuner" aria-labelledby="tuner-title">
   <header class="pulse-bar">
     <h2 id="tuner-title" tabindex="-1">Tuner</h2>
@@ -2385,12 +2432,17 @@
 </dialog>
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>
-  <p>Ask in the chat, or start here. Athena shows you what she will do and waits for your yes. She never deletes, and a tidy can be undone.</p>
-  <form id="pc-find"><label for="pc-find-text">Find a file</label><div><input id="pc-find-text" maxlength="160" placeholder="the lease pdf from March" autocomplete="off"><button type="submit">Find</button></div></form>
-  <form id="pc-open"><label for="pc-open-text">Open an app or file</label><div><input id="pc-open-text" maxlength="80" placeholder="Calculator" autocomplete="off"><button type="submit">Open</button></div></form>
-  <form id="pc-tidy"><label for="pc-tidy-folder">Tidy a folder</label><div><select id="pc-tidy-folder"></select><select id="pc-tidy-how" aria-label="Sort by"><option value="type">By type</option><option value="month">By month</option></select><button type="submit">See the plan</button></div></form>
-  <p id="pc-access" role="status"></p>
-  <div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button><button type="button" id="pc-undo">Undo the last tidy</button></div>
+  <p class="pc-lead">Ask in the chat, or start here. She moves or opens nothing before you say yes.</p>
+  <form id="pc-find" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-find-text">Find a file</label>
+    <div class="pc-row"><input id="pc-find-text" maxlength="160" placeholder="the lease pdf from March" autocomplete="off" autofocus><button type="submit" class="primary">Find</button></div>
+    <div class="pc-chips" role="group" aria-label="Files to look for"><button type="button" data-find="photos from this week">Photos from this week</button><button type="button" data-find="pdfs from last month">PDFs from last month</button></div></form>
+  <form id="pc-open" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-open-text">Open an app or file</label>
+    <div class="pc-row"><input id="pc-open-text" maxlength="80" placeholder="Calculator" autocomplete="off"><button type="submit">Open</button></div></form>
+  <form id="pc-tidy" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><h3 class="pc-name">Tidy a folder</h3>
+    <fieldset class="pc-chips"><legend class="sr-only">Tidy a folder</legend><div id="pc-tidy-folders"></div></fieldset>
+    <div class="pc-row"><fieldset class="pc-how"><legend class="sr-only">Sort by</legend><label><input type="radio" name="pc-how" value="type" checked><span>By type</span></label><label><input type="radio" name="pc-how" value="month"><span>By month</span></label></fieldset><button type="submit">See the plan</button></div>
+    <p class="pc-small">She never deletes a file, and a tidy can be undone. <button type="button" id="pc-undo">Undo the last tidy</button></p></form>
+  <div class="pc-reach"><p id="pc-access" role="status"></p><div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button></div></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog first-run" id="first-run" aria-labelledby="first-title">
   <header><h2 id="first-title" data-first="title">Let's wake Athena</h2><button type="button" data-first="close" aria-label="Close set-up">×</button></header>

@@ -25,6 +25,7 @@ import { rekindle } from "./kindle.mjs";
 import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
+import { planLook } from "./pc-work.mjs";
 
 // How much of her is shown. The owner chose her whole figure (2026-12-23, from
 // pictures beside a closer look). Her gown would fade between the two heights
@@ -578,12 +579,12 @@ export function createOlympus(root, host) {
     // Her greeting says it already, so the home screen has no second line for it and nothing moves.
     $("calm").toggleAttribute("data-greeted", !!mood.greeted);
     // The question itself is the headline of what she asks.
-    box.querySelector("h3")?.replaceChildren(request?.preview?.title ?? mood.label);
+    box.querySelector("h3")?.replaceChildren(request?.preview?.look?.head || request?.preview?.title || mood.label);
     box.querySelector("p").textContent = request?.preview ? "" : mood.detail;
     const tools = box.querySelector(".oly-actions");
     // Everything being approved is shown in full, exactly as the chat shows it.
-    const preview = request?.preview ? [make("pre", "", request.preview.body)] : [];
-    if (preview.length) preview[0].tabIndex = 0;
+    const look = request?.preview?.look, preview = look ? [planLook(document, look)] : request?.preview ? [make("pre", "", request.preview.body)] : [];
+    if (preview.length && !look) preview[0].tabIndex = 0;
     if (guarded) $("aegis-preview").replaceChildren(...preview);
     // Each percent is a new text, but the button someone is on stays.
     const same = JSON.stringify([mood.actions, !!request]);

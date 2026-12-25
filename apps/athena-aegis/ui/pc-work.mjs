@@ -245,7 +245,7 @@ export async function planPcStep(invoke, name, args, now = new Date()) {
     if (!view?.ticket || typeof view.name !== "string") throw new Error("The app could not say what it would open.");
     return { ticket: view.ticket, name: view.name, kind: view.kind,
       preview: Object.freeze({ title: view.kind === "app" ? "Open this app on your PC?" : `Open this ${view.kind === "folder" ? "folder" : "file"} on your PC?`,
-        body: view.place ? `${view.name}\nIn ${view.place}` : view.name }) };
+        body: view.place ? `${view.name}\nIn ${view.place}` : view.name, look: Object.freeze({ open: view.name, kind: view.kind, place: view.place ?? "" }) }) };
   }
   const view = name === "undo" ? await invoke("pc_plan_undo", {}) : await invoke("pc_plan_tidy", { request: {
     folder: args.folder, how: args.how, offset_minutes: -now.getTimezoneOffset(),
@@ -253,13 +253,15 @@ export async function planPcStep(invoke, name, args, now = new Date()) {
   if (!view?.ticket || !Array.isArray(view.groups)) throw new Error("The app could not list the moves.");
   const back = name === "undo";
   const body = view.groups.map(g => `${back ? "Back to " : ""}${g.folder}  (${g.files.length})\n${g.files.map(f => `   ${f}`).join("\n")}`).join("\n\n");
-  const stays = [view.left > 0 && (back ? `${plural(view.left, "file")} moved since, so ${view.left === 1 ? "it stays" : "they stay"} put.` : `${plural(view.left, "other file")} stay${view.left === 1 ? "s" : ""} where ${view.left === 1 ? "it is" : "they are"}.`),
-    view.more > 0 && `${view.more} more fit. Ask again afterwards for the next batch.`].filter(Boolean).join(" ");
+  const staying = [view.left > 0 && (back ? `${plural(view.left, "file")} moved since, so ${view.left === 1 ? "it stays" : "they stay"} put.` : `${plural(view.left, "other file")} stay${view.left === 1 ? "s" : ""} where ${view.left === 1 ? "it is" : "they are"}.`),
+    view.more > 0 && `${view.more} more fit. Ask again afterwards for the next batch.`].filter(Boolean), stays = staying.join(" ");
   return { ticket: view.ticket, name: view.folder, kind: back ? "undo" : "tidy",
     preview: Object.freeze({
       title: back ? `Put ${plural(view.count, "file")} in ${view.folder} back where ${view.count === 1 ? "it was" : "they were"}?`
         : `Move ${plural(view.count, "file")} inside ${view.folder}? Nothing is deleted, and you can undo it.${stays ? ` ${stays}` : ""}`,
-      body: back && stays ? `${body}\n\n${stays}` : body }) };
+      body: back && stays ? `${body}\n\n${stays}` : body,
+      look: Object.freeze({ back, notes: [!back && "Nothing is deleted, and you can undo it.", ...staying].filter(Boolean),
+        head: back ? "" : `Move ${plural(view.count, "file")} inside ${view.folder}?`, groups: view.groups }) }) };
 }
 
 /** What pc_move or pc_open reported, in words. */
@@ -274,20 +276,70 @@ export function doneText(out, kind = "") {
   return `Done. I moved ${plural(r.moved, "file")} in ${r.folder}: ${where}.${skipped} Say “undo that tidy” and I will put everything back.`;
 }
 
+// ------------------------------------------------------------ what it looks like
+
+const FAMILIES = [["picture", [...PHOTO, "svg", "raw", "psd"]], ["pdf", ["pdf"]], ["sheet", ["xlsx", "xls", "xlsm", "ods", "csv", "numbers"]], ["slides", ["pptx", "ppt", "odp", "key"]],
+  ["media", ["mp4", "mov", "mkv", "avi", "wmv", "webm", "m4v", "mp3", "wav", "flac", "m4a", "ogg", "aac", "wma"]]];
+/** The kind of a file and the letters on its sign, from its name: "cat.jpg" is a picture, JPG. */
+export function fileSign(name) {
+  const ending = /[^.]\.([\p{L}\p{N}]{1,5})$/u.exec(String(name ?? ""))?.[1].toLowerCase() ?? "";
+  return { family: FAMILIES.find(([, endings]) => endings.includes(ending))?.[0] ?? "other", letters: ending.toUpperCase() };
+}
+const GLYPHS = { Pictures: "app-photos", Videos: "app-recording", Music: "app-music", Documents: "app-document", Spreadsheets: "app-graphs", Presentations: "app-studio", Installers: "app-pc" };
+const glyph = (document, icon) => { const node = document.createElement("i"); node.className = "pc-glyph"; node.style.setProperty("--icon", `url(./assets/olympus/${icon}.svg)`); node.setAttribute("aria-hidden", "true"); return node; };
+/** A real name on this PC: shown as it is, never translated. */
+const real = (document, tag, text) => { const node = document.createElement(tag); node.textContent = text; node.translate = false; return node; };
+function sign(document, name) {
+  const { family, letters } = fileSign(name);
+  if (!letters) return glyph(document, "app-document");
+  const node = real(document, "i", letters); node.className = "file-sign"; node.dataset.family = family; node.setAttribute("aria-hidden", "true"); return node;
+}
+
+/** One folder to tidy, as something to press. */
+export function folderChoice(document, name, chosen) {
+  const label = document.createElement("label"), input = document.createElement("input");
+  input.type = "radio"; input.name = "pc-folder"; input.value = name; input.checked = chosen;
+  label.append(input, real(document, "span", name)); return label;
+}
+
+/**
+ * What waits for a yes, drawn: every file under the folder it goes to, or the
+ * one thing that opens. Nothing is left out or cut short; it says what the
+ * plain text of the preview says.
+ */
+export function planLook(document, look) {
+  const box = document.createElement("div"); box.className = "pc-plan";
+  if (look.open) {
+    const row = document.createElement("div"), words = document.createElement("span"); row.className = "pc-one";
+    words.append(real(document, "strong", look.open));
+    if (look.place) { const place = document.createElement("small"); place.textContent = `In ${look.place}`; words.append(place); }
+    row.append(look.kind === "file" ? sign(document, look.open) : glyph(document, look.kind === "folder" ? "app-folders" : "app-pc"), words); box.append(row); return box;
+  }
+  if (look.notes.length) { const note = document.createElement("p"); note.append(...look.notes.flatMap(text => { const part = document.createElement("span"); part.textContent = text; return [part, " "]; })); box.append(note); }
+  const list = document.createElement("ul"); list.tabIndex = 0; list.setAttribute("aria-label", "Every file that moves");
+  for (const group of look.groups) {
+    const row = document.createElement("li"), head = document.createElement("div"), files = document.createElement("ul"), count = document.createElement("small");
+    const name = look.back ? document.createElement("strong") : real(document, "strong", group.folder);
+    if (look.back) name.textContent = `Back to ${group.folder}`;
+    count.textContent = plural(group.files.length, "file"); head.append(glyph(document, !look.back && Object.hasOwn(GLYPHS, group.folder) ? GLYPHS[group.folder] : "app-folders"), name, count);
+    files.append(...group.files.map(file => real(document, "li", file))); row.append(head, files); list.append(row);
+  }
+  box.append(list); return box;
+}
+
 /** The files she found, each with its own Open button. */
 export function foundCard(document, files, open, now = new Date()) {
   const list = document.createElement("ul");
   list.className = "found-files"; list.setAttribute("aria-label", "Files she found");
   for (const file of files) {
-    const row = document.createElement("li"), words = document.createElement("span"), name = document.createElement("strong"), where = document.createElement("small");
-    name.textContent = file.name;
+    const row = document.createElement("li"), words = document.createElement("span"), name = real(document, "strong", file.name), where = document.createElement("small");
     where.textContent = `${file.folder} · changed ${dayOf(file.modified, now)}${file.inside ? " · words found inside" : ""}`;
     words.append(name, where);
     const button = document.createElement("button");
     button.type = "button"; button.className = "message-action"; button.textContent = "Open";
     button.setAttribute("aria-label", `Open ${file.name}`);
     button.addEventListener("click", () => open(file));
-    row.append(words, button); list.append(row);
+    row.append(sign(document, file.name), words, button); list.append(row);
   }
   return list;
 }

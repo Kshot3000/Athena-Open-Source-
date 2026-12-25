@@ -506,6 +506,20 @@ pub fn job_ready_notice<R: Runtime>(
     true
 }
 
+/// PAGE-WATCH-1: a watched page has what the owner waits for. `site` is the
+/// name the app gave it; the words of the page itself are never shown here.
+#[tauri::command]
+pub fn watch_notice<R: Runtime>(app: AppHandle<R>, schedule: tauri::State<'_, NoticeSchedule>, site: String, what: String) -> bool {
+    let Some(site) = safe_text(&site) else { return false };
+    if !schedule.enabled.load(Ordering::SeqCst) || main_window_focused(&app) { return false; }
+    show(&app, &match what.as_str() {
+        "price" => format!("The price you waited for is there: {site}."),
+        "stock" => format!("Back in stock: {site}."),
+        _ => format!("A page you watch has changed: {site}."),
+    });
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

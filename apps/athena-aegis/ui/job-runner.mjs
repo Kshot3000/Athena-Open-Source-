@@ -7,6 +7,8 @@
  * the model is free, and gives it back the moment the owner writes. A step
  * that was interrupted is simply done again. What leaves this device is the
  * approved searches and requests for the pages they returned, nothing else.
+ * RESEARCH-DEEPER-1: with "Dig deeper" ticked, one round of up to three
+ * follow-up searches of hers comes on top (followUps in jobs.mjs).
  */
 import { gateToolCall } from "./tool-layer.mjs";
 import { pickPassages } from "./document-passages.mjs";
@@ -15,7 +17,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
 import { REFUSED, fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl } from "./search-service.mjs";
-import { JOB_LIMITS, addQuestion, approvePlan, gaps, makeJob, nameSources, notesPrompt, pageProblem, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
+import { JOB_LIMITS, addQuestion, approvePlan, digPrompt, followUps, gaps, makeJob, nameSources, notesPrompt, pageProblem, parsePlan, planPrompt, readCites, roomToDig, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
 
 export { fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl };
 const STOPPED = Symbol("stopped");
@@ -182,6 +184,14 @@ export function createJobRunner(host, jobs = []) {
       else { await answer(job, part, found); job.summary = ""; }
       live(job, run); changed();
     }
+    if (roomToDig(job)) {
+      job.digging = true; changed(false);
+      let more = [];
+      try { more = followUps(job, await second(job, digPrompt(job, host.room(), host.now().getFullYear()))); } finally { job.digging = false; }
+      live(job, run);
+      job.dug = true; job.parts.push(...more); changed();
+      if (more.length) return work(job, run);
+    }
     if (!job.summary && job.parts.some(part => part.state === "done")) {
       const written = await think(job, summaryPrompt(job, host.room()), "low").catch(error => { if (error === STOPPED || !/Aegis/.test(words(error))) throw error; return ""; });
       job.summary = readCites(nameSources(written, job.sources).slice(0, JOB_LIMITS.text), new Set(job.sources.map(s => s.n))).text;
@@ -230,11 +240,11 @@ export function createJobRunner(host, jobs = []) {
   return Object.freeze({
     jobs,
     /** Draw up a plan. Nothing is searched until the owner approves it. */
-    plan(topic, { quick = false } = {}) {
+    plan(topic, { quick = false, deeper = false } = {}) {
       const problem = topicProblem(topic) || (jobs.length >= JOB_LIMITS.jobs ? `There is room for ${JOB_LIMITS.jobs} jobs. Delete one you no longer need first.` : "");
       if (problem) return { ok: false, reason: problem };
       const job = makeJob(topic, { id: host.id(), now: host.now() });
-      jobs.unshift(job);
+      job.deeper = deeper; jobs.unshift(job);
       const use = parts => { job.parts = parts.map(part => ({ ...part, page: "", state: "waiting", text: "", cites: [], note: "", unmatched: [], sent: [], doubts: [], at: "" })); job.state = "plan"; job.reason = ""; changed(); };
       if (quick) use(standardPlan(job.topic, host.now().getFullYear()));
       else {
@@ -252,11 +262,11 @@ export function createJobRunner(host, jobs = []) {
       }
       return { ok: true, job };
     },
-    approve(id, rows, { web = true, check = true } = {}) {
+    approve(id, rows, { web = true, check = true, deeper = false } = {}) {
       const job = find_(id);
       if (job?.state !== "plan") return "This plan is no longer waiting.";
       if (web && rows.some(row => row.search?.trim()) && host.permission() === "deny") return "Web access is set to Deny in Tool permissions. Turn it on, or choose to work without the web.";
-      const problem = approvePlan(job, rows, { web, check });
+      const problem = approvePlan(job, rows, { web, check, deeper });
       if (!problem) { changed(); turn(); }
       return problem;
     },

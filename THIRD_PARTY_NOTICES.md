@@ -871,6 +871,18 @@ the licenses recorded in `athena/models.json`.
 - Its optional trained detector (npm `scanic-ml`) is NOT included: the pictures it was trained on are published
   under a licence named only "other". Do not add it.
 
+## abcjs, and the scores of the Open Hymnal Project (the Sheet music page, SHEET-MUSIC-1)
+
+- abcjs 6.7.3, https://github.com/paulrosen/abcjs, npm `abcjs`. MIT, Copyright (c) 2009-2026 Paul Rosen and Gregory Dyke.
+- One unmodified file of 513 KB in `apps/athena-aegis/ui/vendor/abcjs/` with its licence and `manifest.json` (SHA-256 of
+  both); `apps/athena-aegis/scripts/vendor-abcjs.mjs` checks npm's own SHA-512 and is the only way they change. Its own
+  player, which would load recordings from another site, is never started.
+- 67 hymns and carols in `apps/athena-aegis/ui/assets/songbook/hymns.abc`: Open Hymnal Project, http://openhymnal.org,
+  each marked "copyright: public domain" by the project. Taken from the copy at
+  https://huggingface.co/datasets/noahtye/openhymnal, revision `860c019a313f4ac34339ec780e6aa21a6fcfbb25`;
+  `apps/athena-aegis/scripts/build-songbook.mjs` checks the file and says what was left out. The writers of words and
+  music stand beside each song.
+
 ## TradingView Lightweight Charts
 
 - Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0

@@ -58,7 +58,9 @@ test("what each one pays, with the tip and both ways", () => {
     ["credit card 2400 at 24% how much intrest a month", /\$48\.00 a month[^]*\$576\.00 a year/], ["how many eggs for 14 ppl 2 halfs each", /^\*\*14 eggs/], ["how many deviled eggs for 14 people", /2 halves each: \*\*14 eggs[^]*3 halves each: \*\*21 eggs/], ["how many eggs to make 28 deviled eggs", /^\*\*14 eggs/],
     ["divide 126 by 5", /25\.2/], ["subtract 45 from 100", /is 55\./], ["whats half of 86", /is 43\./], ["45 + 8% tax", /48\.60/], ["whats 8.25% tax on 45", /\$48\.71 in all/],
   ]) assert.match(quick(said) ?? "", words, said);
-  for (const said of ["split the file into 2 parts and add 3 lines", "split the logs into 4 pieces 16 inches", "split the class of 24 into 4 groups", "tips on losing 20 pounds for 2 people", "how many eggs in a dozen", "split 90", "how much interest will 2400 earn at 4% in savings"]) assert.equal(quick(said), null, said);
+  for (const said of ["split the file into 2 parts and add 3 lines", "split the logs into 4 pieces 16 inches", "split the class of 24 into 4 groups", "tips on losing 20 pounds for 2 people", "how many eggs in a dozen", "split 90"]) assert.equal(quick(said), null, said);
+  // Savings, never told as a debt (MONEY-2 works it out).
+  assert.match(quick("how much interest will 2400 earn at 4% in savings"), /^\*\*\$96\.00\*\* in interest after 1 year/);
 });
 test("a package text, a gift to take back, a passport, sweet potatoes and FaceTime", () => {
   for (const said of ["somebody texted me my package is stuck pay 1.99", "usps text says package cant be delivered", "i got a text saying i have an unpaid toll 6.99"]) assert.match(quick(said) ?? "", /very likely a scam[^]*Don't press the link/, said);

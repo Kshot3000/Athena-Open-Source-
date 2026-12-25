@@ -26,6 +26,7 @@ const LINES = [
   ["Look things up and write reports with sources", ["nav-jobs"], "research quiet fans and write me a report"],
   ["Make slides, documents and sheets", ["nav-studio"], "make slides about our garden"],
   ["Build small apps and games", ["nav-workshop"], "make me a tip calculator"],
+  ["Watch a web page and tell you when it changes or the price drops", ["nav-watch"], "watch a page for me"],
   ["Use websites, and stop before anything is sent", ["nav-sites"], "compare prices for a kettle"],
   ["Find your files and tidy folders", ["nav-pc"], "find my tax files"],
   ["Answer over any other program, with one key", ["nav-anywhere"], "how do I ask you from another program?"],
@@ -45,6 +46,7 @@ const LINES = [
   ["Find you a free book, and read it to you", ["nav-books"], "find me a book about the sea"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
   ["Deal you a game of solitaire that can be won", ["nav-solitaire"], "play solitaire"],
+  ["See the notes and words of a song, hear it, and print it", ["nav-songbook"], "sheet music for Amazing Grace"],
   ["Tune your guitar, ukulele or violin", ["nav-tuner"], "tune my guitar"],
   ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
 ];

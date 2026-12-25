@@ -646,9 +646,20 @@ export function researchFeed(source, topic) {
 export function readWebPage(url) {
   return nativeCall("tool_read_page", { url });
 }
+/** SITE-READ-1: what a site opens to programs, and one page of it with its links. */
+export function readSiteMap(url) {
+  return nativeCall("tool_site_map", { url });
+}
+export function readSitePage(url) {
+  return nativeCall("tool_read_site_page", { url });
+}
 /** LONG-JOBS-1: a system notice that a report is finished, under the owner's reminder-notice switch. */
 export function jobReadyNotice(topic, complete = true) {
   return nativeCall("job_ready_notice", { topic, complete });
+}
+/** PAGE-WATCH-1: a system notice that a watched page has news, under the same switch. */
+export function watchNotice(site, what) {
+  return nativeCall("watch_notice", { site, what });
 }
 /** LIVE-NOW-1: one approved lookup and one short word; no URL ever crosses. */
 export function nowFeed(kind, query, latitude, longitude) {

@@ -1,0 +1,2742 @@
+X:100
+T:Silent Night
+C:Words: Josef Mohr, 1818. stanzas 1,3 Translated by John Freeman Young, 1863. stanzas 2,4 translator anonymous. Music: 'Stille Nacht' Franz Xaver Gruber, 1818. Setting: "Concordia Kinderchöre", 1908.
+M:3/4
+L:1/4
+Q:1/4=60
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Bb
+[V:1]F3/4G// F/ D3/2 | F3/4G// F/ D3/2 | c c/ A3/2 | B B/ F3/2 |
+w: 1.~Si- * lent night, ho- * ly night, All is calm, all is bright
+w: 2.~Si- * lent night, ho- * ly night, Shep- herds quake at the sight;
+w: 3.~Si- * lent night, ho- * ly night, Son of God, love's pure light;
+w: 4.~Si- * lent night, ho- * ly night Won- drous star, lend thy light;
+[V:2]D3/4E// D/ B,3/2 | D3/4E// D/ B,3/2 | E E/ E3/2 | D D/ D3/2 |
+[V:3]F, F,/ F,3/2 | F, F,/ F,3/2 | A, A,/ C3/2 | B, B,/ B,3/2 |
+[V:4]B,, B,,/ B,,3/2 | B,, B,,/ B,,3/2 | F, F,/ F,3/2 | B,, B,,/ B,,3/2 |
+[V:1]G G/ B3/4A// G/ | F3/4G// F/ D3/2 | G G/ B3/4A// G/ | F3/4G// F/
+w: Round yon vir- * gin mo- ther and Child. Ho- ly In- fant, so ten- der and
+w: Glo- ries stream * from hea- ven a- far, Heaven- ly hosts * sing Al- le- lu-
+w: Ra- diant beams * from Thy ho- ly face With the dawn of re- deem- * ing
+w: With the an- * gels let * us sing, Al- le- lu- * ia to * our
+[V:2]E E/ G3/4F// E/ | D3/4E// D/ B,3/2 | E E/ G3/4F// E/ | D3/4E// D/
+[V:3]B, B,/ B, B,/ | B,3/4B,// B,/ B,3/2 | B, B,/ B,3/4B,// B,/ | B,3/4B,// B,/
+[V:4]E, E,/ E, E,/ | B,,3/4B,,// B,,/ B,,3/2 | E, E,/ E,3/4E,// E,/ | B,,3/4B,,// B,,/
+[V:1]D3/2 | c c/ e3/4c// A/ | (B3/2 d3/2) | B/F/ D/ F3/4E// C/ | B,3 |]
+w: mild, Sleep in hea- ven- ly peace, * Sleep * in hea- ven- ly peace.
+w: ia! Christ the Sa- vior is born, * Christ * the Sa- vior is born!
+w: grace, Je- sus, Lord, at Thy birth, * Je- * sus, Lord, at Thy birth.
+w: King; Christ the Sa- vior is born, * Christ * the Sa- vior is born!
+[V:2]B,3/2 | F F/ F3/4F// F/ | F3 | B, B,/ A,3/4A,// A,/ | B,3 |]
+[V:3]B,3/2 | A, A,/ A,3/4A,// E/ | (D3/2 B,3/2) | F, F,/ F,3/4F,// E,/ | D,3 |]
+[V:4]B,,3/2 | F, F,/ F,3/4F,// F,/ | B,3 | D, B,,/ F,,3/4F,,// F,,/ | B,,3 |]
+
+X:101
+T:O Come, All Ye Faithful
+C:Words: John F. Wade, circa 1743. v.1-3, 6 Translated by Frederick Oakeley, 1841; v. 4, 5 Translated by William T. Brooke (1848-1917). Music: 'Adeste Fideles' or 'Portuguese Hymn' John F. Wade, 1743. Setting: "A Hymnal" (Episcopal), 1916.
+M:4/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]G | G2 D G | A2 D2 | B A B c | B2 A G |
+w: 1.~O come, all ye faith- ful, joy- ful and tri- um- phant, O
+w: 2. True God of true God, Light from Light E- ter- nal, *
+w: 3. Sing, choirs of an- gels, sing in ex- ul- ta- tion; O
+w: 4. See how the shep- herds, sum- moned to His cra- dle, *
+w: 5. Lo! star led chief- tains, Ma- gi, Christ a- dor- ing, *
+[V:2]D | D2 D D | D2 D2 | D D D E | D2 D B, |
+[V:3]B, | B,2 B, B, | A,2 A,2 | G, A, G, G, | G,2 F, G, |
+[V:4]G, | G,2 B, G, | F,2 F,2 | G, F, G, C, | D,2 D, E, |
+[V:1]G2 .(F E) | .(F G) .(A B) | (F2 E3/2) D/ | D3 z | d2 c B |
+w: come ye, O come * ye, to Beth- * le- hem. Come and be-
+w: Lo, He * shuns * not the Vir- * gin's womb; Son of the
+w: sing, all ye cit- i- zens of heav'n * a- bove! Glo- ry to
+w: Leav- ing their flocks, * draw * nigh * to gaze; We too will
+w: Of- fer Him in- * cense, * gold, * and myrrh; We to the
+[V:2](B, ^C) .(D ^C) | .(D D) .(D D) | (D2 ^C3/2) D/ | D3 x | D2 E/F/ G |
+[V:3]G,2 .(A, A,) | .(A, G,) .(F, E,) | (A,2 G,3/2) F,/ | F,3 z | B,2 C D |
+[V:4]E,2 .(D, A,,) | .(D, B,,) .(F,, G,,) | (A,,2 A,,3/2) D,/ | D,3 x | B,2 A, G, |
+[V:1].(c2 B2) | A B G A | (F3/2 E/) D G | G F G A |
+w: hold Him, born the King of an- * gels; O come, let us a-
+w: Fa- ther, be- got- ten, not cre- a- ted; * * * * *
+w: God, * glo- ry in the high- * est; * * * * *
+w: thi- ther bend our joy- ful foot- * steps; * * * * *
+w: Christ Child bring our hearts' ob- la- * tions. * * * * *
+[V:2].(.(G F) G2) | D D E E | D2 D D | D4 |
+[V:3].(C2 D2) | A, G, B, C | (A,3/2 G,/) F, B, | B, A, B, C |
+[V:4].(A,2 G,2) | F, G, E, C, | D,2 D, B, | B, A, B, C |
+[V:1]G2 D B | B A B c | B2 A B | c B A G | F2 (G c) | (B2 A3/2) G/ | G3 |]
+w: dore Him, O come, let us a- dore Him, O come, let us a- dore Him, * Christ * the Lord.
+[V:2]D3 D | D D D D | D2 D G | F G D D/^C/ | D2 (D E) | D2- D3/2 B,/ | B,3 |]
+[V:3]B,3 G, | G, F, G, A, | G,2 F, D | D D A, A, | A,2 G,2 | (G,2 F,3/2) G,/ | G,3 |]
+[V:4]B,3 G, | G, F, G, A, | G,2 F, G, | A, G, F, E, | D, C, (B,, C,) | (D,2 D,3/2) G,,/ | G,,3 |]
+
+X:102
+T:Joy to the World
+C:Words: Isaac Watts, 1719. Music: 'Antioch' pieced together from "Messiah" George F. Handel, 1741. Setting: Lowell Mason, 1836.
+M:2/4
+L:1/4
+Q:1/4=80
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]d c3/4B// | A3/2 G/ | F E | D3/2 A/ | B3/2 B/ | c3/2 c/ | d3/2
+w: 1.~Joy to the world, the Lord is come! Let earth re- ceive her King;
+w: 2.~Joy to the earth, the Sa- vior reigns! Let men their songs em- ploy;
+w: 3.~No more let sins and sor- rows grow, Nor thorns in- fest the ground;
+w: 4.~He rules the world with truth and grace, And makes the na- tions prove
+[V:2]F A3/4G// | F3/2 E/ | D C | D3/2 D/ | G3/2 G/ | E3/2 E/ | F3/2
+[V:3]D D3/4D// | D3/2 B,/ | A,3/2 G,/ | F,3/2 D/ | D3/2 D/ | A,3/2 A,/ | A,3/2
+[V:4]D, D,3/4D,// | D,3/2 G,,/ | A,, A,, | D,3/2 F,/ | G,3/2 G,/ | A,3/2 A,/ | D,3/2
+[V:1]d/ | d/c/ B/A/ | A3/4G//F/ d/ | d/c/ B/A/ | A3/4G//F/ F/ | F/F/ F/F//G// | A3/2
+w: Let ev- * 'ry * heart * * pre- pare * Him * room, * * And Heav'n and na- ture * sing,
+w: While fields * and * floods, * * rocks, hills * and * plains * * Re- peat the sound- ing * joy,
+w: He comes * to * make * * His bless- * ings * flow * * Far as the curse is * found,
+w: The glo- * ries * of * * His right- * eous- * ness, * * And won- ders of His * love,
+[V:2]F/ | F/A/ G/F/ | F3/4E//D/ F/ | F/A/ G/F/ | F3/4E//D/ D/ | D/D/ D/D//E// | F3/2
+[V:3]A,/ | A, D | D3/2 A,/ | A, D | D3/2 z/ | z3/2 A,/ | A,/A,/A,/
+[V:4]D,/ | D, D, | D,3/2 D,/ | D, D, | D,3/2 x/ | x3/2 D,/ | D,/D,/D,/
+[V:1]G//F// | E/E/ E/E//F// | G3/2 F//E// | (D/ d) B/ | A3/4G//F/ G/ | F E | D2 |]
+w: And * Heav'n and na- ture * sing, And * Heav'n, * and Heav'n, * * and na- ture sing.
+w: Re- * peat the sound- ing * joy, Re- * peat, * re- peat, * * the sound- ing joy.
+w: Far * as the curse is * found, Far * as, * far as, * * the curse is found.
+w: And * won- ders of His * love, And * won- * ders, won- * * ders, of His love.
+[V:2]E//D// | C/C/ C/C//D// | E3/2 D//C// | (D/ F) G/ | F3/4E//D/ E/ | D C | D2 |]
+[V:3]A,/ | A,2 | A,3/2 A,//G,// | (F,/ A,) D/ | D3/2 B,/ | A, A,/G,/ | F,2 |]
+[V:4]D,/ | A,3/2 A,,/ | A,,/A,,/ A,,/A,,/ | D,3/2 D,/ | D,3/2 G,,/ | A,, A,, | D,2 |]
+
+X:103
+T:Hark! The Herald Angels Sing
+C:Words: Charles Wesley, 1739, alt. Music: 'Mendelssohn' from 'Festgesang' Felix Mendelssohn, 1840. Setting: William H. Cummings, 1857.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]C F F3/2 E/ | F A (A G) | c c c3/2 B/ | A G A2 |
+w: 1.~Hark! The her- ald an- gels sing, * "Glo- ry to the new- born King;
+w: 2.~Christ, by high- est Heav'n a- dored; * Christ the ev- er- last- ing Lord;
+w: 3.~Hail the heav'n- ly Prince of Peace! * Hail the Sun of Right- eous- ness!
+w: 4.~Come, De- sire of na- tions, come, * Fix in us Thy hum- ble home;
+w: 5.~Ad- am's like- ness, Lord, ef- face, * Stamp Thine im- age in its place:
+[V:2]C C C3/2 C/ | C F (F E) | F E D G | F E F2 | C C C3/2 C/ |
+[V:3]A, A, A,3/2 G,/ | F, C C2 | C C D D | C C C2 | A, A, A,3/2 G,/ |
+[V:4]F, F, F, C, | A,, F,, C,2 | A,, A,, B,, B,, | C, C, F,2 | F, F, F, C, |
+[V:1]C F F3/2 E/ | F A (A G) | c G G3/2 E/ | E D C2 |
+w: Peace on earth, and mer- cy mild, * God and sin- ners re- con- ciled!"
+w: Late in time, be- hold Him come, * Off- spring of a vir- gin's womb.
+w: Light and life to all He brings, * Ris'n with heal- ing in His wings.
+w: Rise, the wo- man's con- qu'ring Seed, * Bruise in us the ser- pent's head.
+w: Se- cond Ad- am from a- bove, * Re- in- state us in Thy love.
+[V:2]A, F F2 | E D E3/2 C/ | C =B, C2 |
+[V:3]F, C D2 | C D C3/2 G,/ | A, F, E,2 |
+[V:4]D, C, (=B,,3/2 G,,/) | A,, =B,, C, E, | F, G,, C,2 |
+[V:1]c c c F | B A (A G) | c c c F | B A (A G) |
+w: Joy- ful, all ye na- tions rise, * Join the tri- umph of the skies; *
+w: Veiled in flesh the God- head see; * Hail th'in- car- nate De- i- ty, *
+w: Mild He lays His glo- ry by, * Born that man no more may die. *
+w: Now dis- play Thy sav- ing po- wer, Ruin- ed na- ture now re- store; *
+w: Let us Thee, though lost, re- gain, * Thee, the Life, the in- ner man: *
+[V:2]C C C F | G F (F E) | C C C F | G F (F E) |
+[V:3]C C C C | C C C2 | C C C C | C C C2 |
+[V:4]C C C A, | E, F, C,2 | C C C A, | E, F, C,2 |
+[V:1]d d d c | B A B2 | G A/B/ c3/2 F/ | F G A2 |
+w: With th'an- gel- ic host pro- claim, "Christ is * born in Beth- le- hem!"
+w: Pleased with us in flesh to dwell, Je- sus * our Em- man- u- el.
+w: Born to raise the sons of earth, Born to * give them se- cond birth.
+w: Now in my- stic un- ion join Thine to * ours, and ours to Thine.
+w: O, to all Thy- self im- part, Formed in * each be- liev- ing heart.
+[V:2]B B B A | G ^F G2 | E E F3/2 C/ | C E F2 |
+[V:3]D D D D | D D D2 | C C C3/2 A,/ | A, C C2 |
+[V:4]B,, B,, B,, B,, | B,, D, G,2 | B, B, A, F, | C, C, F,2 |
+[V:1]d3/2 d/ d c | B A B2 | G A/B/ c3/2 F/ | F G F2 |]
+w: Hark! the her- ald an- gels sing, "Glo- ry * to the new- born King!"
+[V:2]B B B A | G ^F G2 | C E F3/2 F/ | C C C2 |]
+[V:3]D D D C | B, A, B,2 | C C C3/2 A,/ | A, B, A,2 |]
+[V:4]B, B, B, A, | G, ^F, (G, =F,) | E, B, A, F, | C, C, F,2 |]
+
+X:104
+T:The First Noel
+C:Words: Traditional English carol, possibly dating from as early as the 13th Century. Music: 'The First Noel' Traditional English carol, possibly dating from as early as the 13th Century. Setting: "The Methodist Sunday School Hymnal", 1911.
+M:3/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]F/E/ | (D3/2 E/) F/G/ | A2 B/c/ | .(d c) B | A2 B/c/ | .(d c) B | .(A B)
+w: 1.~The * first * No- * el the * an- gel did say Was to cer- tain poor shep- herds
+w: 2.~They * look- * èd * up and * saw * a star Shin- ing in * the east, *
+w: 3.~And * by * the * light of * that * same star Three * Wise * Men came *
+w: 4.~This * star * drew * nigh to * the * north- west, Ov- er Beth- * le- hem *
+w: 5.~Then * did * they * know as- * sur- * ed- ly With- * in * that house *
+[V:2]D | A,2 D | E2 E | A- A G | F2 D/E/ | .(A F) G | .(A D)
+[V:3]A,/G,/ | F,2 D | C2 B, | A,- A, B,/C/ | D2 B,/A,/ | A,- A, C | .(D B,)
+[V:4]D, | D,2 B,, | (A,, A,) G, | F,- F, G, | D,2 G,/G,/ | .(F, D,) E, | .(F, G,)
+[V:1]c | .(d A) G | F2 F/E/ | (D3/2 E/) F/G/ | A2 B/c/ | .(d c) B | A2
+w: in fields as they lay; In * fields * where * they lay * tend- ing their sheep,
+w: be- yond * them far; And * to * the * earth it * gave * great light,
+w: from coun- * try far; To * seek * for a King was * their * in- tent,
+w: it took * its rest; And * there * it * did both * stop * and stay,
+w: the King * did lie; One * en- * tered * it them * for * to see,
+[V:2]G | F- F E | D2 C | A,2 D/-D/ | E2 E | A- A G | F2
+[V:3]G, | .(A, D) A, | A,2 A,/G,/ | F,2 D/-D/ | (D C) B, | A,- A, B,/C/ | D2
+[V:4]E, | .(F,/G,/ A,) A, | D,2 A,, | D,2 B,,/-B,,/ | (A,, A,) G, | F,- F, G, | D,2
+[V:1]B/c/ | .(d c) B | .(A B) c | .(d A) G | F2
+w: On a cold win- ter's night * that was * so deep.
+w: And * so it con- tin- ued both day * and night.
+w: And to fol- low the star * wher- ev- er it went.
+w: Right * ov- er the place * where Je- * sus lay.
+w: And * found * the Babe * in pov- * er- ty.
+[V:2]D/E/ | .(A F) G | .(A G) G | F2 E | D2
+[V:3]B,/A,/ | A,- A, C | D- D E | .(A, D) A, | A,2
+[V:4]G,/G,/ | .(F, D,) E, | .(F, G,) E, | .(F,/G,/ A,) A,, | D,2
+[V:1]F/E/ | (D3/2 E/) F/G/ | A2 d/c/ | B2 B | (A2 A) | d c B | (A B) c | (d A) G | F2 |]
+w: No- * el, * No- * el, No- * el, No- el, * Born is the King * of Is- * ra- el.
+[V:2]C | A,2 D | C2 F | G2 G | (F2 A) | F F G | F2 G | F2 E | D2 |]
+[V:3]A,/G,/ | F,2 B, | A,2 A, | (B,3/2 C/) D/E/ | (F2 E) | D D D | D2 G, | A,2 A, | A,2 |]
+[V:4]A,, | D,2 B,, | F,2 D, | (G,3/2 A,/) B,/C/ | (D2 C) | B, A, G, | (D D,) E, | (F,/G,/ A,) A,, | D,2 |]
+
+X:105
+T:O Little Town of Bethlehem
+C:Words: Phillips Brooks, 1867. Music: 'St. Louis' Lewis H. Redner, 1868. Setting: "The Chapel Hymnal", 1898.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]A | A A ^G A | c B D G | F E/F/ G C | A3
+w: 1.~O lit- tle town of Beth- le- hem, how still we * see thee lie!
+w: 2.~For Christ is born of Ma- * ry, and ga- thered * all a- bove,
+w: 3.~How si- lent- ly, how si- lent- ly, the won- drous * Gift is giv'n;
+w: 4.~Where child- ren pure and hap- * py pray to the * bless- èd Child,
+w: 5.~O ho- ly Child of Beth- le- hem, des- cend to * us, we pray;
+[V:2]C | C C =B, C | _E D B, D | C C C C | C3
+[V:3]F, | F, F, F, F, | ^F, G, G, B, | A, G,/A,/ B, B, | A,3
+[V:4]F, | F, F, F, F, | B,, B,, B,, B,, | C, C, C, C, | F,,3
+[V:1]A | A A d c | c B D G | F E/F/ A G | F3
+w: A- bove thy deep and dream- less sleep the si- lent * stars go by.
+w: While mor- tals sleep, the an- gels keep their watch of * won- d'ring love.
+w: So God im- parts to hu- man hearts the bless- ings * of His Heav'n.
+w: Where mi- ser- y cries out to Thee, Son of the * mo- ther mild;
+w: Cast out our sin, and en- ter in, be born in * us to- day.
+[V:2]C | C F ^F ^F | G D B, D | C C E E | F3
+[V:3]F, | F, A, A, D | D D D B, | A, ^G,/A,/ C B, | A,3
+[V:4]F, | F, _E, D, D, | G, G, G,, B,, | C,3/2 C,/ C, C, | F,3
+[V:1]A | A A G F | E2 E E | D E F G | A3
+w: Yet in thy dark streets shin- eth the ev- er- last- ing Light;
+w: O morn- ing stars to- ge- ther, pro- claim the ho- ly birth,
+w: No ear may hear His com- ing, but in this world of sin,
+w: Where char- it- y stands watch- ing and faith holds wide the door,
+w: We hear the Christ- mas an- gels the great glad tid- ings tell;
+[V:2]F | F F E D | ^C2 ^C ^C | D ^C D D | ^C3
+[V:3]C | C A, B, =B, | ^C2 ^C A, | A, A, A, G, | E,3
+[V:4]F, | F, F, G, ^G, | A,2 A, A,, | F, E, D, B,, | A,,3
+[V:1]A | A A ^G A | c B D d | c F A3/2 G/ | F3 |]
+w: The hopes and fears of all the years are met in thee to- night.
+w: And prais- es sing to God the King, and peace to men on earth!
+w: Where meek souls will re- ceive Him still, the dear Christ en- ters in.
+w: The dark night wakes, the glo- ry breaks, and Christ- mas comes once more.
+w: O come to us, a- bide with us, our Lord Em- man- u- el!
+[V:2]=C | C C =B, C | D D B, D/E/ | F =B, C3/2 _B,/ | A,3 |]
+[V:3]F, | F, F, F, F, | ^F, G, G, B, | A, G,/F,/ F,3/2 E,/ | F,3 |]
+[V:4]F,, | F,, F, F, F, | B,, B,, B,, B,, | C, D, C,3/2 C,/ | F,,3 |]
+
+X:106
+T:Away in a Manger
+C:Words: stanzas 1,2 anonymous published Philadelphia, 1885. stanza 3 John T. MacFarland (1851-1913). Music: 'Mueller' James R. Murray, 1887. Setting: "Hymnal for American Youth", 1919.
+M:3/4
+L:1/4
+Q:1/4=100
+%%staves 1 | 2
+V:1 clef=treble
+V:2 clef=bass
+K:F
+[V:1][Ac] | [A3/2c3/2] [G/B/] [FA] | [F3/2A3/2] [E/G/] [CF] | [DF] [CE] [B,D] | [A,2C2] [A,C] | [B,3/2C3/2] [B,/D/] [B,C] |
+w: 1.~A- way in a man- ger, no crib for a bed, The lit- tle Lord
+w: 2.~The cat- tle are low- ing, the Ba- by a- wakes, But lit- tle Lord
+w: 3.~Be near me, Lord Je- sus, I ask Thee to stay Close by me for-
+[V:2][F,,F,] | [F,,3F,3] | [F,,3F,3] | [B,,,3B,,3] | [F,,2F,2] [F,,F,] | [C,3E,3] |
+[V:1][B,C] [B,G] [B,E] | [B,D] [A,C] [CF] | [F2A2] [Ac] | [A3/2c3/2] [G/B/] [FA] | ([F3/2A3/2] [E/G/]) [CF] |
+w: Je- sus laid down His sweet head. The stars in the sky * looked
+w: Je- sus, no cry- ing He makes; I love Thee, Lord Je- sus, look
+w: ev- er, and love me, I pray; Bless all the dear child- ren in
+[V:2][C,2E,2] C, | [F,,3-F,3-] | [F,,2F,2] [F,,F,] | [F,,3F,3] | [F,,3F,3] |
+[V:1][DF] [CE] [B,D] | [A,2C2] [A,C] | [G3/2B3/2] [F/A/] [EG] | [FA] [CG] [CF] | [DG] [B,D] [CE] | [C2F2] |]
+w: down where He lay, The lit- tle Lord Je- sus, a- sleep on the hay.
+w: down from the sky And stay by my cra- dle til morn- ing is nigh.
+w: Thy ten- der care, And fit us for Hea- ven to live with Thee there.
+[V:2][B,,,3B,,3] | [F,,2F,2] [F,,F,] | [C,,3C,3] | [F,,3F,3] | [B,,,2B,,2] [C,,C,] | [F,,2F,2] |]
+
+X:107
+T:Angels We Have Heard on High
+C:Words: French Carol; Translated by James Chadwick, 1862. Music: 'Gloria' French carol melody. Setting: Edward (or Edwin) S. Barnes, before 1916.
+M:4/4
+L:1/4
+Q:1/4=130
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]A A A c | c3/2 B/ A2 | A G A c | A3/2 G/ F2 |
+w: 1.~An- gels we have heard on high Sweet- ly sing- ing o'er the plains,
+w: 2.~Shep- herds, why this ju- bi- lee? Why your joy- ous strains pro- long?
+w: 3.~Come to Beth- le- hem and see Christ Whose birth the an- gels sing;
+w: 4.~See Him in a man- ger laid, Whom the choirs of an- gels praise;
+[V:2]F F E E | G E F2 | F E F F | F E F2 |
+[V:3]C C C C | D C C2 | C C C C | C3/2 B,/ A,2 |
+[V:4]F, F, A, A, | G, C, F,2 | F, C, F, A, | C C, F,2 |
+[V:1]A A A c | c3/2 B/ A2 | A G A c | A3/2 G/ F2 |
+w: And the moun- tains in re- ply E- cho- ing their joy- ous strains.
+w: What the glad- some ti- dings be Which in- spire your heav'n- ly song?
+w: Come, a- dore on bend- ed knee, Christ the Lord, the new- born King.
+w: Ma- ry, Jo- seph, lend your aid, While our hearts in love we raise.
+[V:2]F F E E | G E F2 | F E F F | F E F2 |
+[V:3]C C C C | D C C2 | C C C C | C3/2 B,/ A,2 |
+[V:4]F, F, A, A, | D, E, F,2 | F, C, F, A,, | C, C, F,2 |
+[V:1](c2 d/c/B/A/ | B2 c/B/A/G/ | A2 B/A/G/F/ | G3/2) C/ C2 | F G A B | A2 G z |
+w: Glo- * * * * * * * * * * * * * * * ri- a, in ex- cel- sis De- o!
+[V:2](F A/G/ F2 | F G/F/ E2 | E F/E/ D2 | C3/2) C/ C2 | C E F F | F2 E x |
+[V:3](A,2 D2 | D2 C2 | C2 B,2 | G,) F, E,2 | F, C C D | C2 C z |
+[V:4](F,2 D, F, | G,2 C, E, | F,2 B,, D, | E,) D, (C, B,,) | A,, C, F, B,, | C,2 C, x |
+[V:1](c2 d/c/B/A/ | B2 c/B/A/G/ | A2 B/A/G/F/ | G3/2) C/ C2 | F G A B | (A2 G2) | F4 |]
+w: Glo- * * * * * * * * * * * * * * * ri- a, in ex- cel- sis De- * o!
+[V:2](F A/G/ F2 | F G/F/ E2 | E F/E/ D2 | C3/2) C/ C2 | C E F F | (F2 E2) | C4 |]
+[V:3](A,2 D2 | D2 C2 | C2 B,2 | G,) F, E,2 | F, C C D | (C3 B,) | A,4 |]
+[V:4](F,2 D, F, | G,2 C, E, | F,2 B,, D, | E,) D, (C, B,,) | A,, C, F, B,, | C,4 | F,4 |]
+
+X:108
+T:What Child Is This?
+C:Words: William Chatterton Dix, 1865. Music: 'Greensleeves' 16th Century English Traditional. Setting: traditional from "The Sunday School Hymnal and Service Book", 1871.
+M:3/4
+L:1/4
+Q:1/4=80
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]E/ | G A/ B3/4=c// B/ | A F/ D3/4E// F/ | G E/ E3/4^D// E/ | F3/2 B,
+w: 1.~What Child is this * who, laid to rest * On Ma- ry's lap * is sleep- ing?
+w: 2.~Why lies He in * such mean e- state, * Where ox and ass * are feed- ing?
+w: 3.~So bring Him in- * cense, gold and myrrh, * Come pea- sant, king * to own Him;
+[V:2]E/ | E D/ D G/ | F D/ D D/ | B, B,/ A, E/ | ^D3/2 B,
+[V:3]G,/ | B, A,/ G, B,/ | D A,/ F, A,/ | G, G,/ E, E,/ | B,3/2 B,
+[V:4]E,/ | E, F,/ G, G,/ | D, D,/ D, D,/ | E, E,/ =C, =C,/ | B,,3/2 B,,
+[V:1]E/ | G A/ B3/4=c// B/ | A F/ D3/4E// F/ | G3/4F// E/ ^D3/4^C// D/ | E3/2 E3/2 |
+w: Whom an- gels greet * with an- thems sweet, * While shep- * herds watch * are keep- ing?
+w: Good Christ- ians, fear, * for sin- ners here * The si- * lent Word * is plead- ing.
+w: The King of kings * sal- va- tion brings, * Let lov- * ing hearts * en- throne Him.
+[V:2]E/ | E D/ D G/ | F D/ D D/ | B, =C/ B, B,/ | B,3/2 B,3/2 |
+[V:3]G,/ | B, A,/ G, B,/ | D A,/ F, A,/ | G, A,/ F, B,/ | A,3/2 G,3/2 |
+[V:4]E,/ | E, F,/ G, G,/ | D, D,/ D, D,/ | E, A,,/ B,, B,,/ | E,3/2 E,3/2 |
+[V:1]d3/2 d3/4c// B/ | A F/ D3/4E// F/ | G E/ E3/4^D// E/ | F D/ B,3/2 |
+w: This, this * is Christ the King, * Whom shep- herds guard * and an- gels sing;
+w: Nails, spear * shall pierce Him through, * The cross be borne * for me, for you.
+w: Raise, raise * a song on high, * The vir- gin sings * her lul- la- by.
+[V:2]F3/2 B3/4A// G/ | F D/ D D/ | B, B,/ A, E/ | ^D B,/ B,3/2 |
+[V:3]D3/2 D D/ | D A,/ F, A,/ | G, G,/ E, E,/ | B,3/2 B,3/2 |
+[V:4]B,3/2 G, G,/ | D, D,/ D, D,/ | E, E,/ =C, =C,/ | B,,3/2 B,,3/2 |
+[V:1]d3/2 d3/4c// B/ | A F/ D3/4E// F/ | G3/4F// E/ ^D3/4^C// D/ | E3/2 E |]
+w: Haste, haste, * to bring Him laud, * The Babe, * the Son * of Ma- ry.
+w: Hail, hail * the Word made flesh, * The Babe, * the Son * of Ma- ry.
+w: Joy, joy * for Christ is born, * The Babe, * the Son * of Ma- ry.
+[V:2]F3/2 B3/4A// G/ | F D/ D D/ | B, =C/ B, B,/ | B,3/2 B, |]
+[V:3]D3/2 D D/ | D A,/ F, A,/ | G, A,/ F, B,/ | A,3/2 G, |]
+[V:4]B,3/2 G, G,/ | D, D,/ D, D,/ | E, A,,/ B,, B,,/ | E,3/2 E, |]
+
+X:109
+T:God Rest Ye Merry Gentlemen
+C:Words: Traditional English. Music: 'God Rest Ye Merry Gentlemen' Traditional English. Setting: "Carols Old And Carols New", 1918.
+M:4/4
+L:1/4
+Q:1/4=160
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]E | E B B A | G F E D | E F G A | B3
+w: 1.~God rest ye mer- ry, gen- tle- men, let no- thing you dis- may,
+w: 2.~In Beth- le- hem, in Is- ra- el, this bless- èd Babe was born,
+w: 3.~From God our heav'n- ly Fa- * ther a bless- èd an- gel came;
+w: 4.~"Fear not, then," said the an- * gel, "Let no- thing you a- fright
+w: 5.~The shep- herds at those ti- * dings re- jo- iced much in mind,
+[V:2]E | E G F ^D | E =D C B, | E ^D E E | ^D3
+[V:3]E, | G, E, F, B, | B, B, G, G, | G, B, B, E, | F,3
+[V:4]E, | E, E, ^D, B,, | E, B,, C, G,, | C, B,, E, C, | B,,3
+[V:1]E | E B B A | (G F) E D | E F G A | B2 z
+w: Re- mem- ber Christ our Sa- * vior was born on Christ- mas Day;
+w: And laid with- in a man- * ger up- on this bless- èd morn;
+w: And un- to cer- tain shep- * herds brought ti- dings of the same;
+w: This day is born a Sa- * vior of a pure Vir- gin bright,
+w: And left their flocks a- feed- * ing in tem- pest, storm and wind,
+[V:2]E | E G F ^D | (E =D) C B, | E ^D E E | ^D2 x
+[V:3]E, | G, E, F, B, | (B, B,) G, G, | G, B, B, E, | F,2 z
+[V:4]E, | E, E, ^D, B,, | (E, B,,) C, G,, | C, B,, E, C, | B,,2 x
+[V:1]B | c A B c | d e B A | G E F G | A2
+w: To save us all from Sa- tan's pow'r when we were gone a- stray.
+w: The which His mo- ther Ma- * ry did no- thing take in scorn.
+w: How that in Beth- le- hem was born the Son of God by name.
+w: To free all those who trust in Him from Sa- tan's pow'r and might."
+w: And went to Beth- l'em straight- aw- ay this bless- èd Babe to find.
+[V:2]E | E D D G | =F E D ^D | E ^C D G | F2
+[V:3]^G, | A, A, G, G, | G, G, G, F, | G, G, A, D | (D C)
+[V:4]E, | A, F, G, E, | B,, C, G,, B,, | E, E, D, B,, | D,2
+[V:1](G A) | B2 c B | (B A) G F | E2 G/F/ E | A2 (G A) | (B c) d e | (B A) G F | E3 |]
+w: O * ti- dings of com- * fort and joy, com- fort and joy; O * ti- * dings of com- * fort and joy.
+[V:2](G D) | D2 E D | (G F) E ^D | E2 B,/B,/ ^C | D2 (E F) | G2 G G | (G F) E ^D | E3 |]
+[V:3](B, A,) | G,2 G, G, | (D C) B, B, | G,2 G,/G,/ G, | (F, A,) (D C) | (B, G,) D C | (D C) B, B, | G,3 |]
+[V:4](E, F,) | G,2 C, G, | (G,, A,,) B,, B,, | E,2 E,/E,/ E, | (D, C,) (B,, A,,) | (G,, E,) B,, C, | (G,, A,,) B,, B,, | E,3 |]
+
+X:110
+T:It Came Upon a Midnight Clear
+C:Words: Edmund H. Sears, 1849. Music: 'Carol' Richard S. Willis, 1861. Setting: "Order of worship for the Reformed Church in the United States", 1866.
+M:6/8
+L:1/4
+Q:1/4=60
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Bb
+[V:1]F/ | d A/ c/B/ G/ | F G/ F F/ | G/A/ B/ B/c/ d/ | c3/2- c
+w: 1.~It came up- on * the mid- night clear, That glor- * ious song * of old, *
+w: 2.~Still through the clo- * ven skies they come With peace- * ful wings * un- furled, *
+w: 3.~Yet with the woes * of sin and strife The world * has suf- * fered long; *
+w: 4.~And ye, be- neath * life's crush- ing load, Whose forms * are bend- * ing low, *
+w: 5.~For lo! the days * are has- t'ning on, By pro- * phet– bards * fore- told, *
+[V:2]D/ | D D/ E E/ | D E/ D D/ | E E/ =E =E/ | F3/2- F
+[V:3]F,/ | F, ^F,/ G, A,/ | B, F,/ F, B,/ | B, B,/ B, B,/ | A,3/2- A,
+[V:4]B,,/ | B,, B,,/ B,, B,,/ | B,, A,,/ B,, B,,/ | E,/F,/ G,/ G, C,/ | F,3/2- F,
+[V:1]F/ | d A/ c/B/ G/ | F G/ F F/ | G G/ A/G/ F/ | B3/2- B
+w: From an- gels bend- * ing near the earth, To touch their harps * of gold; *
+w: And still their hea- ven- ly mu- sic floats O'er all the wea- * ry world; *
+w: Be- neath the an- * gel strain have rolled Two thou- sand years * of wrong; *
+w: Who toil a- long * the climb- ing way With pain- ful steps * and slow, *
+w: When with the ev- * er circ- ling years Comes round the age * of gold; *
+[V:2]F/ | D D/ E E/ | D E/ D F/ | E E/ E E/ | D3/2- D
+[V:3]F,/ | F, ^F,/ G, A,/ | B, F,/ F, B,/ | B, C/ C/B,/ A,/ | B,3/2- B,
+[V:4]F,/ | B,, B,,/ B,, B,,/ | B,, A,,/ B,, B,,/ | E, C,/ F, F,/ | B,,3/2- B,,
+[V:1]d/ | d D/ D/=E/ ^F/ | G A/ B d/ | c/B/ A/ G/A/ G/ | F3/2- F
+w: "Peace on the earth, * good will to men, From Heav- en's all gra- * cious King." *
+w: A- bove its sad * and low- ly plains, They bend * on hov- * 'ring wing, *
+w: And man, at war * with man, hears not The love– * song which * they bring; *
+w: Look now! for glad * and gold- en hours Come swift- * ly on * the wing. *
+w: When peace shall ov- * er all the earth Its an- * cient splen- * dors fling, *
+[V:2]D/ | D D/ D D/ | D D/ D D/ | F F/ =E =E/ | F3/2- F
+[V:3]D,/ | D, ^F,/ ^F,/G,/ A,/ | G, ^F,/ G, G,/ | A,/D/ C/ B,/C/ B,/ | A,3/2- A,
+[V:4]D,/ | D, D,/ D, C,/ | B,, D,/ G, B,,/ | C, C,/ C, C,/ | F,3/2- F,
+[V:1]F/ | d A/ c/B/ G/ | F G/ F F/ | G G/ A/G/ F/ | B3/2- B |]
+w: The world in so- * lemn still- ness lay, To hear the an- * gels sing. *
+w: And ev- er ov- er its Ba- bel sounds The bless- èd an- * gels sing. *
+w: O hush the noise, * ye men of strife And hear the an- * gels sing. *
+w: O rest be- side * the wear- y road, And hear the an- * gels sing! *
+w: And the whole world * send back the song Which now the an- * gels sing. *
+[V:2]_E/ | D D/ E E/ | D E/ D F/ | E E/ E E/ | D3/2- D |]
+[V:3]A,/ | B, ^F,/ G, A,/ | B, =F,/ =F, B,/ | B, C/ C/B,/ A,/ | B,3/2- B, |]
+[V:4]F,/ | B,, B,,/ B,, B,,/ | B,, A,,/ B,, D,/ | E, C,/ =F, =F,/ | B,,3/2- B,, |]
+
+X:111
+T:O Come O Come Emmanuel
+C:Words: various, combined by unknown author approx 12th Century, Translated by John Mason Neale, 1851. Music: 'Veni Emmanuel' 15th Century French processional. Setting: "Common Service Book" (ULCA), 1917.
+M:4/4
+L:1/4
+Q:1/4=130
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]E | G B B B | (A c B) A | G3 A | B G E G | (A F E) D | E3
+w: 1.~O come, O come, Em- man- * * u- el, And ran- som cap- tive Is- * * ra- el,
+w: 2.~O come, Thou Wis- dom from * * on high, Who or- derest all things might- * * i- ly;
+w: 3.~O come, Thou Rod of Jes- * * se, free Thine own from Sa- tan's ty- * * ran- ny;
+w: 4.~O come, Thou Day- spring, come * * and cheer Our spi- rits by Thine ad- * * vent here;
+w: 5.~O come, Thou Key of Da- * * vid, come, And o- pen wide our hea- * * v'nly home;
+[V:2]E | E B, D G | G3 F | D3 D | D D C D | (E C B,) B, | B,3
+[V:3]G, | B, F, G, D | (E2 D) C | B,3 F, | G, G, G, B, | (A,2 G,) F, | G,3
+[V:4]E, | E, D, B,, G,, | (C, A,, B,,) D, | G,3 D, | G,, B,, C, B,, | (C, A,, B,,) B,, | E,3
+[V:1]A | A E E F | (G2 F) E | D3 G | A B B B | (A c B) A | G3
+w: That mourns in lone- ly e- * xile here Un- til the Son of God * * ap- pear.
+w: To us the path of know- * ledge show, And teach us in her ways * * to go.
+w: From depths of hell Thy peo- * ple save, And give them vic- t'ry ov'r * * the grave.
+w: Dis- perse the gloom- y clouds * of night, And death's dark sha- dows put * * to flight.
+w: Make safe the way that leads * on high, And close the path to mi- * * ser- y.
+[V:2]E/D/ | C A, E ^D | (E =D D) ^C | D3 B, | D D D G | G3 F | G3
+[V:3]A, | A, C B, A, | (G,2 A,) G, | F,3 G, | F, F, G, D | (E2 D) C | B,3
+[V:4]C,/B,,/ | A,, A, G, F, | (E, B,, A,,) A,, | D,3 E, | D, B,, G,, B,, | (C, A,, B,,) D, | G,,3
+[V:1]d | d3 B | B3 B | (A c B) A | G3 A | B G E G | (A F E) D | E3 |]
+w: Re- joice! Re- joice! Em- man- * * u- el shall come to thee, O I- * * sra- el.
+[V:2]G | F3 G | F3 G | G3 F | G3 F | G D C D | (E C B,) B, | B,3 |]
+[V:3]B, | A,3 E | D3 D | (E2 D) C | B,3 D | D G, G, B, | (A,2 G,) F, | G,3 |]
+[V:4]G, | D,3 E, | B,,3 G,, | (C, A,, B,,) D, | E,3 D, | G,, B,, C, B,, | (C, A,, B,,) B,, | E,3 |]
+
+X:112
+T:Angels from the Realms of Glory
+C:Words: James Montgomery, 1816. Music: 'Regent Square' Henry Smart, 1867. Setting: "Psalms and Hymns for Divine Worship", 1867.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:C
+[V:1]G E | c G e3/2 d/ | c G A A | G c G F | E2
+w: 1.~An- gels from the realms of glo- ry, Wing your flight o'er all the earth;
+w: 2.~Shep- herds, in the field a- bid- ing, Watch- ing o'er your flocks by night,
+w: 3.~Sa- ges, leave your con- tem- pla- tions, Bright- er vi- sions beam a- far;
+w: 4.~Saints, be- fore the al- tar bend- ing, Watch- ing long in hope and fear;
+w: 5.~Sin- ners, wrung with true re- pen- tance, Doomed for guilt to end- less pains,
+[V:2]E C | G E G3/2 G/ | G G C C | C C D B, | C2
+[V:3]C G, | G, C C3/2 B,/ | C C A, C | G, A, G, G, | G,2
+[V:4]C, C, | E, C, G,3/2 F,/ | E, E, F, F, | E, A,, B,, G,, | C,2
+[V:1]G E | c G e3/2 d/ | c B c B | A B/c/ B A | G2
+w: Ye who sang cre- a- tion's stor- y Now pro- claim Mes- * si- ah's birth.
+w: God with us is now re- sid- ing; Yon- der shines the * in- fant light:
+w: Seek the great De- sire of na- tions; Ye have seen His * na- tal star.
+w: Sud- den- ly the Lord, de- scend- ing, In His tem- ple * shall ap- pear.
+w: Jus- tice now re- vokes the sen- tence, Mer- cy calls you; * break your chains.
+[V:2]E C | G G/F/ E3/2 F/ | E E E E | E E G ^F | G2
+[V:3]C C | G, G, C3/2 B,/ | A, ^G, A, G, | E D/C/ D C | B,2
+[V:4]C G, | E, E,/D,/ C,3/2 D,/ | E, E, A, E, | C, A,, D, D, | G,,2
+[V:1]d3/2 d/ | B G e3/2 d/ | c A f e | d c c B | c2 |]
+w: Come and wor- ship, come and wor- ship, Wor- ship Christ, the new- born King.
+[V:2]G3/2 G/ | G G G3/2 E/ | F F A G | F E/F/ G3/2 F/ | E2 |]
+[V:3]B,3/2 B,/ | D B, C3/2 _B,/ | A, C D G, | A,/B,/ C D D | C2 |]
+[V:4]G,3/2 G,/ | G, G, C,3/2 C,/ | F, F, D, E, | F,/G,/ A, G, G,, | C,2 |]
+
+X:113
+T:In the Bleak Midwinter
+C:Words: Christina Georgina Rossetti, 1872, alt. Music and Setting: 'Cranham' Gustav Theodore Holst, 1906, alt.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]A | .(A3/2 B/) c A | G- G F2 | .(G3/2 A/) G D | G4 |
+w: 1.~ In the bleak mid- win- * ter, frost- y wind made moan,
+w: 2.~Our God, Heav'n can- not hold * Him, nor_ earth sus- tain;
+w: 3.~E- nough for Him, whom cher- u- bim, wor- ship night and day,
+w: 4.~ An- gels and arch- an- * gels may have ga- thered there,
+w: 5.~ What_ can I give * Him, poor_ as I am?
+[V:2]z | .(F3/2 F/) F C | D- D D2 | .(D D) D C | B,4 |
+[V:3]z | .(C3/2 C/) C F, | A,- A, A,2 | .(G,3/2 D,/) D, F, | (F,2 E,2) |
+[V:4]x | .(F,3/2 G,/) A, F, | D,- D, D,2 | .( B,,3/2 C,/) B,, A,, | (G,,2 C,2) |
+[V:1].(A3/2 B/) c A | G- G F- F | .(.(G A) G3/2) F/ | F3- F |
+w: Earth stood hard as i- * ron, * wa- ter like a stone; *
+w: Heav'n and earth shall flee a- way * when He comes to reign. *
+w: Breast- * ful of milk, * and a man- ger- ful of hay; En-
+w: Cher- u- bim and ser- a- phim * thronged__ the air; *
+w: If I were a shep- * herd, * I would bring a lamb; *
+[V:2].(C3/2 F/) F C | D- D D- D | .(.(F F) E3/2) F/ | F3- F |
+[V:3].(F,3/2 C/) C F, | A,- A, A,- A, | .(.(D D) B,3/2) A,/ | A,3- A, |
+[V:4].(F,3/2 G,/) A, F, | D,- D, D,- D, | .(.(B,, B,,) C,3/2) F,/ | F,3- F, |
+[V:1]B3/2 A/ B c | d- d A- A | .(c A) G F | E4 |
+w: Snow had fall- en, snow on snow, * snow on snow on snow,
+w: In the bleak mid- win- * ter a sta- ble place suf- ficed
+w: ough for Him, whom an- * gels * fall_ down be- fore,
+w: But His mo- ther on- * ly, * in her mai- den bliss,
+w: If I were a Wise * Man, * I would do my part;
+[V:2]F3/2 F/ F _E | D- D F- F | .(F E) D2 | C4 |
+[V:3]B,3/2 C/ B, A, | B,- B, A,- A, | .(F, C) B, A, | G,4 |
+[V:4]D,3/2 F,/ D, C, | B,,- B,, D,- D, | A,,- A,, B,, B,, | C,4 |
+[V:1]A3/2 B/ c A | G2 F2 | (G A G3/2) F/ | F3 |]
+w: In the bleak mid- win- ter, long * * a- go.
+w: The Lord God Al- migh- ty, Je- * * sus Christ.
+w: Ox and ass and ca- mel which * * a- dore.
+w: Wor- shiped the be- lov- ed with * * a kiss.
+w: Yet what can I give Him: give * * my heart.
+[V:2]C3/2 F/ F C | D2 D2 | (F2 E3/2) F/ | F3 |]
+[V:3]F,3/2 C/ C F, | A,2 A,2 | D2 (B,3/2 A,/) | A,3 |]
+[V:4]F,3/2 G,/ A, F, | D,2 D,2 | B,,2 (C,3/2 F,/) | F,3 |]
+
+X:114
+T:I Heard the Bells on Christmas Day
+C:Words: Henry Wadsworth Longfellow, 1864. Music: 'Waltham (Calkin)' John B. Calkin, 1872. Setting: "The Book of Common Praise", 1885.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]E | G3/2 ^F/ G G | A3/2 G/ A =A |
+w: 1.~I heard the bells on Christ- mas day Their
+w: 2.~And thought how, as the day had come, The
+w: 3.~Till ring- ing, sing- ing on its way The
+w: 4.~And in des- pair I bowed my head "There
+w: 5.~Then pealed the bells more loud and deep: "God
+[V:2]E | E3/2 E/ E _D | =D3/2 D/ D E |
+[V:3]G, | B,3/2 B,/ B, B, | B,3/2 B,/ B, C |
+[V:4]E, | E, B,, E, =E, | F, B,, F, ^F, |
+[V:1]B e d c | c3/2 B/ B B | B3/2 A/ G
+w: old fa- mil- iar car- ols play, And wild and sweet
+w: bel- fries of all Christ- en- dom Had rolled a- long
+w: world re- volved from night to day, A voice, a chime,
+w: is no peace on earth," I said, "For hate is strong
+w: is not dead, nor doth He sleep; The wrong shall fail,
+[V:2]E G G E | F3/2 F/ F E | E3/2 E/ E
+[V:3]B, B, B, E | D3/2 D/ D E | C3/2 C/ B,
+[V:4]G, B,, E, G, | A,3/2 A,/ A, G, | A,3/2 A,/ E,
+[V:1]A | G3/2 F/ E F | G A B c | D3/2 F/ !fermata!E |]
+w: the words re- peat Of peace on earth, good will to men.
+w: th'un- bro- ken song Of peace on earth, good will to men.
+w: a chant sub- lime Of peace on earth, good will to men.
+w: and mocks the song Of peace on earth, good will to men."
+w: the right pre- vail With peace on earth, good will to men."
+[V:2]B | =B,3/2 B,/ C E | E E E E | D3/2 D/ E |]
+[V:3]E, | G,3/2 G,/ G, A, | B, C B, F, | F,3/2 A,/ !invertedfermata!G, |]
+[V:4]E, | D,3/2 D,/ C, F,, | B,, A,, G,, A,, | B,,3/2 B,,/ E, |]
+
+X:115
+T:Lo, How a Rose E'er Blooming
+C:Words: verses 1-2, 15th Century German. Translated by Theodore Baker, 1894. verses 3,4 Fridrich Layriz (1808-1859). Translated by Harriet Reynolds Krauth, 1875. verse 5, 15th Century German. Translated by John C. Mattes, 1914. Music: 'Es Ist Ein Ros Entsprungen (Rhythmic)' German from Köln, 1599. Setting: Michael Praetorius, 1609.
+M:none
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]c2 | c c d c | c2 A2 B2 | A G2 F2 E | F3
+w: 1.~Lo, how a Rose e'er bloom- ing from ten- der stem hath sprung!
+w: 2.~Is- ai- ah 'twas fore- told it, the Rose I have in mind;
+w: 3.~The shep- herds heard the sto- ry pro- claimed by an- gels bright,
+w: 4.~This Flow'r, whose fra- grance ten- der with sweet- ness fills the air,
+w: 5.~O Sa- vior, Child of Ma- ry, who felt our hu- man woe,
+[V:2]A2 | A F F F | E2 D2 D2 | C2 D A, C2 | C3
+[V:3]C2 | C A, B, A, | G,2 F,2 F,2 | A, C (B, A,2) G, | A,3
+[V:4]F,2 | F, F, B, F, | C,2 D,2 B,,2 | F, E, D,2 C,2 | F,3
+[V:1]c2 | c c d c | c2 A2 B2 | A G2 F2 E | F3
+w: Of Jes- se's lin- eage com- ing, as men of old have sung.
+w: With Mar- y we be- hold it, the vir- gin mo- ther kind.
+w: How Christ, the Lord of glor- y was born on earth this night.
+w: Dis- pels with glor- ious splen- dor the dark- ness ev- ery- where;
+w: O Sa- vior, King of glo- ry, who dost our weak- ness know;
+[V:2]A2 | A F F F | E2 D2 D2 | C2 D A, C2 | C3
+[V:3]C2 | C A, B, A, | G,2 F,2 F,2 | A, C (B, A,2) G, | A,3
+[V:4]F,2 | F, F, B, F, | C,2 D,2 B,,2 | F, E, D,2 C,2 | F,3
+[V:1]A | G E F D | C3 c | c c
+w: It came, a flow'r- et bright, a- mid the
+w: To show God's love a- right, she bore to
+w: To Beth- le- hem they sped and in the
+w: True Man, yet ve- ry God, from sin and
+w: Bring us at length we pray, to the bright
+[V:2]F | D C C =B, | C3 E | G F
+[V:3]C | B, A, A, G, | E,3 G, | G, A,
+[V:4]F, | G, A, F, G, | C,3 C, | E, F,
+[V:1]d c | c2 A2 B2 | A G2 F2 E | F3 |]
+w: cold of win- ter, When half spent was the night.
+w: men a Sa- vior, When half spent was the night.
+w: man- ger found Him, As an- gel her- alds said.
+w: death He saves us, And light- ens ev- 'ry load.
+w: courts of Hea- ven, And to the end- less day!
+[V:2]F F | E2 D2 D2 | F (D E) F C2 | C3 |]
+[V:3]B, A, | G,2 ^F,2 G,2 | C B, A,2 G,2 | A,3 |]
+[V:4]B,, F, | C,2 D,2 G,,2 | A,, B,, C,2 C,2 | [F,,3F,3] |]
+
+X:116
+T:Come, Thou Long-Expected Jesus
+C:Words: Charles Wesley, 1745. Music and Setting: 'Jefferson' from "Southern Harmony", 1835, alt.
+M:2/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | 3
+V:1 clef=treble
+V:2
+V:3 clef=bass
+K:C
+[V:1]A A/G/ | E G/A/ | c B/A/ | B A | A/G/ E/D/ | E G/A/ | c B | A2 |
+w: 1.~Come, Thou * long ex- * pect- ed * Je- sus Born * to * set Thy * peo- ple free;
+w: 2.~Born Thy * peo- ple * to de * li- ver, Born * a * child and * yet a King,
+[V:2]A, A,/B,/ | C A, | E B | G/F/ E | C B, | A, B,/A,/ | C B, | A,2 |
+[V:3]E, E,/G,/ | A, A, | G, E,/F,/ | G, E, | C,/D,/ E,/G,/ | A, D, | E, E, | A,,2 |
+[V:1]A A/G/ | E G/A/ | c B/A/ | B A | A/G/ E/D/ | E G/A/ | c B | A2 |
+w: From our * fears and * sins re- * lease us, Let * us * find our * rest in Thee.
+w: Born to * reign in * us for- * ev- er, Now * Thy * grac- ious * king- dom bring.
+[V:2]A, A,/B,/ | C A, | E B | G/F/ E | C B, | A, B,/A,/ | C B, | A,2 |
+[V:3]E, E,/G,/ | A, A, | G, E,/F,/ | G, E, | C,/D,/ E,/G,/ | A, D, | E, E, | A,,2 |
+[V:1]c d | e e | c B/A/ | B A | c d | e e/d/ | c B/A/ | B2 |
+w: Is- rael's Strength and Con- sol- * a- tion, Hope of all the * earth Thou * art;
+w: By Thine own e- ter- nal * Spi- rit Rule in all our * hearts a- * lone;
+[V:2]C B, | A, A, | C/D/ E/D/ | E E | E D | C A, | C D/C/ | B,2 |
+[V:3]E, G, | A, A, | G, A, | E, E, | C, D, | E, A, | G, D, | E,2 |
+[V:1]A c/d/ | e e | c B/A/ | B A | A/G/ E/D/ | E G/A/ | c B | A2 |]
+w: Dear De- * sire of ev- ery * na- tion, Joy * of * ev- ery * long- ing heart.
+w: By Thine * all suf- fi- cient * mer- it, Raise * us * to Thy * glor- ious throne.
+[V:2]E E/D/ | B, C/B,/ | C B,/C/ | D E | C B, | A, B,/A,/ | G, B, | A,2 |]
+[V:3]A, G,/A,/ | B, A, | A, E, | D, E, | A, B, | A, D, | E, E, | A,,2 |]
+
+X:200
+T:Amazing Grace
+C:Words: John Newton, 1779. last verse author unknown, before 1829. Music: 'New Britain' James P. Carrell and David L. Clayton, 1831. Setting: Edwin Othello Excell, 1900.
+M:3/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]D | G2 B/G/ | B2 A | G2 E | D2 D |
+w: 1.~A- maz- ing * grace! How sweet the sound That
+w: 2.~'Twas grace that * taught my heart to fear, And
+w: 3.~Through ma- ny * dan- gers, toils and snares, I
+w: 4.~The Lord has * pro- mised good to me, His
+w: 5.~Yea, when this * flesh and heart shall fail, And
+[V:2]B, | B,2 D | D2 C | B,2 C | B,2 B, |
+[V:3]G, | D,2 G, | G,2 F, | G,2 G, | G,2 G, |
+[V:4]G,, | G,,2 G,,/B,,/ | D,2 D, | E,2 C, | G,,2 G,, |
+[V:1]G2 B/G/ | B2 A | d3- | d2 B | (d3/2 B/) d/B/ | G2 D |
+w: saved a * wretch like me! * I once * was * lost, but
+w: grace my * fears re- lieved; * How pre- * cious * did that
+w: have al- * rea- dy come; * 'Tis grace * hath * brought me
+w: Word my * hope se- cures; * He will * my * Shield and
+w: mor- tal * life shall cease, * I shall * pos- * sess, with-
+[V:2]B,2 D | D2 D | D3- | D2 D | D2 D | D2 D |
+[V:3]D,2 G, | G,2 F, | G,3- | G,2 G, | (B,3/2 G,/) B,/G,/ | G,2 G, |
+[V:4]G,,2 G,,/B,,/ | D,2 C, | B,,3- | B,,2 G,, | G,2 G, | B,,2 B,, |
+[V:1](E3/2 G/) G/E/ | D2 D | G2 B/G/ | B2 A | G3- | G2 |]
+w: now * am * found; Was blind, but * now I see. *
+w: grace * ap- * pear The hour I * first be- lieved. *
+w: safe * thus * far, And grace will * lead me home. *
+w: Por- * tion * be, As long as * life en- dures. *
+w: in * the * veil, A life of * joy and peace. *
+[V:2]C3/2 D/ C | B,2 D | B,2 D | G2 F | D3- | D2 |]
+[V:3]G,2 E,/G,/ | G,2 G, | G,2 G,/B,/ | D2 C | B,3- | B,2 |]
+[V:4](C,3/2 B,,/) C, | G,,2 B,, | E,2 D, | D,2 D, | G,3- | G,2 |]
+
+X:201
+T:Abide with Me
+C:Words: Henry F. Lyte, 1847. Music: 'Eventide' William H. Monk, 1861. Setting: William H. Monk, 1861.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]G2 G F | E2 B2 | c B B A | G4 | G2 A B |
+w: 1.~A- bide with me; fast falls the ev- en- tide; The dark- ness
+w: 2.~Swift to its close ebbs out life's lit- tle day; Earth's joys grow
+w: 3.~Not a brief glance I beg, a pass- ing word; But as Thou
+w: 4.~Come not in ter- rors, as the King of kings, But kind and
+w: 5.~Thou on my head in ear- ly youth didst smile; And, though re-
+[V:2]E2 D D | E2 E2 | E D E F | E4 | E2 E E |
+[V:3]B,2 B, A, | G,2 E,2 | E, B, B, B, | B,4 | B,2 A, G, |
+[V:4]E,2 B,, B,, | C,2 G,,2 | A,, B,, C, D, | E,4 | (E, D,) C, B,, |
+[V:1]c2 B2 | A F G =A | B4 | G2 G F | E2 B2 |
+w: deep- ens; Lord with me a- bide. When o- ther help- ers
+w: dim; its glor- ies pass a- way; Change and de- cay in
+w: dwell'st with Thy dis- ci- ples, Lord, Fa- mil- iar, con- des-
+w: good, with heal- ing in Thy wings, Tears for all woes, a
+w: bell- ious and per- verse mean- while, Thou hast not left me,
+[V:2]E2 E2 | E F E E | D4 | E2 D D | E2 E2 |
+[V:3]A,2 G,2 | C B, B, E, | F,4 | (G, A,) B, A, | G,2 (E D) |
+[V:4]A,,2 E,2 | F, D, E, C, | B,,4 | E,2 B,, B,, | C,2 G,,2 |
+[V:1]B A A G | F4 | F2 G A | G F E A | G2 F2 | E4 |]
+w: fail and com- forts flee, Help of the help- less, O a- bide with me.
+w: all a- round I see; O Thou who chan- gest not, a- bide with me.
+w: cend- ing, pa- tient, free. Come not to so- journ, but a- bide with me.
+w: heart for ev- ery plea? Come, Friend of sin- ners, and thus bide with me.
+w: oft as I left Thee, On to the close, O Lord, a- bide with me.
+[V:2]E E =E =E | F4 | D2 E D | E D E F | E2 D2 | E4 |]
+[V:3]C C C B, | A,4 | B,2 B, B, | B, A, G, C | B,3 A, | G,4 |]
+[V:4]A,,3/2 B,,/ C, C, | F,4 | A,2 G, F, | E, B,, C, A,, | B,,2 B,,2 | E,4 |]
+
+X:202
+T:It Is Well with My Soul
+C:Words: Horatio G. Spafford, 1873. Music and Setting: 'It Is Well' or 'Ville Du Havre' Philip P. Bliss, 1876.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Db
+[V:1]A | A2 G F | F2 E F | (G B) A G | F3 A | d2 c
+w: 1.~When peace, like a ri- ver, at- ten- * deth my way, When sor- rows
+w: 2.~Though Sa- tan should buf- fet, though tri- * als should come, Let this blest
+w: 3.~My sin, oh, the bliss of this glo- * ri- ous thought! My sin, not
+w: 4.~For me, be it Christ, be it Christ * hence to live: If Jor- dan
+w: 5.~But, Lord, 'tis for Thee, for Thy com- * ing we wait, The sky, not
+[V:2]F | F2 E D | D2 C D | C2 C E | D3 F | F2 E
+[V:3]A, | A,2 A, A, | A,2 A, A, | A,2 A, C | D3 A, | B,2 =A,
+[V:4]D, | D,2 D, D,/F,/ | A,2 G, F, | E,2 A,, A,, | D,3 D, | B,,2 C,
+[V:1]B | B2 A =G | A3 A | d2 d c | B2 B B | e2 e d |
+w: like sea bil- lows roll; What- ev- er my lot, Thou has taught me to
+w: a- ssur- ance con- trol, That Christ has re- gar- ded my help- less es-
+w: in part but the whole, Is nailed to the cross, and I bear it no
+w: a- bove me shall roll, No pang shall be mine, for in death as in
+w: the grave, is our goal; Oh trump of the an- gel! Oh voice of the
+[V:2]D | F2 E E | E3 G | F2 F A | G2 B A | =G2 =G =G |
+[V:3]B, | D2 C B, | C3 C | D2 D D | D2 D =D | E2 E E |
+[V:4]D, | D,2 E, E, | A,,3 A, | D,2 D, F, | G,2 G, F, | E,2 E, E, |
+[V:1]c2 B A | d2 d d | d2 c3/2 d/ | !fermata!d2 "^Refrain" A A |
+w: say, It is well, it is well, with my soul. It is
+w: tate, And hath shed His own blood for my soul. * *
+w: more, Praise the Lord, praise the Lord, O my soul! * *
+w: life Thou wilt whis- per Thy peace to my soul. * *
+w: Lord! Bless- èd hope, bless- èd rest of my soul! * *
+[V:2]A2 A A | A2 D D | F2 E3/2 F/ | F2 z2 |
+[V:3]E2 D C | D2 A, B, | A,2 A,3/2 A,/ | !invertedfermata!A,2 z2 |
+[V:4]A,2 A, A,/G,/ | F,2 F, G, | A,2 A,,3/2 A,,/ | D,2 z2 |
+[V:1]A4- | A2 A A | A4- | A2 F A | B2 B d | d2 c3/2 d/ | d3 |]
+w: well, * with my soul, * It is well, it is well with my soul.
+[V:2]z2 F F | E2 z2 | z2 E G | F2 D F | G2 G G | F2 E3/2 F/ | F3 |]
+[V:3]z2 A, D | C2 z2 | z2 C E | D2 A, D | D2 D B, | A,2 A,3/2 A,/ | A,3 |]
+w: It is well, with my soul, * * * * * * * * *
+[V:4]z2 D, F, | A,2 z2 | z2 A,, A,, | D,2 D, D, | G,2 G, G, | A,2 A,,3/2 A,,/ | D,3 |]
+
+X:203
+T:Blessed Assurance
+C:Words: Fanny Crosby, 1873. Music and Setting: 'Blessed Assurance' or 'Assurance' Phoebe P. Knapp, 1873.
+M:9/8
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]F/ E/ D/ | A3/2 A3/2 G/ A/ B/ | A3 A/ F/ A/ | d3/2 c c/ B/ A/ ^G/ | A3
+w: 1.~Bless- èd a- ssu- rance, Je- sus is mine! O what a fore- taste of glo- ry di- vine!
+w: 2.~Per- fect sub- mis- sion, per- fect de- light, Vis- ions of rap- ture now burst on my sight;
+w: 3.~Per- fect sub- mis- sion, all is at rest I in my Sa- vior am hap- py and blest,
+[V:2]D/ D/ D/ | F3/2 F3/2 D/ D/ D/ | D3 F/ D/ F/ | F3/2 E E/ E/ E/ E/ | E3
+[V:3]A,/ G,/ F,/ | A,3/2 A,3/2 B,/ F,/ G,/ | F,3 A,/ A,/ A,/ | A,3/2 A, A,/ D/ C/ B,/ | C3
+[V:4]D,/ D,/ D,/ | D,3/2 D,3/2 D,/ D,/ D,/ | D,3 D,/ D,/ D,/ | D,3/2 E, E,/ E,/ E,/ E,/ | A,,3
+[V:1]F/ E/ D/ | A3/2 A3/2 G/ A/ B/ | A3 D/ E/ F/ | G3/2 E3/2 D/ E/ C/ | D3
+w: Heir of sal- va- tion, pur- chase of God, Born of His Spi- rit, washed in His blood.
+w: An- gels de- scend- ing bring from a- bove E- choes of mer- cy, whisp- ers of love.
+w: Watch- ing and wait- ing, look- ing a- bove, Filled with His good- ness, lost in His love.
+[V:2]D/ D/ D/ | F3/2 F3/2 D/ D/ D/ | D3 D/ D/ D/ | E3/2 B,3/2 D/ C/ A,/ | A,3
+[V:3]A,/ G,/ F,/ | A,3/2 A,3/2 B,/ F,/ G,/ | F,3 F,/ G,/ A,/ | B,3/2 G,3/2 F,/ G,/ G,/ | F,3
+[V:4]D,/ D,/ D,/ | D,3/2 D,3/2 D,/ D,/ D,/ | D,3 D,/ D,/ D,/ | G,,3/2 G,,3/2 A,,/ A,,/ A,,/ | D,3
+[V:1]A/ A/ A/ | d3/2 A3/2 B/ B/ B/ | A3 A/ A/ A/ | B3/2 d3/2 c/ c/ B/ | c3
+w: This is my stor- y, this is my song, Prais- ing my Sa- vior, all the day long;
+[V:2]F/ F/ F/ | F3/2 F3/2 G/ G/ G/ | F3 F/ F/ F/ | G3/2 A3/2 A/ A/ ^G/ | A3
+[V:3]D/ D/ D/ | A,3/2 D3/2 D/ D/ D/ | D3 D/ D/ D/ | D3/2 D3/2 E/ E/ E/ | E3
+[V:4]D,/ D,/ D,/ | D,3/2 D,3/2 G,/ G,/ G,/ | D,3 D,/ D,/ D,/ | G,3/2 F,3/2 E,/ E,/ E,/ | A,3
+[V:1]c/ d/ e/ | d3/2 A3/2 B/ A/ B/ | A3 D/ E/ F/ | G3/2 E3/2 D3/4 E// C/ | D3 |]
+w: This is my stor- y, this is my song, Prais- ing my Sa- vior, all the day long.
+[V:2]=G/ G/ G/ | F3/2 F3/2 G/ F/ G/ | F3 D/ C/ D/ | E3/2 B,3/2 D3/4 C// A,/ | A,3 |]
+[V:3]A,/ B,/ C/ | D3/2 D3/2 D/ D/ D/ | D3 A,/ A,/ A,/ | B,3/2 G,3/2 F,3/4 G,// E,/ | F,3 |]
+[V:4]A,/ A,/ A,/ | D,3/2 D,3/2 D,/ D,/ D,/ | D,3 F,/ E,/ D,/ | G,,3/2 G,,3/2 A,,3/4 A,,// A,,/ | D,3 |]
+
+X:204
+T:What a Friend We Have in Jesus
+C:Words: Joseph M. Scriven, 1855. Music: 'untitled' Charles C. Converse, 1868. Setting: "Book of hymns and tunes", 1874.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]c3/2 c/ d/c/ A/F/ | F2 D2 | C3/2 F/ A/F/ c/A/ | G3 z |
+w: 1.~What a Friend we have in Je- sus, all our sins and griefs to bear!
+w: 2.~Have we tri- als and temp- ta- tions? Is there trou- ble a- ny- where?
+w: 3.~Are we weak and hea- vy la- den, cum- bered with a load of care?
+w: 4.~Bless- ed Sa- vior, Thou hast pro- mised Thou wilt all our bur- dens bear
+[V:2]F3/2 F/ F/F/ F/C/ | D2 B,2 | C3/2 C/ C/C/ F/F/ | E3 x |
+[V:3]A,3/2 A,/ B,/A,/ C/A,/ | B,2 F,2 | A,3/2 A,/ A,/A,/ A,/C/ | C3 z |
+[V:4]F,3/2 F,/ F,/F,/ F,/F,/ | B,,2 B,,2 | F,3/2 F,/ F,/F,/ F,/F,/ | C,3 x |
+[V:1]c3/2 c/ d/c/ A/F/ | F2 D2 | C3/2 F/ A/G/ F/E/ | F3 z |
+w: What a priv- i- lege to car- ry ev- ery- thing to God in prayer!
+w: We should ne- ver be dis- cour- aged; take it to the Lord in prayer.
+w: Pre- cious Sa- vior, still our re- fuge, take it to the Lord in prayer.
+w: May we ev- er, Lord, be bring- ing all to Thee in earn- est prayer.
+[V:2]F3/2 F/ F/F/ F/C/ | D2 B,2 | A,3/2 C/ F/C/ C/C/ | C3 x |
+[V:3]A,3/2 A,/ B,/A,/ C/A,/ | B,2 F,2 | F,3/2 A,/ C/B,/ A,/G,/ | A,3 z |
+[V:4]F,3/2 F,/ F,/F,/ F,/F,/ | B,,2 B,,2 | C,3/2 C,/ C,/C,/ C,/C,/ | F,3 x |
+[V:1]G3/2 ^F/ G/A/ B/G/ | A2 c2 | d3/2 d/ c/A/ B/A/ | G3 z |
+w: O what peace we of- ten for- feit, O what need- less pain we bear,
+w: Can we find a friend so faith- ful who will all our sor- rows share?
+w: Do your friends des- pise, for- sake you? Take it to the Lord in prayer!
+w: Soon in glo- ry bright un- cloud- ed there will be no need for prayer
+[V:2]E3/2 ^D/ E/=F/ G/E/ | F2 F2 | F3/2 F/ F/F/ G/F/ | E3 x |
+[V:3]C3/2 C/ C/C/ C/C/ | C2 A,2 | B,3/2 B,/ C/C/ C/C/ | C3 z |
+[V:4]C,3/2 C,/ C,/C,/ C,/C,/ | F,2 F,2 | B,3/2 B,/ A,/F,/ E,/F,/ | C3 x |
+[V:1]c3/2 c/ d/c/ A/F/ | F2 D2 | C3/2 F/ A/G/ F/E/ | F3 z |]
+w: All be- cause we do not ca- rry ev- ery- thing to God in prayer.
+w: Je- sus knows our ev- ery weak- ness; take it to the Lord in prayer.
+w: In His arms He'll take and shield you; you will find a so- lace there.
+w: Rap- ture, praise and end- less wor- ship will be our sweet por- tion there.
+[V:2]F3/2 F/ F/F/ F/C/ | D2 B,2 | A,3/2 C/ F/C/ C/C/ | C3 x |]
+[V:3]A,3/2 A,/ B,/A,/ C/A,/ | B,2 F,2 | F,3/2 A,/ C/B,/ A,/G,/ | A,3 z |]
+[V:4]F,3/2 F,/ F,/F,/ F,/F,/ | B,,2 B,,2 | C,3/2 C,/ C,/C,/ C,/C,/ | F,3 x |]
+
+X:205
+T:Holy, Holy, Holy
+C:Words: Reginald Heber, 1826. Music: 'Nicaea' John Bacchus Dykes, 1861. Setting: "Hymns Ancient and Modern", 1869.
+M:4/4
+L:1/4
+Q:1/4=110
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]D D F F | A2 A2 | B- B B B | A2 F2 | A3/2 A/ A A |
+w: 1.~Ho- ly, ho- ly, ho- ly! Lord * God Al- migh- ty! Ear- ly in the
+w: 2.~Ho- ly, ho- ly, ho- ly! All the saints a- dore Thee, Cast- ing down their
+w: 3.~Ho- ly, ho- ly, ho- ly! though the dark- ness hide Thee, Though the eye of
+w: 4.~Ho- ly, ho- ly, ho- ly! Lord * God Al- might- y! All Thy works shall
+[V:2]A, A, D D | (C E) (D C) | .(B, C) D E | F2 D2 | E E F E |
+[V:3]F, F, D, D, | (E, G,) (F, A,) | .(G, A,) B, C | (D A,) A,2 | A, A, A, A, |
+[V:4]D, D, B,, B,, | A,,2 D,2 | G,,- G,, G, G, | D,2 D,2 | C, C, D, C, |
+[V:1]d- d c A | E A B3/2 A/ | A4 | D D F F | A- A A2 |
+w: morn- * ing our song shall rise to Thee; Ho- ly, ho- ly, ho- * ly,
+w: gold- en crowns a- round the glass- y sea; Che- ru- bim and ser- a- phim
+w: sin- ful man Thy glor- y may not see; On- ly Thou art ho- * ly;
+w: praise Thy Name, in earth, and sky, and sea; Ho- ly, ho- ly, ho- * ly;
+[V:2].(D E) E F | E C D3/2 C/ | C4 | A, A, D D | .(C E) (D C) |
+[V:3].(F, ^G,) A, A, | C A, ^G,3/2 A,/ | (A,2 =G,2) | F, F, D, D, | .(E, G,) (F, A,) |
+[V:4]B,,- B,, C, D, | E, E, E,3/2 A,,/ | A,,4 | D, D, B,, B,, | A,,- A,, D,2 |
+[V:1]B3/2 B/ B B | A2 A2 | d2 A A | B2 F2 | G E E3/2 D/ | D4 |]
+w: mer- ci- ful and might- y! God in three Per- sons, bless- ed Tri- ni- ty!
+w: fall- ing down be- fore Thee, Who was, and is, and ev- er- more shall be.
+w: there is none be- side Thee, Per- fect in pow'r, in love, and pur- it- y.
+w: mer- ci- ful and might- y! God in three Per- sons, bless- ed Tri- ni- ty!
+[V:2]B, C D E | F2 D2 | D2 D D | D2 (D =C) | B, B, ^C3/2 D/ | D4 |]
+[V:3]G, A, B, C | (D A,) F,2 | (F, G,) A, =C | B,2 A,2 | G, G, G,3/2 F,/ | D,4 |]
+[V:4]G,,3/2 G,,/ G, G, | D,2 D,2 | B,,2 F,, F,, | G,,2 D,2 | G,, G,, A,,3/2 D,/ | F,4 |]
+
+X:206
+T:Be Thou My Vision
+C:Words: Attr. Dallan Forgaill, 8th Century. Translated by Mary Byrne, 1905 and Eleanor Hull, 1912. Music: 'Slane' Traditional Irish. Setting: Mark Hamilton Dewey, 2007.
+M:3/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]E E F/E/ | C B, B,/C/ | E E F | G3 |
+w: 1.~Be Thou my * Vi- sion, O * Lord of my heart;
+w: 2.~Be Thou my * Wis- dom, and * Thou my true Word;
+w: 3.~Be Thou my * ba- ttle Shield, * Sword for the fight;
+w: 4.~Rich- es I * heed not, nor * man's em- pty praise,
+w: 5.~High King of * Hea- ven, my * vic- tor- y won,
+[V:2]E E D/E/ | C B, B,/C/ | E E D | E3 |
+[V:3]B, B, B,/B,/ | A, F, F,/A,/ | B, B, B, | B,3 |
+[V:4]G, G, F,/G,/ | E, D, D,/E,/ | G, G, F, | E,3 |
+[V:1]F F F | F G B | c B G | B3 |
+w: Naught be all else to me, save that Thou art.
+w: I ev- er with Thee and Thou with me, Lord;
+w: Be Thou my Dig- ni- ty, Thou my De- light;
+w: Thou mine In- her- i- tance, now and al- ways:
+w: May I reach Heav'ns joys, O bright Hea- ven's Sun!
+[V:2]D D D | D D G | E F G | (E2 G) |
+[V:3]B, B, B, | B, B, B, | C D E | (B, E2) |
+[V:4]B,, B,, B,, | B,, G,, E, | A, B, C | G,3 |
+[V:1]c c/d/e/d/ | c B G | B E D | (C2 B,) |
+w: Thou my * * * best Thought, by day or by night, *
+w: Thou my * great * Fa- ther, and I Thy true son; *
+w: Thou my * soul's * Shel- ter, Thou my high To- wer: *
+w: Thou and * Thou * on- ly, be first in my heart, *
+w: Heart of * my * own heart, what- ev- er be- fall, *
+[V:2]A E/A/c/B/ | A F E | E B, B, | (A,2 B,) |
+[V:3]E C/D/E/D/ | E D B, | B, G, F, | (E,2 G,) |
+[V:4]C A,/F,/A,/B,/ | A, B, G, | G, E, B,, | (A,,2 G,,) |
+[V:1]E G B | c/B/ G E/G/ | F E E | E3 |]
+w: Wa- king or sleep- * ing, Thy * pre- sence my light.
+w: Thou in me dwell- * ing, and * I with Thee one.
+w: Raise Thou me heav'n- * ward, O * Pow'r of my pow'r.
+w: High King of Hea- * ven, my * Trea- sure Thou art.
+w: Still be my Vi- * sion, O * Rul- er of all.
+[V:2]B, E G | A/G/ G E/E/ | D E E | E3 |]
+[V:3]G, B, B, | C/B,/ E B, | B, B, B, | B,3 |]
+[V:4]B,, B,, G, | A,/G,/ B, G, | F, E, B,, | G,3 |]
+
+X:207
+T:Come Thou Fount of Every Blessing
+C:Words: Robert Robinson, 1758. Music: 'Nettleton' Asahel Nettleton, 1812. Setting: "The Evangelical Hymnal", 1921.
+M:3/4
+L:1/4
+Q:1/4=90
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]G/ F/ | E E G/ B/ | F F G/ B/ | c B G/ F/ | E2
+w: 1.~Come, Thou Fount of ev- ery bless- ing, Tune my heart to sing Thy grace;
+w: 2.~Sorr'w- ing I shall be in spi- rit, Till re- leased from flesh and sin,
+w: 3.~Je- sus sought me when a stran- ger, Wand'r- ing from the fold of God;
+w: 4.~O to grace how great a debt- or Dail- y I'm con- strained to be!
+w: 5.~O that day when freed from sin- ning, I shall see Thy love- ly face;
+[V:2]E/ D/ | E E E/ E/ | D D E/ E/ | E E E/ D/ | E2
+[V:3]B,/ A,/ | G, G, B,/ B,/ | B, B, B,/ G,/ | A, G, B,/ A,/ | G,2
+[V:4]E,/ E,/ | E, E, E,/ G,,/ | B,, B,, E,/ E,/ | A, E, B,,/ B,,/ | E,2
+[V:1]G/ F/ | E E G/ B/ | F F G/ B/ | c B G/ F/ | E2
+w: Streams of mer- cy, ne- ver ceas- ing, Call for songs of loud- est praise.
+w: Yet from what I do in- her- it, Here Thy prais- es I'll be- gin;
+w: He, to res- cue me from dan- ger, In- ter- posed His pre- cious blood;
+w: Let Thy good- ness, like a fet- ter, Bind my wand'r- ing heart to Thee.
+w: Cloth- èd then in blood washed lin- en How I'll sing Thy sover- eign grace;
+[V:2]E/ D/ | E E E/ E/ | D D E/ E/ | E E E/ D/ | E2
+[V:3]B,/ A,/ | G, G, B,/ B,/ | B, B, B,/ G,/ | A, G, B,/ A,/ | G,2
+[V:4]E,/ E,/ | E, E, E,/ G,,/ | B,, B,, E,/ E,/ | A, E, B,,/ B,,/ | E,2
+[V:1]B/ c//d// | e d c/ B/ | c/B/ G B/ c//d// | e d c/ B/ | e2
+w: Teach me * some me- lo- dious son- * net, Sung by * fla- ming tongues a- bove.
+w: Here I * raise my Eb- en- e- * zer; Here by * Thy great help I've come;
+w: How His * kind- ness yet pur- sues * me Mor- tal * tongue can ne- ver tell,
+w: Prone to * wan- der, Lord, I feel * it, Prone to * leave the God I love;
+w: Come, my * Lord, no long- er tar- * ry, Take my * ran- somed soul a- way;
+[V:2]E/ A/ | G B A/ G/ | E E G/ F/ | E B A/ F/ | G2
+[V:3]B,/ A,/ | B, G, A,/ B,/ | A,/B,/ B, B,/ F,/ | G, B, E/ D/ | E2
+[V:4]G,/ F,/ | E, E, E,/ E,/ | A,/G,/ E, E,/ D,/ | C, G, A,/ B,/ | E,2
+[V:1]G/ F/ | E E G/ B/ | F F G/ B/ | c B G/ F/ | E2 |]
+w: Praise the mount! I'm fixed u- pon it, Mount of Thy re- deem- ing love.
+w: And I hope, by Thy good plea- sure, Safe- ly to ar- rive at home.
+w: Clothed in flesh, till death shall loose me I can- not pro- claim it well.
+w: Here's my heart, O take and seal it, Seal it for Thy courts a- bove.
+w: Send thine an- gels now to car- ry Me to realms of end- less day.
+[V:2]E/ D/ | E E E/ E/ | D D E/ E/ | E E E/ D/ | E2 |]
+[V:3]B,/ A,/ | G, G, B,/ B,/ | B, B, B,/ G,/ | A, G, B,/ A,/ | G,2 |]
+[V:4]E,/ E,/ | E, E, E,/ G,,/ | B,, B,, E,/ E,/ | A, E, B,,/ B,,/ | E,2 |]
+
+X:208
+T:A Mighty Fortress Is Our God
+C:Words: Martin Luther, 1529. Translation Frederic Henry Hedge, 1853. Music: 'Ein Feste Burg (Isorhythmic)' Martin Luther, 1529. Setting: "Common Service Book" (ULCA), 1917, alt.
+M:4/4
+L:1/4
+Q:1/4=110
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]d | d d A/B/ c | d/c/ B !fermata!A d | c B A B | (G/F/ E) !fermata!D
+w: 1.~A might- y for- * tress is * our God, a bul- wark nev- er fail- * * ing;
+w: 2.~Did we in our * own strength * con- fide, our striv- ing would be lo- * * sing;
+w: 3.~And though this world, * with dev- * ils filled, should threat- en to un- do * * us,
+w: 4.~That word a- bove * all earth- * ly pow'rs, no thanks to them, a- bid- * * eth;
+[V:2]F | D F E E | D E C D | F D D D | (B, C) D
+[V:3]A, | A, A, A,/^G,/ A, | F, ^G, !invertedfermata!A, F, | A, G, F, F, | (G, A,) !invertedfermata!F,
+[V:4]D, | F, D, C,/B,,/ A,, | B,, E, A,, B,, | F, G, D, B,, | (E, A,,) D,
+[V:1]d | d d A/B/ c | d/c/ B !fermata!A d | c B A B | (G/F/ E) !fermata!D
+w: Our help- er He, * a- mid * the flood of mor- tal ills pre- vail- * * ing:
+w: Were not the right * Man on * our side, the Man of God's own choos- * * ing:
+w: We will not fear, * for God * hath willed His truth to tri- umph through * * us:
+w: The Spi- rit and * the gifts * are ours through Him who with us si- * * deth:
+[V:2]F | D F E E | D E C D | F D D D | (B, C) D
+[V:3]A, | A, A, A,/^G,/ A, | F, ^G, !invertedfermata!A, F, | A, G, F, F, | (G, A,) !invertedfermata!F,
+[V:4]D, | F, D, C,/B,,/ A,, | B,, E, A,, B,, | F, G, D, B,, | (E, A,,) D,
+[V:1]D | F A B ^G | !fermata!A D A A | B c !fermata!d c | d c B B | !fermata!A
+w: For still our an- cient foe doth seek to work us woe; His craft and pow'r are great,
+w: Dost ask who that may be? Christ Je- sus, it is He; Lord Sa- ba- oth, His name,
+w: The Prince of Dark- ness grim, we trem- ble not for him; His rage we can en- dure,
+w: Let goods and kin- dred go, this mor- tal life al- so; The bo- dy they may kill:
+[V:2]D | D E F E | E D E F | G G F F | F E (F E/D/) | C
+[V:3]F, | A,2 D B, | !invertedfermata!C F, A, D | D E !invertedfermata!A, A, | F, A, (A, ^G,) | !invertedfermata!A,
+[V:4]D, | D, C, B,, E, | A,, B,, C, D, | G, E, D, F, | B,, C, (D, E,) | A,,
+[V:1]B B A | B G !fermata!F d | c B A B | (G/F/ E) !fermata!D |]
+w: and, armed with cru- el hate, On earth is not his e- * * qual.
+w: from age to age the same, And He must win the bat- * * tle.
+w: for lo, his doom is sure, One lit- tle word shall fell * * him.
+w: God's truth a- bi- deth still, His king- dom is for- ev- * * er.
+[V:2]G G F | F E C F | F/E/ D D/=C/ B, | (B, =C) D |]
+[V:3]D D3/2 =C/ | B, B, !invertedfermata!^A, B, | A, G, F, F, | (G, A,/G,/) !invertedfermata!F, |]
+[V:4]G,, B,, D, | ^D, E, F, B,, | F, G, D, ^D, | (E, A,,) D, |]
+
+X:209
+T:Joyful, Joyful, We Adore Thee
+C:Words: Henry J. van Dyke, 1907. Music: 'Ode to Joy' Ludwig van Beethoven; Adapted by Edward Hodges, 1824. Setting: "The Methodist Hymnal", 1905.
+M:4/4
+L:1/4
+Q:1/4=115
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]B B c d | d c B A | G G A B | B3/2 A/ A2 |
+w: 1.~Joy- ful, joy- ful, we a- dore Thee, God of glor- y, Lord of love;
+w: 2.~All Thy works with joy sur- round Thee, earth and heaven re- flect Thy rays,
+w: 3.~Thou art giv- ing and for- giv- ing, ev- er bless- ing, ev- er blessed,
+w: 4.~Mor- tals, join the ha- ppy chor- us, which the morn- ing stars be- gan;
+[V:2]D D D D | D E/F/ G D | D D F G | G3/2 F/ F2 |
+[V:3]G, G, A, B, | B, A, G, F, | G, B, C D | D3/2 D/ D2 |
+[V:4]G, G, G, G, | D, D, D, C, | B,, B,, A,, G,, | D,3/2 D,/ D,2 |
+[V:1]B B c d | d c B A | G G A B | A3/2 G/ G2 |
+w: Hearts un- fold like flowers be- fore Thee, o- pening to the sun a- bove.
+w: Stars and an- gels sing a- round Thee, cen- ter of un- bro- ken praise.
+w: Well- spring of the joy of liv- ing, o- cean depth of hap- py rest!
+w: Fa- ther love is reign- ing o'er us, bro- ther love binds man to man.
+[V:2]G D E =F | =F E D E | D D F G | F3/2 G/ G2 |
+[V:3]D D C B, | G, A, B, C | B, B, C D | C3/2 B,/ B,2 |
+[V:4]G, G, G, G, | C, C, C, C, | D, D, D, D, | D,3/2 G,/ G,2 |
+[V:1]A A B G | A B/c/ B G | A B/c/ B A | G A D2 |
+w: Melt the clouds of sin and * sad- ness; drive the * dark of doubt a- way;
+w: Field and for- est, vale and * moun- tain, flow- ery * mea- dow, flash- ing sea,
+w: Thou our Fa- ther, Christ our * Bro- ther, all who * live in love are Thine;
+w: E- ver sing- ing, march we * on- ward, vic- tors * in the midst of strife,
+[V:2]F D D G | F G/F/ G G | F F F ^D | E/=D/ ^C D2 |
+[V:3]D F, G, B, | C B,/A,/ G, B, | C B,/A,/ B, B, | B, A,/G,/ F,2 |
+[V:4]D, D, D, D, | D, D, D, D, | D, D, ^D, B,, | E, A,, D,2 |
+[V:1]B B c d | d c B A | G G A B | A3/2 G/ G2 |]
+w: Giv- er of im- mor- tal glad- ness, fill us with the light of day!
+w: Sing- ing bird and flow- ing foun- tain call us to re- joice in Thee.
+w: Teach us how to love each o- ther, lift us to the joy div- ine.
+w: Joy- ful mu- sic leads us Sun- ward in the tri- umph song of life.
+[V:2]D D E =F | =F E D E | D D F G | F3/2 G/ G2 |]
+[V:3]G, D C B, | G, A, B, C | B, B, C D | C3/2 B,/ B,2 |]
+[V:4]G, G, G, G, | C, C, C, C, | D, D, D, D, | D,3/2 G,/ G,2 |]
+
+X:210
+T:Rock of Ages
+C:Words: Augustus Montague Toplady, 1776. Music: 'Toplady' Thomas Hastings, 1830. Setting: "Congregational Church Music with 150 Psalms and Hymns", 1854.
+M:6/4
+L:1/4
+Q:1/4=170
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Bb
+[V:1]F3/2 G/ | F2 D2 B3/2 G/ | F4 B3/2 c/ | d3 c B A | B4
+w: 1.~Rock of A- ges, cleft for me, Let me hide my- self in Thee;
+w: 2.~Not the la- bor of my hands Can ful- fill Thy law's de- mands;
+w: 3.~No- thing in my hand I bring, Simp- ly to the cross I cling;
+w: 4.~While I draw this fleet- ing breath, When mine eyes shall close in death,
+[V:2]D3/2 E/ | D2 B,2 D3/2 E/ | D4 F3/2 G/ | F3 E D C | D4
+[V:3]B,3/2 B,/ | B,2 F,2 F,3/2 B,/ | B,4 B,3/2 B,/ | B,3 F, F, F, | F,4
+[V:4]B,,3/2 B,,/ | B,,2 B,,2 B,,3/2 B,,/ | B,,4 D,3/2 E,/ | F,3 F, F,, F,, | B,,4
+[V:1]A3/2 B/ | c3 c A F | B4 A3/2 B/ | c3 c A F | B4
+w: Let the wa- ter and the blood, From Thy wound- ed side which flowed,
+w: Could my zeal no res- pite know, Could my tears for- ev- er flow,
+w: Na- ked, come to Thee for dress; Help- less look to Thee for grace;
+w: When I soar to worlds un- known, See Thee on Thy judg- ment throne,
+[V:2]C3/2 D/ | E3 E E E | D4 C3/2 D/ | E3 E E E | D4
+[V:3]F,3/2 F,/ | F,3 F, F, F, | F,4 F,3/2 F,/ | F,3 F, F, F, | [F,4B,4]
+[V:4]F,3/2 F,/ | F,3 F, F,, F,, | B,,4 F,3/2 F,/ | F,3 F, F,, F,, | B,,4
+[V:1]F3/2 G/ | F2 D2 B3/2 G/ | F4 B3/2 c/ | d3 c B A | B4 |]
+w: Be of sin the doub- le cure; Save from wrath and make me pure.
+w: All for sin could not a- tone; Thou must save, and Thou a- lone.
+w: Foul, I to the foun- tain fly; Wash me, Sa- vior, or I die.
+w: Rock of A- ges, cleft for me, Let me hide my- self in Thee.
+[V:2]D3/2 E/ | D2 B,2 D3/2 E/ | D4 F3/2 G/ | F3 E D C | D4 |]
+[V:3]B,3/2 B,/ | B,2 F,2 F,3/2 B,/ | B,4 B,3/2 B,/ | B,3 F, F, F, | F,4 |]
+[V:4]B,,3/2 B,,/ | B,,2 B,,2 B,,3/2 B,,/ | B,,4 D,3/2 E,/ | F,3 F, F,, F,, | B,,4 |]
+
+X:211
+T:Nearer, My God, to Thee
+C:Words: st. 1-2 by Sarah F. Adams, 1841. st. 3-5 by Hervey D. Ganse (1822-1891). st. 6 by Edward H. Bickersteth, Jr. (1825-1906). Music: 'Bethany (Mason)' Lowell Mason, 1856. Setting: Lowell Mason, 1859.
+M:6/4
+L:1/4
+Q:1/4=160
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]B3 A2 G | G2 E E3 | D3 G2 B | A3- A2 z |
+w: 1.~Near- er, my God, to Thee, near- er to Thee! *
+w: 2.~Though like the wan- der- er, the sun gone down, *
+w: 3.~Near- er, my Lord, to thee, Near- er to thee! *
+w: 4.~Near- er, O Com- for- ter, Near- er to thee! *
+w: 5.~But to be near- er still, Bring me, O God, *
+[V:2]D3 C2 B, | E2 C C3 | D3 D2 D | D3- D2 x |
+[V:3]G,3 F,2 G, | C2 G, G,3 | B,3 G,2 G, | F,3- F,2 z |
+[V:4]G,3 D,2 E, | C,2 C, C,3 | G,,3 B,,2 G,, | D,3- D,2 x |
+[V:1]B3 A2 G | G2 E E3 | (D2 G) F2 A | G3- G2 z |
+w: E'en though it be a cross that * rais- eth me, *
+w: Dark- ness be o- ver me, my * rest a stone. *
+w: Who to the cross didst come, Dy- * ing for me! *
+w: Who with my lo- ving Lord Dwel- * lest with me! *
+w: Not by the vi- sioned steeps An- * gels have trod. *
+[V:2]D3 C2 B, | E2 C C3 | (B,2 D) D2 D | D3- D2 x |
+[V:3]G,3 F,2 G, | C2 G, G,3 | (G,2 B,) A,2 C | B,3- B,2 z |
+[V:4]G,3 D,2 E, | C,2 C, C,3 | D,3 D,2 D, | G,,3- G,,2 x |
+[V:1]d3 e2 d | d2 B d3 | d3 e2 d | d2 B A3 |
+w: Still all my song shall be, near- er, my God, to Thee.
+w: Yet in my dreams I'd be near- er, my God to Thee.
+w: Streng- then my wil- ling feet, Hold me in ser- vice sweet
+w: Grant me thy fel- low- ship! Help me each day to keep
+w: Here where thy cross I see, Je- sus, I wait for thee,
+[V:2]G3 G2 G | G2 G G3 | G3 G2 G | D2 D D3 |
+[V:3]B,3 C2 B, | B,2 G, B,3 | B,3 C2 B, | A,2 G, F,3 |
+[V:4]G,3 G,2 G, | G,2 G, G,3 | G,3 C,2 G, | F,2 G, D,3 |
+[V:1]B3 A2 G | G2 E E3 | (D2 G) F2 A | G3- G2 z |]
+w: Near- er, my God, to Thee, Near- * er to Thee! *
+w: 5.~Then ev- er- more to be Near- * er to Thee! *
+[V:2]D3 C2 B, | E2 C C3 | (B,2 D) D2 D | D3- D2 x |]
+[V:3]G,3 F,2 G, | C2 G, G,3 | (G,2 B,) A,2 C | B,3- B,2 z |]
+[V:4]G,3 D,2 E, | C,2 E, C,3 | D,3 D,2 D, | G,,3- G,,2 x |]
+
+X:212
+T:When I Survey the Wondrous Cross
+C:Words: Isaac Watts, 1707. Music: 'Rockingham Old' Edward Miller, 1790. Setting: "Hymns Ancient and Modern", 1869.
+M:3/4
+L:1/4
+Q:1/4=130
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]D | (F G) E | D2 F | A2 B | A2 A | d2 c |
+w: 1.~When I * sur- vey the wond- rous cross On which the
+w: 2.~For- bid * it, Lord, that I should boast, Save in the
+w: 3.~See from * His head, His hands, His feet, Sor- row and
+w: 4.~His dy- * ing crim- son, like a robe, Spreads o'er His
+w: 5.~Were the * whole realm of na- ture mine, That were a
+[V:2]D | D2 C | D2 D | D2 D/E/ | F2 F | D2 F |
+[V:3]F, | (A, B,) A, | F,2 A, | (A, D) B,/C/ | D2 D | A,2 A, |
+[V:4]D, | (D, G,,) A,, | D,2 D, | F,2 G, | D,2 D, | F,2 D, |
+[V:1]B2 A | (A G) F | (F E) E | A2 B | c2 A |
+w: Prince of glo- * ry died, * My rich- est gain I
+w: death of Christ * my God! * All the vain things that
+w: love flow min- * gled down! * Did e'er such love and
+w: bo- dy on * the tree; * Then I am dead to
+w: pre- sent far * too small; * Love so a- maz- ing,
+[V:2]G2 D | E2 D | (D C) C | E2 E | E2 C |
+[V:3]B,2 D | A,2 A, | A,2 A, | A,2 G, | A,2 A, |
+[V:4]G,2 D, | C,2 D, | A,,2 A,, | C,2 E, | A,2 G, |
+[V:1](d F) G | A2 D | G2 F | E2 D | (D F) E | D2 |]
+w: count * but loss, And pour con- tempt on all * my pride.
+w: charm * me most, I sac- ri- fice them to * His blood.
+w: sor- * row meet, Or thorns com- pose so rich * a crown?
+w: all * the globe, And all the globe is dead * to me.
+w: so * di- vine, De- mands my soul, my life, * my all.
+[V:2]D2 D | C2 D | (D C) D | B,2 D | D2 C | D2 |]
+[V:3]A,2 E, | E,2 A, | G,2 A, | B,2 A, | (F, A,) G, | F,2 |]
+[V:4](F, D,) E, | A,,2 F, | E,2 D, | G,,2 F,, | A,,2 A,, | D,2 |]
+
+X:213
+T:How Firm a Foundation
+C:Words: John Rippon, 1787. Music: 'Foundation (Funk)' or 'Protection' Joseph Funk, 1832. Setting: "Union Harmony", 1837.
+M:2/2
+L:1/4
+Q:1/4=125
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Ab
+[V:1](E F) | A2 F A | E2 A B | c2 B c | E2 E2 | A2 F A |
+w: 1.~How * firm a foun- da- tion, ye saints of the Lord, Is laid for your
+w: 2.~In * ev- ery con- di- tion, in sick- ness, in health; In po- ver- ty's
+w: 3.~Fear * not, I am with thee, O be not dis- mayed, For I am thy
+w: 4.~When * through the deep wa- ters I call thee to go, The ri- vers of
+w: 5.~When * through fie- ry tri- als thy path- ways shall lie, My grace, all su-
+[V:2](E D) | (C E) D D | C2 C D | E2 E ^D | E2 D2 | C2 D F |
+[V:3]A,2 | (E, A,) A, A, | A,2 E, E, | A,2 G, F, | G,2 E,2 | A,2 A, A, |
+[V:4]A,,2 | (A,, C,) D, F, | A,2 A,, A,, | A,,2 B,, B,, | E,2 E,2 | A,,2 D, D, |
+[V:1]E2 A B | c2 B B | A2 c2 | e2 c e | A2 A B |
+w: faith in His ex- cel- lent Word! What more can He say than to
+w: vale, or a- bound- ing in wealth; At home and a- broad, on the
+w: God and will still give thee aid; I'll strength- en and help thee, and
+w: woe shall not thee o- ver- flow; For I will be with thee, thy
+w: ffic- ient, shall be thy sup- ply; The flame shall not hurt thee; I
+[V:2]E2 C D | E2 D D | C2 E2 | A2 E E | F2 E E |
+[V:3]A,2 A, A, | A,2 G, G, | A,2 A,2 | C2 A, B, | C2 A, G, |
+[V:4]C,2 F, F, | E,2 E, E, | A,,2 A,2 | A,2 A, G, | F,2 C, B,, |
+[V:1]c2 B c | E2 E2 | A2 F A | E2 A B | c2 B B | A2 |]
+w: you He hath said, You, who un- to Je- sus for re- fuge have fled?
+w: land, on the sea, As thy days de- mand, shall thy strength ev- er be.
+w: cause thee to stand Up- held by My right- eous, om- ni- po- tent hand.
+w: trou- bles to bless, And sanc- ti- fy to thee thy deep- est dis- tress.
+w: on- ly de- sign Thy dross to con- sume, and thy gold to re- fine.
+[V:2]E2 E ^D | E2 D2 | C2 D F | E2 C D | E2 D D | C2 |]
+[V:3]A,2 G, F, | G,2 E,2 | A,2 A, A, | A,2 A, A, | A,2 G, G, | A,2 |]
+[V:4]A,,2 B,, B,, | E,2 E,2 | C,2 D, D, | C,2 F, F, | E,2 E, E, | A,,2 |]
+
+X:214
+T:Jesus Loves Me
+C:Words: Anna B. Warner, 1860. Music: 'untitled' by William B. Bradbury, 1862. Setting: William B. Bradbury, 1866.
+M:4/4
+L:1/4
+Q:1/4=120
+%%staves 1 | 2
+V:1 clef=treble
+V:2 clef=bass
+K:Eb
+[V:1][GB] [EG] [EG] [DF] | [EG] [GB] [G2B2] | [Ac] [Ac] [ce] [Ac] | [Ac] [GB] [G2B2] |
+w: 1.~Je- sus loves me! This I know, For the Bi- ble tells me so.
+w: 2.~Je- sus loves me! He who died Hea- ven's gate to op- en wide;
+w: 3.~Je- sus loves me! He will stay Close be- side me all the way;
+[V:2][E,B,] [E,B,] [E,B,] [B,,B,] | [E,B,] [E,B,] [E,2B,2] | [A,,A,] [A,,A,] [A,,A,] [C,A,] | [E,A,] [E,B,] [E,2B,2] |
+[V:1][GB] [EG] [EG] [DF] | [EG] [GB] [G2B2] | [Ac] [Ac] [GB] E | [EG] [DF] E2 |
+w: Lit- tle ones to Him be- long; They are weak, but He is strong.
+w: He will wash a- way my sin, Let His lit- tle child come in.
+w: Thou hast bled and died for me, I will hence- forth live for Thee.
+[V:2][E,B,] [E,B,] [E,B,] [B,,B,] | [E,B,] [E,B,] [E,2B,2] | [A,,A,] [C,A,] [E,G,] [E,G,] | B, [B,,A,] [E,2G,2] |
+[V:1][G2B2] [EG] [GB] | [Ac] [c3e3] | [G2B2] [EG] E | [EG] [D3F3] |
+w: Yes, Je- sus loves me! Yes, Je- sus loves me!
+[V:2][E,2G,2] [E,B,] [E,E] | [A,,E] [A,,3E3] | [E,2E2] [E,B,] [G,B,] | [B,,B,] [B,,3B,3] |
+[V:1][E2B2] [EG] [GB] | [Ac] [c2e2] [Ac] | [GB] E [E3/2G3/2] [D/F/] | E4 |]
+w: Yes, Je- sus loves me! The Bi- ble tells me so.
+[V:2][G,2B,2] [E,B,] [E,E] | [A,,E] [A,,2E2] [C,E] | [E,E] [G,B,] B,3/2 [B,,/A,/] | [E,4G,4] |]
+
+X:215
+T:Jesus Christ Is Risen Today
+C:Words: 14th Century Bohemian Latin carol. Stanzas 1-3 translated in John Arnold's Compleat Psalmist, 1749. Stanza 4 Charles Wesley, 1740, alt. Music: 'Easter Hymn' from Lyra Davidica, 1708. Setting: composite found in "Church Praise: with tunes", 1885.
+M:4/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:C
+[V:1]C E G C | F A (A G) | (E/F/G/C/ F) E/F/ | (E D) C2 |
+w: 1.~Je- sus Christ is ris'n to- day, * Al- * * * * le- * lu- * ia!
+w: 2.~Hymns of praise then let us sing, * Al- * * * * le- * lu- * ia!
+w: 3.~But the pain which He en- dured, * Al- * * * * le- * lu- * ia!
+w: 4.~Sing we to our God a- bove, * Al- * * * * le- * lu- * ia!
+[V:2]C C D C | C F (F E) | (C2 C/B,/) C | (C B,) C2 |
+[V:3]E, G, G, E, | F, C C2 | (G,2 A,/F,/) G,/A,/ | (G,3/2 F,/) E,2 |
+[V:4]C, C, B,, C, | A,, F,, C,2 | (C,/D,/ E, D,) C,/F,,/ | G,,2 C,2 |
+[V:1]F G A G | F E (E D) | (E/F/G/C/ F) E/F/ | (E D) C2 |
+w: Our tri- um- phant ho- ly day, * Al- * * * * le- * lu- * ia!
+w: Un- to Christ, our heav'n- ly King, * Al- * * * * le- * lu- * ia!
+w: Our sal- va- tion hath pro- cured, * Al- * * * * le- * lu- * ia!
+w: Praise e- ter- nal as His love, * Al- * * * * le- * lu- * ia!
+[V:2]C C C C | C/B,/ C (C B,) | (C2 C/B,/) C | (C B,) C2 |
+[V:3]F, E, F, G, | A,/F,/ G, G,2 | (G,2 A,/F,/) G,/A,/ | (G,3/2 F,/) E,2 |
+[V:4]A,, C, F, E, | D, C, G,,2 | (C,/D,/ E, D,) C,/F,,/ | G,,2 C,2 |
+[V:1]B c d G | c d e2 | (B/c/d/G/ c) B/c/ | (B A) G2 |
+w: Who did once, up- on the cross, Al- * * * * le- * lu- * ia!
+w: Who en- dured the cross and grave, Al- * * * * le- * lu- * ia!
+w: Now a- bove the sky He's king, Al- * * * * le- * lu- * ia!
+w: Praise Him, all you heav'n- ly host, Al- * * * * le- * lu- * ia!
+[V:2]G3/2 ^F/ G G | G F E2 | (G2 G/^F/) G | (G ^F) G2 |
+[V:3]D C B, B, | C3/2 B,/ C2 | (D2 D) D/C/ | (D3/2 C/) B,2 |
+[V:4]G,, A,, B,, G,/=F,/ | E, D, [C,2C2] | (G,/A,/ B, A,) G,/E,/ | D,2 G,,2 |
+[V:1]G/A/ B/G/ c E | F A (A G) | (c/B/c/G/ A/B/) c/d/ | (c B) c2 |]
+w: Suf- * fer * to re- deem our loss, * Al- * * * * * le- * lu- * ia!
+w: Sin- * ners * to re- deem and save, * Al- * * * * * le- * lu- * ia!
+w: Where * the * an- gels ev- er sing, * Al- * * * * * le- * lu- * ia!
+w: Fa- * ther, * Son, and Ho- ly Ghost, * Al- * * * * * le- * lu- * ia!
+[V:2]B,/C/ D/B,/ C C | C F (F E) | (E/F/G/E/ F) E/D/ | (E G/F/) E2 |]
+[V:3]G, G, G, G, | F, C C2 | (G,3/2 C/ C/D/) G,/A,/ | G,2 G,2 |]
+[V:4]G,3/2 F,/ E, C,/B,,/ | A,, F,, C,2 | (C,/D,/E,/C,/ F,/D,/) E,/F,/ | (G, G,,) C,2 |]
+
+X:216
+T:Christ Arose
+C:Words: Robert Lowry, 1874. Music and Setting: 'Christ Arose' Robert Lowry, 1874.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:C
+[V:1]G2 G A | A G G2 | G2 F A | A2 G2 |
+w: 1.~Low in the grave He lay Je- sus my Sa- vior!
+w: 2.~Vain- ly they watch His bed– Je- sus my Sa- vior!
+w: 3.~Death can- not keep his prey– Je- sus my Sa- vior!
+[V:2]E2 E F | F E E2 | D2 D F | F2 E2 |
+[V:3]C2 C C | C C C2 | B,2 B, B, | C2 C2 |
+[V:4]C,2 C, C, | C, C, C,2 | G,,2 G,, G,, | C,2 C,2 |
+[V:1]A2 B c | c G G2 | A2 G ^F | G4 |
+w: Wait- ing the co- ming day– Je- sus my Lord!
+w: Vain- ly they seal the dead– Je- sus my Lord!
+w: He tore the bars a- way– Je- sus my Lord!
+[V:2]F2 G A | G E E2 | E2 D C | B,4 |
+[V:3]C2 C C | C C C2 | C2 B, A, | G,4 |
+[V:4]F,2 F, F, | E, C, C,2 | C,2 D, D, | G,,4 |
+[V:1]C C3/4 C// E G3/4 G// | c3 c3/4 d// | e c d3/4 c// B3/4 A// |
+w: Up from the grave He a- rose, With a might- y tri- umph o'er His
+w: * * * * * * * * * * * * * * *
+w: * * * * * * * * * * * * * * *
+[V:2]C C3/4 C// E G3/4 G// | E3 E3/4 F// | G G A3/4 A// G3/4 F// |
+[V:3]C, C,3/4 C,// E, G,3/4 G,// | G, G,3/4 G,// G, C3/4 C// | C C C3/4 C// C3/4 C// |
+w: * * * * * * * He a- rose! * * * * * * * *
+[V:4]C, C,3/4 C,// E, G,3/4 G,// | C, C,3/4 C,// C, C,3/4 C,// | C, E, F,3/4 F,// F,3/4 F,// |
+[V:1]G3 B3/4 c// | d d d3/4 c// d3/4 e// | c A G G3/4 G// | A A A3/4 d// d3/4 c// |
+w: foes; He a- rose a Vic- tor from the dark do- main, And He lives for- ev- er with His
+[V:2]E3 D3/4 E// | F F F3/4 E// F3/4 G// | E F E E3/4 E// | F F ^F3/4 ^F// ^F3/4 A// |
+[V:3]C C3/4 C// C G,3/4 G,// | G, G, G,3/4 G,// G,3/4 G,// | C C C C3/4 C// | C C C3/4 A,// A,3/4 D// |
+w: * He a- rose! * * * * * * * * * * * * * * * * * * *
+[V:4]C, C,3/4 C,// C, G,3/4 G,// | G, G, G,3/4 G,// G,3/4 G,// | A, F, C, C,3/4 C,// | F, F, D,3/4 D,// D,3/4 D,// |
+[V:1]B c d G3/4 G// | e3 d3/4 c// | f3 e3/4 d// | c G e d | c4 |]
+w: saints to reign. He a- rose! He a- rose! Hal- le- lu- jah! Christ a- rose!
+[V:2]G/F/ E F G3/4 G// | G3 F3/4 E// | A3 G3/4 F// | E E G F | E4 |]
+[V:3]D C B, z | z C3/4 C// C z | z C3/4 C// C C3/4 A,// | G, C C B, | C4 |]
+w: * * * He a- rose! He a- rose! * * * * * * *
+[V:4]G, A, G, x | x C3/4 C// C x | x F,3/4 F,// F, F,3/4 F,// | G, G, G, G, | C,4 |]
+
+X:217
+T:Crown Him with Many Crowns
+C:Words: Verses 1, 4, 5, 6 & 9: Matthew Bridges, The Passion of Jesus, 1852. verses 2 & 3: Godfrey Thring, Hymns and Sacred Lyrics, 1874. Music: 'Diademata' George J. Elvey, 1868. Setting: "Appendix to Hymns Ancient and Modern", 1869.
+M:4/4
+L:1/4
+Q:1/4=110
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]D D/D/ F F | B3 B | A D G F | E3
+w: 1.~Crown Him with man- y crowns, the Lamb up- on His throne.
+w: 2.~Crown Him the vir- gin's Son, the God in- car- nate born,
+w: 3.~Crown Him the Son of God, be- fore the worlds be- gan,
+w: 4.~Crown Him the Lord of life, who tri- umphed o'er the grave,
+w: 5.~Crown Him the Lord of peace, Whose pow'r a scep- ter sways
+[V:2]A, A,/A,/ D D | D3 D | D D C D | C3
+[V:3]F, F,/F,/ F, F, | G,3 G, | A, B, G, A, | A,3
+[V:4]D, D,/D,/ B,, B,, | G,,3 G, | F, G, E, D, | A,,3
+[V:1]E | F A B A | ^G F/E/ A d | c d B B | A3
+w: Hark! How the heav'n- ly an- them * drowns all mu- sic but its own.
+w: Whose arm those crim- son tro- phies * won which now His brow a- dorn;
+w: And ye who tread where He hath * trod, crown Him the Son of Man;
+w: And rose vic- tor- ious in the * strife for those He came to save.
+w: From pole to pole, that wars may * cease, and all be prayer and praise.
+[V:2]C | D E D D | B, B, E D | E F B, E | C3
+[V:3]A, | A, A, F, F, | E, ^G, A, =G, | A, A, A, ^G, | A,3
+[V:4]A,, | D, C, B,, D, | E, D, C, B,, | A,, D, E, E, | A,3
+[V:1]A | A F E D | B3 B | B ^G F E | c3
+w: A- wake, my soul, and sing of Him who died for thee,
+w: Fruit of the mys- tic rose, as of that rose the stem;
+w: Who ev- ery grief hath known that wrings the hu- man breast,
+w: His glo- ries now we sing, Who died, and rose on high,
+w: His reign shall know no end, and round His pierc- ed feet
+[V:2]C | D D C D | D3 ^D | E E =D D | C3
+[V:3]A, | A, A, G, A, | B,3 A, | ^G, B, A, B, | A,3
+[V:4]=G, | F, D, E, F, | G,3 F, | E, E, F, ^G, | A,3
+[V:1]c | d3/2 c/ B A | G E F A | G F E E | D4 |]
+w: And hail Him as thy match- less King through all e- ter- ni- ty.
+w: The root whence mer- cy ev- er flows, the Babe of Beth- le- hem.
+w: And takes and bears them for His own, that all in Him may rest.
+w: Who died e- ter- nal life to bring, and lives that death may die.
+w: Fair flow'rs of pa- ra- dise ex- tend their fra- grance ev- er sweet.
+[V:2]E | D D D D | D C D D | D D D C | D4 |]
+[V:3]A, | A, A, G, A, | B, A, A, A, | B, A, A,3/2 G,/ | F,4 |]
+[V:4]=G, | F, F, G, F, | E, A, D, F,, | G,, D, A,, A,, | D,4 |]
+
+X:218
+T:All Hail the Power of Jesus' Name
+C:Words: Edward Perronet, 1780. Music: 'Coronation' Oliver Holden, 1793. Setting: "The Church Hymnal, Revised and Enlarged" (Episcopal), 1896, alt.
+M:4/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]D | G G B B | A G A B | A G B A | G3
+w: 1.~All hail the pow'r of Je- sus' Name! Let an- gels pros- trate fall;
+w: 2.~Let high- born ser- aphs tune the lyre, and as they tune it, fall
+w: 3.~Crown Him, ye morn- ing stars of light, who fixed this float- ing ball;
+w: 4.~Crown Him, ye mar- tyrs of your God, who from His al- tar call;
+w: 5.~Ye seed of Is- rael's cho- sen race, ye ran- somed from the fall,
+[V:2]D | B, D G G | F E F G | F G G F | G3
+[V:3]D, | G, B, D D | D B, D D | C B, D C | B,3
+[V:4]D, | G, G, G, G, | D, E, D, B,, | D, E, D, D, | G,,3
+[V:1]A | B A G B | d/c/ B/A/ B d | d2 d2 | e2 (d ^c) | d3
+w: Bring forth the ro- yal di- * a- * dem, and crown Him Lord of * all.
+w: Be- fore His face Who tunes * their * choir, and crown Him Lord of * all.
+w: Now hail the strength of Is- * rael's * might, and crown Him Lord of * all.
+w: Ex- tol the Stem of Je- * sse's * Rod, and crown Him Lord of * all.
+w: Hail Him Who saves you by * His * grace, and crown Him Lord of * all.
+[V:2]D | G D B, G | B/A/ G/F/ G F | G2 A2 | G2 (F E) | F3
+[V:3]A, | B, A, G, B, | D/C/ B,/A,/ B, A, | B,2 A,2 | B,2 A,2 | A,3
+[V:4]D, | G, D, B,, G, | B,/A,/ G,/F,/ G, D, | G,2 F,2 | E,2 A,,2 | D,3
+[V:1]B | d B G B | A/G/ A/B/ A G | d2 c2 | (B3/2 c/ A) A | G3 |]
+w: Bring forth the ro- yal di- * a- * dem, and crown Him Lord * * of all.
+w: Be- fore His face Who tunes * their * choir, and crown Him Lord * * of all.
+w: Now hail the strength of Is- * rael's * might, and crown Him Lord * * of all.
+w: Ex- tol the Stem of Je- * sse's * Rod, and crown Him Lord * * of all.
+w: Hail Him Who saves you by * His * grace, and crown Him Lord * * of all.
+[V:2]D | D D D G | F/E/ F/G/ F G | G2 G2 | G3 F | G3 |]
+[V:3]G, | B, G, G, D | C/B,/ C/D/ C B, | G,2 G,2 | (G,3/2 A,/ F,/A,/) C | B,3 |]
+[V:4]G, | G, G,, B,, G,, | D, D, D, E, | B,,2 C,2 | D,3 D, | G,,3 |]
+
+X:219
+T:O for a Thousand Tongues
+C:Words: Charles Wesley, 1740. Music: 'Azmon' Carl G. Gläser, 1828. Setting: Lowell Mason, 1839.
+M:3/2
+L:1/4
+Q:1/4=200
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Ab
+[V:1]E2 | A A B2 B2 | c B A2 B2 | c c d2 c2 | B4
+w: 1.~O for a thou- sand tongues to sing My great Re- deem- er's praise,
+w: 2.~My gra- cious Mas- ter and my God, A- ssist me to pro- claim,
+w: 3.~Je- sus! the name that charms our fears, That bids our sor- rows cease;
+w: 4.~He breaks the pow'r of can- celed sin, He sets the pri- soner free;
+w: 5.~He speaks, and, lis- tening to His voice, New life the dead re- ceive,
+[V:2]E2 | E C E2 E2 | E D C2 E2 | E E E2 E2 | E4
+[V:3]E,2 | E, A, G,2 G,2 | A, G, A,2 G,2 | A, A, B,2 A,2 | G,4
+[V:4]E,2 | C, A,, E,2 E,2 | A, E, F,2 E,2 | A, A, G,2 A,2 | E,4
+[V:1]e2 | e c c2 A2 | A F F2 (A F) | E A A2 B2 | A4 |]
+w: The glo- ries of my God and King, The * tri- umphs of His grace!
+w: To spread through all the earth a- broad The * ho- nors of Thy name.
+w: 'Tis mu- sic in the sin- ner's ears, 'Tis * life, and health, and peace.
+w: His blood can make the foul- est clean, His * blood a- vailed for me.
+w: The mourn- ful, bro- ken hearts re- joice, The * hum- ble poor be- lieve.
+[V:2]G2 | A E E2 E2 | F D D2 (F D) | C C C2 D2 | C4 |]
+[V:3]B,2 | C A, A,2 A,2 | A, A, A,2 A,2 | A, A, A,2 G,2 | A,4 |]
+[V:4]E,2 | A, A, A,2 C,2 | D, D, D,2 D,2 | E, E, E,2 E,2 | A,,4 |]
+
+X:220
+T:O Sacred Head, Now Wounded
+C:Words: Bernard of Clairvaux, 1153. Translated by James W. Alexander, 1830. Music: 'Passion Chorale' or 'Herzlich Tut Mich Verlangen' Hans Leo Hassler, 1601. Adapted by J.S. Bach, 1729. Setting: Johann Sebastian Bach, 1729.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:C
+[V:1]E | A G F E | D2 E B | c c B/A/ B | A3
+w: 1.~O sac- red Head, now wound- ed, with grief and shame * weighed down,
+w: 2.~What Thou, my Lord, hast suf- fered, was all for sin- * ners' gain;
+w: 3.~Men mock and taunt and jeer Thee, Thou no- ble coun- * ten- ance,
+w: 4.~Now from Thy cheeks has van- ished their co- lor once * so fair;
+w: 5.~My bur- den in Thy Pas- sion, Lord, Thou hast borne * for me,
+[V:2]C | C C C/D/ D/C/ | (C B,) C D | C/D/ E E3/2 D/ | C3
+[V:3]G, | F, G, A,/G,/ G, | (A, G,) G, ^G, | A, A, A, ^G, | A,3
+[V:4]C, | F, E, A,,/B,,/ C, | (F,, G,,) C, B,, | A,,/B,,/ C,/D,/ E, E,, | A,,3
+[V:1]E | A G F E | D2 E B | c c B/A/ B | A3
+w: Now scorn- ful- ly sur- round- ed with thorns, Thine on- * ly crown;
+w: Mine, mine was the trans- gres- sion, but Thine the dead- * ly pain.
+w: Though migh- ty worlds shall fear Thee and flee be- fore * Thy glance.
+w: From Thy red lips is ban- ished the splen- dor that * was there.
+w: For it was my trans- gres- sion which brought this woe * on Thee.
+[V:2]C | C C C/D/ D/C/ | (C B,) C D | C/D/ E E3/2 D/ | C3
+[V:3]G, | F, G, A,/G,/ G, | (A, G,) G, ^G, | A, A, A, ^G, | A,3
+[V:4]C, | F, E, A,,/B,,/ C, | (F,, G,,) C, B,, | A,,/B,,/ C,/D,/ E, E,, | A,,3
+[V:1]c | B/A/ G A B | c2 c G | A G F F | E3
+w: O sac- * red Head, what glo- ry, what bliss till now was Thine!
+w: Lo, here * I fall, my Sa- vior! 'Tis I de- serve Thy place;
+w: How art * thou pale with an- guish, with sore a- buse and scorn!
+w: Grim death, * with cru- el ri- gor, hath robbed Thee of Thy life;
+w: I cast * me down be- fore Thee, wrath were my right- ful lot;
+[V:2]E | D/F/ E/D/ C F | (F E/D/) E E | F E E D | ^C3
+[V:3]A,/G,/ | F,/A,/ C/B,/ A,/G,/ F,/G,/ | (A, G,/F,/) G, C | C _B, A, A, | A,3
+[V:4]A,, | D, E, F,/E,/ D, | C,2 C, C, | F,/E,/ D,/^C,/ D,/E,/ F,/G,/ | A,3
+
+X:221
+T:The Church's One Foundation
+C:Words: Samuel John Stone, 1866. Music: 'Aurelia' Samuel Sebastian Wesley, 1864. Setting: "Order of worship for the Reformed Church in the United States", 1866.
+M:4/4
+L:1/4
+Q:1/4=130
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]F | F F G F | F2 E D | D B A G | F3
+w: 1.~The Church- 's one foun- da- tion Is Je- sus Christ her Lord,
+w: 2.~She is from ev- ery na- tion, Yet one o'er all the earth;
+w: 3.~The Church shall ne- ver per- ish! Her dear Lord to de- fend,
+w: 4.~Though with a scorn- ful won- der Men see her sore op- pressed,
+w: 5.~'Mid toil and trib- u- la- tion, And tu- mult of her war,
+[V:2]D | D D D D | D2 C D | B, D D C | D3
+[V:3]A, | A, A, B, A, | A,2 A, A, | E, E, F, A, | A,3
+[V:4]D, | D, D, D, D, | A,,2 G,, F,, | G,, G,, A,, A,, | D,3
+[V:1]G | A d d c | c2 B A | G A F D | E3
+w: She is His new cre- a- tion By wa- ter and the Word.
+w: Her char- ter of sal- va- tion, One Lord, one faith, one birth;
+w: To guide, sus- tain, and cher- ish, Is with her to the end:
+w: By schi- sms rent a- sun- der, By her- e- sies dis- tressed:
+w: She waits the con- sum- ma- tion Of peace for- ev- er- more;
+[V:2]C | D D F E | E2 D F | G E D D | C3
+[V:3]A, | A, A, ^A, A, | ^A,2 B, C | D E A, ^G, | A,3
+[V:4]E, | F, F, F, F,, | G,,2 G,, =A,, | B,, C, D, B,, | A,,3
+[V:1]E | F G A B | B2 A d | d3/2 c/ B F | G3
+w: From heav'n He came and sought her To be His ho- ly bride;
+w: One ho- ly Name she bless- es, Par- takes one ho- ly food,
+w: Though there be those who hate her, And false sons in her pale,
+w: Yet saints their watch are keep- ing, Their cry goes up, 'How long?'
+w: Till, with the vi- sion glo- rious, Her long- ing eyes are blest,
+[V:2]C | D C D D | D2 D F | F3/2 F/ F F | E3
+[V:3]A, | A, A, A, G, | G,2 A, B, | B,3/2 ^A,/ B, B, | B,3
+[V:4]A,, | D, E, F, G, | G,2 F, B,, | F,3/2 E,/ D, ^D, | E,3
+[V:1]E | F F G F | F2 E D | D E D C | D3 |]
+w: With His own blood He bought her And for her life He died.
+w: And to one hope she press- es, With ev- ery grace en- dued.
+w: A- gainst or foe or trai- tor She ev- er shall pre- vail.
+w: And soon the night of weep- ing Shall be the morn of song!
+w: And the great Church vic- tor- ious Shall be the Church at rest.
+[V:2]E | D D D D | B,2 B, B, | B, B, B, A, | A,3 |]
+[V:3]A, | A, A, B, A, | A,2 G, G, | G, G, E, G, | F,3 |]
+[V:4]C, | D, D, D, D, | G,,2 G,, G,, | E,, E,, A,, A,, | D,3 |]
+
+X:222
+T:Faith of Our Fathers
+C:Words: Frederick W. Faber, 1849. Refrain by James G. Walton, 1874. Music: 'St. Catherine' Henri F. Hemy (1818-1888). Setting: James G. Walton, 1874.
+M:3/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]B A G | (G F) G | (A E) F | G3 | G F E | D2 G |
+w: 1.~Faith of our fa- * thers, liv- * ing still, In spite of dun- geon,
+w: 2.~Faith of our fa- * thers, we * will strive To win all na- tions
+w: 3.~Faith of our fa- * thers, we * will love Both friend and foe in
+[V:2]D D D | D2 D | E2 D | D3 | E D C | B,2 D |
+[V:3]D C B, | (B, C) B, | A,2 C | B,3 | G, G, G, | G,2 B, |
+[V:4]G, G, G, | (G, A,) G, | C,2 D, | G,,3 | C, C, E, | G,2 G,, |
+[V:1](G F) G | A3 | B A G | (G F) G | (A E) F | G3 |
+w: fi- re and sword; O how our hearts * beat high * with joy
+w: un- * to Thee; And through the truth * that comes * from God,
+w: all * our strife; And preach Thee, too, * as love * knows how
+[V:2]^C2 ^C | D3 | D D D | (D C) B, | E2 C | B,3 |
+[V:3]E,2 G, | F,3 | D C B, | (B, A,) G, | C2 A, | G,3 |
+[V:4]A,,2 A,, | D,3 | G, G, G, | D,2 E, | C,2 D, | E,3 |
+[V:1]G F E | D2 B | (A B) A | G3 | c c c |
+w: When- e'er we hear that glo- * rious Word! Faith of our
+w: We all shall then be tru- * ly free. * * *
+w: By kind- ly words and vir- * tuous life. * * *
+[V:2]E D C | (B, D) D | E2 F | G3 | G G G |
+[V:3]G, G, G, | (G, B,) D | ^C2 =C | B,3 | E E E |
+[V:4]C, C, C, | D,2 D, | D,2 D, | G,3 | C, C, C, |
+[V:1]B2 B | A2 A | B3 | B A G | E2 G | A2 A | G3 |]
+w: fa- thers, ho- ly faith! We will be true to thee till death.
+[V:2]G2 G | F2 F | G3 | B, C D | C2 B, | D2 C | B,3 |]
+[V:3]D2 D | D2 D | D3 | G, G, G, | G,2 G, | G,2 F, | G,3 |]
+[V:4]G,2 G, | D,2 D, | G,3 | G,, A,, B,, | C,2 E, | D,2 D, | G,,3 |]
+
+X:223
+T:For the Beauty of the Earth
+C:Words: Folliot S. Pierpoint, 1864. Music: 'Dix' Conrad Kocher, 1838. Setting: "The English Hymnal", 1906.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]G F/G/ A G | c c B2 | E F G E | D D D2 |
+w: 1.~For the * beau- ty of the earth For the glo- ry of the skies,
+w: 2.~For the * beau- ty of each hour, Of the day and of the night,
+w: 3.~For the * joy of ear and eye, For the heart and mind's de- light,
+w: 4.~For the * joy of hu- man love, Bro- ther, sis- ter, pa- rent, child,
+w: 5.~For Thy * Church, that ev- er- more Lift- eth ho- ly hands a- bove,
+[V:2]D D D D | C D D2 | E D D C | B, A, B,2 |
+[V:3]B, C/B,/ A, B, | G, A, G,2 | G, A, G, G, | G, F, G,2 |
+[V:4]G, A,/G,/ F, G, | E, F, G,2 | C, C, B,, C, | D, D, G,,2 |
+[V:1]G F/G/ A G | c c B2 | E F G E | D D D2 |
+w: For the * love which from our birth O- ver and a- round us lies.
+w: Hill and * vale, and tree and flow'r, Sun and moon, and stars of light.
+w: For the * mys- tic har- mo- ny Link- ing sense to sound and sight.
+w: Friends on * earth and friends a- bove, For all gen- tle thoughts and mild.
+w: Off'r- ing * up on ev- ery shore Her pure sac- ri- fice of love.
+[V:2]D D D D | C D D2 | E D D C | B, A, B,2 |
+[V:3]B, C/B,/ A, B, | G, A, G,2 | G, A, G, G, | G, F, G,2 |
+[V:4]G, A,/G,/ F, G, | E, F, G,2 | C, C, B,, C, | D, D, G,,2 |
+[V:1]B A G B | d3/2 c/ B2 | E F G c | B A G2 |]
+w: Lord of all, to Thee we raise, This our hymn of grate- ful praise.
+[V:2]D D D D | D D D2 | E D D C | D3/2 C/ B,2 |]
+[V:3]G, D/C/ B, G, | A, F, G,2 | G, A, G, G, | G, F, G,2 |]
+[V:4]G, F, G, G, | F, D, G,2 | C, C, B,, E, | D, D, G,,2 |]
+
+X:224
+T:Beautiful Savior
+C:Words: German Jesuits, published 1677. Translated by Joseph A. Seiss, 1873. Music: 'Crusader's Hymn' Silesian folk song, 1842. Setting: Richard S. Willis, 1850.
+M:4/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]E2 E E | (F D) E2 | G2 G G | (A F) G2 | B2 .(e c) |
+w: 1.~Beau- ti- ful Sa- * vior, King of Cre- a- * tion Son of *
+w: 2.~Fair are the mea- * dows, Fair are the wood- * lands, Robed in the
+w: 3.~Fair is the sun- * shine, Fair is the moon- * light, Bright the *
+w: 4.~Beau- ti- ful Sa- * vior, Lord of the na- * tions, Son of *
+[V:2]B,2 C C | (C B,) B,2 | E2 E =E | (F D) E2 | E2 E2 |
+[V:3]G,2 G, G, | (A, F,) G,2 | B,2 C C | (C B,) B,2 | G,2 .(C A,) |
+[V:4]E,2 C, C, | (A,, B,,) E,2 | (E, D,) C, B,, | (A,, B,,) E,2 | E,2 .(A,, C,) |
+[V:1]B2 (A G) | A2 G2 | F4 | B2 c B | (B G) A2 |
+w: God and * Son of Man! Tru- ly I'd love * Thee,
+w: flow'rs of * bloom- ing spring; Je- sus is fair- * er,
+w: spark- ling * stars on high; Je- sus shines bright- * er,
+w: God and * Son of Man! Glo- ry and ho- * nor,
+[V:2]E2 (F E) | (E D) E2 | D4 | E2 E E | =E2 F2 |
+[V:3]G,2 B,2 | A,2 B,2 | B,4 | B,2 A, B, | C2 C2 |
+[V:4]E,2 E,2 | F,2 E,2 | (B,,2 B, A,) | G,2 A, G, | C,2 F,2 |
+[V:1]A2 B A | (A F) G2 | G2 G G | B3 A | G2 F2 | E4 |]
+w: tru- ly I'd serve * Thee, Light of my soul, my joy, my crown.
+w: Je- sus is pur- * er, He makes our sor- r'wing spi- rit sing.
+w: Je- sus shines pur- * er Than all the an- gels in the sky.
+w: Praise, a- dor- a- * tion Now and for- ev- er- more be Thine!
+[V:2]F2 G F | (F D) E2 | E2 E E | E3 E | E2 D2 | B,4 |]
+[V:3]D2 B, C | (D B,) B,2 | B,2 B, C | (B, C _D) C | B,2 (B, A,) | G,4 |]
+[V:4]B,,2 B,, B,, | B,,2 E,2 | E,2 D, C, | G,,3 A,, | (B,, A,,) B,,2 | E,4 |]
+
+X:225
+T:Praise to the Lord, the Almighty
+C:Words: Joachim Neander, 1680. Translated by Catherine Winkworth, 1863. Music: 'Lobe den Herren' from Ander Theil des Erneuerten Gesangbuch, 1665. Setting: William Sterndale Bennett, 1863, alt.
+M:3/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]G G d | B3/2 A/ G | F E D | E F G | A3 | G3 |
+w: 1.~Praise to the Lord, the Al- might- y, the King of cre- a- tion!
+w: 2.~Praise to the Lord, Who o'er all things so won- drous- ly reign- eth,
+w: 3.~Praise to the Lord, Who hath fear- ful- ly, won- drous- ly, made thee;
+w: 4.~Praise to the Lord, Who doth pros- per thy work and de- fend thee;
+w: 5.~Praise to the Lord, Who, when tem- pests their war- fare are wa- ging,
+[V:2]D E D | G3/2 F/ E | D C B, | B, D D | D3 | D3 |
+[V:3]B, B, A, | D3/2 C/ B, | B, G, G, | G, F, G, | (G, F,/E,/ F,) | B,3 |
+[V:4]G, E, F, | G,3/2 D,/ E, | B,, C, G,, | E, D, G,, | D,3 | G,,3 |
+[V:1]G G d | B3/2 A/ G | F E D | E F G | A3 | G3 |
+w: O my soul, praise Him, for He is thy health and sal- va- tion!
+w: Shel- ters thee un- der His wings, yea, so gent- ly sus- tain- eth!
+w: Health hath vouch- safed and, when heed- less- ly fall- ing, hath stayed thee.
+w: Sure- ly His good- ness and mer- cy here dai- ly at- tend thee.
+w: Who, when the e- le- ments mad- ly a- round thee are ra- ging,
+[V:2]D E D | G3/2 F/ E | D C B, | B, D D | D3 | D3 |
+[V:3]B, B, A, | D3/2 C/ B, | B, G, G, | G, F, G, | (G, F,/E,/ F,) | B,3 |
+[V:4]G, E, F, | G,3/2 D,/ E, | B,, C, G,, | E, D, G,, | D,3 | G,,3 |
+[V:1]d d d | e3 | B3/2 c/ d | d3/2 c/ B | A3 |
+w: All ye who hear, now to His tem- ple draw near;
+w: Hast thou not seen how thy de- si- res have been
+w: What need or grief ev- er hath failed of re- lief?
+w: Pon- der a- new what the Al- might- y can do,
+w: Bid- deth them cease, turn- eth their fu- ry to peace,
+[V:2]G D G | G3 | G3/2 G/ F | G3/2 E/ G | F3 |
+[V:3]B, A, B, | C3 | D3/2 C/ A, | B,3/2 C/ D | D3 |
+[V:4]G, F, G, | C,3 | G,3/2 E,/ D, | G,,3/2 A,,/ B,, | D,3 |
+[V:1]D E F | G A B | A3 | G3 |]
+w: Praise Him in glad a- dor- a- tion.
+w: Grant- ed in what He or- dain- eth
+w: Wings of His mer- cy did shade thee.
+w: If with His love He be- friend thee.
+w: Whirl- winds and wa- ters as- suag- ing.
+[V:2]A, C C | D D D | (E2 D/C/) | B,3 |]
+[V:3]F, G, A, | G, F, G, | (G, F,/E,/ F,) | G,3 |]
+[V:4]D, C, A,, | B,, D, G, | (C,2 D,) | G,,3 |]
+
+X:226
+T:Praise God from Whom All Blessings Flow
+C:Words: Thomas Ken, 1674. Music: 'Old 100th' Genevan Psalter, attr. Louis Bourgeois, c. 1551. Setting: Sternhold and Hopkins' Psalter, 1561.
+M:none
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]G2 G F E D | G2 A2 B3 | B2 B B A G | c2 B2 A3 |
+w: 1.~Praise God, from Whom all bles- sings flow; Praise Him, all crea- tures here be- low;
+[V:2]D2 D D B, B, | B,2 D2 D3 | D2 D G F G | G2 G2 F3 |
+[V:3]B,2 B, A, G, F, | G,2 F,2 G,3 | G,2 B, D C B, | E2 D2 D3 |
+[V:4]G,2 G, D, E, B,, | E,2 D,2 G,,3 | G,2 G, G, D, E, | C,2 G,,2 D,3 |
+[V:1]G2 A B A G | E2 F2 G3 | d2 B G A c | B2 A2 G3 |]
+w: Praise Him a- bove, ye heav'n- ly host; Praise Fa- ther, Son, and Ho- ly Ghost.
+[V:2]G2 F G F D | E2 D2 D3 | D2 D G F E/F/ | G2 F2 D3 |]
+[V:3]B,2 D D D D | (C B,) A,2 B,3 | B,2 G, B, D E | D2 (D C) B,3 |]
+[V:4]E,2 D, G, D, B,, | C,2 D,2 G,,3 | G,2 G, E, D, A,, | (B,, C,) D,2 G,,3 |]
+
+X:227
+T:Praise My Soul the King of Heaven
+C:Words: Henry F. Lyte, 1834. Music: 'Praise My Soul' or 'Lauda Anima' or 'St. Paul' John Goss, 1869. Setting: "The Choral Hymnal", 1888.
+M:2/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4) | 5
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+V:5 clef=treble
+K:Eb
+[V:1]B B | B B | e d | c2 | B2 | A G | c B | G A | F2 |
+w: 1.~Praise, my soul, the King of hea- ven; To His feet thy tri- bute bring.
+w: 2.~Praise Him for His grace and fa- vor To our fa- thers in dis- tress.
+w: 3.~Fa- ther like He tends and spares us; Well our fee- ble frame He knows.
+w: 4.~Frail as sum- mer's flower we flour- ish, Blows the wind and it is gone;
+w: 5.~An- gels, help us to a- dore Him; Ye be- hold Him face to face;
+[V:2]E E | D D | E B | (B A) | G2 | E E | E D | E F | D2 |
+[V:3]G, G, | A, A, | B, B, | (C D) | E2 | A, B, | A, F, | E, C | (B, A,) |
+[V:4]E, E, | F, F, | G, G, | A,2 | E,2 | C, E, | A,, B,, | C, F,, | B,,2 |
+[V:1]G G | G G | c B | B =A | B c | d e | G =A | B2 |
+w: Ran- somed, healed, re- stored, for- giv- en, Ev- er- more His pra- ises sing:
+w: Praise Him still the same as ev- er, Slow to chide, and swift to bless.
+w: In His hands He gen- tly bears us, Res- cues us from all our foes.
+w: But while mor- tals rise and per- ish Our God lives un- chang- ing on,
+w: Sun and moon, bow down be- fore Him, Dwell- ers all in time and space.
+[V:2]D F | E D | C C | E E | D E | F E | E E | D2 |
+[V:3]G, D, | E, F, | G, C | C C | B, =A, | B, B, | C C | B,2 |
+[V:4]=B,, _B,, | C, D, | E, =E, | F, ^F, | G, F, | B, G, | E, F, | B,,2 |
+[V:1]e d | c B | e d | c B | c B | A F | E D | E2 |]
+w: A- lle- lu- ia! A- lle- lu- ia! Praise the ev- er- last- ing King.
+w: A- lle- lu- ia! A- lle- lu- ia! Glor- ious in His faith- ful- ness.
+w: A- lle- lu- ia! A- lle- lu- ia! Wide- ly yet His mer- cy flows.
+w: Praise Him, Praise Him, Ha- lle- lu- jah Praise the High E- ter- nal One!
+w: A- lle- lu- ia! A- lle- lu- ia! Praise with us the God of grace.
+[V:2]E3/2 E/ | E D | E F/G/ | A A | G F | E C | B, B, | B,2 |]
+[V:3]B,3/2 B,/ | A, A, | G, F,/E,/ | F, B, | E D | C A, | G, F,/A,/ | G,2 |]
+[V:4]G,3/2 G,,/ | A,, B,, | C,3/2 C,/ | D, D, | E, F,/G,/ | A, A,, | B,, B,, | E,2 |]
+
+X:228
+T:Holy God, We Praise Thy Name
+C:Words: attr. Ignaz Franz, 1774. Translated by Clarence A. Walworth, 1858. Music: 'Te Deum' or 'Hursley' or 'Grosser Gott, wir Loben Dich' from Katholisches Gesangbuch, Maria Theresa, 1774. Setting: "Hymns Ancient and Modern", 1869, alt.
+M:3/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]F2 F | (F E) F | (G A) G | F3 | A2 A | (A G) A |
+w: 1.~Ho- ly God, * we praise * Thy Name; Lord of all, * we
+w: 2.~Hark! the loud * ce- les- * tial hymn An- gel cho- irs a-
+w: 3.~Lo! the a- * post- o- * lic train Join the sa- * cred
+w: 4.~Ho- ly Fa- * ther, Ho- * ly Son, Ho- ly Spi- * rit,
+[V:2]C2 C | C2 C | E2 E | F3 | F2 F | (F E) F |
+[V:3]A,2 A, | (A, G,) A, | (B, C) B, | A,3 | C2 C | C2 C |
+[V:4]F,2 F, | F,2 F, | C,2 C, | F,,3 | F,2 F, | F,2 F, |
+[V:1](c B) A | A G2 | F2 F | (F E) F | (G A) G | F3 |
+w: bow * be- fore Thee! All on earth * Thy scep- * ter claim,
+w: bove * are rai- sing, Cher- u- bim * and ser- * a- phim,
+w: Name * to hal- low; Pro- phets swell * the loud * re- frain,
+w: Three * we name Thee; While in es- * sence on- * ly One,
+[V:2](F E) F | F E2 | C2 C | C2 C | E2 E | F3 |
+[V:3]C2 C | C C2 | A,2 A, | (A, G,) A, | (B, C) B, | A,3 |
+[V:4]E,2 F, | C C,2 | F,2 F, | F,2 F, | C,2 C, | F,,3 |
+[V:1]A2 A | .(A G) A | (c B) A | A G2 | G2 A/c/ | .(B A) G |
+w: All in Hea- ven a- bove * a- dore Thee; In- fin- * ite * Thy
+w: In un- ceas- * ing cho- * rus prais- ing; Fill the * hea- vens with
+w: And the white * robed mar- * tyrs fol- low; And from * morn * to
+w: Un- div- id- * ed God * we claim Thee; And a- * dor- * ing
+[V:2]F2 F | .(F E) F | (F E) F | F E2 | (E G) ^F | .(G D) E |
+[V:3]C2 C | C2 C | C2 C | C C2 | (C D) C | B,- B, C |
+[V:4]F,2 F, | F,- F, F, | E,2 F, | C C,2 | (C B,) A, | G,- G, C, |
+[V:1]A2 B/d/ | c3 | d2 d | (c B) A | (B A) G | F3 |]
+w: vast do- * main, Ev- er- last- * ing is * Thy reign.
+w: sweet ac- * cord: Ho- ly, ho- * ly, ho- * ly, Lord.
+w: set of * sun, Through the Church * the song * goes on.
+w: bend the * knee, While we own * the my- * ster- y.
+[V:2]F2 F | E3 | F2 F | (F E) F | F2 E | F3 |]
+[V:3]C2 F, | G,3 | B,2 B, | G,2 F, | (D C) B, | A,3 |]
+[V:4]F,2 D, | C,3 | B,,2 B,, | C,2 D, | (B,, C,) C, | F,3 |]
+
+X:229
+T:Immortal, Invisible, God Only Wise
+C:Words: Walter Chalmers Smith, 1876. Music: 'St. Denio' or 'Joanna' or 'Palestrina' traditional Welsh found in "Caniadau y Cyssegr" by John Roberts, 1839. Setting: "Caniadau y Cyssegr a'r Teulu", 1878, alt.
+M:3/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]G | E C A | F D G | B B A | G2
+w: 1.~Im- mor- tal, in- vis- i- ble, God on- ly wise,
+w: 2.~Un- rest- ing, un- hast- ing, and si- lent as light,
+w: 3.~To all, life Thou giv- est, to both great and small;
+w: 4.~Great Fath- er of glo- ry, pure Fath- er of light,
+w: 5.~All laud we would ren- der; O help us to see
+[V:2]B, | C C E | D D B, | D D D/C/ | B,2
+[V:3]G, | G, E, C | A, F, G, | G, G, F, | G,2
+[V:4]G,, | C, C, A,, | D, D, E, | D, B,, D, | G,,2
+[V:1]G | E C A | F D G | B B A | G2
+w: In light in- ac- ces- si- ble hid from our eyes,
+w: Nor want- ing, nor wast- ing, Thou rul- est in might;
+w: In all life Thou liv- est, the true life of all;
+w: Thine an- gels a- dore Thee, all veil- ing their sight;
+w: 'Tis on- ly the splen- dor of light hid- eth Thee,
+[V:2]D | C C E | D D B, | D D D/C/ | B,2
+[V:3]G, | G, E, C | A, F, G, | G, G, F, | G,2
+[V:4]B,, | C, C, A,, | D, D, E, | D, B,, D, | G,,2
+[V:1]G | B B d | B G G | B B d | A2
+w: Most bless- èd, most glor- ious, the An- cient of Days,
+w: Thy just- ice, like moun- tains, high soar- ing a- bove
+w: We blos- som and flour- ish as leaves on the tree,
+w: But of Thy rich gra- ces this grace, Lord, im- part
+w: And so let Thy glo- ry, al- might- y, im- part,
+[V:2]D | G G A | G D B, | D D D | D2
+[V:3]B, | E E D | D G, G, | F, B, B, | (G, F,)
+[V:4]G, | E, E, F, | G, B,, E, | B,, G,, B,, | D,2
+[V:1]B | G E A | F D G | B B A | G2 |]
+w: Al- might- y, vic- tor- ious, Thy great Name we praise.
+w: Thy clouds, which are foun- tains of good- ness and love.
+w: And with- er and per- ish but naught chang- eth Thee.
+w: Take the veil from our face, the vile from our heart.
+w: Through Christ in His stor- y, Thy Christ to the heart.
+[V:2]D | C C E | D D B, | D D D/C/ | B,2 |]
+[V:3]G, | E, G, C | A, F, G, | G, G, F, | G,2 |]
+[V:4]G,, | C, C, A,, | D, D, E, | D, B,, D, | G,,2 |]
+
+X:230
+T:Our God, Our Help in Ages Past
+C:Words: Isaac Watts, 1719. Music: 'St. Anne' William Croft, 1708. Setting: composite found in "The Lutheran Hymnary", 1913.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:C
+[V:1]G | E A G c | c B c G | c G A ^F | G3
+w: 1.~Our God, our help in a- ges past, Our hope for years to come,
+w: 2.~Un- der the sha- dow of Thy throne Thy saints have dwelt se- cure;
+w: 3.~Be- fore the hills in or- der stood, Or earth re- ceived her frame,
+w: 4.~Thy Word com- mands our flesh to dust, 'Re- turn, ye sons of men:'
+w: 5.~A thou- sand a- ges in Thy sight Are like an eve- ning gone;
+[V:2]C | C C C E | D D E E | E E E D | D3
+[V:3]E, | G, A, C C | A, G, G, C | C B, A, A, | B,3
+[V:4]C, | C, F, E, A, | F, G, C, C, | A,, E, C, D, | G,,3
+[V:1]B | c A d B | c A B G | A c d B | c3 |]
+w: Our shel- ter from the storm- y blast, And our e- ter- nal home.
+w: Suf- fic- ient is Thine arm a- lone, And our de- fense is sure.
+w: From ev- er- last- ing Thou art God, To end- less years the same.
+w: All na- tions rose from earth at first, And turn to earth a- gain.
+w: Short as the watch that ends the night Be- fore the ris- ing sun.
+[V:2]D | E C F D | E3/2 D/ B, C | F E D D | E3 |]
+[V:3]G, | G, A, A, G, | G, A, ^G, =G, | F, G, A, G, | G,3 |]
+[V:4]G, | C, F, D, G, | C, F, E, E, | D, C, F, G, | C,3 |]
+
+X:231
+T:I Need Thee Every Hour
+C:Words: Annie Sherwood Hawks, 1872. Music: 'I Need Thee Every Hour' Robert Lowry, 1872. Setting: "Pentecostal Hymns, No. 2", 1898.
+M:3/4
+L:1/4
+Q:1/4=80
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Ab
+[V:1]A | c3/2 B/ A/G/ | A2 A | (A3/2 B/) A/F/ | E2
+w: 1.~I need Thee ev- 'ry hour, Most gra- * cious_ Lord;
+w: 2.~I need Thee ev- 'ry hour, Stay Thou_ near_ by;
+w: 3.~I need Thee ev- 'ry hour, In joy _ or _ pain;
+w: 4.~I need Thee ev- 'ry hour, Teach me _ Thy _ will;
+w: 5.~I need Thee ev- 'ry hour, Most Ho- - ly _ One;
+[V:2]C | E3/2 D/ C/B,/ | C2 C | D2 D | C2
+[V:3]E, | A,3/2 F,/ E,/E,/ | E,2 E, | F,2 F,/A,/ | A,2
+[V:4]A,, | A,,3/2 D,/ E,/E,/ | A,,2 A,, | D,2 D, | A,,2
+[V:1]E | B3/2 c/ B/E/ | c2 A | (G3/2 A/) G/F/ | E2 ||
+w: No ten- der voice like Thine Can peace_ af- * ford.
+w: Temp- ta- tions lose their pow'r When Thou_ art_ nigh.
+w: Come quick- ly and a- bide, Or life_ is_ vain.
+w: And Thy rich pro- mis- es In me _ ful- * fill.
+w: O make me Thine in- deed, Thou bless- * ed _ Son!
+[V:2]E | E3/2 E/ E/E/ | E2 E | (E3/2 F/) E/=D/ | E2 ||
+[V:3]G, | G,3/2 A,/ G,/G,/ | A,2 C | B,2 B,/A,/ | G,2 ||
+[V:4]E, | E,3/2 E,/ E,/E,/ | A,2 A,, | B,,2 B,, | E,2 ||
+[V:1]c | c3/2 A/ d/c/ | c B2 | B3/2 A/ c/B/ | B A
+w: I need Thee, O I need Thee; Ev- 'ry hour I need Thee;
+[V:2]A | A3/2 E/ A/A/ | A G2 | E3/2 E/ E/E/ | E E
+[V:3]E | E3/2 C/ F/E/ | E E2 | D3/2 C/ E/D/ | D C
+[V:4]A, | A,3/2 A,/ A,/A,/ | E, E,2 | E,3/2 E,/ E,/E,/ | A,, A,,
+[V:1]A | A3/2 B/ A/F/ | E A B | (c3/2 A/) B | A2 |]
+w: O bless me now, my Sav- ior, I come * to Thee!
+[V:2]E | F3/2 F/ F/D/ | C E F | (E3/2 C/) D | C2 |]
+[V:3]A, | A,3/2 A,/ A,/A,/ | A, A, A, | A,2 G, | A,2 |]
+[V:4]C, | D,3/2 D,/ D,/D,/ | A,, C, D, | E,2 E, | A,,2 |]
+
+X:232
+T:Savior, Like a Shepherd Lead Us
+C:Words: attr. Dorothy Ann Thrupp, 1836. Music and Setting: 'Bradbury' William B. Bradbury, 1859.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]G G G/ F/ G/ A/ | (B e) (B G) | F G A/ c/ B/ A/ | G3 z |
+w: 1.~Sa- vior, like a shep- herd lead * us, * much we need Thy ten- der care;
+w: 2.~We are Thine, Thou dost be- friend * us, * be the guard- ian of our way;
+w: 3.~Thou hast pro- mised to re- ceive * us, * poor and sin- ful though we be;
+w: 4.~Ear- ly let us seek Thy fa- * vor, * ear- ly let us do Thy will;
+[V:2]E E E/ D/ E/ F/ | G2 (G E) | D E F/ A/ G/ F/ | E3 x |
+[V:3]B, B, B,/ B,/ B,/ B,/ | B,2 (E B,) | B, B, B,/ B,/ B,/ B,/ | B,3 z |
+[V:4]E, E, E,/ A,/ G,/ F,/ | E,2 E,2 | B,, B,, B,,/ B,,/ B,,/ B,,/ | E,3 x |
+[V:1]G G G/ F/ G/ A/ | (B e) (B G) | F G A/ c/ B/ A/ | G3
+w: In Thy plea- sant pas- tures feed * us, * for our use Thy folds pre- pare.
+w: Keep Thy flock, from sin de- fend * us, * seek us when we go a- stray.
+w: Thou hast mer- cy to re- lieve * us, * grace to cleanse and pow'r to free.
+w: Bless- èd Lord and on- ly Sa- * vior, * with Thy love our bo- soms fill.
+[V:2]E E E/ D/ E/ F/ | G2 (G E) | D E F/ A/ G/ F/ | E3
+[V:3]B, B, B,/ B,/ B,/ B,/ | B,2 (E B,) | B, B, B,/ B,/ B,/ B,/ | B,3
+[V:4]E, E, E,/ A,/ G,/ F,/ | E,2 E,2 | B,, B,, B,,/ B,,/ B,,/ B,,/ | E,3
+[V:1]B/ B/ | c e2 d/ c/ | B G2 G/ G/ | F c B A | G3
+w: Bless- èd Je- sus, bless- èd Je- sus! Thou hast bought us, Thine we are.
+w: Bless- èd Je- sus, bless- èd Je- sus! Hear, O hear us when we pray.
+w: Bless- èd Je- sus, bless- èd Je- sus! We will ear- ly turn to Thee.
+w: Bless- èd Je- sus, bless- èd Je- sus! Thou hast loved us, love us still.
+[V:2]G/ G/ | A c2 B/ A/ | G E2 E/ E/ | D A G F | E3
+[V:3]E/ E/ | E E2 E/ E/ | E B,2 B,/ B,/ | B, B, B, B, | B,3
+[V:4]E,/ E,/ | A, A,2 A,/ A,/ | E, E,2 E,/ E,/ | B,, B,, B,, B,, | E,3
+[V:1]B/ B/ | c e2 d/ c/ | B !fermata!e2 E/ F/ | G B A3/2 F/ | E3 |]
+w: Bless- èd Je- sus, bless- èd Je- sus! Thou hast bought us, Thine we are.
+w: Bless- èd Je- sus, bless- èd Je- sus! Hear, O hear us when we pray.
+w: Bless- èd Je- sus, bless- èd Je- sus! We will ear- ly turn to Thee.
+w: Bless- èd Je- sus, bless- èd Je- sus! Thou hast loved us, love us still.
+[V:2]G/ G/ | A c2 B/ A/ | G G2 E/ E/ | E G F3/2 D/ | E3 |]
+[V:3]E/ E/ | E E2 E/ E/ | E !invertedfermata!B,2 G,/ A,/ | B, B, B,3/2 A,/ | G,3 |]
+[V:4]E,/ E,/ | A, A,2 A,/ A,/ | E, E,2 E,/ E,/ | E, E, B,,3/2 B,,/ | E,3 |]
+
+X:233
+T:Take My Life and Let It Be
+C:Words: Frances R. Havergal, 1874. Music: 'Mozart' Wolfgang Amadeus Mozart (1756-1791). Setting: composite found in "Hymnal and Liturgies of the Moravian Church", 1920.
+M:3/4
+L:1/4
+Q:1/4=140
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]G2 G | F2 D | c2 c | B3 | d2 B | (d c) A | G2 B/A/ | A3 |
+w: 1.~Take my life, and let it be con- se- cra- * ted, Lord, to * Thee.
+w: 2.~Take my hands, and let them move at the im- * pulse of Thy * love.
+w: 3.~Take my voice, and let me sing al- ways, on- * ly, for my * King.
+w: 4.~Take my sil- ver and my gold; not a mite * would I with- * hold.
+w: 5.~Take my will, and make it Thine; it shall be * no long- er * mine.
+[V:2]D2 D | D2 D | D2 F | G3 | G2 G | E2 D | D2 G/F/ | F3 |
+[V:3]B,2 B, | A,2 F, | (F, A,) D | D3 | D2 D | A,2 D | B,2 D | D3 |
+[V:4](G,, B,,) G,, | D,2 D, | (D, F,) D, | G,3 | B,2 G, | A,2 F, | G,2 G, | D,3 |
+[V:1]G2 G | (F3/2 E/) D | c2 c | B3 | d2 B | (A c) e | G2 F | G3 |]
+w: Take my mo- * ments and my days; let them flow * in cease- less praise.
+w: Take my feet, * and let them be swift and beau- * ti- ful for Thee.
+w: Take my lips, * and let them be filled with mess- * a- ges from Thee.
+w: Take my in- * tell- ect, and use e- very pow'r * as Thou shalt choose.
+w: Take my heart, * it is Thine own; it shall be * Thy ro- yal throne.
+[V:2]G2 G | (F3/2 E/) D | D2 D | D3 | (D G) =F | E2 E | D2 C | B,3 |]
+[V:3](B, D) B, | (C3/2 B,/) A,/G,/ | F,/G,/A,/B,/ C/A,/ | G,3 | B,2 D | C2 A, | B,2 A, | G,3 |]
+[V:4](G, B,) G, | (A,3/2 G,/) F,/E,/ | D,/E,/F,/G,/ A,/F,/ | G,3 | G,2 ^G, | A,2 C, | D,2 D, | G,,3 |]
+
+X:234
+T:My Faith Looks Up to Thee
+C:Words: Ray Palmer, 1830. Music and Setting: 'Olivet' Lowell Mason, 1832. Setting: composite Lowell Mason, 1859 and C. C. Converse, 1867.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]D2 F A | A3/2 G/ F2 | E2 E G | G3/2 F/ E2 |
+w: 1.~My faith looks up to Thee, Thou Lamb of Cal- va- ry,
+w: 2.~May Thy rich grace im- part Strength to my faint- ing heart,
+w: 3.~While life's dark maze I tread, And griefs a- round me spread,
+w: 4.~When ends life's trans- ient dream, When death's cold sul- len stream
+[V:2]A,2 D D | E3/2 E/ D2 | C2 C E | E3/2 D/ C2 |
+[V:3]F,2 A, F, | A,3/2 A,/ A,2 | A,2 A, A, | A,3/2 A,/ A,2 |
+[V:4]D,2 D, D, | C,3/2 C,/ D,2 | A,,2 A,, A,, | C,3/2 D,/ A,,2 |
+[V:1]F2 E B | A4 | A2 F G | A3/2 B/ A2 | A2 F G |
+w: Sa- vior di- vine! Now hear me while I pray, take all my
+w: my zeal in- spire! As Thou hast died for me, O may my
+w: be Thou my Guide; Bid dark- ness turn to day, wipe sor- row's
+w: ov- er me roll; Blest Sa- vior, then in love, fear and dis-
+[V:2]D2 C D | C4 | D2 D D | D3/2 D/ D2 | D2 D D |
+[V:3]A,2 A, ^G, | G,4 | F,2 D, E, | F,3/2 G,/ F,2 | F,2 D, E, |
+[V:4]D,2 E, E, | A,,4 | D,2 D, D, | D,3/2 D,/ D,2 | D,2 D, D, |
+[V:1]A3/2 B/ A2 | d2 c B | A3/2 G/ F D | E2 A2 | D4 |]
+w: guilt a- way, O let me from this day be whol- ly Thine!
+w: love to Thee, Pure warm, and change- less be, a liv- ing fire!
+w: tears a- way, Nor let me ev- er stray from Thee a- side.
+w: trust re- move; O bear me safe a- bove, a ran- somed soul!
+[V:2]D3/2 D/ (D E) | D2 E E | F3/2 C/ D D | D2 C2 | D4 |]
+[V:3]F,3/2 G,/ (F, A,) | B,2 A, G, | F,3/2 G,/ A, A, | B,2 (A, G,) | F,4 |]
+[V:4]D,3/2 D,/ (D, C,) | B,,2 C, C, | D,3/2 E,/ F, F,, | G,,2 A,,2 | D,4 |]
+
+X:235
+T:He Leadeth Me
+C:Words: Joseph H. Gilmore, 1862. Music and Setting: 'He Leadeth Me' William B. Bradbury, 1864.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]A | F3/2 E/ D A | B G G B | A3/2 F/ F E/D/ | F F E
+w: 1.~He lead- eth me, O bless- èd thought! O words with heav'n- ly * com- fort fraught!
+w: 2.~Some- times mid scenes of deep- est gloom, Some- times where E- den's * bow- ers bloom,
+w: 3.~Lord, I would place my hand in Thine, Nor e- ver mur- mur * nor re- pine;
+w: 4.~And when my task on earth is done, When by Thy grace the * vic- t'ry's won,
+[V:2]F | D3/2 A,/ A, D | D D D G | F3/2 D/ D D | D D C
+[V:3]A, | A,3/2 G,/ F, F, | G, B, B, D | D3/2 A,/ A, G,/F,/ | A, A, A,
+[V:4]D, | D,3/2 D,/ D, D, | G, G, G, G, | D,3/2 D,/ D, D, | A,, A,, A,,
+[V:1]A | F3/2 E/ D A | B G d c/B/ | A F F/E/ D/E/ | F3/2 E/ !fermata!D
+w: What- e'er I do, wher- e'er I be Still * 'tis God's hand * that * lead- eth me.
+w: By wa- ters still, ov'r troub- led sea, Still * 'tis His hand * that * lead- eth me.
+w: Con- tent, what- e- ver lot I see, Since * 'tis my God * that * lead- eth me.
+w: E'en death's cold wave I will not flee, Since * God through Jor- * dan * lead- eth me.
+[V:2]C | D3/2 A,/ A, D | D G G G | F D D/C/ B,/C/ | D3/2 C/ D
+[V:3]A, | A,3/2 G,/ F, F, | G, B, B, D | D A, B, F, | A,3/2 G,/ !invertedfermata!F,
+[V:4]A,, | D,3/2 D,/ D, D, | G, G, G, G, | D, D, B,, B,, | A,,3/2 A,,/ D,
+[V:1]A | A d c d | d c/B/ A B | A F F/E/ D/E/ | F F E
+w: He lead- eth me, He lead- eth * me, By His own hand * He * lead- eth me;
+[V:2]F | F F E A | A G F G | F D D/C/ B,/C/ | D D C
+[V:3]A, | D A, A, C | D D D D | D A, B, F, | A, A, A,
+[V:4]D, | D, F, A, G, | F, G, D, D, | D, D, B,, B,, | A,, A,, A,,
+[V:1]A | A d c e | d c/B/ A B | A F F/E/ D/E/ | F3/2 E/ !fermata!D |]
+w: His faith- ful fol- low'r I would * be, For by His hand * He * lead- eth me.
+[V:2]C | D D E A | A G F G | F D D/C/ B,/C/ | D3/2 C/ D |]
+[V:3]G, | F, A, A, C | D D D D | D A, B, F, | A,3/2 G,/ !invertedfermata!F, |]
+[V:4]A,, | D, F, A, G, | F, G, D, D, | D, D, B,, B,, | A,,3/2 A,,/ D, |]
+
+X:236
+T:Pass Me Not, O Gentle Savior
+C:Words: Fanny J. Crosby, 1868. Music: 'Pass Me Not O Gentle Savior' William Howard Doane, 1870. Setting: "The Coronation", 1872.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Ab
+[V:1]c3/2 B/ A3/4 G/4 A3/4 F/4 | E2 A2 | B3/2 B/ A B | c3 z |
+w: 1.~Pass me not, O gen- tle Sa- vior, Hear my hum- ble cry;
+w: 2.~Let me at Thy throne of mer- cy Find a sweet re- lief,
+w: 3,~Trust- ing on- ly in Thy me- rit, Would I seek Thy face;
+w: 4.~Thou the Spring of all my com- fort, More than life to me,
+[V:2]E3/2 E/ F3/4 =E/4 F3/4 D/4 | C2 E2 | E3/2 E/ E E | E3 x |
+[V:3]A,3/2 A,/ A,3/4 A,/4 D3/4 A,/4 | A,2 C2 | D3/2 D/ C G, | A,3 z |
+[V:4]A,,3/2 C,/ D,3/4 D,/4 D,3/4 D,/4 | A,,2 A,,2 | E,3/2 E,/ E, E, | A,,3 x |
+[V:1]c3/2 B/ A3/4 G/4 A3/4 F/4 | E2 A2 | B3/2 A/ !wedge!c !wedge!B | A3 z |
+w: While on o- thers Thou art call- ing, Do not pass me by.
+w: Kneel- ing there in deep con- tri- tion; Help my un- be- lief.
+w: Heal my wound- ed, bro- ken spi- rit, Save me by Thy grace.
+w: Whom have I on earth be- side Thee? Whom in Heav'n but Thee?
+[V:2]E3/2 E/ F3/4 =E/4 F3/4 D/4 | C2 E2 | E3/2 E/ E D | C3 x |
+[V:3]A,3/2 A,/ A,3/4 A,/4 D3/4 A,/4 | A,2 C2 | D3/2 C/ A, G, | A,3 z |
+[V:4]A,,3/2 C,/ D,3/4 D,/4 D,3/4 D,/4 | A,,2 A,,2 | E,3/2 E,/ E, E, | A,,3 x |
+[V:1]e2 c2 | (B3/2 A/) F2 | E A c A | B3 z |
+w: Sa- vior, Sa- * vior, Hear my hum- ble cry;
+[V:2]A2 A2 | F2 D2 | C C E E | E3 x |
+[V:3]C2 E2 | D2 A,2 | A, A, A, A, | G,3 z |
+[V:4]A,2 A,2 | D,2 D,2 | A,, A,, A,, C, | E,3 x |
+[V:1]c3/2 B/ A3/4 G/4 A3/4 F/4 | E2 A2 | B3/2 A/ !wedge!c !wedge!B | A3 z |]
+w: While on o- thers Thou art call- ing, Do not pass me by.
+[V:2]E3/2 E/ F3/4 =E/4 F3/4 D/4 | C2 E2 | E3/2 E/ E D | C3 x |]
+[V:3]A,3/2 A,/ A,3/4 A,/4 D3/4 A,/4 | A,2 C2 | D3/2 C/ A, G, | A,3 z |]
+[V:4]A,,3/2 C,/ D,3/4 D,/4 D,3/4 D,/4 | A,,2 A,,2 | E,3/2 E,/ E, E, | A,,3 x |]
+
+X:237
+T:Blest Be the Tie That Binds
+C:Words: John Fawcett, 1782. Music and Setting: 'Boylston' Lowell Mason, 1832.
+M:3/4
+L:1/4
+Q:1/4=90
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:C
+[V:1]G | E/ F/ G A | G2 c | c/ B/ A A | G2
+w: 1.~Blest be the tie that binds Our hearts in Christ- ian love;
+w: 2.~Be- fore our Fa- ther's throne We pour our ar- dent prayers;
+w: 3.~We share each o- ther's woes, Our mu- tual bur- dens bear;
+w: 4.~When we a- sun- der part, It gives us in- ward pain;
+w: 5.~This glor- ious hope re- vives Our cou- rage by the way;
+[V:2]E | C/ D/ E F | E2 E | E//^F// G/ G F | G2
+[V:3]G, | G,/ G,/ G,/C/ C | C2 C | C/ D/ E D/C/ | B,2
+[V:4]C, | C,/ C,/ C, F, | C,2 C, | A,,/ B,,/ C, D, | G,,2
+[V:1]G | E/ F/ G G | A/ B/ c B | c/ A/ G G | G2 |]
+w: The fel- low- ship of kin- dred minds Is like to that a- bove.
+w: Our fears, our hopes, our aims are one Our com- forts and our cares.
+w: And of- ten for each o- ther flows The sym- pa- thi- zing tear.
+w: But we shall still be joined in heart, And hope to meet a- gain.
+w: While each in ex- pec- ta- tion lives, And longs to see the day.
+[V:2]E | C/ B,/ C E | F/ F/ E F | G/ F/ D/E/ F | E2 |]
+[V:3]C | G,/ G,/ G, C | C/ G,/ G, G, | G,/ A,/ B,/C/ D | C2 |]
+[V:4]C, | C,/ D,/ E, C, | F,/ D,/ C, D, | E,/ F,/ G, G,, | C,2 |]
+
+X:238
+T:To God Be the Glory
+C:Words: Fanny Crosby, 1875. Music and Setting: 'To God Be The Glory' William Howard Doane, 1875.
+M:3/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Ab
+[V:1]E | E2 F/ G/ | A E A | B E B | c2 c | d F
+w: 1.~To God be the glor- y, great things He has done; So loved He
+w: 2.~O per- fect re- demp- tion, the pur- chase of blood, To ev- ery
+w: 3.~Great things He has taught us, great things He has done, And great our
+[V:2]C | (C E) D/ D/ | C C E | E D E | E2 E | F D
+[V:3]A, | A,2 G,/ E,/ | E, A, E, | G, G, G, | A,2 A, | A, A,
+[V:4]A,, | (A,, C,) E,/ E,/ | A,, A,, C, | E, E, E, | A,,2 A,, | D, D,
+[V:1]d | c A c | c B F | B2 E | E2 F/ G/ | A E A |
+w: the world that He gave us His Son Who yield- ed His life an a-
+w: be- lie- ver the pro- mise of God; The vil- est o- ffend- er who
+w: re- joic- ing through Je- sus the Son; But pur- er, and high- er, and
+[V:2]E | E E E | =D D D | E2 _D | (C E) D/ D/ | C C E |
+[V:3]A, | A, A, A, | F, F, B,/A,/ | G,2 G, | A,2 G,/ E,/ | E, A, A, |
+[V:4]D, | A,, C, A,, | B,, B,, B,, | E,2 E, | (A,, C,) E,/ E,/ | A,, A,, C, |
+[V:1]B E B | c2 c | e d B | A G A | c c B | A2
+w: tone- ment for sin, And o- pened the life gate that all may go in.
+w: tru- ly be- lieves, That mo- ment from Je- sus a par- don re- ceives.
+w: great- er will be Our won- der, our trans- port, when Je- sus we see.
+[V:2]E E E | E2 _G | F F F | E E E | E E D | C2
+[V:3]G, G, G, | A,2 A, | A, B, D | C B, C | A, A, G, | A,2
+[V:4]E, E, E, | A,,2 A,, | D, D, D, | E, E, E, | E, E, E, | A,,2
+[V:1]c3/4 d/4 | e2 c3/4 d/4 | e2 e3/4 c/4 | A B c | B2 B3/4 c/4 | d2
+w: Praise the Lord, praise the Lord, Let the earth hear His voice! Praise the Lord,
+[V:2]E3/4 E/4 | E2 A3/4 G/4 | A2 E3/4 E/4 | E E E | E2 E3/4 E/4 | E2
+[V:3]A,3/4 B,/4 | C2 A,3/4 B,/4 | C2 C3/4 A,/4 | A, G, A, | G,2 G,3/4 A,/4 | B,2
+[V:4]A,3/4 A,/4 | A,2 A,3/4 A,,/4 | A,2 A,3/4 A,,/4 | C, B,, A,, | E,2 E,3/4 E,/4 | E,2
+[V:1]B3/4 c/4 | d2 d/ A/ | e e d | c2 E | E2 F/ G/ | A E A |
+w: praise the Lord, Let the peo- ple re- joice! O come to the Fa- ther, through
+[V:2]E3/4 E/4 | E2 E/ E/ | E E E | E2 _D | (C E) D/ D/ | C C E |
+[V:3]G,3/4 A,/4 | B,2 B,/ G,/ | A, A, G, | A,2G, | A,2 G,/ E,/ | E, A, A, |
+[V:4]E,3/4 E,/4 | E,2 E,/ D,/ | C, C, B,, | A,,2 E, | (A,, C,) E,/ E,/ | A,, A,, C, |
+[V:1]B E B | c2 c | e d B | A G A | c c B | A2 |]
+w: Je- sus the Son, And give Him the glor- y, great things He has done.
+[V:2]E E E | E2 _G | F F F | E E E | E E D | C2 |]
+[V:3]G, G, G, | A,2 A, | A, B, D | C B, C | A, A, G, | A,2 |]
+[V:4]E, E, E, | A,,2 A,, | D, D, D, | E, E, E, | E, E, E, | A,,2|]
+
+X:239
+T:When the Roll Is Called Up Yonder
+C:Words: James Milton Black, 1893. Music: 'When The Roll Is Called Up Yonder' James Milton Black, 1893. Setting: Charles Hutchinson Gabriel, 1893.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Ab
+[V:1]A3/4 B/4 | c3/4 c/4 c3/4 c/4 c3/4 B/4 A3/4 A/4 | B3/4 A/4 A3/4 F/4 E
+w: 1.~When the trum- pet of the Lord shall sound, and time shall be no more,
+w: 2.~On that bright and cloud- less morn- ing when the dead in Christ shall rise,
+w: 3.~Let us la- bor for the Mas- ter from the dawn till set- ting sun,
+[V:2]C3/4 D/4 | E3/4 E/4 E3/4 E/4 E3/4 E/4 E3/4 E/4 | D3/4 D/4 D3/4 D/4 C
+[V:3]A,3/4 A,/4 | A,3/4 A,/4 A,3/4 A,/4 A,3/4 G,/4 A,3/4 A,/4 | F,3/4 F,/4 F,3/4 A,/4 A,
+[V:4]A,,3/4 A,,/4 | A,,3/4 A,,/4 A,,3/4 A,,/4 A,,3/4 B,,/4 C,3/4 C,/4 | D,3/4 D,/4 D,3/4 D,/4 A,,
+[V:1]A3/4 B/4 | c3/4 c/4 c3/4 c/4 c3/4 c/4 B3/4 A/4 | B3 A3/4 B/4 | c3/4 c/4 c3/4
+w: And the morn- ing breaks, e- ter- nal, bright and fair; When the saved of earth
+w: And the glo- ry of His res- ur- rec- tion share; When His cho- sen ones
+w: Let us talk of all His won- drous love and care; Then when all of life
+[V:2]C3/4 D/4 | E3/4 E/4 E3/4 E/4 E3/4 E/4 E3/4 =D/4 | E3 C3/4 D/4 | E3/4 E/4 E3/4
+[V:3]A,3/4 A,/4 | A,3/4 A,/4 A,3/4 A,/4 A,3/4 A,/4 B,3/4 B,/4 | G,3 A,3/4 A,/4 | A,3/4 A,/4 A,3/4
+[V:4]A,,3/4 A,,/4 | A,,3/4 A,,/4 A,,3/4 A,,/4 A,3/4 A,/4 G,3/4 F,/4 | E,3 A,,3/4 A,,/4 | A,,3/4 A,,/4 A,,3/4
+[V:1]c/4 c3/4 B/4 A3/4 A/4 | B3/4 A/4 A3/4 F/4 E A3/4 B/4 | c3/4 c/4 c3/4 A/4 B3/4 B/4 B3/4 G/4 | A3
+w: shall ga- ther ov- er on the o- ther shore, And the roll is called up yon- der, I'll be there.
+w: shall ga- ther to their home be- yond the skies, * * * * * * * * * * *
+w: is ov- er, and our work on earth is done, * * * * * * * * * * *
+[V:2]E/4 E3/4 E/4 E3/4 E/4 | D3/4 D/4 D3/4 D/4 C C3/4 D/4 | E3/4 E/4 E3/4 C/4 D3/4 D/4 D3/4 D/4 | C3
+[V:3]A,/4 A,3/4 G,/4 A,3/4 A,/4 | F,3/4 F,/4 F,3/4 A,/4 A, A,3/4 A,/4 | A,3/4 A,/4 A,3/4 A,/4 G,3/4 G,/4 G,3/4 B,/4 | A,3
+[V:4]A,,/4 A,,3/4 B,,/4 C,3/4 C,/4 | D,3/4 D,/4 D,3/4 D,/4 A,, A,,3/4 A,,/4 | E,3/4 E,/4 E,3/4 E,/4 E,3/4 E,/4 E,3/4 E,/4 |A,,3
+[V:1]c3/4 d/4 | e2- e3/4 d/4 c3/4 d/4 | e2 c c3/4 c/4 | d2- d3/4
+w: When the roll * is called up yon- der, When the roll *
+[V:2]A3/4 B/4 | c2- c3/4 B/4 A3/4 B/4 | c2 A A3/4 A/4 | B2- B3/4
+[V:3]z | z E3/4 E/4 E3/4 E/4 E3/4 E/4 | E3/4 E/4 E3/4 E/4 E z | z E3/4 E/4 E3/4
+[V:4]x | x A,3/4 A,/4 A,3/4 A,/4 A,3/4 A,/4 | A,3/4 A,/4 A,3/4 A,/4 A, x | x E,3/4 E,/4 E,3/4
+w: When the roll is called up yon- der, I'll be there, When the roll
+[V:1]c/4 B3/4 c/4 | d2 B c3/4 d/4 | e2- e3/4 c/4 B3/4 A/4 |
+w: is called up yon- der, When the roll * is called up
+[V:2]A/4 G3/4 A/4 | B2 G A3/4 B/4 | c2- c3/4 A/4 E3/4 E/4 |
+[V:3]E/4 E3/4 E/4 | E3/4 E/4 E3/4 E/4 E z | z E3/4 E/4 E3/4 E/4 D3/4 C/4 |
+[V:4]E,/4 E,3/4 E,/4 | E,3/4 E,/4 E,3/4 E,/4 E, x | x A,3/4 A,/4 A,3/4 A,/4 A,3/4 A,/4 |
+w: is called up yon- der, I'll be there, When the roll is called up
+[V:1]A2 d d3/4 B/4 | c3/4 c/4 c3/4 A/4 B3/4 B/4 B3/4 G/4 | A3 |]
+w: yon- der, When the roll is called up yon- der, I'll be there.
+[V:2]F2 F F3/4 F/4 | E3/4 E/4 E3/4 C/4 D3/4 D/4 D3/4 D/4 | C3 |]
+[V:3]D2 A, A,3/4 A,/4 | A,3/4 A,/4 A,3/4 A,/4 G,3/4 G,/4 G,3/4 B,/4 | A,3 |]
+[V:4]D,2 D, D,3/4 D,/4 | E,3/4 E,/4 E,3/4 E,/4 E,3/4 E,/4 E,3/4 E,/4 | A,,3 |]
+
+X:240
+T:I Know Whom I Have Believed
+C:Words: Daniel Webster Whittle (a.k.a. Elias Nathan), 1883. Music and Setting: 'I Know Whom I Have Believed' James McGranahan, 1892.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]E | G3/2 G/ A/G/ F/E/ | c B B G | B3/2 B/ c/B/ A/G/ | F3
+w: 1.~I know not why * God's * won- drous grace To me He hath * made * known,
+w: 2.~I know not how * this * sa- ving faith To me He did * im- * part,
+w: 3.~I know not how * the * Spi- rit moves, Con- vin- cing us * of * sin,
+w: 4.~I know not what * of * good or ill May be re- served * for * me,
+w: 5.~I know not when * my * Lord may come, At night or noon- * day * fair,
+[V:2]E | E3/2 E/ E B, | E E E E | G3/2 G/ A/G/ F/E/ | D3
+[V:3]G, | B,3/2 B,/ C/B,/ A,/G,/ | A, G, G, B, | E3/2 E/ E B, | B,3
+[V:4]E, | E,3/2 E,/ E, E, | E, E, E, E, | E,3/2 E,/ E, D,/E,/ | B,,3
+[V:1]A | G3/2 G/ A/G/ F/E/ | c B B G | B3/2 B/ c/B/ A/F/ | E3
+w: Nor why, un- wor- * thy, * Christ in love Re- deemed me for * His * own.
+w: Nor how be- liev- * ing * in His Word Wrought peace with- in * my * heart.
+w: Re- veal- ing Je- * sus * through the Word, Cre- a- ting faith * in * Him.
+w: Of wea- ry ways * or * gol- den days, Be- fore His face * I * see.
+w: Nor if I walk * the * vale with Him, Or meet Him in * the * air.
+[V:2]F | E3/2 E/ E B, | E E E E | D3/2 D/ D D | E3
+[V:3]B, | B,3/2 B,/ C/B,/ A,/G,/ | A, G, G, B, | B,3/2 F,/ F, F,/A,/ | G,3
+[V:4]B,, | E,3/2 E,/ E, E, | E, E, E, E, | B,,3/2 B,,/ B,, B,, | E,3
+[V:1]E/ E/ | e !accent!e3/2 e/ d/ c/ | c !accent!B3/2 B/ c/ B/ | B !accent!A3/2 A/ B/ A/ | A !accent!G2
+w: But I know Whom I have be- liev- èd, And am per- sua- ded that He is ab- le
+[V:2]E/ E/ | c !accent!c3/2 c/ B/ A/ | A !accent!G3/2 G/ A/ G/ | G !accent!F3/2 F/ G/ F/ | F !accent!E2
+[V:3]E,/ E,/ | E !accent!E3/2 E/ E/ E/ | E !accent!E3/2 E/ E/ E/ | D !accent!D3/2 D/ D/ D/ | E !accent!B,2
+[V:4]E,/ E,/ | A,, !accent!A,3/2 A,/ A,/ A,/ | E, !accent!E,3/2 E,/ E,/ E,/ | B,, !accent!B,,3/2 B,,/ B,,/ B,,/ | E, !accent!E,2
+[V:1]E | e !accent!e3/2 e/ d/ c/ | c !accent!B2 B/ B/ | d3/2 c/ d B | e3 |]
+w: To keep that which I've com- mit- ted Un- to Him a- gainst that day.
+[V:2]E | c !accent!c3/2 c/ B/ A/ | A !accent!G2 G/ G/ | F3/2 A/ A A | G3 |]
+[V:3]E, | E !accent!E3/2 E/ E/ E/ | E !accent!E2 B,/ B,/ | B,3/2 B,/ B, B, | B,3 |]
+[V:4]E, | A,, !accent!A,3/2 A,/ A,/ A,/ | E, !accent!E,2 E,/ E,/ | B,,3/2 B,,/ B,,/C,/ D, | E,3 |]
+
+X:241
+T:God Will Take Care of You
+C:Words: Civilla Durfee Martin, 1905. Music: 'Martin' Walter Stillman Martin, 1905. Setting: "Alexander's Gospel Songs", 1908.
+M:6/8
+L:1/4
+Q:1/4=90
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Bb
+[V:1]D/ E/ =E/ F/B/ c/ | d c/ B3/2 | F/ A/ G/ E G/ | (F3/2 D3/2) |
+w: 1.~Be not dis- mayed * what- e'er be- tide, God will take care of you; *
+w: 2.~Through days of toil * when heart doth fail, God will take care of you; *
+w: 3.~All you may need * He will pro- vide, God will take care of you; *
+w: 4.~No mat- ter what * may be the test, God will take care of you; *
+[V:2]B,/ C/ ^C/ D _E/ | F E/ D3/2 | E/ E/ E/ C E/ | (D3/2 B,3/2) |
+[V:3]F,/ F,/ F,/ B,/F,/ A,/ | B, A,/ F,3/2 | A,/ C/ B,/ A, A,/ | (B,3/2 F,3/2) |
+[V:4]B,,/ B,,/ B,,/ B,, F,/ | B, F,/ B,,3/2 | F,/ F,/ F,/ F, F,/ | B,,3 |
+[V:1]D/ E/ =E/ F/B/ c/ | d c/ B3/2 | F/ A/ G/ F c/ | B3 |
+w: Be- neath His wings * of love a- bide, God will take care of you.
+w: When dan- gers fierce * your path as- sail, God will take care of you.
+w: No- thing you ask * will be de- nied, God will take care of you.
+w: Lean, wear- y one, * u- pon His breast, God will take care of you.
+[V:2]B,/ C/ ^C/ D _E/ | F E/ D3/2 | E/ E/ E/ E E/ | D3 |
+[V:3]F,/ F,/ F,/ B,/F,/ A,/ | B, A,/ F,3/2 | A,/ C/ B,/ A, A,/ | B,3 |
+[V:4]B,,/ B,,/ B,,/ B,, F,/ | B, F,/ B,,3/2 | F,/ F,/ F,/ F, F,/ | B,,3 |
+[V:1]B3/2 A G/ | G F/ F3/2 | F/ A/ G/ E3/2 | E/ G/ F/ D3/2 |
+w: God will take care of you, through ev- 'ry day, o'er all the way;
+[V:2]G3/2 F E/ | E D/ D3/2 | D/ F/ E/ C3/2 | C/ E/ D/ B,3/2 |
+[V:3]B,3/2 B, B,/ | B, B,/ B,3/2 | F,/ F,/ F,/ A,3/2 | A,/ A,/ F,/ F,3/2 |
+[V:4]E,3/2 E, E,/ | B,, B,,/ B,,3/2 | F,/ F,/ F,/ F,3/2 | F,/ F,/ F,/ B,,3/2 |
+[V:1]F3/2 B B/ | c/B/ c/ !fermata!d3/2 | c/ B/ G/ F/B/ A/ | B3 |]
+w: He will take care * of you, God will take care * of you.
+[V:2]D3/2 F F/ | G G/ ^F3/2 | G/ G/ E/ D C/ | (D/B,/ E/ D3/2) |]
+[V:3]B,3/2 B, B,/ | G, G,/ A,3/2 | G,/ B,/ B,/ F, F,/ | (F,/D,/ G,/ F,3/2) |]
+[V:4]B,,3/2 D, D,/ | E, E,/ !invertedfermata!D,3/2 | E,/ E,/ E,/ F, F,/ | B,,3 |]
+
+X:242
+T:Under His Wings
+C:Words: William Orcutt Cushing, 1896. Music and Setting: 'Under His Wings' Ira David Sankey, 1898.
+M:6/4
+L:1/4
+Q:1/4=110
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Db
+[V:1]F G =G A2 A/ A/ | A B F A G2 | E F
+w: 1.~Un- der His wings I am safe- ly a- bid- ing, Though the
+w: 2.~Un- der His wings, what a re- fuge in sor- row! How the
+w: 3.~Un- der His wings, oh, what pre- cious en- joy- ment! There will
+[V:2]D E =E F2 F/ F/ | F G D C C2 | C D
+[V:3]A, A, B, D2 D/ D/ | D D A, A, A,2 | A, A,
+[V:4]D, D, D, D,2 D,/ D,/ | D, D, D, E, E,2 | A,, A,,
+[V:1]G B A A | A E =E F3 | F G =G A A d |
+w: night deep- ens and temp- ests are wild, Still I can trust Him; I
+w: heart yearn- ing- ly turns to His rest! Of- ten when earth has no
+w: I hide till life's tri- als are o'er; Shel- tered, pro- tec- ted, no
+[V:2]E G F F | F C C D3 | D E =E F F A |
+[V:3]A, A, A, A, | A, A, A, A,3 | A, A, B, D D D |
+[V:4]A,, A,, A,, A,, | A,, A,, A,, D,3 | D, D, D, D, D, F, |
+[V:1]e d B B A2 | B c d d A F | A G E D3 |
+w: know He will keep me, He has re- deemed me, and I am His child.
+w: balm for my heal- ing, There I find com- fort, and there I am blessed.
+w: e- vil can harm me, Rest- ing in Je- sus, I'm safe ev- er- more.
+[V:2]B B G G F2 | G G F F F D | F E C D3 |
+[V:3]D D D D D2 | D C B, A, D A, | A, A, G, F,3 |
+[V:4]G, G, G, D, D,2 | G, G, G, D, D, D, | A,, A,, A,, D,3 |
+[V:1]A F A d3 | c B c d3 | d A F (B A) F | F E4 z |
+w: Un- der His wings, un- der His wings, Who from His love * can sev- er?
+[V:2]F D F F3 | G G G F3 | F F F (G F) D | D C4 x |
+[V:3]D D D A,3 | A, E E A,3 | A, D D D2 A, | A, A,4 z |
+[V:4]D, D, D, D,3 | A, A, A,, D,3 | D, D, D, D,2 F, | A, A,4 x |
+[V:1]D F A d2 c | e d B A3 | B c d (A F) D | E3 D2 z |]
+w: Un- der His wings my soul shall a- bide, Safe- ly a- bide * for- ev- er.
+[V:2]D D F F2 A | G G G F3 | G G F (F D) A, | C3 D2 x |]
+[V:3]F, A, D A,2 D | B, B, D D3 | D A, A, (D A,) F, | G,3 F,2 z |]
+[V:4]D, D, D, D,2 F, | G, G, G,, D,3 | G, E, D, D,2 D, | A,,3 D,2 x |]
+
+X:243
+T:More Love to Thee
+C:Words: Elizabeth Payson Prentis, 1856. Music: 'More Love to Thee' William Howard Doane, 1870. Setting: William Howard Doane, 1870, alt.
+M:4/4
+L:1/4
+Q:1/4=75
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Ab
+[V:1]E2 F E | A3/2 B/ c2 | c2 B A | B3 z | E2 F E |
+w: 1.~More love to Thee, O Christ; More love to Thee; Hear Thou the
+w: 2.~Once earth- ly joy I craved, Sought peace and rest; Now thee a-
+w: 3.~Then shall my lat- est breath, Whis- per Thy praise, This be the
+[V:2]C2 D C | E3/2 E/ E2 | E2 E =D | E3 x | C2 D C |
+[V:3]A,2 A, A, | A,3/2 G,/ A,2 | A,2 B, B, | G,3 z | A,2 A, A, |
+[V:4]A,,2 A,, A,, | C,3/2 E,/ A,2 | A,2 G, F, | E,3 x | A,2 A, A, |
+[V:1]A3/2 B/ c2 | B2 A G | A3 z | d2 d d | d3/2 c/ c2 |
+w: pray'r I make On bend- ed knee; This is my ear- nest plea,
+w: lone I seek, Give what is best; This all my pray'r shall be,
+w: part- ing cry My heart shall raise; This still its pray'r shall be,
+[V:2]E3/2 E/ E2 | F2 E E | E3 x | A2 A A | A3/2 A/ A2 |
+[V:3]A,3/2 G,/ A,2 | D2 C D | C3 z | F2 F F | F3/2 E/ E2 |
+[V:4]C,3/2 E,/ A,2 | D,2 E, E, | A,3 x | A,2 A, A, | A,3/2 A,/ A,2 |
+[V:1]B2 B B | B3/2 A/ A2 | F2 F F | A3 z | B2 A G | A3 z |]
+w: More love, O Christ, to Thee, More love to Thee; More love to Thee.
+w: More love, O Christ, to Thee, More love to Thee; More love to Thee.
+w: More love, O Christ, to Thee, More love to Thee; More love to Thee.
+[V:2]G2 E E | E3/2 E/ E2 | D2 D D | E3 x | F2 E E | E3 x |]
+[V:3]D2 D D | D3/2 C/ C2 | A,2 A, A, | A,3 z | D2 C B, | C3 z |]
+[V:4]E,2 E, E, | E,3/2 A,/ A,2 | D,2 D, D, | C,3 x | B,,2 E, E, | A,,3 x |]
+
+X:244
+T:Jesus Shall Reign
+C:Words: Isaac Watts, 1719. Music: 'Duke Street' John Hatton, 1793. Setting: "Christian Hymns", 1908.
+M:2/2
+L:1/2
+Q:1/2=60
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:Eb
+[V:1]E G/2 A/2 | B (c/2 d/2) | e (d/2 c/2) | B2 | B B/2 B/2 |
+w: 1.~Je- sus shall reign wher- * e'er the * sun Does his suc-
+w: 2.~For Him shall end- less * prayer be * made, And prais- es
+w: 3.~Peo- ple and realms of * ev- ery * tongue Dwell on His
+w: 4.~Bless- ings a- bound wher- * e'er He * reigns; The pri- soner
+w: 5.~Where He dis- plays His * hea- ling * power Death and the
+[V:2]B, E/2 D/2 | E (E/2 A/2) | G (F/2 E/2) | D2 | E E/2 E/2 |
+[V:3]G, B,/2 B,/2 | B, (A,/2 B,/2) | B, (B,/2 =A,/2) | B,2 | G, G,/2 B,/2 |
+[V:4]E, E,/2 F,/2 | G, (A,/2 F,/2) | E, F, | B,,2 | E, E,/2 G,/2 |
+[V:1]c B | A G | F2 | G G/2 F/2 | (E/2 G/2) (B/2 e/2) |
+w: ces- sive jour- neys run; His king- dom stretch * from *
+w: throng to crown His head; His Name, like sweet * per- *
+w: love with sweet- est song; And in- fant voic- * es *
+w: leaps to lose his chains, The wear- y find * e- *
+w: curse are known no more; In Him the tribes * of *
+[V:2]E E | (E/2 D/2) E | D2 | E E/2 D/2 | E E |
+[V:3]A, B, | (C/2 B,/2) B, | B,2 | B, B,/2 A,/2 | (G,/2 B,/2) B, |
+[V:4]A, G, | F, E, | B,,2 | E, E,/2 B,,/2 | E, G, |
+[V:1](c/2 B/2) (A/2 G/2) | F2 | B c/2 d/2 | e3/2 A/2 | G F | E2 |]
+w: shore * to * shore Till moons shall wax and wane no more.
+w: fume * shall * rise With ev- ery morn- ing sac- ri- fice.
+w: shall * pro- * claim Their ear- ly bless- ings on His Name.
+w: ter- * nal * rest, And all the sons of want are blest.
+w: A- * dam * boast More bless- ings than their fa- ther lost.
+[V:2]E (D/2 E/2) | D2 | E E/2 A/2 | (G3/4 F/4 E/2) F/2 | E D | E2 |]
+[V:3](A,/2 B,/2) B, | B,2 | (B,/2 E/2) E/2 B,/2 | B,3/2 C/2 | B, (B,/2 A,/2) | G,2 |]
+[V:4](A,/2 G,/2) (F,/2 E,/2) | B,,2 | G, A,/2 F,/2 | (E,3/4 F,/4 G,/2) A,/2 | B, B,, | E,2 |]
+
+X:245
+T:The Lord's My Shepherd
+C:Words: Psalm 23 from the Scottish Psalter, 1650 alt. by James Leith Macbeth Bain, 1915. Music and Setting: 'Marosa' or 'Brother James' Air' James Leith Macbeth Bain, 1915, alt.
+M:3/2
+L:1/4
+Q:1/2=70
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]D2 | F A d2 A2 | B d A2 G2 | F D D2 C2 | D4
+w: 1.~The Lord's my shep- herd I'll not want, He makes me down to lie
+w: 2.~My soul He doth re- store a- gain, And me to walk doth make.
+w: 3.~Yea, though I walk in death's dark vale, Yet will I fear no ill,
+w: 4.~My ta- ble Thou hast fur- nished well In pre- sence of my foes;
+w: 5.~Good- ness and mer- cy all my days Will sure- ly fol- low me:
+[V:2]D2 | D F F2 F2 | G G F2 C2 | D B, A,2 A,2 | A,4
+[V:3]F,2 | A, D D2 D2 | D D D2 A,2 | A, B, F,2 G,2 | F,4
+[V:4]D,2 | D, D, D,2 D,2 | G,, B,, D,2 E,2 | D, G,, A,,2 A,,2 | D,4
+[V:1]D2 | F A d2 A2 | B d A2 G2 | F D D2 C2 | D4
+w: In pas- tures green He lead- eth me The qui- et wa- ters by.
+w: With- in the paths of bless- ed- ness, E'en for His Own Name's sake;
+w: For Thou art with me, and Thy rod And staff me com- fort still;
+w: My head Thou dost with oil a- noint, And my cup o- ver- flows;
+w: And in my Fa- ther's heart al- ways My dwell- ing place shall be;
+[V:2]D2 | D F F2 F2 | G G F2 C2 | D B, A,2 A,2 | A,4
+[V:3]F,2 | A, D D2 D2 | D D D2 A,2 | A, B, F,2 G,2 | F,4
+[V:4]D,2 | D, D, D,2 D,2 | G,, B,, D,2 E,2 | D, G,, A,,2 A,,2 | D,4
+[V:1]E2 | F D !fermata!D2 E2 | F D !fermata!D2 E2 | F A d2 d2 | d4
+w: He lead- eth me, He lead- eth me, The qui- et wa- ters by,
+w: His Own Name's sake, His Own Name's sake, E'en for His Own Name's sake;
+w: I'll fear no ill, I'll fear no ill, Yet will I fear no ill,
+w: It o- ver- flows, It o- ver- flows, And my cup o- ver- flows;
+w: My dwell- ing place, My dwell- ing place, My dwell- ing place shall be,
+[V:2]C2 | D B, A,2 C2 | D B, A,2 C2 | D C D2 [G2D2] | F4
+[V:3]A,2 | A, B, !invertedfermata!F,2 A,2 | A, B, !invertedfermata!F,2 A,2 | A, A, A,2 B,2 | A,4
+[V:4]A,,2 | D, G,, D,2 A,,2 | D, G,, D,2 A,,2 | D, G, F,2 G,2 | D,4
+[V:1]D2 | F A d2 A2 | B d A2 G2 | F D D2 C2 | D6 |]
+w: In pas- tures green He lead- eth me The qui- et wa- ters by.
+w: With- in the paths of bless- ed- ness, E'en for His Own Name's sake.
+w: For Thou art with me, and Thy rod And staff me com- fort still.
+w: My head Thou dost with oil a- noint, And my cup o- ver- flows.
+w: And in my Fa- ther's heart al- ways My dwell- ing place shall be.
+[V:2]D2 | D F F2 F2 | G G F2 C2 | D B, A,2 A,2 | A,6 |]
+[V:3]F,2 | A, D D2 D2 | D D D2 A,2 | A, B, F,2 G,2 | F,6 |]
+[V:4]D,2 | D, D, D,2 D,2 | G,, B,, D,2 E,2 | D, G,, A,,2 A,,2 | D,6 |]
+
+X:246
+T:Let All Mortal Flesh Keep Silence
+C:Words: from Liturgy of St. James, 4th Century. Translated by Gerard Moultrie, 1864. Music: 'Picardy' traditional French. Setting: "The English Hymnal", 1906, alt.
+M:4/4
+L:1/4
+Q:1/4=120
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:F
+[V:1]D E F G | A2 (A G) | A2 A2 | A A B c | B2 (A G) | A4 |
+w: 1.~Let all mor- tal flesh keep * si- lence, And with fear and trem- bling * stand;
+w: 2.~King of kings, yet born of * Ma- ry, As of old on earth He * stood,
+w: 3.~Rank on rank the host of * hea- ven Spreads its van- guard on the * way,
+w: 4.~At His feet the six wingèd * ser- aph, Che- ru- bim with sleep- less * eye,
+[V:2]A,4 | D2 (F E) | D2 F2 | D4 | D2 C2 | C4 |
+[V:3]F,4 | F,2 D2 | D2 D2 | F,2 F,2 | F,3 E, | F,4 |
+[V:4]D,4 | D,2 B,,2 | F,,2 D,,2 | D,2 C, A,, | G,,2 C,2 | F,,4 |
+[V:1]D E F G | A2 (A G) | A2 A2 | A A B c | B2 (A G) | A4 |
+w: Pon- der no- thing earth- ly * mind- ed, For with bles- sing in His * hand,
+w: Lord of lords, in hu- man * ves- ture, In the bo- dy and the * blood;
+w: As the Light of light de- * scend- eth From the realms of end- less * day,
+w: Veil their fa- ces to the * pre- sence, As with cease- less voice they * cry:
+[V:2]D4 | D2 D2 | D2 F2 | F2 G A | D4 | ^C4 |
+[V:3]F,4 | F,2 B,2 | A,2 D2 | F,4 | F,2 (D, G,) | E,4 |
+[V:4]B,,4 | F,,2 G,,2 | F,,2 D,,2 | D,2 C, F,, | B,,4 | A,,4 |
+[V:1]A A d A | G3 F | (D F A F) | E4 | A A d A | G2 (E F) | D4 |]
+w: Christ our God to earth de- scend- * * * eth, Our full hom- age to de- * mand.
+w: He will give to all the fai- * * * thful His own self for heav'n- ly * food.
+w: That the pow'rs of hell may va- * * * nish As the dark- ness clears a- * way.
+w: Al- le- lu- * ia, Al- le- * lu- * ia Al- le- lu- ia, Lord Most * High!
+[V:2]D4 | B,4 | A,3 B, | C4 | D3 C | D2 C2 | A,4 |]
+[V:3]D,4 | D,4 | F,4 | E,4 | D,4 | D,2 (G, A,) | F,4 |]
+[V:4]^F,,4 | G,,4 | D,4 | A,,4 | F,,4 | G,,2 (C, A,,) | D,4 |]
+
+X:247
+T:All Glory, Laud, and Honor
+C:Words: Theodulf of Orleans, circa 820. Translated by John Mason Neale, 1851. Music: 'Valet Will Ich Dir Geben' or 'St. Theodulph' Melchior Teschner, 1615. Setting: Presbyterian Hymnal, 1911.
+M:4/4
+L:1/4
+Q:1/4=140
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:C
+[V:1]"^Refrain" C | G G A B | c2 c e | d c A B | c3
+w: All glo- ry, laud and hon- or, To Thee, Re- deem- er, King,
+[V:2]C | C/D/ E C F | (F E/D/) E G | G G F D | E3
+[V:3]E, | E,/F,/ G, F, G, | G,2 G, C | B, C A, G, | G,3
+[V:4]C, | C, C, F, D, | C,2 C, C, | G, E, F, G, | C,3
+[V:1]C | G G A B | c2 c e | d c A B | c3 |]
+w: To Whom the lips of child- ren Made sweet ho- san- nas ring.
+[V:2]C | C/D/ E C F | (F E/D/) E G | G G F D | E3 |]
+[V:3]E, | E,/F,/ G, F, G, | G,2 G, C | B, C A, G, | G,3 |]
+[V:4]C, | C, C, F, D, | C,2 C, C, | G, E, F, G, | C,3 |]
+[V:1]"^Verse" c | e e d c | B2 B B | c B A A | G3
+w: 1.~Thou art the King of Is- rael, Thou Da- vid's ro- yal Son,
+w: 2.~The com- pa- ny of an- gels Are prais- ing Thee on High,
+w: 3.~The peo- ple of the He- brews With palms be- fore Thee went;
+w: 4.~To Thee, be- fore Thy pa- ssion, They sang their hymns of praise;
+w: 5.~Thou didst ac- cept their prais- es; Ac- cept the prayers we bring,
+[V:2]F | E E G G | (^F A) G G | E G E ^F | G3
+[V:3]A, | C C D G, | (A, D) D E | E D A,/B,/ C | B,3
+[V:4]F, | C, A,, B,, E, | (D, ^F,) G, E, | A,, B,, C, D, | G,,3
+[V:1]G | E G A G | (G F) E G | F E D D | "^To Refrain" C3 ||
+w: Who in the Lord's Name com- * est, The King and Bless- ed One.
+w: And mor- tal men and all * things Cre- at- ed make re- ply.
+w: Our prayer and praise and an- * thems Be- fore Thee we pre- sent.
+w: To Thee, now high ex- alt- * ed, Our me- lo- dy we raise.
+w: Who in all good de- light- * est, Thou good and gra- cious King.
+[V:2]D | C B, A, C | (D B,) C C | C C C B, | C3 ||
+[V:3]G, | G, G, C G, | G,2 G, G, | A, G, G,3/2 F,/ | E,3 ||
+[V:4]B,, | C, E, F, E, | (B,, G,,) C, E, | F, C, G,, G,, | C,3 ||
+
+X:248
+T:We Gather Together
+C:Words: Anonymous circa 1597. Translated Theodore Baker, 1894. Music: 'Kremser' Traditional Dutch circa 1597. Setting: Eduard Kremser, 1877.
+M:3/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:D
+[V:1]A | A3/2 B/ A | F G A | G3/2 F/ E | F D
+w: 1.~We ga- ther to- ge- ther to ask the Lord's bless- ing;
+w: 2.~Be- side us to guide us, our God with us join- ing,
+w: 3.~We all do ex- tol Thee, Thou Lea- der tri- um- phant,
+[V:2]D | D3/2 D/ D | D D D | D3/2 D/ C | D D
+[V:3]F, | F,3/2 G,/ F, | A, A, A, | B,3/2 B,/ C | A, F,
+[V:4]D, | D,3/2 D,/ D, | D, E, F, | E,3/2 E,/ A, | D, D,
+[V:1]A | A3/2 B/ c | d3/2 e/ c | B3/2 A/ B | A2
+w: He cha- stens and ha- stens His will to make known.
+w: Or- dain- ing, main- tain- ing His king- dom di- vine;
+w: And pray that Thou still our De- fen- der will be.
+[V:2]F | E3/2 E/ E | F E E | F3/2 F/ ^G | E2
+[V:3]A, | A,3/2 A,/ A, | A, ^G, A, | A,3/2 D/ D | C2
+[V:4]D, | C,3/2 C,/ C, | B,, E, A,, | D,3/2 B,,/ E, | A,,2
+[V:1]A | A3/2 B/ c | d A A | (A3/2 B/) G/A/ | F D
+w: The wi- cked op- pres- sing now cease * from dis- tres- sing.
+w: So from the be- gin- ning the fight * we were win- ning;
+w: Let Thy con- gre- ga- tion es- cape * trib- u- la- tion;
+[V:2]E | E3/2 E/ E | D D D | D2 C/C/ | D D
+[V:3]C | C3/2 B,/ A, | A, A, A, | B,2 A,/A,/ | A, F,
+[V:4]A, | G,3/2 G,/ G, | F, F, F, | E,2 A,/A,/ | D, D,
+[V:1]D | G3/2 A/ B/G/ | (A3/2 G/) F/F/ | G E3/2 D/ | D2 |]
+w: Sing prai- ses to His Name; * He for- gets not His own.
+w: Thou, Lord, were at our side, * all * glo- ry be Thine!
+w: Thy Name be ev- er praised! * O * Lord, make us free!
+[V:2]D | D3/2 D/ D/D/ | E2 D/D/ | D C3/2 D/ | D2 |]
+[V:3]F, | G,3/2 F,/ G,/G,/ | (E, A,) A,/A,/ | G, G,3/2 F,/ | F,2 |]
+[V:4]D, | B,,3/2 A,,/ G,,/B,,/ | C,2 D,/D,/ | E, A,,3/2 D,/ | D,2 |]
+
+X:249
+T:All Praise to Thee, My God, This Night
+C:Words: Thomas Ken, circa 1674. Music: 'Tallis' Canon' Thomas Tallis, circa 1567. Setting: "A Hymnal" (Episcopal), 1916.
+M:4/4
+L:1/4
+Q:1/4=100
+%%staves (1 2) | (3 4)
+V:1 clef=treble
+V:2
+V:3 clef=bass
+V:4
+K:G
+[V:1]G | G F G G | A A B G | c c B B | A A G
+w: 1.~All praise to Thee, my God, this night, For all the bless- ings of the light!
+w: 2.~For- give me, Lord, for Thy dear Son, The ill that I this day have done,
+w: 3.~Teach me to live, that I may dread The grave as lit- tle as my bed.
+w: 4.~O may my soul on Thee re- pose, And with sweet sleep mine eye- lids close,
+w: 5.~When in the night I sleep- less lie, My soul with heav'n- ly thoughts sup- ply;
+[V:2]D | D D B, D | E D D G | E F G D | E D D
+[V:3]B, | A, A, G, G, | G, F, G, G, | A, A, B, G, | C C B,
+[V:4]G, | D, D, E, B,, | C, D, G,, B,, | A,, A,, G,, G, | G, F, G,
+[V:1]d | c A B B | A A G D | E F G B | A A G |]
+w: Keep me, O keep me, King of kings, Be- neath Thine own al- migh- ty wings.
+w: That with the world, my- self, and Thee, I, ere I sleep, at peace may be.
+w: Teach me to die, that so I may Rise glo- rious at the judg- ment day.
+w: Sleep that may me more vig- 'rous make To serve my God when I a- wake.
+w: Let no ill dreams dis- turb my rest, No pow'rs of dark- ness me mo- lest.
+[V:2]G | E D D D | E F G G, | E D B, D | C A, B, |]
+[V:3]B, | A, A, G, D | C A, B, B, | A, A, G, D, | E, F, G, |]
+[V:4]G, | A, F, G, G,, | C, D, G,, B,, | C, D, E, B,, | C, D, G,, |]
