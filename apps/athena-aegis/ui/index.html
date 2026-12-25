@@ -320,14 +320,9 @@
         <div class="oly-part" id="settings-permissions" hidden>
           <header><button type="button" class="oly-button oly-back"><span aria-hidden="true">‹</span> Settings</button><h2 id="permissions-title" tabindex="-1">Tool permissions</h2></header>
           <div class="oly-prefs">
-            <div class="oly-pref tool-settings" id="permission-settings">
-              <ul class="oly-says">
-                <li><b>Deny</b> She cannot do it.</li>
-                <li><b>Ask</b> She stops and waits for your yes, every time.</li>
-                <li><b>Allow</b> She goes ahead. Writing or moving a file, opening an app, reading a page you name and the weather still wait for your yes.</li>
-              </ul>
+            <div id="permission-settings">
+              <p id="tool-permissions-hint" class="tool-promise"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-permissions.svg)" aria-hidden="true"></span><span>Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.</span></p>
               <div id="tool-permissions"></div>
-              <small id="tool-permissions-hint">Fetch a web page starts at Allow, so she can search the internet and look things up. Words from your question may then go to DuckDuckGo, Wikipedia or Google, or to Tavily if you saved a search key of your own. Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.</small>
             </div>
             <div class="oly-pref search-key" id="search-key-settings"></div>
           </div>
@@ -482,7 +477,7 @@
   </article>
   <section class="w-consent" data-w="consent" role="alertdialog" aria-labelledby="world-consent-title" hidden>
     <h2 id="world-consent-title">Let Athena read live world sources?</h2>
-    <p>She will contact public sites from this device: <span data-w="consent-hosts"></span>. No account, key or personal detail is sent. You can turn any layer off, or set Fetch a web page to Deny to stop them all.</p>
+    <p>She will contact public sites from this device: <span data-w="consent-hosts"></span>. No account, key or personal detail is sent. You can turn any layer off, or set Web access to Deny in Tool permissions to stop them all.</p>
     <div><button type="button" class="w-gold" data-w="allow">Allow</button><button type="button" data-w="refuse">Not now</button></div>
   </section>
   <div class="w-athena" data-w="athena" role="status" aria-live="polite" hidden>

@@ -31,7 +31,7 @@ const reasonOf = error => String(error?.message ?? error).slice(0, 220);
 /** Decide a lookup before anything leaves the device. */
 export function planNow(words, { permission, native }) {
   if (words && screenInput(words).length) return { ok: false, aegis: true, reason: "Aegis blocked this lookup. Nothing was sent." };
-  if (permission === "deny") return { ok: false, reason: "Fetch a web page is set to Deny in Tool permissions, so nothing was looked up." };
+  if (permission === "deny") return { ok: false, reason: "Web access is set to Deny in Tool permissions, so nothing was looked up." };
   if (!native) return { ok: false, reason: "This browser preview cannot look things up. Open the installed Athena app." };
   return { ok: true, ask: permission !== "allow" };
 }

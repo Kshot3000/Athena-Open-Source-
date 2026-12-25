@@ -97,7 +97,7 @@ export const AGENT_TOOL_NAMES = Object.freeze(Object.keys(TOOLS));
 /** The permission id that governs a runner, or undefined for an unknown one. */
 export const permissionIdFor = name => Object.hasOwn(TOOLS, name) ? TOOLS[name].toolId : undefined;
 /** Tool ids whose every call the owner approves, under any setting but deny. */
-const ALWAYS_ASK = new Set(["file-write", "web-fetch", "weather", "file-move", "app-open"]);
+export const ALWAYS_ASK = new Set(["file-write", "web-fetch", "weather", "file-move", "app-open"]);
 const utf8 = new TextEncoder();
 const refuse = reason => Object.freeze({ ok: false, reason });
 

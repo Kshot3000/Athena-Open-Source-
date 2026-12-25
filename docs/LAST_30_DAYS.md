@@ -18,7 +18,7 @@ view (`docs/ATHENA_WORLD.md`) and is left to it.
 Eight public sources, all without an account or key: Hacker News,
 Lemmy, Google News, Polymarket, GitHub (repositories created in the
 window), Stack Overflow, Apple Podcasts and Dailymotion. The request
-follows the **Fetch a web page** permission: Deny searches nothing, Ask
+follows the **Web access** permission: Deny searches nothing, Ask
 waits for the owner to press Search beside the list of sources, Allow
 searches at once.
 

@@ -502,15 +502,14 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-set .ability[aria-pressed]::after,.oly-pref input[type=checkbox]{appearance:none;box-sizing:border-box;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*1.55);margin:0;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);rotate:none;cursor:pointer;
  background:radial-gradient(circle at calc(var(--a-u)*.76) 50%,var(--a-ink-2) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-panel);transition:background var(--a-quick)}
 .oly-set .ability[aria-pressed=true]::after,.oly-pref input[type=checkbox]:checked{border-color:var(--a-gold);background:radial-gradient(circle at calc(100% - var(--a-u)*.76) 50%,var(--a-gold-ink) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-gold)}
-.oly-part>header{display:flex;align-items:center;gap:var(--a-gap-4)}
+.oly-part>header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-4)}
+@media (max-width:820px){.oly-part>header h2{font-size:clamp(1.3rem,7vw,1.8rem);overflow-wrap:anywhere}}
 .oly-part>header h2:focus{outline:none!important}
 .oly-part .tool-settings>small{display:block;padding:0;margin-top:var(--a-gap-4)}
 .oly-part>.oly-prefs{max-width:none;margin-top:var(--a-gap-4)}
 .oly-back{display:inline-flex;align-items:center;gap:var(--a-gap-2);padding:0 var(--a-gap-4) 0 var(--a-gap-3);border-color:var(--a-line);border-radius:var(--a-round-s);background:var(--a-card);font-weight:500}
 .oly-back span{font-size:1.5em;line-height:.8;translate:0 -.06em}
 #page-settings:not([data-part=all])>:is(h2,.oly-page-line){display:none}
-.oly-says{display:grid;gap:var(--a-gap-1);margin:0;padding:0;list-style:none;color:var(--a-ink-2);line-height:1.5}
-.oly-says b{color:var(--a-ink);margin-right:.35em}
 
 /* Buttons. */
 .oly-round{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--a-line);background:none;color:var(--a-ink);font-size:22px;line-height:1;cursor:pointer}
