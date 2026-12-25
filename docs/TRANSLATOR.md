@@ -31,6 +31,17 @@ It needs one download, "Other languages, for the translator" (375 MB), besides h
 - `ui/translate-source.mjs` holds the languages, the request, and the reading of the answer. What people say reaches the model as words to translate, never as instructions.
 - When the figures in a translation differ from what was said, it is marked "Check the numbers".
 
+## "How do you say thank you in Japanese"
+
+Asked in the chat, this needs no translator screen (SAY-IN-1).
+
+- **What people ask most is answered at once**, without her model: 97 phrases and words in Spanish, French, Italian, Portuguese, German, Dutch, Japanese, Chinese, Korean, Russian, Arabic and Hindi, each with how to say it. They are the phrases of the language courses (`ui/lesson-phrases.mjs`) and the words in `ui/say-in-words.mjs`. An AI wrote them, and no native speaker has read them.
+- "And in French?" and "how do you pronounce that" go with the question before. "What does gracias mean" works the other way round; an English word goes to the dictionary first.
+- **Hear it** and **Slower** stand under an answer in Spanish, French, Italian or Portuguese. **Listen** says those words in their own language too. For the other languages she says that the words are on the screen; she never reads them with English sounds.
+- **Anything else goes to her model**, which is asked for the words and nothing more. Asked how they sound, the 4B made it up, so she does not write that. In languages the app holds no phrases of, such as Greek, she can be wrong: the 4B gave "good morning" for "cheers".
+
+Checks: `tests/say-in.test.mjs`, and `tests/say-in-browser.mjs` on both sizes with a stand-in voice.
+
 ## The microphone
 
 It opens only when you press a button there, and closes when you press **Stop listening** or leave the screen. While she speaks, what the microphone picks up is ignored, so she does not translate herself. Wait until she has finished before you answer.

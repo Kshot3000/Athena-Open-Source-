@@ -6327,6 +6327,8 @@ export default {
   "Copy it, and keep it in your password manager or on paper.": "Cópiala y guárdala en tu gestor de contraseñas o en papel.",
   "Dictionary": "Diccionario",
   "Dictionary · on this device": "Diccionario · en este dispositivo",
+  "Phrases · on this device": "Frases · en este dispositivo",
+  "Hear it slower": "Escuchar más despacio",
   "What words mean, and better ones": "Qué significan las palabras, y otras mejores",
   "What a word means, other words for it and its opposite, with no internet": "Qué significa una palabra, otras parecidas y su contrario, sin internet",
   "Another word for happy": "Another word for happy",

@@ -9,6 +9,7 @@ const NAMES = Object.freeze({
   reminder: ["Reminder · on this device", "nav-reminders"],
   routine: ["Your routine · on this device", "nav-reminders"],
   ticks: ["Your checklist · on this device"],
+  sayin: ["Phrases · on this device", "nav-translate"],
   exact: ["Worked out · on this device"],
   clock: ["Stopwatch · on this device"],
   chance: ["Picked by chance · on this device"],

@@ -326,7 +326,7 @@ quick | convert 5 miles to kilometers
 quick | how many ounces in a cup
 quick | spell necessary
 word | what does ubiquitous mean
-quick | translate good morning to Spanish
+sayin | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
 chat | who was the first person on the moon
@@ -511,8 +511,8 @@ translate | help me talk to someone who speaks French
 translate | be our interpreter, she speaks German
 translate | I need a translator for Italian
 translate | start the live translator
-translate/chat | how do you say thank you in Japanese
-chat | translate where is the bathroom to French
+sayin | how do you say thank you in Japanese
+sayin | translate where is the bathroom to French
 lesson | teach me how photosynthesis works
 lesson | I want to learn Spanish
 lesson | help me study for my biology test

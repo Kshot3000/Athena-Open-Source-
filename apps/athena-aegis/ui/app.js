@@ -196,6 +196,7 @@ import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
+import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, withSayIn } from "./say-in.mjs";
 import { createBook } from "./words-book.mjs";
 import { createWordsView } from "./words-view.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
@@ -381,8 +382,13 @@ function warmVoice(){
 }
 let neuralPlayer=null;
 const tongues=createTongues((name,args)=>globalThis.__TAURI__.core.invoke(name,args));
+// SAY-IN-1: words of another language in an answer of hers, said in that language by the same player.
+const saidInTongue=new Map();
 const hearWords=audio=>tongues.hear(audio,packSound);
-const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>tongues.speak(command,{...words,pace:PACES[paceAt(state.voice.rate)]})});
+const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>{
+  const pace=PACES[paceAt(state.voice.rate)],lang=saidInTongue.get(words.text);
+  return lang?nativeInvoke("athena_speak_in",{text:words.text,lang,pace}):tongues.speak(command,{...words,pace});
+}});
 // ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
 const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
 let meaningTimer=0;
@@ -1325,6 +1331,15 @@ function messageActions(thread,m){
     go.addEventListener("click",()=>carryOut(offer,"Remind me",thread,{keepDraft:el.prompt.value}));
     bar.prepend(go);
   }
+  // SAY-IN-1: the words of another language, in her voice where she speaks it.
+  const saying=sayingOf(thread,m);
+  if(saying&&tongueVoices?.includes(saying.code))for(const [label,pace] of [["Slower",.75],["Hear it",1]]){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent=label;
+    go.setAttribute("aria-label",pace===1?"Hear it":"Hear it slower");
+    go.addEventListener("click",()=>void hearSaying(saying,pace));
+    bar.prepend(go);
+  }
   // OWN-HOWTO-1: "Show me" lights up the place her answer speaks of.
   const place=thread.messages.at(-1)===m&&shownFor.get(m);
   if(place&&placeOf(place)){
@@ -1799,7 +1814,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
+      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseSayInRequest(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -2286,6 +2301,37 @@ function speakNextChunk(){
 }
 /** What she says once an answer has been read to its end. */
 let voiceAsked=null,afterSpeech=null;
+// SAY-IN-1: what the owner asked before the question at `at`, newest first: "and in French?" goes with it.
+const askedUpTo=(messages,at=messages.length)=>messages.slice(Math.max(0,at-24),at).filter(m=>m.role==="user"&&typeof m.content==="string").map(m=>m.content).slice(-8).reverse();
+let tongueVoices=null,tonguesAsked=0;
+/** The languages she can say aloud here. Asked again now and then while there are none: her voice may still be on its way. */
+function learnTongues(){
+  if(!nativeAvailable()||tongueVoices?.length||Date.now()-tonguesAsked<20_000)return null;
+  tonguesAsked=Date.now();
+  return Promise.resolve(nativeInvoke("athena_languages")).then(can=>{tongueVoices=can?.speaks??[];if(tongueVoices.length)renderMessages();},()=>{});
+}
+/** The words of another language in an answer: {words, code}, or null. */
+function sayingOf(thread,m){
+  if(m.role!=="assistant"||m.cut||m.source&&m.source!=="sayin")return null;
+  const at=thread?.messages.indexOf(m)??-1,ask=at>0?thread.messages[at-1]:null;
+  if(ask?.role!=="user"||typeof ask.content!=="string"||ask.content.length>320)return null;
+  const saying=sayingIn(m.content,ask.content,askedUpTo(thread.messages,at-1),m.source==="sayin");
+  if(saying)void learnTongues();
+  return saying;
+}
+/** Read aloud, an answer of the app is said in the language it is about, and never with English sounds. */
+function sayingPlan(m){
+  const saying=!m.source||m.source==="sayin"?sayingOf(state.threads.find(t=>t.messages.includes(m)),m):null;if(!saying)return null;
+  // Of her model's answers, only one that is those words and nothing more.
+  if(!m.source&&(m.content.replaceAll("*","").trim()!==saying.words||!tongueVoices?.includes(saying.code)))return null;
+  const parts=sayingAloud(saying,tongueVoices??[]);if(parts.length>1)saidInTongue.set(parts[1],saying.code);
+  return Object.freeze({speakable:true,chunks:Object.freeze(parts.map((text,index)=>Object.freeze({index,text,final:index===parts.length-1}))),truncated:false,before:"",refused:null,reason:"The app's own answer, in two languages."});
+}
+async function hearSaying(saying,pace=1){
+  if(mustBeQuiet()){info("The microphone is in use. Stop that first, then press it again.");return;}
+  stopMic();
+  try{await sayInTongue([saying.words],saying.code,pace);}catch{info("Her voice stopped working, so go by the spelling.");}
+}
 function startSpeechStream(m,growing=null,from=0){
   // A reminder that came due while she was closed is ready before her voice
   // is: it waits for that answer instead of failing on it.
@@ -2302,7 +2348,7 @@ function startSpeechStream(m,growing=null,from=0){
     state.speechMessage=null;
   }
   // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
-  const plan=growing??speechChunkPlan({text:m.content,gatePassed:true,persona:"athena",from});
+  const plan=growing??sayingPlan(m)??speechChunkPlan({text:m.content,gatePassed:true,persona:"athena",from});
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
@@ -2943,6 +2989,7 @@ const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
   ...state.statements.filter(s=>s.threadId!==t?.id).map(s=>({text:s.text,ts:s.ts})),
   ...(childHere?[]:book.events()).filter(e=>/\S (?:birthday|anniversary)$/i.test(e.title)).map(e=>({text:e.title,ts:0,date:new Date(e.start)}))];
+const withSayInNote=(messages,question,before)=>withSayIn(messages,question,askedUpTo(before));
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
@@ -4706,12 +4753,12 @@ function handleLessonRequest(request,content,t,options={}){
 }
 // TRANSLATE-1: Athena between two people who speak different languages. She
 // says each line in her own voice, through a player of its own.
-let translateLang="en",translateStop=0;
-const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang})});
-async function sayInTongue(words,lang){
+let translateLang="en",translateStop=0,translatePace=1;
+const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang,...(translatePace!==1&&{pace:translatePace})})});
+async function sayInTongue(words,lang,pace=1){
   const mine=++translateStop;translatePlayer.stop();if(!words.length)return;
   if(state.speechStream==="speaking")stopSpeech();
-  const chunks=words.map((text,index)=>({text,index}));translateLang=lang;
+  const chunks=words.map((text,index)=>({text,index}));translateLang=lang;translatePace=pace;
   for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
 }
 const translator=createTranslator($("translate"),{
@@ -4721,7 +4768,7 @@ const translator=createTranslator($("translate"),{
   openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
   async speak(parts,lang){
-    const mine=++translateStop,chunks=parts.map((text,index)=>({text,index}));translateLang=lang;
+    const mine=++translateStop,chunks=parts.map((text,index)=>({text,index}));translateLang=lang;translatePace=1;
     for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
   },
   hush(){translateStop++;translatePlayer.stop();},voiceLevel:()=>mouthOpenness(translatePlayer.sound().rms),
@@ -5683,6 +5730,9 @@ async function sendMessage(options={}){
   // What the home's own things are called decides, so nothing else is caught.
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
+  // SAY-IN-1: "how do you say thank you in Japanese", "and in French?", "what is danke in English".
+  const sayIn=!task&&!seeing&&!about&&!options.replaceTail&&!options.restoreOnFailure?parseSayInRequest(said,askedUpTo(current()?.messages??[])):null;
+  if(sayIn){const it=current();if(it){await learnTongues();handleQuickRequest({answer:sayIn.answer,source:"sayin"},content,it,options);return;}}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current())):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
@@ -5706,7 +5756,9 @@ async function sendMessage(options={}){
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
   // A child's dictionary would need another book: this one has every word.
   const wordRequest=!task&&!seeing&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(content)??parseWordRequest(said):null;
-  if(wordRequest){const vt=current();if(vt&&await handleWordRequest(wordRequest,content,vt,options))return;}
+  if(wordRequest){const vt=current();if(vt&&await handleWordRequest(wordRequest,content,vt,options))return;
+    // "What does gracias mean": no English word, and one the app knows.
+    const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}
   const drawRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseDrawRequest(asked):null;
   if(drawRequest){const kt=current();if(kt){await handleDrawRequest(drawRequest,content,kt,options);return;}}
   const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved):null;
@@ -5853,7 +5905,7 @@ async function sendMessage(options={}){
   const recipeAsked=recipeWanted||recipeChanged;
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),question),question),question),question),question),photo);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),question),question),question,baseMessages),question),question),question),photo);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // LOOK-UP-1: "look up", "search for" and "google" are a search, not a wish she may pass over.
   const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
@@ -7061,7 +7113,7 @@ mountModelsPage();
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
