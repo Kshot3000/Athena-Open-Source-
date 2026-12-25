@@ -24,7 +24,7 @@
 .w-ask input::placeholder{color:var(--muted);opacity:1}
 .w-panel,.w-card,.w-consent,.w-athena{background:var(--glass);border:1px solid var(--edge);border-radius:calc(12*var(--a-px));backdrop-filter:blur(calc(12*var(--a-px)))}
 /* The globe is the picture: one panel at a time, opened from its button. */
-.w-panel{display:none;position:absolute;z-index:2;top:calc(128*var(--a-px));max-height:calc(100% - calc(250*var(--a-px)));width:calc(364*var(--a-px));max-width:calc(100% - calc(24*var(--a-px)));overflow:auto;scrollbar-width:thin;padding:calc(12*var(--a-px)) calc(14*var(--a-px));overscroll-behavior:contain;}
+.w-panel{display:none;position:absolute;z-index:2;top:calc(128*var(--a-px));max-height:calc(100% - calc(250*var(--a-px)));width:calc(364*var(--a-px));max-width:calc(100% - calc(24*var(--a-px)));overflow:auto;padding:calc(12*var(--a-px)) calc(14*var(--a-px));overscroll-behavior:contain;}
 .w-panel h2{font-size:var(--a-type);font-weight:700;margin-bottom:calc(8*var(--a-px));color:#f3e3bd}
 .w-panel h2 small{font-weight:500;color:var(--muted);margin-left:calc(6*var(--a-px))}
 .w-layers,.w-events{left:calc(16*var(--a-px))}.w-events{width:min(calc(340*var(--a-px)),calc(100% - calc(32*var(--a-px))))}
