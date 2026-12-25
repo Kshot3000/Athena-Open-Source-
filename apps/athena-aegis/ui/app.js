@@ -284,7 +284,7 @@ import { parseScreenName } from "./screen-names.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
 import { createTour, parseTourRequest } from "./tour.mjs";
 import { createDrop, kindOf } from "./drop.mjs";
-import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel } from "./skill-library.mjs";
+import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel, skillNow } from "./skill-library.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
 import { createAddonsView } from "./addons-view.mjs";
@@ -1677,6 +1677,7 @@ function renderAttached(){
 // a document. It goes to the model only; the owner's message stays as they wrote it.
 const SKILL_KEY="athena.custom-skills.v1";
 const allSkills=()=>{try{return[...BUILTIN_SKILLS,...readCustomSkills(deviceStorage().getItem(SKILL_KEY))];}catch{return BUILTIN_SKILLS;}};
+skillNow.read=()=>current()?.skill??null;
 function renderSkill(){
   const box=$("attached-skill"),skill=current()?.skill,shown=skill?`${skill.name}/${state.busy}`:"";
   if((state.skillShown??"")===shown)return;
@@ -6438,7 +6439,9 @@ $("attach-photo-file").addEventListener("change",event=>{const file=event.target
 // 12,000 characters and used to cut off the rest without a word.
 const PASTE_LIMIT=6000;
 document.addEventListener("athena:document",event=>void attachDocument(event.detail));
-document.addEventListener("athena:skill",event=>{const refused=takeSkill(event.detail);info(refused||`${event.detail.name} is on. Ask your question.`);closeMenu();el.prompt.focus();});
+document.addEventListener("athena:skill",event=>{
+  if(!event.detail){if(answering())info("Wait for the current step to finish, then choose the skill.");else dropSkill();closeMenu();el.prompt.focus();return;}
+  const refused=takeSkill(event.detail);info(refused||`${event.detail.name} is on. Ask your question.`);closeMenu();el.prompt.focus();});
 // DROP-1: files dropped anywhere on the window, or pasted into the box.
 function takeFiles({to,files}){
   // Photos is open: photos dropped on it are looked at there.

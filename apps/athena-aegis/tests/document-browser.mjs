@@ -30,14 +30,14 @@ try {
     assert.match(draft,/revised date/); assert.match(draft,/dispatch.md/);
     assert.match(draft,/L2 \| Revised: Friday/); assert.doesNotMatch(draft,/Monday/);
     await addMenu(page,"Add text");
-    assert.equal(await page.getByLabel("Your text").inputValue(),"");
-    await page.getByLabel("Your text").fill("Unsaved scratch");
+    assert.equal(await page.getByRole("textbox",{name:"Your text"}).inputValue(),"");
+    await page.getByRole("textbox",{name:"Your text"}).fill("Unsaved scratch");
     await page.locator('#document-close').click();
     assert.equal(await page.locator("#prompt").inputValue(),draft);
     // ADD-TEXT-2: the whole text becomes a document to ask about.
     await addMenu(page,"Add text");
     assert.equal(await page.evaluate(()=>document.activeElement.id),"document-text");
-    await page.getByLabel("Your text").fill("The ferry leaves on Friday at nine.");
+    await page.getByRole("textbox",{name:"Your text"}).fill("The ferry leaves on Friday at nine.");
     assert.equal(await page.locator("#document-note").textContent(),"7 words");
     await page.getByRole("button",{name:"Ask about this text"}).click();
     await page.locator("#attached-document",{hasText:"Pasted text"}).waitFor();
@@ -213,16 +213,16 @@ try {
     await prompt.fill("");
     await openAbility(page,"nav-skills");
     const skills = page.getByRole("dialog",{name:"Skills"});
-    await skills.getByRole("button",{name:/^Aegis risk review/}).click();
+    await skills.getByRole("button",{name:/^Risk check/}).click();
     // It stays beside the Ask bar and leaves the draft alone.
     const chip=page.locator("#attached-skill");
-    assert.match(await chip.textContent(),/Aegis risk review/);
+    assert.match(await chip.textContent(),/Risk check/);
     assert.equal(await prompt.inputValue(),"");
-    await chip.getByRole("button",{name:"Stop using Aegis risk review"}).click();
+    await chip.getByRole("button",{name:"Stop using Risk check"}).click();
     assert.equal(await chip.isHidden(),true);
     assert.equal(await page.evaluate(()=>window.requests.length),22);
     await openAbility(page,"nav-skills");
-    await skills.getByRole("button",{name:"Write your own"}).click();
+    await skills.getByRole("button",{name:/^Write your own/}).click();
     await skills.getByLabel("Or take it from a Markdown file").setInputFiles({
       name:"SKILL.md", mimeType:"text/markdown", buffer:Buffer.from("---\nname: Standup notes\n---\nExtract blockers.")
     });
@@ -231,7 +231,8 @@ try {
     await skills.getByText("Skill saved on this device.").waitFor();
     await page.reload();
     await openAbility(page,"nav-skills");
-    await skills.getByRole("button",{name:"Read and change Standup notes"}).click();
+    await skills.getByRole("button",{name:"Look inside Standup notes"}).click();
+    await skills.getByRole("button",{name:"Change it"}).click();
     assert.equal(await skills.getByLabel("How she should work").inputValue(),"Extract blockers.");
     await skills.getByRole("button",{name:"Use it in this chat"}).click();
     assert.match(await chip.textContent(),/Standup notes/);
