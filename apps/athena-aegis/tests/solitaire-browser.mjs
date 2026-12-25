@@ -37,7 +37,8 @@ try {
     // A hint lights a move up, and the second press plays it.
     await press("hint"); await page.waitForSelector("#solitaire [data-lit]"); await inside("hint"); await shot(`${size}-hint`); const told = (await game()).moves; await press("hint"); assert.equal((await game()).moves, told + 1);
     // Every way to move a card: dragged to a place that takes it, dragged to one that does not, and pressed.
-    const drag = async (from, to) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 }); await page.mouse.move(...to, { steps: 4 }); if (!done.includes("drag")) await shot(`${size}-drag`); await page.mouse.up(); }, done = [];
+    const finger = touch && await context.newCDPSession(page), feel = (type, ...points) => finger.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
+    const drag = async (from, to) => { if (touch) { await feel("touchStart", from); for (let part = 1; part <= 6; part++) await feel("touchMove", [from[0] + (to[0] - from[0]) * part / 6, from[1] + (to[1] - from[1]) * part / 6]); await shot(`${size}-drag`); await feel("touchEnd"); return page.waitForTimeout(350); /* the browser takes no press while it thinks of a flick */ } await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 }); await page.mouse.move(...to, { steps: 4 }); if (!done.includes("drag")) await shot(`${size}-drag`); await page.mouse.up(); }, done = [];
     for (let round = 0; round < 80 && !done.includes("drag"); round++) {
       const now = await game(), next = findWay(now.table, 1)[0];
       if (next === "turn" || next.to >= 7 || topOf(now.table.piles[next.to]) < 0) { await press("hint"); await page.waitForFunction(() => document.querySelector("#solitaire [data-lit]")); await press("hint"); continue; }

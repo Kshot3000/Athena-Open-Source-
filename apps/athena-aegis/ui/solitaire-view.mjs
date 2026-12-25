@@ -131,7 +131,9 @@ export function createSolitaireView(root, host) {
     dragged = true; for (const node of nodes) flag(node, "held", false); for (const slot of slots.values()) flag(slot, "over", false);
     if (to === null || !go({ from, to, count })) draw();
   }
-  ui.table.addEventListener("pointerup", event => drop(event, false)); ui.table.addEventListener("pointercancel", event => drop(event, true)); ui.table.addEventListener("lostpointercapture", event => drop(event, true));
+  ui.table.addEventListener("pointerup", event => drop(event, false)); ui.table.addEventListener("pointercancel", event => drop(event, true));
+  // A finger is held by the card first and then by the table: only when the table loses it is the drag over.
+  ui.table.addEventListener("lostpointercapture", event => { if (event.target === ui.table) drop(event, true); });
   ui.table.addEventListener("click", event => { if (dragged) { dragged = false; return; } const node = event.target.closest(".sol-pack,.sol-card[data-live]"); if (node) press(node); });
 
   async function help() {
