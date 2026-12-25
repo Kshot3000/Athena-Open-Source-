@@ -89,6 +89,25 @@ now | how cold is it outside
 now | what's the temperature in London
 now | should I wear a jacket in Seattle today
 now | how's the weather looking in Miami this week
+now | how hot will it get today
+now | how cold will it be tonight
+now | what's the wind like
+now | what's the UV index
+now | do I need sunscreen today
+now | when will the rain stop
+now | what time will it rain
+now | chance of rain tomorrow
+now | will it freeze tonight
+now | weather on Saturday
+now | is it going to be nice this weekend
+now | hourly forecast
+now | 10 day forecast
+now | any storms coming
+now | what will the weather be at 6pm
+now | is it a good day for a bike ride
+now | how much snow are we getting on Friday
+chat | what's the best time to run a marathon
+chat | is it a good time to buy a house
 now | what's bitcoin at
 now | price of gold
 now | how is the stock market doing

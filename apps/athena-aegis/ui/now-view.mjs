@@ -18,6 +18,7 @@ import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
 import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
+import { weatherAnswer } from "./weather-words.mjs";
 
 export const NOW_PLACE_KEY = "athena.now.place.v1";
 const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
@@ -126,7 +127,7 @@ export const moving = coin => (COINS.some(known => known.id === coin.id) && !STI
 export function planCards(request, look, place) {
   const news = (topic, more = {}) => ({ id: `news-${topic}`, title: labelOf(topic), kind: "news", load: () => look.news(topic), say: d => d.items.length ? `${topic === "top" ? "Top stories" : labelOf(topic)}. ${headlineSpeech(d.items)}` : `No ${labelOf(topic)} headlines came back.`, write: d => `${topic === "top" ? "Top stories" : labelOf(topic)} right now, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}`, ...more });
   const search = (query, more = {}) => ({ id: "search", title: `News: ${query}`, kind: "news", deeper: query, load: () => look.search(query), say: d => d.items.length ? `Here is the latest on ${query}. ${headlineSpeech(d.items)}` : `I found no headlines about ${query} in the last week.`, write: d => d.items.length ? `The latest on ${query}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines about ${query} in the last week.`, ...more });
-  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => (more.sun ? sunWords(d.place, d.items[0], when, more.sun) : weatherWords(d.place, d.items[0], when, more.wear, more.hour)), ...more });
+  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => (more.sun ? sunWords(d.place, d.items[0], when, more.sun) : (more.asked && weatherAnswer(d.place, d.items[0], more.asked)) || weatherWords(d.place, d.items[0], when, more.wear, more.hour)), ...more });
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
   const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
@@ -135,7 +136,7 @@ export function planCards(request, look, place) {
     write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
   switch (request.kind) {
-    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: request.wear }), ...(request.hour !== undefined && { hour: request.hour }), ...(request.sun && { sun: request.sun }) })] };
+    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: request.wear }), ...(request.hour !== undefined && { hour: request.hour }), ...(request.sun && { sun: request.sun }), ...((request.about || request.part || request.hour !== undefined && !request.wear) && { asked: request }) })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "fx": return { topic: "markets", cards: [{ id: "answer", title: "Exchange rate", kind: "fx", big: true, load: () => look.abroad(request), say: d => moneyWords(d.items[0], stamp(d.items[0].time)), write: d => `${moneyWords(d.items[0], stamp(d.items[0].time))} Banks and card companies usually give a little less.` }, markets()] };
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
@@ -432,7 +433,7 @@ export function createNow(root, host) {
     (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
   async function answer(next) {
     const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
-    try { const data = await card.load(); return { kind: card.kind, when: card.when, data, spoken: card.say(data), text: written({ card, data }) }; }
+    try { const data = await card.load(); return { kind: card.kind, when: card.when, tell: card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.hour !== undefined || /^next /.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
     catch (error) { const text = written({ card, error: reasonOf(error) }); return { kind: card.kind, data: null, spoken: text, text }; }
   }
 

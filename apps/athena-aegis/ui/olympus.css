@@ -636,6 +636,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-scene .scene-big{font-size:clamp(64px,min(9vw,14.5vh),140px);line-height:1.02;font-weight:300;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 60px #62e5ff59,0 2px 20px #020811}
 .oly-scene .scene-under{font-size:clamp(19px,1.7vw,25px)}
 .scene-under:empty{display:none}
+.scene-said{margin:6px 0 18px;max-width:60ch;font-size:clamp(17px,1.4vw,21px);line-height:1.45;text-wrap:pretty}
 .scene-under[data-way=up]{color:#7fe0b2}
 .scene-under[data-way=down]{color:#ffb3a1}
 .scene-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 36px}
