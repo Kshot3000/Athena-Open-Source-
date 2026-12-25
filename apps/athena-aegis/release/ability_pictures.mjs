@@ -222,6 +222,8 @@ const SCENES = {
   password: () => panel("left:96px;top:128px;width:448px;height:112px;padding:0 34px;display:flex;align-items:center;gap:14px;border-radius:26px;transform:rotateY(-10deg) rotateX(5deg)", [92, 70, 108, 56].map((wide, at) => (at ? `<i style="width:12px;height:4px;border-radius:4px;background:#ffd27a;box-shadow:0 0 10px #ffc45a"></i>` : "") + `<i style="width:${wide}px;height:16px;border-radius:9px;background:linear-gradient(90deg,#f2fbff,#8fd8ff);box-shadow:0 0 16px #59c4ff"></i>`).join(""), "front")
     + svg(`<g transform="rotate(-24 330 280)" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><circle cx="244" cy="286" r="36"/><path d="M280 286h170M412 286v32M446 286v26"/></g>`),
   // The figure of ui/workout-figure.mjs in the middle of a jump, a squat and a push-up.
+  // Three fronts as the page paints them (CARDS-1).
+  cards: () => [["hearts", 150, 104, -15], ["winter", 330, 104, 14], ["cake", 236, 66, -1]].map(([design, x, y, turn], at) => `<canvas width="544" height="704" data-front="${design}" style="position:absolute;left:${x}px;top:${y}px;width:${at === 2 ? 190 : 164}px;border-radius:9px;transform:rotateZ(${turn}deg);box-shadow:0 14px 34px rgb(0 4 24/.6)"></canvas>`).join(""),
   workout: () => `<canvas width="1280" height="800" style="position:absolute;inset:0;width:640px;height:400px" data-draw="workout"></canvas>`,
   // Three strings from a neck, the arc above them, and the light in its golden gate.
   tuner: () => svg(`<circle cx="320" cy="150" r="120" fill="#ffc45a" opacity=".2" filter="url(#soft)"/><g fill="none" stroke-linecap="round"><path d="M110 214A228 228 0 0 1 530 214" stroke="#9ad4ff" stroke-width="5" opacity=".7"/>${range(17, at => { const a = (-150 + at * 7.5) * Math.PI / 180, long = at % 4 === 0 ? 26 : 14; return `<path d="M${320 + 212 * Math.cos(a)} ${304 + 212 * Math.sin(a)}L${320 + (212 - long) * Math.cos(a)} ${304 + (212 - long) * Math.sin(a)}" stroke="#cfe9ff" stroke-width="4" opacity=".75"/>`; })}<path d="M284 80A228 228 0 0 1 356 80" stroke="url(#gold)" stroke-width="13" filter="url(#glow)"/></g><circle cx="320" cy="76" r="14" fill="#fff" filter="url(#glow)"/>`)
@@ -275,6 +277,7 @@ for (const [name, scene] of Object.entries(SCENES)) {
       for (const [id, at, x, floor, scale] of [["squat", 1.1, 270, 690, 250], ["quad", 2, 1010, 690, 250], ["jacks", .42, 640, 720, 318]]) drawFigure(c, figureAt(MOVES[id], at), { x, floor, scale, front: !!MOVES[id].front }, { uses: MOVES[id].uses });
     }, [figure, moves]);
   }
+  if (await tab.$("[data-front]")) await tab.evaluate(async art => { const { heightOf, paintArt } = await import(art); for (const canvas of document.querySelectorAll("[data-front]")) { const c = canvas.getContext("2d"); c.scale(.544, .544); paintArt(c, canvas.dataset.front, heightOf("letter")); } }, `data:text/javascript;base64,${readFileSync(join(ui, "cards-art.mjs")).toString("base64")}`);
   await tab.waitForTimeout(60);
   await tab.screenshot({ path: join(folder, `${name}.png`), omitBackground: clear });
 }

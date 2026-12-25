@@ -7,14 +7,14 @@
  * garden") it is her model's turn, because then it can be about that.
  */
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?\s]+$/, "");
-const WHO = {
+export const WHO = {
   "mom|mum|mama|mother|mommy": "Mom", "dad|father|papa|daddy|pop": "Dad", "grandma|grandmother|nana|granny|gran|oma|abuela": "Grandma", "grandpa|grandfather|granddad|gramps|opa|abuelo": "Grandpa",
   "wife|husband|girlfriend|boyfriend|fiancee?|partner|spouse|hubby|wifey": "my love", "sister|sis": "Sis", "brother|bro": "Bro", "son": "my dear son", "daughter": "my dear daughter",
   "aunt|auntie|uncle|cousin|niece|nephew|friend|best friend|bff|neighbou?r|boss|manager|co-?worker|colleague|teacher|mother[- ]in[- ]law|father[- ]in[- ]law|sister[- ]in[- ]law|brother[- ]in[- ]law|grandson|granddaughter|godson|goddaughter|doctor|nurse|coach|babysitter|mailman|hairdresser|kid'?s? teacher|friends|parents|grandparents|neighbou?rs|teachers": "",
 };
 const PERSON = `(?:${Object.keys(WHO).join("|")})`;
 // Each has warm ones, funny ones and short ones. {to} is "Mom, " or nothing, {n} the age.
-const CARDS = {
+export const CARDS = {
   round: {
     warm: ["{To}happy {n}th birthday!\n\n{n} years, and so many of the good things in my life began with you. Thank you for every meal, every phone call and every time you said it would turn out fine. It did.\n\nI hope this day is as full of love as you made ours.", "Happy {n}th, {to}with all my heart.\n\n{n} looks wonderful on you. I wish you health, long mornings with good coffee, and many people around your table who love you. I'm the first in line."],
     funny: ["{To}happy {n}th birthday!\n\nYou're not {n}. You're {k} with {r} years of experience.\n\nPlease blow out the candles quickly, the smoke alarm is new. I love you, and I'm very glad you're the original.", "Happy {n}th, {to}you made it!\n\nFrom now on you may say what you think, leave parties at eight, and blame everything on your age. So nothing changes.\n\nI love you. Save me a corner piece of the cake."],
@@ -97,7 +97,7 @@ const OCCASIONS = [
 ];
 const ROUND = /\b(?:her|his|my|the)?\s*(\d{2,3})(?:th|st|nd|rd)\b|\bturn(?:ing|s) (\d{2,3})\b/, TONE = [["funny", /\b(?:funny|funnier|humorous|joke|silly|laugh)\b/], ["short", /\b(?:short|shorter|one line|quick|brief|simple)\b/]];
 // What may stand in such an ask; a word more, and the person is somebody her model should write about.
-const POLITE = /^(?:neighbou?rs?|boss|manager|co-?worker|colleague|teachers?|doctor|nurse|coach|babysitter|mailman|hairdresser)$/;
+export const POLITE = /^(?:neighbou?rs?|boss|manager|co-?worker|colleague|teachers?|doctor|nurse|coach|babysitter|mailman|hairdresser)$/;
 const SMALL = new RegExp(`\\b(?:write|make|create|give|help|come up with|draft|compose|what|do|should|can|could|would|will|to|i|you|we|me|us|my|our|the|a|an|his|her|their|for|in|on|inside|from|with|of|and|say|put|words?|message|text|note|cards?|birthday|b-?day|christmas|xmas|holiday|wedding|anniversary|sympathy|condolences?|get[- ]?well|thank[- ]?you|thanks|retirement|graduation|baby|new|newborn|shower|new year'?s?|please|pls|hey|ok|athena|need|want|some|something|nice|sweet|warm|lovely|heartfelt|funny|short|quick|simple|good|great|happy|turning|turns|is|whos|who's|old|years?|kid'?s|kids'?|son'?s|daughter'?s|dear|\\d{2,3}(?:th|st|nd|rd)?|someone|somebody|who|lost|parent|loved one|${Object.keys(WHO).join("|")})(?:'?s)?\\b`, "gi");
 const ASK = /\bcards?\b|\b(?:write|say|put)\b.{0,30}\b(?:birthday|b-?day|\d0th)\b(?=.{0,20}\b(?:message|wish|card|text)\b)/i;
 
@@ -110,7 +110,7 @@ function wanted(text, now) {
   const love = name === "my love", set = kind === "birthday" && age >= 30 && age % 10 === 0 && name && !love && !/^(?:my dear)/.test(name) ? "round" : kind === "thanks" && /teacher/.test(low) ? "thankteacher" : kind === "anniversary" && !love && who ? "couple" : /^(?:birthday|christmas)$/.test(kind) && POLITE.test(who) ? `polite${kind}` : kind;
   return { set, kind, name: kind === "sympathy" ? "" : name, age, tone: TONE.find(([, words]) => words.test(low))?.[0] ?? "warm" };
 }
-const fill = (words, { name, age }) => words.replaceAll("{To}", name ? `${name[0].toUpperCase()}${name.slice(1)}, ` : "").replace(/\{to\}(\n|$)/g, (_, after) => name ? `${name}.${after}` : after).replaceAll("{to}", name ? `${name}, ` : "").replaceAll("{end}", name ? `, ${name}` : "")
+export const fill = (words, { name, age }) => words.replaceAll("{To}", name ? `${name[0].toUpperCase()}${name.slice(1)}, ` : "").replace(/\{to\}(\n|$)/g, (_, after) => name ? `${name}.${after}` : after).replaceAll("{to}", name ? `${name}, ` : "").replaceAll("{end}", name ? `, ${name}` : "")
   .replaceAll("{n}", String(age)).replaceAll("{k}", String(age >= 60 ? 30 : 21)).replaceAll("{r}", String(age - (age >= 60 ? 30 : 21)))
   // Without a name a sentence may now begin small, or end in a comma.
   .replace(/,\s*(\n|$)/g, ".$1").replace(/(^|\n)([a-z])/g, (_, before, letter) => before + letter.toUpperCase()).replace(/\b(\d*(?:0th|1th|2th|3th))\b/g, (all, n) => /^\d*(?:1[123]|0)th$/.test(n) ? n : n.replace(/(\d)th$/, (_, d) => d + ["th", "st", "nd", "rd"][d]));

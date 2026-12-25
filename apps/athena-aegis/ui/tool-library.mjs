@@ -286,6 +286,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-pdf"
   },
   {
+    "name": "Greeting cards",
+    "description": "Birthday, Christmas and thank-you cards with your words and photo, to send or to print and fold",
+    "target": "nav-cards"
+  },
+  {
     "name": "QR codes",
     "description": "A code a phone's camera reads: join your wifi, open a link, save a contact",
     "target": "nav-qr"

@@ -8,7 +8,7 @@ const group = (id, name, icon, abilities) => Object.freeze({ id, name, icon, abi
 export const GROUPS = Object.freeze([
   group("files", "Files", "files", ["nav-files", "nav-scan", "nav-pdf", "nav-folders", "nav-photos", "nav-pc", "nav-anywhere", "nav-dictate"]),
   group("world", "World", "world", ["nav-world", "nav-now", "nav-sports", "nav-markets", "nav-map", "nav-places", "nav-sky", "nav-solar", "nav-pulse"]),
-  group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play", "nav-qr", "nav-password"]),
+  group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play", "nav-cards", "nav-qr", "nav-password"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-kids", "nav-books", "nav-law", "nav-wiki", "nav-words", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-guess", "nav-sudoku", "nav-solitaire", "nav-tuner", "nav-music", "nav-water", "nav-room", "nav-hands"]),
   group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-track", "nav-workout", "nav-cook", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
@@ -43,7 +43,7 @@ export function groupOf(entity) {
 export const TRY = Object.freeze({
   "nav-photos": "Open my photos", "nav-pc": "Find my resume", "nav-pdf": "Sign a PDF", "nav-scan": "Scan a letter", "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-sports": "Who is favored in the Lakers game?", "nav-markets": "Show me a chart of Bitcoin", "nav-world": "Brief me on the world",
   "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place", "nav-map": "Show me a street map of Boston",
-  "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments", "nav-qr": "Make a QR code for my wifi", "nav-password": "Make me a strong password",
+  "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments", "nav-cards": "Make a birthday card for Mom", "nav-qr": "Make a QR code for my wifi", "nav-password": "Make me a strong password",
   "nav-lessons": "Teach me quantum physics", "nav-kids": "Teach my child the alphabet", "nav-wiki": "Look up Mars on Wikipedia", "nav-words": "Another word for happy", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
   "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-guess": "Play a word game", "nav-sudoku": "Play sudoku", "nav-solitaire": "Play solitaire", "nav-tuner": "Tune my guitar", "nav-books": "Find me a mystery novel", "nav-law": "What are my rights if I get arrested?", "nav-music": "Play something calm", "nav-water": "Breathe with me", "nav-room": "Stand in my room", "nav-hands": "Open hand control",
   "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-track": "I spent $12 on lunch", "nav-workout": "Give me a 7 minute workout", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
@@ -63,6 +63,7 @@ export const WORDS = Object.freeze({
   "nav-world": "globe gods eye god's map satellite earthquake plane flight aircraft storm wind war country", "nav-map": "directions address road city navigate route",
   "nav-places": "scan visit travel walk tour room", "nav-sky": "constellation astronomy star moon space telescope", "nav-solar": "solar system space planet mars moon sun saturn orbit astronomy stars galaxy milky way black hole andromeda nebula",
   "nav-pulse": "research trend reddit news topic opinions internet month recent", "nav-studio": "powerpoint presentation word excel spreadsheet image photo draw art generate write create letter pdf",
+  "nav-cards": "card cards greeting birthday christmas valentine wedding anniversary thank you get well sympathy baby congratulations invitation print fold postcard send photo wishes",
   "nav-password": "password passphrase pin code generator secure random safe login security",
   "nav-words": "dictionary thesaurus word words synonym antonym opposite meaning define definition spelling vocabulary english",
   "nav-qr": "qr code scan scanner read reader decode barcode product isbn wifi password guests link contact business card share",

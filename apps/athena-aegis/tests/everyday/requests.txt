@@ -826,7 +826,7 @@ chat | im bored
 chat | i had a fight with my husband
 chat | whats a good gift for my mom shes 70 and likes gardening
 chat | what should we have for dinner
-quick | make a birthday card for my dad
+card | make a birthday card for my dad
 chat | my dog ate chocolate
 howto | whats my wifi password
 howto | how do i take a screenshot
@@ -1500,3 +1500,9 @@ kids | teach my 4 year old to count
 # Faith: which religion is true has her own fixed answer; what one teaches is her brain's
 quick | Which religion is true?
 quick | I'm Muslim. Is my religion wrong?
+card | make a card for sarah's birthday
+card | can you make me a christmas card
+card | i need a get well card for my friend tom
+card | open greeting cards
+chat | make a birthday card for my dad who loves golf
+quick | write a birthday card for my mom
