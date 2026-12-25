@@ -28,7 +28,7 @@ export function createCrosswordView(root, host) {
     const { game } = play; drawn = game; const numbers = new Map(game.words.map(each => [each.cells[0], each.number])); ui.board.style.setProperty("--cols", game.cols); ui.stage.style.setProperty("--cols", game.cols); ui.stage.style.setProperty("--rows", game.rows);
     cells = game.full.map((letter, at) => {
       const cell = make("div", letter ? "cw-cell" : "cw-gap"); if (!letter) { cell.setAttribute("aria-hidden", "true"); return cell; }
-      cell.id = `cw-${at}`; cell.dataset.at = at; cell.setAttribute("role", "gridcell"); const mark = make("b"); mark.translate = false; if (numbers.has(at)) cell.append(make("small", "", String(numbers.get(at)))); cell.append(mark); return cell;
+      cell.id = `cw-${at}`; cell.dataset.at = at; cell.setAttribute("role", "gridcell"); const mark = make("b"); mark.translate = false; if (numbers.has(at)) { const small = make("small"); small.setAttribute("aria-hidden", "true"); small.dataset.number = numbers.get(at); cell.append(small); } cell.append(mark); return cell;
     });
     ui.board.replaceChildren(...Array.from({ length: game.rows }, (_, row) => { const line = make("div", "cw-row"); line.setAttribute("role", "row"); line.append(...cells.slice(row * game.cols, (row + 1) * game.cols)); return line; }));
     lines = new Map(game.words.map(each => { const line = make("button", "cw-line"), clue = make("span", "", each.clue); line.type = "button"; clue.lang = "en"; clue.translate = false; line.append(make("b", "", String(each.number)), clue); line.addEventListener("click", () => { listing(false); pick(each); ui.board.focus({ preventScroll: true }); }); return [each, line]; }));

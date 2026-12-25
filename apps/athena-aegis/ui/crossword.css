@@ -23,6 +23,7 @@ dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-r
 .cw-cell {position:relative;box-sizing:border-box;height:calc(var(--cell) - 2px);margin:1px;display:grid;place-items:center;border:1px solid #7fb4e88c;border-radius:calc(var(--cell)*.14);background:linear-gradient(160deg,#17396cf2,#0b2148f2);color:var(--a-ink);cursor:pointer}
 .cw-cell b {font:650 calc(var(--cell)*.52)/1 var(--a-face);transform:translateY(12%)}
 .cw-cell small {position:absolute;left:9%;top:7%;color:#b6cbe0;font:500 max(12px,calc(var(--cell)*.24))/.8 var(--a-face)}
+.cw-cell small::before {content:attr(data-number)}
 .crossword .cw-cell[data-word] {background:linear-gradient(160deg,#2d62a6,#1d4684);border-color:#9fd0ff}
 /* An outline, because phones draw no shadows here (light.css). */
 .crossword .cw-cell[data-chosen] {background:#3a7cc9;outline:max(2px,calc(3*var(--a-px))) solid var(--a-gold);outline-offset:-1px;z-index:1}
