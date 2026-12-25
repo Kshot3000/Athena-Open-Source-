@@ -62,6 +62,7 @@
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./solitaire.css">
+<link rel="stylesheet" href="./jigsaw.css">
 <link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./workout.css">
 <link rel="stylesheet" href="./tuner.css">
@@ -192,6 +193,7 @@
           <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
           <button type="button" id="nav-solitaire" class="ability" aria-haspopup="dialog" aria-controls="solitaire"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solitaire.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solitaire</b></strong><span class="ability-line">The card game, and every deal can be won</span></span></button>
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
+          <button type="button" id="nav-jigsaw" class="ability" aria-haspopup="dialog" aria-controls="jigsaw"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jigsaw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Jigsaw</b></strong><span class="ability-line">Your own photo as a puzzle</span></span></button>
           <button type="button" id="nav-songbook" class="ability" aria-haspopup="dialog" aria-controls="songbook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-songbook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sheet music</b></strong><span class="ability-line">Songs, hymns and carols she plays</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
           <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
@@ -2179,6 +2181,38 @@
       <p class="sol-title">You won</p>
       <p data-sol="stats"></p>
       <button type="button" class="sol-gold" data-sol="another">Another game</button>
+    </section>
+  </div>
+</dialog>
+<dialog id="jigsaw" class="pulse jigsaw" aria-labelledby="jigsaw-title" data-choosing>
+  <header class="pulse-bar">
+    <h2 id="jigsaw-title" tabindex="-1">Jigsaw</h2>
+    <button type="button" class="pulse-close" data-jig="close" aria-label="Close Jigsaw">×</button>
+  </header>
+  <section class="jig-choose" data-jig="choose" tabindex="0" aria-label="Choose a picture">
+    <div class="jig-stop" data-jig="stop" hidden>
+      <p data-jig="unfinished"></p>
+      <div><button type="button" class="jig-gold" data-jig="on">Go on with it</button><button type="button" data-jig="start" hidden>Start the new one</button></div>
+    </div>
+    <div class="jig-first">
+      <div class="jig-sizes" role="group" aria-labelledby="jig-sizes"><span id="jig-sizes">How many pieces</span><button type="button" data-jig-count="12" aria-pressed="false">12</button><button type="button" data-jig-count="24" aria-pressed="true">24</button><button type="button" data-jig-count="48" aria-pressed="false">48</button><button type="button" data-jig-count="96" aria-pressed="false">96</button><button type="button" data-jig-count="150" aria-pressed="false">150</button></div>
+      <button type="button" class="jig-gold" data-jig="own"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="8.500" cy="10" r="1.700"/><path d="M4 17l5-4 3.500 2.500L16 11l5 5"/></svg><span>Your photo</span></button>
+      <input type="file" data-jig="file" accept="image/*" hidden aria-label="A photo for the puzzle">
+    </div>
+    <p class="jig-trouble" data-jig="trouble" role="status"></p>
+    <div class="jig-pictures" data-jig="pictures"></div>
+  </section>
+  <div class="jig-table" data-jig="table" hidden><canvas data-jig="board" tabindex="0" role="application" aria-label="The table with the pieces. The arrows choose one, Enter picks it up, H gives a hint."></canvas></div>
+  <div class="jig-side" data-jig="side" hidden>
+    <div class="jig-words">
+      <p class="jig-rule" data-jig="rule">Drag the pieces to where they belong. They click when they fit.</p>
+      <p data-jig="said" role="status"></p>
+    </div>
+    <div class="jig-acts" data-jig="keys"><button type="button" data-jig="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500a6.500 6.500 0 1 1 6 0V19H9z"/><path d="M10 22h4"/></svg><span>Hint</span></button><button type="button" data-jig="rims" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4h16"/><path d="M9 20V9h11" stroke-dasharray="2 3"/></svg><span>Edges only</span></button><button type="button" data-jig="look" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span>See picture</span></button><button type="button" data-jig="fresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New jigsaw</span></button></div>
+    <section class="jig-end" data-jig="end" aria-label="How it went" hidden>
+      <p class="jig-title">It is whole</p>
+      <p data-jig="stats"></p>
+      <button type="button" class="jig-gold" data-jig="another">Another jigsaw</button>
     </section>
   </div>
 </dialog>

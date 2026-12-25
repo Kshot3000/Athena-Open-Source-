@@ -1533,3 +1533,10 @@ quick | 30% off 80 dollars
 quick | which is cheaper 12 rolls for 8.99 or 30 rolls for 18.99
 chat | is 6.5% a good rate on a 300000 mortgage
 chat | should i refinance my mortgage
+# JIGSAW-1: a jigsaw of a photo or of one of her pictures
+jigsaw | let's do a jigsaw puzzle
+jigsaw | make a jigsaw puzzle of my photo
+jigsaw | turn my photo into a puzzle
+jigsaw | give me a 100 piece puzzle
+jigsaw | jigsaw puzzle of the sea
+chat | which jigsaw blade is best for plywood

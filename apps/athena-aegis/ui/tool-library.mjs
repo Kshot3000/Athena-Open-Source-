@@ -226,6 +226,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-solitaire"
   },
   {
+    "name": "Jigsaw",
+    "description": "Your own photo or one of her pictures, cut into 12 to 150 pieces that click together",
+    "target": "nav-jigsaw"
+  },
+  {
     "name": "Sheet music",
     "description": "96 old songs, hymns and carols as notes with their words. She plays them in any key, and you can print them",
     "target": "nav-songbook"

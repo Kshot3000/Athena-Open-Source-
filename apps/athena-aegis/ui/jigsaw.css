@@ -1,0 +1,59 @@
+/* JIGSAW-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.jigsaw {background:var(--a-night)}
+/* The same night as behind solitaire, darker: the picture is what shines here. */
+.jigsaw::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.26}
+.jigsaw [hidden] {display:none!important}
+.jigsaw p {margin:0}
+.jigsaw h2:focus {outline:none}
+.jigsaw[open] {isolation:isolate;display:grid;grid-template:"bar" auto "table" minmax(0,1fr) "side" auto/minmax(0,1fr);gap:calc(14*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
+dialog.pulse.jigsaw .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.jigsaw svg {flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* Choosing: how many pieces, a photo of your own, or one of hers. */
+.jig-choose {grid-area:2/1/3/-1;overflow:auto;display:grid;align-content:start;gap:calc(20*var(--a-px));justify-self:center;box-sizing:border-box;width:min(100%,calc(1080*var(--a-px)));padding:3px 3px calc(24*var(--a-px));outline-offset:-2px}
+.jig-first,.jig-sizes,.jig-stop,.jig-stop div {display:flex;flex-wrap:wrap;align-items:center;gap:calc(10*var(--a-px))}
+.jig-first,.jig-stop {justify-content:space-between}
+.jig-sizes span {margin-right:calc(6*var(--a-px));color:var(--a-ink-2)}
+dialog.pulse.jigsaw .jig-sizes button {min-width:calc(56*var(--a-px));min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face)}
+dialog.pulse.jigsaw .jig-sizes button:hover {background:var(--a-card)}
+dialog.pulse.jigsaw .jig-sizes button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+.jig-gold {display:inline-flex;align-items:center;justify-content:center;gap:calc(10*var(--a-px));padding:0 calc(22*var(--a-px))}
+.jig-stop {padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8;line-height:1.5}
+.jig-trouble:empty {display:none}
+.jig-pictures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(16*var(--a-px))}
+dialog.pulse.jigsaw .jig-picture {position:relative;display:block;padding:0;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+dialog.pulse.jigsaw .jig-picture:is(:hover,:focus-visible) {border-color:var(--a-light)}
+.jig-picture canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jig-picture span {position:absolute;inset:auto 0 0;padding:calc(26*var(--a-px)) calc(14*var(--a-px)) calc(10*var(--a-px));background:linear-gradient(#030a1700,#030a17e0);color:var(--a-ink);font:500 var(--a-type)/1.3 var(--a-face);text-align:left}
+
+/* The table takes the room the rest leaves. */
+.jig-table {grid-area:table;position:relative;min-height:0}
+.jig-table canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:var(--a-round-m);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline-offset:3px}
+.jig-side {grid-area:side;display:flex;align-items:center;justify-content:space-between;gap:calc(24*var(--a-px));min-height:calc(64*var(--a-px))}
+.jig-words {line-height:1.45;color:var(--a-ink)}
+.jig-rule {color:var(--a-ink-2)}
+.jig-acts {flex:none;display:flex;gap:calc(8*var(--a-px))}
+.jig-acts button {display:flex;padding:0 calc(16*var(--a-px));align-items:center;justify-content:center;gap:calc(8*var(--a-px))}
+dialog.pulse.jigsaw .jig-acts button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+.jig-end {flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px)) calc(24*var(--a-px));padding:calc(12*var(--a-px)) calc(20*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8;line-height:1.5}
+.jigsaw[data-done] .jig-words {display:none}
+.jig-end button {margin-left:auto}
+.jig-title {font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);color:var(--a-gold)}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .jigsaw::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
+ .jigsaw[open] {gap:calc(10*var(--a-px))}
+ .jig-side {display:grid;width:min(100%,calc(620*var(--a-px)));justify-self:center;gap:calc(8*var(--a-px))}
+ .jig-words {display:grid;min-height:calc(42*var(--a-px));align-content:center;text-align:center;font-size:var(--a-type-small);line-height:1.4;text-wrap:balance}
+ .jig-acts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ dialog.pulse.jigsaw .jig-acts button {flex-direction:column;gap:calc(4*var(--a-px));min-height:calc(60*var(--a-px));padding:calc(6*var(--a-px)) 2px;font-size:var(--a-type-small);line-height:1.15}
+ .jig-end {display:grid;justify-items:center;gap:calc(10*var(--a-px));padding:calc(20*var(--a-px));text-align:center}
+ .jig-end button {margin:0}
+}
+@media (max-width:820px) {
+ .jig-table {margin-inline:calc(-.5*var(--view-gap))}
+ .jig-first,.jig-stop,.jig-stop div {flex-direction:column;align-items:stretch}
+ .jig-sizes {display:grid;grid-template-columns:repeat(3,1fr)}
+ .jig-sizes span {grid-column:1/-1;margin:0}
+ .jig-pictures {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
+}

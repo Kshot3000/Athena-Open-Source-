@@ -97,6 +97,7 @@ const PLACES = [
   ["Tuner", "(?:(?:guitar|bass|ukulele|violin|instrument|chromatic) )?tuners?", "open the tuner"],
   ["Sudoku", "su ?do ?kus?|number puzzles?|sudoku (?:puzzles?|board|game)", "play sudoku"],
   ["Solitaire", "solitaires?|patience|klondike|card games?", "play solitaire"],
+  ["Jigsaw", "jig ?saws?(?: puzzles?)?", "play a jigsaw puzzle"],
   ["Strong passwords", "(?:strong )?passwords?(?: (?:generator|maker|page|tool))?", "open strong passwords"],
   ["Greeting cards", "(?:greeting |birthday |christmas |holiday )cards?|card maker", "open greeting cards"],
   ["QR codes", "qr(?:[- ]?codes?)?", "open QR codes"],
