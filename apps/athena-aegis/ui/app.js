@@ -2,7 +2,7 @@ import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
 import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
-import { PHOTO_TOKENS, photoBlind, photoFile, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
+import { PHOTO_TOKENS, photoBlind, photoFile, photoFrom, readPhoto, wholePhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
@@ -224,6 +224,7 @@ import { createWordsView } from "./words-view.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
 import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
 import { parseTextRequest, textAnswer } from "./text-source.mjs";
+import { fixAnswer, parseFixRequest } from "./fix-source.mjs";
 import { createTextReader } from "./text-reader.mjs";
 import { createPdfView } from "./pdf-view.mjs";
 import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
@@ -5734,6 +5735,9 @@ async function sendMessage(options={}){
   const textRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTextRequest(said,{photo:!!current()?.photo}):null;
   if(textRequest){const pt=current();if(pt){const file=pt.photo?photoFile(pt.photo):null;answerLocally(pt,content,textAnswer(!!file),"photos",options);photos.text(file);return;}}
   if(cutRequest){const pt=current();if(pt){const file=pt.photo?photoFile(pt.photo):null;answerLocally(pt,content,cutAnswer(!!file),"photos",options);photos.cut(cutRequest.behind,file);return;}}
+  // PHOTO-FIX-1: "crop this picture", "make my photo smaller", "rotate it": done on the Photos page, not only promised.
+  const fixRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFixRequest(said,{photo:!!current()?.photo}):null;
+  if(fixRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,fixAnswer(fixRequest,!!file),"photos",options);if(!fixRequest.heic)photos.fix(fixRequest,file);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open(parseProfileRequest(said));answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
@@ -6641,7 +6645,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseFamilyRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -7266,5 +7270,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

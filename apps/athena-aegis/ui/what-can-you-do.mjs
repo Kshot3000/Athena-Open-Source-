@@ -17,6 +17,7 @@ const LINES = [
   ["Scan a letter or receipts with the camera into one clean PDF", ["nav-scan"], "scan a letter"],
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
   ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],
+  ["Crop, turn, brighten or shrink a photo", ["nav-photos"], "crop my photo to a square"],
   ["Copy the text from a photo of a letter, a receipt or a sign", ["nav-photos"], "copy the text from a photo"],
   ["Open and change an Excel file", ["nav-sheet"], "open an Excel file"],
   ["Put your photos together in one picture", ["nav-collage"], "make a collage of my photos"],

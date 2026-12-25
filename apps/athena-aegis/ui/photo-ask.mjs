@@ -37,6 +37,13 @@ export function photoFrom(source, name, document = globalThis.document) {
   return { name: String(name || "Photo"), width: source.width, height: source.height, url };
 }
 
+// PHOTO-FIX-1: the file a photo in the chat came from, so a crop is made of all
+// of its pixels. Held as long as the photo is, on this device only.
+const whole = new WeakMap();
+export const keepWhole = (photo, file) => { whole.set(photo, file); return photo; };
+/** That file, or the chat's own smaller picture where there is none. */
+export const wholePhoto = photo => whole.get(photo) ?? photoFile(photo);
+
 /** The photo in the chat as a file again, for the Photos page. */
 export function photoFile({ name, url }) {
   const bytes = Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), letter => letter.charCodeAt(0));
@@ -48,7 +55,7 @@ export async function readPhoto(file) {
   let image;
   try { image = await createImageBitmap(file, { imageOrientation: "from-image" }); }
   catch { throw new Error("This photo could not be opened. Try another JPEG, PNG or WebP."); }
-  try { return photoFrom(image, file.name); } finally { image.close(); }
+  try { return keepWhole(photoFrom(image, file.name), file); } finally { image.close(); }
 }
 
 /**

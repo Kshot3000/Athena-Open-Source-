@@ -54,11 +54,33 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
 .photos-mark[data-busy] {animation:photos-mark .9s ease-in-out infinite alternate}
 @keyframes photos-mark {to {scale:1.35;opacity:.55}}
 @media (prefers-reduced-motion:reduce) {.photos-mark[data-busy] {animation:none}}
+/* PHOTO-FIX-1: what is kept stays bright, the rest is dimmed; the choices stand beside it, or below it in an upright window. */
+.photos-crop {position:absolute;z-index:1;overflow:hidden;touch-action:none;user-select:none}
+#photo-crop-box {position:absolute;box-sizing:border-box;border:1px solid #fff;outline:9999px solid rgb(4 10 28/.62)}
+#photo-crop-box:focus-visible {border:2px solid var(--a-light)}
+.photos-crop[data-pulled] #photo-crop-box {background:linear-gradient(90deg,transparent calc(33.33% - .5px),#ffffff80 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),#ffffff80 0 calc(66.66% + .5px),transparent 0),linear-gradient(transparent calc(33.33% - .5px),#ffffff80 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),#ffffff80 0 calc(66.66% + .5px),transparent 0)}
+#photo-crop-box i {position:absolute;width:calc(22*var(--a-px));height:calc(22*var(--a-px));max-width:50%;max-height:50%;border:0 solid #fff;pointer-events:none}
+#photo-crop-box i:nth-child(-n+2) {top:0;border-top-width:4px}#photo-crop-box i:nth-child(n+3) {bottom:0;border-bottom-width:4px}
+#photo-crop-box i:nth-child(odd) {left:0;border-left-width:4px}#photo-crop-box i:nth-child(even) {right:0;border-right-width:4px}
+.photos[data-fix] .photos-stage canvas {border-radius:0;box-shadow:none;transition:none}
+.photos-fix {overflow:hidden auto;gap:calc(16*var(--a-px));justify-content:safe center;outline-offset:-2px}
+.photos-fix .photos-line {min-height:2.9em}
+.photos-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+.photos-chips button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
+.photos-slide {display:grid;grid-template-columns:calc(96*var(--a-px)) minmax(0,1fr);align-items:center;gap:calc(12*var(--a-px));font-size:var(--a-type);color:var(--a-ink-2)}
+.photos-slide input {appearance:none;width:100%;height:var(--a-tap);margin:0;background:none;cursor:pointer}
+.photos-slide input::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:linear-gradient(90deg,#ffffff38 var(--from,50%),var(--a-light) 0 var(--to,50%),#ffffff38 0)}
+.photos-slide input::-webkit-slider-thumb {-webkit-appearance:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin-top:calc(-7.5*var(--a-px));border:0;border-radius:50%;background:#fff}
+.photos-save {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:calc(6*var(--a-px)) calc(10*var(--a-px))}
+.photos-save label {display:grid;gap:calc(4*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-3)}
+.photos-save select {width:100%;min-height:var(--a-tap);padding:0 calc(10*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);color-scheme:dark;font:inherit;font-size:var(--a-type)}
+.photos-save output {grid-column:1/-1;font-size:var(--a-type-small);color:var(--a-ink-3);font-variant-numeric:tabular-nums}
+.photos-fix .photos-do .photos-gold {flex:1 1 100%}.photos-fix .photos-do button {flex:1 1 auto}
 /* READ-TEXT-1: the words of the photo stand beside it, or below it in an upright window. */
-.photos[data-text] :is(.photos-strip,.photos-step) {display:none!important}
-.photos[data-text] {grid-template-columns:minmax(0,1.25fr) minmax(calc(340*var(--a-px)),1fr);column-gap:calc(24*var(--a-px))}
-.photos[data-text]>.pulse-bar {grid-column:1/-1}
-.photos[data-text] .photos-stage {grid-area:2/1/-1/2}
+.photos:is([data-text],[data-fix]) :is(.photos-strip,.photos-step) {display:none!important}
+.photos:is([data-text],[data-fix]) {grid-template-columns:minmax(0,1.25fr) minmax(calc(340*var(--a-px)),1fr);column-gap:calc(24*var(--a-px))}
+.photos:is([data-text],[data-fix])>.pulse-bar {grid-column:1/-1}
+.photos:is([data-text],[data-fix]) .photos-stage {grid-area:2/1/-1/2}
 .photos[data-text] .photos-stage canvas {cursor:pointer}
 .photos-read {grid-area:2/2/-1/3;min-height:0;display:flex;flex-direction:column;gap:calc(12*var(--a-px))}
 .photos-read :is(.photos-line,.photos-do) {flex:none}
@@ -66,9 +88,13 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
 #photo-text {flex:1 1 0;min-height:0;width:100%;box-sizing:border-box;resize:none;padding:calc(16*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel);color:var(--a-ink);font:inherit;font-size:var(--a-type);line-height:1.6;white-space:pre-wrap;overflow:auto}
 #photo-text:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
 @media (max-width:760px),(max-aspect-ratio:1/1) {
- .photos[data-text] {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,2fr) minmax(0,3fr)}
- .photos[data-text] .photos-stage {grid-area:2/1/3/2}
+ .photos:is([data-text],[data-fix]) {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,2fr) minmax(0,3fr)}
+ .photos:is([data-text],[data-fix]) .photos-stage {grid-area:2/1/3/2}
  .photos-read {grid-area:3/1/4/2}
+ .photos[data-fix] {grid-template-rows:auto minmax(0,1fr) auto}
+ .photos-fix {justify-content:flex-start;gap:calc(8*var(--a-px));max-height:58vh}
+ .photos-fix .photos-line {min-height:1.45em}
+ .photos-fix .photos-do button {flex:1 1 0}
 }
 @media (max-width:760px) {
  .photos:is([open],.leaving) {gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}

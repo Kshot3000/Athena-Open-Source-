@@ -102,7 +102,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Photos",
-    "description": "Preview, rotate and sample colors on this device",
+    "description": "Crop, turn, brighten and shrink your photos on this device",
     "target": "nav-photos"
   },
   {

@@ -46,6 +46,29 @@ the arrows move the mark, Enter taps and Escape goes back to the photo.
   In Chromium on Linux with four processor cores the first tap, loading
   included, took under a second. Not yet seen on Windows or a real phone.
 
+## Cropping and changing (PHOTO-FIX-1)
+
+Say "crop my photo to a square", "make this picture smaller", "rotate my photo
+to the left", "make it black and white", "my picture is too dark" or "resize my
+photo to 800 pixels wide", or press **Crop and change** under a photo. It opens
+with that already done. Drag the corners or sides to crop, freely or in a
+shape, turn, mirror, straighten and brighten it, choose a size, and **Save
+picture** as JPEG or PNG. **Under 1 MB** lowers the quality first, then the
+size, until the file fits. With a photo in the chat, "crop it" or "rotate it"
+opens that one, with all the pixels of the file it came from.
+
+- The owner's file is never written to; the new one is named "... edited". It
+  is drawn anew, so the place, camera and time in the old file are not in it.
+- `ui/fix-source.mjs` reads the words, `ui/photo-fix.mjs` does the sums and
+  draws, `ui/photo-fix-view.mjs` is the page. PC and phone, no download.
+- Changes are remembered for each photo until Photos is closed. **Turn** on the
+  page before starts them anew.
+- Limits: JPEG, PNG and WebP up to 16 MB, so no HEIC; she says so. A picture is
+  never enlarged, and never more than 40 megapixels on a PC or 24 on a phone.
+  Photos are changed one at a time. Colors end up in the common sRGB range.
+- `node tests/photo-fix-browser.mjs` drives the page and looks into the saved
+  files. Not yet seen on Windows or a real phone.
+
 ## Copying the text (READ-TEXT-1)
 
 Say "copy the text from a photo", or press **Copy its text** under a photo of a

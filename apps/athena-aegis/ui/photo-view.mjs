@@ -2,6 +2,7 @@ import { pickedFilePath } from "./obelisk-scope.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { addToDraft } from "./document-source.mjs";
 import { PHOTO_OFF } from "./photo-ask.mjs";
+import { mountFix } from "./photo-fix-view.mjs";
 import { createTextReader, doubtful, lineAt, placesIn, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
 
@@ -46,10 +47,11 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview"), stage=$("photo-stage"), strip=$("photo-strip");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
   let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, writing=null, wish=null;
+  const fixer=mountFix({dialog,canvas,stage,save,phone});
   const turned=()=>turns.get(files[index])??0;
   /** Nothing of the last photo can be pressed any more. `gone` also takes its picture away. */
   function clear(gone=true){
-    epoch++;endCut();endText();
+    epoch++;endCut();endText();fixer.end();
     bitmap?.close();bitmap=null;summary="";
     approve.hidden=true;
     if(!gone){canvas.dataset.old="";return;}
@@ -172,13 +174,23 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       $("photo-ask").hidden=!canAsk();
       delete canvas.dataset.old;
       actions.hidden=canvas.hidden=false;
-      if(wish){const {behind}=wish;wish=null;if(behind)startCut(behind);else void startText();}
+      if(wish){const {behind,fix}=wish;wish=null;if(fix)startFix(fix);else if(behind)startCut(behind);else void startText();}
     } catch(error) {
       if(ticket!==epoch)return;
       clear();
       status.textContent=error.constructor===Error?error.message:"Cannot open this photo. Try a smaller JPEG or PNG.";
     }
   }
+  // PHOTO-FIX-1: crop, turn, straighten, brighten, shrink, and save it as a new picture.
+  function startFix(fix={}){
+    if(!bitmap||cut||writing)return;
+    fixer.start({file:files[index],photo:bitmap,turn:turned(),wish:fix});
+  }
+  function leaveFix(){fixer.end();draw();$("photo-change").focus({preventScroll:true});}
+  $("photo-change").hidden=!save;
+  $("photo-change").addEventListener("click",()=>startFix());
+  $("photo-fix-back").addEventListener("click",leaveFix);
+  dialog.addEventListener("cancel",event=>{if(fixer.on&&event.target===dialog){event.preventDefault();leaveFix();}});
   // CUT-OUT-1: a tap lifts one thing off its background. `cut` is one stay in
   // that state: a copy of the photo as it is turned, and one mask for each tap.
   const line=$("photo-cut-line"), mark=$("photo-mark"), ways=[...$("photo-behind").children];
@@ -190,7 +202,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   }
   function backToPhoto(){endCut();draw();$("photo-cut-out").focus({preventScroll:true});}
   function startCut(behind="none"){
-    if(!bitmap||cut||writing)return;
+    if(!bitmap||cut||writing||fixer.on)return;
     const photo=document.createElement("canvas");photo.width=canvas.width;photo.height=canvas.height;
     photo.getContext("2d").drawImage(canvas,0,0);
     const mine=cut={photo,behind,masks:[],shape:null,box:null,adding:false,busy:false,spot:[.5,.5],finder:finder()};
@@ -289,7 +301,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   }
   function leaveText(){endText();draw();$("photo-text-take").focus({preventScroll:true});}
   async function startText(){
-    if(!bitmap||cut||writing)return;
+    if(!bitmap||cut||writing||fixer.on)return;
     const photo=document.createElement("canvas");photo.width=canvas.width;photo.height=canvas.height;
     photo.getContext("2d").drawImage(canvas,0,0);
     const mine=writing={photo,lines:[],places:[],told:false,reader:reader()};
@@ -364,7 +376,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   $("photo-next").addEventListener("click",()=>go(index+1));
   dialog.addEventListener("keydown",event=>{
     const step={ArrowLeft:-1,ArrowRight:1}[event.key];
-    if(cut||writing||!step||files.length<2||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(cut||writing||fixer.on||!step||files.length<2||event.altKey||event.ctrlKey||event.metaKey)return;
     event.preventDefault();event.stopPropagation();go(index+step);
   });
   // A finger drawn sideways over the photo turns to the next one.
@@ -373,7 +385,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   stage.addEventListener("touchend",event=>{
     const to=event.changedTouches[0], dx=from?to.clientX-from.clientX:0, dy=from?to.clientY-from.clientY:0;
     from=null;
-    if(!cut&&!writing&&Math.abs(dx)>48&&Math.abs(dx)>2*Math.abs(dy))go(index+(dx<0?1:-1));
+    if(!cut&&!writing&&!fixer.on&&Math.abs(dx)>48&&Math.abs(dx)>2*Math.abs(dy))go(index+(dx<0?1:-1));
   });
   approve.addEventListener("click",()=>{if(!approve.hidden){stage.focus({preventScroll:true});void show(true);}});
   $("photo-rotate").addEventListener("click",()=>{if(bitmap){turns.set(files[index],(turned()+1)%4);draw();}});
@@ -405,14 +417,21 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       if(!dialog.open)$("nav-photos").click();
       wish={behind};
       if(file)void begin([file],true);
-      else {const shown=bitmap&&!actions.hidden&&!cut;if(shown){wish=null;startCut(behind);}else $("photo-note").textContent="Choose a photo. Then tap what you want to keep. It all happens on this device.";}
+      else {if(fixer.on)leaveFix();const shown=bitmap&&!actions.hidden&&!cut;if(shown){wish=null;startCut(behind);}else $("photo-note").textContent="Choose a photo. Then tap what you want to keep. It all happens on this device.";}
     },
     /** READ-TEXT-1: asked for in words, like cut(). */
     text(file=null){
       if(!dialog.open)$("nav-photos").click();
       if(file){wish={};void begin([file],true);return;}
-      if(bitmap&&!actions.hidden&&!cut&&!writing){void startText();return;}
+      if(fixer.on)leaveFix();if(bitmap&&!actions.hidden&&!cut&&!writing){void startText();return;}
       wish={};$("photo-note").textContent="Choose a photo of a letter, a receipt or a sign. Its text stands beside it, ready to copy. It all happens on this device.";
+    },
+    /** PHOTO-FIX-1: asked for in words, like cut(). */
+    fix(asked={},file=null){
+      if(!dialog.open)$("nav-photos").click();
+      if(file){wish={fix:asked};void begin([file],true);return;}
+      if(bitmap&&!actions.hidden){endCut();endText();draw();startFix(asked);return;}
+      wish={fix:asked};$("photo-note").textContent="Choose a photo, and it opens ready to change. Your own photo stays as it is.";
     },
     /** Photos dropped on the window while this page is open. False when they are not for it. */
     take(all){
