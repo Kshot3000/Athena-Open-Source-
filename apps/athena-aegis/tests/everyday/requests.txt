@@ -1581,3 +1581,17 @@ crossword | i want a big crossword puzzle
 crossword | play a crossword
 chat | help me with a crossword clue
 chat | who invented the crossword
+# SUMS-2: everyday sums in plain words
+quick | 20 is what percent of 80
+quick | what's the percent change from 200 to 150
+quick | average of 80, 90 and 75
+quick | $1400 rent split 3 ways
+quick | 60 dollars with 8.25% sales tax
+quick | if I work 38 hours at $17.50 an hour how much do I make
+quick | save 50 a week for a year
+quick | is 3 for 10 dollars better than 3.50 each
+quick | what's my BMI, I'm 5'10 and 180 pounds
+quick | roman numeral for 2026
+quick | how far can I drive on 12 gallons at 28 mpg
+chat | what percentage of people are left handed
+chat | what is the average rainfall in april
