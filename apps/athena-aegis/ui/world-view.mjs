@@ -653,7 +653,7 @@ export function createWorld(dialog, deps) {
     return { stops, script };
   }
   async function startBriefing(country = null) {
-    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the world. Change Fetch a web page to Ask or Allow and ask me again."); return; }
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the world. Change it to Ask or Allow and ask me again."); return; }
     if (!consented()) { await consent(() => startBriefing(country)); return; }
     stopBriefing();
     const run = brief = Date.now() + Math.random();
@@ -994,7 +994,7 @@ export function createWorld(dialog, deps) {
     try { deps.storage()?.setItem(CONSENT_KEY, "allowed"); } catch { /* asked again next time */ }
     $("consent").hidden = true;
     const next = asked; asked = null;
-    if (consented()) void next?.(); else status("This device would not save the permission. Set Fetch a web page to Allow to use live layers.");
+    if (consented()) void next?.(); else status("This device would not save the permission. Set Web access to Allow to use live layers.");
   });
   $("refuse").addEventListener("click", () => { $("consent").hidden = true; asked = null; caption(""); status("Live sources stay off. The globe works offline."); });
   $("time").addEventListener("input", event => { playing = 0; stopBriefing(); setTime(Date.now() + Number(event.target.value) * 3_600_000); });

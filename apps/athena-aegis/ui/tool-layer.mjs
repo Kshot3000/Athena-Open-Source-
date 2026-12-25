@@ -51,12 +51,12 @@ export const PERMISSIONS = Object.freeze(["deny", "ask", "allow"]);
 
 export const TOOLS = Object.freeze({
   "file-read": Object.freeze({
-    label: "Read a file",
+    label: "Read files",
     risk: "read",
     defaultPermission: "allow",
   }),
   "file-write": Object.freeze({
-    label: "Write a file",
+    label: "Write files",
     risk: "write",
     defaultPermission: "ask",
   }),
@@ -66,12 +66,12 @@ export const TOOLS = Object.freeze({
     defaultPermission: "ask",
   }),
   "web-fetch": Object.freeze({
-    label: "Fetch a web page",
+    label: "Web access",
     risk: "network",
     defaultPermission: "allow",
   }),
   weather: Object.freeze({
-    label: "Get US weather",
+    label: "US weather",
     risk: "network",
     defaultPermission: "ask",
   }),
@@ -88,14 +88,14 @@ export const TOOLS = Object.freeze({
   }),
   // OFFLINE-1: reads the Wikipedia on this device. Nothing leaves it.
   "encyclopedia": Object.freeze({
-    label: "Look things up in the Wikipedia on this device",
+    label: "Wikipedia on this device",
     risk: "read",
     defaultPermission: "allow",
   }),
   // Opens one of Athena's own screens. It changes nothing on the device; a
   // view that would send its topic out also needs web-fetch (agent-tools.mjs).
   "show-view": Object.freeze({
-    label: "Open a view",
+    label: "Open her own pages",
     risk: "display",
     defaultPermission: "allow",
   }),

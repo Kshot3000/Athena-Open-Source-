@@ -19,7 +19,8 @@ import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } 
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
 import { progressFor } from "./chat-progress.mjs";
-import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
+import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
+import { drawPermissions } from "./permission-rows.mjs";
 import { activeModelIdFor, catalogView, bestBrain, isUncensored, withOwnModel, withPhoneChoices, BIG_MODEL_ID, BRAINS, OWN_MODEL_ID, OWN_MODEL_NAME, LITE_MODEL_ID, PC_MODEL_IDS, PRODUCT_MODEL_ID } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
@@ -2565,29 +2566,10 @@ function renderReasoning(){
   $("reasoning-select").value=state.reasoning.level;
 }
 function renderToolPermissions(){
-  // HARNESS-GAP-TOOLS-2 settings UI: one choice of three per declared tool,
-  // rendered from TOOLS so a new tool appears here automatically.
-  // They set the flags gateToolCall consults; writes and
-  // direct page reads still ask under Allow.
+  // The flags gateToolCall consults; permission-rows.mjs draws them and says what each one means.
   const box=$("tool-permissions");
-  if(!box) return;
-  box.replaceChildren();
-  for(const id of TOOL_IDS){
-    if(["file-move","app-open"].includes(id)&&platform!=="windows")continue;
-    // Her chat has no shell, so there is nothing to set here.
-    if(id==="shell")continue;
-    const row=document.createElement("div"),name=document.createElement("span"),choice=document.createElement("div");
-    row.className="tool-row";name.id=`tool-perm-${id}`;name.textContent=TOOLS[id].label;
-    choice.className="oly-choice";choice.setAttribute("role","radiogroup");choice.setAttribute("aria-labelledby",name.id);
-    for(const permission of PERMISSIONS){
-      const label=document.createElement("label"),pick=document.createElement("input"),word=document.createElement("span");
-      pick.type="radio";pick.name=name.id;pick.value=permission;pick.checked=state.toolPermissions[id]===permission;
-      word.textContent=permission[0].toUpperCase()+permission.slice(1);
-      pick.addEventListener("change",()=>{state.toolPermissions=saveToolPermissions({...state.toolPermissions,[id]:permission});});
-      label.append(pick,word);choice.append(label);
-    }
-    row.append(name,choice);box.appendChild(row);
-  }
+  if(box)drawPermissions(box,{permissions:state.toolPermissions,windows:platform==="windows",offline:privacy.offline,
+    choose:(id,permission)=>{state.toolPermissions=saveToolPermissions({...state.toolPermissions,[id]:permission});}});
 }
 async function runModelActionFromUi(action,targetId){
   // HARNESS-GAP-MODELS-3 execution: the bridge re-plans the action
@@ -3592,7 +3574,7 @@ const storedJobs=loadJobs();
 const searchGate=createSearchGate(undefined,words=>searchKeyCall("search",{query:words}));
 const searchKeyBox=createSearchKey($("search-key-settings"),{call:searchKeyCall,gate:searchGate});
 if(nativeAvailable())void searchKeyBox.start();else searchKeyBox.render();
-new MutationObserver(()=>{if(!$("settings-permissions").hidden)void searchKeyBox.opened();}).observe($("settings-permissions"),{attributes:true,attributeFilter:["hidden"]});
+new MutationObserver(()=>{if(!$("settings-permissions").hidden){renderToolPermissions();void searchKeyBox.opened();}}).observe($("settings-permissions"),{attributes:true,attributeFilter:["hidden"]});
 const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",args));
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,

@@ -134,7 +134,7 @@ refuses `var()` there in every stylesheet.
 
 ## Permission
 
-It follows the **Fetch a web page** permission, which is now **Allow**
+It follows the **Web access** permission, which is now **Allow**
 from the start, by the owner's decision. That lets Athena search the
 internet for a question without asking first. A permission saved earlier
 is kept. These still ask every time:

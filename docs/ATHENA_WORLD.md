@@ -66,7 +66,7 @@ the chat with its sources.
   the feeds' own facts with source and age. No model writes it, so it
   works before the model has loaded.
 - **Owner's permission first.** Nothing is contacted until the owner
-  allows the listed sources once. Fetch a web page set to Allow in tool
+  allows the listed sources once. Web access set to Allow in tool
   permissions (the owner's general yes to the internet) counts as that
   answer, and set to Deny it always wins.
 - **Fixed sources.** The page can ask only for a feed id; the native
