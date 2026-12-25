@@ -244,9 +244,14 @@ export function createQuickView(root, quick, { lead = "Press these keys in any p
   function keys(held = []) {
     down = held.join("+");
     const cap = (part, name) => { const key = document.createElement("kbd"); key.textContent = part === "Space" ? "Space bar" : part; if (name) key.dataset[name] = ""; return key; };
-    ui.keys.replaceChildren(...asking ? [...held.map(part => cap(part, "down")), cap("…", "next")] : quick.key.split("+").filter(Boolean).map(part => cap(part, held.includes(part) && "down")));
+    ui.keys.replaceChildren(...asking ? [...held.map(part => cap(part, "down")), cap("…", "next")] : quick.key.split("+").filter(Boolean).map(part => cap(part)));
   }
-  const feel = held => { if (held.join("+") !== down) keys(held); };
+  function feel(held) {
+    if (held.join("+") === down) return;
+    if (asking) return keys(held);
+    // The same caps stay, so that they are seen going down and coming up.
+    down = held.join("+"); quick.key.split("+").forEach((part, at) => ui.keys.children[at]?.toggleAttribute("data-down", held.includes(part)));
+  }
   function draw(status = "") {
     ui.switch.setAttribute("aria-checked", String(quick.on));
     keys();
