@@ -1712,9 +1712,22 @@
 <dialog id="skill-dialog" class="about-dialog skill-dialog" aria-labelledby="skill-title">
   <div class="dialog-head"><h2 id="skill-title">Skills</h2><button type="button" id="skill-close" aria-label="Close skills">×</button></div>
   <div id="skill-choose">
-    <p>Pick how Athena should work. It stays on for this chat until you take it away.</p>
-    <ul id="skill-list" class="skill-list"></ul>
-    <button type="button" id="skill-new" class="skill-new">Write your own</button>
+    <p>Press one, and she works that way in this chat until you turn it off. The arrow shows what it tells her.</p>
+    <section id="skill-ready" aria-labelledby="skill-ready-title"><h3 id="skill-ready-title">Ready-made</h3><ul id="skill-list" class="skill-list"></ul></section>
+    <section id="skill-mine" aria-labelledby="skill-mine-title"><h3 id="skill-mine-title">Yours</h3><ul id="skill-own" class="skill-list"></ul>
+      <button type="button" id="skill-new" class="skill-new"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-write.svg)" aria-hidden="true"></span><strong>Write your own</strong><small>Tell her in your words how to work</small></button></section>
+  </div>
+  <div id="skill-reader" class="skill-reader" hidden>
+    <button type="button" id="skill-reader-back" class="oly-back">All skills</button>
+    <h3 id="skill-reader-name"></h3>
+    <p id="skill-reader-line"></p>
+    <h4>What she is told</h4>
+    <p id="skill-told" class="skill-told" translate="no"></p>
+    <div class="skill-actions">
+      <button type="button" class="dialog-done" id="skill-reader-use">Use it in this chat</button>
+      <button type="button" id="skill-change">Change it</button>
+      <button type="button" id="skill-remove" hidden>Remove</button>
+    </div>
   </div>
   <div id="skill-editor" class="skill-editor" hidden>
     <button type="button" id="skill-back" class="oly-back">All skills</button>
@@ -1722,14 +1735,13 @@
     <input id="skill-name" type="text" maxlength="80" autocomplete="off">
     <label for="skill-instructions">How she should work</label>
     <textarea id="skill-instructions" rows="8" maxlength="6000" placeholder="For example: Answer in short steps. Say what to check at the end."></textarea>
-    <div class="text-row"><label for="skill-file">Or take it from a Markdown file</label><input id="skill-file" type="file" accept=".md,text/markdown"><button type="button" id="skill-cancel-import" hidden disabled>Cancel import</button></div>
+    <div class="skill-from"><label for="skill-file"><input id="skill-file" class="sr-only" type="file" accept=".md,text/markdown">Or take it from a Markdown file</label><button type="button" id="skill-cancel-import" hidden disabled>Cancel import</button></div>
     <div class="skill-actions">
       <button type="button" class="dialog-done" id="skill-apply">Use it in this chat</button>
       <button type="button" id="skill-save">Save on this device</button>
-      <button type="button" id="skill-remove" hidden>Remove saved skill</button>
     </div>
   </div>
-  <p id="skill-status" role="status"></p>
+  <div class="skill-said"><p id="skill-status" role="status"></p><button type="button" id="skill-undo" hidden>Put it back</button></div>
 </dialog>
 <dialog id="license-dialog" class="about-dialog document-dialog" aria-labelledby="license-title">
   <div class="dialog-head"><h2 id="license-title">License</h2><button type="button" id="license-close" aria-label="Close license">×</button></div>
