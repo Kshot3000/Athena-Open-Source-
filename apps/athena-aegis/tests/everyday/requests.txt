@@ -1441,6 +1441,15 @@ cut | cut my dog out of this picture
 cut | blur the background of my selfie
 cut | put my picture on a white background
 chat | what's in the background of this photo
+fix | crop this picture
+fix | can you crop my photo to a square
+fix | make this picture smaller
+fix | resize this photo to 800 pixels wide
+fix | rotate my photo to the left
+fix | turn this photo black and white
+fix | my picture came out too dark
+fix | convert a png to jpg
+chat | how do I crop a photo in word
 text | copy the text from a photo
 text | can you get the words out of this picture
 text | turn my photo into text
