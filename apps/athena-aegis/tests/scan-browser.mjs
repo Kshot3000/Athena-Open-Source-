@@ -82,7 +82,7 @@ try {
     // The pages wait while the scanner is closed. She reads the PDF in the chat, with the reader for scans.
     await press("close"); await page.waitForTimeout(400); await openAbility(page, "nav-scan"); await state("pages"); assert.match(await page.textContent(at("count")), /of 2/);
     if (size === "pc") { await press("ask"); await page.waitForFunction(() => /Ask anything about Scan .*\.pdf/.test(document.body.textContent), null, { timeout: 60_000 }); assert.equal(await page.evaluate(() => document.querySelector("#scan").open), false); await shot("pc-asked"); }
-    else { await press("over"); assert.match(await page.textContent(at("said")), /once more/); await state("pages"); await inside("asked before all pages go"); await press("over"); await state("none"); }
+    else { await press("over"); assert.match(await page.textContent(at("said")), /once more/); await state("pages"); await inside("asked before all pages go"); await shot(`${size}-asked`); await press("over"); await state("none"); }
     assert.deepEqual(outside, []); assert.deepEqual(errors, []); await context.close(); console.log(size, "done");
   }
 } finally { await app.close(); }

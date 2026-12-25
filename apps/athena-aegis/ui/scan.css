@@ -85,10 +85,12 @@ dialog.pulse.scan button.scan-corner:focus-visible {outline:2px solid var(--a-li
  .scan-edges .scan-do button {flex:1 1 auto}
 }
 @media (prefers-reduced-motion:reduce) {.scan-view[data-flash]::after {animation:none}}
+/* A small phone: the marked picture in the row says which page it is, and the page gets the room. */
+@media (max-width:820px) and (max-height:700px) {.scan-strip:not([hidden])~.scan-side .scan-count {display:none}}
 /* A low window, such as a phone on its side. */
 @media (max-height:520px) and (min-width:560px) {
- .scan-pages {grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.2fr)}.scan-strip {display:none}
- .scan-pages .scan-stage,.scan-pages:has(.scan-strip[hidden]) .scan-stage {grid-area:1/1}.scan-side {grid-area:1/2;gap:calc(6*var(--a-px));overflow:hidden auto}
+ .scan-pages {grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.6fr)}.scan-strip {display:none}
+ .scan-pages .scan-stage,.scan-pages:has(.scan-strip[hidden]) .scan-stage {grid-area:1/1}.scan-side {grid-area:1/2;gap:calc(6*var(--a-px));padding:calc(10*var(--a-px));overflow:hidden auto}
  .scan-count {display:none}.scan-side :is(.scan-tools,.scan-do) {flex-wrap:nowrap}
- dialog.pulse.scan .scan-side :is(.scan-tools,.scan-do) button {flex:1 1 auto;min-width:0;padding-inline:calc(6*var(--a-px));font-size:var(--a-type-small)}
+ dialog.pulse.scan .scan-side :is(.scan-tools,.scan-do) button {flex:1 1 auto;min-width:max-content;padding-inline:calc(4*var(--a-px));font-size:var(--a-type-small)}
 }
