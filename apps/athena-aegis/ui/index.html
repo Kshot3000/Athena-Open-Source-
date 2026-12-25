@@ -2432,12 +2432,17 @@
 </dialog>
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>
-  <p>Ask in the chat, or start here. Athena shows you what she will do and waits for your yes. She never deletes, and a tidy can be undone.</p>
-  <form id="pc-find"><label for="pc-find-text">Find a file</label><div><input id="pc-find-text" maxlength="160" placeholder="the lease pdf from March" autocomplete="off"><button type="submit">Find</button></div></form>
-  <form id="pc-open"><label for="pc-open-text">Open an app or file</label><div><input id="pc-open-text" maxlength="80" placeholder="Calculator" autocomplete="off"><button type="submit">Open</button></div></form>
-  <form id="pc-tidy"><label for="pc-tidy-folder">Tidy a folder</label><div><select id="pc-tidy-folder"></select><select id="pc-tidy-how" aria-label="Sort by"><option value="type">By type</option><option value="month">By month</option></select><button type="submit">See the plan</button></div></form>
-  <p id="pc-access" role="status"></p>
-  <div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button><button type="button" id="pc-undo">Undo the last tidy</button></div>
+  <p class="pc-lead">Ask in the chat, or start here. She moves or opens nothing before you say yes.</p>
+  <form id="pc-find" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-find-text">Find a file</label>
+    <div class="pc-row"><input id="pc-find-text" maxlength="160" placeholder="the lease pdf from March" autocomplete="off" autofocus><button type="submit" class="primary">Find</button></div>
+    <div class="pc-chips" role="group" aria-label="Files to look for"><button type="button" data-find="photos from this week">Photos from this week</button><button type="button" data-find="pdfs from last month">PDFs from last month</button></div></form>
+  <form id="pc-open" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-open-text">Open an app or file</label>
+    <div class="pc-row"><input id="pc-open-text" maxlength="80" placeholder="Calculator" autocomplete="off"><button type="submit">Open</button></div></form>
+  <form id="pc-tidy" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><h3 class="pc-name">Tidy a folder</h3>
+    <fieldset class="pc-chips"><legend class="sr-only">Tidy a folder</legend><div id="pc-tidy-folders"></div></fieldset>
+    <div class="pc-row"><fieldset class="pc-how"><legend class="sr-only">Sort by</legend><label><input type="radio" name="pc-how" value="type" checked><span>By type</span></label><label><input type="radio" name="pc-how" value="month"><span>By month</span></label></fieldset><button type="submit">See the plan</button></div>
+    <p class="pc-small">She never deletes a file, and a tidy can be undone. <button type="button" id="pc-undo">Undo the last tidy</button></p></form>
+  <div class="pc-reach"><p id="pc-access" role="status"></p><div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button></div></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog first-run" id="first-run" aria-labelledby="first-title">
   <header><h2 id="first-title" data-first="title">Let's wake Athena</h2><button type="button" data-first="close" aria-label="Close set-up">×</button></header>

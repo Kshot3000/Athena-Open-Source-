@@ -81,7 +81,7 @@ import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
-import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
+import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountFirstRun, readPc } from "./first-run.mjs";
@@ -4256,10 +4256,10 @@ async function openFound(file){
 // The same requests from a small panel, for anyone who would rather press.
 const pcDialog=$("pc-dialog");
 function renderPcDialog(){
-  const names=state.pcFolders.map(f=>f.name),picker=$("pc-tidy-folder"),kept=picker.value;
-  picker.replaceChildren(...(names.length?names:["Downloads","Desktop","Documents"]).map(name=>new Option(name,name)));
-  const first=[kept,"Downloads"].find(name=>[...picker.options].some(o=>o.value===name));
-  if(first)picker.value=first;
+  const names=state.pcFolders.map(f=>f.name),offered=names.length?names:["Downloads","Desktop","Documents"];
+  const chosen=[pcDialog.querySelector("[name=pc-folder]:checked")?.value,"Downloads",offered[0]].find(name=>offered.includes(name));
+  $("pc-tidy-folders").replaceChildren(...offered.map(name=>folderChoice(document,name,name===chosen)));
+  $("pc-access").dataset.open=String(names.length>0);
   $("pc-access").textContent=names.length?`She can work in ${names.join(", ")} until you close Athena.`:"She cannot look in any folder yet. The first time you ask, Windows shows a question from Athena.";
   $("pc-allow").hidden=names.length>1;
 }
@@ -4274,8 +4274,9 @@ $("nav-pc").hidden=!onPc();
 $("nav-pc").addEventListener("click",()=>{closeMenu();renderPcDialog();pcDialog.showModal();});
 $("pc-close").addEventListener("click",()=>pcDialog.close());
 $("pc-find").addEventListener("submit",event=>{event.preventDefault();const text=$("pc-find-text").value.trim();if(text)startPc({action:"find",description:text},`Find ${text}`);});
+for(const idea of pcDialog.querySelectorAll("[data-find]"))idea.addEventListener("click",()=>startPc({action:"find",description:idea.dataset.find},`Find ${idea.dataset.find}`));
 $("pc-open").addEventListener("submit",event=>{event.preventDefault();const text=$("pc-open-text").value.trim();if(text)startPc({action:"open",what:text},`Open ${text}`);});
-$("pc-tidy").addEventListener("submit",event=>{event.preventDefault();const folder=$("pc-tidy-folder").value,how=$("pc-tidy-how").value;startPc({action:"tidy",folder,how},`Tidy ${folder} by ${how}`);});
+$("pc-tidy").addEventListener("submit",event=>{event.preventDefault();const pick=name=>event.target.querySelector(`[name=${name}]:checked`).value,folder=pick("pc-folder"),how=pick("pc-how");startPc({action:"tidy",folder,how},`Tidy ${folder} by ${how}`);});
 $("pc-undo").addEventListener("click",()=>startPc({action:"undo"},"Undo that tidy"));
 for(const [id,pick] of [["pc-allow",false],["pc-pick",true]])$(id).addEventListener("click",async()=>{
   try{state.pcFolders=await allowPcFolders(pick);state.shared=await sharedFolders();renderShared();renderPcDialog();}
