@@ -903,6 +903,15 @@ the licenses recorded in `athena/models.json`.
 - One bundled file of 140 KB in `apps/athena-aegis/ui/vendor/topola/` with the licences and `manifest.json` (SHA-256 of
   both); `apps/athena-aegis/scripts/build-topola.mjs` checks npm's own SHA-512 and is the only way they change.
 
+## IronCalc (the Spreadsheets page, SPREADSHEET-1)
+
+- IronCalc 0.9.1, https://github.com/ironcalc/IronCalc, npm `@ironcalc/wasm-xlsx`. MIT or Apache-2.0, used here under
+  MIT: Copyright 2023 EqualTo GmbH, 2023 - Present IronCalc contributors, 2026 - Present IronCalc GmbH. 2.5 MB of
+  WebAssembly, unmodified, SHA-256 `03235ab1bccd87d0847dceba2c9defdd4f4ba9f47f9ddf098e53a423b3cc196c`.
+- Shipped in `apps/athena-aegis/ui/vendor/ironcalc/` with both licences, the notices of the Rust libraries built into it
+  (`THIRD-PARTY-NOTICES.md`) and `manifest.json`; `apps/athena-aegis/scripts/vendor-ironcalc.mjs` is the only way they
+  change. It reads and writes the files and works out the formulas on the device, and goes to no server.
+
 ## TradingView Lightweight Charts
 
 - Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0

@@ -1,0 +1,12 @@
+{
+ "package": "@ironcalc/wasm-xlsx",
+ "version": "0.9.1",
+ "files": {
+  "wasm.js": "980182221908f26c23581886c81564eba1c09bf4e4936e0048e2a4181d6e9dcf",
+  "wasm_bg.wasm": "03235ab1bccd87d0847dceba2c9defdd4f4ba9f47f9ddf098e53a423b3cc196c",
+  "snippets/ironcalc_base-2500202885b2b58f/inline0.js": "638d33c970c627b0c2b44443f89593e34b06be18eb0ee493652f92c66d8d3fa0",
+  "LICENSE-MIT": "92d835ee649fdfc82e3a34f66e520e4e526a2a38dfcb14c7c8fbd520506e78df",
+  "LICENSE-Apache-2.0": "e6c204bab9c7970ebe8069e6b68caafbdd992bc508d56bcf38fa2f1e5eef9f43",
+  "THIRD-PARTY-NOTICES.md": "144ac7ae599d21f617b4d59a655f431a327928da0e132c6f008f6965208c410e"
+ }
+}

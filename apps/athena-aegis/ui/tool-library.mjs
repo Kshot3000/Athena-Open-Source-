@@ -316,6 +316,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-pdf"
   },
   {
+    "name": "Spreadsheets",
+    "description": "Open an Excel or CSV file, change it with working formulas, and save it as Excel again",
+    "target": "nav-sheet"
+  },
+  {
     "name": "Photo collage",
     "description": "Up to 12 of your photos in one picture, with layouts, borders and words, to send or to print",
     "target": "nav-collage"

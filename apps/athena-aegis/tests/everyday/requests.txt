@@ -1596,6 +1596,11 @@ quick | how far can I drive on 12 gallons at 28 mpg
 chat | what percentage of people are left handed
 chat | what is the average rainfall in april
 # COLLAGE-1: the owner's photos in one picture
+sheet | open an excel file
+sheet | make a blank spreadsheet
+sheet | open my spreadsheet
+sheet | make a sheet to split our trip costs
+studio | make a spreadsheet for my party
 collage | make a collage of my photos
 collage | put my photos together in one picture
 collage | combine these pictures into one

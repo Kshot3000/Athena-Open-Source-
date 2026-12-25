@@ -22,6 +22,7 @@ device: the local model writes, the app draws and saves.
   more get columns the app knows (`ui/sheet-shapes.mjs`); she writes the rows.
 - In a spreadsheet, columns worked out from others and the totals are real
   formulas. Figures nobody gave her are left empty for you.
+  **Go on in Spreadsheets** opens it to work on ([SPREADSHEETS.md](SPREADSHEETS.md)).
 - The last 12 are kept on this device until you delete them.
 
 ## How it works
