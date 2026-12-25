@@ -34,6 +34,7 @@ export const KEPT = Object.freeze([
   { id: "law", label: "Your state, for questions about the law", keys: ["athena.law.v1"], one: "state", many: "states", open: "nav-law" },
   { id: "markets", label: "Your stock and coin list", keys: ["athena.markets.v1"], one: "name", many: "names", open: "nav-markets" },
   { id: "sudoku", label: "Your sudoku puzzles", keys: ["athena.sudoku.v1"], one: "game", many: "games", open: "nav-sudoku" },
+  { id: "crossword", label: "Your crosswords", keys: ["athena.crossword.v1"], one: "crossword", many: "crosswords", open: "nav-crossword" },
   { id: "solitaire", label: "Your solitaire games", keys: ["athena.solitaire.v1"], one: "game", many: "games", open: "nav-solitaire" },
   { id: "jigsaw", label: "Your jigsaw puzzle, with its photo", keys: ["athena.jigsaw.v1", "athena.jigsaw.photo.v1"], one: "puzzle", many: "puzzles", open: "nav-jigsaw" },
   { id: "family", label: "Your family tree, with its photos", keys: ["athena.family.v1"], one: "person", many: "people", open: "nav-family" },
@@ -72,6 +73,8 @@ export function countKept(kind, storage) {
     if (kind.id === "chess" || kind.id === "places" || value === null || typeof value !== "object") return total + 1;
     // The photo belongs to the one open puzzle.
     if (kind.id === "jigsaw") return total + (Array.isArray(value.games) ? value.games.length : 0);
+    // One for each kind; the words lately used lie beside them.
+    if (kind.id === "crossword") return total + Object.keys(value.games ?? {}).length;
     // Budgets lie beside the entries.
     if (kind.id === "track") return total + Object.values(value).filter(Array.isArray).reduce((sum, rows) => sum + rows.length, 0);
     const list = Array.isArray(value) ? value : Object.values(value).find(Array.isArray);

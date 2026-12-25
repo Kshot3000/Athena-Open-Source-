@@ -61,6 +61,7 @@
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
+<link rel="stylesheet" href="./crossword.css">
 <link rel="stylesheet" href="./solitaire.css">
 <link rel="stylesheet" href="./jigsaw.css">
 <link rel="stylesheet" href="./family.css">
@@ -193,6 +194,7 @@
           <button type="button" id="nav-chess" class="ability" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Chess</b></strong><span class="ability-line">Play a game against her</span></span></button>
           <button type="button" id="nav-guess" class="ability" aria-haspopup="dialog" aria-controls="guess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-guess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Guess the word</b></strong><span class="ability-line">Six tries, and a new word every day</span></span></button>
           <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
+          <button type="button" id="nav-crossword" class="ability" aria-haspopup="dialog" aria-controls="crossword"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-crossword.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Crossword</b></strong><span class="ability-line">A new one every day, and help when you are stuck</span></span></button>
           <button type="button" id="nav-solitaire" class="ability" aria-haspopup="dialog" aria-controls="solitaire"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solitaire.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solitaire</b></strong><span class="ability-line">The card game, and every deal can be won</span></span></button>
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
           <button type="button" id="nav-jigsaw" class="ability" aria-haspopup="dialog" aria-controls="jigsaw"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jigsaw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Jigsaw</b></strong><span class="ability-line">Your own photo as a puzzle</span></span></button>
@@ -2131,6 +2133,33 @@
     <div class="tuner-ways" data-tuner="ways" role="group" aria-label="How the guitar is tuned"></div>
     <button type="button" class="tuner-gold" data-tuner="listen">Start listening</button>
     <p class="tuner-care">The sound is only measured on this device. It is never kept or sent.</p>
+  </div>
+</dialog>
+<dialog id="crossword" class="pulse crossword" aria-labelledby="crossword-title">
+  <header class="pulse-bar">
+    <h2 id="crossword-title" tabindex="-1">Crossword</h2>
+    <button type="button" class="pulse-close" data-cw="close" aria-label="Close Crossword">×</button>
+  </header>
+  <div class="cw-kinds" role="group" aria-label="Which crossword"><button type="button" data-cw-kind="today" aria-pressed="true">Today's</button><button type="button" data-cw-kind="small" aria-pressed="false">Small</button><button type="button" data-cw-kind="medium" aria-pressed="false">Medium</button><button type="button" data-cw-kind="large" aria-pressed="false">Large</button></div>
+  <div class="cw-stage" data-cw="stage"><div class="cw-board" data-cw="board" role="grid" aria-label="The board" tabindex="0"></div></div>
+  <div class="cw-side">
+    <div class="cw-now" data-cw="now">
+      <button type="button" class="cw-turn" data-cw="before" aria-label="Previous clue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="cw-all" data-cw="all" aria-expanded="false" aria-live="polite"><span class="cw-where" data-cw="where"></span><span class="cw-clue" data-cw="clue" lang="en" translate="no"></span></button>
+      <button type="button" class="cw-turn" data-cw="next" aria-label="Next clue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="cw-words">
+      <p class="cw-rule" data-cw="rule"><span>Press a square again to turn from across to down.</span> <span class="cw-narrow">Press the clue to see them all.</span> <span class="cw-tongue">The words are in English.</span></p>
+      <p data-cw="said" role="status"></p>
+    </div>
+    <div class="cw-lists" data-cw="lists" tabindex="0" role="group" aria-label="Clues"><h3>Across</h3><div data-cw="across"></div><h3>Down</h3><div data-cw="down"></div></div>
+    <div class="cw-keys" data-cw="keys" role="group" aria-label="Letters" translate="no"></div>
+    <div class="cw-tools" data-cw="tools"><button type="button" data-cw="letter">Show a letter</button><button type="button" data-cw="word">Show the word</button><button type="button" data-cw="check">Check letters</button><button type="button" data-cw="fresh">New crossword</button></div>
+    <section class="cw-end" data-cw="end" aria-label="How it went" hidden>
+      <p class="cw-title">Solved</p>
+      <p data-cw="stats"></p>
+      <button type="button" class="cw-gold" data-cw="another">Another crossword</button>
+    </section>
   </div>
 </dialog>
 <dialog id="sudoku" class="pulse sudoku" aria-labelledby="sudoku-title">

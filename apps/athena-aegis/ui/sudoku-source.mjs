@@ -11,7 +11,8 @@ const LEVEL_WORDS = {
   expert: "expert hardest extreme evil impossible master experto experta extremo extrême sehr extrem experten esperto estremo especialista",
 };
 const LEVEL = new Map(Object.entries(LEVEL_WORDS).flatMap(([level, words]) => words.split(" ").map(word => [word, level])));
-const PLAIN = new Set(("hey hi ok okay so um uh well now please athena thanks thank you can could shall will would may we i i'd i'll like want wanna to do let's lets let me us have play playing start open up show give try begin bring pull go get make create "
+/** Words that say nothing but "I want one", in all the languages; the crossword reads them too. */
+export const PLAIN = new Set(("hey hi ok okay so um uh well now please athena thanks thank you can could shall will would may we i i'd i'll like want wanna to do let's lets let me us have play playing start open up show give try begin bring pull go get make create "
   + "a an the another some one new next fresh my your this today's daily quick little nice good really very most game games puzzle puzzles board page of round for with together again today bit while time it's in mood feel "
   // Spanish and Portuguese, French, German, Italian.
   + "vamos quiero puedo puedes jugar juguemos juega jugamos abre abrir dame un una otro nuevo nueva a al el por favor conmigo para muy hazme ponme quero posso pode jogar joga jogue abra abrir dê um uma outro novo nova o ao comigo muito por "

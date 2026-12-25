@@ -216,6 +216,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-kids"
   },
   {
+    "name": "Crossword",
+    "description": "A new crossword every day and as many more as you like, in three sizes",
+    "target": "nav-crossword"
+  },
+  {
     "name": "Sudoku",
     "description": "Four levels, small notes, and hints that tell you why",
     "target": "nav-sudoku"
