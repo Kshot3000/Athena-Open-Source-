@@ -103,7 +103,7 @@ import { parseSkyAsk, skyReminder } from "./sky-math.mjs";
 import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { parseNowRequest, weatherLast } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
-import { followMoney, moneyLast } from "./money-abroad.mjs";
+import { followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { createMarkets } from "./markets-view.mjs";
@@ -211,6 +211,9 @@ import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { createJigsawView } from "./jigsaw-view.mjs";
 import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
 import { createCollageView } from "./collage-view.mjs";
+import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
+import { createSheetView } from "./sheet-view.mjs";
+import { sheetKind } from "./sheet-logic.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -1789,6 +1792,8 @@ const pdfHere=t=>{const held=!childHere&&t?pdfHeld.get(t):null;return held&&t.do
 async function attachDocument(file){
   if(!file)return;
   if(isBook(file.name)&&!childHere){void books.take(file);return;}
+  // An Excel file is opened to be worked on; "Ask Athena" there brings what is in it back here. Rows of a CSV can be read right away.
+  if(/\.(?:xls[xmb]?|ods|numbers)$/i.test(file.name)&&sheetKind(file.name)){void sheetView.take(file);return;}
   if(answering()||state.readingDocument){info("Wait for the current step to finish, then add the document.");return;}
   const t=current();if(!t)return;
   const verdict=gateToolCall("file-read",{path:file.name},state.toolPermissions);
@@ -4423,6 +4428,7 @@ const forgetKept={
   solitaire(){solitaireView.forget();},
   jigsaw(){jigsawView.forget();},
   family(){familyView.forget();},
+  sheet(){sheetView.forget();},
   kids(){kidsView.forget();},
   sports(){sports.forget();},
   markets(){markets.forget();},
@@ -4665,6 +4671,7 @@ const studio=createStudio($("studio"),{
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   copy:copyAnswer,save:saveMadeFile,pictures,
+  sheet:(title,bytes)=>{$("studio").close();return sheetView.bytes(title,bytes);},
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 /** False when nothing she wrote is there to be saved. */
@@ -4996,6 +5003,10 @@ $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // COLLAGE-1: the owner's photos in one picture, put together here. Nothing of it is stored or sent.
 const collageView=createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"});
 $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();});
+// SPREADSHEET-1: Excel and CSV files, opened, changed and saved here. The one that is open is kept on this device.
+const sheetView=createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
+  how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}});
+$("nav-sheet").addEventListener("click",()=>{closeMenu();void sheetView.open();});
 // CARDS-1: a greeting card, painted here. Nothing of it is stored or sent.
 const cardsView=createCardsView($("cards"),{save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)});
 $("nav-cards").addEventListener("click",()=>{closeMenu();cardsView.open();});
@@ -5686,6 +5697,8 @@ async function sendMessage(options={}){
   // COLLAGE-1: with a photo in the chat, that one is the first.
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
+  const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
+  if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
@@ -6454,9 +6467,10 @@ document.addEventListener("athena:skill",event=>{
 function takeFiles({to,files}){
   // Photos is open: photos dropped on it are looked at there.
   if(files.every(file=>kindOf(file)==="photo")&&photos.take(files))return;
-  if(to==="nowhere"){info("I can take PDF, Word and text files, books, photos, songs and 3D scans. This is something else.");return;}
+  if(to==="nowhere"){info("I can take PDF, Word, Excel and text files, books, photos, songs and 3D scans. This is something else.");return;}
   if(to==="songs"){music.open();music.choose(files);return;}
   if(to==="book"){void books.take(files[0]);return;}
+  if(to==="sheet"){void sheetView.take(files[0]);return;}
   if(to==="scan"){places.open({scan:true});void places.openScan(files[0]);return;}
   // What she reads is asked about in the chat, so a full-screen view steps aside.
   if(document.querySelector("dialog:is(.pulse,.world)[open]"))toChat();
@@ -7270,5 +7284,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);

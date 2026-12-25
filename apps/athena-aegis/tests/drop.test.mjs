@@ -8,7 +8,7 @@ const file = (name, type = "") => ({ name, type });
 
 test("each kind of file goes where its button would have put it", () => {
   for (const [name, type, to] of [["lease.pdf", "application/pdf", "document"], ["notes.md", "", "document"], ["report.docx", "", "document"], ["table.csv", "text/csv", "document"], ["page.svg", "image/svg+xml", "document"],
-    ["garden.JPG", "", "photo"], ["shot.png", "image/png", "photo"], ["song.mp3", "audio/mpeg", "songs"], ["voice.opus", "", "songs"], ["room.ply", "", "scan"], ["film.mp4", "video/mp4", "nowhere"], ["setup.exe", "", "nowhere"], ["sheet.xlsx", "", "nowhere"]])
+    ["garden.JPG", "", "photo"], ["shot.png", "image/png", "photo"], ["song.mp3", "audio/mpeg", "songs"], ["voice.opus", "", "songs"], ["room.ply", "", "scan"], ["film.mp4", "video/mp4", "nowhere"], ["setup.exe", "", "nowhere"], ["sheet.xlsx", "", "sheet"], ["slides.pptx", "", "nowhere"]])
     assert.equal(planDrop([file(name, type)]).to, to, name);
   assert.equal(planDrop([]).to, "nowhere");
 });

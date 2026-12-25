@@ -36,7 +36,7 @@ lease?"
   stands which pages came from pictures, because a letter or number can be wrong.
 - Matching is by words, so a question in very different words can miss.
 - A summary of a long document covers parts of it, and says so.
-- 25 MB and 500 pages. No passwords, old .doc files, spreadsheets or slides.
+- 25 MB and 500 pages. No passwords, old .doc files or slides. Excel files open in [Spreadsheets](SPREADSHEETS.md).
 - `search_files` does not look inside PDF or Word files, and says so.
 - Tests use scripted answers. How well a real model answers is not measured.
 

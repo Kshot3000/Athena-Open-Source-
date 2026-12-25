@@ -65,6 +65,7 @@
 <link rel="stylesheet" href="./solitaire.css">
 <link rel="stylesheet" href="./jigsaw.css">
 <link rel="stylesheet" href="./collage.css">
+<link rel="stylesheet" href="./sheet.css">
 <link rel="stylesheet" href="./family.css">
 <link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./workout.css">
@@ -136,6 +137,7 @@
           <button type="button" id="nav-files" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Files</b></strong><span class="ability-line">Choose files to ask about</span></span></button>
           <button type="button" id="nav-scan" class="ability" aria-haspopup="dialog" aria-controls="scan"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-scan.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Scan papers</b></strong><span class="ability-line">Letters and receipts into a clean PDF</span></span></button>
           <button type="button" id="nav-pdf" class="ability" aria-haspopup="dialog" aria-controls="pdf"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pdf.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">PDF pages</b></strong><span class="ability-line">Combine, fill in and sign</span></span></button>
+          <button type="button" id="nav-sheet" class="ability" aria-haspopup="dialog" aria-controls="sheet"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sheet.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Spreadsheets</b></strong><span class="ability-line">Open, change and save Excel files</span></span></button>
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
           <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
@@ -2262,6 +2264,38 @@
       <button type="button" class="sol-gold" data-sol="another">Another game</button>
     </section>
   </div>
+</dialog>
+<dialog id="sheet" class="pulse sheet" aria-labelledby="sheet-title">
+  <header class="pulse-bar">
+    <h2 id="sheet-title" tabindex="-1">Spreadsheets</h2>
+    <button type="button" class="pulse-close" data-sht="close" aria-label="Close Spreadsheets">×</button>
+  </header>
+  <input type="file" data-sht="file" accept=".xlsx,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden aria-label="Choose a spreadsheet">
+  <section class="sht-start start" data-sht="start">
+    <img class="start-art" src="./assets/start/sheet.webp" alt="" width="640" height="400" loading="lazy">
+    <h3>Your spreadsheets, without Excel</h3>
+    <p class="start-words">Open an Excel or CSV file, change what you like, and save it as Excel again. The formulas work themselves out.</p>
+    <div class="sht-begin"><button type="button" class="sht-gold" data-sht="choose">Open a file</button><button type="button" data-sht="blank">Empty sheet</button><button type="button" data-sht="goon" translate="no" hidden></button><button type="button" data-sht="back" translate="no" hidden></button></div>
+    <div class="sht-ready" data-sht="ready" role="group" aria-label="Ready sheets"><p>Or begin with a ready one:</p><button type="button" data-ready="budget">Monthly budget</button><button type="button" data-ready="shared">Shared costs</button><button type="button" data-ready="hours">Hours and pay</button></div>
+    <p class="pulse-note">Everything happens on this device. Your file itself stays as it is until you save over it.</p>
+  </section>
+  <div class="sht-work" data-sht="work" hidden>
+    <div class="sht-file"><h3 data-sht="title" translate="no"></h3><button type="button" data-sht="other">Open another</button><button type="button" data-sht="ask">Ask Athena</button><button type="button" class="sht-gold" data-sht="save">Save as Excel</button></div>
+    <div class="sht-tools" data-sht="tools" role="group" aria-label="What to do with these cells" tabindex="0">
+      <button type="button" data-sht="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5L4 9.500 8.500 14"/><path d="M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/></svg></button>
+      <button type="button" data-sht="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 5L20 9.500 15.500 14"/><path d="M20 9.500H10a5.500 5.500 0 0 0 0 11h3"/></svg></button>
+      <button type="button" data-sht="sum">Add up</button><button type="button" data-sht="average">Average</button><button type="button" data-sht="fill">Fill down</button>
+      <button type="button" data-sht="bold" aria-pressed="false"><b>Bold</b></button><button type="button" data-sht="italic" aria-pressed="false"><i>Italic</i></button><button type="button" data-sht="money" aria-pressed="false">Money</button><button type="button" data-sht="percent" aria-pressed="false">Percent</button>
+      <button type="button" data-sht="colors" aria-expanded="false">Color</button><button type="button" data-sht="lines" aria-expanded="false">Rows and columns</button><button type="button" data-sht="clear">Empty the cells</button>
+    </div>
+    <div class="sht-more sht-fills" data-sht="fills" role="group" aria-label="Color behind the cells" hidden></div>
+    <div class="sht-more" data-sht="parts" role="group" aria-label="Rows and columns" tabindex="0" hidden><button type="button" data-sht="rowadd">Add a row above</button><button type="button" data-sht="columnadd">Add a column before</button><button type="button" data-sht="rowdrop">Remove the row</button><button type="button" data-sht="columndrop">Remove the column</button><button type="button" data-sht="wider">Wider columns</button><button type="button" data-sht="narrower">Narrower columns</button><button type="button" data-sht="freeze" aria-pressed="false">Keep row 1 in sight</button><button type="button" data-sht="dropsheet">Remove this sheet</button></div>
+    <div class="sht-line"><output data-sht="name" translate="no">A1</output><input data-sht="bar" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="What stands in this cell" placeholder="Type words, a number, or a formula like =A1+A2"><button type="button" data-sht="no" aria-label="Leave it as it was">×</button><button type="button" data-sht="yes" aria-label="Done">✓</button></div>
+    <div class="sht-stage" data-sht="stage"  tabindex="0" role="application" aria-label="The cells. The arrows move, Enter writes, Tab leaves."></div>
+    <p class="sr-only" data-sht="now" translate="no" aria-live="polite"></p>
+    <div class="sht-foot"><div class="sht-tabs" role="group" aria-label="Sheets in this file"><div data-sht="tabs" translate="no"></div><button type="button" data-sht="sheetadd" aria-label="Add a sheet" title="Add a sheet">+</button></div><p class="sht-facts" data-sht="facts" translate="no"></p></div>
+  </div>
+  <p class="sht-said" data-sht="said" role="status"></p>
 </dialog>
 <dialog id="collage" class="pulse collage" aria-labelledby="collage-title">
   <header class="pulse-bar">
