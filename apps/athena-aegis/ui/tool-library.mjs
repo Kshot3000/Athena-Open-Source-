@@ -221,6 +221,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-kids"
   },
   {
+    "name": "Score keeper",
+    "description": "Points for game night, up to ten players, written by saying them",
+    "target": "nav-scores"
+  },
+  {
     "name": "Crossword",
     "description": "A new crossword every day and as many more as you like, in three sizes",
     "target": "nav-crossword"
