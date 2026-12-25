@@ -199,6 +199,9 @@ import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
 import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
 import { createSolitaireView } from "./solitaire-view.mjs";
+import { answerFamily, parseFamilyRequest } from "./family-source.mjs";
+import { createFamily } from "./family-tree.mjs";
+import { createFamilyView } from "./family-view.mjs";
 import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { createJigsawView } from "./jigsaw-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
@@ -4410,6 +4413,7 @@ const forgetKept={
   sudoku(){sudokuView.forget();},
   solitaire(){solitaireView.forget();},
   jigsaw(){jigsawView.forget();},
+  family(){familyView.forget();},
   kids(){kidsView.forget();},
   sports(){sports.forget();},
   markets(){markets.forget();},
@@ -5005,6 +5009,10 @@ $("nav-solitaire").addEventListener("click",()=>{closeMenu();solitaireView.open(
 // JIGSAW-1: a photo of the owner, or a picture of hers, cut into pieces that fit.
 const jigsawView=createJigsawView($("jigsaw"),{storage:deviceStorage(),tone:name=>tones.play(name)});
 $("nav-jigsaw").addEventListener("click",()=>{closeMenu();jigsawView.open();});
+// FAMILY-TREE-1: the owner's family, kept here only. The chat reads it and adds to it.
+const family=createFamily({storage:deviceStorage()});
+const familyView=createFamilyView($("family"),{family,save:saveMadeFile,locale:LOCALE,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??""});
+$("nav-family").addEventListener("click",()=>{closeMenu();familyView.open();});
 // WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
 const workoutView=createWorkoutView($("workout"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
   log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
@@ -5670,6 +5678,9 @@ async function sendMessage(options={}){
   // JIGSAW-1: with a photo in the chat, the puzzle is cut from that one.
   const jigsawWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseJigsawRequest(said,{photo:!!current()?.photo})??parseJigsawRequest(content,{photo:!!current()?.photo}):null;
   if(jigsawWish){const jt=current();if(jt){const file=jigsawWish.here?photoFile(jt.photo):null,begun=jigsawView.begun;answerLocally(jt,content,jigsawAnswer(jigsawWish,{most:jigsawView.most,begun}),"jigsaw",options);jigsawView.open({...jigsawWish,file});return;}}
+  // Names begin with a capital, so the owner's own letters are read first.
+  const familyWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
+  if(familyWish){const ft=current();if(ft){const told=answerFamily(familyWish,family,{locale:LOCALE});answerLocally(ft,content,told.text,"family",options);if(told.open)familyView.open({person:told.person});return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
   if(solitaireWish){const st=current();if(st){answerLocally(st,content,solitaireAnswer(solitaireWish),"solitaire",options);solitaireView.open(solitaireWish);return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
@@ -6607,7 +6618,7 @@ function closedToChild(content){
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseFamilyRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
 function openNamed(button,say){
@@ -7230,5 +7241,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,said=>parseJigsawRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);

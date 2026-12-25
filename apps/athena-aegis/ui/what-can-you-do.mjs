@@ -46,6 +46,7 @@ const LINES = [
   ["Find you a free book, and read it to you", ["nav-books"], "find me a book about the sea"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
   ["Deal you a game of solitaire that can be won", ["nav-solitaire"], "play solitaire"],
+  ["Grow your family tree, and tell you who is related how", ["nav-family"], "open my family tree"],
   ["Cut your own photo into a jigsaw puzzle", ["nav-jigsaw"], "make a jigsaw puzzle of my photo"],
   ["See the notes and words of a song, hear it, and print it", ["nav-songbook"], "sheet music for Amazing Grace"],
   ["Tune your guitar, ukulele or violin", ["nav-tuner"], "tune my guitar"],

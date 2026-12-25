@@ -13,6 +13,7 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("xlsx", "Excel workbook", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     ("pdf", "PDF", "application/pdf"),
     ("png", "Picture", "image/png"),
+    ("ged", "Family tree (GEDCOM)", "text/vnd.familysearch.gedcom"),
     ("webm", "Video", "video/webm"),
     ("md", "Markdown", "text/markdown"),
     ("txt", "Text", "text/plain"),

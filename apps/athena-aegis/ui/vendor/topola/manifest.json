@@ -1,0 +1,7 @@
+{
+ "project": "topola 4.4.1, bundled by scripts/build-topola.mjs",
+ "files": {
+  "topola.min.js": "858b1ed3f1d5a4b1c1c9beb67d54c9dc4781a9b09409fdcb8efc06c062b7cb8c",
+  "LICENSE": "5138d7b99a12fceadb4e94a370220c5eeb48ae8c1d6ca9f98e26803d43485296"
+ }
+}

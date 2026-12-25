@@ -883,6 +883,16 @@ the licenses recorded in `athena/models.json`.
   `apps/athena-aegis/scripts/build-songbook.mjs` checks the file and says what was left out. The writers of words and
   music stand beside each song.
 
+## Topola, with parts of D3 (the Family tree page, FAMILY-TREE-1)
+
+- Topola 4.4.1, https://github.com/PeWu/topola, npm `topola`. Apache-2.0, Przemek Wiech. It decides where everybody in a
+  family tree stands, and reads GEDCOM files. Its own looks are left out.
+- In the same file: d3-selection 3.0.1, d3-transition 3.0.2, d3-interpolate 3.0.2, d3-timer 3.0.2, d3-dispatch 3.0.2,
+  d3-color 3.1.1 (ISC, Copyright 2010-2026 Mike Bostock) and d3-ease 3.0.2 (BSD-3-Clause, also Copyright 2001 Robert
+  Penner), https://github.com/d3.
+- One bundled file of 140 KB in `apps/athena-aegis/ui/vendor/topola/` with the licences and `manifest.json` (SHA-256 of
+  both); `apps/athena-aegis/scripts/build-topola.mjs` checks npm's own SHA-512 and is the only way they change.
+
 ## TradingView Lightweight Charts
 
 - Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0
