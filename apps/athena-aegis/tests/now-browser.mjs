@@ -108,6 +108,16 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await page.click("[data-now=close]"); await say(page, "crypto prices"); await page.waitForSelector("#now[open] .now-prices"); await settled(page); await page.waitForTimeout(250);
   const tiles = await page.evaluate(() => { const list = document.querySelector("#now [data-big] .now-prices"), names = [...list.querySelectorAll("#now .now-name strong")]; return { columns: getComputedStyle(list).display === "grid" ? getComputedStyle(list).gridTemplateColumns.split(" ").length : 1, sizes: new Set(names.map(n => getComputedStyle(n).fontSize)).size, key: document.querySelector("#now .now-key").checkVisibility(), wide: [...list.querySelectorAll("#now .now-price")].filter(n => n.scrollWidth > n.clientWidth + 1).length }; });
   assert.deepEqual(tiles, label === "desktop" ? { columns: 3, sizes: 1, key: true, wide: 0 } : { columns: 1, sizes: 1, key: false, wide: 0 }); await shot(`${label}-tiles`);
+  // WEATHER-ASK-1: the thing asked about, a day by its name, then only the day or the place changed.
+  await page.click("[data-now=close]"); let count = await page.locator("#messages .message").count();
+  for (const [name, words, want] of [["snow", "when will the snow stop in Denver, CO", /light snow in Denver, Colorado right now/], ["friday", "weather in Denver, CO on Friday", /Friday in Denver, Colorado: partly cloudy, high 52°/], ["follow", "what about Saturday?", /Saturday in Denver, Colorado: light rain, high 43°/], ["wind", "how windy is it in Denver, CO", /wind in Denver, Colorado is 10 mph right now/]]) {
+    await say(page, words); count += 2;
+    await page.waitForFunction(n => { const all = document.querySelectorAll("#messages .message"); return all.length >= n && !/Looking that up/.test(all[all.length - 1].textContent); }, count);
+    if (!live) assert.match(await lastReply(page), want); await page.waitForTimeout(1000); await shot(`${label}-ask-${name}`);
+    // With her voice off the sentence is the only answer to these, so it is on the screen.
+    if (["snow", "wind"].includes(name)) { const words = page.locator("#oly-scene .scene-said"); assert.ok(await words.isVisible()); if (!live) assert.match(await words.textContent(), want); }
+  }
+  await openAbility(page, "nav-now"); await settled(page);
   // MONEY-ABROAD-1: an amount in other money, the question after it, and the boxes to change it.
   await page.click("[data-now=close]"); await say(page, "how much is 50 dollars in pesos");
   await page.waitForFunction(() => /Mexican pesos/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); await page.waitForTimeout(live ? 3200 : 1000);

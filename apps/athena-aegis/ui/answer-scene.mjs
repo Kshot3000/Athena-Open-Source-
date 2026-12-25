@@ -15,14 +15,14 @@ export const RIBBON = 128;    // points of the line her stars follow
 const TILES = 7;              // days shown
 
 /** What a finished lookup looks like as a scene, or null when it has none. */
-export function sceneOf({ kind, data, when = "now" } = {}) {
+export function sceneOf({ kind, data, when = "now", tell = false } = {}) {
   const item = data?.items?.[0];
   if (!item) return null;
   const from = source => `${source} · ${data.stale ? "older copy from " : ""}${stamp(data.at)}`;
   if (kind === "weather") {
     const f = usesFahrenheit(data.place), ahead = dayAhead(item, when), asked = daysAsked(item, when), sky = skyFor((ahead ?? item).code), hour = i => placeTime(item.hours[i].time, item.offset, { hour: "numeric" });
     return {
-      kind, sky: { icon: sky.icon, day: !!ahead || item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
+      kind, tell, sky: { icon: sky.icon, day: !!ahead || item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
       big: degrees(ahead ? ahead.high : item.temp, f), under: ahead ? aheadLabel(item, ahead, when) : sky.label, way: "", facts: ahead ? dayDetail(data.place, item, ahead) : weatherDetail(data.place, item), source: from("Open-Meteo"),
       line: { name: "Temperature, next 24 hours", values: item.hours.map(h => h.temp), rest: 0, format: v => degrees(v, f),
         label: i => `${hour(i)}${item.hours[i].rain === null ? "" : `, ${Math.round(item.hours[i].rain)}% wet`}`, ends: item.hours.length > 1 ? ["Now", hour(item.hours.length - 1)] : [] },
@@ -78,11 +78,12 @@ export function createScene(box, sky, { close, more, talk }) {
     under.dataset.way = scene.way;
     const facts = make("dl", "scene-facts");
     for (const [name, value] of scene.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
-    // The big number says it; the full sentence is what she speaks.
+    // The big number says it; the full sentence is what she speaks. Asked when
+    // the rain stops, only the sentence answers, so it stands there to read.
     const top = make("div", "scene-top"), about = make("div");
     about.append(under, facts);
     top.append(big, about);
-    const parts = [head, make("p", "sr-only", words), top];
+    const parts = [head, make("p", scene.tell ? "scene-said" : "sr-only", words), top];
     heights = ribbonOf(scene.line.values); chart = null;
     if (heights) {
       const ends = make("div", "scene-ends");

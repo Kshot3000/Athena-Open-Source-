@@ -8,7 +8,8 @@ it works before one is loaded.
 
 - **Sports:** "did the Lakers win", "when do the Chiefs play", "NFL
   scores", "scores".
-- **Weather:** "weather in Denver, CO", "will it rain tomorrow".
+- **Weather:** "weather in Denver, CO", "will it rain tomorrow", and the
+  questions under [Weather questions](#weather-questions-weather-ask-1).
 - **Stocks and markets:** "Apple stock", "how are the markets", "price
   of gold".
 - **Money in other currencies:** "how much is 50 dollars in pesos",
@@ -72,6 +73,32 @@ it the latest. Last 30 days puts what works without the internet in place of its
 topics and searches for the same topic again every minute while it is open.
 Browser proof: `tests/offline-views-browser.mjs`. Not yet seen on a real PC or
 phone with its Wi-Fi off.
+
+## Weather questions (WEATHER-ASK-1)
+
+She answers the thing that was asked, first, and in one or two sentences:
+
+- **Rain, snow, storms:** "will it rain this afternoon", "when will the rain
+  stop", "what time will it snow", "how much snow are we getting on Friday",
+  "any storms coming"
+- **Warm and cold:** "how hot will it get today", "what's the low tonight",
+  "will it freeze tonight"
+- **Wind, damp air, sun:** "how windy is it", "what's the humidity", "what's
+  the UV index", "do I need sunscreen tomorrow"
+- **A day or an hour:** "weather on Saturday", "tomorrow morning in Paris",
+  "what will it be like at 6pm", "hourly forecast"
+- **Going out:** "is it a good day for a bike ride", "when's the best time to
+  walk the dog today"
+- **Then only the change:** "what about Sunday?", "and in Boston?"
+
+Yes and no come from the forecast's own chance: 55% and up is likely, 30% is
+maybe, under 15% is no. Everything reaches 7 days; a day after that is said to
+be too far. UV words and the advice from 3 up are the World Health
+Organization's. Air quality, pollen and official warnings are not part of this
+forecast and go to her model. English only.
+
+`ui/weather-ask.mjs` reads the question, `ui/weather-words.mjs` answers it.
+Tests: `tests/weather-ask.test.mjs`.
 
 ## Games (NOW-GAMES-1)
 

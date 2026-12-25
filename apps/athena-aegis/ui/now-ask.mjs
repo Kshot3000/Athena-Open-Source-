@@ -7,6 +7,7 @@
  * milk" is not a stock and "how do I weather a storm" is not a forecast.
  */
 import { parseMoneyAbroad } from "./money-abroad.mjs";
+import { followWeather, INDOORS, NOT_A_PLACE, parseWeatherAsk, PRONOUN } from "./weather-ask.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show|tell|give|get|find|read|check|look up|pull up)(?: me| us)?(?: up)? )?";
@@ -137,7 +138,6 @@ function hourSaid(ask) {
   const [, h, m] = /^(\d+)(?::(\d+))?/.exec(said); return h < 1 || h > 12 || m > 59 ? null : h % 12 + (/p/.test(said) ? 12 : 0) + Number(m ?? 0) / 60;
 }
 const PLACE_FIRST = make(`([\\p{L}][\\p{L}'., -]{1,38}?) (?:weather|forecast)${WHEN}`.replaceAll("\\p{L}", "A-Za-zÀ-ɏ"));
-const NOT_A_PLACE = /\b(?:space|solar|bad|severe|extreme|cold|hot|warm|nice|good|crazy|rainy|winter|summer|spring|fall|sales|revenue|budget|earnings|financial|weather|my|your|about|under|over|aurora|the)\b/i;
 
 // ---- Headlines ------------------------------------------------------------
 const subject = Object.entries(NEWS_WORDS).map(([id, words]) => [id, new RegExp(`^(?:the )?(?:${words})$`, "i")]);
@@ -147,7 +147,6 @@ const ABOUT = [
   `(?:what(?:'s| is| are) )?(?:the |any |some )?(?:latest |recent |new |breaking |current )*(?:news|headlines|updates?|stories|latest|word)(?: right now| today)? (?:on|about|with|from|in|regarding) (.{2,80}?)${NOW}`,
   `what(?:'s| is| has been) (?:going on|happening|new|up|the latest)(?: right now| today)? (?:in|with|on|about) (.{2,80}?)${NOW}`,
 ].map(make);
-const PRONOUN = /^(?:it|this|that|them|me|us|you|him|her|life|here|there|everything|things|stuff)$|\b(?:my|our|your|you|i|we|me)\b/i;
 
 /** What to look up, or null when these words are not one of these asks. */
 export function parseNowRequest(text) {
@@ -168,6 +167,8 @@ export function parseNowRequest(text) {
   // An umbrella is a question of rain, a coat one of cold.
   const more = { ...(/\bumbrella\b/i.test(wear?.[0] ?? sky) ? { wear: "umbrella" } : wear ? { wear: true } : {}), ...(hour !== null ? { hour } : {}) };
   if (wear && !sky) return { ...weather(ask, ""), ...more };
+  const plain = !wear && parseWeatherAsk(ask);
+  if (plain) return plain;
   const sun = SUN.exec(ask);
   // "Dawn" alone is a name.
   if (sun && /\b(?:what time|when|time|today|tomorrow|tonight)\b/i.test(ask) && !/^what (?:is|was) an? /i.test(ask)) { const asked = weather(ask, sun[7]); return asked && { ...asked, sun: sun[2] || sun[4] ? "set" : sun[6] ? "dark" : "rise" }; }
@@ -228,9 +229,12 @@ const aheadOf = ask => /^(?:when|what time|are|is|do|does|who (?:do|does|are|is)
 const topicAsk = topic => ({ kind: "topic", topic });
 function weather(ask, place) {
   const named = place?.trim().replace(/^the /i, "");
-  if (named && !/^(?:here|there|my area|me)$/i.test(named) && PRONOUN.test(named)) return null;
+  if (named && !/^(?:here|there|my area|me)$/i.test(named) && (PRONOUN.test(named) || INDOORS.test(named))) return null;
   return { kind: "weather", place: named && !/^(?:here|there|my area|me)$/i.test(named) ? named : "", when: /tomorrow/i.test(ask) ? "tomorrow" : /weekend/i.test(ask) ? "weekend" : /week/i.test(ask) ? "week" : "now" };
 }
+
+/** The weather question these messages end on, follow-ups read with the one before, or null. */
+export const weatherLast = asks => asks.slice(-12).reduce((last, said) => { const asked = parseNowRequest(said); return asked ? (asked.kind === "weather" ? asked : null) : followWeather(said, last); }, null);
 
 /** The view's own box: anything typed there is a lookup, so a bare name counts. */
 export function parseNowQuery(text) {

@@ -8,6 +8,7 @@
  */
 import { clean, pageUrl } from "./world-feeds.mjs";
 import { INDEXES } from "./now-ask.mjs";
+import { WEEKDAYS } from "./weather-ask.mjs";
 
 const finite = value => typeof value === "number" && Number.isFinite(value);
 const number = value => finite(value) ? value : typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
@@ -62,7 +63,7 @@ const SKIES = [
 export const skyFor = code => { const hit = SKIES.find(([codes]) => codes.includes(code)); return hit ? { icon: hit[1], label: hit[2] } : { icon: "cloud", label: "Conditions not reported" }; };
 export const usesFahrenheit = place => ["US", "LR", "BS", "KY", "PW", "FM", "MH", "PR", "GU", "VI"].includes(place?.code);
 export const degrees = (celsius, fahrenheit) => celsius === null ? "–" : `${Math.round(fahrenheit ? celsius * 9 / 5 + 32 : celsius)}°`.replace("-0°", "0°");
-const wind = (kmh, fahrenheit) => fahrenheit ? `${Math.round(kmh / 1.609344)} mph` : `${Math.round(kmh)} km/h`;
+export const wind = (kmh, fahrenheit) => fahrenheit ? `${Math.round(kmh / 1.609344)} mph` : `${Math.round(kmh)} km/h`;
 
 export function parseWeather(text) {
   const raw = read(text, "Open-Meteo"), now = raw?.current, daily = raw?.daily, hourly = raw?.hourly, offset = number(raw?.utc_offset_seconds) ?? 0;
@@ -70,22 +71,26 @@ export function parseWeather(text) {
   if (temp === null || !Array.isArray(daily?.time) || !Array.isArray(hourly?.time)) throw new Error("Open-Meteo changed its answer, so it cannot be read.");
   const at = (values, i) => number(values?.[i]);
   const start = (number(now.time) ?? 0) - 3600;
-  const all = hourly.time.map((time, i) => ({ time: time * 1000, temp: at(hourly.temperature_2m, i), rain: at(hourly.precipitation_probability, i), code: at(hourly.weather_code, i) }))
+  const all = hourly.time.map((time, i) => ({ time: time * 1000, temp: at(hourly.temperature_2m, i), rain: at(hourly.precipitation_probability, i), code: at(hourly.weather_code, i), wind: at(hourly.wind_speed_10m, i), humidity: at(hourly.relative_humidity_2m, i) }))
     .filter(hour => hour.temp !== null && hour.time / 1000 > start);
   return {
     temp, feels: number(now.apparent_temperature), humidity: number(now.relative_humidity_2m), wind: number(now.wind_speed_10m), code: number(now.weather_code), day: now.is_day !== 0, offset,
     hours: all.slice(0, 24), ahead: all,
     days: daily.time.map((time, i) => ({ time: time * 1000, code: at(daily.weather_code, i), high: at(daily.temperature_2m_max, i), low: at(daily.temperature_2m_min, i), rain: at(daily.precipitation_probability_max, i),
-      sunrise: at(daily.sunrise, i), sunset: at(daily.sunset, i) })).filter(day => day.high !== null && day.low !== null),
+      sunrise: at(daily.sunrise, i), sunset: at(daily.sunset, i),
+      uv: at(daily.uv_index_max, i), wind: at(daily.wind_speed_10m_max, i), gusts: at(daily.wind_gusts_10m_max, i), wet: at(daily.precipitation_sum, i), snow: at(daily.snowfall_sum, i) })).filter(day => day.high !== null && day.low !== null),
   };
 }
 /** Clock and day names where the weather is, not where the device is. */
 export const placeTime = (ms, offset, options) => new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(ms + offset * 1000);
 
 const dayName = (d, offset) => placeTime(d.time, offset, { weekday: "long" });
-/** The days a question is about, as places in `days`: tomorrow, or what is left of the weekend. */
+/** The days a question is about, as places in `days`: tomorrow, a day by its name, or what is left of the weekend. */
 export function daysAsked(w, when) {
   if (when === "tomorrow") return w.days[1] ? [1] : [];
+  // "Next Friday", said on a Friday, is past the end of the forecast.
+  const next = when.startsWith("next "), named = WEEKDAYS.indexOf(when.replace("next ", ""));
+  if (named >= 0) { const i = w.days.findIndex((d, n) => (!next || n > 0) && dayName(d, w.offset).toLowerCase() === WEEKDAYS[named]); return i < 0 ? [] : [i]; }
   if (when !== "weekend") return [];
   const free = w.days.map((d, i) => i).filter(i => /^S/.test(dayName(w.days[i], w.offset)));
   return free.filter((i, n) => !n || i === free[0] + 1).slice(0, 2);
@@ -102,7 +107,7 @@ export function wearWords(days) {
 }
 /** When the sun rises and sets there; `asked` is "set", "rise" or "dark". */
 export function sunWords(place, w, when, asked, now = Date.now()) {
-  const day = when === "tomorrow" ? w.days[1] : w.days[0]; if (!day?.sunrise || !day.sunset) return weatherWords(place, w, when);
+  const day = w.days[daysAsked(w, when)[0] ?? 0]; if (!day?.sunrise || !day.sunset) return weatherWords(place, w, when);
   const at = seconds => placeTime(seconds * 1000, w.offset, { hour: "numeric", minute: "2-digit" }), tense = (seconds, will, was) => (seconds * 1000 < now ? was : will);
   const rise = `${tense(day.sunrise, "rises", "rose")} at ${at(day.sunrise)}`, set = `${tense(day.sunset, "sets", "set")} at ${at(day.sunset)}`, first = asked === "rise";
   return `${when === "tomorrow" ? "Tomorrow the" : "The"} sun ${first ? rise : set} in ${placeLabel(place)}${when === "tomorrow" ? "" : " today"}, and it ${first ? set : rise}.${asked === "dark" ? " It gets dark about half an hour after sunset." : ""}`;
@@ -111,7 +116,7 @@ export function sunWords(place, w, when, asked, now = Date.now()) {
 const expected = day => { const label = skyFor(day.code).label.toLowerCase(); return day.code >= 51 && day.rain !== null && day.rain < 30 ? `a slight chance of ${label}` : label; };
 /** The forecast for one hour of the day asked about, or null when it does not reach that far. */
 function hourAsked(w, when, hour) {
-  const day = when === "tomorrow" ? w.days[1] : w.days[0]; if (!day || hour === undefined || when === "week" || when === "weekend") return null;
+  const day = w.days[daysAsked(w, when)[0] ?? 0]; if (!day || hour === undefined || when === "week" || when === "weekend") return null;
   const key = ms => placeTime(ms, w.offset, { dateStyle: "short" }), at = Math.floor(hour);
   return (w.ahead ?? w.hours).find(h => key(h.time) === key(day.time) && new Date(h.time + w.offset * 1000).getUTCHours() === at) ?? null;
 }
@@ -139,6 +144,9 @@ export function weatherWords(place, w, when = "now", wear = false, hour = undefi
     const asked = daysAsked(w, when);
     if (asked.length) return `This weekend in ${placeLabel(place)}: ${asked.map(i => w.days[i]).map(d => `${dayName(d, w.offset)} ${expected(d)}, high ${t(d.high)}, low ${t(d.low)}${rain(d)}.`).join(" ")}`;
   }
+  const named = w.days[daysAsked(w, when)[0]];
+  if (named) return `${named === today ? "Today" : dayName(named, w.offset)} in ${placeLabel(place)}: ${expected(named)}, high ${t(named.high)}, low ${t(named.low)}${rain(named)}.`;
+  if (/day$/.test(when)) return `The forecast reaches 7 days, so it does not cover ${when.replace(/\w+$/, word => word.charAt(0).toUpperCase() + word.slice(1))} yet. ${now}`;
   if (when === "week") {
     const name = d => placeTime(d.time, w.offset, { weekday: "long" }), wet = w.days.filter(d => d.rain !== null && d.rain >= 50).map(name);
     const warm = w.days.reduce((a, b) => b.high > a.high ? b : a, w.days[0]), cold = w.days.reduce((a, b) => b.low < a.low ? b : a, w.days[0]);
