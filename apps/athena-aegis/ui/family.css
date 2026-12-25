@@ -1,0 +1,96 @@
+/* FAMILY-TREE-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css; the cards of the tree are family-chart.mjs. */
+.family {background:radial-gradient(ellipse 70% 70% at 40% 46%,var(--a-glow),var(--a-night))}
+.family [hidden] {display:none!important}
+.family :is(h2,h3):focus {outline:none}
+.family :is(p,h3,ul,dl,dd,form) {margin:0}
+.family[open] {display:grid;grid-template:"bar bar" auto "tree side" minmax(0,1fr) "said said" auto/minmax(0,1fr) calc(340*var(--a-px));gap:calc(12*var(--a-px)) calc(20*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
+dialog.pulse.family .pulse-bar {grid-area:bar;position:relative;inset:auto}
+.family h3 {font:500 calc(24*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink);text-wrap:balance;overflow-wrap:anywhere}
+dialog.pulse.family .fam-gold {padding:0 calc(22*var(--a-px))}
+.family label {display:grid;gap:calc(5*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
+.family :is(input:not([type=checkbox],[type=file]),select,textarea) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(12*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
+.family [aria-invalid=true] {border-color:var(--a-bad)!important}
+.family textarea {resize:vertical}
+
+/* Before there is a tree. */
+.fam-start {grid-area:2/1/3/-1;overflow:auto;display:grid;align-items:safe center;justify-items:center;outline-offset:-2px}
+.fam-first {box-sizing:border-box;width:min(100%,calc(560*var(--a-px)));display:grid;gap:calc(20*var(--a-px));padding:calc(30*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel);line-height:1.5}
+.fam-first h3 {font-size:calc(32*var(--a-px))}
+.fam-first>p {color:var(--a-ink-2)}
+.fam-first form {display:grid;grid-template-columns:1fr 1fr;gap:calc(14*var(--a-px))}
+.fam-first form button {grid-column:1/-1}
+.fam-or {display:grid;grid-template-columns:1fr 1fr;gap:calc(14*var(--a-px))}
+.fam-small {font-size:var(--a-type-small)}
+
+/* The tree. */
+.fam-stage-box {grid-area:tree;position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:var(--a-round-l);border:1px solid var(--a-line);background:#050b1899}
+.fam-stage-box svg {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab;outline-offset:-3px}
+.fam-stage-box svg[data-moving] {cursor:grabbing}
+.fam-stage {transform-origin:0 0}
+.fam-zoom {position:absolute;right:calc(12*var(--a-px));bottom:calc(12*var(--a-px));display:flex;gap:calc(8*var(--a-px))}
+dialog.pulse.family .fam-zoom button {min-width:var(--a-tap);padding:0 calc(12*var(--a-px))}
+.fam-more {position:absolute;left:calc(16*var(--a-px));top:calc(12*var(--a-px));right:calc(16*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;pointer-events:none}
+
+/* Beside it. */
+.fam-side {grid-area:side;min-height:0;min-width:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.family:not([data-mode=start]) .fam-side {border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel);overflow:hidden}
+.family[data-mode=start] .fam-side {display:none}
+.fam-pane {grid-area:1/1;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:calc(14*var(--a-px));padding:calc(20*var(--a-px));line-height:1.5;outline-offset:-3px}
+.fam-pane>p {color:var(--a-ink-2)}
+.fam-tools {display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(124*var(--a-px)),1fr));gap:calc(10*var(--a-px))}
+.fam-tools button {padding:calc(6*var(--a-px)) calc(10*var(--a-px))}
+.fam-pane>.fam-tools {margin-top:auto}
+.fam-example {display:grid;gap:calc(14*var(--a-px));color:var(--a-ink-2)}
+.fam-found {list-style:none;padding:0;display:grid;gap:calc(6*var(--a-px))}
+.fam-found:empty {display:none}
+.fam-found button {display:flex;justify-content:space-between;align-items:baseline;gap:calc(10*var(--a-px));width:100%;padding:calc(8*var(--a-px)) calc(12*var(--a-px));text-align:left;line-height:1.35}
+.fam-found b {font-weight:500;overflow-wrap:anywhere}
+.fam-found span {color:var(--a-ink-2);font-size:var(--a-type-small);text-align:right}
+.fam-who {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(14*var(--a-px))}
+.fam-who p {color:var(--a-gold)}
+.fam-face-box {display:grid;place-items:center;width:calc(64*var(--a-px));height:calc(64*var(--a-px));overflow:hidden;border:1.5px solid var(--a-line-strong);border-radius:50%;background:var(--a-raised);color:var(--a-light);font:500 calc(23*var(--a-px))/1 var(--a-face)}
+.fam-face-box img {width:100%;height:100%;object-fit:cover}
+dialog.pulse.family .fam-shut {width:var(--a-tap);padding:0;align-self:start;font-size:calc(20*var(--a-px))}
+.fam-facts {display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(6*var(--a-px)) calc(16*var(--a-px))}
+.fam-facts:empty {display:none}
+.fam-facts dt {color:var(--a-ink-2)}
+.fam-facts dd {overflow-wrap:anywhere}
+.fam-note {white-space:pre-line;overflow-wrap:anywhere}
+.fam-adds {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px))}
+.fam-adds p {grid-column:1/-1;color:var(--a-ink-2)}
+.fam-adds button {padding:calc(6*var(--a-px)) calc(10*var(--a-px))}
+.fam-photo {display:flex;flex-wrap:wrap;align-items:center;gap:calc(10*var(--a-px))}
+.fam-photo button {padding:0 calc(14*var(--a-px))}
+.fam-form details {display:block}
+.fam-form details>label {margin-top:calc(14*var(--a-px))}
+.fam-form summary {display:flex;align-items:center;gap:calc(8*var(--a-px));min-height:var(--a-tap);cursor:pointer;color:var(--a-light)}
+.fam-form summary::before {content:"";width:.5em;height:.5em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.fam-form details[open]>summary::before {transform:rotate(45deg)}
+.family .fam-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink);font-size:var(--a-type)}
+.fam-check input {width:calc(22*var(--a-px));height:calc(22*var(--a-px));accent-color:var(--a-light)}
+dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));text-align:left;line-height:1.4}
+.fam-way b {font-weight:600}
+.fam-way span {color:var(--a-ink-2);font-size:var(--a-type-small);font-weight:400}
+.fam-said {grid-area:said;text-align:center;color:var(--a-ink);line-height:1.4}
+.fam-said:empty {display:none}
+.fam-said[data-tone=error] {color:var(--a-bad)}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .family[open] {grid-template:"bar" auto "tree" minmax(0,1fr) "side" auto "said" auto/minmax(0,1fr);gap:calc(10*var(--a-px))}
+ .fam-start {grid-area:2/1/5/-1}
+ .fam-pane {max-height:min(46vh,calc(430*var(--a-px)));box-sizing:border-box;padding:calc(14*var(--a-px));gap:calc(10*var(--a-px))}
+ .family[data-mode=form] .fam-stage-box {display:none}
+ .family[data-mode=form][open] {grid-template:"bar" auto "side" minmax(0,1fr) "said" auto/minmax(0,1fr)}
+ .fam-form {max-height:none}
+ .fam-tools {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))} .fam-tools button {flex:1 1 auto}
+ .fam-end {grid-template-columns:1fr 1fr}
+ .fam-adds {gap:calc(8*var(--a-px))}
+ .fam-face-box {width:calc(52*var(--a-px));height:calc(52*var(--a-px))}
+ .family h3 {font-size:calc(21*var(--a-px))}
+ .fam-first {padding:calc(20*var(--a-px));gap:calc(16*var(--a-px))}
+ .fam-first h3 {font-size:calc(26*var(--a-px))}
+ .fam-zoom {right:calc(8*var(--a-px));bottom:calc(8*var(--a-px))}
+}
+@media (max-width:430px) {
+ .fam-or {grid-template-columns:1fr}
+}

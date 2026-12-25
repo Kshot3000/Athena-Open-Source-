@@ -1,0 +1,119 @@
+/**
+ * FAMILY-TREE-1: the drawing. Topola (ui/vendor/topola, Apache-2.0) decides
+ * where everybody stands and moves them there; the cards, and going about in
+ * the tree with fingers, a mouse or the keys, are made here.
+ */
+import { lifeYears } from "./family-dates.mjs";
+import { modelOf, readTree } from "./family-tree.mjs";
+
+const SVG = "http://www.w3.org/2000/svg", WIDE = 136, HALF = 74, FACE = 27, NEAR = 1.6, FACE_AT = -HALF + 14 + FACE;
+/** How many are drawn at once. The rest is reached by putting somebody else in the middle. */
+const MOST_CARDS = 500, GENERATIONS = 7;
+export const NIGHT = Object.freeze({ card: "#0e1f3e", line: "#9cc8ff59", ink: "#eaf4ff", quiet: "#c3d6ec", face: "#17305c", link: "#7fb2e8", gold: "#f1cc74", light: "#8fe0ff" });
+export const PAPER = Object.freeze({ card: "#ffffff", line: "#8a99ad", ink: "#111820", quiet: "#3c4a5c", face: "#e4ebf4", link: "#5b6b80", gold: "#a67c12", light: "#2d6fa8" });
+let engine; const topola = () => engine ??= import("./vendor/topola/topola.min.js").catch(error => { engine = undefined; throw error; });
+/** Reads a file of another family tree program. */
+export const readGedcom = async text => (await topola()).gedcomToModel(text);
+
+const make = (document, name, attributes = {}, text) => { const node = document.createElementNS(SVG, name); for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); if (text !== undefined) node.textContent = text; return node; };
+const initials = person => [person.first, person.last].map(part => [...(part ?? "").replace(/^(?:of|de|von|van|di|da) /i, "")][0] ?? "").join("").toUpperCase();
+/** A name on at most two lines, with a sign where it goes on. */
+function linesOf(text, fits, most = 2) {
+  const lines = [], words = text.split(" "); let line = "";
+  const cut = word => { if (fits(word)) return word; let short = [...word]; while (short.length > 1 && !fits(`${short.join("")}…`)) short.pop(); return `${short.join("")}…`; };
+  while (words.length) { const word = words.shift(), next = line ? `${line} ${word}` : word; if (!line || fits(next)) { line = next; continue; } if (lines.length === most - 1) { line = cut(`${line} ${word}…`); words.length = 0; } else { lines.push(line); line = word; } }
+  if (line) lines.push(line); return lines.map(cut);
+}
+
+/** The look of one person, or of two who belong together, on one card. */
+function cards(tree, colours, { unknown = "", mine = "" } = {}) {
+  const read = readTree(tree), shape = (indi, spouse) => { const many = indi && spouse ? 2 : 1, left = -WIDE * many / 2; return [indi || spouse, many === 2 ? spouse : ""].filter(Boolean).map((id, at) => ({ id, x: left + at * WIDE })); };
+  return {
+    getCss: scope => `${scope} .fam-card { fill: ${colours.card}; stroke: ${colours.line}; stroke-width: 1px; } ${scope} .fam-first { font-size: 15px; font-weight: 600; fill: ${colours.ink}; } ${scope} .fam-last { font-size: 13px; fill: ${colours.quiet}; } ${scope} .fam-years { font-size: 13px; fill: ${colours.quiet}; } ${scope} text { text-anchor: middle; }
+${scope} .fam-face { fill: ${colours.face}; stroke: ${colours.light}; stroke-opacity: .6; stroke-width: 1.5px; } ${scope} .fam-me .fam-face { stroke: ${colours.gold}; stroke-opacity: 1; stroke-width: 2.5px; } ${scope} .fam-letters { font-size: 19px; font-weight: 500; fill: ${colours.light}; } ${scope} .fam-tie { stroke: ${colours.link}; stroke-width: 1.5px; } ${scope} .fam-lit { fill: transparent; stroke: none; } ${scope} .fam-open .fam-lit { fill: ${colours.light}; fill-opacity: .1; stroke: ${colours.light}; stroke-width: 2px; }
+${scope} .person-region:hover .fam-lit { fill: ${colours.light}; fill-opacity: .07; } ${scope} .person-region:focus-visible { outline: none; } ${scope} .person-region:focus-visible .fam-lit { stroke: ${colours.gold}; stroke-width: 3px; }`,
+    sizeNodes: nodes => new Map(nodes.map(({ nodeId, indiId, spouseId }) => {
+      const spots = shape(indiId, spouseId), across = spots.length * WIDE / 2, middle = id => (spots.find(spot => spot.id === id)?.x ?? -WIDE / 2) + WIDE / 2, box = ({ id, x }) => ({ kind: "person", id, x, y: -HALF, width: WIDE, height: HALF * 2 });
+      return [nodeId, { extents: { alongBefore: HALF, alongAfter: HALF, acrossBefore: across, acrossAfter: across }, anchors: { indiParents: { along: -HALF, across: middle(indiId) }, spouseParents: { along: -HALF, across: middle(spouseId) }, children: { along: HALF, across: 0 } }, regions: spots.map(box) }];
+    })),
+    drawNode(group, { indiId, spouseId }, { helpers, measurer, theme }) {
+      const document = group.ownerDocument, spots = shape(indiId, spouseId), put = (into, name, attributes, text) => into.appendChild(make(document, name, attributes, text)); put(group, "rect", { class: "fam-card", x: spots[0].x, y: -HALF, width: WIDE * spots.length, height: HALF * 2, rx: 16 });
+      if (spots.length === 2) put(group, "path", { class: "fam-tie", d: `M${-WIDE / 2 + FACE + 5} ${FACE_AT}H${WIDE / 2 - FACE - 5}` });
+      for (const { id, x } of spots) {
+        const person = read.person(id), own = put(group, "g", { "data-person": id, ...id === mine ? { class: "fam-me" } : {} }), at = x + WIDE / 2, fits = size => text => measurer.measureWidth(text, { fontFamily: theme.fontFamily, fontSize: size, fontWeight: size > 14 ? 600 : 400 }) <= WIDE - 16;
+        put(own, "rect", { class: "fam-lit", x: x + 3, y: -HALF + 3, width: WIDE - 6, height: HALF * 2 - 6, rx: 13 }); put(own, "circle", { class: "fam-face", cx: at, cy: FACE_AT, r: FACE });
+        if (person.photo) put(own, "image", { href: person.photo, x: at - FACE + 1, y: FACE_AT - FACE + 1, width: FACE * 2 - 2, height: FACE * 2 - 2, style: "clip-path:circle(50%)" }); else put(own, "text", { class: "fam-letters", x: at, y: FACE_AT + 7 }, initials(person) || "?");
+        const years = lifeYears(person), last = person.last ? linesOf(person.last, fits(13)) : [], first = linesOf(person.first || (person.last ? "" : unknown), fits(15), Math.min(2, 4 - last.length - !!years)); let y = FACE_AT + FACE + 20;
+        for (const [name, lines, step] of [["fam-first", first, 18], ["fam-last", last, 17], ["fam-years", years ? [years] : [], 17]]) for (const line of lines) { put(own, "text", { class: name, x: at, y }, line); y += step; }
+        helpers.markPerson(own, id);
+      }
+    },
+  };
+}
+const FONT = '"DM Sans", system-ui, sans-serif';
+const themeOf = colours => ({ fontFamily: FONT, siblingSpacing: 22, generationSpacing: 52, margin: 24, linkColor: colours.link, linkStrokeWidth: 1.5, additionalMarriageDash: "5 5" });
+const configOf = (made, tree, colours, words) => ({ graph: made.createModelGraph(modelOf(tree)), chart: "relatives", maxAncestorGenerations: GENERATIONS, maxDescendantGenerations: GENERATIONS, maxNodes: MOST_CARDS, nodePlugin: cards(tree, colours, words), theme: themeOf(colours) });
+
+/**
+ * The tree on the page.
+ * @param host.press(id) somebody was pressed, `host.label(id)` what a screen reader says, `host.still()` nothing glides
+ */
+export function createFamilyChart(svg, host) {
+  const document = svg.ownerDocument, view = document.defaultView, stage = svg.appendChild(make(document, "g", { class: "fam-stage" })); let chart = null, layout = null, look = { x: 0, y: 0, k: 1 }, lit = "", tree = null, root = "", dragged = false, ticket = 0;
+  const size = () => ({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 }), CORNER = 56;
+  function hang(glide = false, wait = 0) { stage.style.transition = glide && !host.still() ? `transform .5s ease-in-out ${wait}s` : "none"; stage.style.transform = `translate(${look.x}px,${look.y}px) scale(${look.k})`; }
+  /** The tree never leaves the window altogether. */
+  function hold() { if (!layout) return; const { w, h } = size(), [wide, high] = layout.size, room = Math.min(120, w / 3, h / 3); look.x = Math.max(room - wide * look.k, Math.min(w - room, look.x)); look.y = Math.max(room - high * look.k, Math.min(h - room, look.y)); }
+  const farthest = () => Math.min(.5, wholeScale()), wholeScale = () => { const { w, h } = size(); return Math.min(w / layout.size[0], Math.max(60, h - CORNER) / layout.size[1], 1.15); };
+  const spotOf = id => { const node = layout?.nodes.find(node => node.isRoot && (node.indiId === id || node.spouseId === id)) ?? layout?.nodes.find(node => node.indiId === id || node.spouseId === id); if (!node) return null; const box = node.regions.find(region => region.id === id); return [layout.origin[0] + node.x + box.x + box.width / 2, layout.origin[1] + node.y]; };
+  const api = {
+    get people() { return new Set(layout?.nodes.flatMap(({ indiId, spouseId }) => [indiId, spouseId].filter(Boolean))); }, get look() { return look; },
+    /** Draws the tree round one person. @returns false when the page has moved on */
+    async draw(next, middle, { glide = false, words = {} } = {}) {
+      const mine = ++ticket, made = await topola(); if (mine !== ticket) return false; const moved = root !== middle, first = !chart; tree = next; root = middle;
+      const config = { ...configOf(made, tree, NIGHT, { ...words, mine: tree.me }), keyboard: true, updateSvgSize: false, personLabel: ({ personId }) => host.label(personId), onPersonClick: ({ id }) => host.press(id), onLayout: next => { layout = next; } };
+      const before = !moved && spotOf(root); if (first) chart = made.createChart({ svg: stage, config, scopeId: "family" }); else chart.setConfig(config);
+      const drawn = chart.update({ startIndi: root }, { animate: glide && !host.still() }); layout = drawn.layout;
+      if (first || moved) api.middle(root, { glide: glide && !first, wait: .2, fit: true }); else if (before) { const now = spotOf(root); if (now) { look.x += (before[0] - now[0]) * look.k; look.y += (before[1] - now[1]) * look.k; hang(glide, .2); } }
+      api.light(lit); drawn.finished.then(() => api.light(lit)); return true;
+    },
+    /** All of it when it can still be read, else one person in the middle. */
+    middle(id, { glide = true, wait = 0, fit = false } = {}) {
+      const spot = spotOf(id); if (!spot) return; const { w, h } = size(), whole = wholeScale(); if (fit && whole >= .78) return api.whole({ glide, wait }); look.k = Math.max(look.k < .7 ? 0 : look.k, fit ? w < 700 ? .86 : 1 : .8); look.x = w / 2 - spot[0] * look.k; look.y = h / 2 - spot[1] * look.k; hang(glide, wait);
+    },
+    whole({ glide = true, wait = 0 } = {}) { if (!layout) return; const { w, h } = size(); look.k = wholeScale(); look.x = (w - layout.size[0] * look.k) / 2; look.y = Math.max(0, h - CORNER - layout.size[1] * look.k) / 2; hang(glide, wait); },
+    zoom(by, x = size().w / 2, y = size().h / 2, glide = false) { if (!layout) return; const k = Math.max(farthest(), Math.min(NEAR, look.k * by)); look.x = x - (x - look.x) * k / look.k; look.y = y - (y - look.y) * k / look.k; look.k = k; hold(); hang(glide); },
+    /** Comes close when the names are too small to read, and else moves only as far as needed. */
+    near(id) { if (look.k >= .6) return api.see(id); const spot = spotOf(id); if (!spot) return; const { w, h } = size(); look.k = .9; look.x = w / 2 - spot[0] * look.k; look.y = h / 2 - spot[1] * look.k; hang(true); },
+    /** Moves just enough that somebody can be seen. */
+    see(id, { glide = true } = {}) { const spot = spotOf(id); if (!spot) return; const { w, h } = size(), x = spot[0] * look.k + look.x, y = spot[1] * look.k + look.y, ex = Math.min(WIDE / 2 * look.k + 16, w / 2), ey = Math.min(HALF * look.k + 16, h / 2), nx = Math.max(ex, Math.min(w - ex, x)), ny = Math.max(ey, Math.min(h - ey, y)); if (nx === x && ny === y) return; look.x += nx - x; look.y += ny - y; hang(glide); },
+    light(id) { lit = id; for (const node of stage.querySelectorAll("[data-person]")) node.classList.toggle("fam-open", !!id && node.dataset.person === id); },
+    /** The tree on its own, for a picture or for paper. */
+    async sheet(colours) {
+      const made = await topola(), alone = document.createElementNS(SVG, "svg"); alone.setAttribute("style", "position:absolute;left:-99999px;top:0"); svg.parentNode.append(alone);
+      const drawing = made.createChart({ svg: alone, config: configOf(made, tree, colours, host.words()), scopeId: "sheet" });
+      try { const { layout: { size: [wide, high] } } = drawing.update({ startIndi: root }); return { wide, high, text: made.serializeStandaloneSvg(alone).replace(/^(<svg[^>]*?) style="[^"]*"/, "$1") }; } finally { drawing.dispose(); alone.remove(); }
+    },
+    clear() { ticket++; chart?.dispose(); chart = null; layout = null; root = ""; lit = ""; look = { x: 0, y: 0, k: 1 }; },
+    resized() { if (layout) { hold(); hang(); } },
+  };
+
+  /* One finger or the mouse moves it, two fingers or the wheel make it larger. */
+  const touches = new Map(), spot = event => { const box = svg.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
+  svg.addEventListener("pointerdown", event => { if (event.button) return; touches.set(event.pointerId, spot(event)); if (touches.size === 1) dragged = false; });
+  view.addEventListener("pointermove", event => {
+    const was = touches.get(event.pointerId); if (!was || !layout) return; const now = spot(event), others = [...touches].filter(([id]) => id !== event.pointerId).map(([, at]) => at);
+    if (!dragged && !others.length && Math.hypot(now[0] - was[0], now[1] - was[1]) < 7) return; if (!dragged) { dragged = true; svg.dataset.moving = ""; }
+    if (others.length) { const [other] = others, far = (a, b) => Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); api.zoom(far(now, other) / far(was, other), other[0], other[1]); } else { look.x += now[0] - was[0]; look.y += now[1] - was[1]; hold(); hang(); }
+    touches.set(event.pointerId, now);
+  });
+  for (const end of ["pointerup", "pointercancel"]) view.addEventListener(end, event => { touches.delete(event.pointerId); if (!touches.size) delete svg.dataset.moving; });
+  // The press that ends a drag is no press on the card under it.
+  svg.addEventListener("click", event => { if (dragged) { event.stopPropagation(); event.preventDefault(); dragged = false; } else if (!event.target.closest("[data-person]")) host.press(""); }, true);
+  svg.addEventListener("wheel", event => { event.preventDefault(); const [x, y] = spot(event); api.zoom(Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) * .0022), x, y); }, { passive: false });
+  svg.addEventListener("keydown", event => {
+    const step = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] }[event.key]; if (step) { event.preventDefault(); look.x += step[0]; look.y += step[1]; hold(); hang(); } else if (event.key === "+" || event.key === "=") api.zoom(1.2); else if (event.key === "-") api.zoom(1 / 1.2); else if (event.key === "0") api.whole();
+  });
+  svg.addEventListener("focusin", event => { const id = event.target.closest?.("[data-person]")?.dataset.person; if (id && event.target.matches(":focus-visible")) api.see(id); });
+  return api;
+}

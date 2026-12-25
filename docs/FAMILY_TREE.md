@@ -1,0 +1,48 @@
+# Family tree
+
+Your family drawn as a tree, with photos, years and notes. Ask for it in the chat, by voice or by typing, or open **Family tree** under **Create**. On the PC and on the phone, with no internet.
+
+- "Open my family tree", "Make a family tree", "Open a GEDCOM file"
+- "Add my grandmother Rose Miller, born 1932, to my family tree", "Add my sister's son Ben Miller to my family tree"
+- "Who are my cousins?", "How is Zoe related to me?", "When was Rose Miller born?"
+- In the app's other languages: "Abre mi árbol genealógico", "Öffne meinen Stammbaum"
+
+The page speaks all six languages. Adding somebody and asking about the family in the chat work in English only.
+
+She answers only what the tree says. Where it holds nothing, the question goes to her model as before. "Make a family tree of the Greek gods" is a diagram, not this page.
+
+## Using it
+
+- Start with your own name, open a file, or look at the example, the family of Queen Victoria.
+- Press somebody to see who they are to you, and to add a parent, a partner, a son or daughter, a brother or sister.
+- A day may be whole, a month, a year or a guess: "March 12, 1932", "May 1932", "1932", "about 1932".
+- **Put in the middle** draws the tree around somebody else. A large tree does not show every side branch at once, and the page says how many people are shown.
+- Drag to move, wheel or two fingers for the size. On a keyboard the arrows, plus and minus, and Tab from person to person.
+- **Undo** takes back the last changes. Taking out somebody who joins two parts of the family leaves an empty place, so nobody else is lost.
+
+## Files
+
+- Opens and saves GEDCOM, the file nearly every family tree program can write (Ancestry, MyHeritage, Gramps). Read as UTF-8, UTF-16, ANSEL or Windows-1252.
+- A GEDCOM file saved here carries names, days, places, notes and who belongs to whom. It carries **no photos**. From somebody else's file only these are read; sources and other events are left out.
+- Saves the tree as a picture or a PDF, on white.
+- At most 3,000 people.
+
+## What is kept
+
+The tree and its small photos, in `athena.family.v1`, on this device only. It is named on the Privacy page and goes with "forget everything". The page is not in Kids' corner, because a family tree holds private details of grown-ups.
+
+## How it is built
+
+The drawing is [Topola](https://github.com/PeWu/topola) 4.4.1 by Przemek Wiech (Apache-2.0), with parts of D3 (ISC), in `ui/vendor/topola`. It works out where everybody stands and reads GEDCOM; it asks nothing of the internet. `scripts/build-topola.mjs` builds it again from the npm package, whose checksum it checks.
+
+- `ui/family-tree.mjs`: the people, their families, the words for relatives, the store.
+- `ui/family-dates.mjs`: days that may be half known. `ui/family-file.mjs`: the letters of old files.
+- `ui/family-chart.mjs`: the cards, moving and sizing, and the picture to save.
+- `ui/family-source.mjs`: the sentences. `ui/family-view.mjs` and `ui/family.css`: the page.
+
+## Checking it
+
+- `node --test tests/family.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/family-browser.mjs <folder>`, with `ONLY=pc`, `phone`, `window`, `small`, `tall` or `german` for one part.
+
+Not yet seen on a real PC or a real phone.

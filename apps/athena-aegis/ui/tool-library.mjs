@@ -231,6 +231,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-jigsaw"
   },
   {
+    "name": "Family tree",
+    "description": "Your parents, theirs and everybody after them, with photos and years. Opens and saves the files of other family tree programs",
+    "target": "nav-family"
+  },
+  {
     "name": "Sheet music",
     "description": "96 old songs, hymns and carols as notes with their words. She plays them in any key, and you can print them",
     "target": "nav-songbook"

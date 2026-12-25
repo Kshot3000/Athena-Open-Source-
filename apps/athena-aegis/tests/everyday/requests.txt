@@ -1540,3 +1540,12 @@ jigsaw | turn my photo into a puzzle
 jigsaw | give me a 100 piece puzzle
 jigsaw | jigsaw puzzle of the sea
 chat | which jigsaw blade is best for plywood
+# FAMILY-TREE-1: the owner's family tree
+family | open my family tree
+family | help me make my family tree
+family | make a family tree
+family | show me our family tree
+family | Add my grandmother Rose Miller to my family tree, born 1932
+diagram | make a family tree of the greek gods
+draw | put a family tree on my whiteboard
+chat | how do i trace my family tree back to ireland

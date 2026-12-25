@@ -1,0 +1,12 @@
+/** FAMILY-TREE-1: a family everybody has heard of, to look at before starting one's own. Names and years only. */
+const PEOPLE = [
+  ["victoria", "Victoria", "", "f", "1819-05-24", "1901-01-22"], ["albert", "Albert", "", "m", "1819-08-26", "1861-12-14"],
+  ["edward", "Edward", "Duke of Kent", "m", "1767", "1820"], ["saxe", "Victoria", "of Saxe-Coburg", "f", "1786", "1861"], ["george3", "George III", "", "m", "1738", "1820"], ["charlotte", "Charlotte", "", "f", "1744", "1818"],
+  ["ernst", "Ernst I", "of Saxe-Coburg", "m", "1784", "1844"], ["louise1", "Louise", "of Saxe-Gotha", "f", "1800", "1831"],
+  ["vicky", "Victoria", "", "f", "1840", "1901"], ["frederick", "Frederick III", "", "m", "1831", "1888"], ["edward7", "Edward VII", "", "m", "1841", "1910"], ["alexandra", "Alexandra", "of Denmark", "f", "1844", "1925"], ["alice", "Alice", "", "f", "1843", "1878"], ["louis", "Louis IV", "of Hesse", "m", "1837", "1892"],
+  ["alfred", "Alfred", "", "m", "1844", "1900"], ["helena", "Helena", "", "f", "1846", "1923"], ["louise", "Louise", "", "f", "1848", "1939"], ["arthur", "Arthur", "", "m", "1850", "1942"], ["leopold", "Leopold", "", "m", "1853", "1884"], ["beatrice", "Beatrice", "", "f", "1857", "1944"],
+  ["wilhelm", "Wilhelm II", "", "m", "1859", "1941"], ["george5", "George V", "", "m", "1865", "1936"], ["mary", "Mary", "of Teck", "f", "1867", "1953"], ["alix", "Alexandra", "of Hesse", "f", "1872", "1918"], ["nicholas", "Nicholas II", "", "m", "1868", "1918"],
+  ["edward8", "Edward VIII", "", "m", "1894", "1972"], ["george6", "George VI", "", "m", "1895", "1952"], ["elizabeth", "Elizabeth", "Bowes-Lyon", "f", "1900", "2002"], ["elizabeth2", "Elizabeth II", "", "f", "1926", "2022"], ["margaret", "Margaret", "", "f", "1930", "2002"],
+];
+const COUPLES = [["george3", "charlotte", "edward"], ["edward", "saxe", "victoria"], ["ernst", "louise1", "albert"], ["albert", "victoria", "vicky edward7 alice alfred helena louise arthur leopold beatrice"], ["frederick", "vicky", "wilhelm"], ["edward7", "alexandra", "george5"], ["louis", "alice", "alix"], ["nicholas", "alix", ""], ["george5", "mary", "edward8 george6"], ["george6", "elizabeth", "elizabeth2 margaret"]];
+export const EXAMPLE = Object.freeze({ me: "victoria", people: PEOPLE.map(([id, first, last, sex, born, died]) => ({ id, first, last, sex, born, died, gone: true })), couples: COUPLES.map(([a, b, children], at) => ({ id: `c${at}`, a, b, children: children.split(" ").filter(Boolean) })) });

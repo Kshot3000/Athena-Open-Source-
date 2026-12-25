@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./solitaire.css">
 <link rel="stylesheet" href="./jigsaw.css">
+<link rel="stylesheet" href="./family.css">
 <link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./workout.css">
 <link rel="stylesheet" href="./tuner.css">
@@ -164,6 +165,7 @@
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
           <button type="button" id="nav-cards" class="ability" aria-haspopup="dialog" aria-controls="cards"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cards.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Greeting cards</b></strong><span class="ability-line">Cards to send, or to print and fold</span></span></button>
+          <button type="button" id="nav-family" class="ability" aria-haspopup="dialog" aria-controls="family"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-family.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Family tree</b></strong><span class="ability-line">Your family, from you to the oldest you know</span></span></button>
           <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">Make one, or read any code</span></span></button>
           <button type="button" id="nav-password" class="ability" aria-haspopup="dialog" aria-controls="password"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-password.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Strong passwords</b></strong><span class="ability-line">Easy to remember, hard to guess</span></span></button>
         </div>
@@ -2215,6 +2217,79 @@
       <button type="button" class="jig-gold" data-jig="another">Another jigsaw</button>
     </section>
   </div>
+</dialog>
+<dialog id="family" class="pulse family" aria-labelledby="family-title" data-mode="start">
+  <header class="pulse-bar">
+    <h2 id="family-title" tabindex="-1">Family tree</h2>
+    <button type="button" class="pulse-close" data-fam="close" aria-label="Close Family tree">×</button>
+  </header>
+  <div class="fam-start" data-fam="start" tabindex="0" role="region" aria-label="Start your tree">
+    <div class="fam-first">
+      <h3>Start with yourself</h3>
+      <p>Then add your parents, and their parents, and see your family grow. It stays on this device.</p>
+      <form data-fam="begin" autocomplete="off">
+        <label><span>First name</span><input type="text" data-fam="myFirst" maxlength="80" spellcheck="false"></label>
+        <label><span>Last name</span><input type="text" data-fam="myLast" maxlength="80" spellcheck="false"></label>
+        <button type="submit" class="fam-gold">Start my tree</button>
+      </form>
+      <div class="fam-or"><button type="button" data-fam="open">Open a family tree file</button><button type="button" data-fam="see">See an example</button></div>
+      <p class="fam-small">Ancestry, MyHeritage and most other programs save a tree as a GEDCOM file.</p>
+    </div>
+  </div>
+  <div class="fam-stage-box" data-fam="stage" hidden>
+    <svg data-fam="chart" tabindex="0" role="group" aria-label="The tree. The arrows move it, plus and minus change its size, Tab goes from person to person." translate="no"></svg>
+    <p class="fam-more" data-fam="more"></p>
+    <div class="fam-zoom" role="group" aria-label="Size"><button type="button" data-fam="smaller" aria-label="Smaller">−</button><button type="button" data-fam="larger" aria-label="Larger">+</button><button type="button" data-fam="all">See all</button></div>
+  </div>
+  <div class="fam-side">
+    <section class="fam-pane" data-fam="tree" tabindex="0" aria-label="Your tree" hidden>
+      <h3 data-fam="size"></h3>
+      <div class="fam-example" data-fam="example" hidden><p>An example with real people. Press somebody to see who they were.</p><button type="button" class="fam-gold" data-fam="own">Back to my own tree</button></div>
+      <form data-fam="seek" role="search" autocomplete="off"><input type="search" data-fam="search" maxlength="80" placeholder="Find somebody" aria-label="Find somebody" enterkeyhint="search" spellcheck="false"></form>
+      <ul class="fam-found" data-fam="found"></ul>
+      <p data-fam="none" hidden>Nobody in the tree has that name.</p>
+      <p data-fam="hint">Press somebody to see more, or to add their family.</p>
+      <div class="fam-tools" data-fam="mine"><button type="button" data-fam="undo">Undo</button><button type="button" data-fam="keepOpen">Save</button><button type="button" data-fam="open2">Open a file</button><button type="button" data-fam="fresh">New tree</button></div>
+    </section>
+    <section class="fam-pane" data-fam="person" tabindex="0" aria-labelledby="fam-name" hidden>
+      <div class="fam-who"><span class="fam-face-box" data-fam="face" aria-hidden="true" translate="no"></span><div><h3 id="fam-name" data-fam="name" tabindex="-1" translate="no"></h3><p data-fam="kin"></p></div><button type="button" class="fam-shut" data-fam="shut" aria-label="Back to the whole tree">×</button></div>
+      <dl class="fam-facts" data-fam="facts"></dl>
+      <p class="fam-note" data-fam="note" translate="no" hidden></p>
+      <div class="fam-adds" data-fam="adds" role="group" aria-labelledby="fam-add"><p id="fam-add">Add</p><button type="button" data-fam="addParent">Parent</button><button type="button" data-fam="addPartner">Partner</button><button type="button" data-fam="addChild">Son or daughter</button><button type="button" data-fam="addSibling">Brother or sister</button></div>
+      <div class="fam-tools"><button type="button" data-fam="change">Change</button><button type="button" data-fam="middle">Put in the middle</button></div>
+    </section>
+    <form class="fam-pane fam-form" data-fam="form" autocomplete="off" aria-labelledby="fam-form" hidden>
+      <h3 id="fam-form" data-fam="formTitle"></h3>
+      <label><span>First name</span><input type="text" data-fam="first" maxlength="80" spellcheck="false"></label>
+      <label><span>Last name</span><input type="text" data-fam="last" maxlength="80" spellcheck="false"></label>
+      <label><span>Born</span><input type="text" data-fam="born" maxlength="40" placeholder="1932" spellcheck="false"></label>
+      <label><span>Woman or man</span><select data-fam="sex"><option value="">Not said</option><option value="f">Woman</option><option value="m">Man</option></select></label>
+      <label data-fam="pairRow"><span data-fam="pairWords"></span><select data-fam="pair"></select></label>
+      <div class="fam-photo"><span class="fam-face-box" data-fam="formFace" aria-hidden="true" translate="no"></span><button type="button" data-fam="photo"><span data-fam="photoWords">Photo</span></button><button type="button" data-fam="noPhoto">No photo</button></div>
+      <details data-fam="more2"><summary>More</summary>
+        <label class="fam-check"><input type="checkbox" data-fam="gone"><span>No longer living</span></label>
+        <label><span>Died</span><input type="text" data-fam="died" maxlength="40" placeholder="2010" spellcheck="false"></label>
+        <label><span>Born as</span><input type="text" data-fam="maiden" maxlength="80" spellcheck="false"></label>
+        <label><span>Place of birth</span><input type="text" data-fam="place" maxlength="120" spellcheck="false"></label>
+        <label><span>Note</span><textarea data-fam="noteText" maxlength="2000" rows="4"></textarea></label>
+      </details>
+      <div class="fam-tools fam-end"><button type="submit" class="fam-gold">Save</button><button type="button" data-fam="cancel">Cancel</button><button type="button" data-fam="isMe">This is me</button><button type="button" data-fam="away">Take out</button></div>
+    </form>
+    <section class="fam-pane" data-fam="keep" tabindex="0" aria-label="Save your tree" hidden>
+      <h3>Save your tree</h3>
+      <button type="button" class="fam-way" data-fam="png"><b>Picture</b><span>To send to the family</span></button>
+      <button type="button" class="fam-way" data-fam="pdf"><b>PDF</b><span>To print, dark on white</span></button>
+      <button type="button" class="fam-way" data-fam="ged"><b>Family tree file</b><span>GEDCOM, for Ancestry, MyHeritage and other programs. Without the photos.</span></button>
+      <div class="fam-tools"><button type="button" data-fam="keepBack">Back</button></div>
+    </section>
+    <section class="fam-pane" data-fam="sure" role="alertdialog" aria-label="Are you sure?" hidden>
+      <p data-fam="sureWords"></p>
+      <div class="fam-tools"><button type="button" class="fam-gold" data-fam="yes"></button><button type="button" data-fam="no">Keep my tree</button></div>
+    </section>
+  </div>
+  <p class="fam-said" data-fam="said" role="status"></p>
+  <input type="file" data-fam="file" hidden aria-label="A family tree file">
+  <input type="file" data-fam="photoFile" accept="image/*" hidden aria-label="A photo of this person">
 </dialog>
 <dialog id="password" class="pulse password" aria-labelledby="password-title">
   <header class="pulse-bar">
