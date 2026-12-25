@@ -1,0 +1,93 @@
+/**
+ * SCORES-1: the page. Press a player, press the points, press Add; the turn
+ * goes on to the next player, so a round is written without looking for names.
+ * A keyboard does the same: digits, minus, Enter, and the arrows for the player.
+ */
+import { LARGEST, MOST, createScores, isYou } from "./scores-game.mjs";
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"], CROWN = "M3.500 8l4.200 3.600L12 5l4.300 6.600L20.500 8l-1.600 10H5.100z";
+
+/** @param host.scores from createScores()  @param host.tone(name) a soft sound  @param host.translate(text)  @param host.listed(names) "Anna and Ben" */
+export function createScoresView(root, host) {
+  const document = root.ownerDocument, scores = host.scores ?? createScores(), words = host.translate ?? (text => text), listed = host.listed ?? (names => names.join(", "));
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-sc]")].map(node => [node.dataset.sc, node])), rules = [...root.querySelectorAll("[data-sc-low]")];
+  const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  let setting = false, low = false, chosen = 0, typed = "", minus = false, changed = -1;
+
+  for (const key of KEYS) { const button = make("button", "sc-key", { minus: "−", back: "⌫" }[key] ?? key); button.type = "button"; button.dataset.key = key; if (key === "minus") button.setAttribute("aria-label", "Take points away"); if (key === "back") button.setAttribute("aria-label", "Take back a digit"); ui.keys.append(button); }
+
+  /* ---- who is playing ---- */
+  const rows = () => [...ui.names.children];
+  function addRow(name = "", from = -1) {
+    const row = make("div", "sc-row"), input = make("input"), out = make("button", "sc-out", "×"); row.dataset.from = from; input.type = "text"; input.maxLength = 20; input.value = name; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("autocapitalize", "words"); input.enterKeyHint = "next";
+    out.type = "button"; out.addEventListener("click", () => { const at = rows().indexOf(row); row.remove(); number(); (rows()[Math.min(at, rows().length - 1)]?.querySelector("input") ?? ui.more).focus(); });
+    // Enter goes on to the next name; after the last one it starts the game.
+    input.addEventListener("keydown", event => { if (event.key !== "Enter" || event.isComposing) return; const next = rows()[rows().indexOf(row) + 1]; if (next) { event.preventDefault(); next.querySelector("input").focus(); } });
+    row.append(input, out); ui.names.append(row); return input;
+  }
+  function number() {
+    for (const [at, row] of rows().entries()) { const input = row.querySelector("input"); input.placeholder = `Player ${at + 1}`; input.setAttribute("aria-label", `Name of player ${at + 1}`); const out = row.querySelector("button"); out.setAttribute("aria-label", `Remove player ${at + 1}`); out.disabled = rows().length < 2; }
+    ui.more.disabled = rows().length >= MOST;
+  }
+  function setup() {
+    setting = true; ui.names.replaceChildren(); low = scores.low; for (const [at, player] of scores.players.entries()) addRow(player.name, at); if (!scores.players.length) for (let at = 0; at < 2; at++) addRow(); number(); draw();
+  }
+  function start() {
+    const all = rows().map((row, at) => ({ name: row.querySelector("input").value.trim() || words(`Player ${at + 1}`), from: Number(row.dataset.from) })); setting = false;
+    if (scores.players.length) scores.change(all, low); else scores.begin(all.map(row => row.name), { low });
+    chosen = Math.min(chosen, scores.players.length - 1); clear(); say(); draw(); ui.board.children[chosen]?.focus({ preventScroll: true });
+  }
+
+  /* ---- the game ---- */
+  const say = (text = "") => { ui.said.textContent = text; }, clear = () => { typed = ""; minus = false; };
+  function draw() {
+    const { players, done, marks } = scores, showing = !setting && players.length > 0; ui.setup.hidden = showing; ui.game.hidden = !showing;
+    for (const button of rules) button.setAttribute("aria-pressed", String((button.dataset.scLow === "true") === low)); ui.start.textContent = marks.length ? "Back to the game" : "Start"; if (!showing) return;
+    const best = scores.best(), order = done ? scores.order : players.map((_, who) => who); root.dataset.many = players.length > 5 ? "" : "few"; if (players.length <= 5) delete root.dataset.many; if (done) root.dataset.done = ""; else delete root.dataset.done;
+    ui.board.replaceChildren(...order.map(who => {
+      const { name, wins } = players[who], total = scores.total(who), card = make("button", "sc-player"), label = make("span", "sc-name"), called = make("b", "", name), sum = make("strong", "sc-total", String(total).replace("-", "−")), last = make("span", "sc-last"); card.type = "button"; card.dataset.who = who;
+      called.translate = sum.translate = last.translate = false; label.append(called);
+      if (best.includes(who)) { card.dataset.best = ""; const crown = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path"); crown.setAttribute("viewBox", "0 0 24 24"); crown.setAttribute("aria-hidden", "true"); path.setAttribute("d", CROWN); crown.append(path); label.prepend(crown); }
+      last.textContent = marks.filter(([player]) => player === who).slice(-4).map(([, points]) => points < 0 ? `−${-points}` : `+${points}`).join("  "); const foot = make("span", "sc-foot"); foot.append(last); if (wins) foot.append(make("span", "sc-wins", wins === 1 ? "1 game won" : `${wins} games won`));
+      if (who === changed) card.dataset.changed = ""; card.disabled = done; card.setAttribute("aria-pressed", String(!done && who === chosen)); card.setAttribute("aria-label", `${name}: ${total}`); card.append(label, sum, foot); return card;
+    })); changed = -1;
+    ui.pad.hidden = done; ui.end.hidden = !done; const { name } = players[chosen] ?? players[chosen = 0]; ui.who.textContent = name; ui.points.textContent = `${minus ? "−" : "+"}${typed || "0"}`; if (typed) ui.points.dataset.typed = ""; else delete ui.points.dataset.typed;
+    ui.add.disabled = !Number(typed); ui.keys.querySelector("[data-key=minus]").setAttribute("aria-pressed", String(minus)); ui.undo.disabled = !scores.canUndo; ui.finish.hidden = done; ui.finish.disabled = !marks.length; ui.again.hidden = done || !marks.length;
+    if (done) { ui.winner.textContent = best.length > 1 ? `A tie: ${listed(best.map(who => players[who].name))}` : isYou(players[best[0]]) ? "You win!" : `${players[best[0]].name} wins!`; }
+  }
+  function pick(who, focus = false) { chosen = (who + scores.players.length) % scores.players.length; say(); draw(); if (focus) ui.board.children[chosen].focus({ preventScroll: true }); }
+  function press(key) { if (key === "minus") minus = !minus; else if (key === "back") { if (typed) typed = typed.slice(0, -1); else minus = false; } else if (typed.length < String(LARGEST).length) typed = `${typed}${key}`.replace(/^0+/, ""); say(); draw(); }
+  function add() {
+    const points = Number(typed) * (minus ? -1 : 1), who = chosen; if (!points) return; if (!scores.add(who, points)) return say("No more fits into this game. Finish it and start a new one.");
+    changed = who; clear(); chosen = (who + 1) % scores.players.length; host.tone?.("place"); say(isYou(scores.players[who]) ? `You have ${scores.total(who)} now.` : `${scores.players[who].name} has ${scores.total(who)} now.`); draw(); ui.board.querySelector(`[data-who="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+  function undo() { const back = scores.undo(); if (!back) return; clear(); if (back.kind === "points") { chosen = back.who; changed = back.who; } chosen = Math.min(chosen, scores.players.length - 1); say(back.kind === "points" ? `Taken back. ${isYou(scores.players[back.who]) ? "Your score" : `The score of ${scores.players[back.who].name}`}: ${scores.total(back.who)}.` : back.kind === "end" ? "Taken back. The game goes on." : "Taken back. The last game is here again."); draw(); }
+  function finish() { if (!scores.finish()) return; clear(); say(); host.tone?.("answer"); draw(); ui.replay.focus({ preventScroll: true }); }
+  function again() { scores.again(); chosen = 0; clear(); say("Everybody starts at zero. Undo brings the last game back."); draw(); }
+
+  ui.more.addEventListener("click", () => { const input = addRow(); number(); input.focus(); });
+  for (const button of rules) button.addEventListener("click", () => { low = button.dataset.scLow === "true"; draw(); });
+  ui.setup.addEventListener("submit", event => { event.preventDefault(); start(); });
+  ui.board.addEventListener("click", event => { const card = event.target.closest(".sc-player"); if (!card || scores.done) return; const who = Number(card.dataset.who); pick(who); ui.board.children[who].focus({ preventScroll: true }); });
+  ui.keys.addEventListener("click", event => { const key = event.target.closest("[data-key]")?.dataset.key; if (key) press(key); });
+  // The pressed button may be off now, so the keys go on from the player whose turn it is.
+  for (const [button, act] of [[ui.add, add], [ui.undo, undo]]) button.addEventListener("click", () => { act(); if (!scores.done) ui.board.children[chosen]?.focus({ preventScroll: true }); });
+   ui.finish.addEventListener("click", finish); for (const button of [ui.again, ui.replay]) button.addEventListener("click", again); ui.people.addEventListener("click", setup);
+  ui.close.addEventListener("click", () => root.close());
+  root.addEventListener("keydown", event => {
+    if (setting || ui.game.hidden || scores.done || event.altKey || event.ctrlKey || event.metaKey) return; const { key } = event, button = event.target.closest?.("button"), card = button?.classList.contains("sc-player");
+    if (/^\d$/.test(key)) press(key); else if (key === "-" || key === "+") { if (minus !== (key === "-")) press("minus"); } else if (key === "Backspace") press("back");
+    else if (key === "Enter" && Number(typed) && (!button || card)) { add(); ui.board.children[chosen].focus({ preventScroll: true }); } else if (key === "ArrowDown" || key === "ArrowRight") pick(chosen + 1, true); else if (key === "ArrowUp" || key === "ArrowLeft") pick(chosen - 1, true); else return;
+    event.preventDefault(); event.stopPropagation(); if (key !== "Enter" && card) ui.board.children[chosen].focus({ preventScroll: true });
+  });
+
+  return {
+    get isOpen() { return root.open; },
+    forget() { scores.forget(); setting = false; chosen = 0; clear(); if (root.open) setup(); },
+    /** @param wish {low} which score wins, where that was said */
+    open(wish = {}) {
+      clear(); say(); chosen = 0; if (!root.open) root.showModal(); if (scores.players.length) { setting = false; draw(); (scores.done ? ui.replay : ui.board.children[0]).focus({ preventScroll: true }); return; }
+      setup(); if (wish.low !== undefined) { low = wish.low; draw(); } root.querySelector("h2").focus({ preventScroll: true });
+    },
+  };
+}

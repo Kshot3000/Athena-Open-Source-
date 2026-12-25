@@ -61,6 +61,7 @@
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
+<link rel="stylesheet" href="./scores.css">
 <link rel="stylesheet" href="./crossword.css">
 <link rel="stylesheet" href="./solitaire.css">
 <link rel="stylesheet" href="./jigsaw.css">
@@ -201,6 +202,7 @@
           <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
           <button type="button" id="nav-crossword" class="ability" aria-haspopup="dialog" aria-controls="crossword"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-crossword.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Crossword</b></strong><span class="ability-line">A new one every day, and help when you are stuck</span></span></button>
           <button type="button" id="nav-solitaire" class="ability" aria-haspopup="dialog" aria-controls="solitaire"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solitaire.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solitaire</b></strong><span class="ability-line">The card game, and every deal can be won</span></span></button>
+          <button type="button" id="nav-scores" class="ability" aria-haspopup="dialog" aria-controls="scores"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-scores.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Score keeper</b></strong><span class="ability-line">For game night: who has how much, and who leads</span></span></button>
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
           <button type="button" id="nav-jigsaw" class="ability" aria-haspopup="dialog" aria-controls="jigsaw"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jigsaw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Jigsaw</b></strong><span class="ability-line">Your own photo as a puzzle</span></span></button>
           <button type="button" id="nav-songbook" class="ability" aria-haspopup="dialog" aria-controls="songbook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-songbook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sheet music</b></strong><span class="ability-line">Songs, hymns and carols she plays</span></span></button>
@@ -2179,6 +2181,32 @@
     <button type="button" class="tuner-gold" data-tuner="listen">Start listening</button>
     <p class="tuner-care">The sound is only measured on this device. It is never kept or sent.</p>
   </div>
+</dialog>
+<dialog id="scores" class="pulse scores" aria-labelledby="scores-title">
+  <header class="pulse-bar">
+    <h2 id="scores-title" tabindex="-1">Score keeper</h2>
+    <button type="button" class="pulse-close" data-sc="close" aria-label="Close Score keeper">×</button>
+  </header>
+  <form class="sc-setup" data-sc="setup">
+    <h3>Who is playing?</h3>
+    <div class="sc-names" data-sc="names"></div>
+    <button type="button" class="sc-more" data-sc="more">Add a player</button>
+    <div class="sc-rules" role="group" aria-label="Which score wins"><button type="button" data-sc-low="false" aria-pressed="true">Highest score wins</button><button type="button" data-sc-low="true" aria-pressed="false">Lowest score wins</button></div>
+    <button type="submit" class="sc-gold" data-sc="start">Start</button>
+  </form>
+  <section class="sc-game" data-sc="game" aria-label="The game" hidden>
+    <div class="sc-end" data-sc="end" hidden><p class="sc-title" data-sc="winner" role="status"></p><button type="button" class="sc-gold" data-sc="replay">Play again</button></div>
+    <div class="sc-board" data-sc="board" role="group" aria-label="Players"></div>
+    <div class="sc-side">
+      <div class="sc-pad" data-sc="pad">
+        <p class="sc-entry"><span data-sc="who" translate="no"></span><output data-sc="points" translate="no">+0</output></p>
+        <div class="sc-keys" data-sc="keys" role="group" aria-label="Points"></div>
+        <button type="button" class="sc-gold" data-sc="add">Add the points</button>
+      </div>
+      <p class="sc-said" data-sc="said" role="status"></p>
+      <div class="sc-tools"><button type="button" data-sc="undo">Undo</button><button type="button" data-sc="people">Change players</button><button type="button" data-sc="again">New game</button><button type="button" data-sc="finish">Finish</button></div>
+    </div>
+  </section>
 </dialog>
 <dialog id="crossword" class="pulse crossword" aria-labelledby="crossword-title">
   <header class="pulse-bar">

@@ -1616,3 +1616,10 @@ collage | combine these pictures into one
 collage | make a before and after photo
 collage | make a collage for my instagram story
 chat | ideas for a scrapbook collage
+# SCORES-1: the score on game night
+score | keep score for Anna, Ben and me
+score | can you keep score for us
+score | open the score keeper
+score | i need a scoreboard for game night
+chat | how do you keep score in bowling
+now | show me the scores
