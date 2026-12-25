@@ -193,6 +193,8 @@ import { createBookFiles, createShelf } from "./book-shelf.mjs";
 import { createBooks } from "./book-view.mjs";
 import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
+import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
+import { createSolitaireView } from "./solitaire-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -4334,6 +4336,7 @@ const forgetKept={
   chessPuzzles(){chess.forgetPuzzles();},
   guess(){guessView.forget();},
   sudoku(){sudokuView.forget();},
+  solitaire(){solitaireView.forget();},
   kids(){kidsView.forget();},
   sports(){sports.forget();},
   markets(){markets.forget();},
@@ -4917,6 +4920,9 @@ $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 // SUDOKU-1: puzzles made here that never need a guess, and hints that say why.
 const sudokuView=createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
+// SOLITAIRE-1: deals that can all be won, and hints that lie on a way to win.
+const solitaireView=createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)});
+$("nav-solitaire").addEventListener("click",()=>{closeMenu();solitaireView.open();});
 // WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
 const workoutView=createWorkoutView($("workout"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
   log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
@@ -5566,6 +5572,8 @@ async function sendMessage(options={}){
   if(qrRequest){const qt=current();if(qt){answerLocally(qt,qrRequest.kind==="wifi"?hideSecret(content):content,qrAnswer(qrRequest),"qr",options);qrView.open(qrRequest);return;}}
   const guessWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseGuessRequest(said)??parseGuessRequest(content):null;
   if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
+  const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
+  if(solitaireWish){const st=current();if(st){answerLocally(st,content,solitaireAnswer(solitaireWish),"solitaire",options);solitaireView.open(solitaireWish);return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
   const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content):null;
@@ -7118,5 +7126,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);

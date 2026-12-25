@@ -93,6 +93,7 @@ const PLACES = [
   ["Workouts", "workouts?(?: tool)?|fitness|exercise (?:tool|corner)|stretching (?:tool|exercises)|stretches", "open the workouts"],
   ["Tuner", "(?:(?:guitar|bass|ukulele|violin|instrument|chromatic) )?tuners?", "open the tuner"],
   ["Sudoku", "su ?do ?kus?|number puzzles?|sudoku (?:puzzles?|board|game)", "play sudoku"],
+  ["Solitaire", "solitaires?|patience|klondike|card games?", "play solitaire"],
   ["Strong passwords", "(?:strong )?passwords?(?: (?:generator|maker|page|tool))?", "open strong passwords"],
   ["QR codes", "qr(?:[- ]?codes?)?", "open QR codes"],
   ["Whiteboard", "white ?boards?|drawing board", "open the whiteboard"],

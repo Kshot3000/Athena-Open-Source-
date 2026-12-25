@@ -66,6 +66,7 @@ const MARKS = Object.freeze({
   "nav-words": "words",
   "nav-guess": "guess",
   "nav-sudoku": "sudoku",
+  "nav-solitaire": "solitaire",
   "nav-kids": "kids",
   "nav-books": "books", "nav-law": "law",
   "nav-pdf": "pdf",
