@@ -53,7 +53,7 @@ export const SETTINGS = Object.freeze([
   // bring up again. Never any words from them.
   "athena.earlierChats.v1",
   "athena.access.v1", "athena.language.v1", "athena.backup.v1", "athena.keepConversations", "athena.chats.keepAsked.v1", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.graphics.v1", "athena.wake-word.v1", "athena.translator.pair.v1", "athena.calendar.settings.v1", "athena.reasoning.settings.v1",
-  "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v5",
+  "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v5", "athena.world.sources.v6",
   "athena.music.scene.v1", "athena.music.how.v1", "athena.obelisk-launcher.v1", "athena.quick-ask.v1", "athena.dictate.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);
 
@@ -96,6 +96,9 @@ const SITES = Object.freeze({ __proto__: null,
   "www.gutenberg.org": ["Project Gutenberg", "A free book you chose"], "gutenberg.org": ["Project Gutenberg", "A free book you chose"],
   "earthquake.usgs.gov": ["US Geological Survey", "Earthquakes"], "eonet.gsfc.nasa.gov": ["NASA", "Natural events"], "www.gdacs.org": ["GDACS", "Disaster alerts"],
   "api.adsb.lol": ["adsb.lol", "Aircraft"], "celestrak.org": ["CelesTrak", "Satellites"], "www.cisa.gov": ["CISA", "Security alerts"],
+  "firms.modaps.eosdis.nasa.gov": ["NASA", "Fires seen from space"], "cadataapi.state.gov": ["US State Department", "Travel advice for each country"], "api.worldbank.org": ["World Bank", "How stable each country is"],
+  "api.tfl.gov.uk": ["Transport for London", "List of street cameras"], "s3-eu-west-1.amazonaws.com": ["Transport for London", "A street camera you opened"], "tie.digitraffic.fi": ["Digitraffic, Finland", "List of street cameras"], "weathercam.digitraffic.fi": ["Digitraffic, Finland", "A street camera you opened"],
+  "cwwp2.dot.ca.gov": ["Caltrans, California", "Street cameras"], "static.data.gov.hk": ["Hong Kong government", "List of street cameras"], "tdcctv.data.one.gov.hk": ["Hong Kong government", "A street camera you opened"],
   "news.un.org": ["UN News", "World news"], "feeds.bbci.co.uk": ["BBC News", "World news"], "www.aljazeera.com": ["Al Jazeera", "World news"], "en.wikipedia.org": ["Wikipedia", "Reading about a subject"],
   "hn.algolia.com": ["Hacker News", "What people posted"], "lemmy.world": ["Lemmy", "What people posted"], "gamma-api.polymarket.com": ["Polymarket", "Prediction market prices"], "data-api.polymarket.com": ["Polymarket", "Prediction market prices"],
   "api.github.com": ["GitHub", "What people posted"], "api.stackexchange.com": ["Stack Exchange", "What people posted"], "itunes.apple.com": ["Apple Podcasts", "What people posted"], "api.dailymotion.com": ["Dailymotion", "What people posted"],

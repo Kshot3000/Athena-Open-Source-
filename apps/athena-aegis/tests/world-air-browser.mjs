@@ -8,7 +8,7 @@ import { DESKTOP, launch } from "./view-harness.mjs";
 
 const app = await launch(process.argv[2] ?? "/tmp/world-air", { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 try {
-  const { page, shot, context } = await app.open(DESKTOP, { storage: { "athena.world.sources.v5": "yes" } });
+  const { page, shot, context } = await app.open(DESKTOP, { storage: { "athena.world.sources.v6": "yes" } });
   await page.evaluate(() => document.getElementById("nav-world").click()); await page.waitForSelector("#world[open]");
   const box = await page.locator("#world canvas").first().boundingBox();
   /** The picture's points as numbers, read in the page from a screenshot. */

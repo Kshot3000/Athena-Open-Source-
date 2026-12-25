@@ -42,7 +42,9 @@ const REPORTS: &str = concat!("https://aviationweather.gov/api/data/metar?format
     "KJFK,KLAX,KORD,KDEN,KMIA,KDFW,KSEA,KATL,KPHX,CYYZ,CYVR,CYWG,MMMX,MUHA,PANC,PHNL,SKBO,SPJC,SBGR,SBGL,SAEZ,SCEL,BIKF,EGLL,EIDW,LFPG,EDDB,LEMD,LPPT,LIRF,LGAV,ESSA,ENGM,EPWA,UUEE,LTFM,",
     "HECA,GMMN,DNMM,DGAA,GOBD,HAAB,HKJK,FAOR,FACT,FMMI,OERK,OMDB,OIIE,OPKC,VIDP,VABB,VGHS,VCBI,VTBS,WSSS,WIII,RPLL,VHHH,ZBAA,ZSPD,RKSI,RJTT,UTTT,UAAA,ZMCK,YSSY,YMML,YPPH,NZAA,PGUM");
 
-pub const FEEDS: [Feed; 12] = [
+// WORLD-WATCH-1: fires, how safe a country is, and lists of street cameras.
+// The camera pictures themselves come through `camera` below.
+pub const FEEDS: [Feed; 20] = [
     feed("reports", REPORTS, MB, 600),
     feed("quakes", "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson", 4 * MB, 300),
     feed("events", "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=300", 8 * MB, 1800),
@@ -54,6 +56,14 @@ pub const FEEDS: [Feed; 12] = [
     feed("aurora", "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json", 4 * MB, 600),
     feed("exploited", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", 8 * MB, 6 * 3600),
     feed("military", "https://api.adsb.lol/v2/mil", 8 * MB, 30),
+    feed("hotspots", "https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv", 8 * MB, 3600),
+    feed("advice", "https://cadataapi.state.gov/api/TravelAdvisories", 4 * MB, 6 * 3600),
+    feed("stability", "https://api.worldbank.org/v2/country/all/indicator/GOV_WGI_PV.SC?format=json&source=3&per_page=6000&mrnev=8", 4 * MB, 7 * 86_400),
+    feed("cameras-london", "https://api.tfl.gov.uk/Place/Type/JamCam", 8 * MB, 86_400),
+    feed("cameras-finland", "https://tie.digitraffic.fi/api/weathercam/v1/stations", 4 * MB, 86_400),
+    feed("cameras-la", "https://cwwp2.dot.ca.gov/data/d7/cctv/cctvStatusD07.json", 8 * MB, 86_400),
+    feed("cameras-bay", "https://cwwp2.dot.ca.gov/data/d4/cctv/cctvStatusD04.json", 8 * MB, 86_400),
+    feed("cameras-hongkong", "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml", 4 * MB, 86_400),
     feed("news-un", "https://news.un.org/feed/subscribe/en/news/all/rss.xml", 2 * MB, 900),
     feed("news-bbc", "https://feeds.bbci.co.uk/news/world/rss.xml", 2 * MB, 900),
     feed("news-aljazeera", "https://www.aljazeera.com/xml/rss/all.xml", 2 * MB, 900),
@@ -256,6 +266,34 @@ pub async fn tile(z: u32, x: u32, y: u32) -> Result<Vec<u8>, String> {
     let url = reqwest::Url::parse(&target).map_err(|_| "There is no satellite picture there.".to_string())?;
     let bytes = body(&client, url, "tiles.maps.eox.at", MB).await?;
     if !bytes.starts_with(&[0xff, 0xd8, 0xff]) { return Err("tiles.maps.eox.at did not send a picture.".into()); }
+    Ok(bytes)
+}
+
+/// WORLD-WATCH-1: where one street camera's latest picture lies. The page
+/// names a site and a key; both must be exactly of the site's own form.
+fn camera_url(site: &str, key: &str) -> Result<(String, &'static str), String> {
+    let digits = |s: &str, n: usize| s.len() == n && s.bytes().all(|b| b.is_ascii_digit());
+    let road = |s: &str| (1..=60).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit());
+    let found = match site {
+        "london" => key.split_once('.').filter(|(a, b)| digits(a, 5) && digits(b, 5))
+            .map(|_| (format!("https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/{key}.jpg"), "s3-eu-west-1.amazonaws.com")),
+        "finland" => key.strip_prefix('C').filter(|n| digits(n, 7))
+            .map(|_| (format!("https://weathercam.digitraffic.fi/{key}.jpg"), "weathercam.digitraffic.fi")),
+        "la" | "bay" => key.split_once('/').filter(|(d, name)| *d == if site == "la" { "d7" } else { "d4" } && road(name))
+            .map(|(d, name)| (format!("https://cwwp2.dot.ca.gov/data/{d}/cctv/image/{name}/{name}.jpg"), "cwwp2.dot.ca.gov")),
+        "hongkong" => Some(key).filter(|k| (3..=10).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()))
+            .map(|_| (format!("https://tdcctv.data.one.gov.hk/{key}.JPG"), "tdcctv.data.one.gov.hk")),
+        _ => None,
+    };
+    found.ok_or_else(|| "There is no such street camera.".into())
+}
+
+/// The latest picture of one street camera as JPEG bytes, never written to disk.
+pub async fn camera(site: &str, key: &str) -> Result<Vec<u8>, String> {
+    let (target, host) = camera_url(site, key)?;
+    let (client, url, _) = client_for(target).await?;
+    let bytes = body(&client, url, host, 4 * MB).await?;
+    if !bytes.starts_with(&[0xff, 0xd8, 0xff]) { return Err(format!("{host} did not send a picture.")); }
     Ok(bytes)
 }
 
@@ -466,6 +504,19 @@ mod tests {
         assert_eq!(wind_range(index, "10 m above ground"), Ok((300, 519)));
         for broken in ["", "<html>", &index.replace(":250:", ":0:"), &index.replace(":250:", ":99999999:"), &index.replace("VGRD:250", "TMP:250")] {
             assert!(wind_range(broken, "250 mb").is_err());
+        }
+    }
+
+    #[test]
+    fn a_camera_is_one_of_the_sites_own_pictures() {
+        let url = |site: &str, key: &str| camera_url(site, key).map(|(url, host)| { assert_eq!(reqwest::Url::parse(&url).unwrap().host_str(), Some(host)); url });
+        assert_eq!(url("london", "00002.00865").unwrap(), "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00002.00865.jpg");
+        assert_eq!(url("finland", "C0150301").unwrap(), "https://weathercam.digitraffic.fi/C0150301.jpg");
+        assert_eq!(url("la", "d7/i110196avenue26offramp").unwrap(), "https://cwwp2.dot.ca.gov/data/d7/cctv/image/i110196avenue26offramp/i110196avenue26offramp.jpg");
+        assert_eq!(url("hongkong", "H429F").unwrap(), "https://tdcctv.data.one.gov.hk/H429F.JPG");
+        for (site, key) in [("", "H429F"), ("paris", "1"), ("london", "../../x"), ("london", "00002.0086x"), ("london", "00002.00865/.."), ("finland", "C015030"), ("finland", "D0150301"),
+            ("la", "d4/abc"), ("bay", "d7/abc"), ("la", "d7/"), ("la", "d7/a/b"), ("la", "d7/a.b"), ("hongkong", "h429f"), ("hongkong", "H4"), ("hongkong", "H429F?x=1")] {
+            assert!(camera_url(site, key).is_err(), "{site} {key}");
         }
     }
 

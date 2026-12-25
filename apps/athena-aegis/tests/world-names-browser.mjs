@@ -28,7 +28,7 @@ const native = (command, { id, name } = {}) => {
 const app = await launch(process.argv[2] ?? "/tmp/world-names", { native, args: ["--disable-3d-apis"] });
 try {
   for (const [size, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
-    const { page, shot, errors } = await app.open(options, { storage: { "athena.world.sources.v5": "yes" } });
+    const { page, shot, errors } = await app.open(options, { storage: { "athena.world.sources.v6": "yes" } });
     const say = words => page.evaluate(words => { const box = document.querySelector("#prompt"); box.value = words; box.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#composer").requestSubmit(); }, words);
     const card = async (words, title, text, not) => {
       asked.length = 0; await say(words);

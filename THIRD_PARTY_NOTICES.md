@@ -53,6 +53,16 @@ cities and rounded. Airport weather comes from NOAA's Aviation Weather Center
 scoreboards, which are undocumented and may change; none are shipped, and no
 league or team logo is used.
 
+World's undersea cables are OpenStreetMap's ((c) OpenStreetMap contributors,
+ODbL 1.0; the file in `ui/vendor/lines` stays under the ODbL) and its gas and
+hydrogen pipelines Global Energy Monitor's (CC BY 4.0). Both files were cut
+down; how is in `ui/vendor/lines/LICENSE`. Fetched live and not shipped: fires
+from NASA FIRMS and travel advice from the US State Department (US government
+work), stability scores from the World Bank (CC BY 4.0), and street cameras from
+TfL ("Powered by TfL Open Data", TfL's own open data licence), Fintraffic /
+digitraffic.fi (CC BY 4.0), Caltrans and Hong Kong's Transport Department
+(data.gov.hk).
+
 World's place cards use Open-Meteo (weather and place search, data CC BY 4.0;
 its free service is for non-commercial use) and Wikipedia (text CC BY-SA 4.0,
 linked on the card). Close-up pictures: EOxCloudless, https://cloudless.eox.at,

@@ -93,6 +93,8 @@ export function parseWorldRequest(text) {
 }
 
 const LAYER_WORDS = [
+  ["cables", /\bcables?\b/i], ["pipelines", /\bpipelines?\b/i], ["cameras", /\b(?:cameras?|cctv|webcams?)\b/i], ["hotspots", /\bfires? from space\b|\b(?:hot ?spots?|heat spots?)\b/i],
+  ["safety", /\b(?:country safety|travel (?:advice|advisor(?:y|ies)|warnings?|safety)|stability|instability|(?:un)?safe countries|dangerous countries)\b/i],
   ["sports", /\b(?:sports?|games?|scores?|league games)\b/i], ["weather", /\bweather\b|\btemperatures?\b/i],
   ["news", /\b(?:news|headlines|stories)\b/i], ["quakes", /\b(?:earth)?quakes?\b|\bseismic\b/i], ["events", /\b(?:wild)?fires?\b|\bstorms?\b|\bvolcano(?:e?s)?\b/i],
   ["disasters", /\bdisasters?\b|\balerts?\b/i], ["starlink", /\bstarlink\b/i], ["stations", /\b(?:space )?stations?\b|\biss\b/i], ["jet", /\bjet ?stream\b/i], ["wind", /\bwinds?\b/i], ["aurora", /\baurora\b|\bnorthern lights\b/i],
@@ -121,6 +123,11 @@ export function parseWorldCommand(text) {
   if (land) return { action: "brief", country: land };
   const games = parseGamesAsk(ask);
   if (games) return games;
+  const cameras = new RegExp(`^${LEAD}(?:show me |show |open |look through )?(?:the |a |some )?(?:live |street |traffic |city |public )*(?:cameras?|cctv|webcams?)(?: (?:in|of|from|at|for) (?:the )?(.{2,40}))?$`, "i").exec(ask) ?? new RegExp(`^${LEAD}(?:show me |show |open )(?:the )?(.{2,30}?)(?:'s)? (?:live |street |traffic )*(?:cameras?|webcams?)$`, "i").exec(ask);
+  if (cameras) return { action: "cameras", name: cameras[1]?.replace(/ (?:live|street|traffic|city|public)$/i, "") ?? "" };
+  const safe = /^(?:how (?:safe|dangerous|stable|unstable) is|is it safe (?:to (?:go|travel|fly) to|in)|(?:travel (?:advice|advisory|warnings?)|safety) (?:for|in|about)) (?:it (?:in|to go to) )?(.{2,40}?)(?: (?:right now|now|today|these days))?$/i.exec(ask) ?? /^is (.{2,40}?) (?:safe|dangerous|stable)(?: (?:to (?:visit|travel to|go to)|right now|now|today))*$/i.exec(ask);
+  const judged = safe && countryCalled(safe[1]);
+  if (judged) return { action: "safety", country: judged };
   const toggle = TOGGLE.exec(ask);
   if (toggle) {
     const layer = LAYER_WORDS.find(([, pattern]) => pattern.test(toggle[2]))?.[0];
