@@ -1512,3 +1512,13 @@ watch | Watch https://shop.example.com/kettle and tell me when the price drops
 watch | let me know when https://example.com/jobs changes
 siteread | Read the whole website docs.example.com
 siteread | go through all the pages of example.com and tell me how to reset the device
+
+# Sheet music: a song that is here, and what only sounds like one
+songbook | Show me the sheet music for Amazing Grace
+songbook | lyrics to silent night
+songbook | guitar chords for amazing grace
+songbook | do you have the sheet music for Yesterday by the Beatles
+songbook | sing me happy birthday
+song | Play Joy to the World
+chat | lyrics to bohemian rhapsody
+chat | what's the score

@@ -25,13 +25,15 @@ export function createSound({ makeContext = () => new AudioContext({ latencyHint
     if (!sets.has(instrument.id)) { const made = Promise.all(instrument.notes.map(async note => [note, await open().decodeAudioData(await load(`${FOLDER}${instrument.id}/${note}.ogg`))])).then(list => Object.assign(made, { set: new Map(list) }).set); sets.set(instrument.id, made); made.catch(() => sets.delete(instrument.id)); }
     return sets.get(instrument.id);
   }
-  /** Start a note. The answer stops it. Force is 0 to 1. */
-  function play(instrument, pitch, force = .7) {
+  /** Start a note, now or at a moment of the sound's own clock. The answer stops it. Force is 0 to 1. */
+  function play(instrument, pitch, force = .7, { at = 0, until = 0 } = {}) {
     const set = sets.get(instrument.id)?.set; if (!set) return () => {}; open(); out.gain.setTargetAtTime(quiet(), audio.currentTime, .05);
-    const from = nearest(instrument.notes, pitch), now = audio.currentTime, source = audio.createBufferSource(), level = audio.createGain(), tone = audio.createBiquadFilter();
+    const from = nearest(instrument.notes, pitch), now = Math.max(at, audio.currentTime), source = audio.createBufferSource(), level = audio.createGain(), tone = audio.createBiquadFilter();
     source.buffer = set.get(from); source.playbackRate.value = 2 ** ((pitch - from) / 12); tone.type = "lowpass"; tone.frequency.value = Math.min(audio.sampleRate / 2.1, 1500 + 15000 * force ** 1.5); level.gain.value = instrument.loud * (.25 + .75 * force ** 1.4); source.connect(tone).connect(level).connect(out); source.start(now);
     const voice = { at: now, end(fade = instrument.ring) { if (voice.done) return; voice.done = true; const t = audio.currentTime; level.gain.cancelScheduledValues(t); level.gain.setTargetAtTime(0, t, fade / 3); source.stop(t + fade * 2.4 + .05); } }; voices.push(voice); source.onended = () => { voices = voices.filter(v => v !== voice); };
+    // A written note knows its end. hush() still cuts it short, so it stays among the voices.
+    if (until) { const { ring } = instrument; level.gain.setTargetAtTime(0, until, ring / 3); source.stop(until + ring * 2.4 + .05); voice.end = (fade = .15) => { const t = audio.currentTime; level.gain.cancelScheduledValues(t); level.gain.setTargetAtTime(0, t, fade / 3); try { source.stop(Math.max(t, now) + fade * 2.4 + .05); } catch { /* It has ended. */ } }; }
     const loud = voices.filter(v => !v.done); if (loud.length > MOST) loud[0].end(.05); return () => voice.end();
   }
-  return Object.freeze({ open, ready, play, hush(fade = .15) { for (const v of [...voices]) v.end(fade); }, close() { for (const v of [...voices]) v.end(.05); void audio?.suspend?.(); } });
+  return Object.freeze({ open, ready, play, get now() { return open().currentTime; }, hush(fade = .15) { for (const v of [...voices]) v.end(fade); }, close() { for (const v of [...voices]) v.end(.05); void audio?.suspend?.(); } });
 }

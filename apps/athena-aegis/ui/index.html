@@ -56,6 +56,7 @@
 <link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./qr.css">
 <link rel="stylesheet" href="./cards.css">
+<link rel="stylesheet" href="./songbook.css">
 <link rel="stylesheet" href="./scan.css">
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
@@ -191,6 +192,7 @@
           <button type="button" id="nav-sudoku" class="ability" aria-haspopup="dialog" aria-controls="sudoku"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sudoku.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sudoku</b></strong><span class="ability-line">Four levels, and hints that tell you why</span></span></button>
           <button type="button" id="nav-solitaire" class="ability" aria-haspopup="dialog" aria-controls="solitaire"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solitaire.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solitaire</b></strong><span class="ability-line">The card game, and every deal can be won</span></span></button>
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
+          <button type="button" id="nav-songbook" class="ability" aria-haspopup="dialog" aria-controls="songbook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-songbook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sheet music</b></strong><span class="ability-line">Songs, hymns and carols she plays</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
           <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
           <button type="button" id="nav-room" class="ability" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">In your room</b></strong><span class="ability-line">See Athena in your own room</span></span></button>
@@ -2083,6 +2085,31 @@
       <button type="button" data-workout="again">Another workout</button>
     </section>
   </div>
+</dialog>
+<dialog id="songbook" class="pulse songbook" aria-labelledby="songbook-title" data-page="list">
+  <header class="pulse-bar">
+    <h2 id="songbook-title" tabindex="-1">Sheet music</h2>
+    <button type="button" class="pulse-close" data-sb="close" aria-label="Close Sheet music">×</button>
+  </header>
+  <section class="sb-side" aria-label="Songs">
+    <form data-sb="find" role="search" autocomplete="off"><input type="search" data-sb="search" maxlength="80" placeholder="Find a song" aria-label="Find a song" enterkeyhint="search" spellcheck="false"></form>
+    <div class="sb-kinds" data-sb="kinds" role="group" aria-label="Which songs" tabindex="0"></div>
+    <div class="sb-list" tabindex="0" role="group" aria-label="The songs"><p class="sb-none" data-sb="none" hidden>No song here has that name.</p><ul class="sb-list-in" data-sb="list"></ul></div>
+    <button type="button" data-sb="open">Open a file</button>
+    <input type="file" data-sb="file" accept=".abc,.txt,text/plain" hidden aria-label="A song as an ABC file">
+  </section>
+  <section class="sb-sheet" aria-label="The open song">
+    <div class="sb-head"><button type="button" class="sb-back" data-sb="back">All songs</button><h3 data-sb="name" tabindex="-1" translate="no"></h3><p data-sb="by" translate="no"></p></div>
+    <div class="sb-scroll" data-sb="scroll" tabindex="0" role="region"><div class="sb-notes" data-sb="notes" translate="no"></div></div>
+    <div class="sb-tools">
+      <button type="button" class="sb-gold" data-sb="play"><span data-sb="playWords">Hear it</span></button>
+      <div class="sb-steps"><div class="sb-step" role="group" aria-label="Key"><span aria-hidden="true">Key</span><button type="button" data-sb="lower" aria-label="Lower">−</button><output data-sb="key" translate="no"></output><button type="button" data-sb="higher" aria-label="Higher">+</button></div><div class="sb-step" role="group" aria-label="Speed"><span aria-hidden="true">Speed</span><button type="button" data-sb="slower" aria-label="Slower">−</button><output data-sb="speed" translate="no"></output><button type="button" data-sb="faster" aria-label="Faster">+</button></div></div>
+      <select data-sb="instrument" aria-label="What plays the tune"></select>
+      <div class="sb-chips" role="group" aria-label="What is shown" tabindex="0"><select data-sb="verse" aria-label="Which words"></select><button type="button" data-sb="all">All parts</button><button type="button" data-sb="names">Note names</button><button type="button" data-sb="guitar">Guitar tab</button></div>
+      <button type="button" data-sb="save">Save as PDF</button>
+      <p class="sb-said" data-sb="said" role="status"></p>
+    </div>
+  </section>
 </dialog>
 <dialog id="tuner" class="pulse tuner" aria-labelledby="tuner-title">
   <header class="pulse-bar">

@@ -178,6 +178,8 @@ import { hideSecret, parseQrRequest, qrAnswer } from "./qr-source.mjs";
 import { createQrView } from "./qr-view.mjs";
 import { cardAnswer, parseCardRequest } from "./cards-source.mjs";
 import { createCardsView, paperFor } from "./cards-view.mjs";
+import { parseSongRequest, parseSongbookRequest, songbookAnswer } from "./songbook-source.mjs";
+import { createSongbookView } from "./songbook-view.mjs";
 import { codeAnswer, parseCodeRequest } from "./code-read.mjs";
 import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
 import { createGuessView } from "./guess-view.mjs";
@@ -4977,6 +4979,9 @@ $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // CARDS-1: a greeting card, painted here. Nothing of it is stored or sent.
 const cardsView=createCardsView($("cards"),{save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)});
 $("nav-cards").addEventListener("click",()=>{closeMenu();cardsView.open();});
+// SHEET-MUSIC-1: old songs as notes, played on the recordings of the instruments. Nothing of it is stored or sent.
+const songbookView=createSongbookView($("songbook"),{save:saveMadeFile,paper:paperFor(navigator.language),voiceLevel:voiceInView,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches});
+$("nav-songbook").addEventListener("click",()=>{closeMenu();songbookView.open();});
 // STRONG-PASSWORD-1: a new password, drawn here. It never enters a chat, the storage or the net.
 const passwordView=createPasswordView($("password"),{locale:LOCALE,copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),wifi:password=>qrView.open({kind:"wifi",fields:{password}})});
 $("nav-password").addEventListener("click",()=>{closeMenu();passwordView.open();});
@@ -5646,6 +5651,8 @@ async function sendMessage(options={}){
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
+  const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
+  if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});songbookView.open(songWish);return;}}
   // The address must arrive as it was typed, so `content` and not `said`.
   const watchWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWatchRequest(content)??parseWatchRequest(said):null;
   if(watchWish){const wt=current();if(wt){handleWatchRequest(watchWish,content,wt,options);return;}}
@@ -5887,6 +5894,9 @@ async function sendMessage(options={}){
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked,{playing:Boolean(music.player.song),piece:music.player.song?.piece})??music.find(asked)??parseMusicKind(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
+  // "Play Joy to the World": her own music files and the instruments were asked first.
+  const songRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSongRequest(asked):null;
+  if(songRequest){const ut=current();if(ut){answerLocally(ut,content,songbookAnswer(songRequest),"songbook",{...options,silent:true});songbookView.open(songRequest);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
@@ -7210,5 +7220,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseGuessRequest,parseSudokuRequest,parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);
