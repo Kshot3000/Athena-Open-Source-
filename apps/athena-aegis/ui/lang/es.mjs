@@ -7777,7 +7777,7 @@ export default {
   "Lay the page flat on something darker, with all four corners in view.": "Pon la página plana sobre algo más oscuro, con las cuatro esquinas a la vista.",
   "Taken, but I am not sure about its edges. You can set them afterwards.": "Tomada, pero no estoy segura de sus bordes. Puedes ajustarlos después.",
   "That did not work. Try once more.": "No ha funcionado. Inténtalo otra vez.",
-  "That is 60 pages. Save these first, then start another.": "Son 60 páginas. Guarda estas primero y empieza otro.",
+  "That is 60 pages. Save these first, then start another.": "Son 60 páginas. Guarda estas primero y empieza otro.", "Press Start over once more to remove all pages.": "Pulsa «Empezar de nuevo» otra vez para quitar todas las páginas.",
   "A picture could not be opened. Choose JPEG, PNG or WebP.": "No se pudo abrir una imagen. Elige JPEG, PNG o WebP.",
   "This picture is too large for this device.": "Esta imagen es demasiado grande para este dispositivo.",
   "Scanning does not work on this device.": "Escanear no funciona en este dispositivo.",

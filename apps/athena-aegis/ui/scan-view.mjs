@@ -39,7 +39,7 @@ export function createScanner(make = () => new Worker(new URL("./scan-worker.mjs
 export function createScanView(root, host, scanner = createScanner()) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-scan]")].map(node => [node.dataset.scan, node]));
   const looks = [...root.querySelectorAll("[data-scan-look]")], corners = [...root.querySelectorAll("[data-scan-corner]")];
-  let pages = [], at = 0, look = "clean", busy = 0, gone = null, saying = 0, names = 0, stay = 0;
+  let pages = [], at = 0, look = "clean", busy = 0, gone = null, saying = 0, names = 0, stay = 0, asked = -Infinity;
   let stream = null, timer = 0, live = 0, seen = null, taking = false, edge = null;
 
   function say(text, tone = "") { window.clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text && !tone) saying = window.setTimeout(() => say(""), 9000); }
@@ -158,7 +158,11 @@ export function createScanView(root, host, scanner = createScanner()) {
     if (root.dataset.state === "pages") render();
   }
   function remove() { if (busy || !pages.length) return; gone = { page: pages[at], at }; pages = pages.filter((_, index) => index !== at); home(); if (!pages.length) { at = 0; drawnOf = null; } }
-  function startOver() { pages = []; gone = null; at = 0; drawnOf = null; ui.sheet.width = ui.sheet.height = 0; say(""); show("none"); }
+  /** Many pages are a lot of work to lose to one slip, so that takes a second press. */
+  function startOver() {
+    if (busy) return; const time = window.performance.now(); if (pages.length > 1 && time - asked > 6000) { asked = time; say("Press Start over once more to remove all pages.", "note"); return; }
+    asked = -Infinity; pages = []; gone = null; at = 0; drawnOf = null; ui.sheet.width = ui.sheet.height = 0; say(""); show("none");
+  }
   async function pdf() { return scansToPdf(await Promise.all(pages.map(async ({ made }) => ({ bytes: new Uint8Array(await made.blob.arrayBuffer()), width: made.width, height: made.height })))); }
   async function hand(over) {
     if (busy || !pages.length) return; busy++; render(); say("Writing the PDF…", "wait");
