@@ -5833,7 +5833,7 @@ async function sendMessage(options={}){
   // SAY-IN-1: "how do you say thank you in Japanese", "and in French?", "what is danke in English".
   const sayIn=!task&&!seeing&&!about&&!options.replaceTail&&!options.restoreOnFailure?parseSayInRequest(said,askedUpTo(current()?.messages??[])):null;
   if(sayIn){const it=current();if(it){await learnTongues();handleQuickRequest({answer:sayIn.answer,source:"sayin"},content,it,options);return;}}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current())):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse()):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.

@@ -5,23 +5,18 @@
  * of a month's after the bills. Only the arithmetic, no advice.
  * As with a bill, every figure in the message must have found its place.
  */
-const N = "(?:about |around |roughly )?[$€£]? ?(\\d+(?:,\\d{3})*(?:\\.\\d+)?)( ?k)?(?: ?(?:dollars?|bucks|euros?|pounds?|quid))?", RATE = "(\\d{1,2}(?:\\.\\d+)?) ?(?:%|percent)(?: (?:interest|apr|apy))?(?: rate)?";
+import { nextDate } from "./named-days.mjs";
+import { N, cashIn, cents, plainMoney, plural, reader, signOf, span, value } from "./money-read.mjs";
+import { loanSum } from "./loan-sums.mjs";
+import { priceSum } from "./price-sums.mjs";
+
 const PER = { day: 365.25, week: 52, fortnight: 26, month: 12, year: 1 }, UNIT = "(day|week|fortnight|month|year)";
-const value = (digits, k) => Number(digits.replaceAll(",", "")) * (k ? 1000 : 1);
-const cents = amount => Math.round(Number((amount * 100).toFixed(4))) / 100;
 
-/** Finds each figure once; what is left over must hold no other. */
-function reader(text) {
-  let rest = text;
-  return { take: (...patterns) => { for (const pattern of patterns) { const m = pattern.exec(rest); if (m) { rest = `${rest.slice(0, m.index)} ~ ${rest.slice(m.index + m[0].length)}`; return m; } } return null; }, clean: () => !/\d/.test(rest), rest: () => rest };
-}
-const span = months => { const years = Math.floor(months / 12), left = months % 12; return [years && `${years} year${years === 1 ? "" : "s"}`, left && `${left} month${left === 1 ? "" : "s"}`].filter(Boolean).join(" and "); };
-
-export function moneySum(text) {
-  const said = String(text ?? "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+export function moneySum(text, now = new Date()) {
+  const said = plainMoney(text);
   if (said.length > 240 || !/\d/.test(said)) return null;
-  const sign = /[$€£]/.exec(said)?.[0] ?? "$", cash = (amount, whole = false) => sign + amount.toLocaleString("en-US", whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return tip(said, cash) ?? payoff(said, cash) ?? payment(said, cash) ?? saving(said, cash) ?? grows(said, cash) ?? wage(said, cash) ?? keeps(said, cash) ?? leftOver(said, cash);
+  const cash = cashIn(signOf(said));
+  return tip(said, cash) ?? loanSum(said) ?? saving(said, cash, now) ?? priceSum(said) ?? wage(said, cash) ?? keeps(said, cash) ?? leftOver(said, cash);
 }
 
 function tip(said, cash) {
@@ -32,55 +27,37 @@ function tip(said, cash) {
   return `For a bill of ${cash(bill)}:\n\n${[15, 18, 20].map(line).join("\n")}`;
 }
 
-function payoff(said, cash) {
-  if (!/\b(?:how long|how many months|when (?:will|would|do)|pay(?:ing)? (?:it |this |that )?off)\b/.test(said) || !/\b(?:owe|debt|credit card|card|loan|balance)\b/.test(said)) return null;
-  const read = reader(said), rate = read.take(new RegExp(`(?:at |with |an? )?${RATE}`)), pay = read.take(new RegExp(`${N} (?:a|per|each|every|\\/) ?(month|week)\\b`), new RegExp(`${N} monthly\\b`)), debt = read.take(new RegExp(N));
-  if (!rate || !pay || !debt || !read.clean() || /\bminimum\b/.test(said)) return null;
-  const balance = value(debt[1], debt[2]), monthly = value(pay[1], pay[2]) * (pay[3] === "week" ? 52 / 12 : 1), r = Number(rate[1]) / 1200, first = balance * r;
-  if (!(balance > 0 && monthly > 0) || balance <= monthly) return null;
-  if (monthly <= first) return `It would never be paid off that way. At ${rate[1]}% a year, the interest on ${cash(balance)} is about ${cash(cents(first))} a month, and you pay ${cash(cents(monthly))}.`;
-  // Month by month, as the bank does it: interest first, then the payment.
-  let left = balance, months = 0, interest = 0;
-  while (left > 0.005 && months < 1200) { const cost = left * r; interest += cost; left = left + cost - Math.min(monthly, left + cost); months++; }
-  const more = Math.ceil(monthly * 1.5 / 10) * 10; let quick = balance, fast = 0, less = 0;
-  while (quick > 0.005 && fast < 1200) { const cost = quick * r; less += cost; quick = quick + cost - Math.min(more, quick + cost); fast++; }
-  return `About ${months > 12 ? `${months} months, that is ${span(months)}` : `${months} month${months === 1 ? "" : "s"}`}. You would pay about ${cash(interest, true)} in interest on top of the ${cash(balance, true)}. With ${cash(more, true)} a month it would take ${fast} months and cost about ${cash(less, true)} in interest. This counts ${rate[1]}% a year, no new spending and no fees.`;
+/** "By June", "before Christmas", "by the end of the year" as a day, or null. */
+function dayNamed(said, now) {
+  const m = /\b(?:by|before|until|till|for|til) (?:the )?((?:end of |start of |beginning of )?(?:the |this |next )?[a-z][a-z' ]*?(?: \d{1,2}(?:st|nd|rd|th)?)?(?:,? 20\d\d)?|\d{1,2}(?:st|nd|rd|th)? (?:of )?[a-z]+)(?=$|[,?.!;]| ~| (?:how|i|what|if|and|to)\b)/.exec(said); if (!m) return null;
+  const last = /^end of /.test(m[1]), name = m[1].replace(/^(?:end|start|beginning) of (?:the )?/, ""), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (last && /^(?:this )?year$/.test(name) || name === "year end") return { day: new Date(now.getFullYear(), 11, 31), words: m[0] };
+  if (/^next year$/.test(name)) return { day: new Date(now.getFullYear() + 1, last ? 11 : 0, last ? 31 : 1), words: m[0] };
+  const month = /^(?:next |this )?([a-z]+)( 20\d\d)?$/.exec(name), first = month && nextDate(`${month[1]} 1${month[2] ? `,${month[2]}` : ""}`, now);
+  if (first) return { day: last ? new Date(first.getFullYear(), first.getMonth() + 1, 0) : first, words: m[0] };
+  let day = nextDate(name, now) ?? nextDate(name.replace(/^next /, ""), now);
+  // In the week before Christmas, "next Christmas" is the one after.
+  if (day && /^next /.test(name) && day - today < 30 * 864e5) day = nextDate(name.replace(/^next /, ""), new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+  return day && day > today ? { day, words: m[0] } : null;
 }
 
-function payment(said, cash) {
-  if (!/\b(?:loan|mortgage|financ\w+|borrow)\b/.test(said) || !/\b(?:payments?|pay|monthly|a month|per month)\b/.test(said) || /\b(?:how long|pay (?:it )?off|refinanc\w+)\b/.test(said)) return null;
-  const read = reader(said), rate = read.take(new RegExp(`(?:at |with |an? )?${RATE}`)), term = read.take(/(?:for|over|in|on)? ?(?:an? )?(\d{1,3})[ -]?(years?|yrs?|months?|mos?)\b/), down = read.take(new RegExp(`(?:with |and )?${N} down\\b`)), loan = read.take(new RegExp(N));
-  if (!rate || !term || !loan || !read.clean()) return null;
-  const sum = value(loan[1], loan[2]) - (down ? value(down[1], down[2]) : 0), months = Number(term[1]) * (/^y/.test(term[2]) ? 12 : 1), r = Number(rate[1]) / 1200;
-  if (!(sum > 0 && months > 0 && months <= 600)) return null;
-  const monthly = r ? sum * r / (1 - (1 + r) ** -months) : sum / months;
-  return `About ${cash(cents(monthly))} a month for ${span(months)}. Over that time you pay about ${cash(monthly * months, true)}, of which ${cash(monthly * months - sum, true)} is interest.${/mortgage|house|home/.test(said) ? " Taxes and insurance come on top." : ""}`;
-}
-
-function saving(said, cash) {
-  if (!/\b(?:sav(?:e|ing)|put(?:ting)? (?:away|aside|by))\b/.test(said) || !/\b(?:how long|how many (?:weeks|months|days|years)|when (?:will|would|do)|how much (?:do|should|would|must) i)\b/.test(said) || /%|percent|\binterest\b/.test(said)) return null;
-  const read = reader(said), each = read.take(new RegExp(`${N} (?:a|per|each|every|\\/) ?${UNIT}\\b`)), have = read.take(new RegExp(`(?<!\\b(?:till|until|til|before|when)(?: i)?) (?:i )?(?:already )?have ${N}(?: already| saved)*`), new RegExp(`${N} (?:already|saved)`));
+function saving(said, cash, now) {
+  if (!/\b(?:sav(?:e|ing)|put(?:ting)? (?:away|aside|by))\b/.test(said) || !/\b(?:how long|how many (?:weeks|months|days|years)|when (?:will|would|do)|how much (?:do|should|would|must) i|how much (?:a|per|each|every) (?:day|week|month))\b/.test(said) || /%|percent|\binterest\b/.test(said)) return null;
+  const by = dayNamed(said, now), read = reader(by ? said.replace(by.words, "~") : said), each = read.take(new RegExp(`${N} (?:a|per|each|every|\\/) ?${UNIT}\\b`)), have = read.take(new RegExp(`(?<!\\b(?:till|until|til|before|when|to)(?: i)?) (?:i )?(?:already )?have ${N}(?: already| saved)*`), new RegExp(`${N} (?:already|saved)`));
   const term = each ? null : read.take(/\b(?:in|within|over|by) (\d{1,3}) (days?|weeks?|months?|years?)\b/), goal = read.take(new RegExp(N));
   if (!goal || !read.clean()) return null;
   const left = value(goal[1], goal[2]) - (have ? value(have[1], have[2]) : 0); if (!(left > 0)) return null;
   // "A month for 5000 in 2 years": the answer is a month's share, not a year's.
   const asked = /\b(?:a|per|each|every) (day|week|month)\b/.exec(read.rest())?.[1];
   if (term) { const own = term[2].replace(/s$/, ""), unit = asked ?? own, many = Math.round(Number(term[1]) * PER[unit] / PER[own]); return many ? `${cash(Math.ceil(left / many * 100 - 1e-6) / 100)} a ${unit} for ${many} ${unit}${many === 1 ? "" : "s"} makes ${cash(left)}.` : null; }
+  if (!each && by) {
+    const days = Math.round((by.day - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5), unit = asked ?? (days < 60 ? "week" : "month"), many = Math.max(1, Math.floor(days / (365.25 / PER[unit]) + .05)); if (!(days > 0)) return null;
+    return `${cash(Math.ceil(left / many * 100 - 1e-6) / 100)} a ${unit} for ${plural(many, unit)} makes ${cash(left)} by ${by.day.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`;
+  }
   if (!each) return null;
   const amount = value(each[1], each[2]), unit = each[3], many = Math.ceil(left / amount - 1e-9); if (!(amount > 0) || many > 5000) return null;
   const months = Math.round(many / PER[unit] * 12);
   return `${many} ${unit}${many === 1 ? "" : "s"}${unit !== "month" && unit !== "year" && months >= 2 ? `, so about ${span(months)}` : unit === "month" && many > 12 ? `, that is ${span(many)}` : ""}. That makes ${cash(amount * many + (have ? value(have[1], have[2]) : 0))}.`;
-}
-
-/** "If I save 100 a month, how much in 10 years", with the interest when it is named. */
-function grows(said, cash) {
-  if (!/\b(?:sav(?:e|ing)|put(?:ting)? (?:away|aside|by|in)|invest\w*|set aside)\b/.test(said) || !/\bhow much\b/.test(said) || /\b(?:how long|need to|do i need|should i|must i|goal|left)\b/.test(said)) return null;
-  const read = reader(said), rate = read.take(new RegExp(`(?:at |with |an? )?${RATE}`)), each = read.take(new RegExp(`${N} (?:a|per|each|every|\\/) ?${UNIT}\\b`)), term = read.take(/\b(?:in|after|for|over|within) (\d{1,3}|a|one) (months?|years?|yrs?|weeks?)\b/), have = read.take(new RegExp(`(?:already )?have ${N}(?: already| saved| now)*`), new RegExp(`start(?:ing)? with ${N}`));
-  if (!each || !term || !read.clean() || /^(?:day|fortnight)$/.test(each[3])) return null;
-  const amount = value(each[1], each[2]), many = Number(term[1]) || 1, years = /^y/.test(term[2]) ? many : /^m/.test(term[2]) ? many / 12 : many / 52, times = Math.round(years * PER[each[3]]), first = have ? value(have[1], have[2]) : 0, put = first + amount * times; if (!(amount > 0 && times > 0 && times <= 5200)) return null;
-  const grown = percent => { const r = percent / 100 / PER[each[3]]; return first * (1 + r) ** times + (r ? amount * ((1 + r) ** times - 1) / r : amount * times); };
-  if (rate) return `About **${cash(grown(Number(rate[1])), true)}** after ${many} ${term[2]} at ${rate[1]}% a year. You put in ${cash(put, true)} of it, and ${cash(grown(Number(rate[1])) - put, true)} is growth. A real return goes up and down.`;
-  return `**${cash(put, true)}** after ${many} ${term[2]}, without interest.${years >= 1 ? ` In a savings account with 4% a year it would be about ${cash(grown(4), true)}.` : ""}`;
 }
 
 function wage(said, cash) {
