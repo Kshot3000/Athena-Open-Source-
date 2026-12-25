@@ -21,8 +21,9 @@ dialog.pulse.cards .gc-designs button[aria-pressed=true] {border-color:var(--a-g
 
 .gc-show {align-self:center;min-width:0;display:grid;justify-items:center;gap:calc(16*var(--a-px));text-align:center;overflow:clip;overflow-clip-margin:calc(20*var(--a-px))}
 .gc-stage {width:100%;display:grid;justify-items:center;perspective:calc(1900*var(--a-px))}
-.gc-card {position:relative;height:min(62vh,calc(620*var(--a-px)));aspect-ratio:var(--card-shape);max-width:100%;cursor:pointer;transform:rotateX(3deg) rotateY(-9deg);transition:transform .9s cubic-bezier(.3,.7,.2,1)}
-.gc-card[data-open=true] {transform:translateX(22%)}
+.gc-card {position:relative;width:min(72%,62vh*var(--card-shape),calc(480*var(--a-px)));aspect-ratio:var(--card-shape);cursor:pointer;transform:rotateX(3deg) rotateY(-9deg);transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+/* Open, it is 1.37 cards wide: that is the 72% above, and half of the rest the way it moves. */
+.gc-card[data-open=true] {transform:translateX(18.5%)}
 .gc-card canvas {display:block;width:100%;height:100%;border-radius:calc(4*var(--a-px)) calc(10*var(--a-px)) calc(10*var(--a-px)) calc(4*var(--a-px));box-shadow:0 calc(20*var(--a-px)) calc(50*var(--a-px)) rgb(0 0 0/.5)}
 .gc-cover {position:absolute;inset:0;transform-origin:left;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1);transform:translateZ(1px)}
 .gc-card[data-open=true] .gc-cover {transform:rotateY(-112deg)}
@@ -38,8 +39,7 @@ dialog.pulse.cards .gc-designs button[aria-pressed=true] {border-color:var(--a-g
  .cards[open] {grid-template:auto auto auto/minmax(0,1fr);align-content:start;gap:calc(14*var(--a-px))}
  /* The cover swings out past the edge of the screen. */
  .gc-show {grid-row:2;overflow-clip-margin:0;margin-inline:calc(-1*var(--view-gap));padding:calc(6*var(--a-px)) var(--view-gap) 0}
- .gc-card[data-open=true] {transform:translateX(16%)}
- .gc-card {height:auto;width:min(66vw,44vh)}
+ .gc-card {width:min(66vw,44vh)}
  .gc-said {min-height:1.5em}
  .gc-make {padding:calc(16*var(--a-px))}
  .gc-designs {grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(10*var(--a-px))}
