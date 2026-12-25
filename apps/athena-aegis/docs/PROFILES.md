@@ -4,6 +4,12 @@ Open **Profiles** from Settings or Find, or say
 "switch profile" or "add a profile for my daughter". Someone who lives alone
 never has to look at it: until a second person is added nothing changes.
 
+The window shows everyone as a face: gold for a grown-up, light blue for a child,
+a ring round the one who is using her now, a small lock where a PIN is asked for.
+Press a face to switch. Adding, the PIN and removing are steps below the faces,
+one open at a time. Adding a child asks for your own PIN in the same step, when
+you have none. Removing first says what goes with the person.
+
 ## What each person has
 
 Their own notes, chats, reminders, lessons, games and settings, their own list
@@ -54,8 +60,9 @@ not the lock.
 ## Proof
 
 `cargo test profiles`, `tests/profiles.test.mjs`, and
-`NODE_PATH=$(npm root -g) node tests/profiles-browser.mjs` with a stand-in for the
-native side. Not tried yet: the installed app on Windows or a phone, with a real
+`NODE_PATH=$(npm root -g) node tests/profiles-browser.mjs` and
+`tests/profiles-look-browser.mjs` (every step, on a PC, on a phone and in German)
+with a stand-in for the native side. Not tried yet: the installed app on Windows or a phone, with a real
 family.
 
 The real Qwen3.5 4B was asked 19 different things with these rules on 2026-12-22
