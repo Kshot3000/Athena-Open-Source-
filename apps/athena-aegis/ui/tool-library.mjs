@@ -216,6 +216,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-sudoku"
   },
   {
+    "name": "Solitaire",
+    "description": "The card game, one or three cards at a time. Every game can be won, and hints show a way",
+    "target": "nav-solitaire"
+  },
+  {
     "name": "Tuner",
     "description": "Hears a guitar, bass, ukulele, violin and more, and says which way to turn each string",
     "target": "nav-tuner"

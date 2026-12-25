@@ -1426,6 +1426,13 @@ sudoku | make me an easy sudoku puzzle please
 sudoku | i want to do a sudoku
 sudoku | very hard sudoku
 chat | how do i solve a sudoku
+solitaire | play solitaire
+solitaire | let's play cards
+solitaire | deal me a game of solitaire please
+solitaire | i want to play a card game
+solitaire | play solitaire three cards at a time
+chat | how do you play solitaire
+chat | what card games can two people play
 tuner | tune my guitar
 tuner | my ukulele sounds out of tune
 tuner | can you help me tune my violin

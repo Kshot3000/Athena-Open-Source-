@@ -42,6 +42,7 @@ const LINES = [
   ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
   ["Find you a free book, and read it to you", ["nav-books"], "find me a book about the sea"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
+  ["Deal you a game of solitaire that can be won", ["nav-solitaire"], "play solitaire"],
   ["Tune your guitar, ukulele or violin", ["nav-tuner"], "tune my guitar"],
   ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
 ];
