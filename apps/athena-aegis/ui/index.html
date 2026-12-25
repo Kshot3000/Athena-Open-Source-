@@ -1491,34 +1491,31 @@
   <button type="button" class="backup-done primary" data-backup="done">Done</button>
   <details class="text-more"><summary>What is not in a backup</summary><p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p></details>
 </dialog>
-<dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title" closedby="any">
+<dialog id="access" class="about-dialog access-dialog" data-page="look" aria-labelledby="access-title" closedby="any">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
-  <div class="access-row" data-access="sizes"><div><strong>Text size</strong><span data-access="hint">Everything grows with it. Ctrl and plus or minus works on every screen.</span></div>
-    <div class="access-size" role="group" aria-label="Text size"><button type="button" data-access="smaller" aria-label="Smaller text">A−</button><output data-access="size" aria-live="polite">100%</output><button type="button" data-access="larger" aria-label="Larger text">A+</button></div></div>
-  <p data-access="phone" hidden>Athena follows your phone's own text size: Settings, then Display, then Font size.</p>
-  <div class="access-row"><div><strong id="access-captions-label">Captions</strong><span id="access-captions-hint">Her words at the bottom of the screen whenever she speaks.</span></div>
-    <button type="button" role="switch" aria-checked="false" aria-labelledby="access-captions-label" aria-describedby="access-captions-hint" data-access="captions"><i></i></button></div>
-  <div class="access-row"><div><strong id="access-contrast-label">High contrast</strong><span id="access-contrast-hint">White words, solid panels and clear edges.</span><span data-access="contrastNote" hidden> Your device already asks for this.</span></div>
-    <button type="button" role="switch" aria-checked="false" aria-labelledby="access-contrast-label" aria-describedby="access-contrast-hint" data-access="contrast"><i></i></button></div>
-  <div class="access-row"><div><strong id="access-motion-label">Hold still</strong><span id="access-motion-hint">Stops every moving background until you switch it off.</span></div>
-    <button type="button" role="switch" aria-checked="false" aria-labelledby="access-motion-label" aria-describedby="access-motion-hint" data-access="motion"><i></i></button></div>
-  <h3 data-access="keysTitle">Keyboard</h3>
-  <dl class="access-keys" data-access="keys">
-    <dt>Tab, Shift+Tab</dt><dd>Move between controls</dd>
-    <dt>Arrow keys</dt><dd>Move between stars, turn the globe, the sky, the planets, a molecule, a graph or the chess board</dd>
-    <dt>Plus, minus</dt><dd>Move closer or further away in those views</dd>
-    <dt>Enter</dt><dd>Open a star or send your message; Shift+Enter starts a new line</dd>
-    <dt>Up arrow</dt><dd>In the empty Ask bar: bring back what you asked before, to ask again or change a word</dd>
-    <dt>Escape</dt><dd>Stop her answer or her voice, close what is open, or stop an edit</dd>
-    <dt>Ctrl+1 to 8</dt><dd>Open the tabs at the left, from Chat to My day</dd>
-    <dt>Ctrl+comma</dt><dd>Settings</dd>
-    <dt>Ctrl+N</dt><dd>New chat</dd>
-    <dt>Ctrl+K</dt><dd>Find anything</dd>
-    <dt>Ctrl+F</dt><dd>Find a chat</dd>
-    <dt>Ctrl+P</dt><dd>Print the open chat</dd>
-    <dt>Ctrl+plus, minus, 0</dt><dd>Text size</dd>
-    <dt>F1</dt><dd>This page</dd>
-  </dl>
+  <div class="oly-choice" data-access="pages" role="radiogroup" aria-labelledby="access-title">
+    <label><input type="radio" name="access-page" value="look" checked><span>See and hear</span></label>
+    <label><input type="radio" name="access-page" value="keys"><span>Keyboard</span></label>
+  </div>
+  <section class="access-look" aria-label="See and hear">
+    <div class="access-card" data-access="sizes"><strong id="access-sizes-label">Text size</strong><span data-access="hint" id="access-sizes-hint">Everything on screen grows with it.</span>
+      <div class="access-sizes" data-access="size" role="radiogroup" aria-labelledby="access-sizes-label" aria-describedby="access-sizes-hint"><label><input type="radio" name="access-text" value="100"><span aria-hidden="true" style="--at:1">A</span><small>100%</small></label><label><input type="radio" name="access-text" value="115"><span aria-hidden="true" style="--at:1.15">A</span><small>115%</small></label><label><input type="radio" name="access-text" value="130"><span aria-hidden="true" style="--at:1.3">A</span><small>130%</small></label><label><input type="radio" name="access-text" value="150"><span aria-hidden="true" style="--at:1.5">A</span><small>150%</small></label><label><input type="radio" name="access-text" value="175"><span aria-hidden="true" style="--at:1.75">A</span><small>175%</small></label><label><input type="radio" name="access-text" value="200"><span aria-hidden="true" style="--at:2">A</span><small>200%</small></label></div></div>
+    <div class="access-card" data-access="phone" hidden><strong>Text size</strong><span>Athena follows your phone's own text size: Settings, then Display, then Font size.</span></div>
+    <div class="access-card">
+      <div class="access-row"><span class="access-pic" data-shows="captions" aria-hidden="true"><b><i></i><i></i></b></span><div><strong id="access-captions-label">Captions</strong><span id="access-captions-hint">Her words at the bottom of the screen whenever she speaks.</span></div>
+        <button type="button" role="switch" aria-checked="false" aria-labelledby="access-captions-label" aria-describedby="access-captions-hint" data-access="captions"><i></i></button></div>
+      <div class="access-row"><span class="access-pic" data-shows="contrast" aria-hidden="true"><i></i><i></i><i></i></span><div><strong id="access-contrast-label">High contrast</strong><span id="access-contrast-hint">White words, solid panels and clear edges.</span><span data-access="contrastNote" hidden> Your device already asks for this.</span></div>
+        <button type="button" role="switch" aria-checked="false" aria-labelledby="access-contrast-label" aria-describedby="access-contrast-hint" data-access="contrast"><i></i></button></div>
+      <div class="access-row"><span class="access-pic" data-shows="motion" aria-hidden="true"><b><i></i></b></span><div><strong id="access-motion-label">Hold still</strong><span id="access-motion-hint">Stops every moving background until you switch it off.</span></div>
+        <button type="button" role="switch" aria-checked="false" aria-labelledby="access-motion-label" aria-describedby="access-motion-hint" data-access="motion"><i></i></button></div>
+    </div>
+  </section>
+  <section class="access-keys" data-access="keys" aria-label="Keyboard">
+    <div class="access-card"><h3>Open</h3><dl><div><dt><kbd>Ctrl</kbd><kbd>1</kbd><span>–</span><kbd>8</kbd></dt><dd>The tabs at the left</dd></div><div><dt><kbd>Ctrl</kbd><kbd><span aria-hidden="true">,</span><span class="sr-only">comma</span></kbd></dt><dd>Settings</dd></div><div><dt><kbd>Ctrl</kbd><kbd>N</kbd></dt><dd>New chat</dd></div><div><dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Find anything</dd></div><div><dt><kbd>Ctrl</kbd><kbd>F</kbd></dt><dd>Find a chat</dd></div><div><dt><kbd>F1</kbd></dt><dd>Accessibility</dd></div></dl></div>
+    <div class="access-card"><h3>In a chat</h3><dl><div><dt><kbd>Enter</kbd></dt><dd>Send</dd></div><div><dt><kbd>Shift</kbd><kbd>Enter</kbd></dt><dd>New line</dd></div><div><dt><kbd><span aria-hidden="true">↑</span><span class="sr-only">Up arrow</span></kbd></dt><dd>Bring back what you asked, in the empty Ask bar</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Stop her, or close what is open</dd></div><div><dt><kbd>Ctrl</kbd><kbd>P</kbd></dt><dd>Print the open chat</dd></div></dl></div>
+    <div class="access-card"><h3>Move around</h3><dl><div><dt><kbd>Tab</kbd></dt><dd>Next control</dd></div><div><dt><kbd>Shift</kbd><kbd>Tab</kbd></dt><dd>The one before</dd></div><div><dt><kbd><span aria-hidden="true">← ↑ ↓ →</span><span class="sr-only">Arrow keys</span></kbd></dt><dd>Move between stars; turn the globe, the sky or a 3D picture</dd></div><div><dt><kbd><span aria-hidden="true">+</span><span class="sr-only">Plus</span></kbd><kbd><span aria-hidden="true">−</span><span class="sr-only">Minus</span></kbd></dt><dd>Move closer or further away there</dd></div></dl></div>
+    <div class="access-card"><h3>Text size</h3><dl><div><dt><kbd>Ctrl</kbd><kbd><span aria-hidden="true">+</span><span class="sr-only">Plus</span></kbd></dt><dd>Larger</dd></div><div><dt><kbd>Ctrl</kbd><kbd><span aria-hidden="true">−</span><span class="sr-only">Minus</span></kbd></dt><dd>Smaller</dd></div><div><dt><kbd>Ctrl</kbd><kbd>0</kbd></dt><dd>Back to 100%</dd></div></dl></div>
+  </section>
 </dialog>
 <div id="tour" class="tour" popover="manual">
   <div class="tour-light" data-tour="light" aria-hidden="true"></div><div class="tour-mark" data-tour="mark" aria-hidden="true" hidden></div>

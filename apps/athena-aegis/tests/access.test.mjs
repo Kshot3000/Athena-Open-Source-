@@ -23,9 +23,18 @@ test("text size steps stop at both ends", () => {
 
 test("plain requests work and ordinary talk does not trip them", () => {
   for (const [text, want] of [["Make the text bigger", { action: "text", step: 1 }], ["Athena, can you make the font a little smaller?", { action: "text", step: -1 }], ["bigger text please", { action: "text", step: 1 }], ["reset the text size", { action: "text", step: 0 }],
-    ["turn on captions", { action: "captions", on: true }], ["turn the subtitles off", { action: "captions", on: false }], ["switch on high contrast", { action: "contrast", on: true }], ["show me the keyboard shortcuts", { action: "open" }]])
+    ["turn on captions", { action: "captions", on: true }], ["turn the subtitles off", { action: "captions", on: false }], ["switch on high contrast", { action: "contrast", on: true }], ["show me the keyboard shortcuts", { action: "open", page: "keys" }], ["open accessibility", { action: "open" }]])
     assert.deepEqual(parseAccessRequest(text), want, text);
   for (const text of ["make the text bigger in my document", "what are captions", "write captions for my photo", "make the logo bigger", "", "turn on the light"]) assert.equal(parseAccessRequest(text), null, text);
+});
+
+test("the window offers every size, and names every key it draws", () => {
+  const html = read("../ui/index.html"), page = html.slice(html.indexOf('<dialog id="access"'), html.indexOf('<div id="tour"'));
+  assert.deepEqual([...page.matchAll(/name="access-text" value="(\d+)"/g)].map(m => Number(m[1])), [...TEXT_SIZES]);
+  // A sign such as an arrow or a comma is drawn for the eye and said in words.
+  const keys = [...page.matchAll(/<kbd>(.*?)<\/kbd>/g)].map(m => m[1]);
+  assert.ok(keys.length > 20);
+  for (const key of keys) assert.match(key, /^(?:\w+|<span aria-hidden="true">[^<]+<\/span><span class="sr-only">[\w ]+<\/span>)$/, key);
 });
 
 test("no screen has text under 12 pixels", () => {

@@ -29,7 +29,8 @@ export function parseAccessRequest(content) {
   const still = /^(?:(turn|switch) (on|off) |(stop|pause|start|resume) )(?:the |your |all (?:the )?|my )?(?:animations?|motion|moving (?:background|things|stuff|picture)|movement)$/.exec(text) ?? /^(turn|switch) (?:the |your |all (?:the )?)?(?:animations?|motion|moving background) (on|off)$/.exec(text);
   if (still) return { action: "motion", on: /^(?:on|start|resume)$/.test(still[3] ?? still[2]) };
   if (/^show (?:me )?(?:captions|subtitles)$/.test(text)) return { action: "captions", on: true };
-  if (/^(?:open|show)(?: me)?(?: the)? (?:accessibility|keyboard shortcuts|shortcuts)(?: settings| page)?$|^\/accessibility$/.test(text)) return { action: "open" };
+  const open = /^(?:open|show)(?: me)?(?: the)? (accessibility|keyboard shortcuts|shortcuts)(?: settings| page)?$|^\/accessibility$/.exec(text);
+  if (open) return /shortcuts/.test(open[1]) ? { action: "open", page: "keys" } : { action: "open" };
   return null;
 }
 
@@ -53,9 +54,8 @@ export function createAccess(root, host) {
     draw();
   }
   function draw() {
-    ui.smaller.disabled = settings.text === TEXT_SIZES[0]; ui.larger.disabled = settings.text === TEXT_SIZES.at(-1);
-    ui.size.textContent = `${settings.text}%`;
-    ui.sizes.hidden = ui.keysTitle.hidden = ui.keys.hidden = !host.zoom; ui.phone.hidden = !!host.zoom;
+    ui.size.querySelector(`[value="${settings.text}"]`).checked = true;
+    ui.sizes.hidden = ui.pages.hidden = ui.keys.hidden = !host.zoom; ui.phone.hidden = !!host.zoom;
     ui.captions.setAttribute("aria-checked", String(settings.captions));
     ui.contrast.setAttribute("aria-checked", String(settings.contrast || strong.matches)); ui.contrast.disabled = strong.matches;
     ui.contrastNote.hidden = !strong.matches;
@@ -75,9 +75,20 @@ export function createAccess(root, host) {
   /** Say it is over; the last words stay readable for a moment. */
   function captionDone() { clearTimeout(hide); hide = setTimeout(() => caption(""), 1800); }
 
-  ui.smaller.addEventListener("click", () => change({ text: nextSize(settings.text, -1) }));
-  ui.larger.addEventListener("click", () => change({ text: nextSize(settings.text, 1) }));
-  ui.captions.addEventListener("click", () => change({ captions: !settings.captions }));
+  /** "look" or "keys". A phone has no page of keys. */
+  function turnTo(page) {
+    root.dataset.page = host.zoom && page === "keys" ? "keys" : "look"; root.scrollTop = 0;
+    ui.pages.querySelector(`[value=${root.dataset.page}]`).checked = true;
+  }
+  /** What captions look like, for whoever has just switched them on. Words she is saying now are left alone. */
+  function sample() {
+    if (!settings.captions || host.captionBox.matches(":popover-open")) return;
+    caption("My words will appear here."); hide = setTimeout(() => caption(""), 3000);
+  }
+
+  ui.pages.addEventListener("change", event => turnTo(event.target.value));
+  ui.size.addEventListener("change", event => change({ text: Number(event.target.value) }));
+  ui.captions.addEventListener("click", () => { change({ captions: !settings.captions }); sample(); });
   ui.contrast.addEventListener("click", () => change({ contrast: !settings.contrast }));
   ui.motion.addEventListener("click", () => { host.holdMotion(); draw(); });
   ui.close.addEventListener("click", () => root.close());
@@ -89,11 +100,11 @@ export function createAccess(root, host) {
   });
   apply();
   return Object.freeze({
-    open() { if (!root.open) root.showModal(); draw(); },
+    open(page = "look") { if (!root.open) root.showModal(); draw(); turnTo(page); },
     caption, captionDone,
     /** Do what was asked and say what happened. */
     run(request) {
-      if (request.action === "open") { this.open(); return "Text size, captions, contrast and the keyboard shortcuts are open."; }
+      if (request.action === "open") { this.open(request.page); return request.page === "keys" && host.zoom ? "The keyboard shortcuts are open." : "Text size, captions, contrast and the keyboard shortcuts are open."; }
       if (request.action === "text") {
         if (!host.zoom) return "On a phone I follow the text size in Android: Settings, then Display, then Font size.";
         const before = settings.text; change({ text: request.step ? nextSize(before, request.step) : 100 });
