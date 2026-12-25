@@ -67,7 +67,7 @@ test('Ask opens tool shortcuts offline while preserving chat and busy guards',()
   const state={model:{state:'offline'}};
   const el={send:{},cancel:{},prompt:{},clear:{},find:{}};
   const env={state,el,modelLoading:()=>false,canWake:()=>false,$:()=>({}),
-    parseRoutineCommand:()=>null,listOrMove:()=>null,parseReminderCommand:()=>null,parseMemoryCommand:()=>null,parseTaskCommand:()=>null,parseWorldRequest:()=>null,parseNowRequest:()=>null,parseOddsRequest:()=>null,parseQuickRequest:()=>null,parseToldAsk:()=>null,toldFacts:()=>[],plainView:text=>text,asTyped:text=>text,parseAppRequest:()=>null,parsePageRequest:()=>null,info:()=>{},syncOlympus:()=>{},current:()=>null};
+    parseRoutineCommand:()=>null,listOrMove:()=>null,parseReminderCommand:()=>null,parseMemoryCommand:()=>null,parseTaskCommand:()=>null,parseWorldRequest:()=>null,parseNowRequest:()=>null,parseOddsRequest:()=>null,parseSayInRequest:()=>null,parseQuickRequest:()=>null,parseToldAsk:()=>null,toldFacts:()=>[],plainView:text=>text,asTyped:text=>text,parseAppRequest:()=>null,parsePageRequest:()=>null,info:()=>{},syncOlympus:()=>{},current:()=>null};
   runInNewContext(src.slice(src.indexOf('function queuedDraftMatches'),src.indexOf('function renderComposer'))+
     src.slice(src.indexOf('function renderComposer'),src.indexOf('function renderPersona'))+
     src.slice(src.indexOf('function matchOwnerTool'),src.indexOf('async function sendMessage')),env);

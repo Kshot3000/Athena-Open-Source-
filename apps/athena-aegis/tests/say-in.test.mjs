@@ -1,0 +1,75 @@
+// SAY-IN-1: "how do you say thank you in Japanese" and what goes with it.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, withSayIn } from "../ui/say-in.mjs";
+import { FOR_A_MAN, GOOD_TO_KNOW, IN_OUR_LETTERS, MORE, MORE_MEANINGS } from "../ui/say-in-words.mjs";
+import { MEANINGS, PHRASES } from "../ui/lesson-phrases.mjs";
+import { routeOf } from "./everyday/route.mjs";
+
+const words = (text, before) => parseSayInRequest(text, before)?.words ?? null;
+const note = (text, before) => { const sent = withSayIn([{ role: "user", content: text }], text, before)[0].content; return sent === text ? "" : sent.slice(text.length); };
+
+test("every language has every word, each with how to say it", () => {
+  assert.deepEqual(Object.keys(MORE).sort(), Object.keys(PHRASES).sort());
+  for (const [code, rows] of Object.entries(MORE)) { assert.equal(rows.length, MORE_MEANINGS.length, code); for (const row of rows) assert.ok(row.length === 2 && row.every(Boolean), `${code}: ${row}`); }
+  const all = new Set([...Object.values(PHRASES).flat(2), ...Object.values(MORE).flat()].map(([said]) => said)), means = new Set([...MEANINGS.flat(), ...MORE_MEANINGS]);
+  for (const said of Object.keys(FOR_A_MAN)) assert.ok(all.has(said), said);
+  for (const each of Object.keys(GOOD_TO_KNOW)) assert.ok(means.has(each.slice(3)) && MORE[each.slice(0, 2)], each);
+  for (const list of Object.values(IN_OUR_LETTERS)) for (const each of Object.values(list)) assert.ok(means.has(each), each);
+});
+
+test("a phrase she knows is answered at once, however it is asked", () => {
+  for (const ask of ["how do you say thank you in Japanese", "How do I say \"thank you\" in Japanese?", "what's the Japanese word for thank you", "what is thanks in japanese", "translate thank you to Japanese", "hey Athena, can you tell me how to say thank you in Japanese please", "say thank you in Japanese", "thank you in japanese", "how do the Japanese say thank you"])
+    assert.equal(words(ask), "ありがとうございます", ask);
+  assert.equal(words("how do you say where's the bathroom in Spanish"), "¿Dónde está el baño?");
+  assert.equal(words("What is merry christmas in Dutch?"), "Vrolijk kerstfeest");
+  assert.equal(words("how do you say good morning in French"), "Bonjour");
+  assert.equal(words("how do you say my name is Tom in German"), "Ich heiße Tom");
+  assert.match(parseSayInRequest("how do you say dog in Spanish").answer, /^In Spanish: \*\*Perro\*\*\n\nSay it: \*PEH-rroh\*$/);
+  assert.match(parseSayInRequest("how do you say I'm lost in French").answer, /A man says \*Je suis perdu\*/);
+});
+
+test("she goes on in another language, or says it again", () => {
+  const first = "how do you say thank you in Japanese";
+  assert.equal(words("and in French?", [first]), "Merci");
+  assert.equal(words("what about German", ["and in French?", first]), "Danke");
+  assert.equal(words("how do you pronounce that", [first]), "ありがとうございます");
+  assert.equal(words("and in French?", ["what's the weather", first]), null);
+  assert.match(note("and in French?", ["how do you say I have a cold in Spanish"]), /Translate "I have a cold" into French/);
+});
+
+test("the other way round", () => {
+  assert.match(parseSayInRequest("what does gracias mean in English").answer, /“Gracias” is Spanish for \*\*Thank you\*\*/);
+  assert.match(foreignWord("what does arigato mean").answer, /“Arigato” is Japanese for \*\*Thank you\*\*[\s\S]*ありがとうございます/);
+  assert.match(foreignWord("what does amigo mean").answer, /Spanish and Portuguese for \*\*Friend\*\*/);
+  // It could be an English word, so the dictionary goes first.
+  assert.equal(parseSayInRequest("what does cent mean"), null); assert.equal(parseSayInRequest("what does no mean"), null);
+  assert.equal(foreignWord("what does serendipity mean"), null);
+});
+
+test("what is no phrase stays with her model, with a note only when it is a translation", () => {
+  for (const ask of ["write a poem in French", "say something nice about my mom in Italian", "write a letter to my landlord in Spanish", "translate this to French", "translate my resume to Spanish", "how do you write a letter in German", "what is life like in Japanese", "I live in Spanish Harlem", "what's the time in French", "who won in Spanish", "is there a good movie in Korean"]) { assert.equal(words(ask), null, ask); assert.equal(note(ask), "", ask); }
+  assert.match(note("how do you say where can I buy a phone charger in Japanese?"), /Translate "where can I buy a phone charger" into Japanese/);
+  assert.equal(note("how do you say thank you in Japanese"), "", "no note for what the app answers");
+  assert.equal(note("how do you say cheers in Greek"), "", "no surer than her model is");
+  assert.match(parseSayInRequest("how do you say I'm allergic to peanuts in Spanish").answer, /\*\*Soy alérgica al maní\*\*[\s\S]*No native speaker has checked them/);
+  assert.equal(note(`translate ${"a long letter home ".repeat(9)}to Spanish`), "", "a paragraph is only translated");
+});
+
+test("the words to hear are found in an answer, and only there", () => {
+  const ask = "how do you say I need an umbrella in Spanish";
+  assert.deepEqual(sayingIn("**Necesito un paraguas**\nSay it: neh-seh-SEE-toh", ask), { words: "Necesito un paraguas", code: "es" });
+  assert.deepEqual(sayingIn("Necesito un paraguas.", ask), { words: "Necesito un paraguas.", code: "es" });
+  assert.equal(sayingIn("I'm sorry, I don't know that one.", ask), null);
+  assert.equal(sayingIn("**Spanish:** Necesito un paraguas", ask), null);
+  assert.equal(sayingIn("**Necesito un paraguas**", "what's the weather"), null);
+  assert.equal(sayingIn("**Χρειάζομαι ομπρέλα**", "how do you say I need an umbrella in Greek"), null, "no voice for it");
+  assert.deepEqual(sayingIn("", "what does gracias mean", [], true), { words: "Gracias", code: "es" });
+  assert.deepEqual(sayingAloud({ words: "Gracias", code: "es" }, ["en", "es"]), ["In Spanish:", "Gracias"]);
+  assert.match(sayingAloud({ words: "谢谢", code: "zh" }, ["en", "es"])[0], /can't speak Chinese aloud/);
+});
+
+test("nothing before it takes the question", () => {
+  for (const ask of ["how do you say thank you in Japanese", "how do you say good night in Italian", "how do you say where is the station in German", "how do you say the bill please in Portuguese", "what is water in Korean", "how do you say happy new year in Dutch", "how do you say I need a doctor in Spanish", "how do you say help in French", "how do you say call the police in Italian"])
+    assert.equal(routeOf(ask), "sayin", ask);
+});

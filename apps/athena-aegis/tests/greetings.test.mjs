@@ -25,6 +25,6 @@ test("anything else is left to her model, with the right words for the parts tha
   for (const several of ["translate we love you all to spanish", "translate merry christmas mom and dad we miss you to spanish", "translate merry christmas everyone we miss you to polish"]) { assert.equal(greeting(several), null, several); assert.doesNotMatch(sent(several), /extrañ|queremos|tęskn/); }
 });
 test("no other request on the everyday list is taken for a greeting", () => {
-  const lines = readFileSync(new URL("./everyday/requests.txt", import.meta.url), "utf8").split("\n").filter(line => line.includes(" | ") && !line.startsWith("#") && !line.startsWith("quick |")).map(line => line.split(" | ")[1]);
+  const lines = readFileSync(new URL("./everyday/requests.txt", import.meta.url), "utf8").split("\n").filter(line => line.includes(" | ") && !line.startsWith("#") && !/^(?:quick|sayin) \|/.test(line)).map(line => line.split(" | ")[1]);
   assert.deepEqual(lines.filter(line => greeting(line)), []);
 });
