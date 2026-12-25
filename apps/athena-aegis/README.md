@@ -268,7 +268,7 @@ The application has an **Updates & versions** panel inside the navigation. Devel
 - A release signing key is **not** included in this repository. The application does not magically update until an approved release operator provisions and safeguards real keys, creates the signed installers, hosts the release metadata on the official domain and verifies it on real devices.
 - Chat threads live in memory by default. With the Memory panel's keep setting on, they are kept in the app's local webview storage (versioned envelope, ui/conversation-store.mjs). That storage is not encrypted; an encrypted native store is still owed before the commercial launch.
 
-See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. The early test installer built on this infrastructure **is** publicly downloadable (0.1.2, 2026-12-23); it has no publisher's certificate yet, and signing ceremonies stay the owner's.
+See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. The early test installer built on this infrastructure **is** publicly downloadable (0.1.3, 2026-12-24); it has no publisher's certificate yet, and signing ceremonies stay the owner's.
 
 ### Native Aegis output boundary (AEGIS-NATIVE-1)
 
