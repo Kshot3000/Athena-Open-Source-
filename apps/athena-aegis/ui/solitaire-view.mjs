@@ -136,6 +136,9 @@ export function createSolitaireView(root, host) {
   ui.table.addEventListener("lostpointercapture", event => { if (event.target === ui.table) drop(event, true); });
   ui.table.addEventListener("click", event => { if (dragged) { dragged = false; return; } const node = event.target.closest(".sol-pack,.sol-card[data-live]"); if (node) press(node); });
 
+  // Or the browser takes the end of a drag for a flick, and eats the next press while it lasts.
+  ui.table.addEventListener("touchmove", event => { if (event.cancelable) event.preventDefault(); }, { passive: false });
+
   async function help() {
     if (looking || finishing || play.done) return;
     if (hint?.back) { play.undo(hint.back); return after(); } if (hint) { const { move } = hint; go(move); return; }
