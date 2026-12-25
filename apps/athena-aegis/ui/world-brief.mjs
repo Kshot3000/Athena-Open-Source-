@@ -4,6 +4,7 @@
 // sentence she speaks has a named source and a time; no model writes it, and
 // it works before the model has loaded. The model is only used when the owner
 // asks a follow-up, and then it gets the same facts as quoted data.
+import { isPlace } from "./where-to.mjs";
 import { DAY, LAYERS, ago } from "./world-feeds.mjs";
 import { gameLine, parseGamesAsk, topGame } from "./world-live.mjs";
 import { countryCalled, countryNamed, spokenCountry } from "./world-places.mjs";
@@ -129,6 +130,9 @@ export function parseWorldCommand(text) {
   if (country) return { action: "fly", country };
   const point = /^(-?\d{1,2}(?:\.\d+)?)[, ]+(-?\d{1,3}(?:\.\d+)?)$/.exec(ask);
   if (point && Math.abs(point[1]) <= 90 && Math.abs(point[2]) <= 180) return { action: "place", lat: Number(point[1]), lon: Number(point[2]) };
+  // "Show me Texas", or only "Texas": a place she knows, not a question.
+  const seen = new RegExp(`^(?:${LEAD}(?:show me|let me see|where(?:'s| is)) )?(?:the )?(.{3,40})$`, "i").exec(ask);
+  if (seen && isPlace(seen[1])) return { action: "find", name: seen[1] };
   const find = FIND.exec(ask), name = find?.[1].replace(/ (?:right now|today|now)$/i, "").replace(/^the /i, "");
   // "Tell me about this" is a question, not a place.
   return name && !/^(?:this|that|it|these|those|here|there|all|my|your|what|why|how)\b/i.test(name) ? { action: "find", name } : { action: "ask", text: ask };

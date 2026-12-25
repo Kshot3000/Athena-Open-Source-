@@ -122,7 +122,7 @@ fn place_url(id: &str, latitude: Option<f64>, longitude: Option<f64>, name: Opti
                 ("prop", "coordinates|extracts|description"), ("codistancefrompoint", &here), ("colimit", "20"), ("exintro", "1"), ("explaintext", "1"), ("exsentences", "2"), ("exlimit", "20")])?
         }
         "about" => with_query(WIKIPEDIA, &[("action", "query"), ("format", "json"), ("formatversion", "2"), ("redirects", "1"), ("titles", place_name(name)?),
-            ("prop", "extracts|description"), ("exintro", "1"), ("explaintext", "1"), ("exsentences", "3")])?,
+            ("prop", "extracts|description|coordinates|pageprops"), ("coprop", "type|dim|globe"), ("ppprop", "disambiguation"), ("exintro", "1"), ("explaintext", "1"), ("exsentences", "3")])?,
         "find" => with_query("https://geocoding-api.open-meteo.com/v1/search", &[("name", place_name(name)?), ("count", "1"), ("language", "en"), ("format", "json")])?,
         _ => return Ok(None),
     }))

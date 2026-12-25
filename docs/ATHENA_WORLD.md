@@ -86,6 +86,14 @@ the chat with its sources.
   The country comes from the bundled map. Weather and place search come from
   Open-Meteo, background from Wikipedia. A lookup sends only the clicked
   point or the typed name. A source that does not answer is named.
+- **Places by name** (WORLD-NAMES-1). "Show me Texas", "Scotland", "the
+  Eiffel Tower", "Paris Texas". Seas, ranges, US states, the UK's nations and
+  most Canadian provinces are on the device (`ui/world-waters.mjs`), and so are
+  the big cities. Any other name is first a Wikipedia article with a spot on
+  the map, then a town from Open-Meteo, which knows towns only. A city's text
+  must come from an article within 100 km of it, so a list of namesakes is
+  never read out. New York and Washington are the cities; say "New York State"
+  for the state. Georgia is the country.
 - **Close-ups.** Satellite pictures at 10 metres a pixel load as the camera
   goes low: Sentinel-2 cloudless 2016 by EOX, the one year under CC BY 4.0.
   They are repainted in Blue Marble's colours, burnt-out deserts most of all

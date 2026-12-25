@@ -279,6 +279,24 @@ export function knownCity(name) {
   const found = rowsOf(name), at = found.length > 1 && /^(?:london|birmingham|manchester|cambridge)$/i.test(String(name).trim()) ? found.find(p => p.code === "GB") : found.length === 1 ? found[0] : null;
   return at ? { lat: at.lat, lon: at.lon } : null;
 }
+const STATE_NAMES = Object.fromEntries(Object.entries(STATES).filter(([name]) => name.length > 2).map(([name, code]) => [code, name]));
+/** "paris texas" as "Paris, Texas": the way both sources write a US town. Null when no state is named. */
+export function townInState(name) {
+  const said = String(name ?? "").trim(), comma = /^([^,]+), *([^,]+)$/.exec(said);
+  const [, town, state] = comma ?? [1, 2].map(n => new RegExp(`^(.+?) +(\\S+(?: \\S+){${n - 1}})$`).exec(said)).reverse().find(m => m && isState(m[2]) && (fold(m[2]).length > 2 || citiesCalled(m[1], m[2]).length)) ?? [];
+  const code = state && STATES[fold(state)];
+  return code ? { town: titled(town), state: titled(STATE_NAMES[code]), code } : null;
+}
+/** A place name the way it is written: "statue Of liberty" is "Statue of Liberty". */
+export const titled = name => String(name ?? "").trim().replace(/\p{L}[\p{L}'’.]*/gu, (word, at) => at && /^(?:of|the|and|in|on|de|del|la|du|da|al|upon)$/i.test(word) ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1));
+/** The names an article about a city may have, the likeliest first. */
+export function cityArticles(name, at) {
+  const town = titled(name), spot = rowsOf(name).find(p => p.lat === at?.lat && p.lon === at?.lon);
+  if (fold(name) === "new york" && spot?.region === "NY") return ["New York City"];
+  if (spot?.region === "DC") return ["Washington, D.C."];
+  const inside = !spot ? "" : spot.code === "US" ? titled(STATE_NAMES[spot.region]) : new Intl.DisplayNames("en", { type: "region" }).of(spot.code);
+  return inside ? [town, `${town}, ${inside}`] : [town];
+}
 /** Every city of these countries: { name, code, region, lat, lon }. */
 export function citiesIn(codes) { rowsOf(""); return [...index].flatMap(([name, spots]) => spots.filter(p => codes.includes(p.code)).map(p => ({ ...p, name }))); }
 /** Where a city is, or null when it is not in the table or could be more than

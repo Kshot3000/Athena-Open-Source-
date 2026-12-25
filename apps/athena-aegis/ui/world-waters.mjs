@@ -1,6 +1,9 @@
 // WORLD-SEAS-1: oceans, seas, deserts and mountain ranges by name. The place
 // search knows towns, so "the Red Sea" came back as "Red Sea Hills". These are
 // the well-known ones, with the middle of each and how high to stand above it.
+// WORLD-NAMES-1: the same for states and nations. "Texas" came back as a village
+// in Mexico and "Scotland" as one in Pennsylvania. New York and Washington stay
+// the cities unless the state is said; Georgia alone is the country.
 
 /** name | latitude | longitude | height in thousands of km | other names */
 const REGIONS = `
@@ -82,13 +85,75 @@ Patagonia|-46|-71|3.4
 Bermuda Triangle|26|-70|3.4
 Galapagos Islands|-.6|-90.7|.8|galapagos
 Hawaii|20.6|-157|1.2|hawaiian islands
-`.trim().split("\n").map(line => { const [title, lat, lon, height, ...also] = line.split("|"); return { title, lat: Number(lat), lon: Number(lon), height: Number(height) * 1e6, names: [title.toLowerCase(), ...also] }; });
+`, LANDS = `
+Alabama|32.8|-86.8|.8
+Alaska|64|-152|3.6
+Arizona|34.3|-111.7|1.1
+Arkansas|34.8|-92.4|.8
+California|37.2|-119.4|1.9
+Colorado|39|-105.5|1
+Connecticut|41.6|-72.7|.3
+Delaware|39|-75.5|.3
+Florida|28.1|-82.5|1.4
+Idaho|44.4|-114.6|1.4
+Illinois|40|-89.2|1.1
+Indiana|39.9|-86.3|.8
+Iowa|42|-93.5|.9
+Kansas|38.5|-98.4|1
+Kentucky|37.5|-85.3|.9
+Louisiana|31|-92|.9
+Maine|45.4|-69.2|.9
+Maryland|39|-76.8|.6
+Massachusetts|42.2|-71.8|.5
+Michigan|44.3|-85.4|1.4
+Minnesota|46.3|-94.3|1.2
+Mississippi|32.7|-89.7|.9
+Missouri|38.4|-92.5|1
+Montana|47|-109.6|1.4
+Nebraska|41.5|-99.8|1.1
+Nevada|39.3|-116.6|1.4
+New Hampshire|43.7|-71.6|.5
+New Jersey|40.2|-74.7|.5
+New Mexico|34.4|-106.1|1.1
+New York State|42.9|-75.5|1|state of new york|new york (state)
+North Carolina|35.5|-79.4|1.1
+North Dakota|47.5|-100.5|.9
+Ohio|40.3|-82.8|.8
+Oklahoma|35.6|-97.5|1.1
+Oregon|43.9|-120.6|1.1
+Pennsylvania|40.9|-77.8|.8
+Rhode Island|41.7|-71.6|.2
+South Carolina|33.9|-80.9|.8
+South Dakota|44.4|-100.2|1
+Tennessee|35.9|-86.4|1.1
+Texas|31.4|-99.3|2.2
+Utah|39.3|-111.7|1.1
+Vermont|44|-72.7|.6
+Virginia|37.6|-78.8|1
+Washington State|47.4|-120.4|1|state of washington|washington (state)
+West Virginia|38.7|-80.7|.8
+Wisconsin|44.6|-89.9|1
+Wyoming|43|-107.5|1.1
+England|52.6|-1.5|1.2
+Scotland|57|-4.2|1.1
+Wales|52.4|-3.7|.5
+Northern Ireland|54.6|-6.7|.4
+British Columbia|54.5|-125|2.6
+Alberta|54.8|-115|2.2
+Saskatchewan|54.5|-106|2.2
+Manitoba|54.7|-97.5|2.2
+Ontario|49.5|-85.5|2.8
+Newfoundland and Labrador|52.5|-59|2.4
+Nova Scotia|45.1|-63.2|1
+`, table = (text, land) => text.trim().split("\n").map(line => { const [title, lat, lon, height, ...also] = line.split("|"); return { title, lat: Number(lat), lon: Number(lon), height: Number(height) * 1e6, names: [title.toLowerCase(), ...also], land }; });
+const ALL = [...table(REGIONS, false), ...table(LANDS, true)];
 const plain = name => String(name ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/^the /, "").replace(/\s+/g, " ").trim();
 
 const WITH_THE = /\b(?:Ocean|Sea|Gulf|Strait|Canal|Lakes|Desert|Mountains|Rainforest|Triangle|Reef|Islands|Channel)\b|^(?:Bay of|Himalayas|Alps|Andes|Pyrenees|Sahara|Sahel|Arctic|Middle East|Bosphorus)/;
-/** {title, named, lat, lon, height} of a sea, desert or range, or null. `named` is how she says it. */
+/** {title, named, lat, lon, height, land, article} of a sea, desert, range or state, or null. `named` is
+ *  how she says it, `land` is true inside one country, `article` is its page on Wikipedia. */
 export function regionCalled(name) {
-  const said = plain(name), found = said && REGIONS.find(region => region.names.some(known => plain(known) === said));
-  return found ? { title: found.title, named: `${WITH_THE.test(found.title) ? "the " : ""}${found.title}`, lat: found.lat, lon: found.lon, height: found.height } : null;
+  const said = plain(name), found = said && ALL.find(region => region.names.some(known => plain(known) === said));
+  return found ? { title: found.title, named: `${WITH_THE.test(found.title) ? "the " : ""}${found.title}`, lat: found.lat, lon: found.lon, height: found.height, land: found.land, article: found.title.replace(/ State$/, " (state)") } : null;
 }
-export const regionNames = () => REGIONS.map(region => region.title);
+export const regionNames = () => ALL.map(region => region.title);
