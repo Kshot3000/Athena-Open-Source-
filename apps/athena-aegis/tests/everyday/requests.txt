@@ -1568,3 +1568,10 @@ family | Add my grandmother Rose Miller to my family tree, born 1932
 diagram | make a family tree of the greek gods
 draw | put a family tree on my whiteboard
 chat | how do i trace my family tree back to ireland
+# CROSSWORD-1: crosswords, one for every day
+crossword | give me a crossword
+crossword | can we do today's crossword together
+crossword | i want a big crossword puzzle
+crossword | play a crossword
+chat | help me with a crossword clue
+chat | who invented the crossword

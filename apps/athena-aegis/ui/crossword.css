@@ -1,0 +1,117 @@
+/* CROSSWORD-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.crossword {background:var(--a-night)}
+.crossword::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.32;transition:opacity 1.6s ease-out}
+.crossword[open] {isolation:isolate}
+.crossword[data-done]::before {opacity:.95}
+.crossword :is(h2,.cw-board):focus {outline:none}
+.crossword [hidden] {display:none!important}
+.crossword :is(p,h3) {margin:0}
+/* The words of the other languages are English too; in English nobody needs to be told. */
+html:lang(en) .cw-tongue {display:none}
+/* The board takes the room the rest leaves. On a wide window the clues stand beside it. */
+.crossword[open] {display:grid;grid-template:"bar bar" auto "kinds side" auto "stage side" minmax(0,1fr)/minmax(0,1fr) calc(400*var(--a-px));gap:calc(14*var(--a-px)) calc(40*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
+dialog.pulse.crossword .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.cw-kinds {grid-area:kinds;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
+dialog.pulse.crossword .cw-kinds button {min-height:var(--a-tap);padding:0 calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face)}
+dialog.pulse.crossword .cw-kinds button:hover {background:var(--a-card)}
+dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+
+.cw-stage {grid-area:stage;container-type:size;display:grid;place-items:center;min-height:calc(240*var(--a-px))}
+.cw-board {--cell:min(100cqw/var(--cols,9),100cqh/var(--rows,9),calc(74*var(--a-px)));touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cw-row {display:grid;grid-template-columns:repeat(var(--cols,9),var(--cell))}
+.cw-gap {height:var(--cell)}
+.cw-cell {position:relative;box-sizing:border-box;height:calc(var(--cell) - 2px);margin:1px;display:grid;place-items:center;border:1px solid #7fb4e88c;border-radius:calc(var(--cell)*.14);background:linear-gradient(160deg,#17396cf2,#0b2148f2);color:var(--a-ink);cursor:pointer}
+.cw-cell b {font:650 calc(var(--cell)*.52)/1 var(--a-face);transform:translateY(12%)}
+.cw-cell small {position:absolute;left:9%;top:7%;color:#b6cbe0;font:500 max(12px,calc(var(--cell)*.24))/.8 var(--a-face)}
+.cw-cell small::before {content:attr(data-number)}
+.crossword .cw-cell[data-word] {background:linear-gradient(160deg,#2d62a6,#1d4684);border-color:#9fd0ff}
+/* An outline, because phones draw no shadows here (light.css). */
+.crossword .cw-cell[data-chosen] {background:#3a7cc9;outline:max(2px,calc(3*var(--a-px))) solid var(--a-gold);outline-offset:-1px;z-index:1}
+.crossword .cw-cell[data-shown] b {color:var(--a-gold)}
+/* Not right: another colour and a line through it. */
+.crossword .cw-cell[data-wrong] b {color:var(--a-bad);text-decoration:line-through;text-decoration-thickness:.09em}
+.crossword[data-done] .cw-cell {border-color:#f1cc74b0;cursor:default}
+.crossword[data-done] .cw-cell b {color:#ffe3a3}
+@media (prefers-reduced-motion:no-preference) {
+ .cw-cell[data-new] b {animation:cw-land .22s ease-out}
+ .crossword[data-done] .cw-cell {animation:cw-light .7s ease-out calc(var(--far,0)*.06s) backwards}
+}
+@keyframes cw-land {0% {transform:translateY(12%) scale(1.6);opacity:.2}}
+@keyframes cw-light {0% {border-color:var(--a-light)}35% {background:rgb(241 204 116/.6)}}
+
+.cw-side {grid-area:side;min-height:0;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr);gap:calc(12*var(--a-px))}
+:is(.cw-now,.cw-end) {grid-row:1}
+.cw-words {grid-row:2}
+.cw-lists {grid-row:3}
+.cw-keys {grid-row:4}
+.cw-tools {grid-row:5}
+.cw-narrow {display:none}
+/* The clue being solved, between the way back and the way on. */
+.cw-now {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(8*var(--a-px));align-items:stretch}
+dialog.pulse.crossword .cw-now button {padding:0;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-card);color:var(--a-ink)}
+dialog.pulse.crossword .cw-now button:hover {border-color:var(--a-line-strong)}
+dialog.pulse.crossword .cw-turn {width:var(--a-tap);display:grid;place-items:center}
+.cw-turn svg {width:calc(20*var(--a-px));height:calc(20*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+dialog.pulse.crossword .cw-now .cw-all {min-height:calc(74*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px));display:grid;align-content:center;gap:calc(4*var(--a-px));text-align:left;white-space:normal}
+.cw-where {color:var(--a-light);font:500 var(--a-type-small)/1.2 var(--a-face)}
+.cw-clue {font:500 var(--a-type-lead)/1.3 var(--a-face);text-wrap:balance}
+.cw-words {min-height:calc(44*var(--a-px));color:var(--a-ink);line-height:1.45}
+.cw-rule {color:var(--a-ink-2)}
+.cw-lists {overflow:auto;overscroll-behavior:contain;padding-right:calc(6*var(--a-px));display:grid;align-content:start;gap:calc(4*var(--a-px))}
+.cw-lists h3 {margin:calc(8*var(--a-px)) 0 calc(2*var(--a-px));color:var(--a-ink-2);font:600 var(--a-type)/1.2 var(--a-face)}
+.cw-lists h3:first-child {margin-top:0}
+dialog.pulse.crossword .cw-line {width:100%;min-height:calc(38*var(--a-px));display:grid;grid-template-columns:calc(26*var(--a-px)) minmax(0,1fr);gap:calc(6*var(--a-px));align-items:center;padding:calc(5*var(--a-px)) calc(8*var(--a-px));border:1px solid transparent;border-radius:var(--a-round-s);background:none;color:var(--a-ink);text-align:left;white-space:normal;font:400 var(--a-type)/1.35 var(--a-face)}
+.cw-line b {color:var(--a-light);font-weight:600}
+dialog.pulse.crossword .cw-line:hover {background:var(--a-card)}
+dialog.pulse.crossword .cw-line[data-full] {color:var(--a-ink-3)}
+dialog.pulse.crossword .cw-line[aria-current] {border-color:var(--a-light);background:var(--a-raised);color:var(--a-ink)}
+.cw-tools {display:grid;grid-template-columns:repeat(2,1fr);gap:calc(8*var(--a-px))}
+dialog.pulse.crossword .cw-tools button {padding:0 calc(6*var(--a-px))}
+.crossword button:disabled {opacity:.45}
+.cw-keys {display:none}
+.cw-end {display:grid;justify-items:start;gap:calc(10*var(--a-px));padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8;line-height:1.5}
+.crossword[data-done] :is(.cw-words,.cw-lists) {display:none}
+.cw-title {font:500 calc(34*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold)}
+.cw-end button {margin-top:calc(8*var(--a-px));padding:0 calc(20*var(--a-px))}
+
+/* Letters to press, wherever fingers do the typing. */
+.cw-keyrow {display:flex;justify-content:center;gap:calc(5*var(--a-px))}
+dialog.pulse.crossword .cw-key {flex:1 1 0;min-width:0;max-width:calc(60*var(--a-px));height:calc(50*var(--a-px));padding:0;border:1px solid #7fb4e852;border-radius:var(--a-round-s);background:linear-gradient(#1b3f74,#10284f);color:#fff;font:600 var(--a-type-lead)/1 var(--a-face);touch-action:manipulation}
+dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
+@media (pointer:coarse) {
+ .cw-keys {display:grid;gap:calc(6*var(--a-px))}
+ .crossword[data-done] .cw-keys {display:none}
+ dialog.pulse.crossword .cw-line {min-height:var(--a-tap)}
+}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .crossword::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
+ .crossword[open] {grid-template:"bar" auto "kinds" auto "stage" minmax(0,1fr) "side" auto/minmax(0,1fr);gap:calc(8*var(--a-px))}
+ .cw-side {width:min(100%,calc(640*var(--a-px)));justify-self:center;grid-template-rows:none;gap:calc(8*var(--a-px))}
+ .cw-words {min-height:calc(20*var(--a-px));text-align:center;font-size:var(--a-type-small);line-height:1.35;text-wrap:balance}
+ dialog.pulse.crossword .cw-now .cw-all {min-height:calc(66*var(--a-px));text-align:center}
+ .cw-tools {grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column}
+ dialog.pulse.crossword .cw-tools button {padding:0 calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+ .cw-end {justify-items:center;text-align:center}
+ .cw-narrow {display:inline}
+ /* The clues take the place of the board while one is looked for. */
+ .cw-lists {display:none}
+ .crossword[data-listing] {grid-template-rows:auto auto 0 minmax(0,1fr)}
+ .crossword[data-listing] .cw-side {grid-template-rows:auto auto minmax(0,1fr)}
+ .crossword[data-listing] .cw-lists {display:grid}
+ .crossword[data-listing] :is(.cw-stage,.cw-keys,.cw-tools,.cw-words) {display:none}
+}
+@media (max-width:820px) {
+ .cw-kinds {gap:calc(6*var(--a-px))}
+ dialog.pulse.crossword .cw-kinds button {padding:0 calc(11*var(--a-px));font-size:var(--a-type-small)}
+}
+@media (max-width:820px) and (max-height:760px) {
+ .cw-stage {min-height:0}
+ .cw-rule>:not(.cw-tongue) {display:none}
+ :is(.cw-turn,.cw-all) {min-width:0}
+ .crossword[open],.cw-side {gap:calc(5*var(--a-px))}
+ .cw-keys {gap:calc(4*var(--a-px))}
+ dialog.pulse.crossword .cw-key {height:var(--a-tap)}
+ dialog.pulse.crossword .cw-now .cw-all {min-height:calc(54*var(--a-px));padding-block:calc(4*var(--a-px))}
+ .cw-clue {font-size:var(--a-type);line-height:1.2}
+}
