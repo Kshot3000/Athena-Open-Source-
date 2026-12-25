@@ -1,0 +1,55 @@
+/* CODE-BLOCKS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.coding {background:var(--a-night)}
+.coding::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.4}
+.coding h2:focus {outline:none}
+.coding [hidden] {display:none!important}
+.coding p {margin:0}
+.coding[open] {isolation:isolate;display:grid;grid-template:"bar bar" auto "top top" auto "work stage" minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);gap:calc(12*var(--a-px)) calc(18*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
+dialog.pulse.coding .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.cd-top {grid-area:top;display:flex;align-items:center;gap:calc(10*var(--a-px)) calc(24*var(--a-px))}
+.cd-tabs,.cd-levels,.cd-pictures {display:flex;align-items:center;gap:calc(8*var(--a-px))}
+dialog.pulse.coding .cd-tabs button[aria-pressed=true] {background:#3a7cc9;border-color:var(--a-light);color:#fff}
+.cd-levels {margin-inline-start:auto}
+.cd-levels p {min-width:9.5em;text-align:center;font:500 var(--a-type)/1.2 var(--a-face);color:var(--a-ink);font-variant-numeric:tabular-nums}
+dialog.pulse.coding .cd-levels button {min-width:var(--a-tap);padding:0;font-size:calc(24*var(--a-px));line-height:1}
+.coding button:disabled {opacity:.4}
+.cd-pictures {flex-wrap:wrap}
+
+.cd-stage {grid-area:stage;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:calc(12*var(--a-px))}
+.cd-board {position:relative;min-height:0;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(#071a38b3,#0b2750b3);overflow:hidden}
+.cd-board canvas {position:absolute;inset:0 0 calc(18*var(--a-px));width:100%;height:calc(100% - 18*var(--a-px))}
+.cd-dots {position:absolute;inset:auto 0 calc(9*var(--a-px));display:flex;justify-content:center;gap:calc(6*var(--a-px))}
+.cd-dots i {width:calc(7*var(--a-px));height:calc(7*var(--a-px));border-radius:50%;background:#7fb4e859}
+.cd-dots i[data-done] {background:var(--a-gold)}
+.cd-dots i[data-here] {outline:2px solid var(--a-light);outline-offset:1.5px}
+.cd-said {min-height:2.8em;display:grid;place-content:center;text-align:center;font:500 var(--a-type-lead)/1.4 var(--a-face);color:var(--a-ink)}
+.coding[data-won] .cd-said {color:var(--a-gold)}
+.cd-go {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+.cd-go button {flex:1 1 auto}
+.cd-go .cd-gold {flex:1 0 100%}
+
+.cd-work {grid-area:work;position:relative;min-height:0;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:#071a3899;overflow:hidden}
+.cd-blocks {position:absolute;inset:0}
+.cd-left {position:absolute;inset:calc(10*var(--a-px)) calc(14*var(--a-px)) auto auto;pointer-events:none;font:500 var(--a-type-small)/1.3 var(--a-face);color:#b6cbe0}
+.coding .blocklySvg {background:none}
+.coding .blocklyFlyout {border:0}
+.coding :is(.blocklyFlyoutBackground,.blocklyMainBackground) {stroke:none}
+.coding .blocklyDropDownDiv {z-index:5}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .coding::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
+ .coding[open] {grid-template:"bar" auto "top" auto "stage" minmax(0,38fr) "work" minmax(0,50fr)/minmax(0,1fr);gap:calc(8*var(--a-px))}
+ .cd-top {justify-content:space-between;gap:calc(8*var(--a-px));min-width:0}
+ .cd-levels p {min-width:0;font-size:var(--a-type-small);text-wrap:balance}
+ .cd-levels {gap:calc(5*var(--a-px))}
+ .cd-pictures {flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
+ dialog.pulse.coding .cd-top button {padding:0 calc(11*var(--a-px));flex:none}
+ .cd-stage {gap:calc(6*var(--a-px))}
+ .cd-said {font-size:var(--a-type);line-height:1.3;min-height:2.6em}
+ .cd-go {flex-wrap:nowrap;gap:calc(5*var(--a-px))}
+ dialog.pulse.coding .cd-go button {padding:0 calc(4*var(--a-px));flex:1 1 auto;min-width:0;font-size:var(--a-type-small);line-height:1.1;white-space:normal}
+ dialog.pulse.coding .cd-go .cd-gold {flex:1 1 18%;font-size:var(--a-type)}
+}
+@media (max-width:820px) and (max-height:760px) {.coding[open] {grid-template-rows:auto auto minmax(0,37fr) minmax(0,51fr);gap:calc(6*var(--a-px))}}
+/* A finger pulls the sheet itself; bars as thick as a finger would only cover it. */
+@media (pointer:coarse) {.coding .blocklyScrollbarHorizontal,.coding .blocklyScrollbarVertical {display:none}}

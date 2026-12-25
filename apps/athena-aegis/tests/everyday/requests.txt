@@ -1623,3 +1623,14 @@ score | open the score keeper
 score | i need a scoreboard for game night
 chat | how do you keep score in bowling
 now | show me the scores
+# CODE-BLOCKS-1: children learn to code
+coding | coding for kids
+coding | teach my kids to code
+coding | how do i teach my 8 year old to code
+coding | my son wants to learn programming
+coding | coding games for kids
+coding | open the coding blocks
+coding | let me draw with code
+lesson | teach me to code
+workshop | build me a coding game
+kids | teach my daughter to draw

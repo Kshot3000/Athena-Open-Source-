@@ -35,6 +35,7 @@ const NAMES = Object.freeze({
   jigsaw: ["Jigsaw · on this device", "nav-jigsaw"],
   sudoku: ["Sudoku · on this device", "nav-sudoku"],
   kids: ["Kids' corner · on this device", "nav-kids"],
+  coding: ["Coding blocks · on this device", "nav-coding"],
   books: ["Library · on this device", "nav-books"],
   password: ["Strong passwords · on this device", "nav-password"],
   songbook: ["Sheet music · on this device", "nav-songbook"],

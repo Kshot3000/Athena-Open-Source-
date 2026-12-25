@@ -92,6 +92,7 @@ const PLACES = [
   ["Library", "(?:free |book )?library|free (?:e-?)?books", "open the library"],
   ["your books", "(?:e-?)?books?|book ?shelf|e-?(?:book )?readers?|audio ?books?", "open my books"],
   ["Kids' corner", "(?:kid'?s?'?|child(?:ren)?'?s?) (?:corner|page|learning(?: (?:tool|page|corner))?|area|section)|abc'?s|alphabet", "open the kids' corner"],
+  ["Coding blocks", "(?:coding|programming|code) blocks?|block coding|(?:kids?'?s? )?coding (?:page|puzzles?|games?)", "open the coding blocks"],
   ["Workouts", "workouts?(?: tool)?|fitness|exercise (?:tool|corner)|stretching (?:tool|exercises)|stretches", "open the workouts"],
   ["Rep counter", "rep(?:etition)?s?[- ]?count(?:er|ing)|(?:exercise|push-?up|squat) counter", "open the rep counter"],
   ["Sheet music", "sheet ?music|song ?books?|hymn ?books?|hymnals?", "open the sheet music"],

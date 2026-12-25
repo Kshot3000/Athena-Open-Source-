@@ -1,0 +1,21 @@
+{
+ "project": "Blockly 13.5.1",
+ "files": {
+  "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "blockly_compressed.js": "d5394de5a518af6e0200956ab7ecd2a64b58d86edb65a202c755c2ef54251445",
+  "msg/en.js": "5827146eaed08b2b0830138e481edb91858fc013ccf697e8795c93018b8c7518",
+  "msg/es.js": "ac7cfe23baa313cd1b53ee0c6880abe23a6f7654767b987c125bdcaf3cd5fe08",
+  "msg/fr.js": "0e472bd0a463883131d94d987f88fc5c31e882bc241aa1e3c4621e353c0ceafb",
+  "msg/de.js": "a17ffe081daa3ed8cb77abedf91b2791e69d17697dd6ea9f94b2571359f5eab5",
+  "msg/it.js": "916099680f94deaaabae57c0dfd69364e97edd28ab5efbd6074650249e045d04",
+  "msg/pt-br.js": "b3b7a31737c250c725ea6af28de4d1c415cd34f9a3c656b6eb1578567365952e",
+  "media/sprites.svg": "862de0ee081fa9baf504e673736d7446439c15246452258cab964a82566ef40f",
+  "media/delete-icon.svg": "3eee02b06f476ce746566808178543389e53cd4e9d7fd32b69e329eff4fc71ef",
+  "media/dropdown-arrow.svg": "bc3873b086b25a01c417cb3b5fe61fd7eef360b8f7c85c2c7f7b802a2626faf9",
+  "media/foldout-icon.svg": "0ac7478b56f5e5cc583c26710cb7ee5edcedb563cde65cd2385f4dd3e9e08c64",
+  "media/resize-handle.svg": "c95d07b3fb3aaa088e6665061b01952e7ea9dda462b7032a85e095bf8a12855b",
+  "media/handopen.cur": "d2ec9a81d9a76b0f64b7168e5f05ee660ffb6ba7e35695caaf9851e6b01a04fd",
+  "media/handclosed.cur": "4a1637e16f33e1b02f96f699ada695edededfd089530372126d375ad9ed2f0a5",
+  "media/handdelete.cur": "e53ef200d76fef617bd2e307a100d778834ad49784f80c1abc6da547e50b8040"
+ }
+}
