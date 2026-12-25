@@ -1,19 +1,68 @@
-/* PROFILE-1. The page shares the dialog of access.css. */
-.who-list {list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.who-list .who-person {display:flex;justify-content:flex-start;flex-wrap:wrap;align-items:center;gap:12px;min-height:calc(var(--a-u)*4);padding:var(--a-gap-2) var(--a-gap-3);border-radius:14px;background:var(--a-card);border:1px solid var(--a-line)}
-.who-face {width:calc(var(--a-u)*2.75);height:calc(var(--a-u)*2.75);flex:none;border-radius:50%;display:grid;place-items:center;font:600 calc(var(--a-u)*1.25)/1 var(--a-face);color:var(--a-gold-ink);background:var(--a-gold)}
-.who-face[data-child=true] {background:var(--a-light)}
-.who-list .who-name {flex:1;min-width:110px;text-align:left}.who-name strong {display:block;font-size:var(--a-type-lead);color:#fff;overflow-wrap:anywhere}.who-name small {font-size:var(--a-type-small);color:var(--a-ink-3)}
-.who-person button,.who-pin button {min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--a-line-strong);background:var(--a-raised);color:#fff;font:600 var(--a-type)/1.2 var(--a-face)}
-.who-person .who-remove {background:none;border-color:#ffd7a055;color:#ffd7a0}
-.who-pin {display:flex;align-items:end;gap:8px;flex:1 1 240px}
-.who-pin label {flex:1;display:grid;gap:4px;font-size:var(--a-type-small);color:var(--a-ink-2)}
-.who-pin input {min-height:44px;width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid var(--a-line-strong);background:#071321;color:#fff;font:400 var(--a-type-lead)/1.2 var(--a-face)}
-.who-list :is(button,input):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
-.who-trouble {flex-basis:100%;margin:0;font-size:var(--a-type-small);color:#ffd7a0}.who-trouble:empty {display:none}
-.who-door {width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;margin:auto;padding:32px;border-radius:20px;border:1px solid var(--a-line-strong);background:linear-gradient(160deg,#142b40,#071321);color:#fff;font-family:"DM Sans",sans-serif}
-.who-door::backdrop {background:#03070d}
-.who-door h1 {margin:0 0 18px;font:500 30px/1.2 "Cinzel",Georgia,serif;color:var(--a-gold);text-align:center}
+/* PROFILE-1, PROFILES-LOOK-1. The page shares the dialog of access.css; the locked window (.who-door) shares the faces. */
+.who-list {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2);margin:0;padding:0;list-style:none}
+.who-list .who-person {margin:0;padding:0}
+.who-list .who-person .who-go {box-sizing:border-box;display:grid;justify-items:center;align-content:start;gap:var(--a-gap-2);width:calc(var(--a-u)*8);height:100%;min-height:0;padding:var(--a-gap-3) var(--a-gap-1) var(--a-gap-2);border:1px solid transparent;border-radius:var(--a-round-l);background:none;color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face);text-align:center;transition:background var(--a-quick)}
+.who-list .who-person button.who-go {cursor:pointer}
+.who-list .who-person button.who-go:is(:hover,[data-asked],[aria-expanded=true]):not(:disabled) {border-color:transparent;background:#9cc8ff14}
+.who-list .who-person button.who-go:disabled {opacity:.6;cursor:default}
+.who-list .who-person button.who-go:focus-visible {outline:2px solid var(--a-light);outline-offset:-2px}
+.who-face {position:relative;display:grid;place-items:center;width:calc(var(--a-u)*4.75);height:calc(var(--a-u)*4.75);flex:none;border-radius:50%;color:var(--a-gold-ink);background:radial-gradient(circle at 34% 26%,#fff3d2,var(--a-gold) 46%,#b98a3a);box-shadow:0 0 calc(var(--a-u)*1.1) #f1cc7433;font:600 calc(var(--a-u)*2)/1 var(--a-face);}
+.who-face[data-child=true] {background:radial-gradient(circle at 34% 26%,#f0fbff,var(--a-light) 46%,#3f8fc0);box-shadow:0 0 calc(var(--a-u)*1.1) #8fe0ff33}
+.who-list .who-plus {border:1.5px dashed var(--a-line-strong);box-sizing:border-box;background:none;box-shadow:none;color:var(--a-light);font-weight:400}
+/* An outline, because light.css takes every shadow out of a phone's windows. */
+[data-here] .who-face {outline:2px solid var(--a-gold);outline-offset:3px}
+[data-here] .who-face[data-child=true] {outline-color:var(--a-light)}
+button.who-go:is(:hover,[data-asked]):not(:disabled) .who-face:not(.who-plus) {outline:2px solid var(--a-ink-2);outline-offset:3px}
+.who-lock {position:absolute;right:0;bottom:0;box-sizing:border-box;width:calc(var(--a-u)*1.6);height:calc(var(--a-u)*1.6);padding:.22em;border-radius:50%;background:var(--a-panel);fill:none;stroke:var(--a-ink-2);stroke-width:2;stroke-linejoin:round;font-size:var(--a-u)}
+.who-name {display:block;max-width:100%}.who-name strong {display:block;font-weight:600;overflow-wrap:anywhere;text-wrap:balance}.who-name small {display:block;text-wrap:balance;font-size:var(--a-type-small);color:var(--a-ink-3)}.who-name small:empty {display:none}
+.who-ask {max-width:calc(var(--a-u)*24);margin:0 auto}
+.who-pin {display:flex;align-items:end;gap:var(--a-gap-2);padding-top:var(--a-gap-3)}
+.backup .who-pin {display:flex;margin:0}
+.who-pin label {flex:1;min-width:0;display:grid;gap:var(--a-gap-1);color:var(--a-ink-2);font-size:var(--a-type)}
+.who-pin input {box-sizing:border-box;width:100%;min-height:var(--a-tap)}
+.who-ask .who-trouble {margin:var(--a-gap-2) 0 0;color:#ffd7a0;text-align:center}.who-trouble:empty {display:none}
+
+/* The locked window: the faces over a still Olympus, and nothing else. */
+.who-door {box-sizing:border-box;width:min(calc(var(--a-u)*46),calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:var(--a-gap-4);overflow:auto;border:0;background:none;color:var(--a-ink);font:400 var(--a-type)/1.55 var(--a-face)}
+.who-door::backdrop {background:linear-gradient(#050b18a6,#050b18e0 45%,#050b1899),url("./assets/olympus/olympus-night.webp") center bottom/cover #050b18}
+.who-door h1 {margin:0 0 var(--a-gap-5);color:var(--a-gold);font:500 var(--a-type-title)/1.2 var(--a-face-title);text-align:center}
+.who-door .who-face {width:calc(var(--a-u)*5.5);height:calc(var(--a-u)*5.5)}
+.who-door .who-name small {color:var(--a-ink-2)}
+.who-door .who-pin input {padding:.45em .9em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
+.who-door .who-pin button {min-height:var(--a-tap);padding:.35em 1.4em;border:1px solid var(--a-gold);border-radius:var(--a-pill);background:var(--a-gold);color:var(--a-gold-ink);font:600 var(--a-type)/1.25 var(--a-face);cursor:pointer}
+.who-door .who-pin :is(input,button):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+
+/* The steps, one open at a time. */
 .profiles [hidden] {display:none!important}
-.profiles [data-profiles=mypin] .who-remove {display:block;margin-top:var(--a-gap-3)}
+.profiles [data-profiles=status]:not(:empty) {margin-top:var(--a-gap-3);text-align:center}
+.profiles [data-profiles=status][data-tone=good] {color:var(--a-good)}
+.profiles [data-profiles=status][data-tone=error] {color:#ffd7a0}
+.profiles #profiles-add {margin-top:var(--a-gap-4);padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.profiles #profiles-add h3 {margin-top:0}
+.profiles .who-hint {display:grid;gap:var(--a-gap-1);margin:0;padding:0 0 0 1.2em;color:var(--a-ink-2)}
+.profiles .who-hint li::marker {color:var(--a-light)}
+.profiles .who-first {display:grid;grid-template-columns:1fr 1fr;gap:var(--a-gap-3);padding-top:var(--a-gap-3);border-top:1px solid var(--a-line)}
+.profiles .who-first p,.profiles .who-wide {grid-column:1/-1}
+.profiles .who-end {display:flex;flex-wrap:wrap;gap:var(--a-gap-3)}
+.about-dialog.profiles .who-end .who-do:not([role=switch]) {border-color:var(--a-gold);background:var(--a-gold);color:var(--a-gold-ink)}
+.about-dialog.profiles .who-end .who-remove:not([role=switch]) {border-color:var(--a-bad);color:var(--a-bad)}
+.profiles .who-rows {margin:var(--a-gap-4) calc(var(--a-gap-2)*-1) 0;border-top:1px solid var(--a-line)}
+.profiles .who-rows:not(:has(>.who-row:not([hidden]))) {display:none}
+.profiles .who-rows .who-row:not([role=switch]) {display:flex;align-items:center;gap:var(--a-gap-3);width:100%;min-height:calc(var(--a-tap) + 8px);padding:var(--a-gap-2);border:0;border-radius:var(--a-round-s);font-weight:500;text-align:left}
+.profiles .who-row span {flex:1}
+.profiles .who-row::after {content:"";flex:none;width:.5em;height:.5em;margin:0 .3em;border:solid var(--a-ink-3);border-width:0 2px 2px 0;rotate:45deg;translate:0 -.15em}
+.profiles .who-row[aria-expanded=true]::after {rotate:-135deg;translate:0 .15em}
+.profiles .who-rows section {padding:0 var(--a-gap-2) var(--a-gap-4)}
+.profiles .who-rows section .who-end {margin-top:var(--a-gap-3)}
+.profiles .who-rows section form .who-end {margin-top:0}
+.profiles .who-pick {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
+.profiles .who-pick button {display:flex;align-items:center;gap:var(--a-gap-2);padding-left:.4em;overflow-wrap:anywhere;text-align:left}
+.profiles .who-pick .who-face {width:calc(var(--a-u)*1.9);height:calc(var(--a-u)*1.9);font-size:var(--a-type-small);box-shadow:none}
+@media (max-width:600px) {
+ .who-list {gap:var(--a-gap-1)}
+ .who-list .who-person .who-go {width:calc(var(--a-u)*6)}
+ .who-door .who-list .who-person .who-go {width:calc(var(--a-u)*7.5)}
+ .profiles .who-first {grid-template-columns:minmax(0,1fr)}
+}
+@media (forced-colors:active) {.who-face {border:1px solid}[data-here] .who-face {outline-color:Highlight}}
 [id^=page-][data-empty=true],.oly-orb[hidden],.oly-tab[hidden] {display:none!important}

@@ -41,9 +41,8 @@ await page.evaluate(() => localStorage.setItem("athena.memory.v1", '{"v":1,"note
 await say("add a profile for my daughter");
 await page.waitForSelector("#profiles[open]");
 await page.fill(part("name"), "Mia"); await page.check(part("child")); assert.ok(await page.isVisible(part("needpin")));
-await page.fill(part("pin"), "2468"); await page.fill(part("again"), "2468"); await page.click("#profiles [data-profiles=pinform] button");
-await page.waitForFunction(() => /PIN is set/.test(document.querySelector("#profiles [data-profiles=status]").textContent));
-await page.click("#profiles [data-profiles=add] button"); await page.waitForSelector("#profiles .who-person:nth-child(2)");
+await page.fill(part("firstpin"), "2468"); await page.fill(part("firstagain"), "2468"); await page.click("#profiles [data-profiles=add] [type=submit]"); await page.waitForSelector("#profiles .who-person:nth-child(3)");
+await page.waitForFunction(() => /Mia has a profile now\. Your PIN is set/.test(document.querySelector("#profiles [data-profiles=status]").textContent));
 await picture("profiles");
 await Promise.all([page.waitForEvent("load"), page.click("#profiles .who-person:nth-child(2) button")]); await page.waitForTimeout(600);
 
@@ -59,7 +58,7 @@ const quiet = await page.evaluate(() => window.asked.filter(n => /memory_share|a
 await picture("child");
 await page.evaluate(() => document.getElementById("nav-chess").click()); assert.equal(await page.evaluate(() => document.getElementById("chess").open), true);
 await page.evaluate(() => { document.getElementById("chess").close(); document.getElementById("nav-profiles").click(); });
-assert.equal(await page.isVisible(part("manage")), false); assert.equal(await page.isVisible(part("mypin")), false);
+assert.equal(await page.isVisible(part("manage")), false); for (const name of ["pinrow", "leaverow", "mypin"]) assert.equal(await page.isVisible(part(name)), false, name);
 await page.click("#profiles .who-person:nth-child(1) button"); await page.fill("#profiles .who-pin input", "1111"); await page.keyboard.press("Enter");
 await page.waitForFunction(() => /not the PIN/.test(document.querySelector("#profiles .who-trouble").textContent));
 await page.fill("#profiles .who-pin input", "2468"); await Promise.all([page.waitForEvent("load"), page.keyboard.press("Enter")]); await page.waitForTimeout(500);
@@ -75,7 +74,7 @@ assert.ok(!(await page.evaluate(() => document.body.textContent)).includes("surp
 await page.click(".who-door .who-person:nth-child(1) button"); await picture("door");
 await page.fill(".who-door input", "2468"); await page.keyboard.press("Enter"); await page.waitForSelector(".who-door", { state: "detached" }); await page.waitForTimeout(500);
 await page.evaluate(() => document.getElementById("nav-profiles").click());
-await page.click("#profiles .who-remove"); await page.click("#profiles .who-remove");
+await page.click(part("leaverow")); await page.click("#profiles .who-remove");
 await page.waitForFunction(() => /are gone/.test(document.querySelector("#profiles [data-profiles=status]").textContent));
 assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("profile."))), []);
 assert.deepEqual(errors, []);

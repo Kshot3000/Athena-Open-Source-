@@ -30,6 +30,7 @@ test("who is there is read strictly", async () => {
 
 test("requests", () => {
   for (const text of ["Switch profile", "Athena, open the profiles please", "add a profile for my daughter", "turn on kids mode"]) assert.ok(parseProfileRequest(text), text);
+  assert.deepEqual(["Switch profile", "add a profile for my daughter", "add a child profile for Mia", "turn on kids mode", "/profiles"].map(parseProfileRequest), ["open", "add", "child", "child", "open"], "each opens its own step");
   for (const text of ["write a company profile", "change my profile picture on Facebook", "what is a kids mode"]) assert.ok(!parseProfileRequest(text), text);
 });
 

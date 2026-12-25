@@ -37,35 +37,54 @@ export function erasePerson(raw, id) {
 
 const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 
+const SVG = "http://www.w3.org/2000/svg";
+function lock() {
+  const svg = document.createElementNS(SVG, "svg"), path = document.createElementNS(SVG, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "who-lock");
+  path.setAttribute("d", "M8 11V8a4 4 0 0 1 8 0v3M6.5 11h11v8h-11z"); svg.append(path); return svg;
+}
+/** A round face with the first letter of the name: gold, or light blue for a child. */
+export function faceOf(person) {
+  const face = make("span", "who-face", [...person.name][0]?.toUpperCase() ?? "?");
+  face.setAttribute("aria-hidden", "true"); face.dataset.child = String(person.child);
+  return face;
+}
+
 /**
- * The people as buttons, each with a box for the PIN it asks for. `enter(id,
- * pin)` resolves when native code agreed and throws its words when not.
+ * The people as faces to press. Who has a PIN is asked for it below them.
+ * `enter(id, pin)` resolves when native code agreed and throws its words when
+ * not. `extra` are more tiles at the end, `asked` is told that a PIN is wanted.
  */
-export function drawPeople(box, state, enter, { more = () => [] } = {}) {
-  box.replaceChildren(...state.people.map(person => {
-    const here = person.id === state.active.id && !state.locked, row = make("li", "who-person"), face = make("span", "who-face", [...person.name][0]?.toUpperCase() ?? "?");
-    face.setAttribute("aria-hidden", "true"); face.dataset.child = String(person.child);
+export function drawPeople(box, state, enter, { extra = [], asked = () => {} } = {}) {
+  if (!box.nextElementSibling?.classList.contains("who-ask")) box.after(make("div", "who-ask"));
+  const below = box.nextElementSibling, trouble = make("p", "who-trouble"); trouble.setAttribute("role", "alert");
+  below.replaceChildren(trouble);
+  const tiles = state.people.map(person => {
+    const here = person.id === state.active.id && !state.locked, row = make("li", "who-person"), tile = make(here ? "div" : "button", "who-go"), face = faceOf(person);
+    if (person.asks && !here) face.append(lock());
     const words = make("span", "who-name"); words.append(make("strong", "", person.name), make("small", "", [person.child ? "Child" : "", here ? "Using Athena now" : ""].filter(Boolean).join(" · ")));
-    row.append(face, words);
-    if (!here) {
-      const word = state.locked ? "Open" : "Switch", go = make("button", "", word); go.type = "button"; go.setAttribute("aria-label", state.locked ? `Open as ${person.name}` : `Switch to ${person.name}`);
-      const trouble = make("p", "who-trouble"); trouble.setAttribute("role", "alert");
-      const attempt = async (pin, field) => {
-        go.disabled = true; trouble.textContent = "";
-        try { await enter(person.id, pin); } catch (error) { trouble.textContent = String(error?.message ?? error); go.disabled = false; if (field) { field.value = ""; field.focus(); } }
-      };
-      go.addEventListener("click", () => {
-        if (!person.asks) return void attempt("");
-        const old = box.querySelector("form"); old?.previousSibling?.removeAttribute?.("hidden"); old?.remove();
-        const form = make("form", "who-pin"), label = make("label", "", `PIN of ${person.asks}`), field = make("input"), open = make("button", "", "Open");
-        field.type = "password"; field.maxLength = 64; field.autocomplete = "off"; label.append(field); form.append(label, open);
-        form.addEventListener("submit", event => { event.preventDefault(); void attempt(field.value, field); });
-        go.hidden = true; go.after(form); field.focus();
-      });
-      row.append(go, ...more(person), trouble);
-    }
+    tile.append(face, words); row.append(tile);
+    if (here) { tile.dataset.here = "true"; return row; }
+    tile.type = "button"; tile.setAttribute("aria-label", state.locked ? `Open as ${person.name}` : `Switch to ${person.name}`);
+    const attempt = async (pin, field) => {
+      const all = [...box.querySelectorAll("button"), ...below.querySelectorAll("button")];
+      for (const button of all) button.disabled = true;
+      trouble.textContent = "";
+      try { await enter(person.id, pin); } catch (error) { trouble.textContent = String(error?.message ?? error); for (const button of all) button.disabled = false; if (field) { field.value = ""; field.focus(); } else tile.focus(); }
+    };
+    tile.addEventListener("click", () => {
+      asked(person);
+      below.replaceChildren(trouble); trouble.textContent = "";
+      for (const other of box.querySelectorAll("[data-asked]")) delete other.dataset.asked;
+      if (!person.asks) return void attempt("");
+      const form = make("form", "who-pin"), label = make("label", "", `PIN of ${person.asks}`), field = make("input"), open = make("button", "", "Open");
+      field.type = "password"; field.maxLength = 64; field.autocomplete = "off"; label.append(field); form.append(label, open);
+      form.addEventListener("submit", event => { event.preventDefault(); void attempt(field.value, field); });
+      tile.dataset.asked = "true"; below.prepend(form); field.focus(); form.scrollIntoView({ block: "nearest" });
+    });
     return row;
-  }));
+  });
+  box.replaceChildren(...tiles, ...extra);
 }
 
 /** The locked window: nothing but the people and the PIN. */
@@ -83,7 +102,8 @@ function door(state, invoke) {
       finished = true; dialog.close(); dialog.remove(); done(now);
     });
     document.body.append(dialog); dialog.showModal();
-    list.querySelector("button")?.focus();
+    const first = list.querySelector("button"); first?.focus();
+    if (state.people.length === 1) first?.click(); // Alone, there is nothing to choose.
   });
 }
 
