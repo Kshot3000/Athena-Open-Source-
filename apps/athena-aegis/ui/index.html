@@ -54,6 +54,7 @@
 <link rel="stylesheet" href="./cook.css">
 <link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./qr.css">
+<link rel="stylesheet" href="./scan.css">
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
 <link rel="stylesheet" href="./sudoku.css">
@@ -125,6 +126,7 @@
         <p class="oly-page-line">Your files, photos and this computer.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-files" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Files</b></strong><span class="ability-line">Choose files to ask about</span></span></button>
+          <button type="button" id="nav-scan" class="ability" aria-haspopup="dialog" aria-controls="scan"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-scan.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Scan papers</b></strong><span class="ability-line">Letters and receipts into a clean PDF</span></span></button>
           <button type="button" id="nav-pdf" class="ability" aria-haspopup="dialog" aria-controls="pdf"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pdf.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">PDF pages</b></strong><span class="ability-line">Combine, fill in and sign</span></span></button>
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
@@ -1805,6 +1807,42 @@
       <ul class="code-holds" data-qr="holds" aria-label="What was found"></ul>
     </div>
   </section>
+</dialog>
+<dialog id="scan" class="pulse scan" data-state="none" aria-labelledby="scan-title">
+  <header class="pulse-bar">
+    <h2 id="scan-title" tabindex="-1">Scan papers</h2>
+    <button type="button" class="pulse-close" data-scan="close" aria-label="Close Scan papers">×</button>
+  </header>
+  <input type="file" data-scan="files" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="Photos of your papers">
+  <section class="scan-first start">
+    <img class="start-art" src="./assets/start/scan.webp" alt="" decoding="async">
+    <h3>Turn paper into a clean PDF</h3>
+    <p class="start-words">A letter, a receipt, a form or homework. I find the edges, straighten the page and take the shadows off the paper. Your pages stay on this device.</p>
+    <div class="pulse-actions"><button type="button" class="scan-gold" data-scan="choose">Choose photos</button><button type="button" data-scan="camera">Use the camera</button></div>
+    <ol class="start-steps"><li>Photograph each page</li><li>See it straight and clean</li><li>Put the pages in order</li><li>Save it all as one PDF</li></ol>
+  </section>
+  <section class="scan-camera" aria-label="Camera picture">
+    <div class="scan-stage"><div class="scan-view" data-scan="view"><video data-scan="video" muted playsinline aria-label="Camera picture"></video><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon data-scan="live"/></svg></div></div>
+    <p class="scan-aim" data-scan="aim" role="status"></p>
+    <div class="scan-shutter"><button type="button" data-scan="finish">Back</button><button type="button" class="scan-shoot" data-scan="shoot" aria-label="Take this page"></button><span class="scan-taken" data-scan="taken" aria-hidden="true" hidden></span></div>
+  </section>
+  <section class="scan-pages" aria-label="The pages">
+    <div class="scan-stage"><canvas class="scan-sheet" data-scan="sheet" role="img" aria-label="The page as it will be saved"></canvas></div>
+    <div class="scan-strip" data-scan="strip" role="group" aria-label="The pages, in order" hidden></div>
+    <div class="scan-side">
+      <p class="scan-count" data-scan="count"></p>
+      <div class="scan-looks" role="group" aria-label="How the paper looks"><button type="button" data-scan-look="clean" aria-pressed="true">Clean paper</button><button type="button" data-scan-look="gray" aria-pressed="false">Black and white</button><button type="button" data-scan-look="photo" aria-pressed="false">As in the photo</button></div>
+      <div class="scan-tools" role="group" aria-label="Change this page"><button type="button" data-scan="edges">Edges</button><button type="button" data-scan="turn">Turn</button><button type="button" data-scan="earlier">Move earlier</button><button type="button" data-scan="later">Move later</button><button type="button" data-scan="remove">Remove</button><button type="button" data-scan="undo" hidden>Put it back</button></div>
+      <div class="scan-tools" role="group" aria-label="More pages"><button type="button" data-scan="another">Photograph a page</button><button type="button" data-scan="more">Add photos</button><button type="button" data-scan="over">Start over</button></div>
+      <div class="scan-do"><button type="button" class="scan-gold" data-scan="save">Save PDF</button><button type="button" data-scan="ask">Ask her about it</button></div>
+    </div>
+  </section>
+  <section class="scan-edges" aria-label="The edges of the page">
+    <div class="scan-stage"><div class="scan-view" data-scan="around"><canvas data-scan="photo" role="img" aria-label="Your photo"></canvas><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path data-scan="shade" fill-rule="evenodd"/><polygon data-scan="shape"/></svg><button type="button" class="scan-corner" data-scan-corner aria-label="Top left corner"></button><button type="button" class="scan-corner" data-scan-corner aria-label="Top right corner"></button><button type="button" class="scan-corner" data-scan-corner aria-label="Bottom right corner"></button><button type="button" class="scan-corner" data-scan-corner aria-label="Bottom left corner"></button><canvas class="scan-loupe" data-scan="loupe" aria-hidden="true" hidden></canvas></div></div>
+    <p class="scan-aim">Drag each corner to a corner of the page.</p>
+    <div class="scan-do"><button type="button" data-scan="back">Cancel</button><button type="button" data-scan="whole">Use the whole photo</button><button type="button" class="scan-gold" data-scan="set">Done</button></div>
+  </section>
+  <p class="scan-said" data-scan="said" role="status"></p>
 </dialog>
 <dialog id="pdf" class="pulse pdf" data-state="none" aria-labelledby="pdf-title">
   <header class="pulse-bar">

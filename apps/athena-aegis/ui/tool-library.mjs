@@ -276,6 +276,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-words"
   },
   {
+    "name": "Scan papers",
+    "description": "Photograph letters, receipts and forms, and save them straight and clean as one PDF",
+    "target": "nav-scan"
+  },
+  {
     "name": "PDF pages",
     "description": "Combine PDFs and photos, change the pages, fill one in or sign it",
     "target": "nav-pdf"

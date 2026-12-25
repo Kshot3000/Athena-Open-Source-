@@ -70,6 +70,7 @@ const MARKS = Object.freeze({
   "nav-kids": "kids",
   "nav-books": "books", "nav-law": "law",
   "nav-pdf": "pdf",
+  "nav-scan": "scan",
   "nav-room": "room",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
   "nav-workshop": "workshop",

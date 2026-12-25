@@ -1360,6 +1360,13 @@ pulse | pull up the past month on the Lakers
 world | show me Chicago
 world | pull up tokyo
 explore | show me your tools
+scan | scan a letter
+scan | can you scan this receipt
+scan | scan my papers into a pdf
+scan | turn this paper into a pdf
+scan | open the document scanner
+chat | how does a scanner work
+chat | should i keep a scan of my passport
 pdf | sign a PDF
 pdf | combine these two pdfs into one
 pdf | turn my photos into a pdf

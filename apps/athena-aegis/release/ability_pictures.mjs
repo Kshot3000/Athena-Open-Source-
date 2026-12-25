@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf words offline
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf scan words offline
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -214,6 +214,11 @@ const SCENES = {
   // Three cards held like a fan, the ace of hearts in front.
   solitaire: () => [["left:150px;top:92px;transform:rotateZ(-17deg)", "K", "M12 1.500C9.500 6 2.500 9.500 2.500 14.500a4.800 4.800 0 0 0 8.200 3.400c-.2 2-1 3.500-2.400 4.600h7.400c-1.400-1.100-2.200-2.600-2.400-4.600a4.800 4.800 0 0 0 8.200-3.400C21.500 9.500 14.500 6 12 1.500z", "#14294d"], ["left:246px;top:66px;transform:rotateZ(-1deg)", "Q", "M12 1.200c2.200 4.200 5 7.700 8.400 10.800-3.400 3.100-6.200 6.600-8.400 10.800C9.800 18.600 7 15.100 3.600 12 7 8.900 9.800 5.400 12 1.200z", "#c3183a"], ["left:340px;top:92px;transform:rotateZ(15deg)", "A", "M12 22C8.500 17.500 1.800 13.200 1.800 7.900A5.400 5.400 0 0 1 12 5.200a5.400 5.400 0 0 1 10.200 2.700c0 5.300-6.700 9.600-10.200 14.100z", "#c3183a"]].map(([style, sign, shape, color], at) => panel(`${style};width:164px;height:236px;border-radius:18px;background:linear-gradient(165deg,#fffdf6,#d9e8ff);${at === 2 ? "border:3px solid #ffd27a;box-shadow:0 0 60px rgb(255 196 90/.55)" : ""}`, `<b style="position:absolute;left:14px;top:10px;font:700 46px/1 DM Sans,system-ui,sans-serif;color:${color}">${sign}</b><svg viewBox="0 0 24 24" style="position:absolute;right:20px;bottom:22px;width:94px;height:94px;fill:${color}"><path d="${shape}"/></svg>`)).join(""),
   // Four words, a key and no letters: the password of nobody.
+  // A crooked sheet in the frame of the scanner, and the straight one that comes out.
+  scan: () => page("left:96px;top:104px;transform:rotateY(30deg) rotateX(14deg) rotateZ(-15deg) translateZ(-70px);opacity:.8", -1)
+    + page("left:312px;top:76px;width:196px;height:250px;transform:translateZ(40px)", 3, "front")
+    + ["left:280px;top:44px;border-width:5px 0 0 5px;border-radius:12px 0 0 0", "left:512px;top:44px;border-width:5px 5px 0 0;border-radius:0 12px 0 0", "left:280px;top:322px;border-width:0 0 5px 5px;border-radius:0 0 0 12px", "left:512px;top:322px;border-width:0 5px 5px 0;border-radius:0 0 12px 0"].map(at => `<b class="corner" style="${at}"></b>`).join("")
+    + `<i style="position:absolute;left:270px;top:206px;width:284px;height:5px;border-radius:5px;background:linear-gradient(90deg,transparent,#fff3cf 18%,#ffd27a 50%,#fff3cf 82%,transparent);box-shadow:0 0 26px 5px #ffc45a;transform:translateZ(80px)"></i>`,
   password: () => panel("left:96px;top:128px;width:448px;height:112px;padding:0 34px;display:flex;align-items:center;gap:14px;border-radius:26px;transform:rotateY(-10deg) rotateX(5deg)", [92, 70, 108, 56].map((wide, at) => (at ? `<i style="width:12px;height:4px;border-radius:4px;background:#ffd27a;box-shadow:0 0 10px #ffc45a"></i>` : "") + `<i style="width:${wide}px;height:16px;border-radius:9px;background:linear-gradient(90deg,#f2fbff,#8fd8ff);box-shadow:0 0 16px #59c4ff"></i>`).join(""), "front")
     + svg(`<g transform="rotate(-24 330 280)" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><circle cx="244" cy="286" r="36"/><path d="M280 286h170M412 286v32M446 286v26"/></g>`),
   // The figure of ui/workout-figure.mjs in the middle of a jump, a squat and a push-up.
