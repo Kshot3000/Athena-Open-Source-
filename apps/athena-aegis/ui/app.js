@@ -190,6 +190,8 @@ import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
 import { createCrosswordView } from "./crossword-view.mjs";
 import { parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { createWorkoutView } from "./workout-view.mjs";
+import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
+import { createRepsView } from "./reps-view.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
 import { createTunerView } from "./tuner-view.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
@@ -5025,6 +5027,10 @@ $("nav-family").addEventListener("click",()=>{closeMenu();familyView.open();});
 const workoutView=createWorkoutView($("workout"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
   log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
 $("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
+// REP-COUNT-1: counts what the camera sees somebody do. The picture never leaves the page.
+const repsView=createRepsView($("reps"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),claimCamera:()=>hands.stop(),
+  log:childHere?null:(minutes,words)=>track.add([{kind:"exercise",value:minutes,unit:"min",text:words,at:Date.now()}]).length>0&&track.saved});
+$("nav-reps").addEventListener("click",()=>{closeMenu();repsView.open();});
 // TUNER-1: she listens to one string at a time and says which way to turn. The sound is measured here and never kept.
 const tunerView=createTunerView($("tuner"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
@@ -5695,6 +5701,8 @@ async function sendMessage(options={}){
   if(crosswordWish){const ct=current();if(ct){answerLocally(ct,content,crosswordAnswer(crosswordWish),"crossword",options);crosswordView.open(crosswordWish);return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
+  const repsWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRepsRequest(said)??parseRepsRequest(content):null;
+  if(repsWish){const rt=current();if(rt){answerLocally(rt,content,repsAnswer(repsWish),"reps",options);repsView.open(repsWish);return;}}
   const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content):null;
   if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
@@ -6626,7 +6634,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseFamilyRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -7251,5 +7259,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);

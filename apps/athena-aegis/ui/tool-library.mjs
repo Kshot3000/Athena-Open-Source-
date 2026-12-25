@@ -146,6 +146,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-workout"
   },
   {
+    "name": "Rep counter",
+    "description": "Counts squats, push-ups, sit-ups and more through the camera, on this device",
+    "target": "nav-reps"
+  },
+  {
     "name": "Cook with me",
     "description": "Any recipe, one big step at a time, with timers and hands free",
     "target": "nav-cook"

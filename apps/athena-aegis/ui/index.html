@@ -67,6 +67,7 @@
 <link rel="stylesheet" href="./family.css">
 <link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./workout.css">
+<link rel="stylesheet" href="./reps.css">
 <link rel="stylesheet" href="./tuner.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
@@ -214,6 +215,7 @@
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
           <button type="button" id="nav-track" class="ability" aria-haspopup="dialog" aria-controls="track"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep track</b></strong><span class="ability-line">Spending, water, weight, a journal</span></span></button>
           <button type="button" id="nav-workout" class="ability" aria-haspopup="dialog" aria-controls="workout"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workout.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workouts</b></strong><span class="ability-line">Workouts and stretches she leads and shows</span></span></button>
+          <button type="button" id="nav-reps" class="ability" aria-haspopup="dialog" aria-controls="reps"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reps.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Rep counter</b></strong><span class="ability-line">She watches and counts your squats and push-ups</span></span></button>
           <button type="button" id="nav-cook" class="ability" aria-haspopup="dialog" aria-controls="cook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Cook with me</b></strong><span class="ability-line">One big step at a time, hands free</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
@@ -2090,6 +2092,38 @@
       <p data-workout="logged" role="status" hidden></p>
       <button type="button" data-workout="again">Another workout</button>
     </section>
+  </div>
+</dialog>
+<dialog id="reps" class="pulse reps" aria-labelledby="reps-title" data-at="pick">
+  <header class="pulse-bar">
+    <h2 id="reps-title" tabindex="-1">Rep counter</h2>
+    <button type="button" class="pulse-close" data-reps="close" aria-label="Close Rep counter">×</button>
+  </header>
+  <div class="reps-stage"><video data-reps="video" muted playsinline aria-hidden="true" tabindex="-1"></video><canvas data-reps="canvas" role="img"></canvas></div>
+  <div class="reps-side">
+    <section data-reps="pick" aria-label="Choose an exercise">
+      <div class="reps-moves" data-reps="moves" role="group" aria-label="The exercise"></div>
+      <h3 data-reps="unit">Count to</h3>
+      <div class="reps-goals" data-reps="goals" role="group" aria-label="Goal"></div>
+      <p class="reps-place" data-reps="place"></p>
+      <button type="button" class="reps-gold" data-reps="start">Turn on camera</button>
+      <p class="reps-care">The picture is read on this device only. It is never kept or sent.</p>
+    </section>
+    <section class="reps-now" data-reps="go" aria-label="Counting" hidden>
+      <p class="reps-what"><b data-reps="what"></b> <span data-reps="of"></span></p>
+      <p class="reps-count" data-reps="count" aria-live="off"></p>
+      <p class="reps-state" data-reps="state" role="status"></p>
+      <div class="reps-acts"><button type="button" class="reps-gold" data-reps="done">Done</button><button type="button" data-reps="voice" aria-pressed="true">Her voice</button></div>
+    </section>
+    <section data-reps="end" aria-label="How it went" hidden>
+      <p class="reps-total"><b data-reps="total"></b> <span data-reps="name"></span></p>
+      <p data-reps="how"></p>
+      <button type="button" class="reps-gold" data-reps="log">Write it down</button>
+      <p data-reps="logged" role="status" hidden></p>
+      <button type="button" data-reps="again">Once more</button>
+      <button type="button" data-reps="other">Another exercise</button>
+    </section>
+    <p class="reps-said" data-reps="said" role="status" hidden></p>
   </div>
 </dialog>
 <dialog id="songbook" class="pulse songbook" aria-labelledby="songbook-title" data-page="list">

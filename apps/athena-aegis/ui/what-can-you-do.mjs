@@ -12,6 +12,7 @@ const LINES = [
   ["Remember things and remind you", null, "remind me at 5 to call Sam"],
   ["Keep your shopping list and your to-dos", ["nav-lists"], "add milk to my shopping list"],
   ["Lead you through a workout or stretches, and show every move", ["nav-workout"], "give me a 7 minute workout"],
+  ["Count your squats and push-ups through the camera", ["nav-reps"], "count my push-ups"],
   ["Keep track of spending, water, weight and a journal", ["nav-track"], "I spent 12 dollars on lunch"],
   ["Scan a letter or receipts with the camera into one clean PDF", ["nav-scan"], "scan a letter"],
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
