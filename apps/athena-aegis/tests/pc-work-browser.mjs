@@ -81,7 +81,7 @@ try {
     const last = () => page.locator("#messages .message-content").last().textContent();
     // The question is on the guard's card, over the Ask bar.
     const card = page.locator("#oly-aegis .oly-actions");
-    const preview = async () => page.locator("#oly-aegis-preview pre").textContent();
+    const preview = async () => page.locator("#oly-aegis-preview").textContent();
     const shot = async name => { await page.waitForTimeout(700); await page.screenshot({ path: join(out, `${label}-${name}.png`) }); };
     return { page, errors, say, settled, last, card, preview, shot, context };
   }
@@ -135,7 +135,7 @@ try {
   assert.match(await page.locator(".found-files").last().textContent(), /Boiler letter\.txt.*words found inside/);
   await shot("found");
   await say("open it"); await card.waitFor();
-  assert.match(await preview(), /Boiler letter\.txt\nIn Documents\/Home/);
+  assert.match(await preview(), /Boiler letter\.txtIn Documents\/Home/);
   await shot("open-card");
   await card.getByText("Allow once").click(); await settled();
   assert.equal(await last(), "Opened Boiler letter.txt.");

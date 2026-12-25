@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dayOf, describeFind, doneText, findReply, parsePcRequest, pcCall, planPcStep } from "../ui/pc-work.mjs";
+import { fileSign, dayOf, describeFind, doneText, findReply, parsePcRequest, pcCall, planPcStep } from "../ui/pc-work.mjs";
 import { planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "../ui/agent-tools.mjs";
 import { planTeach } from "../ui/taught-tasks.mjs";
 import { agentInvoke } from "../ui/model-bridge.js";
@@ -66,6 +66,11 @@ test("the card lists every move, and nothing to do never asks", async () => {
   const plan = await prepareAgentStep(async () => view, planAgentToolCall(call("tidy_folder", { folder: "Downloads", how: "type" }), allow), allow);
   assert.match(plan.preview.title, /Move 2 files inside Downloads\? Nothing is deleted, and you can undo it\. 1 other file stays where it is\./);
   for (const name of ["Pictures", "cat.jpg", "Documents", "bill.pdf"]) assert.ok(plan.preview.body.includes(name));
+  // The drawn card says the same: every file, and what stays.
+  assert.deepEqual(plan.preview.look.groups, view.groups);
+  assert.equal(plan.preview.look.head, "Move 2 files inside Downloads?");
+  assert.deepEqual(plan.preview.look.notes, ["Nothing is deleted, and you can undo it.", "1 other file stays where it is."]);
+  assert.deepEqual(["cat.JPG", "tax.2025.pdf", "Notes", ".env", "a.b c", "x.torrent"].map(name => fileSign(name)), [["picture", "JPG"], ["pdf", "PDF"], ["other", ""], ["other", ""], ["other", ""], ["other", ""]].map(([family, letters]) => ({ family, letters })));
   const tidy = await prepareAgentStep(async () => { throw "Downloads is already tidy."; }, planAgentToolCall(call("tidy_folder", { folder: "Downloads", how: "type" }), allow), allow);
   assert.equal(tidy.decision, "allow");
   assert.deepEqual(await runAgentTool(async () => assert.fail("nothing runs"), tidy, false, allow), { ok: false, text: "Downloads is already tidy." });
