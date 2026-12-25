@@ -226,6 +226,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-solitaire"
   },
   {
+    "name": "Sheet music",
+    "description": "96 old songs, hymns and carols as notes with their words. She plays them in any key, and you can print them",
+    "target": "nav-songbook"
+  },
+  {
     "name": "Tuner",
     "description": "Hears a guitar, bass, ukulele, violin and more, and says which way to turn each string",
     "target": "nav-tuner"
