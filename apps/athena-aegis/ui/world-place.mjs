@@ -132,19 +132,34 @@ const pages = text => {
   if (raw?.error || (raw?.query && !Array.isArray(raw.query.pages))) throw new Error("Wikipedia changed its feed, so it cannot be read.");
   return (raw?.query?.pages ?? []).filter(p => p && !p.missing && typeof p.title === "string");
 };
+/** "Hawaii ( , hə-WY-ee; Hawaiian: …) is a state": how a name is pronounced
+ *  and spelled elsewhere is for the eye of a dictionary, not for her voice. */
+export function withoutSounds(text) {
+  const said = String(text ?? ""), from = said.indexOf("(");
+  if (from < 1 || from > 90 || /[.!?] /.test(said.slice(0, from))) return said;
+  let deep = 0, to = from;
+  for (; to < said.length; to++) { if (said[to] === "(") deep++; else if (said[to] === ")" && --deep === 0) break; }
+  const inside = said.slice(from + 1, to);
+  if (deep || !(/[:;[\]ˈˌəɪʊɛɔɑ]/.test(inside) || !/[\p{L}\p{N}]/u.test(inside))) return said;
+  return `${said.slice(0, from).trimEnd()}${/^[,.;]/.test(said.slice(to + 1)) ? "" : " "}${said.slice(to + 1).trimStart()}`;
+}
 /** Places with an article near a point, closest first. */
 export function parseNearby(text) {
   return pages(text).flatMap(p => {
     const km = p.coordinates?.[0]?.dist, title = clean(p.title, 90);
     if (!finite(km) || !title) return [];
-    return [{ title, km: km / 1000, kind: clean(p.description, 90), summary: clean(p.extract, 300), url: wikiUrl(p.title), facts: [clean(p.description, 90), clean(p.extract, 300)] }];
+    return [{ title, km: km / 1000, kind: clean(p.description, 90), summary: clean(withoutSounds(p.extract), 300), url: wikiUrl(p.title), facts: [clean(p.description, 90), clean(withoutSounds(p.extract), 300)] }];
   }).sort((a, b) => a.km - b.km);
 }
-/** One article's opening sentences, or null when there is no such article. */
+/** One article's opening sentences, or null when there is no such article.
+ *  `point` is where it is, or null; `wide` is roughly how many km it spans;
+ *  `the` is true for "the Eiffel Tower". */
 export function parseAbout(text) {
-  const p = pages(text)[0], summary = clean(p?.extract, 420);
+  const p = pages(text)[0], summary = clean(withoutSounds(p?.extract), 420), at = p?.coordinates?.[0];
   // A list of namesakes says nothing about this place.
-  return summary && !/\b(?:may|can|could) (?:also )?refer to\b/i.test(summary) ? { title: clean(p.title, 90), summary, url: wikiUrl(p.title), facts: [summary] } : null;
+  if (!summary || p.pageprops?.disambiguation !== undefined || /\b(?:may|can|could) (?:also )?refer to\b|^.{1,90}\b(?:commonly|usually|often|typically) refers to\b/i.test(summary)) return null;
+  const title = clean(p.title, 90), point = finite(at?.lat) && finite(at?.lon) && Math.abs(at.lat) <= 90 && Math.abs(at.lon) <= 180 && (!at.globe || at.globe === "earth") ? { lat: at.lat, lon: at.lon } : null;
+  return { title, summary, url: wikiUrl(p.title), facts: [summary], point, wide: point && finite(Number(at.dim)) && Number(at.dim) > 0 ? Number(at.dim) / 1000 : null, the: summary.startsWith(`The ${title}`) };
 }
 /** The best match for a place name. */
 export function parseFind(text) {
@@ -226,8 +241,8 @@ export function placeFacts({ point, country, sea, weather, aircraft, population 
   ];
 }
 /** What Athena says about it. Only facts that arrived are mentioned. */
-export function placeScript({ title, region = "", country, sea, weather, about, events = [], news = [], missing = [] }, now = Date.now()) {
-  const lines = [title === "Open water" && sea ? `This is open water, about ${kilometres(sea.km)} kilometres from ${spokenCountry(sea.country)}.` : `This is ${region || (title === (country && bare(country)) ? spokenCountry(country) : title.replace(/^Off/, "off"))}.`];
+export function placeScript({ title, region = "", the = false, country, sea, weather, about, events = [], news = [], missing = [] }, now = Date.now()) {
+  const lines = [title === "Open water" && sea ? `This is open water, about ${kilometres(sea.km)} kilometres from ${spokenCountry(sea.country)}.` : `This is ${region || (title === (country && bare(country)) ? spokenCountry(country) : `${the ? "the " : ""}${title.replace(/^Off/, "off")}`)}.`];
   // The weather in the middle of a sea or a desert says little about all of it.
   if (weather && !region) lines.push(`It's ${localTime(weather.offset, now).replace(/^(\w+)(?: at|,)? /, "$1, ")} there, ${Math.round(weather.celsius)} degrees Celsius or ${fahrenheit(weather.celsius)} Fahrenheit${weather.sky ? `, with ${weather.sky.replace(/^a /, "a ")}${/^(?:clear|mostly clear|partly cloudy|overcast)$/.test(weather.sky) ? " skies" : ""}` : ""}.`.replace("foggy", "fog"));
   if (about) lines.push(firstSentences(about.summary, 240));

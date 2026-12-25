@@ -14,7 +14,7 @@ import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { liveClouds } from "./world-clouds.mjs";
 import { isLight } from "./light.mjs";
-import { knownCity } from "./world-cities.mjs";
+import { citiesCalled, cityArticles, knownCity, titled, townInState } from "./world-cities.mjs";
 import { regionCalled } from "./world-waters.mjs";
 import { besideOthers, cutOff } from "./now-reach.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
@@ -438,9 +438,9 @@ export function createWorld(dialog, deps) {
     await ready();
     if (!dialog.open) return;
     stopBriefing(); choose(null);
-    const run = ++placing, whole = !!known.whole, { country, sea } = known.country || known.region ? { country: known.country ?? null, sea: null } : whereIs(shapes, point);
-    const info = { point: whole ? null : point, country, sea, town: known.town ?? null, region: known.region ?? "", population: known.population ?? null,
-      weather: null, about: null, nearby: [], aircraft: null, missing: [] };
+    const run = ++placing, whole = !!known.whole, { country, sea } = known.country || (known.region && !known.land) ? { country: known.country ?? null, sea: null } : whereIs(shapes, point);
+    const info = { point: whole ? null : point, country, sea, town: known.town ?? null, region: known.region ?? "", the: !!known.about?.the, population: known.population ?? null,
+      weather: null, about: known.about ?? null, nearby: [], aircraft: null, missing: [] };
     const missed = id => { const name = id === "aircraft" ? "adsb.lol" : LOOKUPS[id][0]; if (!info.missing.includes(name)) info.missing.push(name); };
     const show = () => {
       if (run !== placing) return false;
@@ -460,15 +460,25 @@ export function createWorld(dialog, deps) {
     caption(`Looking up ${info.title === "Open water" ? "this stretch of water" : info.title}…`);
     const fill = (id, args, use) => look(id, args).then(found => { if (found) use(found); }, () => missed(id)).then(show);
     const article = name => fill("about", { name }, about => { info.about = about; });
+    // "Phoenix" is also a bird and "Portland" many towns: only an article about this very spot will do.
+    const townArticle = async names => {
+      for (const name of names) {
+        const about = await look("about", { name }).catch(() => { missed("about"); return null; });
+        if (about?.point && distanceKm(about.point, point) < 100) { info.about = about; break; }
+      }
+      return show();
+    };
     await Promise.all(whole ? [article(ARTICLE[country] ?? spokenCountry(country).replace(/^the /, ""))] : [
       fill("weather", { latitude: point.lat, longitude: point.lon }, weather => { info.weather = weather; }),
       read("aircraft", point).then(({ text }) => { info.aircraft = parseAircraft(text, "aircraft").length; }, () => missed("aircraft")).then(show),
-      fill("nearby", { latitude: point.lat, longitude: point.lon }, nearby => { info.nearby = nearby; }).then(() => {
+      // What lies in the middle of Texas or the Sahara says nothing about it.
+      known.region ? (known.about ? null : article(known.article ?? known.town)) : fill("nearby", { latitude: point.lat, longitude: point.lon }, nearby => { info.nearby = nearby; }).then(() => {
+        if (known.about) return null;
         // The town the owner asked for, or the one they clicked on.
         const town = known.town ? info.nearby.find(p => p.title.split(",")[0] === known.town) : townOf(info.nearby);
         info.town ??= town?.title.split(",")[0] ?? null;
         if (town?.summary) { info.about = town; return show(); }
-        if (known.town && !info.missing.includes("Wikipedia")) return article(known.town);
+        if (known.town && !info.missing.includes("Wikipedia")) return townArticle(known.articles ?? [known.town]);
         return country && !info.missing.includes("Wikipedia") ? article(ARTICLE[country] ?? spokenCountry(country).replace(/^the /, "")) : null;
       }),
     ]);
@@ -662,20 +672,44 @@ export function createWorld(dialog, deps) {
     }
     await question(plan.text, visible());
   }
+  /** A place the app knows by itself: [point, what place() should know], or null.
+   *  "Show me Chicago" flies there at once, also with no internet. */
+  function ownPlace(name) {
+    const region = regionCalled(name);
+    if (region) return [{ lat: region.lat, lon: region.lon }, { town: region.title, height: region.height, region: region.named, land: region.land, article: region.article }];
+    const split = townInState(name), own = split ? citiesCalled(split.town, split.state)[0] : knownCity(name), town = split?.town ?? titled(name);
+    return own ? [{ lat: own.lat, lon: own.lon }, { town, articles: split ? [`${town}, ${split.state}`, ...cityArticles(town, own)] : cityArticles(town, own) }] : null;
+  }
+  /** The same from the sources, null when neither has it, undefined when they
+   *  could not be reached. Open-Meteo knows towns only, so "Eiffel Tower" was not
+   *  found and "Tuscany" was a village: an article with a spot on the map is first. */
+  async function searchedPlace(name) {
+    const split = townInState(name), names = [...(split ? [`${split.town}, ${split.state}`] : []), titled(name)];
+    let unread = false;
+    for (const each of names) {
+      const about = await look("about", { name: each }).catch(() => { unread = true; return null; });
+      if (!about?.point) continue;
+      const wide = about.wide >= 100, near = layers.get("imagery").on ? 20_000 : 1_500_000;
+      return [about.point, { town: about.title, about, ...(wide ? { region: `${about.the ? "the " : ""}${about.title}`, land: true } : {}), ...(about.wide ? { height: Math.max(near, Math.min(3_000_000, about.wide * 7000)) } : {}) }];
+    }
+    // "Mount Washington" is a name, "Paris Texas" a town and its state.
+    let found = await look("find", { name: names.at(-1) }).catch(() => undefined);
+    if (found === null && split) found = await look("find", { name: names[0] }).catch(() => undefined);
+    // Not found among the towns says little when Wikipedia did not answer.
+    if (!found && unread) return undefined;
+    return found ? [{ lat: found.lat, lon: found.lon }, { town: found.title, population: found.population, articles: [found.title, ...(found.region ? [`${found.title}, ${found.region}`] : [])] }] : found;
+  }
   /** A town, landmark or region by name. */
   async function seek(name) {
-    const region = regionCalled(name);
-    if (region) return place({ lat: region.lat, lon: region.lon }, { town: region.title, height: region.height, region: region.named });
-    // WHERE-TO-1: "show me Chicago" flies there at once, also with no internet; the search is for places the app does not know.
-    const own = knownCity(name);
-    if (own) return place(own, { town: name.replace(/(^|[ -])\p{L}/gu, letter => letter.toUpperCase()) });
+    const own = ownPlace(name);
+    if (own) return place(...own);
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only find countries."); return; }
     if (!consented()) { await consent(() => seek(name)); return; }
     caption(`Looking for ${name}…`);
-    const run = ++placing, found = await look("find", { name }).catch(() => undefined);
+    const run = ++placing, found = await searchedPlace(name);
     if (run !== placing || !dialog.open) return;
     if (!found) { caption(found === null ? `I could not find a place called ${name}.` : "I could not reach the place search just now."); return; }
-    await place(found, { town: found.title, population: found.population });
+    await place(...found);
   }
   /** "Are there any wildfires right now?" */
   async function recent(plan) {
@@ -720,11 +754,12 @@ export function createWorld(dialog, deps) {
     if (!consented()) { await consent(() => tremors({ name, hours })); return; }
     if (at !== null) setTime(null);
     choose(null); caption(`Checking for earthquakes near ${name}…`);
-    const run = ++placing, country = countryNamed(name), city = !countryCalled(name);
-    const [found] = await Promise.all([city ? look("find", { name }).catch(() => undefined) : null, ready(), layers.get("quakes").on && layers.get("quakes").state === "ready" ? null : set("quakes", true)]);
+    const run = ++placing, country = countryNamed(name), city = !countryCalled(name) || !!regionCalled(name);
+    const [spot] = await Promise.all([city ? ownPlace(name) ?? searchedPlace(name) : null, ready(), layers.get("quakes").on && layers.get("quakes").state === "ready" ? null : set("quakes", true)]);
     if (run !== placing || !dialog.open) return;
-    if (city && !found) { caption(found === null ? `I could not find a place called ${name}.` : "I could not reach the place search just now."); return; }
+    if (city && !spot) { caption(spot === null ? `I could not find a place called ${name}.` : "I could not reach the place search just now."); return; }
     if (layers.get("quakes").state !== "ready") { caption("I could not reach USGS just now."); return; }
+    const found = spot && { ...spot[0], title: spot[1].town };
     const inside = city ? null : country, point = city ? found : centres.get(country);
     const list = quakesNear(layers.get("quakes").items, { point, shapes, whole: inside }, hours, now());
     const words = quakeScript({ title: found?.title, whole: inside, hours, found: list }, now()), title = found?.title ?? spokenCountry(country).replace(/^the /, "");
