@@ -64,6 +64,7 @@
 <link rel="stylesheet" href="./crossword.css">
 <link rel="stylesheet" href="./solitaire.css">
 <link rel="stylesheet" href="./jigsaw.css">
+<link rel="stylesheet" href="./collage.css">
 <link rel="stylesheet" href="./family.css">
 <link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./workout.css">
@@ -166,6 +167,7 @@
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
+          <button type="button" id="nav-collage" class="ability" aria-haspopup="dialog" aria-controls="collage"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-collage.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photo collage</b></strong><span class="ability-line">Your photos together in one picture</span></span></button>
           <button type="button" id="nav-cards" class="ability" aria-haspopup="dialog" aria-controls="cards"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cards.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Greeting cards</b></strong><span class="ability-line">Cards to send, or to print and fold</span></span></button>
           <button type="button" id="nav-family" class="ability" aria-haspopup="dialog" aria-controls="family"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-family.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Family tree</b></strong><span class="ability-line">Your family, from you to the oldest you know</span></span></button>
           <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">Make one, or read any code</span></span></button>
@@ -2259,6 +2261,42 @@
       <p data-sol="stats"></p>
       <button type="button" class="sol-gold" data-sol="another">Another game</button>
     </section>
+  </div>
+</dialog>
+<dialog id="collage" class="pulse collage" aria-labelledby="collage-title">
+  <header class="pulse-bar">
+    <h2 id="collage-title" tabindex="-1">Photo collage</h2>
+    <button type="button" class="pulse-close" data-clg="close" aria-label="Close Photo collage">×</button>
+  </header>
+  <input type="file" data-clg="files" accept="image/*" multiple hidden aria-label="Photos for the collage">
+  <section class="clg-start start" data-clg="start">
+    <img class="start-art" src="./assets/start/collage.webp" alt="" width="640" height="400" loading="lazy">
+    <h3>Your photos, together in one picture</h3>
+    <p class="start-words">Choose up to 12 photos. I find a layout that cuts off as little as possible, and you change what you like.</p>
+    <div class="clg-begin"><button type="button" class="clg-gold" data-clg="choose">Choose photos</button><button type="button" data-clg="back" hidden>Bring the last one back</button></div>
+    <p class="pulse-note">Everything happens on this device. Nothing is sent, and your photos themselves stay as they are.</p>
+  </section>
+  <div class="clg-work" data-clg="work" hidden>
+    <div class="clg-stage" data-clg="stage"><canvas data-clg="board" tabindex="0" role="application" aria-label="Your collage. The arrows choose a photo."></canvas></div>
+    <div class="clg-under">
+      <div class="clg-one" data-clg="one" role="group" aria-label="The chosen photo">
+        <button type="button" data-clg="closer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M10.500 7.500v6M7.500 10.500h6"/></svg><span>Closer</span></button>
+        <button type="button" data-clg="farther"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M7.500 10.500h6"/></svg><span>Farther</span></button>
+        <button type="button" data-clg="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600L20 9"/><path d="M20 4v5h-5"/></svg><span>Turn</span></button>
+        <button type="button" data-clg="swap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h14M14.500 5L18 8.500 14.500 12M20 15.500H6M9.500 12L6 15.500 9.500 19"/></svg><span>Swap</span></button>
+        <button type="button" data-clg="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Remove</span></button>
+      </div>
+      <p class="clg-hint">Press a photo to change it.</p>
+      <p class="clg-said" data-clg="said" role="status"></p>
+    </div>
+    <div class="clg-side" tabindex="0" role="region" aria-label="How it looks">
+      <section><div class="clg-head"><h3>Layout</h3><button type="button" data-clg="mix">Mix the photos</button></div><div class="clg-layouts" data-clg="layouts" role="group" aria-label="Layout"></div></section>
+      <section><h3>Shape</h3><div class="clg-chips" data-clg="shapes" role="group" aria-label="Shape"></div></section>
+      <section class="clg-sliders"><label><span>Space between</span><input type="range" data-clg="gap" min="0" max="8" step="0.5" value="2"></label><label><span>Round corners</span><input type="range" data-clg="round" min="0" max="16" step="1" value="2"></label></section>
+      <section><h3>Behind the photos</h3><div class="clg-backs" data-clg="backs" role="group" aria-label="Behind the photos"></div></section>
+      <section><label class="clg-words"><span>Words under the photos</span><input data-clg="words" maxlength="60" autocomplete="off" enterkeyhint="done"></label><div class="clg-chips" data-clg="fonts" role="group" aria-label="Lettering" hidden><button type="button" data-clg="hand" aria-pressed="true">Handwriting</button><button type="button" data-clg="classic" aria-pressed="false">Classic letters</button></div></section>
+    </div>
+    <div class="clg-acts"><button type="button" class="clg-gold" data-clg="save">Save picture</button><button type="button" data-clg="add">Add photos</button><button type="button" data-clg="undo">Undo</button><button type="button" data-clg="fresh">Start again</button></div>
   </div>
 </dialog>
 <dialog id="jigsaw" class="pulse jigsaw" aria-labelledby="jigsaw-title" data-choosing>

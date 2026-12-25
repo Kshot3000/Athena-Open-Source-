@@ -209,6 +209,8 @@ import { createFamily } from "./family-tree.mjs";
 import { createFamilyView } from "./family-view.mjs";
 import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { createJigsawView } from "./jigsaw-view.mjs";
+import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
+import { createCollageView } from "./collage-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -4991,6 +4993,9 @@ const qrView=createQrView($("qr"),{save:saveMadeFile,print:platform==="android"?
     // The number goes into the Ask bar: whether it is looked up, and with it the internet used, is the owner's press.
     look(number){if(el.prompt.value.trim()){info("Send or clear what is in the Ask bar first.");return;}toChat();el.prompt.value=`look up ${number}`;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}}});
 $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
+// COLLAGE-1: the owner's photos in one picture, put together here. Nothing of it is stored or sent.
+const collageView=createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"});
+$("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();});
 // CARDS-1: a greeting card, painted here. Nothing of it is stored or sent.
 const cardsView=createCardsView($("cards"),{save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)});
 $("nav-cards").addEventListener("click",()=>{closeMenu();cardsView.open();});
@@ -5678,6 +5683,9 @@ async function sendMessage(options={}){
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   if(qrRequest){const qt=current();if(qt){answerLocally(qt,qrRequest.kind==="wifi"?hideSecret(content):content,qrAnswer(qrRequest),"qr",options);qrView.open(qrRequest);return;}}
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
+  // COLLAGE-1: with a photo in the chat, that one is the first.
+  const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
+  if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
@@ -7262,5 +7270,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);
