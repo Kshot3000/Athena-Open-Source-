@@ -44,7 +44,7 @@ button.who-go:is(:hover,[data-asked]):not(:disabled) .who-face:not(.who-plus) {o
 .profiles .who-first {display:grid;grid-template-columns:1fr 1fr;gap:var(--a-gap-3);padding-top:var(--a-gap-3);border-top:1px solid var(--a-line)}
 .profiles .who-first p,.profiles .who-wide {grid-column:1/-1}
 .profiles .who-end {display:flex;flex-wrap:wrap;gap:var(--a-gap-3)}
-.about-dialog.profiles .who-end .who-do:not([role=switch]) {border-color:var(--a-gold);background:var(--a-gold);color:var(--a-gold-ink)}
+:root:not([data-contrast=more]) .about-dialog.profiles .who-end .who-do:not([role=switch]) {border-color:var(--a-gold);background:var(--a-gold);color:var(--a-gold-ink)}
 .about-dialog.profiles .who-end .who-remove:not([role=switch]) {border-color:var(--a-bad);color:var(--a-bad)}
 .profiles .who-rows {margin:var(--a-gap-4) calc(var(--a-gap-2)*-1) 0;border-top:1px solid var(--a-line)}
 .profiles .who-rows:not(:has(>.who-row:not([hidden]))) {display:none}

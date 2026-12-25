@@ -12,8 +12,11 @@ const native = (command, args) => {
 const listening = () => { globalThis.__TAURI__.event = { listen: async () => () => {} }; };
 
 async function look(app, name, viewport, code) {
-  const { page, errors, shot, context } = await app.open({ viewport, deviceScaleFactor: 2, reducedMotion: "reduce" }, { init: listening, storage: { "athena.sounds.v1": "off", ...(code && { "athena.language.v1": code }) } });
+  const { page, errors, calls, shot, context } = await app.open({ viewport, deviceScaleFactor: 2, reducedMotion: "reduce" }, { init: listening, storage: { "athena.sounds.v1": "off", ...(code && { "athena.language.v1": code }) } });
   const say = (en, de) => code ? de : en;
+  // Both keys are hers before a window is opened, also on a slow machine.
+  for (let tries = 0; tries < 100 && !["quick_ask_keys", "dictate_keys"].every(want => calls.some(([command]) => command === want)); tries++) await page.waitForTimeout(100);
+  await page.waitForTimeout(200);
   for (const [id, part, last] of [["nav-anywhere", "#anywhere", say("Space bar", "Leertaste")], ["nav-dictate", "#dictate", "D"]]) {
     const caps = (only = "") => page.$$eval(`${part} kbd${only}`, all => all.map(each => each.textContent)), at = role => page.locator(`${part} [data-quick=${role}]`);
     const text = (role, want) => page.waitForFunction(([part, role, want]) => document.querySelector(`${part} [data-quick=${role}]`).textContent === want, [part, role, want]);
