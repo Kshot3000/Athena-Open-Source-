@@ -10,7 +10,10 @@ high contrast", "show me the keyboard shortcuts". None of these needs a model.
 - **High contrast** gives white words, solid panels and clear edges. It is also
   on when Windows or Android asks apps for more contrast.
 - **Hold still** stops every moving background.
-- **Keyboard**: the page lists the keys. The globe turns with the arrow keys and
+- A small picture beside each switch shows what is on now, and switching captions
+  on shows where the words will stand.
+- **Keyboard** has a page of its own in the same window (not on a phone), with
+  the keys drawn as keys; "show me the keyboard shortcuts" opens it. The globe turns with the arrow keys and
   moves with plus and minus, like the sky, the planets and the molecules.
 
 No text is smaller than 12 pixels. The choices stay on the device.
@@ -23,6 +26,8 @@ browser check below picks it up. A panel that scrolls needs `tabindex="0"`.
 ## Proof
 
 - `node --test tests/access.test.mjs`
+- `node tests/access-look-browser.mjs` tries the window itself: every choice, both
+  pages, German, a phone and the size a window has with 200% text.
 - `node tests/hover-browser.mjs` points at every button and link on every
   screen, in both contrasts, and fails when the words on one are hard to read.
 - `node tests/access-browser.mjs <axe.min.js>` opens every screen four ways

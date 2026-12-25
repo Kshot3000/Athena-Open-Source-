@@ -28,5 +28,5 @@ test("every tab says its key, on the button and in the list of keys", async () =
   const html = await readFile(new URL("../ui/index.html", import.meta.url), "utf8");
   names.slice(0, 8).forEach((group, i) => assert.match(html, new RegExp(`data-group="${group}" aria-keyshortcuts="Control\\+${i + 1} Meta\\+${i + 1}">.*<kbd aria-hidden="true">Ctrl ${i + 1}</kbd></button>`, "u")));
   assert.match(html, /data-group="settings" aria-keyshortcuts="Control\+Comma Meta\+Comma">/u);
-  assert.match(html, /<dt>Ctrl\+1 to 8<\/dt>/u); assert.match(html, /<dt>Ctrl\+comma<\/dt><dd>Settings<\/dd>/u);
+  assert.match(html, /<dt><kbd>Ctrl<\/kbd><kbd>1<\/kbd><span>–<\/span><kbd>8<\/kbd><\/dt><dd>The tabs at the left<\/dd>/u); assert.match(html, /<dt><kbd>Ctrl<\/kbd><kbd><span aria-hidden="true">,<\/span><span class="sr-only">comma<\/span><\/kbd><\/dt><dd>Settings<\/dd>/u);
 });

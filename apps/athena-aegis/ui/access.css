@@ -7,16 +7,70 @@
 .access-row span {font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
 .access-dialog button {min-height:44px;border-radius:12px;border:1px solid var(--a-line-strong);background:var(--a-card);color:#fff;font:600 var(--a-type)/1.2 var(--a-face)}
 .access-dialog button:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
-.access-size {display:flex;align-items:center;gap:8px}
-.access-dialog .access-size button {width:calc(var(--a-tap) + 8px);padding:0}
-.access-size output {min-width:3.5em;text-align:center;font-size:var(--a-type);color:#fff;font-variant-numeric:tabular-nums}
 .access-dialog button[role=switch] {display:grid;place-items:center end;width:calc(var(--a-u)*3.6);padding:0;border:0;background:none}
-.access-keys {margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--a-gap-2) var(--a-gap-4);font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
-.access-keys dt {white-space:nowrap;color:#fff}
-.access-keys dd {margin:0}
+/* ACCESS-LOOK-1: what each choice does is drawn beside it, and the keys have a page of their own.
+   The window hangs from its top, so the two pages change places without moving the choice between them. */
+#access {margin-top:max(12px,7vh);max-height:min(86vh,calc(100dvh - 24px))}
+#access>.oly-choice {margin:var(--a-gap-1) 0 var(--a-gap-4)}
+#access:not([data-page=keys]) .access-keys,#access[data-page=keys] .access-look {display:none}
+.access-card {display:grid;padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card)}
+.access-look {display:grid;gap:var(--a-gap-3)}
+.access-look .access-card>strong {font-size:var(--a-type);font-weight:600;color:var(--a-ink)}
+.access-look .access-card>span {font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
+/* Six sizes, each drawn at its own size. */
+.access-sizes {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--a-gap-1);margin-top:var(--a-gap-2)}
+#access .access-sizes label {position:relative;display:grid;grid-template-rows:calc(var(--a-u)*2.6) auto;justify-items:center;align-items:end;padding:var(--a-gap-1) 0 var(--a-gap-2);border:1px solid transparent;border-radius:var(--a-round-m);color:var(--a-ink-2);cursor:pointer;transition:background var(--a-quick)}
+#access .access-sizes label:hover {background:#ffffff0d}
+#access .access-sizes label:has(:checked) {border-color:var(--a-gold);background:var(--a-raised);color:var(--a-ink)}
+#access .access-sizes label:has(:focus-visible) {outline:2px solid #fff;outline-offset:2px}
+.access-sizes input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.access-sizes span {font:600 calc(var(--a-u)*1.05*var(--at))/1.15 var(--a-face)}
+.access-sizes small {font-variant-numeric:tabular-nums}
+.access-sizes label:has(:checked) small {color:var(--a-ink)}
+/* A switch belongs to its whole line. */
+#access .access-row {position:relative;grid-template-columns:auto minmax(0,1fr) auto;padding:var(--a-gap-3) 0}
+#access .access-row div>span {display:block;line-height:1.45}
+#access .access-row+.access-row {border-top:1px solid var(--a-line)}
+#access .access-row:first-child {padding-top:var(--a-gap-1)}
+#access .access-row:last-child {padding-bottom:var(--a-gap-1)}
+#access .access-row button::after {content:"";position:absolute;inset:0;cursor:pointer}
+/* The little screens show what is on now. */
+.access-pic {position:relative;display:grid;box-sizing:border-box;width:calc(var(--a-u)*5.6);height:calc(var(--a-u)*3.5);overflow:hidden;border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night)}
+.access-pic[data-shows=captions] {background:radial-gradient(circle at 50% 36%,#8fe0ff 0,#2c74c8 calc(var(--a-u)*.55),#8fe0ff30 calc(var(--a-u)*.75),transparent calc(var(--a-u)*1.3)) var(--a-night)}
+.access-pic[data-shows=captions] b {position:absolute;inset:auto 14% calc(var(--a-u)*.35);display:grid;gap:calc(var(--a-u)*.2);justify-items:center;padding:calc(var(--a-u)*.25);border-radius:calc(var(--a-u)*.25);background:#000;opacity:0;translate:0 40%;transition:opacity var(--a-calm),translate var(--a-calm)}
+.access-pic[data-shows=captions] i {width:84%;height:2px;border-radius:2px;background:#fff}
+.access-pic[data-shows=captions] i+i {width:52%}
+.access-row:has([aria-checked=true]) .access-pic[data-shows=captions] b {opacity:1;translate:none}
+.access-pic[data-shows=contrast] {align-content:center;gap:calc(var(--a-u)*.35);padding:0 calc(var(--a-u)*.7);background:linear-gradient(120deg,#14305e,var(--a-panel));transition:background var(--a-quick),border-color var(--a-quick)}
+.access-pic[data-shows=contrast] i {width:90%;height:calc(var(--a-u)*.28);border-radius:var(--a-pill);background:#7f9cc0;transition:background var(--a-quick)}
+.access-pic[data-shows=contrast] i:nth-child(2) {width:64%}
+.access-pic[data-shows=contrast] i:nth-child(3) {width:78%}
+.access-row:has([aria-checked=true]) .access-pic[data-shows=contrast] {border:2px solid #fff;background:#000}
+.access-row:has([aria-checked=true]) .access-pic[data-shows=contrast] i {background:#fff}
+.access-pic[data-shows=motion] {place-items:center;background:radial-gradient(circle,#8fe0ff 0,#2c74c8 calc(var(--a-u)*.45),transparent calc(var(--a-u)*.6)) var(--a-night)}
+.access-pic[data-shows=motion] b {position:relative;width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);border:1px solid var(--a-line-strong);border-radius:50%;animation:access-round 9s linear infinite paused}
+.access-pic[data-shows=motion] i {position:absolute;top:calc(var(--a-u)*-.2);left:50%;width:calc(var(--a-u)*.4);height:calc(var(--a-u)*.4);margin-left:calc(var(--a-u)*-.2);border-radius:50%;background:var(--a-gold)}
+:root[data-motion=running] .access-pic[data-shows=motion] b {animation-play-state:running}
+@keyframes access-round {from {rotate:35deg} to {rotate:395deg}}
+/* The keys, drawn as keys, at the end of what they do. */
+.access-keys {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--a-gap-3)}
+#access .access-keys h3 {margin:0 0 var(--a-gap-1);color:var(--a-light);font-size:var(--a-type)}
+.access-keys .access-card {align-content:start}
+.access-keys dl {margin:0}
+.access-keys dl>div {display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:var(--a-gap-3);min-height:calc(var(--a-u)*2.3)}
+.access-keys dl>div+div {border-top:1px solid var(--a-line)}
+#access .access-keys dd {margin:0;padding:var(--a-gap-1) 0;color:var(--a-ink);font-size:var(--a-type-small);line-height:1.35;text-wrap:pretty}
+.access-keys dt {display:flex;flex:none;align-items:center;gap:calc(var(--a-u)*.25);color:var(--a-ink-3)}
+.access-keys kbd {display:grid;place-items:center;box-sizing:border-box;min-width:calc(var(--a-u)*1.6);height:calc(var(--a-u)*1.55);padding:0 .5em;border:1px solid var(--a-line-strong);border-radius:calc(var(--a-u)*.35);background:linear-gradient(var(--a-raised),#122750);box-shadow:0 2px 0 #3c5f8f;color:var(--a-ink);font:600 max(12px,calc(var(--a-u)*.8))/1 var(--a-face);white-space:nowrap}
+:root[data-contrast=more] .access-keys kbd {border-color:#fff;color:#fff}
+:root[data-contrast=more] .access-card {border-color:#fff}
+:root[data-contrast=more] body .access-dialog button[role=switch] {background:none!important}
+@media (prefers-reduced-motion:reduce) {.access-pic,.access-pic * {animation:none!important;transition:none!important}}
 .access-caption {position:fixed;inset:auto 0 max(24px,env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:min(900px,calc(100vw - 32px));padding:0;border:0;background:none;overflow:visible;pointer-events:none}
 .access-caption span {display:block;padding:10px 18px;border-radius:10px;background:#000000e0;color:#fff;font-size:22px;line-height:1.4;font-weight:500;text-align:center;overflow-wrap:anywhere}
-@media (max-width:600px) {.access-caption span {font-size:18px} .access-keys {grid-template-columns:minmax(0,1fr);gap:2px} .access-keys dd {margin-bottom:8px}}
+@media (max-width:600px) {.access-caption span {font-size:18px} .access-pic {width:calc(var(--a-u)*4);height:calc(var(--a-u)*2.8)} #access .access-row {gap:var(--a-gap-3)}}
+@media (max-width:360px) {.access-pic {display:none} #access .access-row {grid-template-columns:minmax(0,1fr) auto}}
+@media (max-width:700px) {.access-keys {grid-template-columns:minmax(0,1fr)}}
 @media (forced-colors:active) {.access-dialog button[role=switch] i {background:ButtonText}}
 
 /* High contrast: white words, solid panels, clear edges. Colour that carries
