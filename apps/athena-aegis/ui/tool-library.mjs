@@ -316,6 +316,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-pdf"
   },
   {
+    "name": "Photo collage",
+    "description": "Up to 12 of your photos in one picture, with layouts, borders and words, to send or to print",
+    "target": "nav-collage"
+  },
+  {
     "name": "Greeting cards",
     "description": "Birthday, Christmas and thank-you cards with your words and photo, to send or to print and fold",
     "target": "nav-cards"
