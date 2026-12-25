@@ -1506,3 +1506,9 @@ card | i need a get well card for my friend tom
 card | open greeting cards
 chat | make a birthday card for my dad who loves golf
 quick | write a birthday card for my mom
+
+# Page watch and whole websites
+watch | Watch https://shop.example.com/kettle and tell me when the price drops
+watch | let me know when https://example.com/jobs changes
+siteread | Read the whole website docs.example.com
+siteread | go through all the pages of example.com and tell me how to reset the device

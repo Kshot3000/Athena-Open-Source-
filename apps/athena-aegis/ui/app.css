@@ -906,7 +906,7 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 }
 /* DOCS-READ-1: the attached document, and the passages under an answer. */
 .attached-document{display:flex;align-items:center;gap:var(--a-gap-2) var(--a-gap-3);min-width:0;margin:0 var(--a-gap-2) var(--a-gap-2);padding:var(--a-gap-1) var(--a-gap-1) var(--a-gap-1) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink-3);font-size:var(--a-type-small)}
-.attached-document strong{flex:0 0 auto;min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink);font-weight:600}
+.attached-document strong{flex:0 1 auto;min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink);font-weight:600}
 .attached-document span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .attached-document button{flex:none;margin-left:auto;border:0}
 .attached-document .attached-ask{min-height:calc(var(--a-tap) - 8px);padding:0 var(--a-gap-3);border:1px solid var(--a-line-strong);font-size:var(--a-type-small)}

@@ -10,6 +10,13 @@
 //! followed at most four times, and every hop goes through plan_fetch
 //! again, so it cannot lead to a private address, another scheme or a
 //! different port. Credential-shaped paragraphs are dropped and counted.
+//!
+//! PAGE-WATCH-1: a shop says its price and whether it has the thing in stock
+//! in a block meant for programs (schema.org "Offer"). That is taken along,
+//! because the words of a shop page name many prices.
+//!
+//! SITE-READ-1: the addresses a page links to on its own site, and the pages
+//! a site lists in its sitemap, for reading a whole site the owner named.
 
 use crate::tool_runner::{fetch_status_error, plan_fetch, screen_fetch_url};
 use serde::Serialize;
@@ -27,9 +34,43 @@ pub struct Page {
     pub url: String,
     /// Paragraphs Aegis dropped because they looked like credentials.
     pub withheld: usize,
+    /// What a shop page says about the one thing it sells.
+    pub offer: Option<Offer>,
+    /// Pages of the same site it links to, only when they were asked for.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<String>,
 }
 
-pub async fn read_page(raw: &str) -> Result<Page, String> {
+#[derive(Serialize, Debug, PartialEq, Clone)]
+pub struct Offer {
+    pub price: Option<f64>,
+    pub currency: String,
+    pub in_stock: Option<bool>,
+}
+
+pub async fn read_page(raw: &str) -> Result<Page, String> { fetch(raw, false).await.and_then(Fetched::page) }
+/// The same page, with the pages of its site that it links to.
+pub async fn read_page_with_links(raw: &str) -> Result<Page, String> { fetch(raw, true).await.and_then(Fetched::page) }
+
+const PAGES: [&str; 3] = ["text/html", "application/xhtml+xml", "text/plain"];
+const LISTS: [&str; 3] = ["application/xml", "text/xml", "text/plain"];
+
+struct Fetched { url: reqwest::Url, kind: String, markup: String, links: bool }
+impl Fetched {
+    fn page(self) -> Result<Page, String> {
+        let plain = self.kind == "text/plain";
+        let (title, text) = if plain { (String::new(), self.markup.clone()) } else { readable(&self.markup) };
+        let mut page = finish(&title, &text, self.url.as_str())?;
+        if !plain {
+            page.offer = offer(&self.markup);
+            if self.links { page.links = links(&self.markup, &self.url); }
+        }
+        Ok(page)
+    }
+}
+async fn fetch(raw: &str, links: bool) -> Result<Fetched, String> { fetch_kind(raw, &PAGES, links).await }
+
+async fn fetch_kind(raw: &str, kinds: &[&str], links: bool) -> Result<Fetched, String> {
     let mut address = screen_fetch_url(raw)?.to_owned();
     for _ in 0..=MAX_REDIRECTS {
         let planned = address.clone();
@@ -56,7 +97,7 @@ pub async fn read_page(raw: &str) -> Result<Page, String> {
         if let Some(error) = fetch_status_error(status) { return Err(error); }
         let kind = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok())
             .unwrap_or("").split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-        if !["text/html", "application/xhtml+xml", "text/plain"].contains(&kind.as_str()) {
+        if !kinds.contains(&kind.as_str()) {
             return Err("That address is not a readable web page.".into());
         }
         let mut body: Vec<u8> = Vec::new();
@@ -66,9 +107,7 @@ pub async fn read_page(raw: &str) -> Result<Page, String> {
             if body.len() > MAX_PAGE { body.truncate(MAX_PAGE); break; }
         }
         if body.iter().take(8192).any(|&b| b == 0) { return Err("That page is not text.".into()); }
-        let markup = String::from_utf8_lossy(&body);
-        let (title, text) = if kind == "text/plain" { (String::new(), markup.into_owned()) } else { readable(&markup) };
-        return finish(&title, &text, url.as_str());
+        return Ok(Fetched { url, kind, markup: String::from_utf8_lossy(&body).into_owned(), links });
     }
     Err("The page redirected too many times.".into())
 }
@@ -87,7 +126,179 @@ fn finish(title: &str, text: &str, url: &str) -> Result<Page, String> {
         return Err("Aegis withheld this page: it carries a credential-shaped value.".into());
     }
     if kept.trim().is_empty() { return Err("That page has no readable text without running its scripts.".into()); }
-    Ok(Page { title: title.chars().take(200).collect(), text: kept, url: url.to_owned(), withheld })
+    Ok(Page { title: title.chars().take(200).collect(), text: kept, url: url.to_owned(), withheld, offer: None, links: Vec::new() })
+}
+
+// ── PAGE-WATCH-1: the offer of a shop page ────────────────────
+/// The one offer a page describes for programs. A page with several things to
+/// buy, such as a list of results, has none: which one would be a guess.
+pub fn offer(markup: &str) -> Option<Offer> {
+    let lower = markup.to_ascii_lowercase();
+    let (mut at, mut found) = (0, Vec::new());
+    while let Some(open) = lower[at..].find("<script") {
+        let start = at + open;
+        let body = tag_end(markup, start + 7);
+        let end = lower[body..].find("</script").map_or(markup.len(), |i| body + i);
+        if lower[start..body].contains("application/ld+json") {
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(markup[body..end].trim()) { products(&value, &mut found, 0); }
+        }
+        at = end.max(start + 7);
+    }
+    match found.as_slice() { [only] => Some(only.clone()), _ => None }
+}
+
+fn products(value: &serde_json::Value, found: &mut Vec<Offer>, depth: usize) {
+    if depth > 8 || found.len() > 1 { return; }
+    match value {
+        serde_json::Value::Array(all) => all.iter().for_each(|each| products(each, found, depth + 1)),
+        serde_json::Value::Object(map) => {
+            let is = |name: &str| match &map.get("@type") {
+                Some(serde_json::Value::String(kind)) => kind == name,
+                Some(serde_json::Value::Array(kinds)) => kinds.iter().any(|kind| kind == name),
+                _ => false,
+            };
+            if is("Product") || is("ProductGroup") {
+                if let Some(offer) = map.get("offers").and_then(one_offer) { found.push(offer); }
+            } else if let Some(inner) = map.get("@graph").or_else(|| map.get("mainEntity")) { products(inner, found, depth + 1); }
+        }
+        _ => {}
+    }
+}
+
+/// Several sizes or sellers count as one offer at the lowest price, and as in
+/// stock when any of them is.
+fn one_offer(value: &serde_json::Value) -> Option<Offer> {
+    let all: Vec<&serde_json::Value> = match value { serde_json::Value::Array(all) => all.iter().collect(), one => vec![one] };
+    let number = |value: &serde_json::Value| value.as_f64().or_else(|| value.as_str().and_then(|text| text.trim().replace(',', "").parse().ok())).filter(|n: &f64| n.is_finite() && *n > 0.0);
+    let price = all.iter().filter_map(|each| ["price", "lowPrice"].iter().find_map(|key| number(&each[*key]))
+        .or_else(|| match &each["priceSpecification"] { serde_json::Value::Array(more) => more.iter().find_map(|one| number(&one["price"])), one => number(&one["price"]) }))
+        .fold(None, |low: Option<f64>, n| Some(low.map_or(n, |low| low.min(n))));
+    let stock: Vec<bool> = all.iter().filter_map(|each| {
+        let said = each["availability"].as_str()?.rsplit('/').next()?.to_ascii_lowercase();
+        match said.as_str() {
+            "instock" | "limitedavailability" | "onlineonly" | "instoreonly" => Some(true),
+            "outofstock" | "soldout" | "discontinued" | "backorder" | "preorder" | "presale" | "madetoorder" | "reserved" => Some(false),
+            _ => None,
+        }
+    }).collect();
+    let currency = all.iter().find_map(|each| each["priceCurrency"].as_str().or_else(|| each["priceSpecification"]["priceCurrency"].as_str()))
+        .filter(|code| code.len() == 3 && code.chars().all(|c| c.is_ascii_alphabetic())).unwrap_or("").to_ascii_uppercase();
+    let in_stock = if stock.is_empty() { None } else { Some(stock.contains(&true)) };
+    (price.is_some() || in_stock.is_some()).then_some(Offer { price, currency, in_stock })
+}
+
+// ── SITE-READ-1: the pages of one site ────────────────────────
+const MAX_LINKS: usize = 400;
+const FILES: [&str; 26] = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".ico", ".css", ".js", ".json", ".xml", ".zip", ".gz", ".dmg", ".exe",
+    ".mp4", ".mp3", ".mov", ".woff", ".woff2", ".pdf", ".docx", ".xlsx", ".pptx", ".rss", ".atom"];
+
+/// "www.example.com" and "example.com" are one site; "shop.example.com" is another.
+fn site_of(url: &reqwest::Url) -> &str { let host = url.host_str().unwrap_or(""); host.strip_prefix("www.").unwrap_or(host) }
+
+/// An address on the same site that is a page, without the place inside it.
+fn page_of(home: &reqwest::Url, raw: &str) -> Option<String> {
+    let mut url = home.join(decode(raw).trim()).ok()?;
+    url.set_fragment(None);
+    let path = url.path().to_ascii_lowercase();
+    if url.scheme() != "https" || url.port().is_some() || !url.username().is_empty() || url.password().is_some() || site_of(&url) != site_of(home) || url.as_str().len() > 500
+        || FILES.iter().any(|end| path.ends_with(end)) || screen_fetch_url(url.as_str()).is_err() { return None; }
+    Some(url.into())
+}
+
+fn links(markup: &str, home: &reqwest::Url) -> Vec<String> {
+    let lower = markup.to_ascii_lowercase();
+    let (mut out, mut at): (Vec<String>, usize) = (Vec::new(), 0);
+    while let Some(open) = lower[at..].find("<a") {
+        let start = at + open;
+        let end = tag_end(markup, start + 2);
+        at = end;
+        if !lower[start + 2..].starts_with(|c: char| c.is_ascii_whitespace()) { continue; }
+        let tag = &markup[start..end];
+        let Some(href) = attribute(tag, &lower[start..end], "href") else { continue };
+        if let Some(url) = page_of(home, href) { if !out.contains(&url) { out.push(url); } }
+        if out.len() == MAX_LINKS { break; }
+    }
+    out
+}
+
+fn attribute<'a>(tag: &'a str, lower: &str, name: &str) -> Option<&'a str> {
+    let mut at = 0;
+    while let Some(i) = lower[at..].find(name) {
+        let from = at + i;
+        at = from + name.len();
+        if !lower[..from].ends_with(|c: char| c.is_ascii_whitespace()) { continue; }
+        let Some(rest) = tag[at..].trim_start().strip_prefix('=').map(str::trim_start) else { continue };
+        return Some(match rest.chars().next()? {
+            quote @ ('"' | '\'') => rest[1..].split(quote).next()?,
+            _ => rest.split(|c: char| c.is_ascii_whitespace() || c == '>').next()?,
+        });
+    }
+    None
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Site {
+    /// The pages its sitemap lists, at most a few hundred.
+    pub pages: Vec<String>,
+    /// Paths its robots.txt asks programs to leave alone.
+    pub closed: Vec<String>,
+}
+
+/// What a site says about itself to programs: its robots.txt and sitemap. A
+/// site without them is an empty answer, not an error.
+pub async fn site_map(raw: &str) -> Result<Site, String> {
+    let home = reqwest::Url::parse(screen_fetch_url(raw)?).map_err(|_| "That is no address of a website.".to_string())?;
+    let at = |path: &str| home.join(path).map(String::from).map_err(|_| "That is no address of a website.".to_string());
+    let robots = fetch_kind(&at("/robots.txt")?, &["text/plain"], false).await.map(|got| got.markup).unwrap_or_default();
+    // Being offline must be said, and not look like a site without a map.
+    crate::went_online::allowed()?;
+    let (closed, mut maps) = robots_rules(&robots);
+    maps.retain(|map| reqwest::Url::parse(map).is_ok_and(|url| site_of(&url) == site_of(&home)));
+    if maps.is_empty() { maps.push(at("/sitemap.xml")?); }
+    let (mut pages, mut read, mut next) = (Vec::new(), 0, 0);
+    // A sitemap may be a list of sitemaps. A handful is plenty for one reading.
+    while next < maps.len() && read < 4 && pages.len() < MAX_LINKS {
+        let map = maps[next].clone();
+        next += 1; read += 1;
+        let Ok(got) = fetch_kind(&map, &LISTS, false).await else { continue };
+        let index = got.markup.contains("<sitemapindex");
+        for loc in locations(&got.markup) {
+            if index { if maps.len() < 12 && reqwest::Url::parse(&loc).is_ok_and(|url| site_of(&url) == site_of(&home)) { maps.push(loc); } }
+            else if let Some(url) = page_of(&home, &loc) { if pages.len() < MAX_LINKS && !pages.contains(&url) { pages.push(url); } }
+        }
+    }
+    Ok(Site { pages, closed })
+}
+
+fn locations(xml: &str) -> Vec<String> {
+    xml.split("<loc>").skip(1).filter_map(|rest| rest.split("</loc>").next()).map(|url| decode(url.trim()).trim_start_matches("<![CDATA[").trim_end_matches("]]>").trim().to_owned()).take(MAX_LINKS * 4).collect()
+}
+
+/// (paths closed to every program or to her by name, sitemaps).
+fn robots_rules(text: &str) -> (Vec<String>, Vec<String>) {
+    let (mut all, mut hers, mut maps): (Vec<String>, Option<Vec<String>>, Vec<String>) = (Vec::new(), None, Vec::new());
+    let (mut to_all, mut to_her, mut naming) = (false, false, false);
+    for line in text.lines().take(2000) {
+        let Some((key, value)) = line.split('#').next().unwrap_or("").split_once(':') else { continue };
+        let (key, value) = (key.trim().to_ascii_lowercase(), value.trim());
+        match key.as_str() {
+            "sitemap" => maps.push(value.to_owned()),
+            "user-agent" => {
+                if !naming { (to_all, to_her) = (false, false); }
+                naming = true;
+                to_all |= value == "*";
+                if value.to_ascii_lowercase().contains("athena") { to_her = true; hers.get_or_insert_with(Vec::new); }
+            }
+            _ => {
+                naming = false;
+                if key == "disallow" && !value.is_empty() && value.len() < 200 {
+                    if to_her { hers.get_or_insert_with(Vec::new).push(value.to_owned()); }
+                    if to_all && all.len() < 500 { all.push(value.to_owned()); }
+                }
+            }
+        }
+    }
+    (hers.unwrap_or(all), maps)
 }
 
 /// Everything inside these is machinery or navigation, not the article.
@@ -209,6 +420,33 @@ fn entity(name: &str) -> Option<char> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shop_page_says_its_price_and_stock() {
+        let one = r#"<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage"},{"@type":["Product"],"name":"Pan","offers":[{"@type":"Offer","price":"1,089.50","priceCurrency":"usd","availability":"https://schema.org/OutOfStock"},{"price":95,"availability":"http://schema.org/InStock"}]}]}</script>"#;
+        assert_eq!(offer(one), Some(Offer { price: Some(95.0), currency: "USD".into(), in_stock: Some(true) }));
+        let low = r#"<SCRIPT type='application/ld+json'>[{"@type":"Product","offers":{"@type":"AggregateOffer","lowPrice":"19.99"}}]</SCRIPT>"#;
+        assert_eq!(offer(low).unwrap().price, Some(19.99));
+        assert_eq!(offer(&format!("{one}{low}")), None, "two products: neither is meant");
+        assert_eq!(offer("<script type=\"application/ld+json\">{broken</script><script>1<2"), None);
+        assert_eq!(offer("<p>$5</p>"), None);
+    }
+
+    #[test]
+    fn links_stay_on_the_site_and_are_pages() {
+        let home = reqwest::Url::parse("https://www.example.com/docs/start").unwrap();
+        let page = "<a href=\"next?a=1&amp;b=2#top\">n</a><a class=x href='/about'>a</a><a href=https://example.com/plain>p</a><a href=\"https://shop.example.com/\">s</a>\
+            <a href=\"https://evil.example/\">e</a><a href=\"/x.zip\">z</a><a href=\"mailto:kim\">m</a><a href=\"http://example.com/\">h</a><article href=\"/no\"><a data-href=\"/no\">x</a><a href=\"/about#team\">again</a>";
+        assert_eq!(links(page, &home), ["https://www.example.com/docs/next?a=1&b=2", "https://www.example.com/about", "https://example.com/plain"]);
+    }
+
+    #[test]
+    fn robots_and_sitemaps_are_read() {
+        let (closed, maps) = robots_rules("User-agent: Googlebot\nDisallow: /g\n\nUser-agent: Other\nUser-agent: *\nDisallow: /private # keep out\nDisallow:\nSitemap: https://example.com/map.xml\nUser-agent: Bing\nDisallow: /b");
+        assert_eq!((closed, maps), (vec!["/private".to_string()], vec!["https://example.com/map.xml".to_string()]));
+        assert_eq!(robots_rules("User-agent: *\nDisallow: /\nUser-agent: Athena-Aegis\nDisallow: /hers").0, ["/hers"]);
+        assert_eq!(locations("<urlset><url><loc> https://example.com/a?x=1&amp;y=2 </loc></url><url><loc><![CDATA[https://example.com/b]]></loc></url>"), ["https://example.com/a?x=1&y=2", "https://example.com/b"]);
+    }
 
     #[test]
     fn takes_the_article_and_leaves_the_machinery() {

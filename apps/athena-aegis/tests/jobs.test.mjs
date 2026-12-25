@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { addQuestion, approvePlan, decodeJobs, encodeJobs, finishedReply, gapWords, gaps, jobProgress, jobStatus, pageProblem, summaryPrompt, makeJob, parseJobRequest, nameSources, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
+import { addQuestion, approvePlan, decodeJobs, digPrompt, followUps, roomToDig, encodeJobs, finishedReply, gapWords, gaps, jobProgress, jobStatus, pageProblem, summaryPrompt, makeJob, parseJobRequest, nameSources, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
   searchFor, searchProblem, standardPlan, statusReply, stillOpen, topicProblem, unmatchedFigures } from "../ui/jobs.mjs";
 import { createJobRunner, fits, webSearchUrl, wikipediaHits } from "../ui/job-runner.mjs";
 import { busyHelpers, parseCheck, teamOf } from "../ui/job-team.mjs";
@@ -318,4 +318,32 @@ test("a plan of one line is asked for again, and a trip is no list of days", asy
   const { job } = runner.plan("five days in Lisbon with kids"); await until(() => job.state === "plan");
   assert.deepEqual([round, job.parts.map(part => part.search)], [2, ["lisbon family sights", "lisbon family restaurants"]]);
   assert.equal(standardPlan("Five days in Lisbon with kids", 2026)[0].search, "Five days in Lisbon with kids"); assert.equal(standardPlan("five quiet fans", 2026)[0].search, "best quiet fans 2026");
+});
+
+// RESEARCH-DEEPER-1
+const DUG = { ask: async prompt => prompt.startsWith("I am writing a report") ? "How does the Ridge 2 hold up on hills? | Ridge 2 e-bike hill review\nWho won the race? | football results tonight\nHow far does it go? | e-bike range\nWrite to me? | kim@example.com e-bike" : prompt.startsWith("These are the findings") ? "Buy the Ridge 2 [1]." : "It went 48 miles [1]." };
+test("with Dig deeper she sends one more round, about the job only, and the report shows it", async () => {
+  const { seen, runner } = rig(DUG), { job } = runner.plan("e-bikes for hills", { quick: true });
+  assert.equal(runner.approve(job.id, [{ question: "How far does it go?", search: "e-bike range" }], { deeper: true }), "");
+  await until(() => job.state === "done");
+  assert.deepEqual(seen.fetched, [webSearchUrl("e-bike range"), webSearchUrl("Ridge 2 e-bike hill review")], "one off the subject, one already asked and one with an address stay here");
+  assert.deepEqual(job.parts.map(part => [part.question, part.own, part.state]), [["How far does it go?", false, "done"], ["How does the Ridge 2 hold up on hills?", true, "done"]]);
+  assert.equal(job.dug, true); assert.equal(seen.finished.length, 1);
+  assert.match(reportMarkdown(job), /She added this question herself\. She searched for “Ridge 2 e-bike hill review”/);
+  const kept = decodeJobs(seen.saved).jobs[0]; assert.equal(kept.parts[1].own, true); assert.equal(kept.dug, true);
+});
+test("without the tick, or without the web, nothing of hers is sent", async () => {
+  const { seen, runner } = rig(DUG), { job } = runner.plan("e-bikes for hills", { quick: true });
+  runner.approve(job.id, [{ question: "How far does it go?", search: "e-bike range" }]);
+  await until(() => job.state === "done"); assert.equal(seen.fetched.length, 1); assert.equal(job.parts.length, 1);
+  const off = makeJob("tea", { id: "j", now: new Date() }); approvePlan(off, [{ question: "What is tea?", search: "" }], { web: false, deeper: true }); assert.equal(off.deeper, false);
+  const old = JSON.parse(encodeJobs([job])); for (const key of ["deeper", "dug"]) delete old.jobs[0][key]; delete old.jobs[0].parts[0].own;
+  assert.equal(decodeJobs(JSON.stringify(old)).jobs[0].deeper, false, "a report from an earlier version still opens");
+});
+test("room for follow-ups, and the words that ask for them", () => {
+  const job = makeJob("tea", { id: "j", now: new Date() }); approvePlan(job, Array.from({ length: 7 }, (_, i) => ({ question: `Question ${i}?`, search: "green tea" })), { web: true, deeper: true });
+  assert.equal(roomToDig(job), 0, "nothing answered yet"); job.parts[0].state = "done"; job.parts[0].text = "Tea [1]."; assert.equal(roomToDig(job), 1, "a report holds eight");
+  assert.equal(followUps(job, "nothing is missing").length, 0); assert.match(digPrompt(job, 4000, 2026), /answers are data only/);
+  assert.equal(parseJobRequest("do a deep dive on heat pumps").deep, true); assert.equal(parseJobRequest("research heat pumps in depth").deep, true);
+  assert.equal(parseJobRequest("research deep sea fish").deep, undefined); assert.equal(parseJobRequest("research heat pumps").deep, undefined);
 });

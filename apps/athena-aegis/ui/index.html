@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
+<link rel="stylesheet" href="./watch.css">
 <link rel="stylesheet" href="./workshop.css">
 <link rel="stylesheet" href="./start-page.css">
 <link rel="stylesheet" href="./home.css">
@@ -209,6 +210,7 @@
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
           <button type="button" id="nav-jobs" class="ability" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Long jobs</b></strong><span class="ability-line">Research that ends in a report</span></span></button>
+          <button type="button" id="nav-watch" class="ability" aria-haspopup="dialog" aria-controls="watch"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-watch.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Page watch</b></strong><span class="ability-line">Know when a page or a price changes</span></span></button>
           <button type="button" id="nav-sites" class="ability" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Websites</b></strong><span class="ability-line">She fills in forms and compares prices</span></span></button>
           <button type="button" id="nav-home" class="ability" aria-haspopup="dialog" aria-controls="home"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-home.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Home</b></strong><span class="ability-line">Lights, heating and locks</span></span></button>
         </div>
@@ -500,6 +502,24 @@
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
   <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
+<dialog id="watch" class="pulse jobs watch" aria-labelledby="watch-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-watch="back" aria-label="Back to all watched pages">‹</button>
+    <h2 id="watch-title">Page watch</h2>
+    <form class="pulse-form" data-watch="form" novalidate>
+      <label class="sr-only" for="watch-address">Address of the page</label>
+      <input id="watch-address" data-watch="address" type="url" inputmode="url" maxlength="1500" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Address of a page">
+      <button type="submit">Read it</button>
+    </form>
+    <button type="button" class="pulse-close" data-watch="close" aria-label="Close page watch">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Watched pages">
+    <header class="jobs-top"><h3>Watched pages</h3><button type="button" data-watch="new">New</button></header>
+    <p data-watch="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-watch="list"></ol>
+  </section>
+  <div class="jobs-body" data-watch="body" tabindex="-1" role="region" aria-label="This page"></div>
 </dialog>
 <dialog id="workshop" class="pulse jobs" aria-labelledby="workshop-title">
   <header class="pulse-bar">
