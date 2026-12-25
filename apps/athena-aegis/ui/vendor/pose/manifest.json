@@ -1,0 +1,7 @@
+{
+ "model": "Pose Landmarker lite float16 v1",
+ "files": {
+  "pose_landmarker_lite.task": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+  "LICENSE": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+ }
+}

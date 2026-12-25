@@ -853,6 +853,16 @@ the licenses recorded in `athena/models.json`.
   `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
   0.10.35 listed under Hand tracking.
 
+## Pose Landmarker (counting repetitions, REP-COUNT-1)
+
+- MediaPipe's Pose Landmarker lite (BlazePose GHUM 3D), float16 version 1, by Google,
+  https://github.com/google-ai-edge/mediapipe. Apache-2.0, as its model card says. 5.8 MB, unmodified, from
+  https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+  SHA-256 `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`.
+- Shipped in `apps/athena-aegis/ui/vendor/pose/` with its `LICENSE` and `manifest.json`;
+  `apps/athena-aegis/scripts/vendor-pose.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
+  0.10.35 listed under Hand tracking.
+
 ## zxing-wasm and zxing-cpp (reading QR codes and barcodes, READ-CODE-1)
 
 - zxing-wasm 3.1.9, https://github.com/Sec-ant/zxing-wasm, npm `zxing-wasm`. MIT, Copyright (c) 2023 Ze-Zheng Wu.

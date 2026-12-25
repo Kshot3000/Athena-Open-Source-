@@ -41,6 +41,7 @@ const NAMES = Object.freeze({
   qr: ["QR codes · on this device", "nav-qr"],
   track: ["Keep track · on this device", "nav-track"],
   workout: ["Workouts · on this device", "nav-workout"],
+  reps: ["Rep counter · on this device", "nav-reps"],
   tuner: ["Tuner · on this device", "nav-tuner"],
   translate: ["Translator · on this device", "nav-translate"],
   meeting: ["Meeting notes · on this device", "nav-meeting"],

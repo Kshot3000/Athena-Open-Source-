@@ -1465,6 +1465,12 @@ tuner | can you help me tune my violin
 tuner | i need a guitar tuner
 tuner | what note am i singing
 chat | what strings should i buy for my guitar
+reps | count my push-ups
+reps | can you count my squats for me
+reps | do 20 squats with me
+reps | time my plank
+reps | open the rep counter
+chat | how many push-ups should i do a day
 workout | give me a 7 minute workout
 workout | lets work out together
 workout | can you do some stretches with me

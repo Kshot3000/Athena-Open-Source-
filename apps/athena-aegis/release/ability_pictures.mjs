@@ -240,6 +240,10 @@ const SCENES = {
     return svg(`<ellipse cx="320" cy="210" rx="250" ry="150" fill="#2f8cff" opacity=".22" filter="url(#soft)"/><g fill="none" stroke="url(#gold)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><path d="M150 84H250M200 84V146M390 84H490M440 84V146M200 210H440.1M320 210V262"/></g>
       ${[[136, 84], [264, 84], [376, 84], [504, 84]].map(([x, y]) => face(x, y, 40)).join("")}${face(200, 204, 46)}${face(440, 204, 46)}${face(320, 318, 52, true)}`); },
   workout: () => `<canvas width="1280" height="800" style="position:absolute;inset:0;width:640px;height:400px" data-draw="workout"></canvas>`,
+  // Somebody in the frame of the camera, in the middle of a squat, and the count (REP-COUNT-1).
+  reps: () => `<canvas width="1280" height="800" style="position:absolute;inset:0;width:640px;height:400px" data-draw="reps"></canvas>`
+    + ["left:84px;top:44px;border-width:5px 0 0 5px;border-radius:14px 0 0 0", "left:348px;top:44px;border-width:5px 5px 0 0;border-radius:0 14px 0 0", "left:84px;top:324px;border-width:0 0 5px 5px;border-radius:0 0 0 14px", "left:348px;top:324px;border-width:0 5px 5px 0;border-radius:0 0 14px 0"].map(at => `<b class="corner" style="${at}"></b>`).join("")
+    + `<b style="position:absolute;left:412px;top:112px;width:190px;text-align:center;font:650 176px/1 DM Sans,system-ui,sans-serif;letter-spacing:-.05em;color:#ffdf9c;text-shadow:0 0 34px #ffc45a">12</b>`,
   // Three strings from a neck, the arc above them, and the light in its golden gate.
   tuner: () => svg(`<circle cx="320" cy="150" r="120" fill="#ffc45a" opacity=".2" filter="url(#soft)"/><g fill="none" stroke-linecap="round"><path d="M110 214A228 228 0 0 1 530 214" stroke="#9ad4ff" stroke-width="5" opacity=".7"/>${range(17, at => { const a = (-150 + at * 7.5) * Math.PI / 180, long = at % 4 === 0 ? 26 : 14; return `<path d="M${320 + 212 * Math.cos(a)} ${304 + 212 * Math.sin(a)}L${320 + (212 - long) * Math.cos(a)} ${304 + (212 - long) * Math.sin(a)}" stroke="#cfe9ff" stroke-width="4" opacity=".75"/>`; })}<path d="M284 80A228 228 0 0 1 356 80" stroke="url(#gold)" stroke-width="13" filter="url(#glow)"/></g><circle cx="320" cy="76" r="14" fill="#fff" filter="url(#glow)"/>`)
     + svg(`<g fill="none" stroke-linecap="round">${[[176, 8], [224, 7], [272, 6], [320, 6], [368, 4.5], [416, 3.5], [464, 3]].filter((_, at) => at !== 3).map(([x, wide], at) => `<path d="M${x} 232l.1 140" stroke="${at === 2 ? "#ffd27a" : "#a9dcff"}" stroke-width="${wide}" ${at === 2 ? 'filter="url(#glow)"' : 'opacity=".8"'}/>`).join("")}</g>`)
@@ -283,13 +287,13 @@ const stars = range(46, at => `<circle cx="${chance(at) * 640}" cy="${chance(at 
 for (const [name, scene] of Object.entries(SCENES)) {
   if (only.length && !only.includes(name)) continue;
   await tab.setContent(`<style>${STYLE}</style>${DEFS}${clear ? "<style>body{background:none}</style>" : `<svg class="sky" viewBox="0 0 640 400">${stars}</svg>`}<div class="scene">${scene()}</div>`);
-  if (await tab.$("[data-draw=workout]")) {
+  if (await tab.$("[data-draw]")) {
     const [figure, moves] = ["workout-figure", "workout-moves"].map(file => `data:text/javascript;base64,${readFileSync(join(ui, `${file}.mjs`)).toString("base64")}`);
     await tab.evaluate(async ([figure, moves]) => {
-      const { drawFigure, figureAt } = await import(figure), { MOVES } = await import(moves), c = document.querySelector("[data-draw=workout]").getContext("2d");
-      const pool = c.createRadialGradient(640, 0, 0, 640, 0, 520); pool.addColorStop(0, "rgb(120 200 255/.5)"); pool.addColorStop(1, "rgb(120 200 255/0)"); c.save(); c.translate(0, 700); c.scale(1, .16); c.fillStyle = pool; c.beginPath(); c.arc(640, 0, 520, 0, 7); c.fill(); c.restore();
-      c.lineWidth = 9; c.strokeStyle = "#ffd27a"; c.beginPath(); c.ellipse(640, 700, 420, 62, 0, 0, 7); c.stroke();
-      for (const [id, at, x, floor, scale] of [["squat", 1.1, 270, 690, 250], ["quad", 2, 1010, 690, 250], ["jacks", .42, 640, 720, 318]]) drawFigure(c, figureAt(MOVES[id], at), { x, floor, scale, front: !!MOVES[id].front }, { uses: MOVES[id].uses });
+      const { drawFigure, figureAt } = await import(figure), { MOVES } = await import(moves), canvas = document.querySelector("[data-draw]"), c = canvas.getContext("2d"), one = canvas.dataset.draw === "reps", middle = one ? 464 : 640;
+      const pool = c.createRadialGradient(middle, 0, 0, middle, 0, one ? 300 : 520); pool.addColorStop(0, "rgb(120 200 255/.5)"); pool.addColorStop(1, "rgb(120 200 255/0)"); c.save(); c.translate(0, 700); c.scale(1, .16); c.fillStyle = pool; c.beginPath(); c.arc(middle, 0, 520, 0, 7); c.fill(); c.restore();
+      c.lineWidth = 9; c.strokeStyle = "#ffd27a"; c.beginPath(); c.ellipse(middle, 700, one ? 230 : 420, one ? 36 : 62, 0, 0, 7); c.stroke();
+      for (const [id, at, x, floor, scale] of one ? [["squat", 1.1, 500, 700, 380]] : [["squat", 1.1, 270, 690, 250], ["quad", 2, 1010, 690, 250], ["jacks", .42, 640, 720, 318]]) drawFigure(c, figureAt(MOVES[id], at), { x, floor, scale, front: !!MOVES[id].front }, { uses: MOVES[id].uses });
     }, [figure, moves]);
   }
   if (await tab.$("[data-jigsaw]")) await tab.evaluate(async ([art, logic]) => {
