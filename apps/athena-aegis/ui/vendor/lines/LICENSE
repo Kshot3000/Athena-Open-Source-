@@ -1,0 +1,25 @@
+The two files in this folder are data, not code. scripts/build-world-lines.mjs
+made them on December 25, 2026.
+
+cables.json: undersea cables
+  (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+  Open Data Commons Open Database License (ODbL) 1.0,
+  https://opendatacommons.org/licenses/odbl/1-0/
+  This file is a database derived from OpenStreetMap and stays under the ODbL.
+  Changed: pieces of one cable joined, out-of-service cables left out, points
+  thinned to about 2 km and rounded to a hundredth of a degree, landing
+  countries worked out from the map.
+  Asked of an Overpass server:
+    [out:json];way["communication"="line"]["submarine"="yes"];out tags geom;
+    [out:json];(way["telecom"="cable"]["submarine"="yes"];
+      way["communication"="line"]["location"="underwater"];);out tags geom;
+  OpenStreetMap holds only part of the world's cables.
+
+pipelines.json: gas and hydrogen pipelines of 150 km and more
+  Global Energy Monitor, Global Gas Infrastructure Tracker, map file of
+  October 2026, https://globalenergymonitor.org
+  Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changed: only lines in service or being built, segments of one pipeline
+  joined, points thinned to about 3 km and rounded to a hundredth of a degree.
+
+Neither source endorses Athena.

@@ -187,9 +187,30 @@ the chat with its sources.
   and hands back the screened facts for her answer. It runs without asking
   only when the owner has allowed World's sources and every word is the
   owner's own or a plain globe word. Anything else is shown for approval.
-- **Not built:** ships, cameras, road traffic, submarine cables and radiation.
-  No free, keyless source covers ships, public cameras or road traffic
-  worldwide, and World does not simulate what it cannot measure.
+- **Undersea cables and pipelines** (WORLD-LINES-1). "Show undersea cables",
+  "show pipelines", then press a line for its name, length, owner and the
+  countries it joins. Both are files on the device (`ui/vendor/lines`), so
+  they work offline and ask nothing of anyone. OpenStreetMap holds only part
+  of the world's cables, and the pipelines are gas and hydrogen, not oil. The
+  layers say so. `scripts/build-world-lines.mjs` makes the files.
+- **Fires from space** (WORLD-WATCH-1). The past day of NASA's MODIS hot
+  spots, one mark for each quarter of a degree. A hot spot can also be a
+  volcano, a gas flare or a hot factory, and the card says so.
+- **Country safety.** Countries coloured by the US State Department's travel
+  advice, levels 1 to 4. "How safe is Mexico?" or a press on a country gives the
+  reason, the date and the World Bank's stability score with its change over
+  five years. It is one government's advice, named as such.
+- **Street cameras.** "Show me the cameras in London". Public traffic cameras of
+  London, Finland, Los Angeles, San Francisco Bay and Hong Kong. The card
+  shows the source's latest picture and fetches a new one each minute while it
+  is open. The page names only a camera; the native side holds the addresses
+  and accepts only pictures of the sites' own form. Nothing is kept.
+- **Bars on the timeline** show when the week's news, earthquakes of magnitude 4
+  and up, disasters, storms and volcanoes happened, by three hours.
+- These layers are off until the owner turns them on.
+- **Not built:** ships, road traffic, internet outages, oil pipelines and
+  radiation. No free, keyless source with clear terms covers them worldwide,
+  and World does not simulate what it cannot measure.
 
 Third-party code and licences are in `THIRD_PARTY_NOTICES.md`.
 

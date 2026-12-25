@@ -9,7 +9,7 @@ import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
 const clock = "{const Real=Date,shift=new Real(2026,11,22,13,5).getTime()-Real.now();globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:[Real.now()+shift]));}static now(){return Real.now()+shift;}};}";
 const asked = [], app = await launch(process.argv[2] ?? "/tmp/calendar-repeats", { native: () => [], answer: prompt => { asked.push(prompt); return "Understood."; } });
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
-  const { page, errors, shot, say, lastReply } = await app.open(options, { init: clock, storage: { "athena.world.sources.v5": "{}" } });
+  const { page, errors, shot, say, lastReply } = await app.open(options, { init: clock, storage: { "athena.world.sources.v6": "{}" } });
   const wait = ms => page.waitForTimeout(ms), tell = async (text, words) => { await say(text); await page.waitForFunction(([pattern]) => new RegExp(pattern).test([...document.querySelectorAll(".message")].at(-1)?.textContent ?? ""), [words.source]); };
   const press = text => page.locator("#calendar .cal-panel button", { hasText: text }).first().click(), kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("athena.calendar.v1") ?? '{"events":[]}').events), shown = name => page.locator("#calendar .cal-column .cal-event", { hasText: name }).count();
   const week = async step => { await page.click(`#calendar [data-cal=${step}]`); await wait(150); };

@@ -6,11 +6,13 @@
 // screened by Aegis before it reaches the globe, the list, her voice or the
 // model, and what was withheld is counted on screen.
 import { restAfter } from "./rest.mjs";
-import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
+import { DAY, GROUPS, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
 import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs, freeArea, standFor } from "./world-place.mjs";
 import { createLabels } from "./world-labels.mjs";
 import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories, thin } from "./world-live.mjs";
+import { parseLines } from "./world-lines.mjs";
+import { BARS, CAMERAS, LEVELS, bars, cameraPlace, cameraPlaces, parseAdvice, parseCameras, parseHotspots, parseStability, safety, safetyScript } from "./world-watch.mjs";
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { liveClouds } from "./world-clouds.mjs";
 import { isLight } from "./light.mjs";
@@ -19,17 +21,24 @@ import { regionCalled } from "./world-waters.mjs";
 import { besideOthers, cutOff } from "./now-reach.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
-export const CONSENT_KEY = "athena.world.sources.v5";
+export const CONSENT_KEY = "athena.world.sources.v6";
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
 const NAMES = { "news-un": "UN News", "news-bbc": "BBC News", "news-aljazeera": "Al Jazeera", quakes: "USGS", events: "NASA EONET", disasters: "GDACS", stations: "CelesTrak",
-  reports: "NOAA", starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol" };
+  reports: "NOAA", starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol",
+  hotspots: "NASA", advice: "The State Department", stability: "The World Bank", "cameras-london": "London's cameras", "cameras-finland": "Finland's cameras", "cameras-la": "Los Angeles's cameras", "cameras-bay": "San Francisco Bay's cameras", "cameras-hongkong": "Hong Kong's cameras" };
 // Asked only about a place the owner picked.
 const LOOKUPS = { weather: ["Open-Meteo", parseWeather], nearby: ["Wikipedia", parseNearby], about: ["Wikipedia", parseAbout], find: ["Open-Meteo", parseFind] };
 const LOOKUP_HOSTS = ["api.open-meteo.com", "geocoding-api.open-meteo.com", "en.wikipedia.org"];
 // Articles whose title is not simply the country's name.
 const ARTICLE = { Georgia: "Georgia (country)", Ireland: "Republic of Ireland", Congo: "Republic of the Congo", Micronesia: "Federated States of Micronesia" };
 // Snapshots of this moment. They have no past, so the timeline hides them.
-const LIVE_ONLY = new Set(["aircraft", "military", "gps", "aurora", "sports", "weather"]);
+const LIVE_ONLY = new Set(["aircraft", "military", "gps", "aurora", "sports", "weather", "cameras", "safety"]);
+// Lines from a file on this device: nothing is asked of anyone.
+const LINES = new Set(["cables", "pipelines"]);
+// What is always there is no event, and fires from space are too many to list.
+const UNLISTED = new Set(["aircraft", "military", "hotspots", "safety", "cameras", "cables", "pipelines"]);
+// Closer than this the single street cameras show, and not one mark for the city.
+const STREETS = 1_200_000;
 const ORBITS = new Set(["stations", "starlink"]);
 const WINDS = new Set(["wind", "jet"]);
 // What happens in the world: told as stories, and thinned out from far away.
@@ -39,7 +48,7 @@ export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
   const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], why: [], fresh: false, withheld: 0, timer: 0, run: 0 }]));
   const feeds = new Map();
-  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0, offline = "", again = 0;
+  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0, offline = "", again = 0, streets = false, looking = 0;
 
   const motion = () => deps.motion();
   const consented = () => {
@@ -60,7 +69,7 @@ export function createWorld(dialog, deps) {
       centres = countryCentres(atlas); shapes = countryShapes(atlas);
       try {
         const { createGlobe } = await import("./world-globe.mjs");
-        globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, onFrame: follow, onPick: (id, point) => { if (id) choose(id, { fly: false }); else if (point) void place(point); else choose(null); } });
+        globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, onFrame: follow, onPick: (id, point) => { if (id) { stopBriefing(); caption(""); choose(id, { fly: false }); } else if (point) touch(point); else choose(null); } });
         globe.onLost(() => { $("no-globe").hidden = false; });
         globe.setTime(Date.now()); globe.home(sunnySide(Date.now()));
       } catch (error) {
@@ -69,6 +78,11 @@ export function createWorld(dialog, deps) {
         console.warn("World globe unavailable", error);
       }
     })();
+  }
+  /** The ground was pressed. With the countries in colour, that asks about the country. */
+  function touch(point) {
+    const country = layers.get("safety").on && at === null && whereIs(shapes, point).country;
+    if (country && find(`safety:${country}`)) { stopBriefing(); caption(""); choose(`safety:${country}`, { fly: false }); } else void place(point);
   }
   function follow(time) {
     const mark = $("reticle"), spot = chosen && globe && riding?.mode !== "cockpit" && (riding ? globe.whereabouts(riding.id) : position(chosen));
@@ -81,6 +95,8 @@ export function createWorld(dialog, deps) {
     if (time - looked > 500) {
       looked = time;
       const seen = crowd(globe.centre().height);
+      const down = globe.centre().height < STREETS;
+      if (down !== streets) { streets = down; if (layers.get("cameras").on) paint("cameras"); }
       if (seen !== tier) { tier = seen; for (const l of LAYERS) if (layers.get(l.id).on) paint(l.id); }
       labels.choose(wandering() ? stories(LAYERS.flatMap(l => (layers.get(l.id).on ? layers.get(l.id).items : []))) : [], motion());
     }
@@ -138,9 +154,21 @@ export function createWorld(dialog, deps) {
     const layer = layers.get(id), run = ++layer.run;
     clearTimeout(layer.timer);
     if (!layer.on) return;
-    if (!consented()) { set(id, false); return; }
+    if (!LINES.has(id) && !consented()) { set(id, false); return; }
     layer.state = layer.at ? layer.state : "loading"; renderLayers();
     await ready();
+    if (LINES.has(id)) {
+      try {
+        const rows = await (await fetch(new URL(`./vendor/lines/${LAYER[id].file}.json`, import.meta.url))).json();
+        if (run !== layer.run || !layer.on) return;
+        const screened = admit(parseLines(rows, id), deps.screen);
+        Object.assign(layer, { items: screened.entities, withheld: screened.withheld, at: Date.now(), state: "ready" });
+      } catch (error) { console.warn(`World could not read its ${id}`, error); if (run !== layer.run) return; Object.assign(layer, { state: "error", note: "This file could not be read on this device." }); }
+      paint(id); renderLayers();
+      // Most of what is mapped lies around the Atlantic, which may be out of sight.
+      if (layer.turn && globe && tier === 2 && !chosen && !brief) void sail({ lat: 38, lon: id === "cables" ? -35 : 25, height: id === "cables" ? 12_000_000 : 9_500_000 });
+      layer.turn = false; return;
+    }
     // Pictures are fetched by the globe itself, tile by tile, as it needs them.
     if (id === "imagery") { layer.state = globe ? "ready" : "error"; layer.at = Date.now(); paint(id); renderLayers(); return; }
     if (id === "clouds") {
@@ -172,7 +200,7 @@ export function createWorld(dialog, deps) {
     }
     const spec = LAYER[id], sources = [...spec.feeds, ...(spec.scores ?? []).map(league => `scores:${league}`)], results = await Promise.allSettled(sources.map(async feed => ({ feed, answer: await read(feed) })));
     if (run !== layer.run || !layer.on) return;
-    const items = [], failed = [], stale = [], notes = [], why = [];
+    const items = [], failed = [], stale = [], notes = [], why = [], known = {};
     let raw = null, fetched = 0, withheld = 0, fresh = false;
     results.forEach((result, i) => {
       const feed = sources[i], name = feed.startsWith("scores:") ? "ESPN" : NAMES[feed];
@@ -186,6 +214,9 @@ export function createWorld(dialog, deps) {
         }
         else if (id === "weather") items.push(...parseReports(text, { fahrenheit: deps.fahrenheit() }));
         else if (id === "aircraft" || id === "military" || id === "gps") items.push(...parseAircraft(text, id === "gps" ? feed : id));
+        else if (id === "hotspots") items.push(...parseHotspots(text));
+        else if (id === "cameras") items.push(...parseCameras(text, feed.slice(8)));
+        else if (id === "safety") known[feed] = (feed === "advice" ? parseAdvice : parseStability)(text, centres);
         else if (ORBITS.has(id)) raw = parseOrbits(text).filter(o => deps.screen(o.OBJECT_NAME).length === 0);
         else if (id === "aurora") raw = parseAurora(text);
         else items.push(...PARSE[id](text));
@@ -194,6 +225,7 @@ export function createWorld(dialog, deps) {
         else fresh = true;
       } catch (error) { failed.push(name); why.push(error.message); notes.push(besideOthers(error.message)); }
     });
+    if (id === "safety") items.push(...safety(known.advice, known.stability, centres));
     const screened = admit(items, deps.screen);
     withheld = screened.withheld;
     if (id === "gps") screened.entities = gpsCells(screened.entities);
@@ -206,9 +238,9 @@ export function createWorld(dialog, deps) {
   }
   function set(id, on) {
     const layer = layers.get(id);
-    if (on && blocked()) { status("Web access is set to Deny in tool permissions, so live layers stay off."); renderLayers(); return Promise.resolve(); }
-    if (on && !consented()) { renderLayers(); return consent(() => set(id, true)); }
-    layer.on = on;
+    if (on && !LINES.has(id) && blocked()) { status("Web access is set to Deny in tool permissions, so live layers stay off."); renderLayers(); return Promise.resolve(); }
+    if (on && !LINES.has(id) && !consented()) { renderLayers(); return consent(() => set(id, true)); }
+    layer.on = on; layer.turn = on && LINES.has(id);
     // One set of streams at a time: two levels at once could not be told apart.
     if (on && WINDS.has(id)) for (const other of WINDS) if (other !== id && layers.get(other).on) void set(other, false);
     if (!on) {
@@ -244,6 +276,10 @@ export function createWorld(dialog, deps) {
     else if (id === "imagery") globe.setImagery(layer.on ? tile : null, text => { if (layer.on && layer.note !== text) { layer.note = text; renderLayers(); } });
     else if (id === "aurora") globe.setAurora(hide ? null : layer.raw);
     else if (id === "gps") globe.setGps(showing(id));
+    else if (id === "hotspots") globe.setDots(id, showing(id));
+    else if (LINES.has(id)) globe.setLines(id, layer.items, chosen?.layer === id ? chosen.id : null);
+    else if (id === "safety") globe.setCountries(showing(id).filter(e => e.level && shapes.has(e.country)).map(e => ({ css: LEVELS[e.level], polygons: shapes.get(e.country) })));
+    else if (id === "cameras") streets ? globe.setDots(id, showing(id)) : globe.setEntities(id, cameraPlaces(showing(id)));
     // While a game is on the card, the other kinds step back to their few.
     else globe.setEntities(id, thin(id, showing(id), chosen?.layer === "sports" && id !== "sports" ? 2 : tier, chosen?.id));
     if (id === "events") globe.setTracks(showing(id).filter(e => /storm/i.test(e.kind) && e.track.length));
@@ -252,7 +288,7 @@ export function createWorld(dialog, deps) {
   // ── Panels ───────────────────────────────────────────────────────
   /** OFFLINE-2: with no internet World says so once, over the globe, and not in every layer. */
   function reach() {
-    const before = offline, on = LAYERS.filter(l => l.id !== "imagery" && layers.get(l.id).on).map(l => layers.get(l.id));
+    const before = offline, on = LAYERS.filter(l => l.id !== "imagery" && !LINES.has(l.id) && layers.get(l.id).on).map(l => layers.get(l.id));
     // While some are still being asked, what was found before stands, unless one has just come through.
     if (on.some(l => l.fresh)) offline = "";
     else if (!on.some(l => l.state === "loading")) offline = cutOff(on.flatMap(l => l.why), navigator.onLine !== false);
@@ -267,7 +303,7 @@ export function createWorld(dialog, deps) {
     if (offline !== before) renderList();
     clearTimeout(again); if (offline === "none" && dialog.open) again = setTimeout(retry, 60_000);
   }
-  function retry() { if (dialog.open && offline) for (const l of LAYERS) if (l.id !== "imagery" && layers.get(l.id).on) void load(l.id); }
+  function retry() { if (dialog.open && offline) for (const l of LAYERS) if (l.id !== "imagery" && !LINES.has(l.id) && layers.get(l.id).on) void load(l.id); }
   function renderLayers() {
     reach();
     for (const spec of LAYERS) {
@@ -276,7 +312,7 @@ export function createWorld(dialog, deps) {
       const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : ["aurora", "imagery", "clouds", ...WINDS].includes(spec.id) ? null : showing(spec.id).length;
       count.textContent = !layer.on ? "" : layer.state === "loading" ? "…" : layer.state === "error" && !layer.at ? offline ? "" : "!" : at !== null && LIVE_ONLY.has(spec.id) ? "live only" : total === null ? "on" : (total ?? 0).toLocaleString("en-US");
       const asked = row.querySelector("button").getAttribute("aria-expanded") === "true", wrong = layer.on && layer.state === "error" && !offline;
-      note.textContent = !asked && wrong ? layer.note : [spec.note, layer.on ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
+      note.textContent = !asked && wrong ? layer.note : [spec.note, layer.on || !spec.hosts ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
       row.dataset.state = layer.state;
       // A layer that failed says why without being asked.
       note.hidden = !asked && !wrong;
@@ -287,7 +323,8 @@ export function createWorld(dialog, deps) {
   }
   function renderList() {
     // Aircraft pass by too fast to list, and mild weather is not an event.
-    const items = visible().filter(e => e.layer !== "aircraft" && e.layer !== "military" && (e.layer !== "weather" || e.weight >= 0.7)), box = $("list");
+    renderBars();
+    const items = visible().filter(e => !UNLISTED.has(e.layer) && (e.layer !== "weather" || e.weight >= 0.7)), box = $("list");
     const focus = document.activeElement?.dataset?.id;
     box.replaceChildren(...items.slice(0, 80).map(e => {
       const row = document.createElement("button"), title = document.createElement("strong"), meta = document.createElement("small");
@@ -305,7 +342,7 @@ export function createWorld(dialog, deps) {
     $("count").textContent = items.length > 80 ? `Top 80 of ${items.length}` : items.length ? String(items.length) : "";
     $("live").hidden = LAYERS.every(l => !l.core || layers.get(l.id).on);
   }
-  const find = id => LAYERS.flatMap(l => layers.get(l.id).items).find(e => e.id === id) ?? null;
+  const find = id => LAYERS.flatMap(l => layers.get(l.id).items).find(e => e.id === id) ?? (id.startsWith("cameras:@") ? cameraPlaces(layers.get("cameras").items).find(e => e.id === id) : null) ?? null;
   function choose(id, { fly = true } = {}) {
     placing++; endRide();
     let e = id && find(id);
@@ -316,7 +353,9 @@ export function createWorld(dialog, deps) {
     }
     const before = chosen?.layer;
     chosen = e || null;
+    clearTimeout(looking);
     if (chosen && STORY.has(chosen.layer)) paint(chosen.layer);
+    for (const line of LINES) if (layers.get(line).on && (before === line || chosen?.layer === line)) paint(line);
     if ((before === "sports") !== (chosen?.layer === "sports")) for (const id of STORY) if (id !== "sports" && layers.get(id).on) paint(id);
     globe?.showOrbit(chosen && ORBITS.has(chosen.layer) ? chosen.id : null);
     for (const row of $("list").children) row.setAttribute("aria-pressed", String(row.dataset.id === chosen?.id));
@@ -327,10 +366,39 @@ export function createWorld(dialog, deps) {
       dialog.dataset.panel = ""; renderTabs();
     }
     dialog.dataset.place = "false"; $("card-more").replaceChildren();
-    globe?.shade(chosen?.layer === "news" ? shapes.get(chosen.country) : null);
+    globe?.shade(chosen?.layer === "news" || chosen?.layer === "safety" ? shapes.get(chosen.country) : null);
     if (!chosen) { if (!brief) globe?.release(); return; }
-    renderCard(chosen); renderRides();
-    if (fly && chosen.lat !== null) void sail(position(chosen) ?? chosen);
+    renderCard(chosen); renderRides(); renderWatch();
+    // A city's cameras are only there to be seen from close by.
+    if (id.startsWith("cameras:@")) { if (!layers.get("imagery").on) void set("imagery", true); void sail(chosen); }
+    else if (fly && chosen.lat !== null) void sail({ ...(position(chosen) ?? chosen), ...(chosen.layer === "cameras" ? { height: 25_000 } : LINES.has(chosen.layer) || chosen.layer === "safety" ? { height: 7_000_000 } : {}) });
+  }
+  /** What a camera sees, or the way on from a country's colour to its card. */
+  function renderWatch() {
+    if (chosen?.layer === "safety") {
+      const more = document.createElement("button"); more.type = "button"; more.dataset.country = chosen.country; more.textContent = `More about ${spokenCountry(chosen.country)}`;
+      $("card-more").replaceChildren(more);
+    }
+    if (chosen?.layer !== "cameras" || !chosen.key) return;
+    const { id, site, key, title } = chosen, box = document.createElement("figure"), picture = document.createElement("img"), words = document.createElement("figcaption");
+    box.className = "w-camera"; picture.alt = `What the camera at ${title} sees`; picture.hidden = true; words.textContent = "Getting the picture…";
+    box.append(picture, words); $("card-more").replaceChildren(box);
+    const look = async () => {
+      try {
+        const bytes = new Uint8Array(await deps.invoke("world_camera", { site, key }));
+        if (chosen?.id !== id || !dialog.open) return;
+        // The page may show pictures only from itself, so the bytes go in as text.
+        const url = await new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = fail; reader.readAsDataURL(new Blob([bytes], { type: "image/jpeg" })); });
+        picture.src = url; picture.hidden = false;
+        words.textContent = `The latest picture, fetched at ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(Date.now())}. A new one is fetched each minute.`;
+      } catch (error) {
+        if (chosen?.id !== id) return;
+        words.textContent = `${besideOthers(String(error?.message ?? error))} I try again in a minute.`;
+      }
+      clearTimeout(looking);
+      if (chosen?.id === id && dialog.open) looking = setTimeout(() => { if (!document.hidden) void look(); else looking = setTimeout(look, 60_000); }, 60_000);
+    };
+    void look();
   }
   function renderCard(c) {
     const layer = LAYER[c.layer] ?? { color: "#e6b85c", label: "Place" };
@@ -506,7 +574,7 @@ export function createWorld(dialog, deps) {
   // Only the owner's own click on Allow records permission.
   function consent(then) {
     asked = then;
-    $("consent-hosts").textContent = [...new Set(LAYERS.flatMap(l => l.hosts.split(", ")).concat(LOOKUP_HOSTS))].join(", ");
+    $("consent-hosts").textContent = [...new Set(LAYERS.flatMap(l => l.hosts.split(", ")).concat(LOOKUP_HOSTS).filter(Boolean))].join(", ");
     $("consent").hidden = false; $("allow").focus();
     return Promise.resolve();
   }
@@ -519,6 +587,19 @@ export function createWorld(dialog, deps) {
     globe?.setTime(now(), jump);
     for (const l of LAYERS) if (!ORBITS.has(l.id) && layers.get(l.id).on) paint(l.id);
     renderTime(); renderLayers(); renderList();
+  }
+  /** When things happened: a bar for each three hours, in the colours of the layers. */
+  let barred = "";
+  function renderBars() {
+    const canvas = $("bars"), groups = Object.fromEntries(["news", "events", "quakes", "disasters"].filter(id => layers.get(id).on).map(id => [id, layers.get(id).items]));
+    const all = bars(groups), most = Math.max(4, ...all.map(b => b.total)), wide = Math.round(canvas.clientWidth * devicePixelRatio), high = Math.round(canvas.clientHeight * devicePixelRatio), now = `${wide}:${high}:${JSON.stringify(all)}`;
+    if (!wide || now === barred) return;
+    barred = now; canvas.width = wide; canvas.height = high;
+    const c = canvas.getContext("2d"), step = wide / BARS;
+    all.forEach((bar, i) => {
+      let y = high;
+      for (const [id, count] of Object.entries(bar.parts)) { const tall = Math.max(devicePixelRatio, count / most * high); c.fillStyle = LAYER[id].color; c.globalAlpha = 0.62; c.fillRect(i * step + step * 0.16, y - tall, step * 0.68, tall); y -= tall; }
+    });
   }
   function renderTime() {
     const slider = $("time"), hours = at === null ? 0 : (at - Date.now()) / 3_600_000;
@@ -652,6 +733,8 @@ export function createWorld(dialog, deps) {
     if (plan.action === "quakes") return tremors(plan);
     if (plan.action === "recent") return recent(plan);
     if (plan.action === "games") return games(plan);
+    if (plan.action === "cameras" || plan.action === "layer" && plan.on && plan.layer === "cameras") return watch(plan);
+    if (plan.action === "safety") return safe(plan);
     if (plan.action === "wind" || plan.action === "layer" && plan.on && WINDS.has(plan.layer)) return blow(plan);
     if (plan.action === "live") return setTime(null);
     if (plan.action === "home") { choose(null); caption(""); dialog.dataset.panel = ""; renderTabs(); globe?.home(globe.centre().lon); return; }
@@ -726,6 +809,38 @@ export function createWorld(dialog, deps) {
     if (list.length) { choose(list[0].id, { fly: false }); void sail({ lat: list[0].lat, lon: list[0].lon, height: 9_000_000 }); }
     const talk = brief = Date.now() + Math.random();
     turn(); caption(text, list[0]?.title ?? ""); await tell(text, talk);
+    if (talk === brief) { brief = 0; turn(); }
+  }
+  /** "Show me the cameras in London" */
+  async function watch({ name = "" }) {
+    const place = cameraPlace(name);
+    if (name && !place) { caption(`I have no street cameras in ${name}. I can show London, Finland, Los Angeles, San Francisco Bay and Hong Kong.`); return; }
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't open street cameras."); return; }
+    if (!consented()) { await consent(() => watch({ name })); return; }
+    if (at !== null) setTime(null);
+    choose(null); caption("Finding the street cameras…");
+    const run = ++placing, layer = layers.get("cameras");
+    await Promise.all([ready(), layer.on && layer.state === "ready" ? null : set("cameras", true)]);
+    if (run !== placing || !dialog.open) return;
+    const found = cameraPlaces(layer.items), here = place && found.find(e => e.site === place.id);
+    if (here) { caption(""); choose(here.id); return; }
+    caption(place || !found.length ? `I could not reach the street cameras${place ? ` in ${place.place}` : ""} just now.` : `Street cameras in ${found.map(e => CAMERAS.find(c => c.id === e.site).place).join(", ").replace(/, ([^,]+)$/, " and $1")}. Press one of the green marks.`);
+    if (!place && found.length) globe?.home(globe.centre().lon);
+  }
+  /** "How safe is Mexico?" */
+  async function safe({ country }) {
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't read the travel advice."); return; }
+    if (!consented()) { await consent(() => safe({ country })); return; }
+    if (at !== null) setTime(null);
+    choose(null); caption(`Checking the travel advice for ${spokenCountry(country)}…`);
+    const run = ++placing, layer = layers.get("safety");
+    await Promise.all([ready(), layer.on && layer.state === "ready" ? null : set("safety", true)]);
+    if (run !== placing || !dialog.open) return;
+    const e = find(`safety:${country}`);
+    if (!e) { caption(layer.state === "ready" ? `Neither list says anything about ${spokenCountry(country)}.` : "I could not reach the travel advice just now."); return; }
+    choose(e.id);
+    const words = safetyScript(e), talk = brief = Date.now() + Math.random();
+    turn(); caption(words, e.title); await tell(words, talk);
     if (talk === brief) { brief = 0; turn(); }
   }
   /** "Show me the NFL games" */
@@ -850,7 +965,8 @@ export function createWorld(dialog, deps) {
   }
 
   // ── Wiring ───────────────────────────────────────────────────────
-  $("layers").replaceChildren(...LAYERS.map(spec => {
+  $("layers").replaceChildren(...GROUPS.flatMap(([title, ids]) => { const head = document.createElement("h3"); head.textContent = title; return [head, ...ids.map(id => layerRow(LAYER[id]))]; }));
+  function layerRow(spec) {
     const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), dot = document.createElement("i"), name = document.createElement("span"), count = document.createElement("b"), more = document.createElement("button"), note = document.createElement("small");
     row.dataset.w = `layer-${spec.id}`; row.style.setProperty("--c", spec.color);
     box.type = "checkbox"; box.setAttribute("role", "switch"); box.addEventListener("change", () => void set(spec.id, box.checked));
@@ -859,13 +975,13 @@ export function createWorld(dialog, deps) {
     more.addEventListener("click", () => { more.setAttribute("aria-expanded", String(more.getAttribute("aria-expanded") !== "true")); renderLayers(); });
     name.textContent = spec.label; label.append(box, dot, name, count); row.append(label, more, note);
     return row;
-  }));
+  }
   const goLive = () => { if (!consented() && !blocked()) return consent(goLive); return Promise.all(LAYERS.filter(l => l.core && !layers.get(l.id).on).map(l => set(l.id, true))); };
   $("live").addEventListener("click", () => void goLive());
   $("brief").addEventListener("click", () => (dialog.dataset.briefing === "true" ? stopBriefing() : void startBriefing()));
   $("list").addEventListener("click", event => { const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); choose(row.dataset.id); } });
   $("look").addEventListener("click", event => { const button = event.target.closest("button"); if (button) setLook(button.value); });
-  $("card-more").addEventListener("click", event => { const way = event.target.closest("[data-ride]"); if (way) { if (way.dataset.ride) void ride(chosen.id, way.dataset.ride); else { stopBriefing(); choose(null); caption(""); } return; } const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); caption(""); choose(row.dataset.id); } });
+  $("card-more").addEventListener("click", event => { const way = event.target.closest("[data-ride]"); if (way) { if (way.dataset.ride) void ride(chosen.id, way.dataset.ride); else { stopBriefing(); choose(null); caption(""); } return; } const land = event.target.closest("[data-country]"); if (land) { void perform({ action: "fly", country: land.dataset.country }); return; } const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); caption(""); choose(row.dataset.id); } });
   $("back").addEventListener("click", () => go(steer.at - 1));
   $("next").addEventListener("click", () => go(steer.at + 1));
   $("hold").addEventListener("click", hold);
@@ -893,7 +1009,7 @@ export function createWorld(dialog, deps) {
   });
   for (const name of ["layers", "events"]) $(`${name}-tab`).addEventListener("click", () => { dialog.dataset.panel = dialog.dataset.panel === name ? "" : name; renderTabs(); });
   const renderTabs = () => { for (const name of ["layers", "events"]) $(`${name}-tab`).setAttribute("aria-expanded", String(dialog.dataset.panel === name)); };
-  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); clearTimeout(again); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, restAfter()); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
+  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); clearTimeout(again); clearTimeout(looking); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, restAfter()); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
   globalThis.addEventListener("online", () => setTimeout(retry, 1500));
   document.addEventListener("visibilitychange", () => { if (!dialog.open) return; if (document.hidden) globe?.stop(); else globe?.start(); });
   function renderVoice() {

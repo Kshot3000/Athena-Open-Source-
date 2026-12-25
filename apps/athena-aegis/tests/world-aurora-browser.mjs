@@ -11,7 +11,7 @@ const forecast = JSON.stringify({ "Forecast Time": new Date().toISOString(), coo
 const native = (command, args) => { if (command === "world_feed" && args.id === "aurora") return { text: forecast, fetched_at: Date.now(), stale: false, note: "" }; throw new Error("Not in this stand-in"); };
 const app = await launch(process.argv[2] ?? "/tmp/world-aurora", { native, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 try {
-  const { page, shot, errors } = await app.open({ viewport: { width: 900, height: 640 } }, { storage: { "athena.world.sources.v5": "yes" } });
+  const { page, shot, errors } = await app.open({ viewport: { width: 900, height: 640 } }, { storage: { "athena.world.sources.v6": "yes" } });
   await page.evaluate(() => document.getElementById("nav-world").click()); await page.waitForSelector("#world[open]");
   const box = page.locator("#world input[type=checkbox]").and(page.getByLabel(/Aurora forecast/));
   const turn = on => box.evaluate((node, on) => { if (node.checked !== on) node.click(); }, on);

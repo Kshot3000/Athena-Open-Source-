@@ -28,9 +28,22 @@ export const LAYERS = Object.freeze([
   { id: "military", label: "Military aircraft", feeds: ["military"], color: "#9fb8ff", hosts: "api.adsb.lol", note: "Aircraft broadcasting their position now. Data: adsb.lol, ODbL.", refresh: 60 },
   { id: "aircraft", label: "Aircraft in view", feeds: ["aircraft"], color: "#8fd3ff", hosts: "api.adsb.lol", note: "Within 250 nautical miles of the centre of your view, sent rounded to a whole degree. Data: adsb.lol, ODbL.", refresh: 30 },
   { id: "gps", label: "GPS trouble", feeds: ["aircraft", "military"], color: "#ff5c8a", hosts: "api.adsb.lol", note: "Areas where aircraft report poor GPS accuracy. Jamming is one possible cause, not proof.", refresh: 60 },
+  { id: "hotspots", label: "Fires from space", feeds: ["hotspots"], color: "#ff7a2f", hosts: "firms.modaps.eosdis.nasa.gov", note: "Heat that NASA's Aqua and Terra satellites saw in the past day. Volcanoes and gas flares show too.", refresh: 3600 },
+  { id: "safety", label: "Country safety", feeds: ["advice", "stability"], color: "#ff9142", hosts: "cadataapi.state.gov, api.worldbank.org", note: "Green, yellow, orange and red are levels 1 to 4 of the US State Department's travel advice. The World Bank's yearly stability score is on each country's card.", refresh: 21600 },
+  { id: "cameras", label: "Street cameras", feeds: ["cameras-london", "cameras-finland", "cameras-la", "cameras-bay", "cameras-hongkong"], color: "#7df0c8", hosts: "api.tfl.gov.uk, s3-eu-west-1.amazonaws.com, tie.digitraffic.fi, weathercam.digitraffic.fi, cwwp2.dot.ca.gov, static.data.gov.hk, tdcctv.data.one.gov.hk",
+    note: "Public traffic cameras in London, Finland, Los Angeles, San Francisco Bay and Hong Kong. No worldwide source is free.", refresh: 86400 },
+  { id: "cables", label: "Undersea cables", feeds: [], file: "cables", color: "#4fd8ff", hosts: "", note: "Internet and phone cables mapped by OpenStreetMap volunteers, ODbL. Many of the world's cables are missing. Works offline.", refresh: 0 },
+  { id: "pipelines", label: "Pipelines", feeds: [], file: "pipelines", color: "#ffd27a", hosts: "", note: "Gas and hydrogen pipelines of 150 km and more, from Global Energy Monitor, CC BY 4.0. Oil pipelines are missing. Works offline.", refresh: 0 },
   { id: "exploited", label: "Exploited software flaws", feeds: ["exploited"], color: "#c79bff", hosts: "cisa.gov", note: "Newest entries in the CISA list. They have no location, so they appear in the list only.", refresh: 21600 },
 ].map(layer => Object.freeze(layer)));
 export const LAYER = Object.freeze(Object.fromEntries(LAYERS.map(layer => [layer.id, layer])));
+
+/** The list is long, so it comes in parts. */
+export const GROUPS = Object.freeze([
+  ["Happening now", ["news", "sports", "weather", "disasters", "quakes", "events", "hotspots"]],
+  ["In the sky", ["clouds", "wind", "jet", "aurora", "stations", "starlink", "aircraft", "military", "gps"]],
+  ["On the ground", ["imagery", "safety", "cameras", "cables", "pipelines", "exploited"]],
+]);
 
 export const DAY = 86_400_000;
 export const TIMELINE_DAYS = 7;

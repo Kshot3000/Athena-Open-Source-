@@ -6,6 +6,7 @@ import { json2satrec } from "./vendor/satellite/io.js";
 import { gstime, propagate } from "./vendor/satellite/propagation.js";
 import { eciToEcf } from "./vendor/satellite/transforms.js";
 import { LAYER } from "./world-feeds.mjs";
+import { lineColor, nearestLine, stepped } from "./world-lines.mjs";
 import { ahead } from "./world-place.mjs";
 import { createStreams } from "./world-streams.mjs";
 import { isLight } from "./light.mjs";
@@ -162,6 +163,8 @@ void main() {
   out_FragColor = vec4(mix(seen.rgb, vec3(0.36, 0.62, 1.0), over) + blue * air * day * away * strength, seen.a);
 }`;
 const GLOW = { glowOnly: false, contrast: 110, brightness: -0.5, delta: 1.2, sigma: 2.4, stepSize: 2.2 };
+// Metres above the sea a cable is drawn, and how many points beside it still press it.
+const LINE_HEIGHT = 7000, LINE_REACH = 11;
 export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   globalThis.CESIUM_BASE_URL = ASSETS;
   const C = await import("./vendor/cesium/index.js");
@@ -308,6 +311,75 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       }));
     }
     marks.set(layer, group); looked = null; draw();
+  }
+
+  /** Many small marks, one for each entry. Fires glow by their strength; street
+   *  cameras are plain dots with a dark rim, so a city full of them stays readable. */
+  function setDots(layer, items) {
+    drop(layer);
+    for (const [id, e] of entities) if (e.layer === layer) { entities.delete(id); signs.delete(id); }
+    if (items.length) {
+      const fire = layer === "hotspots", group = scene.primitives.add(new C.PointPrimitiveCollection()), near = fire ? new C.NearFarScalar(1.5e6, 2.4, 1.6e7, 0.8) : new C.NearFarScalar(4e4, 1.4, 1e6, 0.5);
+      const base = color(LAYER[layer].color, fire ? 0.85 : 1), hot = color("#ffd08a"), rim = fire ? color("#ff3d0a", 0.35) : color("#04121c", 0.9);
+      for (const e of items) {
+        entities.set(e.id, e);
+        const strong = fire ? Math.max(0, (e.weight - 0.25) / 0.35) : 0;
+        group.add({ id: e.id, position: at(e.lat, e.lon, fire ? 5000 : 60), pixelSize: fire ? 1.6 + strong * 4 : 8, color: strong > 0.6 ? hot : base, outlineColor: rim, outlineWidth: fire ? strong * 3 : 2, scaleByDistance: near });
+      }
+      marks.set(layer, group);
+    }
+    draw();
+  }
+
+  /** Cables and pipelines. The picked one is wide and bright. */
+  const lineSets = new Map();
+  function setLines(layer, items, picked = null) {
+    let set = lineSets.get(layer);
+    if (set?.items !== items) {
+      drop(layer); lineSets.delete(layer);
+      for (const [id, e] of entities) if (e.layer === layer) entities.delete(id);
+      if (!items.length) { draw(); return; }
+      const group = scene.primitives.add(new C.PolylineCollection()), kinds = new Map();
+      set = { items, byId: new Map(), picked: null };
+      for (const e of items) {
+        entities.set(e.id, e);
+        const css = lineColor(e), plain = kinds.get(css) ?? C.Material.fromType("Color", { color: color(css, 0.62) }); kinds.set(css, plain);
+        // A long straight stretch would cut through the round Earth.
+        set.byId.set(e.id, { plain, css, lines: e.lines.map(line => group.add({ id: e.id, width: 1.6, material: plain,
+          positions: stepped(line).map(([lon, lat]) => at(lat, lon, LINE_HEIGHT)) })) });
+      }
+      lineSets.set(layer, set); marks.set(layer, group);
+    }
+    if (set.picked !== picked) {
+      const paint = (id, width, material) => { for (const line of set.byId.get(id)?.lines ?? []) { line.width = width; line.material = material; } };
+      const before = set.byId.get(set.picked), next = set.byId.get(picked);
+      if (before) paint(set.picked, 1.6, before.plain);
+      if (next) paint(picked, 9, C.Material.fromType("PolylineGlow", { color: C.Color.lerp(color(next.css), C.Color.WHITE, 0.45, new C.Color()), glowPower: 0.3 }));
+      set.picked = picked;
+    }
+    draw();
+  }
+
+  /** A colour for each country, as a picture over the whole Earth. */
+  function setCountries(painted) {
+    drop("countries");
+    if (painted?.length) {
+      const wide = light || host.clientWidth < 700 ? 2048 : 4096, canvas = document.createElement("canvas");
+      canvas.width = wide; canvas.height = wide / 2;
+      const c = canvas.getContext("2d"), scale = wide / 360;
+      for (const { css, polygons } of painted) {
+        c.fillStyle = css; c.beginPath();
+        // A shape that crosses 180 degrees is drawn once on either side.
+        for (const shift of [-360, 0, 360]) for (const ring of polygons.flat()) ring.points.forEach(([lon, lat], i) => c[i ? "lineTo" : "moveTo"]((lon + shift + 180) * scale, (90 - lat) * scale));
+        c.fill("evenodd");
+      }
+      const material = new C.Material({ fabric: { type: "AthenaCountries", uniforms: { image: C.Material.DefaultImageId }, source: "czm_material czm_getMaterial(czm_materialInput m){czm_material r=czm_getDefaultMaterial(m);vec4 c=texture(image,m.st);r.diffuse=c.rgb;r.alpha=c.a*.38;return r;}" }, translucent: true });
+      material.uniforms.image = canvas;
+      marks.set("countries", scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false,
+        geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 6000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }),
+        appearance: new C.EllipsoidSurfaceAppearance({ flat: true, aboveGround: true, translucent: true, material }) })));
+    }
+    draw();
   }
 
   function setGps(cells) {
@@ -617,10 +689,20 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     draw();
   }
 
+  // Cesium's own picking misses lines this thin, so the nearest one is measured,
+  // at the height they are drawn.
+  const raised = new C.Ellipsoid(6_378_137 + LINE_HEIGHT, 6_378_137 + LINE_HEIGHT, 6_356_752 + LINE_HEIGHT);
+  function lineAt(position) {
+    const p = lineSets.size ? camera.pickEllipsoid(position, raised) : null;
+    if (!p) return null;
+    const g = C.Cartographic.fromCartesian(p, raised), pixel = 2 * Math.tan((camera.frustum.fovy ?? 1) / 2) * C.Cartesian3.distance(camera.positionWC, p) / Math.max(1, scene.canvas.clientHeight);
+    return nearestLine([...lineSets.values()].flatMap(set => set.items), C.Math.toDegrees(g.longitude), C.Math.toDegrees(g.latitude), LINE_REACH * pixel / 111_195);
+  }
   const handler = new C.ScreenSpaceEventHandler(scene.canvas);
   handler.setInputAction(({ position }) => {
     const hit = scene.pick(position, 12, 12);
-    if (typeof hit?.id === "string") { onPick(hit.id, null); return; }
+    const id = typeof hit?.id === "string" ? hit.id : lineAt(position);
+    if (id) { onPick(id, null); return; }
     const ground = camera.pickEllipsoid(position, scene.globe.ellipsoid), g = ground && C.Cartographic.fromCartesian(ground);
     onPick(null, g ? { lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude) } : null);
   }, C.ScreenSpaceEventType.LEFT_CLICK);
@@ -646,7 +728,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const overlay = new C.Cartesian2(), normal = new C.Cartesian3(), toCamera = new C.Cartesian3();
 
   return {
-    setEntities, setGps, setAurora, setSatellites, setImagery, setWind, setTracks, setLook, setClouds, shade, showOrbit, satellite, ride, level, whereabouts,
+    setEntities, setDots, setLines, setCountries, setGps, setAurora, setSatellites, setImagery, setWind, setTracks, setLook, setClouds, shade, showOrbit, satellite, ride, level, whereabouts,
     entity: id => entities.get(id) ?? null,
     /** Move the sun, the shadow line and every satellite to this moment. */
     setTime(ms, jump = false) {
