@@ -54,6 +54,7 @@
 <link rel="stylesheet" href="./cook.css">
 <link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./qr.css">
+<link rel="stylesheet" href="./cards.css">
 <link rel="stylesheet" href="./scan.css">
 <link rel="stylesheet" href="./password.css">
 <link rel="stylesheet" href="./guess.css">
@@ -159,6 +160,7 @@
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
+          <button type="button" id="nav-cards" class="ability" aria-haspopup="dialog" aria-controls="cards"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cards.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Greeting cards</b></strong><span class="ability-line">Cards to send, or to print and fold</span></span></button>
           <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">Make one, or read any code</span></span></button>
           <button type="button" id="nav-password" class="ability" aria-haspopup="dialog" aria-controls="password"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-password.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Strong passwords</b></strong><span class="ability-line">Easy to remember, hard to guess</span></span></button>
         </div>
@@ -1772,6 +1774,36 @@
   <svg class="lists-sky" data-lists="sky" aria-hidden="true"></svg>
   <p class="lists-hint" data-lists="hint" hidden>Each thing you add becomes a star here. Tick them all off and the constellation lights up.</p>
   <p class="lists-status" data-lists="status" role="status"><span data-lists="said"></span><button type="button" data-lists="undo" hidden>Undo</button></p>
+</dialog>
+<dialog id="cards" class="pulse cards" aria-labelledby="cards-title">
+  <header class="pulse-bar">
+    <h2 id="cards-title" tabindex="-1">Greeting cards</h2>
+    <button type="button" class="pulse-close" data-gc="close" aria-label="Close Greeting cards">×</button>
+  </header>
+  <form class="gc-make" data-gc="form" autocomplete="off" novalidate>
+    <div class="gc-two">
+      <label class="gc-line"><span>What is it for?</span><select data-gc="kind"></select></label>
+      <label class="gc-line"><span>For whom</span><input data-gc="name" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+    </div>
+    <div class="gc-group" role="group" aria-label="The picture">
+      <p aria-hidden="true">The picture</p>
+      <div class="gc-designs" data-gc="designs"></div>
+      <div class="gc-chips"><button type="button" data-gc="photo"><span data-gc="photoWords">Your photo</span></button><button type="button" data-gc="noPhoto">Without the photo</button></div>
+      <input type="file" data-gc="file" accept="image/*" hidden aria-label="A photo for the front">
+    </div>
+    <label class="gc-line"><span>On the front</span><input data-gc="title" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
+    <label class="gc-line"><span>Inside</span><textarea data-gc="words" maxlength="900" rows="5"></textarea></label>
+    <div class="gc-chips" role="group" aria-label="Other words"><button type="button" data-gc-tone="warm">Warm</button><button type="button" data-gc-tone="funny">Funny</button><button type="button" data-gc-tone="short">Short</button><button type="button" data-gc="another">Other words</button><button type="button" data-gc="own">Your own words</button></div>
+    <label class="gc-line"><span>From</span><input data-gc="from" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+  </form>
+  <section class="gc-show" aria-label="Your card">
+    <div class="gc-stage"><div class="gc-card" data-gc="card" data-open="false">
+      <canvas data-gc="inside" role="img"></canvas>
+      <div class="gc-cover"><canvas data-gc="front" role="img"></canvas><i></i></div>
+    </div></div>
+    <div class="gc-acts"><button type="button" data-gc="turn" aria-pressed="false"><span data-gc="turnWords">Open the card</span></button><button type="button" class="gc-gold" data-gc="save">Save picture</button><button type="button" data-gc="print">PDF to print and fold</button></div>
+    <p class="gc-said" data-gc="said" role="status"></p>
+  </section>
 </dialog>
 <dialog id="qr" class="pulse qr" aria-labelledby="qr-title">
   <header class="pulse-bar">

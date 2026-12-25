@@ -1,0 +1,35 @@
+# Greeting cards
+
+Athena makes a card with a painted front and words inside, to send as a picture or to print and fold. Ask for one in the chat, or open **Greeting cards** under **Create**. On the PC and on the phone, with no internet and no model.
+
+- "Make a birthday card for my mom", "Make a card for my dad's 70th birthday from Kim"
+- "I need a get well card for my friend Tom", "Design a funny birthday card for Uncle Bob"
+- In the app's other languages too: "Fais une carte d'anniversaire pour ma mère", "Mach mir eine Geburtstagskarte für Oma"
+
+"Write a card for my mom" and "What do I write in a card for my boss" still get the words alone, in the chat. When the request tells something about the person ("who loves golf"), her model writes, also in the chat.
+
+## The page
+
+- Eighteen occasions, eight painted fronts, and an own photo on the front if wanted.
+- **Warm**, **Funny** and **Short** change the words, **Other words** gives the next ones. Everything can be written by hand, and **Your own words** brings that back after looking at others. In the other languages there are two texts for each occasion and no choice of tone.
+- Press the card to open and close it.
+- **Save picture** gives one PNG with the front and the words beside each other.
+- **PDF to print and fold** gives one page, printed on one side. Fold the top half back, then fold it like a book. The paper is Letter where that is used and A4 elsewhere.
+
+## What is kept
+
+Nothing is stored or sent. A card that was begun waits while the app is open, and is gone when it closes. The sentence that asked for it is in the chat like any other.
+
+## How it is built
+
+- `ui/cards-art.mjs`: the eight fronts, the page with the words, the sheet that folds and the picture to send, all drawn on a canvas by the app itself. A front is the same every time.
+- `ui/cards-words.mjs`: the occasions and the words, together with those in `ui/card-words.mjs`, which the chat uses.
+- `ui/cards-source.mjs`: the sentences that ask for a card.
+- `ui/cards-view.mjs` and `ui/cards.css`: the page.
+
+## Checking it
+
+- `node --test tests/cards.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/cards-browser.mjs <folder>` makes cards on a PC and a phone, and folds the saved sheet by calculation to see that the words are inside and upright.
+
+Not yet printed on paper, and not yet seen on a real PC or a real phone. The words in the other languages were not read by native speakers.

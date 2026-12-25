@@ -1,0 +1,47 @@
+/* CARDS-1. Bar, panels and the gold button are pulse.css and view-frame.css. */
+.cards {background:radial-gradient(ellipse 60% 60% at 66% 46%,var(--a-glow),var(--a-night))}
+.cards h2:focus {outline:none}
+.cards [hidden] {display:none!important}
+.cards[open] {display:grid;grid-template:auto minmax(0,1fr)/minmax(0,calc(480*var(--a-px))) minmax(0,calc(640*var(--a-px)));justify-content:center;gap:calc(18*var(--a-px)) calc(48*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
+dialog.pulse.cards .pulse-bar {position:relative;inset:auto;grid-column:1/-1}
+.gc-make {align-self:center;min-width:0;display:grid;gap:calc(13*var(--a-px));margin:0;padding:calc(20*var(--a-px)) calc(24*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
+.gc-two {display:grid;grid-template-columns:1fr 1fr;gap:calc(14*var(--a-px))}
+.gc-line {display:grid;gap:calc(5*var(--a-px));min-width:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
+.gc-line :is(input,textarea,select) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.45 var(--a-face)}
+.gc-line textarea {display:block;resize:none;height:calc(138*var(--a-px))}
+.gc-chips {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+dialog.pulse.cards .gc-chips button {min-height:var(--a-tap);padding:0 calc(15*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1.2 var(--a-face)}
+dialog.pulse.cards .gc-chips button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+.gc-group {margin:0;padding:0;border:0;min-width:0;display:grid;gap:calc(8*var(--a-px))}
+.gc-group>p {margin:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
+.gc-designs {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(8*var(--a-px))}
+dialog.pulse.cards .gc-designs button {display:block;min-height:0;min-width:0;padding:0;border:2px solid transparent;border-radius:calc(9*var(--a-px));background:var(--a-card);overflow:hidden}
+dialog.pulse.cards .gc-designs button[aria-pressed=true] {border-color:var(--a-gold)}
+.gc-designs canvas {display:block;width:100%;height:auto;aspect-ratio:var(--card-shape)}
+
+.gc-show {align-self:center;min-width:0;display:grid;justify-items:center;gap:calc(16*var(--a-px));text-align:center;overflow:clip;overflow-clip-margin:calc(20*var(--a-px))}
+.gc-stage {width:100%;display:grid;justify-items:center;perspective:calc(1900*var(--a-px))}
+.gc-card {position:relative;width:min(72%,62vh*var(--card-shape),calc(480*var(--a-px)));aspect-ratio:var(--card-shape);cursor:pointer;transform:rotateX(3deg) rotateY(-9deg);transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+/* Open, it is 1.37 cards wide: that is the 72% above, and half of the rest the way it moves. */
+.gc-card[data-open=true] {transform:translateX(18.5%)}
+.gc-card canvas {display:block;width:100%;height:100%;border-radius:calc(4*var(--a-px)) calc(10*var(--a-px)) calc(10*var(--a-px)) calc(4*var(--a-px));box-shadow:0 calc(20*var(--a-px)) calc(50*var(--a-px)) rgb(0 0 0/.5)}
+.gc-cover {position:absolute;inset:0;transform-origin:left;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1);transform:translateZ(1px)}
+.gc-card[data-open=true] .gc-cover {transform:rotateY(-112deg)}
+.gc-cover>* {position:absolute;inset:0;backface-visibility:hidden}
+.gc-cover i {transform:rotateY(180deg);border-radius:calc(10*var(--a-px)) calc(4*var(--a-px)) calc(4*var(--a-px)) calc(10*var(--a-px));background:linear-gradient(90deg,#e9e0cf,#fffaf0 70%,#d9cfbd)}
+@media (prefers-reduced-motion:reduce) {.gc-card,.gc-cover {transition:none}}
+:root[data-motion=paused] :is(.gc-card,.gc-cover) {transition:none}
+.gc-acts {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
+.gc-said {box-sizing:border-box;margin:0;min-height:3em;max-width:calc(520*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.5;text-wrap:balance}
+.gc-said[data-tone=error] {color:var(--a-bad)}
+
+@media (max-width:820px) {
+ .cards[open] {grid-template:auto auto auto/minmax(0,1fr);align-content:start;gap:calc(14*var(--a-px))}
+ /* The cover swings out past the edge of the screen. */
+ .gc-show {grid-row:2;overflow-clip-margin:0;margin-inline:calc(-1*var(--view-gap));padding:calc(6*var(--a-px)) var(--view-gap) 0}
+ .gc-card {width:min(66vw,44vh)}
+ .gc-said {min-height:1.5em}
+ .gc-make {padding:calc(16*var(--a-px))}
+ .gc-designs {grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(10*var(--a-px))}
+ .gc-line textarea {height:calc(170*var(--a-px))}
+}
