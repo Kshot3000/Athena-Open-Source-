@@ -46,13 +46,13 @@ button.who-go:is(:hover,[data-asked]):not(:disabled) .who-face:not(.who-plus) {o
 .profiles .who-end {display:flex;flex-wrap:wrap;gap:var(--a-gap-3)}
 .about-dialog.profiles .who-end .who-do:not([role=switch]) {border-color:var(--a-gold);background:var(--a-gold);color:var(--a-gold-ink)}
 .about-dialog.profiles .who-end .who-remove:not([role=switch]) {border-color:var(--a-bad);color:var(--a-bad)}
-.profiles .who-rows {margin-top:var(--a-gap-4);border-top:1px solid var(--a-line)}
+.profiles .who-rows {margin:var(--a-gap-4) calc(var(--a-gap-2)*-1) 0;border-top:1px solid var(--a-line)}
 .profiles .who-rows:not(:has(>.who-row:not([hidden]))) {display:none}
-.profiles .who-rows .who-row:not([role=switch]) {display:flex;align-items:center;gap:var(--a-gap-3);width:calc(100% + var(--a-gap-2)*2);min-height:calc(var(--a-tap) + 8px);margin:0 calc(var(--a-gap-2)*-1);padding:var(--a-gap-2);border:0;border-radius:var(--a-round-s);font-weight:500;text-align:left}
+.profiles .who-rows .who-row:not([role=switch]) {display:flex;align-items:center;gap:var(--a-gap-3);width:100%;min-height:calc(var(--a-tap) + 8px);padding:var(--a-gap-2);border:0;border-radius:var(--a-round-s);font-weight:500;text-align:left}
 .profiles .who-row span {flex:1}
 .profiles .who-row::after {content:"";flex:none;width:.5em;height:.5em;margin:0 .3em;border:solid var(--a-ink-3);border-width:0 2px 2px 0;rotate:45deg;translate:0 -.15em}
 .profiles .who-row[aria-expanded=true]::after {rotate:-135deg;translate:0 .15em}
-.profiles .who-rows section {padding:0 0 var(--a-gap-4)}
+.profiles .who-rows section {padding:0 var(--a-gap-2) var(--a-gap-4)}
 .profiles .who-rows section .who-end {margin-top:var(--a-gap-3)}
 .profiles .who-rows section form .who-end {margin-top:0}
 .profiles .who-pick {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
