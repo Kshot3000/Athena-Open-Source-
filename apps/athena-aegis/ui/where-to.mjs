@@ -85,6 +85,7 @@ const PLACES = [
   ["Instruments", "instruments?", "open instruments"],
   ["the piano", "piano", "open the piano"],
   ["Chess", "chess|chess ?board|chess game|game of chess", "open chess"],
+  ["Scan papers", "(?:(?:paper|document|page|receipt) )?scanner|scan papers|scanning", "scan papers"],
   ["PDF pages", "pdfs?(?: (?:pages?|editor|tools?))?", "open PDF pages"],
   ["Guess the word", "guess the word|word (?:game|puzzle)s?", "open guess the word"],
   ["Library", "(?:free |book )?library|free (?:e-?)?books", "open the library"],

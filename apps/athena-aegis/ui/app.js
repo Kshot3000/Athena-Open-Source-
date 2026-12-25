@@ -206,6 +206,8 @@ import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
 import { parseTextRequest, textAnswer } from "./text-source.mjs";
 import { createTextReader } from "./text-reader.mjs";
 import { createPdfView } from "./pdf-view.mjs";
+import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
+import { createScanView } from "./scan-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
@@ -4987,6 +4989,9 @@ function handleLawRequest(request,content,t,options={}){
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
 const pdfView=createPdfView($("pdf"),{save:saveMadeFile,locale:LOCALE});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
+// SCAN-PAPER-1: papers in front of the camera, or photos of them, become one clean PDF.
+const scanView=createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}});
+$("nav-scan").addEventListener("click",()=>{closeMenu();scanView.open();});
 /** What her last answer wrote down or looked up, which is what "make that 15" means. */
 const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
 function handleTrackRequest(request,content,t,options={}){
@@ -5595,6 +5600,9 @@ async function sendMessage(options={}){
   if(lawRequest){const lt=current();if(lt&&handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
   if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
+  // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
+  const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
+  if(scanRequest){const st=current();if(st){const file=scanRequest.here?photoFile(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}
   // CUT-OUT-1: with a photo in the chat, "remove the background" is about that one.
   const cutRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCutRequest(said,{photo:!!current()?.photo}):null;
   // READ-TEXT-1: "copy the text from this photo", also on a phone, where her brain cannot see.
@@ -6501,7 +6509,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -7126,5 +7134,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseCutRequest(said),said=>parseTextRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,parseGuessRequest,parseSudokuRequest,parseSolitaireRequest,parseWorkoutRequest,parseTunerRequest,parseKidsRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said)
 ]),3000);

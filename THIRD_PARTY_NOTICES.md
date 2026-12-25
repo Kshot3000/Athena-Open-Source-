@@ -852,6 +852,15 @@ the licenses recorded in `athena/models.json`.
   `manifest.json` (SHA-256 of every file); `apps/athena-aegis/scripts/vendor-zxing.mjs` checks npm's own SHA-512
   and is the only way they change. Its built-in download address is never used.
 
+## scanic (finding and straightening a photographed page, SCAN-PAPER-1)
+
+- scanic 2.0.0, https://github.com/marquaye/scanic, npm `scanic`. MIT, Copyright (c) 2025 marquaye.
+- One unmodified file of 152 KB with its WebAssembly inside, in `apps/athena-aegis/ui/vendor/scanic/` with its
+  licence and `manifest.json` (SHA-256 of both); `apps/athena-aegis/scripts/vendor-scanic.mjs` checks npm's own
+  SHA-512 and is the only way they change.
+- Its optional trained detector (npm `scanic-ml`) is NOT included: the pictures it was trained on are published
+  under a licence named only "other". Do not add it.
+
 ## TradingView Lightweight Charts
 
 - Project: https://github.com/tradingview/lightweight-charts, npm lightweight-charts 5.4.0

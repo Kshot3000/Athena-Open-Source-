@@ -1,0 +1,96 @@
+/* SCAN-PAPER-1. Bar and buttons are pulse.css and view-frame.css, the first page is start-page.css. */
+.scan:is([open],.leaving) {display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:calc(12*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(calc(12*var(--a-px)),env(safe-area-inset-bottom))}
+.scan .pulse-bar {position:static}
+.scan h2:focus {outline:none}
+.scan [hidden],.scan:not([data-state=none]) .scan-first,.scan:not([data-state=camera]) .scan-camera,.scan:not([data-state=pages]) .scan-pages,.scan:not([data-state=edges]) .scan-edges {display:none!important}
+.scan-first {grid-area:2/1/-1/-1;overflow:hidden auto}
+.scan .scan-first .pulse-actions button {min-width:calc(200*var(--a-px));min-height:calc(48*var(--a-px));font-size:var(--a-type-lead)}
+.scan-said {grid-area:3/1;margin:0;min-height:1.4em;color:var(--a-ink-2);line-height:1.4;overflow-wrap:anywhere}
+.scan[data-state=none] .scan-said {justify-self:center;text-align:center}
+.scan[data-state=camera] .scan-said:empty {display:none}
+.scan-said[data-tone=error] {color:var(--a-bad)}
+.scan-said[data-tone=note] {color:var(--a-ink)}
+
+/* A picture as large as its place allows, in its own shape, with a box round it that lines can be drawn in. */
+.scan-stage {min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
+.scan-view,.scan-sheet {--fit:min(100cqw,100cqh*var(--wide,.7));width:var(--fit);aspect-ratio:var(--wide,.7)}
+.scan-view {position:relative}
+.scan-view :is(video,svg,canvas:not(.scan-loupe)) {position:absolute;inset:0;width:100%;height:100%;display:block}
+.scan-view video {object-fit:fill;border-radius:var(--a-round-m);background:var(--a-panel)}
+.scan-sheet {display:block;background:#fff;box-shadow:0 0 calc(70*var(--a-px)) rgb(120 200 255/.24)}
+.scan-pages .scan-stage {padding:calc(6*var(--a-px))}
+
+/* The camera, with a line round the page she sees. */
+.scan-camera {grid-area:2/1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:calc(12*var(--a-px))}
+.scan-camera polygon {fill:rgb(127 212 255/.16);stroke:var(--a-light);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.scan-view[data-seen=steady] polygon {fill:rgb(255 210 122/.18);stroke:var(--a-gold)}
+.scan-view[data-flash]::after {content:"";position:absolute;inset:0;border-radius:var(--a-round-m);background:#fff;opacity:0;animation:scan-flash .3s ease-out}
+@keyframes scan-flash {from {opacity:.6}}
+.scan-aim {margin:0;min-height:1.45em;text-align:center;text-wrap:balance;font-size:var(--a-type-lead);line-height:1.45;color:var(--a-ink)}
+.scan-shutter {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--a-gap-4);padding-bottom:calc(6*var(--a-px))}
+.scan-shutter>[data-scan=finish] {justify-self:end;min-width:calc(96*var(--a-px))}
+dialog.pulse.scan button.scan-shoot {box-sizing:border-box;width:calc(72*var(--a-px));height:calc(72*var(--a-px));padding:0;border:calc(4*var(--a-px)) solid var(--a-night);border-radius:50%;background:var(--a-gold);box-shadow:0 0 0 calc(3*var(--a-px)) var(--a-gold)}
+dialog.pulse.scan button.scan-shoot:active {scale:.94}
+dialog.pulse.scan button.scan-shoot:disabled {opacity:.55}
+.scan-taken {justify-self:start;display:grid;place-items:center;min-width:calc(34*var(--a-px));height:calc(34*var(--a-px));border-radius:var(--a-pill);background:var(--a-raised);color:var(--a-ink);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* The pages: one is large, the others wait below it, and what can be done stands beside it. */
+.scan-pages {grid-area:2/1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,calc(380*var(--a-px)));gap:calc(12*var(--a-px)) calc(28*var(--a-px))}
+.scan-pages .scan-stage {grid-area:1/1}
+.scan-pages:has(.scan-strip[hidden]) .scan-stage {grid-area:1/1/-1/2}
+.scan-strip {grid-area:2/1;position:relative;display:flex;gap:calc(8*var(--a-px));overflow:auto hidden;scrollbar-width:none;padding:calc(3*var(--a-px))}
+.scan-strip::-webkit-scrollbar {display:none}
+.scan-strip::before,.scan-strip::after {content:"";flex:1 0 0}
+dialog.pulse.scan button.scan-small {flex:none;position:relative;display:grid;place-items:center;width:calc(66*var(--a-px));height:calc(84*var(--a-px));padding:calc(5*var(--a-px));overflow:hidden;opacity:.7}
+dialog.pulse.scan button.scan-small:is(:hover,[aria-current]) {opacity:1}
+dialog.pulse.scan button.scan-small[aria-current] {border-color:var(--a-light);box-shadow:0 0 0 1px var(--a-light)}
+dialog.pulse.scan button.scan-small[data-unsure] {border-color:var(--a-gold)}
+.scan-small canvas {max-width:100%;max-height:100%;min-height:0;background:#fff}
+.scan-small span {position:absolute;right:calc(4*var(--a-px));bottom:calc(4*var(--a-px));display:grid;place-items:center;min-width:calc(20*var(--a-px));height:calc(20*var(--a-px));border-radius:var(--a-pill);background:var(--a-night);color:var(--a-ink);font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
+.scan-side {grid-area:1/2/-1/3;align-self:center;max-height:100%;overflow:hidden auto;box-sizing:border-box;display:grid;gap:calc(18*var(--a-px));padding:calc(22*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
+.scan-count {margin:0;font:500 calc(24*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
+.scan-looks {display:flex;gap:calc(4*var(--a-px));padding:calc(4*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-night)}
+dialog.pulse.scan .scan-looks button {flex:1 1 0;min-width:0;min-height:var(--a-tap);height:auto;padding:calc(6*var(--a-px));border:0;border-radius:calc(var(--a-round-m) - 4*var(--a-px));background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1.25 var(--a-face);white-space:normal;text-wrap:balance}
+dialog.pulse.scan .scan-looks button:hover {background:var(--a-card)}
+dialog.pulse.scan .scan-looks button[aria-pressed=true] {background:var(--a-raised);color:var(--a-ink)}
+.scan-tools,.scan-do {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+.scan-side :is(.scan-tools,.scan-do) button {flex:1 1 auto}
+.scan-side .scan-gold {flex-basis:100%}
+.scan button:disabled {opacity:.45}
+.scan[aria-busy] .scan-sheet {opacity:.6}
+
+/* The edges of one page. */
+.scan-edges {grid-area:2/1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:calc(12*var(--a-px))}
+/* Room for a corner that lies on the rim of the photo. */
+.scan-edges .scan-stage {margin:calc(22*var(--a-px))}
+.scan-edges path {fill:rgb(4 10 28/.58)}
+.scan-edges polygon {fill:none;stroke:var(--a-gold);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+dialog.pulse.scan button.scan-corner {position:absolute;z-index:1;box-sizing:border-box;width:calc(48*var(--a-px));height:calc(48*var(--a-px));translate:-50% -50%;padding:0;border:0;border-radius:50%;background:radial-gradient(circle,rgb(255 210 122/.35) 0 26%,#fff 28% 36%,#061029 38% 44%,transparent 46%);cursor:grab;touch-action:none}
+dialog.pulse.scan button.scan-corner:active {cursor:grabbing}
+dialog.pulse.scan button.scan-corner:focus-visible {outline:2px solid var(--a-light);outline-offset:calc(-6*var(--a-px))}
+.scan-loupe {position:absolute;z-index:2;top:calc(8*var(--a-px));width:132px;height:132px;border-radius:50%;border:2px solid #fff;box-shadow:var(--a-shade);pointer-events:none}
+.scan-loupe[data-side=left] {left:calc(8*var(--a-px))}
+.scan-loupe[data-side=right] {right:calc(8*var(--a-px))}
+.scan-edges .scan-do {justify-content:center}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .scan-pages {grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);gap:calc(8*var(--a-px))}
+ .scan-pages:has(.scan-strip[hidden]) .scan-stage {grid-area:1/1/3/2}
+ .scan-side {grid-area:3/1;gap:calc(10*var(--a-px));padding:0;border:0;background:none;overflow:visible}
+ .scan-count {font:500 var(--a-type)/1.2 var(--a-face);text-align:center;color:var(--a-ink-2)}
+ dialog.pulse.scan button.scan-small {width:calc(50*var(--a-px));height:calc(64*var(--a-px))}
+ dialog.pulse.scan .scan-tools button {padding-inline:calc(7*var(--a-px));font-size:var(--a-type-small)}
+ .scan-do button {padding-inline:calc(10*var(--a-px))}
+ .scan-side .scan-gold {flex:1 1 40%}
+ .scan-edges .scan-do button {flex:1 1 auto}
+}
+@media (prefers-reduced-motion:reduce) {.scan-view[data-flash]::after {animation:none}}
+/* A small phone: the marked picture in the row says which page it is, and the page gets the room. */
+@media (max-width:820px) and (max-height:700px) {.scan-strip:not([hidden])~.scan-side .scan-count {display:none}}
+/* A low window, such as a phone on its side. */
+@media (max-height:520px) and (min-width:560px) {
+ .scan-pages {grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.6fr)}.scan-strip {display:none}
+ .scan-pages .scan-stage,.scan-pages:has(.scan-strip[hidden]) .scan-stage {grid-area:1/1}.scan-side {grid-area:1/2;gap:calc(6*var(--a-px));padding:calc(10*var(--a-px));overflow:hidden auto}
+ .scan-count {display:none}.scan-side :is(.scan-tools,.scan-do) {flex-wrap:nowrap}
+ dialog.pulse.scan .scan-side :is(.scan-tools,.scan-do) button {flex:1 1 auto;min-width:max-content;padding-inline:calc(4*var(--a-px));font-size:var(--a-type-small)}
+}
