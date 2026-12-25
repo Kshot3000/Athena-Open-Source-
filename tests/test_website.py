@@ -214,14 +214,14 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("nobody downloads two phone builds", section.lower())
         # Honest framing (SITE-DOWNLOAD-STATUS-1): still in development
         # and not finished yet, but the early test builds ARE published
-        # on GitHub Releases (Windows 0.1.2, Android 0.1.2) — the page
+        # on GitHub Releases (Windows 0.1.3, Android 0.1.3) — the page
         # must say so and must never again claim a packaged release is
         # still "in preparation". Kokoro first listen still owed, early
         # releases unsigned.
         lowered = section.lower()
         for pending in ("not finished yet",
                         "early test builds are published",
-                        "windows 0.1.2", "android 0.1.2",
+                        "windows 0.1.3", "android 0.1.3",
                         "first listen is still owed", "unsigned"):
             self.assertIn(pending, lowered)
         self.assertNotIn("in preparation", home.lower())
