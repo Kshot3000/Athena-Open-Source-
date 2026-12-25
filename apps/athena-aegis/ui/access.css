@@ -35,12 +35,51 @@
 :root[data-contrast=more] body :is(dialog:not(.pulse,.world),.pulse-panel,.oly-panel,.workspace-menu,.message,.now-card) {background:#040a13;border-color:#fff}
 :root[data-contrast=more] body :focus-visible {outline:3px solid #ffe08a!important;outline-offset:2px}
 :root[data-contrast=more] body ::placeholder {color:#e6e6e6;opacity:1}
-/* ANYWHERE-1: the keys to press, drawn as keys. */
-.quick-keys {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin:var(--a-gap-4) 0 var(--a-gap-2)!important}
-.quick-keys kbd {display:grid;place-items:center;min-width:calc(var(--a-u)*3);min-height:calc(var(--a-u)*2.6);padding:0 .8em;border:1px solid var(--a-line-strong);border-bottom-width:3px;border-radius:var(--a-round-s);background:var(--a-raised);color:var(--a-ink);font:600 var(--a-type-lead)/1 var(--a-face)}
+/* ANYWHERE-1, ANYWHERE-LOOK-1: the keys come first, drawn as keys that go down
+   with the real ones. Below them a drawing shows what they do. */
+.quick-plate {display:grid;justify-items:center;gap:var(--a-gap-3);margin:var(--a-gap-3) 0 0;padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);text-align:center}
+.anywhere .quick-plate p {margin:0;text-wrap:balance}
+.anywhere .quick-plate .quick-lead {color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
+.quick-plate button {margin-top:var(--a-gap-1)}
+.anywhere .quick-more {margin:var(--a-gap-2) 0 0;font-size:var(--a-type-small)}
+.anywhere .quick-plate [data-quick=status]:not(:empty) {color:var(--a-light)}
+.quick-keys {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
+.quick-keys kbd {display:grid;place-items:center;box-sizing:border-box;min-width:calc(var(--a-u)*3.6);height:calc(var(--a-u)*3.3);padding:0 .9em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:linear-gradient(var(--a-raised),#122750);box-shadow:0 4px 0 #3c5f8f;color:var(--a-ink);font:600 var(--a-type-lead)/1 var(--a-face);transition:transform .08s ease-out,box-shadow .08s ease-out,border-color .08s ease-out}
+.quick-keys kbd[data-down] {transform:translateY(4px);border-color:var(--a-light);background:var(--a-mine);box-shadow:0 0 0 #3c5f8f,0 0 1.1em #8fe0ff59}
+.quick-keys kbd[data-next] {border-style:dashed;background:none;box-shadow:none;color:var(--a-ink-3)}
 .anywhere :is([data-quick=status],.quick-keys):empty {display:none}
-.anywhere .quick-keys + [data-quick=status] + label {display:block;margin-top:var(--a-gap-4)}
+.anywhere ul {margin:0;padding:0;list-style:none}
+.quick-looks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--a-gap-4)}
+.anywhere .quick-looks {margin-top:var(--a-gap-4)}
+.quick-looks>li {display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+.quick-looks>li>strong {margin-top:var(--a-gap-3);color:var(--a-ink);font-weight:600}
+.quick-looks>li>span {color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.5}
+/* Lines of somebody's writing, and the bar over them. */
+.quick-look {position:relative;display:grid;align-content:start;gap:calc(var(--a-u)*.62);box-sizing:border-box;min-height:calc(var(--a-u)*10);padding:var(--a-gap-4) var(--a-gap-4) var(--a-gap-3);overflow:hidden;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-night)}
+.quick-look>i {display:block;width:86%;height:calc(var(--a-u)*.45);border-radius:var(--a-pill);background:#9cc8ff2e}
+.quick-look>i:nth-of-type(2) {width:68%}
+.quick-look>i:nth-of-type(3) {width:78%}
+.quick-look>i[data-marked] {background:var(--a-light);box-shadow:0 0 0 calc(var(--a-u)*.22) #8fe0ff40}
+.quick-mini {align-self:end;margin-top:var(--a-gap-2);padding:var(--a-gap-2) var(--a-gap-3) var(--a-gap-3);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:linear-gradient(#0f2247,#0a1833);box-shadow:0 .5em 1.4em #020610b0}
+.anywhere .quick-mini p {display:flex;align-items:center;gap:var(--a-gap-2);margin:0;color:var(--a-ink);font-size:var(--a-type-small);line-height:1.35}
+.quick-mini img {flex:none;width:calc(var(--a-u)*1.9);height:calc(var(--a-u)*1.9);mask:radial-gradient(circle,#000 62%,transparent 70%)}
+.anywhere .quick-mini .quick-mini-do {margin-top:var(--a-gap-2)}
+.anywhere .quick-mini .quick-mini-said {margin:var(--a-gap-1) 0 0 calc(var(--a-u)*2.4);font-weight:600}
+.quick-mini .quick-mini-do {flex-wrap:wrap}
+.quick-mini-do span {padding:.25em .8em;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);font-weight:600}
+.anywhere>label {display:block;margin-top:var(--a-gap-4);color:var(--a-ink);font-weight:600}
 .anywhere textarea {width:100%;min-height:calc(var(--a-u)*6);margin:var(--a-gap-2) 0 0;padding:var(--a-gap-3);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0006;color:var(--a-ink);font:400 var(--a-type)/1.5 var(--a-face);resize:vertical}
 .anywhere textarea::placeholder {color:var(--a-ink-3)}
-.anywhere .quick-last {margin:var(--a-gap-2) 0 0!important;color:var(--a-ink-2);overflow-wrap:anywhere;user-select:text}
+.quick-last {display:flex;align-items:center;gap:var(--a-gap-4);margin-top:var(--a-gap-2);padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.quick-last>div {flex:1;min-width:0}
+.quick-last strong {color:var(--a-ink-3);font-size:var(--a-type-small);font-weight:400}
+.anywhere .quick-last p {max-height:6.2em;margin:0;overflow:auto;color:var(--a-ink);overflow-wrap:anywhere;user-select:text}
+.quick-last button {flex:none}
+.quick-say {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+.quick-say li {padding:.3em .85em;border-radius:var(--a-round-s);background:var(--a-raised);color:var(--a-ink)}
 .quick-row {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin:var(--a-gap-4) 0!important}
+.anywhere .quick-row {justify-content:center}
+.anywhere>.access-row {margin-top:var(--a-gap-4);padding-top:var(--a-gap-4);border-top:1px solid var(--a-line)}
+@media (max-width:600px) {.quick-looks {grid-template-columns:minmax(0,1fr)} .quick-looks>li+li {margin-top:var(--a-gap-4)} .quick-look {min-height:0}}
+@media (prefers-reduced-motion:reduce) {.quick-keys kbd {transition:none}}
+:root[data-motion=paused] .quick-keys kbd {transition:none}

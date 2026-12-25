@@ -6995,7 +6995,7 @@ dictation=createDictation({
   begin(){stopTalking();stopSpeech();stopMic();if(ear.active){ear.close();handsFree.start(null);}syncEar();},end(){syncEar();},
   focus(){if(!document.activeElement?.matches("input,textarea,[contenteditable=true]"))el.prompt.focus({preventScroll:true});},
 });
-const dictateView=createQuickView($("dictate"),dictation,{works:key=>`${key} writes what you say now.`,drawn(ui){ui.last.hidden=ui.copy.hidden=!dictation.last;ui.words.textContent=dictation.last;}});
+const dictateView=createQuickView($("dictate"),dictation,{lead:"Click where you want to write, hold these keys and speak",works:key=>`${key} writes what you say now.`,drawn(ui){ui.last.hidden=!dictation.last;ui.words.textContent=dictation.last;}});
 $("dictate").querySelector("[data-quick=copy]").addEventListener("click",()=>void copyText(dictation.last));
 $("nav-dictate").hidden=!anywhere;
 $("nav-dictate").addEventListener("click",()=>{closeMenu();dictateView.open();});

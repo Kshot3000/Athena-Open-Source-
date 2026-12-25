@@ -20,6 +20,12 @@ const THE_TEXT = /\b(?:this|these|text\w*|selected|selection|highlighted|e-?mail
 
 const KEY = /^(?=Ctrl|Alt)(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:Space|Enter|F\d{1,2}|[A-Z0-9])$/;
 export function readQuick(raw) { return { on: raw?.on !== false, key: KEY.test(raw?.key ?? "") ? raw.key : "", used: raw?.used === true }; }
+/** The keys that are down right now, as they stand on the drawn ones. None while someone only types. */
+export function keysDown(event) {
+  if (!event.ctrlKey && !event.altKey) return [];
+  const last = event.type === "keydown" ? keyOf(event)?.split("+").pop() : "";
+  return [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", last].filter(Boolean);
+}
 /** "Alt + Shift + Space" */
 export const keyWords = key => key.split("+").join(" + ");
 /** The key someone just pressed as "Ctrl+Alt+K", "" while only Ctrl, Alt or Shift is down, null for one that can't be used. */
@@ -230,14 +236,23 @@ export function createQuickAsk(host) {
   };
 }
 
-/** The small window with the key in it. `works` says what the key does. */
-export function createQuickView(root, quick, { works = key => `${key} opens the bar now.`, drawn = () => {} } = {}) {
+/** The small window with the key in it. `lead` says how to press it, `works` what the key does. */
+export function createQuickView(root, quick, { lead = "Press these keys in any program", works = key => `${key} opens the bar now.`, drawn = () => {} } = {}) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-quick]")].map(node => [node.dataset.quick, node]));
-  let asking = false;
+  let asking = false, down = "";
+  /** The keys she listens for; while a new one is chosen, those that are held and a place for the next. */
+  function keys(held = []) {
+    down = held.join("+");
+    const cap = (part, name) => { const key = document.createElement("kbd"); key.textContent = part === "Space" ? "Space bar" : part; if (name) key.dataset[name] = ""; return key; };
+    ui.keys.replaceChildren(...asking ? [...held.map(part => cap(part, "down")), cap("…", "next")] : quick.key.split("+").filter(Boolean).map(part => cap(part, held.includes(part) && "down")));
+  }
+  const feel = held => { if (held.join("+") !== down) keys(held); };
   function draw(status = "") {
     ui.switch.setAttribute("aria-checked", String(quick.on));
-    ui.keys.replaceChildren(...(asking ? [] : quick.key.split("+").filter(Boolean)).map(part => { const key = document.createElement("kbd"); key.textContent = part === "Space" ? "Space bar" : part; return key; }));
-    ui.keys.hidden = !quick.on; ui.change.hidden = !quick.on; if (ui.try) ui.try.hidden = !quick.on || asking;
+    keys();
+    ui.lead.textContent = !quick.on ? "The key is off" : asking || !quick.key ? "Choose your own keys" : lead;
+    ui.keys.hidden = !quick.on; ui.change.hidden = !quick.on; if (ui.try) ui.try.hidden = !quick.on || asking || !quick.key;
+    if (ui.more) ui.more.hidden = !quick.on || asking || !quick.key;
     ui.change.textContent = asking ? "Keep the old key" : "Change the key";
     ui.status.textContent = status || (asking ? "Now press the keys you want, for example Ctrl, Alt and K together." : quick.on && !quick.key ? "Other programs already use the keys I tried. Choose another one." : "");
     drawn(ui);
@@ -245,7 +260,11 @@ export function createQuickView(root, quick, { works = key => `${key} opens the 
   async function stop(status) { asking = false; await quick.again(); draw(status); }
   ui.switch.addEventListener("click", async () => { asking = false; const kept = await quick.turn(!quick.on); draw(kept ? "" : "This device would not save it. It lasts until Athena closes."); });
   ui.change.addEventListener("click", async () => { if (asking) return stop(); asking = true; draw(); ui.change.focus(); await quick.rest(); });
+  root.addEventListener("keyup", event => feel(keysDown(event)), true);
+  // The bar takes the keyboard before a key comes up again here.
+  globalThis.addEventListener?.("blur", () => feel([]));
   root.addEventListener("keydown", async event => {
+    feel(keysDown(event));
     if (!asking) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); return stop(); }
     if (event.key === "Tab") return;
@@ -256,7 +275,7 @@ export function createQuickView(root, quick, { works = key => `${key} opens the 
     try { draw(await quick.change(key) ? `Done. ${works(keyWords(key))}` : `Another program already uses ${keyWords(key)}. Try another one.`); }
     catch (error) { await stop(String(error?.message ?? error)); }
   }, true);
-  root.addEventListener("close", () => { if (asking) void stop(); });
+  root.addEventListener("close", () => { if (asking) void stop(); else feel([]); });
   ui.close.addEventListener("click", () => root.close());
   ui.try?.addEventListener("click", () => { root.close(); void quick.try(); });
   return { open(status = "") { draw(status); if (!root.open) root.showModal(); }, draw };

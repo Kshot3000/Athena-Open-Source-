@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FIRST_KEYS, createQuickAsk, keyOf, keyWords, parseAnywhereRequest, readQuick, snapshotOf } from "../ui/quick-ask.mjs";
+import { FIRST_KEYS, createQuickAsk, keyOf, keysDown, keyWords, parseAnywhereRequest, readQuick, snapshotOf } from "../ui/quick-ask.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8"), soon = () => new Promise(done => setTimeout(done, 90));
 const press = (key, code, held = "") => keyOf({ key, code, ctrlKey: /c/.test(held), altKey: /a/.test(held), shiftKey: /s/.test(held), metaKey: /m/.test(held) });
@@ -148,4 +148,14 @@ test("the bar's page can listen and be dragged, and nothing more", () => {
   for (const key of FIRST_KEYS) assert.ok(rust.includes(`read_key("${key}")`), `${key} is tested on the native side`);
   // A child's profile has no key, and it goes with the person who leaves.
   assert.match(app, /anywhere=onPc\(\)&&!childHere/); assert.match(read("../src-tauri/src/lib.rs"), /site_window::put_away\(app\);\s+#\[cfg\(target_os = "windows"\)\]\s+quick_ask::put_away\(app\);/);
+});
+
+test("ANYWHERE-LOOK-1: the drawn keys follow the ones that are held, and typing moves none", () => {
+  const press = (type, key, code, ctrlKey, altKey, shiftKey) => keysDown({ type, key, code, ctrlKey, altKey, shiftKey, metaKey: false });
+  assert.deepEqual(press("keydown", "Alt", "AltLeft", false, true, false), ["Alt"]);
+  assert.deepEqual(press("keydown", "D", "KeyD", false, true, true), ["Alt", "Shift", "D"]);
+  assert.deepEqual(press("keydown", " ", "Space", false, true, true), ["Alt", "Shift", "Space"]);
+  assert.deepEqual(press("keyup", "D", "KeyD", false, true, true), ["Alt", "Shift"]);
+  assert.deepEqual(press("keyup", "Alt", "AltLeft", false, false, true), []);
+  assert.deepEqual(press("keydown", "D", "KeyD", false, false, true), []);
 });

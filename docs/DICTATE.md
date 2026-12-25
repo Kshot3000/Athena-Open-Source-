@@ -8,7 +8,7 @@ Windows only. Click where you want to write, in any program, and hold **Alt + Sh
 - She writes only into the window you began in. If you go to another one, she waits until you are back, for up to two minutes.
 - If the words did not arrive, they are under **Dictate anywhere** in **Files**, with a Copy button, until you dictate again or close Athena.
 
-Ask "how do I dictate in Word?" to see the key, change it, try it or switch it off. "Turn off dictation" does it too.
+Ask "how do I dictate in Word?" to see the key, change it, try it or switch it off. "Turn off dictation" does it too. The cursor is in the field **Try it here** from the start, so the keys can be tried at once.
 
 ## What you can say
 

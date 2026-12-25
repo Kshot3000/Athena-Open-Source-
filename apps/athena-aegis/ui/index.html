@@ -2498,24 +2498,39 @@
 </dialog>
 <dialog id="anywhere" class="about-dialog access-dialog anywhere" aria-labelledby="anywhere-title" closedby="any">
   <div class="dialog-head"><h2 id="anywhere-title" tabindex="-1" autofocus>Ask from anywhere</h2><button type="button" data-quick="close" aria-label="Close ask from anywhere">×</button></div>
-  <p>Press these keys in any program. A small bar opens over it: ask, read the answer right there, and press Esc to go on working.</p>
-  <p>Select some text first, and the bar asks what to do with it: correct it, make it friendlier or shorter, translate it or explain it. One button puts her version in its place.</p>
-  <p data-quick="keys" class="quick-keys"></p>
-  <p data-quick="status" role="status"></p>
-  <p class="quick-row"><button type="button" data-quick="try" class="primary">Try it now</button><button type="button" data-quick="change">Change the key</button></p>
+  <section class="quick-plate">
+    <p class="quick-lead" data-quick="lead">Press these keys in any program</p>
+    <p data-quick="keys" class="quick-keys"></p>
+    <p data-quick="status" role="status"></p>
+    <button type="button" data-quick="change">Change the key</button>
+  </section>
+  <ul class="quick-looks">
+    <li><div class="quick-look" aria-hidden="true"><i></i><i></i><i></i>
+        <div class="quick-mini"><p><img src="./assets/orb-small.webp" alt="" width="160" height="160"><span>What is 20% of 240?</span></p><p class="quick-mini-said">48</p></div></div>
+      <strong>Ask a question</strong><span>Read the answer right there. Esc puts the bar away.</span></li>
+    <li><div class="quick-look" aria-hidden="true"><i></i><i data-marked></i><i></i>
+        <div class="quick-mini"><p><img src="./assets/orb-small.webp" alt="" width="160" height="160"><span>What should I do with it?</span></p><p class="quick-mini-do"><span>Correct it</span><span>Friendlier</span></p></div></div>
+      <strong>Or select text first</strong><span>She corrects, rewords or explains it. One button puts her version in its place.</span></li>
+  </ul>
+  <p class="quick-row"><button type="button" data-quick="try" class="primary">Try it now</button></p>
   <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena runs, minimized or by the clock too. She sees this key and no other, and she reads selected text only when you press it.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="anywhere-switch-label" aria-describedby="anywhere-switch-hint" data-quick="switch"><i></i></button></div>
 </dialog>
 <dialog id="dictate" class="about-dialog access-dialog anywhere" aria-labelledby="dictate-title" closedby="any">
-  <div class="dialog-head"><h2 id="dictate-title" tabindex="-1" autofocus>Dictate anywhere</h2><button type="button" data-quick="close" aria-label="Close dictate anywhere">×</button></div>
-  <p>Click where you want to write, in any program. Hold these keys, speak, and let go: she types your words there. For something longer, press them once, talk, and press them again.</p>
-  <p data-quick="keys" class="quick-keys"></p>
-  <p data-quick="status" role="status"></p>
+  <div class="dialog-head"><h2 id="dictate-title" tabindex="-1">Dictate anywhere</h2><button type="button" data-quick="close" aria-label="Close dictate anywhere">×</button></div>
+  <section class="quick-plate">
+    <p class="quick-lead" data-quick="lead">Click where you want to write, hold these keys and speak</p>
+    <p data-quick="keys" class="quick-keys"></p>
+    <p class="quick-more" data-quick="more">For something longer, press them once, talk, and press them again.</p>
+    <p data-quick="status" role="status"></p>
+    <button type="button" data-quick="change">Change the key</button>
+  </section>
   <label for="dictate-here">Try it here</label>
-  <textarea id="dictate-here" rows="3" translate="no" autocomplete="off"></textarea>
-  <p>Say “new line”, “new paragraph”, “comma” or “question mark” when you want one, and “scratch that” to take back what you just said.</p>
-  <div data-quick="last" hidden><strong>What you said last</strong><p class="quick-last" translate="no" data-quick="words"></p></div>
-  <p class="quick-row"><button type="button" data-quick="change">Change the key</button><button type="button" data-quick="copy" hidden>Copy what you said last</button></p>
+  <textarea id="dictate-here" rows="3" autocomplete="off" placeholder="Let go of the keys, and your words stand here." autofocus></textarea>
+  <div data-quick="last" class="quick-last" hidden><div><strong>What you said last</strong><p translate="no" data-quick="words"></p></div><button type="button" data-quick="copy" aria-label="Copy what you said last">Copy</button></div>
+  <h3 id="dictate-say">You can say</h3>
+  <ul class="quick-say" aria-labelledby="dictate-say"><li>“new line”</li><li>“new paragraph”</li><li>“question mark”</li><li>“scratch that”</li></ul>
+  <p class="quick-more">“Scratch that” takes back what you just said.</p>
   <div class="access-row"><div><strong id="dictate-switch-label">Listen for the dictation key</strong><span id="dictate-switch-hint">To dictate, the microphone is on only while a line at the bottom of the screen says so. Your voice stays on this PC and isn't kept.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="dictate-switch-label" aria-describedby="dictate-switch-hint" data-quick="switch"><i></i></button></div>
 </dialog>

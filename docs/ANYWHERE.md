@@ -13,6 +13,8 @@ Windows only. Press **Alt + Shift + Space** in any program. A small bar opens ov
 
 Ask "how do I ask you from another program?", or open **Ask from anywhere** under **Files**, to see the key, change it or switch it off. "Turn off the hotkey" does it too.
 
+The window shows the keys first, drawn large, and two small drawings of what the bar does (ANYWHERE-LOOK-1, 2026-12-25). The drawn keys go down while you hold the real ones; when you choose a new key, the ones you hold appear as you press them. Only that window sees this, and only while it is in front.
+
 ## Text you have selected
 
 Select text in any program, press the key, and the bar shows how it begins and four buttons: **Correct it**, **Friendlier**, **Shorter**, **Explain it**. Or say it yourself: "translate this into Spanish", "turn this into bullet points", "is this a scam?", "write a reply".
@@ -51,6 +53,7 @@ In a child's profile there is no key. When another person takes over, the key an
 
 - `node --test tests/quick-ask.test.mjs tests/selected.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/quick-ask-browser.mjs` (the bar and the main window side by side, with a stand-in for Windows)
+- `NODE_PATH=$(npm root -g) node tests/anywhere-look-browser.mjs` (the windows of this and of Dictate anywhere, at three sizes and in German)
 - `cargo test --lib -- quick_ask selected`; on Windows it also registers real keys, and copies and replaces text in a real text box
 - [PC_TEST.md](PC_TEST.md), the row "Select a sentence with mistakes in Notepad", on a real PC
 
