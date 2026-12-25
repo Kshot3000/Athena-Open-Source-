@@ -105,6 +105,8 @@ function pay(said) {
   else { m = whole(`(?:how much (?:do|will|would|did) i (?:make|earn|get(?: paid)?) (?:for|if i work(?:ed)?|working)|(?:my )?pay for) ${HOURS}(?: of work)? ${RATE}( (?:with|and|plus|including) (?:overtime|ot|time and a half))?`).exec(said); if (m) [, hours, rate, extra] = m; }
   if (m) {
     const long = Number(hours), each = num(rate); if (!(long > 0 && long <= 168 && each > 0)) return null;
+    // "2 hours at 3" may be a time of day.
+    if (each <= 12 && Number.isInteger(each) && !/[$€£]|\b(?:dollars?|bucks|euros?|quid|make|earn\w*|paid|pay|(?:an|per|each) hour)\b/.test(said)) return null;
     if (extra) { const over = Math.max(0, long - 40), all = cents((long - over) * each + over * each * 1.5); return `**${cash(all)}** before tax. ${over ? `40 hours at ${cash(each)} is ${cash(cents(40 * each))}, and ${neat(over)} over 40 at time and a half, ${cash(cents(each * 1.5))}, is ${cash(cents(over * each * 1.5))}.` : `${neat(long)} hours are not more than 40, so there is no overtime in it.`}`; }
     return `**${cash(cents(long * each))}** before tax: ${neat(long)} hours at ${cash(each)}.${long > 40 && !/\bday\b/.test(said) ? ` With time and a half for the ${neat(long - 40)} over 40 it would be ${cash(cents(40 * each + (long - 40) * each * 1.5))}.` : ""}`;
   }
@@ -203,6 +205,8 @@ function numbers(said) {
   }
   m = whole("(?:how many )(seconds|minutes|hours|days|weeks) (?:are |is )?(?:there )?in (?:an?|one|1|(\\d{1,3})) (years?|months?|decades?|century|centuries)").exec(said);
   if (!m || /^month/.test(m[3]) && m[1] !== "weeks") return null;
+  // calendar-asks.mjs knows whether this one is a leap year.
+  if (m[1] === "days" && m[3] === "year" && !m[2]) return null;
   const years = Number(m[2] ?? 1) * (/^dec/.test(m[3]) ? 10 : /^cent/.test(m[3]) ? 100 : 1), name = `${m[2] ?? "A"} ${m[3]}`;
   if (/^month/.test(m[3])) return `${name} ${m[2] > 1 ? "are" : "is"} about **${neat(Number(m[2] ?? 1) * 365.25 / 12 / 7, 1)} weeks**.`;
   // Over years the leap days count too.

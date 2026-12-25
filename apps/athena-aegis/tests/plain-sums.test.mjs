@@ -46,6 +46,6 @@ test("height and weight, for adults only", () => {
   for (const ask of ["bmi for my 8 year old son 4 foot 2 60 pounds", "healthy weight for my daughter 5 foot 2", "healthy weight for a dog"]) assert.equal(plainSum(ask), null, ask);
 });
 test("a message that says more than the sum goes on", () => {
-  for (const ask of ["what percentage of people are left handed", "what is the average rainfall in 2 cities", "what is the average of 80 and 90 degrees in june", "4 hours at 60 mph", "run 3 miles a day for 2 weeks", "what is IV", "what is a MIX", "5 star hotels in paris for 3",
+  for (const ask of ["what percentage of people are left handed", "what is the average rainfall in 2 cities", "what is the average of 80 and 90 degrees in june", "4 hours at 60 mph", "2 hours at 3", "how many days in a year", "run 3 miles a day for 2 weeks", "what is IV", "what is a MIX", "5 star hotels in paris for 3",
     "remind me at 5 to split the rent", "20% off 80 dollars", "was 100 now 70 what percent off", "what is 0 percent of", "20 is what percent of 0", "split the bill of 60 between 3 but I had wine for 12", "call me in 3 hours at 5", "add 2 eggs and 3 apples to my list", "add 12 and 30", ""]) assert.equal(plainSum(ask), null, ask);
 });
