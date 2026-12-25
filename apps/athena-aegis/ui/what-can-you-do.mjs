@@ -57,6 +57,7 @@ const LINES = [
   ["See the notes and words of a song, hear it, and print it", ["nav-songbook"], "sheet music for Amazing Grace"],
   ["Tune your guitar, ukulele or violin", ["nav-tuner"], "tune my guitar"],
   ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
+  ["Teach a child to code with blocks", ["nav-coding"], "coding for kids"],
 ];
 export function helpReply(tools, { child = false } = {}) {
   const here = new Set(tools.map(tool => tool.target));

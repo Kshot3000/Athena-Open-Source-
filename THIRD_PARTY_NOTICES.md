@@ -903,6 +903,15 @@ the licenses recorded in `athena/models.json`.
 - One bundled file of 140 KB in `apps/athena-aegis/ui/vendor/topola/` with the licences and `manifest.json` (SHA-256 of
   both); `apps/athena-aegis/scripts/build-topola.mjs` checks npm's own SHA-512 and is the only way they change.
 
+## Blockly (the Coding blocks page, CODE-BLOCKS-1)
+
+- Blockly 13.5.1, https://github.com/RaspberryPiFoundation/blockly, npm `blockly`. Apache-2.0, Copyright Google LLC and
+  Raspberry Pi Foundation. It draws the blocks, snaps them together and lets the keyboard move them.
+- Unmodified files, 1.1 MB, in `apps/athena-aegis/ui/vendor/blockly/`: the core, its words in six languages, the small
+  pictures it draws with, the licence and `manifest.json` (SHA-256 of each); `apps/athena-aegis/scripts/vendor-blockly.mjs`
+  checks npm's own SHA-512 and is the only way they change. Its sounds, its own blocks and its code generators are left out,
+  and its pictures are read from this folder, not from its maker's server.
+
 ## IronCalc (the Spreadsheets page, SPREADSHEET-1)
 
 - IronCalc 0.9.1, https://github.com/ironcalc/IronCalc, npm `@ironcalc/wasm-xlsx`. MIT or Apache-2.0, used here under

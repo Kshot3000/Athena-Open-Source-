@@ -221,6 +221,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-kids"
   },
   {
+    "name": "Coding blocks",
+    "description": "Children learn to code: snap blocks together, solve puzzles, and draw with loops",
+    "target": "nav-coding"
+  },
+  {
     "name": "Score keeper",
     "description": "Points for game night, up to ten players, written by saying them",
     "target": "nav-scores"
