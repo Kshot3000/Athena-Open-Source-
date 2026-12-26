@@ -29,8 +29,10 @@ export const QUIETEST = 0.05;
  * a piece into sound. */
 export function createPlayer({ makeContext = () => new AudioContext(), onChange = () => {}, render = null, seed = freshSeed, chance = Math.random } = {}) {
   let context = null, tap = null, out = null, source = null, songs = [], index = -1, buffer = null, began = 0, offset = 0, playing = false, volume = 0.8, ducked = false, ticket = 0, held = false, mixed = false, once = false, order = [], ahead = null, until = null, set = 0, faded = 1;
-  function ready() { if (!context) { context = makeContext(); tap = context.createGain(); out = context.createGain(); out.gain.value = volume; tap.connect(out); out.connect(context.destination); } return context; }
-  const level = () => { if (out) out.gain.setTargetAtTime(volume * faded * (ducked ? 0.22 : 1), context.currentTime, 0.12); };
+  function ready() { if (!context) { context = makeContext(); tap = context.createGain(); out = context.createGain(); out.gain.value = target(); tap.connect(out); out.connect(context.destination); } return context; }
+  const target = () => volume * faded * (ducked ? 0.22 : 1);
+  // Quick attack for the first word, about 420 ms to recover 95% afterwards.
+  const level = () => { if (out) out.gain.setTargetAtTime(target(), context.currentTime, ducked ? 0.025 : 0.14); };
   // A mood she makes up goes on with another piece like it. Only "next" changes the mood.
   const own = song => Boolean(song?.piece && pieceById(song.piece).own);
   // Rain and the like go round and round: one minute, laid end to end.

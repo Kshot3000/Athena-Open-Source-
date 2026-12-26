@@ -19,6 +19,34 @@ function fakeAudio() {
 }
 const file = (seconds, size = seconds) => ({ size, arrayBuffer: async () => new ArrayBuffer(seconds) });
 
+test("speech lowers the music even when the audio graph opens mid-sentence", async () => {
+  const context = fakeAudio(), gains = [], changes = [];
+  context.createGain = () => {
+    const gain = { value: 1, setTargetAtTime(...args) { changes.push(args); } };
+    gains.push(gain);
+    return { gain, connect() {} };
+  };
+  const player = createPlayer({ makeContext: () => context });
+  player.duck(true);
+  await player.setSongs([{ name: "One", file: file(100) }]);
+  assert.equal(gains[1].value, .8 * .22);
+  player.duck(true);
+  assert.equal(changes.length, 0);
+  player.duck(false);
+  player.duck(true);
+  assert.deepEqual(changes, [[.8, 0, .14], [.8 * .22, 0, .025]]);
+});
+
+test("Aegean responds independently to three smoothed bands", () => {
+  const draw = sceneById("aegean").preset.frame_eqs;
+  const frame = extra => draw({ time: 2, bass_att: 0, mid_att: 0, treb_att: 0, ...extra });
+  const still = frame({});
+  for (const [band, key] of [["bass_att","zoom"], ["mid_att","dy"], ["treb_att","rot"]]) {
+    const next = frame({ [band]: 1 });
+    for (const k of ["zoom","dy","rot"]) assert.equal(next[k] !== still[k], k === key);
+  }
+});
+
 test("asking for music opens it, naming an artist does not pretend", () => {
   for (const text of ["play some music", "Athena, play me a song please", "put on some music", "Play music"]) assert.deepEqual(parseMusicRequest(text), { play: true }, text);
   for (const text of ["open the visualizer", "show me the music visualiser", "/music", "visualize my music", "open music"]) assert.deepEqual(parseMusicRequest(text), { play: false }, text);

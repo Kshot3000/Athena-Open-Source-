@@ -19,7 +19,7 @@ function stage({ may = () => true } = {}) {
   };
   const orb = button(1277, 212), view = { dataset: {}, getBoundingClientRect: () => BOX };
   const flight = createFlight(document, { may, orb: () => orb, now: () => time });
-  const discs = () => made.filter(node => node.className === "flight");
+  const discs = () => made.filter(node => node.className?.split(" ")[0] === "flight");
   return { flight, view, orb, button, discs, flares, press: node => press({ target: node }), wait: ms => { time += ms; } };
 }
 const at = disc => [disc.children[0].style.left, disc.children[0].style.top];
@@ -30,6 +30,16 @@ test("the disc covers the whole box from any point, also from a tab beside it", 
     for (const [x, y] of [[248, 0], [1396, 0], [248, 889], [1396, 889]]) assert.ok(cover >= Math.hypot(x - point.x, y - point.y) - .001);
   }
   assert.ok(IN <= 600 && OUT <= 500, "short enough for every day");
+});
+
+test("water and solar keep their own texture in both directions", () => {
+  for (const id of ["water", "solar"]) {
+    const page = stage();
+    page.view.id = id;
+    page.flight.into(page.view);
+    page.flight.out(page.view)();
+    assert.deepEqual(page.discs().map(d => d.className), Array(2).fill("flight flight-" + id));
+  }
 });
 
 test("it starts at the star, in its colour, and falls back into it", async () => {

@@ -38,9 +38,10 @@ export function createFlight(document, { may, orb, now = () => performance.now()
   const seen = node => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const heart = node => node.querySelector(".oly-star,.ability-look") ?? node;
   const middle = node => { const box = heart(node).getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; };
-  function disc(node, box) {
+  function disc(node, box, destination) {
     sky?.remove();
     sky = document.createElement("div"); sky.className = "flight"; sky.setAttribute("aria-hidden", "true");
+    if (destination === "solar" || destination === "water") sky.className += " flight-" + destination;
     const light = document.createElement("div"), at = middle(node);
     const colour = document.defaultView.getComputedStyle(node).getPropertyValue("--star");
     if (colour) light.style.setProperty("--star", colour);
@@ -68,7 +69,7 @@ export function createFlight(document, { may, orb, now = () => performance.now()
       // Marked before it is measured, or its usual way in has moved it already. The mark
       // stays while it is open: with another animation in its place it would come in twice.
       view.dataset.flight = "";
-      const { parts, big } = disc(node, view.getBoundingClientRect());
+      const { parts, big } = disc(node, view.getBoundingClientRect(), view.id);
       play(parts, [
         [{ transform: size(.05), easing: "cubic-bezier(.55,.05,.75,.6)" }, { transform: size(big), offset: .45, easing: "ease-out" }, { transform: size(big * 1.35) }],
         [{ opacity: 0 }, { opacity: 1, offset: .36 }, { opacity: 1, offset: .5, easing: "ease-in-out" }, { opacity: 0 }],
@@ -82,7 +83,7 @@ export function createFlight(document, { may, orb, now = () => performance.now()
       return () => {
         // Back on another screen its star is not there: then it only closes.
         if (!node?.isConnected || !may() || !seen(node)) return;
-        const { parts, big } = disc(node, box), star = node.querySelector(".oly-star");
+        const { parts, big } = disc(node, box, view.id), star = node.querySelector(".oly-star");
         // The dark thins before the disc is small: a dark ball round a star is no light.
         play(parts, [
           [{ transform: size(big), easing: "cubic-bezier(.25,.6,.35,1)" }, { transform: size(.06) }],

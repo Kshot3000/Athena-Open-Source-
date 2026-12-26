@@ -88,7 +88,7 @@ export function createMusic(root, host) {
     if (moving || !drawn) { engine.render(); drawn = true; }
   }
   /** Runs while there is a song, also when the view is closed: lower for her voice, silent while the owner speaks, and the coming piece made in time. */
-  function tick() { player.duck(host.voiceLevel() > 0.02); if (player.fade()) return; player.hold(Boolean(host.hearing?.())); player.prepare(); if (root.open && Math.floor(player.time) !== shown) renderTime(); }
+  function tick() { if (player.fade()) return; player.hold(Boolean(host.hearing?.())); player.prepare(); if (root.open && Math.floor(player.time) !== shown) renderTime(); }
   // The controls step back while the music plays and nobody touches them.
   function stir() { root.removeAttribute("data-rest"); clearTimeout(rest); rest = setTimeout(() => { if (onStage() && player.playing && ui.looks.hidden && ui.queue.hidden && ui.rest.hidden && !root.contains(document.activeElement?.closest?.("input:focus-visible,button:focus-visible"))) root.setAttribute("data-rest", ""); }, REST); }
   function page(name) { if (root.dataset.page !== name) { root.dataset.page = name; drawn = false; } if (name === "home") panel(""); if (name === "stage" && player.context) void openEngine(); render(); stir(); }

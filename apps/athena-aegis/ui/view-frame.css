@@ -22,6 +22,21 @@ dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music
  position:absolute;width:900px;height:900px;will-change:transform}
 .flight i {position:absolute;inset:0;border-radius:50%;will-change:opacity}
 /* The dark it flies through. */
+/* Both directions share the same texture, carried by the existing disc. */
+.flight-water i:last-child::before{display:none}
+.flight-water i:first-child::after,.flight-solar i:first-child::after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  mask-image:radial-gradient(circle closest-side,transparent 3%,black 20%,transparent 82%)
+}
+.flight-water i:first-child::after{
+  background:repeating-radial-gradient(circle closest-side,transparent 0 8%,#429edc40 10%,#b5faff9c 10.4%,transparent 11%)
+}
+.flight-solar i:first-child::after{
+  background:radial-gradient(circle,#ffd899 0 1.8px,transparent 2.6px) 0 0/117px 93px,
+             radial-gradient(circle,#bbeaff 0 1px,transparent 2px) 18px 47px/69px 79px,
+             radial-gradient(circle,#fff 0 1px,transparent 1.6px) 5px 9px/43px 53px;
+  transform:rotate(23deg)
+}
 .flight i:first-child {background:radial-gradient(circle closest-side,color-mix(in srgb,var(--a-glow),var(--a-raised)),var(--a-glow) 38%,var(--a-night) 68%,transparent)}
 /* The star that comes nearer, and light streaking past. */
 .flight i:last-child {background:radial-gradient(circle closest-side,white 0 .4%,color-mix(in srgb,var(--star) 55%,white) 1%,color-mix(in srgb,var(--star) 50%,transparent) 2.4%,color-mix(in srgb,var(--star) 24%,transparent) 7%,color-mix(in srgb,var(--star) 9%,transparent) 17%,transparent 34%)}
