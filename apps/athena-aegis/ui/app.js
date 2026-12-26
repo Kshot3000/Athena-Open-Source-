@@ -240,6 +240,8 @@ import { parsePosterRequest, posterAnswer } from "./poster-source.mjs";
 import { createPosterView } from "./poster-view.mjs";
 import { parseWallcalRequest, wallcalAnswer } from "./wallcal-source.mjs";
 import { createWallcalView } from "./wallcal-view.mjs";
+import { nearAnswer, parseNearRequest } from "./near-source.mjs";
+import { createNearView } from "./near-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
 import { createSheetView } from "./sheet-view.mjs";
 import { sheetKind } from "./sheet-logic.mjs";
@@ -5061,6 +5063,9 @@ $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();})
 // POSTER-1: posters, flyers and signs. Nothing of them is stored or sent.
 const posterView=createPosterView($("poster"),{save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),phone:platform==="android"});
 $("nav-poster").addEventListener("click",()=>{closeMenu();void posterView.open();});
+// NEAR-SHARE-1: files between the owner's devices on the same Wi-Fi. Open only while its page is.
+const nearView=createNearView($("near"),{invoke:nativeAvailable()?nativeInvoke:null,listen:async(name,then)=>globalThis.__TAURI__.event?.listen(name,then),copy:copyAnswer,translate:inLanguage,phone:platform==="android"});
+$("nav-near").addEventListener("click",()=>{closeMenu();void nearView.open();});
 // WALL-CAL-1: a calendar on paper. It reads whole days of the calendar, birthdays she was told, and those in the family tree; only the days written on it are kept.
 const wallcalView=createWallcalView($("wallcal"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,paper:paperFor(navigator.language),phone:platform==="android",
   known:(from,to)=>({events:book.events(from,to).filter(e=>e.allDay),told:state.memory.flatMap(note=>toldDays(note)),people:family.tree?.people??[]})});
@@ -5799,6 +5804,9 @@ async function sendMessage(options={}){
   if(qrRequest){const qt=current();if(qt){answerLocally(qt,qrRequest.kind==="wifi"?hideSecret(content):content,qrAnswer(qrRequest),"qr",options);qrView.open(qrRequest);return;}}
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
   // COLLAGE-1: with a photo in the chat, that one is the first.
+  // NEAR-SHARE-1: files to or from another device. With a photo in the chat, "send this photo to my phone" takes that one.
+  const nearWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNearRequest(said,{photo:!!current()?.photo})??parseNearRequest(content,{photo:!!current()?.photo}):null;
+  if(nearWish){const nt=current();if(nt){const file=nearWish.here?photoFile(nt.photo):null;answerLocally(nt,content,nearAnswer(nearWish),"near",options);void nearView.open({file});return;}}
   // WALL-CAL-1: a calendar to print. What is on the owner's own calendar is asked for in other words.
   const wallcalWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseWallcalRequest(said,{photo:!!current()?.photo})??parseWallcalRequest(content,{photo:!!current()?.photo}):null;
   if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?photoFile(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);wallcalView.open({...wallcalWish,file});return;}}
@@ -6810,7 +6818,7 @@ function closedToChild(content){
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseRecorderRequest,parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseWallcalRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
 function openNamed(button,say){
@@ -7447,5 +7455,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

@@ -29,6 +29,8 @@ Honest limits:
 - Sharing notes between your own devices ([MEMORY_SHARING.md](MEMORY_SHARING.md))
   stays on your own network, so it is not listed and still works while she is
   offline. The page says so when a device is connected.
+- [Send files](SEND_FILES.md) stays on your own network too, and is open only
+  while its page is. It is not listed.
 - Windows, its WebView, Android and other programs make their own
   connections. Athena cannot see or stop those.
 - Hugging Face and GitHub hand a download over from their own delivery

@@ -81,6 +81,7 @@
 <link rel="stylesheet" href="./wheel.css">
 <link rel="stylesheet" href="./poster.css">
 <link rel="stylesheet" href="./wallcal.css">
+<link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
@@ -150,6 +151,7 @@
           <button type="button" id="nav-pdf" class="ability" aria-haspopup="dialog" aria-controls="pdf"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pdf.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">PDF pages</b></strong><span class="ability-line">Combine, fill in and sign</span></span></button>
           <button type="button" id="nav-writer" class="ability" aria-haspopup="dialog" aria-controls="writer"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-writer.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Writer</b></strong><span class="ability-line">Open, change and save Word files</span></span></button>
           <button type="button" id="nav-sheet" class="ability" aria-haspopup="dialog" aria-controls="sheet"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sheet.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Spreadsheets</b></strong><span class="ability-line">Open, change and save Excel files</span></span></button>
+          <button type="button" id="nav-near" class="ability" aria-haspopup="dialog" aria-controls="near"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-near.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Send files</b></strong><span class="ability-line">Between your PC, your phone and any device on your Wi-Fi</span></span></button>
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
           <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
@@ -2662,6 +2664,28 @@
       <section><h3>Shape</h3><div class="ps-chips" data-ps="shapes" role="group" aria-label="Shape"></div></section>
     </div>
     <div class="ps-acts"><button type="button" class="ps-gold" data-ps="save">Save as PDF</button><button type="button" data-ps="saveImage">Save picture</button><button type="button" data-ps="undo">Undo</button><button type="button" data-ps="another">Another design</button></div>
+  </div>
+</dialog>
+<dialog id="near" class="pulse near" aria-labelledby="near-title">
+  <header class="pulse-bar">
+    <h2 id="near-title" tabindex="-1">Send files</h2>
+    <button type="button" class="pulse-close" data-ns="close" aria-label="Close Send files">×</button>
+  </header>
+  <input type="file" data-ns="input" multiple hidden aria-label="Files to send">
+  <section class="ns-stage" data-ns="stage" aria-label="Your devices">
+    <div class="ns-face ns-near" data-face="near"><div class="ns-around"><div class="ns-me"><i aria-hidden="true"></i><b data-ns="me" translate="no"></b></div><div class="ns-ring" data-ns="ring"></div></div><div class="ns-hint"><p data-ns="hint" role="status"></p><button type="button" data-ns="again">Look again</button></div></div>
+    <div class="ns-face" data-face="ask" hidden><h3 data-ns="asks"></h3><ul class="ns-list" data-ns="offered"></ul><p data-ns="rest"></p><p class="ns-warn" data-ns="program" hidden>There is a program among them. Take it only if you know who sends it and why.</p><div class="ns-row"><button type="button" class="ns-gold" data-ns="yes">Take it</button><button type="button" data-ns="nope">No</button></div></div>
+    <div class="ns-face" data-face="busy" hidden><h3 data-ns="moving" role="status"></h3><progress data-ns="bar" aria-label="How far it is"></progress><p data-ns="much" translate="no"></p><div class="ns-row"><button type="button" data-ns="stop">Stop</button></div></div>
+    <div class="ns-face" data-face="done" hidden><h3 data-ns="ended" role="status"></h3><p data-ns="where"></p><ul class="ns-names" data-ns="names"></ul><div class="ns-row"><button type="button" class="ns-gold" data-ns="ok">Done</button></div></div>
+    <div class="ns-face" data-face="message" hidden><h3 data-ns="from"></h3><p class="ns-text" data-ns="text" tabindex="0" translate="no"></p><div class="ns-row"><button type="button" class="ns-gold" data-ns="copy">Copy</button><button type="button" data-ns="read">Close it</button></div></div>
+    <div class="ns-face" data-face="pin" hidden><form data-ns="pinform"><h3 data-ns="pinfor"></h3><p>It stands in the settings of the app on that device.</p><input type="text" data-ns="pin" inputmode="numeric" autocomplete="off" maxlength="16" aria-label="The number of that device"><div class="ns-row"><button type="submit" class="ns-gold">Send</button><button type="button" data-ns="pinoff">Not now</button></div></form></div>
+    <div class="ns-face" data-face="link" hidden><h3 data-ns="what" tabindex="-1"></h3><div class="ns-qr" data-ns="qr" role="img" aria-label="Code to scan"></div><p>Or open <span class="ns-address" data-ns="address" translate="no"></span> there and type</p><p class="ns-code" data-ns="code" translate="no"></p><p data-ns="fetched" role="status"></p><p>Only for devices on the same Wi-Fi. This way is not encrypted, so use it at home, not on public Wi-Fi.</p><div class="ns-row"><button type="button" class="ns-gold" data-ns="linkoff">Done</button></div></div>
+  </section>
+  <div class="ns-side" data-ns="side" tabindex="0" role="region" aria-label="What to send">
+    <section><h3>What to send</h3><ul class="ns-list" data-ns="files"></ul><p data-ns="none">Photos, videos, documents, anything. <span class="ns-drop">You can also drop them here.</span></p><p data-ns="count" translate="no"></p><button type="button" class="ns-gold" data-ns="choose">Choose files</button></section>
+    <section><h3>Another phone or computer</h3><p>It needs nothing installed. It scans a code and opens a page in its browser.</p><button type="button" data-ns="give">Let it get these files</button><button type="button" data-ns="take">Bring files here</button></section>
+    <p>Everything goes straight from one device to the other over your own Wi-Fi. When you close this page, it is all switched off.</p>
+    <p class="ns-said" data-ns="said" role="status"></p>
   </div>
 </dialog>
 <dialog id="wallcal" class="pulse wallcal" aria-labelledby="wallcal-title">
