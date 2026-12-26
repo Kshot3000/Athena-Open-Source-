@@ -1738,3 +1738,13 @@ screenname | open the posters and flyers
 studio | make a poster of a dragon
 studio | create a flyer about volcanoes for school
 pdf | how do I sign a pdf
+# WALL-CAL-1: a calendar to print
+wallcal | make me a 2027 calendar
+wallcal | print a calendar for January
+wallcal | make a photo calendar for next year
+wallcal | I need a wall calendar with our birthdays
+wallcal | print a blank calendar for next month
+wallcal | make a calendar with holidays that I can hang on the fridge
+screenname | open the wall calendar
+calendar | add mom's birthday to my calendar on March 3
+chat | make a content calendar for my bakery

@@ -356,6 +356,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-poster"
   },
   {
+    "name": "Wall calendar",
+    "description": "A calendar on paper for a year or a month, with your photos, birthdays and holidays, saved to print",
+    "target": "nav-wallcal"
+  },
+  {
     "name": "Photo collage",
     "description": "Up to 12 of your photos in one picture, with layouts, borders and words, to send or to print",
     "target": "nav-collage"

@@ -14,6 +14,7 @@
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
 // in ui/assets/start.
 import { mkdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -244,6 +245,8 @@ const SCENES = {
   // Three cards held like a fan, the ace of hearts in front.
   solitaire: () => [["left:150px;top:92px;transform:rotateZ(-17deg)", "K", "M12 1.500C9.500 6 2.500 9.500 2.500 14.500a4.800 4.800 0 0 0 8.200 3.400c-.2 2-1 3.500-2.400 4.600h7.400c-1.400-1.100-2.200-2.600-2.400-4.600a4.800 4.800 0 0 0 8.200-3.400C21.500 9.500 14.500 6 12 1.500z", "#14294d"], ["left:246px;top:66px;transform:rotateZ(-1deg)", "Q", "M12 1.200c2.200 4.200 5 7.700 8.400 10.800-3.400 3.100-6.200 6.600-8.400 10.800C9.800 18.600 7 15.100 3.600 12 7 8.900 9.800 5.400 12 1.200z", "#c3183a"], ["left:340px;top:92px;transform:rotateZ(15deg)", "A", "M12 22C8.500 17.500 1.800 13.200 1.800 7.900A5.400 5.400 0 0 1 12 5.200a5.400 5.400 0 0 1 10.200 2.700c0 5.300-6.700 9.600-10.200 14.100z", "#c3183a"]].map(([style, sign, shape, color], at) => panel(`${style};width:164px;height:236px;border-radius:18px;background:linear-gradient(165deg,#fffdf6,#d9e8ff);${at === 2 ? "border:3px solid #ffd27a;box-shadow:0 0 60px rgb(255 196 90/.55)" : ""}`, `<b style="position:absolute;left:14px;top:10px;font:700 46px/1 DM Sans,system-ui,sans-serif;color:${color}">${sign}</b><svg viewBox="0 0 24 24" style="position:absolute;right:20px;bottom:22px;width:94px;height:94px;fill:${color}"><path d="${shape}"/></svg>`)).join(""),
   // Five painted scenes laid out by the page's own code (COLLAGE-1).
+  // Three sheets as the page paints them (WALL-CAL-1), painted below by the page's own code.
+  wallcal: () => `<canvas width="1280" height="800" data-wallcal style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
   // Three posters as the page makes them (POSTER-1), painted below by the page's own code.
   poster: () => `<canvas width="1280" height="800" data-poster style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
   collage: () => `<canvas width="1280" height="800" data-collage style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
@@ -344,6 +347,19 @@ for (const [name, scene] of Object.entries(SCENES)) {
     const made = document.createElement("canvas"); made.width = 960; made.height = 640; paintCollage(made.getContext("2d"), { layout: "large-left", gap: 2.6, round: 2.4, back: "white", words: "", font: "hand" }, photos, 960, 640);
     const c = document.querySelector("[data-collage]").getContext("2d"); c.translate(640, 400); c.rotate(-.045); c.shadowColor = "rgb(0 4 20/.7)"; c.shadowBlur = 60; c.shadowOffsetY = 26; c.drawImage(made, -480, -320);
   }, ["cards-art", "collage-logic"].map(file => `data:text/javascript;base64,${readFileSync(join(ui, `${file}.mjs`)).toString("base64")}`));
+  if (await tab.$("[data-wallcal]")) {
+    // The page's code imports other files, so it is opened from the app's folder.
+    const folder = createServer((ask, answer) => { try { const file = readFileSync(join(ui, ask.url.replace(/^\/ui/, ""))); answer.writeHead(200, { "content-type": ask.url.endsWith(".mjs") ? "text/javascript" : "font/woff2", "access-control-allow-origin": "*" }); answer.end(file); } catch { answer.writeHead(404); answer.end(); } }); await new Promise(done => folder.listen(0, "127.0.0.1", done));
+    await tab.evaluate(async base => {
+      for (const [name, weight, file] of [["DM Sans", "100 1000", "dm-sans-latin"], ["Cinzel", "400 900", "cinzel-latin"]]) document.fonts.add(await new FontFace(name, `url(${base}/assets/fonts/${file}-wght-normal.woff2)`, { weight }).load());
+      const { asPhoto, holidaysOf, marksOf, paintPage, sizeOf } = await import(`${base}/wallcal-logic.mjs`), { SEASONS, paintSeason } = await import(`${base}/wallcal-art.mjs`), c = document.querySelector("[data-wallcal]").getContext("2d");
+      for (const [month, x, y, turn, wide] of [[0, 330, 420, -.15, 430], [9, 950, 420, .15, 430], [3, 640, 400, 0, 520]]) {
+        const art = document.createElement("canvas"); art.width = 1072; art.height = 670; paintSeason(art, month); const [W, H] = sizeOf("picture", "letter"), made = document.createElement("canvas"); made.width = wide * 2; made.height = Math.round(wide * 2 * H / W); const m = made.getContext("2d"); m.scale(wide * 2 / W, wide * 2 / W);
+        paintPage(m, { look: "picture", paper: "letter", year: 2027, month, first: 0 }, asPhoto(art), { locale: "en-US", accent: SEASONS[month].accent, marks: (year, at) => marksOf(year, at, { holidays: holidaysOf(year) }) });
+        c.save(); c.translate(x, y); c.rotate(turn); c.shadowColor = "rgb(0 4 20/.75)"; c.shadowBlur = 50; c.shadowOffsetY = 22; const high = wide * H / W; c.drawImage(made, -wide / 2, -high / 2, wide, high); c.restore();
+      }
+    }, `http://127.0.0.1:${folder.address().port}/ui`); folder.close();
+  }
   if (await tab.$("[data-poster]")) await tab.evaluate(async ([logic, ...letters]) => {
     for (const [name, weight, data] of letters) document.fonts.add(await new FontFace(name, `url(data:font/woff2;base64,${data})`, { weight }).load());
     const { newPoster, paintPoster } = await import(logic), c = document.querySelector("[data-poster]").getContext("2d");
