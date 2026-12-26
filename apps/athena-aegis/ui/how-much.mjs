@@ -53,6 +53,8 @@ function plain(text) {
     .replace(/(\d)-(?=(?:inch|foot|ft|feet|by|meter|metre|lb|pound|cubic|square)\b)/g, "$1 ").replace(/(\d by|\d x)-/g, "$1 ").replace(/(\d)(?=(?:sq|sqft|by)\b)/g, "$1 ")
     // 12' 6" and "12 feet 6 inches" are one length; "10 feet 4 inches thick" are two.
     .replace(/(\d{1,3}) ?(?:'|ft|feet|foot) ?(?:and )?(\d{1,2}(?:\.\d+)?) ?(?:"|in|inch|inches)(?![a-z])(?! ?(?:deep|thick|slab|tiles?|layer|pavers?|planks?|of|wide|bricks?|mulch|gravel)\b)/g, (all, feet, inches) => (Number(inches) < 12 ? `${Number((Number(feet) + inches / 12).toFixed(3))} ft` : all))
+    // "4 by 5 in square meters" has no inches in it.
+    .replace(/(\d) in (?=(?:square|sq|feet|meters?|metres?|an?|the|my|our)\b)/g, "$1 , ")
     .replace(/[?!.]+$/, "");
 }
 
@@ -101,7 +103,7 @@ function read(text, inches = false) {
     found.thing = name; found.posts = /posts?/.test(hit[0]); while (take(pattern)); break;
   }
   if (found.thing === "seed") { const kind = take(/\b(?:tall fescue|kentucky blue ?grass|blue ?grass|perennial rye ?grass|rye ?grass|fescue)\b/); if (kind) found.kind = /blue/.test(kind[0]) ? "blue" : /rye/.test(kind[0]) ? "rye" : "fescue"; }
-  if (!found.thing && AREA.test(left) && found.sides) { found.thing = "area"; take(AREA); }
+  if (!found.thing && AREA.test(left) && found.sides) { found.thing = "area"; while (take(AREA)); }
   // One wall is a times b; a room is its four walls.
   found.flat = /\b(?:wall|ceiling|deck|fence|door)\b/.test(text) && !/\b(?:room|bedroom|kitchen|bathroom|nursery|walls)\b/.test(text);
   if (/\bdriveway\b/.test(text)) found.driveway = true;
