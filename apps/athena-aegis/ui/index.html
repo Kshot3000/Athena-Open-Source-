@@ -2842,20 +2842,25 @@
   <p class="translate-hint">Two people talk. I say each one in the other's language.</p>
   <div class="translate-sides">
     <section class="translate-side" data-side="0" aria-label="Your language">
-      <div class="translate-head"><label class="sr-only" for="translate-language-0">Your language</label><select id="translate-language-0" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small></div>
-      <ol class="translate-log" data-part="log" aria-live="polite"></ol>
-      <div class="translate-foot"><button type="button" data-part="speak" aria-pressed="false">Speak</button><span data-part="state"></span></div>
+      <div class="translate-head"><label class="sr-only" for="translate-language-0">Your language</label><select id="translate-language-0" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small><span class="translate-state" data-part="state" translate="no"></span></div>
+      <div class="translate-room">
+        <ol class="translate-log" data-part="log" aria-live="polite"></ol>
+        <div class="translate-none" data-part="none" translate="no"></div>
+      </div>
+      <form class="translate-foot" data-part="form"><label class="sr-only" for="translate-words-0">Words to translate</label><input id="translate-words-0" data-part="type" maxlength="1200" autocomplete="off" enterkeyhint="go" translate="no"><button type="submit" class="translate-go" data-part="go" aria-label="Translate" hidden></button><button type="button" class="translate-speak" data-part="speak" aria-pressed="false" translate="no">Speak</button></form>
     </section>
     <section class="translate-side" data-side="1" aria-label="Their language">
-      <div class="translate-head"><label class="sr-only" for="translate-language-1">Their language</label><select id="translate-language-1" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small></div>
-      <ol class="translate-log" data-part="log" aria-live="polite"></ol>
-      <div class="translate-foot"><button type="button" data-part="speak" aria-pressed="false">Speak</button><span data-part="state"></span></div>
+      <div class="translate-head"><label class="sr-only" for="translate-language-1">Their language</label><select id="translate-language-1" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small><span class="translate-state" data-part="state" translate="no"></span></div>
+      <div class="translate-room">
+        <ol class="translate-log" data-part="log" aria-live="polite"></ol>
+        <div class="translate-none" data-part="none" translate="no"></div>
+      </div>
+      <form class="translate-foot" data-part="form"><label class="sr-only" for="translate-words-1">Words to translate</label><input id="translate-words-1" data-part="type" maxlength="1200" autocomplete="off" enterkeyhint="go" translate="no"><button type="submit" class="translate-go" data-part="go" aria-label="Translate" hidden></button><button type="button" class="translate-speak" data-part="speak" aria-pressed="false" translate="no">Speak</button></form>
     </section>
   </div>
-  <p class="translate-status"><span data-translate="status" role="status" aria-live="polite"></span><button type="button" data-translate="get" hidden>Go to Downloads</button></p>
   <div class="translate-controls">
+    <p class="translate-status"><span data-translate="status" role="status" aria-live="polite"></span><span data-translate="meanwhile" hidden>Until then, type or press a sentence.</span><button type="button" data-translate="get" hidden>Go to Downloads</button></p>
     <div class="pulse-tools"><button type="button" class="translate-start" data-translate="start" aria-pressed="false">Start listening</button><button type="button" data-translate="save" hidden>Save as Word</button><button type="button" data-translate="clear" hidden>Clear</button></div>
-    <form class="translate-type" data-translate="form"><label class="sr-only" for="translate-as">Typed language</label><select id="translate-as" data-translate="typeas"></select><label class="sr-only" for="translate-words">Words to translate</label><input id="translate-words" data-translate="type" maxlength="1200" autocomplete="off" enterkeyhint="go" placeholder="Or type it here"><button type="submit">Translate</button></form>
   </div>
 </dialog>
 <dialog id="meeting" class="pulse meeting" aria-labelledby="meeting-title">

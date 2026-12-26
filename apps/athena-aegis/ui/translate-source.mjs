@@ -23,7 +23,25 @@ const TABLE = {
   ko: ["Korean", "한국어", "말하기", "듣고 있어요", "번역 중", "안녕하세요"],
   id: ["Indonesian", "Bahasa Indonesia", "Bicara", "Mendengarkan", "Menerjemahkan", "Halo"],
 };
-export const LANGUAGES = Object.freeze(Object.fromEntries(Object.entries(TABLE).map(([code, [name, own, speak, listening, translating, hello]]) => [code, Object.freeze({ code, name, own, speak, listening, translating, hello })])));
+/** TRANSLATE-LOOK-1, for the half of the person who reads that language: "Type here", then three things people need first. Written by an AI, not yet read by native speakers. */
+const FIRST = {
+  en: ["Type here", "Where is the restroom?", "How much is this?", "Can you help me?"],
+  es: ["Escribe aquí", "¿Dónde está el baño?", "¿Cuánto cuesta esto?", "¿Me puede ayudar?"],
+  fr: ["Écrivez ici", "Où sont les toilettes ?", "Combien ça coûte ?", "Pouvez-vous m'aider ?"],
+  de: ["Hier schreiben", "Wo ist die Toilette?", "Was kostet das?", "Können Sie mir helfen?"],
+  it: ["Scrivi qui", "Dov'è il bagno?", "Quanto costa?", "Può aiutarmi?"],
+  pt: ["Escreva aqui", "Onde fica o banheiro?", "Quanto custa isto?", "Pode me ajudar?"],
+  nl: ["Typ hier", "Waar is het toilet?", "Hoeveel kost dit?", "Kunt u mij helpen?"],
+  pl: ["Napisz tutaj", "Gdzie jest toaleta?", "Ile to kosztuje?", "Potrzebuję pomocy."],
+  ru: ["Пишите здесь", "Где здесь туалет?", "Сколько это стоит?", "Вы можете мне помочь?"],
+  uk: ["Пишіть тут", "Де тут туалет?", "Скільки це коштує?", "Ви можете мені допомогти?"],
+  tr: ["Buraya yazın", "Tuvalet nerede?", "Bu ne kadar?", "Bana yardım edebilir misiniz?"],
+  zh: ["在这里输入", "洗手间在哪里？", "这个多少钱？", "你能帮我吗？"],
+  ja: ["ここに入力", "トイレはどこですか？", "これはいくらですか？", "手伝ってもらえますか？"],
+  ko: ["여기에 입력하세요", "화장실이 어디예요?", "이거 얼마예요?", "도와주실 수 있나요?"],
+  id: ["Ketik di sini", "Di mana toiletnya?", "Berapa harganya?", "Bisa bantu saya?"],
+};
+export const LANGUAGES = Object.freeze(Object.fromEntries(Object.entries(TABLE).map(([code, [name, own, speak, listening, translating, hello]]) => [code, Object.freeze({ code, name, own, speak, listening, translating, hello, type: FIRST[code][0], first: Object.freeze(FIRST[code].slice(1)) })])));
 const known = code => Object.hasOwn(LANGUAGES, code);
 const squeeze = text => String(text ?? "").replace(/\s+/g, " ").trim();
 

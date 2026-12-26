@@ -2,6 +2,9 @@
  * TRANSLATE-1: two people, two languages, Athena between them. Each half of
  * the screen is written in one person's language and can face that person.
  *
+ * TRANSLATE-LOOK-1: whoever speaks, types or presses does it in their own half,
+ * so the language is never asked for twice.
+ *
  * She listens while the view is open and started, works out which of the two
  * languages was spoken, translates it and says it aloud. While she speaks,
  * what the microphone hears is dropped, so she never translates herself.
@@ -21,7 +24,9 @@ export function createTranslator(root, host) {
   let ear = null, only = null, work = Promise.resolve(), job = 0, waiting = 0, doing = "", flow = null, aloud = true, saving = false, lock = null;
 
   const other = code => pair[0] === code ? pair[1] : pair[0];
-  function say(text, tone = "") { ui.status.textContent = text; ui.status.dataset.tone = tone; }
+  function say(text, tone = "") { ui.status.textContent = text; ui.status.dataset.tone = tone; root.toggleAttribute("data-tells", !!text); renderGet(); }
+  /** What is missing is offered for as long as the line about it stands. */
+  function renderGet() { ui.get.hidden = ui.meanwhile.hidden = can.ready || !/Downloads/.test(can.reason) || ui.status.textContent !== can.reason; root.toggleAttribute("data-needs", !ui.get.hidden); }
 
   // ── One thing said ──────────────────────────────────────────
   /** In turn: hear it, translate it, say it. Newer words wait. */
@@ -60,7 +65,7 @@ export function createTranslator(root, host) {
   // ── The microphone ──────────────────────────────────────────
   async function start(code = null) {
     if (ear) { only = only === code ? null : code; renderState(); return; }
-    if (!can.ready) { say(can.reason, "error"); ui.get.hidden = !/Downloads/.test(can.reason); return; }
+    if (!can.ready) { say(can.reason, "error"); return; }
     const reason = host.cannotListen(); if (reason) return say(reason, "error");
     host.quiet(); only = code; say("");
     ear = host.openEar({ speech() { if (doing !== "speaking") root.dataset.hearing = ""; }, utterance(bytes) { delete root.dataset.hearing; if (doing !== "speaking") heard(bytes); }, failed(message) { ear = null; stop(); say(message, "error"); } });
@@ -98,14 +103,19 @@ export function createTranslator(root, host) {
   function renderState() {
     root.toggleAttribute("data-on", !!ear); root.dataset.doing = doing;
     // Before anything is said, each side greets in its language, so two empty panels show whose side is whose.
-    sides.forEach((side, i) => { const l = LANGUAGES[pair[i]]; side.log.dataset.hello = l.hello; side.log.lang = l.code; side.speak.textContent = l.speak; side.speak.lang = l.code; side.speak.setAttribute("aria-label", `${l.speak} (${l.name})`); side.speak.setAttribute("aria-pressed", String(only === l.code)); side.root.dataset.flow = flow?.to === l.code ? "in" : flow?.from === l.code ? "out" : "";
+    sides.forEach((side, i) => { const l = LANGUAGES[pair[i]]; side.log.lang = l.code; side.type.placeholder = l.type; side.type.lang = l.code; side.speak.textContent = l.speak; side.speak.lang = l.code; side.speak.setAttribute("aria-label", `${l.speak} (${l.name})`); side.speak.setAttribute("aria-pressed", String(only === l.code)); side.root.dataset.flow = flow?.to === l.code ? "in" : flow?.from === l.code ? "out" : "";
       side.state.textContent = !ear && !doing ? "" : doing === "translating" ? l.translating : doing === "speaking" ? "" : only && only !== l.code ? "" : l.listening; side.state.lang = l.code; side.silent.hidden = !can.ready || can.speaks.includes(l.code); });
     ui.start.textContent = ear ? "Stop listening" : "Start listening"; ui.start.setAttribute("aria-pressed", String(!!ear));
   }
   function renderFoot() { ui.aloud.setAttribute("aria-pressed", String(aloud)); ui.aloud.textContent = aloud ? "Voice on" : "Voice off"; for (const name of ["save", "clear"]) { ui[name].hidden = !turns.length; ui[name].disabled = saving || name === "clear" && !!doing; } }
   function renderPair() {
     sides.forEach((side, i) => { side.language.replaceChildren(...Object.values(LANGUAGES).map(l => { const option = make("option", "", l.name === l.own ? l.name : `${l.own} (${l.name})`); option.value = l.code; option.selected = l.code === pair[i]; return option; })); });
-    ui.typeas.replaceChildren(...pair.map(code => { const option = make("option", "", LANGUAGES[code].name); option.value = code; return option; }));
+    // An empty half greets the person it belongs to and offers what people need first, in their language.
+    sides.forEach((side, i) => {
+      const l = LANGUAGES[pair[i]], hello = make("p", "translate-hello", l.hello), ideas = make("div", "translate-ideas"); side.none.lang = l.code;
+      ideas.append(...l.first.map(words => { const idea = make("button", "translate-idea", words); idea.type = "button"; idea.addEventListener("click", () => { typed(words, l.code); tick(); }); return idea; }));
+      side.none.replaceChildren(hello, ideas);
+    });
   }
   function choose(i, code) {
     if (code === pair[1 - i]) pair = [pair[1], pair[0]]; else pair[i] = code;
@@ -136,7 +146,7 @@ export function createTranslator(root, host) {
       const way = t * 2 - 1, far = Math.abs(way), along = way * half * s.sign, aside = s.off * half * (.22 + 1.5 * far ** 1.7);
       const shown = Math.min(1, (1 - far) * 7) * (ball ? Math.min(1, Math.max(0, (Math.hypot(along, aside) - ball * .8) / (ball * .25))) : 1);
       if (shown <= 0) continue;
-      const size = (13 - k * 1.5) * (.7 + .3 * (1 - far)), x = cx + (upright ? aside : along), y = cy + (upright ? along : aside);
+      const size = (13 - k * 1.5) * (.7 + .3 * (1 - far)) * Math.min(1, .3 + half / 80), x = cx + (upright ? aside : along), y = cy + (upright ? along : aside);
       g.globalAlpha = shown * (1 - k / 6) ** 1.6; g.drawImage(dots[way < 0 ? 0 : 1], x - size / 2, y - size / 2, size, size);
     }
     g.globalAlpha = 1;
@@ -164,21 +174,35 @@ export function createTranslator(root, host) {
     try { const saved = await host.save(fileName(file, "docx"), await makeFile(file, "docx")); say(saved ? `Saved ${saved}.` : "Not saved."); } catch (error) { say(`The file could not be saved. ${String(error?.message ?? error)}`, "error"); }
     saving = false; renderFoot();
   }
-  async function refresh() { try { can = await host.languages(); } catch { can = { ready: false, hears: [], speaks: [], reason: "Live translation works in the Athena app." }; } ui.get.hidden = can.ready || !/Downloads/.test(can.reason); if (!can.ready) say(can.reason); else if (ui.status.textContent === can.reason) say(""); renderState(); draw(); }
+  async function refresh() { try { can = await host.languages(); } catch { can = { ready: false, hears: [], speaks: [], reason: "Live translation works in the Athena app." }; } if (!can.ready) say(can.reason); else if (ui.status.textContent === can.reason) say(""); renderState(); draw(); }
   function open(request = null) {
     if (request) { const wanted = settlePair(request.pair, pair); if (wanted.join() !== pair.join()) { stop(); pair = wanted; turns = []; savePair(pair, host.storage()); } }
     if (!root.open) root.showModal(); renderPair(); renderState(); renderFoot(); draw(); tick(); ui.title.focus(); void refresh(); tick();
     return pair.map(code => LANGUAGES[code].name);
   }
 
-  sides.forEach((side, i) => { side.language.addEventListener("change", () => choose(i, side.language.value)); side.speak.addEventListener("click", () => void start(pair[i])); });
+  let leaving = 0;
+  const wide = () => { window.clearTimeout(leaving); for (const node of [root, ...sides.map(side => side.root)]) delete node.dataset.typing; };
+  sides.forEach((side, i) => { side.language.addEventListener("change", () => choose(i, side.language.value)); side.speak.addEventListener("click", () => void start(pair[i]));
+    // With words in the field the arrow stands where Speak was.
+    const filled = () => { const some = !!side.type.value.trim(); side.go.hidden = !some; side.speak.hidden = some; };
+    side.type.addEventListener("input", filled);
+    side.form.addEventListener("submit", e => {
+      e.preventDefault(); const words = side.type.value.trim(); if (!words) return;
+      if (host.screen(words)) return say("Aegis stopped those words. They look like a password or key.", "aegis");
+      side.type.value = ""; filled(); if (host.phone) { side.type.blur(); wide(); } typed(words, pair[i]); tick();
+    });
+    // Under a phone's keyboard there is room for one half only: the one being written in.
+    // The other half comes back a moment later, or a button would move away under the finger that takes the focus to it.
+    side.root.addEventListener("focusin", e => { if (e.target.matches("input,[contenteditable]")) { wide(); root.dataset.typing = ""; side.root.dataset.typing = ""; } });
+    side.root.addEventListener("focusout", () => { window.clearTimeout(leaving); leaving = window.setTimeout(wide, 300); });
+  });
   ui.start.addEventListener("click", () => ear ? stop() : void start());
   ui.aloud.addEventListener("click", () => { aloud = !aloud; if (!aloud && doing === "speaking") host.hush(); renderFoot(); });
   ui.turn.addEventListener("click", () => { const on = root.toggleAttribute("data-facing"); ui.turn.setAttribute("aria-pressed", String(on)); });
   ui.save.addEventListener("click", () => void store());
   ui.clear.addEventListener("click", () => { turns = []; say(""); draw(); renderFoot(); });
   ui.get.addEventListener("click", () => { root.close(); host.downloads(); });
-  ui.form.addEventListener("submit", e => { e.preventDefault(); const words = ui.type.value.trim(); if (!words) return; if (host.screen(words)) return say("Aegis stopped those words. They look like a password or key.", "aegis"); ui.type.value = ""; typed(words, ui.typeas.value); tick(); });
   ui.close.addEventListener("click", () => { stop(); root.close(); });
   // The microphone is open only while this view is on screen.
   root.addEventListener("close", () => { stop(); void host.warm(false); });

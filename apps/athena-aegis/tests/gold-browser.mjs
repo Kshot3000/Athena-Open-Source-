@@ -20,9 +20,9 @@ try {
 
   // Translator: Start listening is gold until it listens; the greeting stands in each empty side.
   await open("nav-translate", "translate");
-  assert.equal(await gold("translate", "[data-translate=start]"), true, "Start listening"); assert.equal(await gold("translate", ".translate-type button[type=submit]"), false);
-  const hello = await page.evaluate(() => [...document.querySelectorAll("#translate .translate-log")].map(log => [log.lang, getComputedStyle(log, "::before").content, Math.round(log.getBoundingClientRect().height)]));
-  assert.equal(hello.length, 2); for (const [lang, content, tall] of hello) { assert.match(content, /^"\p{L}{2,}"/u, `${lang}: ${content}`); assert.ok(tall > 150, `${lang}: room for it`); }
+  assert.equal(await gold("translate", "[data-translate=start]"), true, "Start listening"); assert.equal(await gold("translate", "[data-part=speak]"), false);
+  const hello = await page.evaluate(() => [...document.querySelectorAll("#translate .translate-none")].map(none => [none.lang, none.firstChild.textContent, Math.round(none.getBoundingClientRect().height)]));
+  assert.equal(hello.length, 2); for (const [lang, content, tall] of hello) { assert.match(content, /^\p{L}{2,}$/u, `${lang}: ${content}`); assert.ok(tall > 150, `${lang}: room for it`); }
   assert.notEqual(hello[0][1], hello[1][1], "each side in its own language"); await shot("translator"); await shut();
 
   // Right now: Brief me, not the field's Look up.
