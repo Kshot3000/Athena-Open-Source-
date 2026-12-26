@@ -1,4 +1,4 @@
-// FIRST-PAGES-2 and -3 browser proof: the eight tools that opened on one field or a small panel open on a
+// FIRST-PAGES-2, -3 and -4 browser proof: the twelve tools that opened on one field or a small panel open on a
 // first page with a picture, on a PC and on a phone, and what is on it works.
 // Usage: NODE_PATH=$(npm root -g) node tests/first-pages-browser.mjs [folder]
 import assert from "node:assert/strict";
@@ -9,7 +9,8 @@ const app = await launch(process.argv[2] ?? "/tmp/first-pages", { answer: () => 
 // The picture of each, and what must be in sight without scrolling on a PC.
 const PAGES = [["nav-cook", "cook", ".cook-none .start-art", "#cook-dish"], ["nav-room", "room", ".room-ask .start-art", "[data-room=start]"], ["nav-map", "map", ".streets-get .start-art", "#map-where"],
   ["nav-lists", "lists", ".lists-art", "#lists-quick"], ["nav-track", "track", ".track-art", "#track-quick"], ["nav-home", "home", ".home-hello .start-art", ".home-link input"],
-  ["nav-studio", "studio", ".start-kind img", "#studio-ask"], ["nav-lessons", "lessons", ".start-art", "#lessons-field"]];
+  ["nav-studio", "studio", ".start-kind img", "#studio-ask"], ["nav-lessons", "lessons", ".start-art", "#lessons-field"],
+  ["nav-recorder", "recorder", ".start-art", "[data-rec=record]"], ["nav-flash", "flash", ".start-art", "[data-fl=topic]"], ["nav-scores", "scores", ".start-art", "[data-sc=start]"], ["nav-family", "family", ".start-art", "[data-fam=begin] button"]];
 try {
   for (const [size, options] of [["pc", { ...DESKTOP, reducedMotion: "reduce" }], ["phone", { ...PHONE, reducedMotion: "reduce" }]]) {
     const { page, errors, shot, context } = await app.open(options, {});
@@ -28,6 +29,14 @@ try {
       if (size === "pc") assert.ok(seen.artIn && seen.firstIn, `${size} ${id}: the picture and the first thing to use are in sight`);
       await shot(`${size}-${id}`); await shut();
     }
+    // Flash cards: nothing lies on anything else, and with a set of one's own only the question and the names stay.
+    await open("nav-flash", "flash");
+    const rows = () => page.$$eval("#flash .fl-ask > div, #flash .fl-ready, #flash .fl-mine", all => all.map(node => node.getBoundingClientRect()).filter(box => box.height).map(({ top, bottom }) => [top, bottom]));
+    for (const [at, [top]] of (await rows()).entries()) if (at) assert.ok(top >= (await rows())[at - 1][1], `${size} flash: the cards begin under the field`);
+    await page.click("#flash [data-fl=tables]"); await page.click("#flash [data-fl=all]"); await page.waitForSelector("#flash .fl-set");
+    assert.equal(await page.isVisible("#flash .start-art"), false); assert.equal(await page.isVisible("#flash .fl-idea small"), false); await shot(`${size}-flash-used`); await shut();
+    // Score keeper: the temple is back behind the game.
+    await open("nav-scores", "scores"); assert.ok(await page.$eval("#scores", node => node.hasAttribute("data-setting"))); await page.click("#scores [data-sc=start]"); assert.equal(await page.$eval("#scores", node => node.hasAttribute("data-setting")), false); await shut();
     // Lists: one press adds, the picture goes, the rest of the ideas stay until the list has a few.
     await open("nav-lists", "lists");
     assert.deepEqual(await page.$$eval("#lists .lists-idea", all => all.map(each => each.textContent)), ["Milk", "Eggs", "Bread", "Coffee", "Bananas", "Butter"]);

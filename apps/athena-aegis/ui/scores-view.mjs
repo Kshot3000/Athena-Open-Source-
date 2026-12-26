@@ -41,7 +41,7 @@ export function createScoresView(root, host) {
   /* ---- the game ---- */
   const say = (text = "") => { ui.said.textContent = text; }, clear = () => { typed = ""; minus = false; };
   function draw() {
-    const { players, done, marks } = scores, showing = !setting && players.length > 0; ui.setup.hidden = showing; ui.game.hidden = !showing;
+    const { players, done, marks } = scores, showing = !setting && players.length > 0; ui.setup.hidden = showing; ui.game.hidden = !showing; root.toggleAttribute("data-setting", !showing);
     for (const button of rules) button.setAttribute("aria-pressed", String((button.dataset.scLow === "true") === low)); ui.start.textContent = marks.length ? "Back to the game" : "Start"; if (!showing) return;
     const best = scores.best(), order = done ? scores.order : players.map((_, who) => who); root.dataset.many = players.length > 5 ? "" : "few"; if (players.length <= 5) delete root.dataset.many; if (done) root.dataset.done = ""; else delete root.dataset.done;
     ui.board.replaceChildren(...order.map(who => {

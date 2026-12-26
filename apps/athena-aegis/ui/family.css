@@ -13,14 +13,14 @@ dialog.pulse.family .fam-gold {padding:0 calc(22*var(--a-px))}
 .family textarea {resize:vertical}
 
 /* Before there is a tree. */
-.fam-start {grid-area:2/1/3/-1;overflow:auto;display:grid;align-items:safe center;justify-items:center;outline-offset:-2px}
-.fam-first {box-sizing:border-box;width:min(100%,calc(560*var(--a-px)));display:grid;gap:calc(20*var(--a-px));padding:calc(30*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel);line-height:1.5}
-.fam-first h3 {font-size:calc(32*var(--a-px))}
-.fam-first>p {color:var(--a-ink-2)}
-.fam-first form {display:grid;grid-template-columns:1fr 1fr;gap:calc(14*var(--a-px))}
-.fam-first form button {grid-column:1/-1}
-.fam-or {display:grid;grid-template-columns:1fr 1fr;gap:calc(14*var(--a-px))}
-.fam-small {font-size:var(--a-type-small)}
+.fam-start {grid-area:2/1/3/-1;overflow:auto;display:grid;grid-auto-rows:max-content;align-content:safe center;justify-items:center;outline-offset:-2px}
+.fam-first.start {width:min(100%,calc(980*var(--a-px)));min-height:0}
+.family .fam-first h3 {font-size:calc(38*var(--a-px))}
+.family .fam-first .start-words {margin-top:calc(12*var(--a-px))}
+.fam-first form {box-sizing:border-box;width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px));display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:calc(14*var(--a-px));padding:calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel);text-align:start}
+.fam-or {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px));margin-top:calc(14*var(--a-px))}
+.fam-or button {padding:0 calc(18*var(--a-px))}
+.fam-first .fam-small {margin-top:calc(22*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
 
 /* The tree. */
 .fam-stage-box {grid-area:tree;position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:var(--a-round-l);border:1px solid var(--a-line);background:#050b1899}
@@ -87,10 +87,12 @@ dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(
  .fam-adds {gap:calc(8*var(--a-px))}
  .fam-face-box {width:calc(52*var(--a-px));height:calc(52*var(--a-px))}
  .family h3 {font-size:calc(21*var(--a-px))}
- .fam-first {padding:calc(20*var(--a-px));gap:calc(16*var(--a-px))}
- .fam-first h3 {font-size:calc(26*var(--a-px))}
+ .family .fam-first h3 {font-size:calc(27*var(--a-px))}
+ .fam-first form {grid-template-columns:1fr 1fr}
+ .fam-first .start-steps {display:none}
+ .fam-first form button {grid-column:1/-1}
  .fam-zoom {right:calc(8*var(--a-px));bottom:calc(8*var(--a-px))}
 }
 @media (max-width:430px) {
- .fam-or {grid-template-columns:1fr}
+ .fam-or button {flex:1 1 100%}
 }

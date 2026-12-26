@@ -1,6 +1,9 @@
 /* FLASH-CARDS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .flash {background:var(--a-night)}
 .flash::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.4;transition:opacity 1.2s ease-out}
+/* The first page has its own picture, so the temple waits (FIRST-PAGES-4). */
+.flash[data-page=home] {background:radial-gradient(ellipse 70% 70% at 50% 42%,var(--a-glow),var(--a-night))}
+.flash[data-page=home]::before {opacity:0}
 .flash[data-page=end]::before {opacity:.8}
 .flash h2:focus {outline:none}
 .flash [hidden] {display:none!important}
@@ -15,15 +18,34 @@ dialog.pulse.flash .pulse-bar {position:relative;inset:auto;justify-self:stretch
 .flash button:disabled {opacity:.45}
 .fl-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-.fl-home {position:relative;overflow:auto;display:grid;align-content:safe center;gap:var(--a-gap-4);padding:3px}
+.flash > .fl-home {width:min(100%,calc(980*var(--a-px)))}
+.fl-home {position:relative;overflow:auto;display:grid;grid-auto-rows:max-content;align-content:safe center;gap:var(--a-gap-4);padding:3px}
 .flash[data-any=true] .fl-home {align-content:start}
-.fl-ask {display:grid;gap:var(--a-gap-3);margin:0}
-.fl-ask > div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--a-gap-2)}
-.fl-ask input {min-height:calc(54*var(--a-px));font-size:max(16px,var(--a-type-lead))}
-dialog.pulse.flash .fl-ask button {min-height:calc(54*var(--a-px));padding:0 calc(22*var(--a-px))}
-.fl-ready {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
-.fl-tongue {position:relative;display:block}
-.fl-tongue select {width:auto;border-color:var(--a-line);border-radius:var(--a-pill);background:#10284fcc;cursor:pointer}
+.fl-ask.start {min-height:0;margin:0;padding:0}
+.flash .fl-ask h3 {font-size:calc(38*var(--a-px))}
+.flash .fl-ask .start-words {margin-top:calc(12*var(--a-px))}
+.fl-ask > div {box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(8*var(--a-px));width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px));padding:calc(7*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel)}
+.fl-ask > div:focus-within {border-color:var(--a-light)}
+.fl-ask input {min-height:calc(48*var(--a-px));border:0;outline:0;background:none;font-size:max(16px,var(--a-type-lead))}
+dialog.pulse.flash .fl-ask button {min-height:calc(48*var(--a-px));padding:0 calc(22*var(--a-px))}
+/* Sets that are ready: a card for each, and two ways to write one's own under them. */
+.fl-ready {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(12*var(--a-px))}
+.fl-ready > p {grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2);margin-top:var(--a-gap-2)}
+dialog.pulse.flash .fl-ready .fl-idea {position:relative;box-sizing:border-box;display:flex;align-items:flex-start;gap:calc(12*var(--a-px));height:auto;min-height:var(--a-tap);padding:calc(15*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel);color:var(--a-ink);text-align:start;white-space:normal;cursor:pointer}
+dialog.pulse.flash .fl-ready .fl-idea:hover {background:var(--a-raised)}
+.fl-idea strong {display:block;font-weight:600;font-size:var(--a-type);line-height:1.35}
+.fl-idea small {display:block;margin-top:calc(3*var(--a-px));font-size:var(--a-type-small);line-height:1.4;font-weight:400;color:var(--a-ink-3)}
+/* The list of languages lies unseen over its card: a press anywhere on the card opens it. */
+.fl-tongue select {position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
+.fl-tongue:focus-within {outline:2px solid var(--a-light);outline-offset:2px}
+.fl-tongue::after {content:"";flex:none;align-self:center;width:calc(8*var(--a-px));height:calc(8*var(--a-px));margin:0 calc(4*var(--a-px)) calc(4*var(--a-px)) auto;border:solid var(--a-ink-3);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* With sets under it, only the question and the names stay. */
+.flash[data-any=true] .fl-home :is(.start-art,.start-words,.fl-idea small,.start-glyph) {display:none}
+.flash[data-any=true] .fl-ask > div {margin-top:var(--a-gap-3)}
+.flash[data-any=true] .fl-ask h3 {font-size:calc(28*var(--a-px))}
+.flash[data-any=true] .fl-ready {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
+.flash[data-any=true] .fl-ready > p {display:contents}
+dialog.pulse.flash[data-any=true] .fl-ready .fl-idea {align-items:center;padding-block:calc(6*var(--a-px))}
 .fl-head {display:flex;align-items:center;justify-content:space-between;gap:var(--a-gap-3);min-height:var(--a-tap);margin-bottom:var(--a-gap-2)}
 .fl-head h3 {font:600 var(--a-type-lead)/1.2 var(--a-face);text-align:start}
 .fl-mine ul {display:grid;gap:var(--a-gap-2)}
@@ -95,11 +117,15 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
  .flash::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
 }
 @media (max-width:600px) {
+ .flash .fl-ask h3 {font-size:calc(27*var(--a-px))}
  .fl-ask > div {grid-template-columns:minmax(0,1fr)}
- .fl-ready {display:grid;grid-template-columns:1fr 1fr}
+ .fl-ready {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
  .fl-tongue {grid-column:1/-1}
- .fl-tongue select {width:100%;text-align:center}
- dialog.pulse.flash .fl-ready button {padding:calc(6*var(--a-px)) calc(8*var(--a-px));white-space:normal;line-height:1.2}
+ .fl-ready button.fl-idea small {display:none}
+ dialog.pulse.flash .fl-ready button.fl-idea {gap:calc(9*var(--a-px));padding-inline:calc(12*var(--a-px))}
+ .fl-ready > p {display:grid;grid-template-columns:1fr 1fr}
+ .flash[data-any=true] .fl-ready {display:grid}
+ .flash[data-any=true] .fl-ready .fl-idea {justify-content:center}
  .fl-set {grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:calc(12*var(--a-px)) calc(14*var(--a-px))}
  .fl-names {grid-column:1/-1}
  dialog.pulse.flash .fl-card {height:100%}

@@ -1,6 +1,9 @@
 /* VOICE-NOTES-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .rec {background:var(--a-night)}
 .rec::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1759,#030a1700 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.4}
+/* The first page has its own picture, so the temple waits (FIRST-PAGES-4). */
+.rec[data-page=home] {background:radial-gradient(ellipse 70% 70% at 50% 42%,var(--a-glow),var(--a-night))}
+.rec[data-page=home]::before {opacity:0}
 .rec[data-page=one]::before {opacity:.18}
 .rec h2:focus {outline:none}
 .rec [hidden] {display:none!important}
@@ -8,16 +11,24 @@
 .rec button:disabled {opacity:.45}
 .rec[open] {isolation:isolate;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:var(--a-gap-3);padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
 dialog.pulse.rec .pulse-bar {position:relative;inset:auto;justify-self:stretch}
+.rec > .rec-home {width:min(100%,calc(980*var(--a-px)))}
 .rec > section {grid-row:2;min-height:0;min-width:0;width:min(100%,calc(860*var(--a-px)));justify-self:center}
 .rec h3 {font:500 calc(30*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
 .rec-told {min-height:1.4em;color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;text-align:center}
 .rec-told[data-tone=error] {color:var(--a-bad)}
 
-.rec-home {overflow:auto;display:grid;align-content:safe center;gap:var(--a-gap-5);padding:3px}
+.rec-home {overflow:auto;display:grid;grid-auto-rows:max-content;align-content:safe center;gap:var(--a-gap-5);padding:3px}
 .rec[data-any] .rec-home {align-content:start}
-.rec-begin {display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
-.rec-begin p {color:var(--a-ink-2);line-height:1.45;max-width:34em;text-wrap:balance}
-.rec-begin > div {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-3);margin-top:var(--a-gap-2)}
+.rec .rec-begin h3 {font-size:calc(38*var(--a-px))}
+.rec .rec-begin .start-words {margin-top:calc(12*var(--a-px))}
+.rec .rec-begin .start-steps {margin-top:calc(34*var(--a-px))}
+.rec .rec-begin {min-height:0}
+.rec-begin > div {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-3);margin-top:calc(26*var(--a-px))}
+/* With recordings under it, only its words and buttons stay. */
+.rec[data-any] .rec-begin {min-height:0;padding-block:var(--a-gap-2)}
+.rec[data-any] .rec-begin > :is(.start-art,.start-steps,.start-words) {display:none}
+.rec[data-any] .rec-begin > div {margin-top:var(--a-gap-3)}
+.rec[data-any] .rec-begin h3 {font-size:calc(30*var(--a-px))}
 dialog.pulse.rec .rec-begin button {min-height:calc(56*var(--a-px));padding:0 calc(26*var(--a-px))}
 dialog.pulse.rec .rec-start {display:inline-flex;align-items:center;gap:calc(12*var(--a-px));font-size:var(--a-type-lead)}
 .rec-start::before {content:"";width:calc(14*var(--a-px));height:calc(14*var(--a-px));border-radius:50%;background:#b3261e}
@@ -74,6 +85,7 @@ dialog.pulse.rec .rec-said li[data-now] button {background:var(--a-raised)}
  .rec::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
 }
 @media (max-width:820px) {
+ .rec .rec-begin h3 {font-size:calc(27*var(--a-px))}
  dialog.pulse.rec .rec-row {grid-template-columns:minmax(0,1fr)}
  .rec-row small {justify-content:space-between}
  .rec-head {gap:0;grid-template-columns:minmax(0,1fr)}

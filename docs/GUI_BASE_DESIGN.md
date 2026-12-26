@@ -123,12 +123,13 @@ words or no picture. Do not add a star or a tab without asking the owner.
   frame's rule for every button outweighs it, so the button is named in the
   gold list of `view-frame.css`, and `tests/gold-browser.mjs` reads the
   colours from the real page.
-  **A first page says what the tool makes** (START-1, FIRST-PAGES-2 and -3,
+  **A first page says what the tool makes** (START-1, FIRST-PAGES-2 to -4,
   `start-page.css`): a picture, one sentence, the field, a few things to press
   and what will happen. Studio shows a picture card for each thing it makes
   (`.start-kind`), Lessons six subjects, Last 30 days six topics under the empty
   month, Photos one gold button in place of the system's grey file field
-  (PHOTO-VIEW-1). While nothing has been made there is no empty list beside the page.
+  (PHOTO-VIEW-1). Voice recorder, Flash cards, Score keeper and Family tree have
+  one too, and the temple stays off behind it. While nothing has been made there is no empty list beside the page.
   Every line in `TRY` (`groups.mjs`) is sent to the app itself, not to the
   model; `tests/groups.test.mjs` checks each.
   **Full view** (FULL-VIEW-1): the nine views that are a picture with panels
