@@ -16,7 +16,7 @@ test("number words, dollars and big round numbers become figures", () => {
 test("sums said with dollars or in words are worked out", () => {
   for (const [said, answer] of [["What's $64 times 3?", "$64 × 3 is $192.00."], ["$12.99 plus $4.50", "$12.99 + $4.50 is $17.49."], ["$100 divided by 3", "$100 ÷ 3 is about $33.33."], ["twelve times twelve", "12 × 12 is 144."], ["one hundred divided by four", "100 ÷ 4 is 25."], ["what's 15% tip on 64 dollars", "A 15% tip on $64.00 is $9.60, so $73.60 in all."], ["a twenty percent tip on an 80 dollar bill", "A 20% tip on $80.00 is $16.00, so $96.00 in all."], ["what is 10 to the 6th power", "10^6 is 1,000,000."]]) assert.equal(ask(said), answer, said);
   // Two ways to read it, or not a sum at all.
-  for (const said of ["$5 times $3", "$5 plus 3 times 2", "$5 plus €3", "nine eleven", "fifty fifty", "one on one", "four score", "one more time"]) assert.equal(ask(said), null, said);
+  for (const said of ["$5 times $3", "$5 plus 3 times 2", "$5 plus €3", "nine eleven", "fifty fifty", "one on one", "four score", "3 to the 5th", "one more time"]) assert.equal(ask(said), null, said);
 });
 
 test("prices times how many, with a tip or tax on top", () => {
@@ -43,6 +43,8 @@ test("a short message works on with the last result", () => {
   assert.equal(talk("48 times 7", "split it 3 ways"), "336 ÷ 3 is 112.");
   // Worked with in full, not with the rounded 14.2857.
   assert.equal(talk("100 divided by 7", "times 7"), "14.2857 × 7 is 100.");
+  assert.equal(talk("$100 divided by 3", "times 3"), "$33.33 × 3 is $100.00.");
+  assert.equal(talk("$100 divided by 3", "plus 20%"), "$33.33 plus 20% is $40.00. The 20% is $6.67.");
   assert.equal(talk("10 minus 60", "squared"), "(-50)^2 is 2,500.");
 });
 

@@ -215,7 +215,7 @@ function sums(asked) {
 /** Figures and signs only, as { answer, value, sign }. "$64 times 3" keeps its dollars. */
 function reckoned(ask, bare = inSigns(ask).replace(ASKS, "").replace(/ ?=$/, "")) {
   const text = bare.toLowerCase().replaceAll(",", "").replace(/\b(?:times|multiplied by)\b|×|(?<=\d) ?x ?(?=[$€£]?\d)/g, "*").replace(/\b(?:divided by|over)\b|÷/g, "/").replace(/\bplus\b/g, "+").replace(/\b(?:minus|take away)\b|−/g, "-")
-    .replace(/\bto the power of\b/g, "^").replace(/ to the (\d+)(?:st|nd|rd|th)(?: power)?\b/g, "^$1").replace(/ squared\b|²/g, "^2").replace(/ cubed\b|³/g, "^3").replace(/\s+/g, " ").trim();
+    .replace(/\bto the power of\b/g, "^").replace(bare === ask ? / to the (\d+)(?:st|nd|rd|th) power\b/g : / to the (\d+)(?:st|nd|rd|th)(?: power)?\b/g, "^$1").replace(/ squared\b|²/g, "^2").replace(/ cubed\b|³/g, "^3").replace(/\s+/g, " ").trim();
   const signs = new Set(text.match(/[$€£]/g)), [sign = ""] = signs, figures = text.replace(/[$€£](?=\.?\d)/g, "");
   // Dollars times dollars mean nothing, dollars by dollars are a plain number, and "$5 + 3 × 2" can be read two ways.
   if (signs.size > 1 || sign && (/[$€£][\d.]+ ?[*/^] ?[$€£]|\^/.test(text) || /[*/]/.test(text) && /\d\)* ?[-+] ?/.test(text) && !/^\(/.test(text))) return null;
@@ -223,12 +223,12 @@ function reckoned(ask, bare = inSigns(ask).replace(ASKS, "").replace(/ ?=$/, "")
   if (!/^[\d.+\-*/^() ]+$/.test(figures) || !/\d\)* ?[-+*/^] ?[(\d.-]/.test(figures) || (bare === ask && !sign && !/[*^+]| [-/] /.test(figures))) return null;
   if (/^(?:9\/11|24\/7|7\/11)$/.test(figures)) return null;
   // Long tails of figures are worked with, not read out.
-  const words = text.replace(/\d+\.\d{5,}/g, digits => String(Number(Number(digits).toFixed(4)))).replace(/([$€£]\d*\.\d)(?!\d)/g, "$10").replace(/ ?([-+*/]) ?/g, " $1 ").replaceAll("*", "×").replaceAll("/", "÷").replace(/^ - /, "-").replace(/([×÷+^-]) - /g, "$1 -").replace(/\( - /g, "(-").trim();
+  const words = text.replace(/([$€£]?)(\d+\.\d{5,})/g, (all, cash, digits) => cash + Number(Number(digits).toFixed(cash ? 2 : 4))).replace(/([$€£]\d*\.\d)(?!\d)/g, "$10").replace(/ ?([-+*/]) ?/g, " $1 ").replaceAll("*", "×").replaceAll("/", "÷").replace(/^ - /, "-").replace(/([×÷+^-]) - /g, "$1 -").replace(/\( - /g, "(-").trim();
   try {
     const value = calculate(figures), cash = sign && cashIn(sign), cent = Number(value.toFixed(2));
     if (!sign) { const said = answer(value, words); return said && { answer: said, value, sign }; }
     if (!Number.isFinite(value) || Math.abs(value) >= 1e13) return null;
-    return { answer: `${words} is ${Math.abs(cent - value) < 1e-9 * Math.max(1, Math.abs(value)) ? "" : "about "}${value < 0 ? "-" : ""}${cash(Math.abs(cent))}.`, value: cent, sign };
+    return { answer: `${words} is ${Math.abs(cent - value) < 1e-9 * Math.max(1, Math.abs(value)) ? "" : "about "}${value < 0 ? "-" : ""}${cash(Math.abs(cent))}.`, value, sign };
   } catch { return null; }
 }
 
