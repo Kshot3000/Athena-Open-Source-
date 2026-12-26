@@ -46,6 +46,7 @@ import { nextLoanSum } from "./loan-sums.mjs";
 import { plainSum } from "./plain-sums.mjs";
 import { changeSum, goodsSum, inFigures } from "./sum-words.mjs";
 import { nextSum } from "./next-sum.mjs";
+import { timeWork } from "./time-work.mjs";
 import { cashIn } from "./money-read.mjs";
 import { nextDate } from "./named-days.mjs";
 import { isOnceMore, parseChance } from "./chance.mjs";
@@ -242,16 +243,25 @@ const UNITS = [
   ["volume", .001, "milliliter", "milliliters", "ml", "millilitre", "millilitres"], ["volume", 1, "liter", "liters", "l", "litre", "litres"], ["volume", .00492892159375, "teaspoon", "teaspoons", "tsp"], ["volume", .01478676478125, "tablespoon", "tablespoons", "tbsp"],
   ["volume", .0295735295625, "fluid ounce", "fluid ounces", "fl oz"], ["volume", .2365882365, "cup", "cups"], ["volume", .473176473, "pint", "pints", "pt"], ["volume", .946352946, "quart", "quarts", "qt"], ["volume", 3.785411784, "gallon", "gallons", "gal"],
   ["time", 1, "second", "seconds", "sec", "secs"], ["time", 60, "minute", "minutes", "min", "mins"], ["time", 3600, "hour", "hours", "hr", "hrs"], ["time", 86400, "day", "days"], ["time", 604800, "week", "weeks"],
-  ["speed", 1.609344, "mile an hour", "miles an hour", "mph", "miles per hour"], ["speed", 1, "kilometer an hour", "kilometers an hour", "kph", "km/h", "kmh", "kilometers per hour"],
+  ["speed", 1.609344, "mile an hour", "miles an hour", "mph", "miles per hour"], ["speed", 1, "kilometer an hour", "kilometers an hour", "kph", "km/h", "kmh", "kilometers per hour", "kilometres per hour"], ["speed", 1.852, "knot", "knots"], ["speed", 3.6, "meter a second", "meters a second", "m/s", "meters per second", "metres per second"],
+  // EXACT-ANSWERS-1: land and floors, files, tires, food and engines.
+  ...[["foot", "feet", .09290304, "ft"], ["yard", "yards", .83612736, "yd"], ["inch", "inches", .00064516, "in"], ["mile", "miles", 2589988.110336, "mi"], ["meter", "meters", 1, "m", "metre", "metres"], ["centimeter", "centimeters", .0001, "cm", "centimetre", "centimetres"], ["kilometer", "kilometers", 1e6, "km", "kilometre", "kilometres"]].map(([one, many, size, short, ...more]) => ["area", size, `square ${one}`, `square ${many}`, `sq ${one}`, `sq ${many}`, `sq ${short}`, ...more.map(each => `square ${each}`)]),
+  ["area", 4046.8564224, "acre", "acres"], ["area", 10000, "hectare", "hectares", "ha"],
+  ["data", 1e3, "kilobyte", "kilobytes", "kb"], ["data", 1e6, "megabyte", "megabytes", "mb", "megs"], ["data", 1e9, "gigabyte", "gigabytes", "gb", "gigs"], ["data", 1e12, "terabyte", "terabytes", "tb"],
+  ["pressure", 6.894757293168, "PSI", "PSI", "psi"], ["pressure", 100, "bar", "bar", "bars"], ["pressure", 1, "kilopascal", "kilopascals", "kpa"],
+  // The calorie on a food label is a kilocalorie.
+  ["energy", 4.184, "calorie", "calories", "kcal", "kilocalories", "cal", "cals"], ["energy", 1, "kilojoule", "kilojoules", "kj"],
+  ["power", .001, "watt", "watts"], ["power", 1, "kilowatt", "kilowatts", "kw"], ["power", .745699872, "horsepower", "horsepower", "hp"],
 ].map(([kind, size, one, many, ...more]) => ({ kind, size, one, many, names: [one, many, ...more] }));
 const unitOf = name => UNITS.find(unit => unit.names.includes(name.toLowerCase()));
 const TEMPERATURE = /^(?:degrees? )?(f|fahrenheit|c|celsius|centigrade)$/i;
 
 const units = ask => unitTurn(ask)?.answer ?? null;
 /** { answer }, and for all but temperatures also what was turned into what. */
-function unitTurn(ask) {
-  const many = /^how many ([a-z ]{1,15}?) (?:are |is )?(?:there )?(?:in|per) (?:(an?|one|half an?|\d[\d,]*(?:\.\d+)?) )?([a-z ]{1,18}?)$/i.exec(ask);
-  const turn = new RegExp(`^(?:convert |what(?:'s| is) |how much is )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
+function unitTurn(asked) {
+  const ask = asked.replace(/(?<=\b|\d)(mm|cm|km|m|ft|in|yd|mi)(?:²|2\b)/gi, "sq $1").replace(/\bsq\. ?/gi, "sq ");
+  const many = /^(?:how many |(?=(?:square|sq) ))([a-z/ ]{1,18}?) (?:(?:are |is )?(?:there )?(?:in|per)|is|are|equals?|makes?) (?:(an?|one|half an?|\d[\d,]*(?:\.\d+)?) ?)?([a-z/ ]{1,18}?)$/i.exec(ask);
+  const turn = new RegExp(`^(?:convert |what(?:'s| is) |how (?:much|fast|big|far|long|heavy|large) (?:is|are) )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
   if (!many && !turn) return null;
   const amount = turn ? number(turn[1]) : /^half/i.test(many[2] ?? "") ? .5 : /^\d/.test(many[2] ?? "") ? number(many[2]) : 1, from = turn ? turn[2] : many[3], to = turn ? turn[3] : many[1];
   const [hot, cold] = [TEMPERATURE.exec(from), TEMPERATURE.exec(to)];
@@ -266,7 +276,7 @@ function unitTurn(ask) {
   if (!a || !b || a === b || a.kind !== b.kind) return null;
   const out = amount * a.size / b.size, value = out >= 100 ? Number(out.toFixed(1)) : Number(out.toPrecision(4)), exact = Math.abs(value - out) < 1e-9 * Math.abs(out);
   const words = n => n.toLocaleString("en-US", { maximumFractionDigits: 6 });
-  return { value: out, unit: b, turn: { amount, from: a.many, to: b.many }, answer: `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}.` };
+  return { value: out, unit: b, turn: { amount, from: a.many, to: b.many }, answer: `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}.${a.kind === "data" ? " Windows counts in steps of 1,024, so there it can look a little different." : ""}` };
 }
 
 // ---- Sums in other words, and sums that go on ----------------------------------
@@ -316,7 +326,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   }
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
+  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier) ?? timeWork(text);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };

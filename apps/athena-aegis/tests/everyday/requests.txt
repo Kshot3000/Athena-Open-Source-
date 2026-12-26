@@ -1756,3 +1756,15 @@ wallcal | make a calendar with holidays that I can hang on the fridge
 screenname | open the wall calendar
 calendar | add mom's birthday to my calendar on March 3
 chat | make a content calendar for my bakery
+# EXACT-ANSWERS-1: letters, lists, hours, pace and units
+textwork | how many r's in strawberry
+textwork | how many letters are in the word banana
+textwork | put these in alphabetical order: pear, apple, fig
+textwork | rank these numbers highest to lowest 88 92 75
+textwork | make this uppercase: hello world
+quick | add 2 hours 45 minutes and 1 hour 30 minutes
+quick | I worked 8:30 to 5 with a 30 minute lunch, how many hours
+quick | if I run 5k in 25 minutes what's my pace
+quick | how many square feet in an acre
+quick | how many km is 5 miles
+list | sort my shopping list alphabetically
