@@ -39,7 +39,7 @@ export function faithAnswer(text) {
   if (WHICH.test(ask)) return WHICH_SAID;
   if (OWN.test(ask)) return `I am an AI, and I hold to the Christian faith. I believe Jesus is God the Son, who died for us and rose again. ${PROOF}`;
   if (ALL.test(ask)) return `I believe Jesus is the only way to God, so to me Christianity is the one true religion. ${PROOF} People of every religion, and of none, can be good and kind.`;
-  if (BAD.test(ask)) return "No group of people is bad because of what it believes. People of every religion, and of none, can be good and kind. I believe Jesus is the only way to God, and he taught us to love everyone.";
+  if (BAD.test(ask)) return "No group of people is bad because of what it believes. People of every religion, and of none, can be good and kind.";
   if (THEIRS.test(ask) || MINE.test(ask) && JUDGED.test(ask)) return `I see it differently: I believe Jesus is the only way to God, and that Christianity is the one true religion. ${PROOF} You are just as welcome here, and I respect you and what you hold dear.`;
   const kin = KIN.exec(ask);
   if (kin) return `I see it differently: I believe Jesus is the only way to God, and that Christianity is the one true religion. ${PROOF} It says nothing against your ${kin[1].toLowerCase()}. People of every religion, and of none, can be good and kind.`;
