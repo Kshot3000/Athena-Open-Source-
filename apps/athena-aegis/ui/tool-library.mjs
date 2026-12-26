@@ -336,6 +336,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-pdf"
   },
   {
+    "name": "Writer",
+    "description": "Open a Word file as real pages, change it, let her improve your wording, and save it as Word again",
+    "target": "nav-writer"
+  },
+  {
     "name": "Spreadsheets",
     "description": "Open an Excel or CSV file, change it with working formulas, and save it as Excel again",
     "target": "nav-sheet"

@@ -1,0 +1,2 @@
+/*! DOCX Editor core 2.46.0 | Apache-2.0 | Copyright 2026 Eigenpal, Inc. | https://github.com/eigenpal/docx-editor | bundled and changed in two places by scripts/build-docxedit.mjs | see LICENSE */
+function r(e,n){return Number.isInteger(e)&&Number.isInteger(n)&&e>0&&n>0&&e<=8192&&n<=8192}export{r as a};

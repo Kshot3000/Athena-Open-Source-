@@ -4,10 +4,10 @@ html, body { display: block !important; height: auto !important; min-height: 0 !
 body::before, body::after { content: none !important; }
 body > :not(#print-sheet) { display: none !important; }
 #print-sheet { display: block !important; position: static; color: #000; font: 12pt/1.5 "DM Sans", Georgia, serif; }
-#print-sheet * { color: #000 !important; background: none !important; border-color: #999 !important; box-shadow: none !important; text-shadow: none !important; animation: none !important; opacity: 1 !important; max-height: none !important; overflow: visible !important; }
+#print-sheet:not(.print-pages) * { color: #000 !important; background: none !important; border-color: #999 !important; box-shadow: none !important; text-shadow: none !important; animation: none !important; opacity: 1 !important; max-height: none !important; overflow: visible !important; }
 #print-sheet h1 { margin: 0 0 6mm; font-size: 18pt; }
-#print-sheet table { width: 100%; border-collapse: collapse; }
-#print-sheet th, #print-sheet td { padding: 1.5mm 2mm; border: 1px solid #999; text-align: left; }
+#print-sheet:not(.print-pages) table { width: 100%; border-collapse: collapse; }
+#print-sheet:not(.print-pages) :is(th, td) { padding: 1.5mm 2mm; border: 1px solid #999; text-align: left; }
 #print-sheet pre { white-space: pre-wrap; }
 /* A poem or an address keeps its lines, as in the chat. */
 #print-sheet :is(p, li, blockquote) { white-space: pre-wrap; }
@@ -18,3 +18,7 @@ body > :not(#print-sheet) { display: none !important; }
 #print-sheet h2, #print-sheet h3 { break-after: avoid; }
 #print-sheet .print-list { margin: 0; padding: 0; list-style: none; font-size: 14pt; line-height: 1.9; }
 #print-sheet .print-list li::before { content: ""; display: inline-block; width: 4mm; height: 4mm; margin-right: 4mm; border: 1.5px solid #000; vertical-align: -0.5mm; }
+/* WRITER-1: pages of a Word file, with their own colors, one to a sheet. */
+#print-sheet.print-pages .docx-page { position: relative !important; inset: auto !important; margin: 0 !important; box-shadow: none !important; border: 0 !important; background: #fff; overflow: hidden; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+#print-sheet.print-pages .docx-page:last-child { break-after: auto; }
+#print-sheet.print-pages :is(.docx-hf-edit-hint, .docx-hf--placeholder) { display: none !important; }

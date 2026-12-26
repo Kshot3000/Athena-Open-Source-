@@ -42,6 +42,7 @@ const NAMES = Object.freeze({
   books: ["Library · on this device", "nav-books"],
   password: ["Strong passwords · on this device", "nav-password"],
   songbook: ["Sheet music · on this device", "nav-songbook"],
+  writer: ["Writer · on this device", "nav-writer"],
   sheet: ["Spreadsheets · on this device", "nav-sheet"],
   collage: ["Photo collage · on this device", "nav-collage"],
   cards: ["Greeting cards · on this device", "nav-cards"],

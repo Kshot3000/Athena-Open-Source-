@@ -1695,6 +1695,16 @@ quick | how much change from a 20 if it costs 13.47
 quick | i have 50 dollars and spend 32.50 how much is left
 chat | table for 4 at 7
 chat | double that
+# WRITER-1: a Word file to open or an empty page, not one to write or to find
+writer | open a word file
+writer | can you open a word document for me
+writer | edit my word document
+writer | how do i edit a word document without word
+writer | make a blank document
+writer | open a letter template
+studio | make a word document about the history of rome
+chat | write a letter to my landlord about the broken heater
+word | what's another word for happy
 # INVOICE-1: an invoice to make, not one to find
 invoice | make an invoice
 invoice | invoice sarah for 3 hours of gardening at $40

@@ -70,6 +70,7 @@
 <link rel="stylesheet" href="./jigsaw.css">
 <link rel="stylesheet" href="./collage.css">
 <link rel="stylesheet" href="./sheet.css">
+<link rel="stylesheet" href="./writer.css">
 <link rel="stylesheet" href="./family.css">
 <link rel="stylesheet" href="./kids.css">
 <link rel="stylesheet" href="./coding.css">
@@ -144,6 +145,7 @@
           <button type="button" id="nav-files" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Files</b></strong><span class="ability-line">Choose files to ask about</span></span></button>
           <button type="button" id="nav-scan" class="ability" aria-haspopup="dialog" aria-controls="scan"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-scan.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Scan papers</b></strong><span class="ability-line">Letters and receipts into a clean PDF</span></span></button>
           <button type="button" id="nav-pdf" class="ability" aria-haspopup="dialog" aria-controls="pdf"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pdf.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">PDF pages</b></strong><span class="ability-line">Combine, fill in and sign</span></span></button>
+          <button type="button" id="nav-writer" class="ability" aria-haspopup="dialog" aria-controls="writer"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-writer.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Writer</b></strong><span class="ability-line">Open, change and save Word files</span></span></button>
           <button type="button" id="nav-sheet" class="ability" aria-haspopup="dialog" aria-controls="sheet"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sheet.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Spreadsheets</b></strong><span class="ability-line">Open, change and save Excel files</span></span></button>
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
@@ -2535,6 +2537,47 @@
     <div class="sht-foot"><div class="sht-tabs" role="group" aria-label="Sheets in this file"><div data-sht="tabs" translate="no"></div><button type="button" data-sht="sheetadd" aria-label="Add a sheet" title="Add a sheet">+</button></div><p class="sht-facts" data-sht="facts" translate="no"></p></div>
   </div>
   <p class="sht-said" data-sht="said" role="status"></p>
+</dialog>
+<dialog id="writer" class="pulse writer" aria-labelledby="writer-title">
+  <header class="pulse-bar">
+    <h2 id="writer-title" tabindex="-1">Writer</h2>
+    <button type="button" class="pulse-close" data-wr="close" aria-label="Close Writer">×</button>
+  </header>
+  <input type="file" data-wr="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden aria-label="Choose a Word file">
+  <input type="file" data-wr="pictureFile" accept="image/*" hidden aria-label="Choose a picture">
+  <section class="wr-start start" data-wr="start">
+    <img class="start-art" src="./assets/start/writer.webp" alt="" width="640" height="400" loading="lazy">
+    <h3>Your Word files, without Word</h3>
+    <p class="start-words">Open a Word file, change what you like, and save it as Word again. What you don't touch stays as it was.</p>
+    <div class="wr-begin"><button type="button" class="wr-gold" data-wr="choose">Open a file</button><button type="button" data-wr="blank">Empty page</button><button type="button" data-wr="letter">A letter</button><button type="button" data-wr="goon" translate="no" hidden></button><button type="button" data-wr="back" translate="no" hidden></button></div>
+    <p class="pulse-note">Everything happens on this device. Your file itself stays as it is until you save over it.</p>
+  </section>
+  <div class="wr-work" data-wr="work" hidden>
+    <div class="wr-file"><h3 data-wr="title" translate="no" tabindex="-1"></h3><button type="button" data-wr="other">Open another</button><button type="button" data-wr="print">Print</button><button type="button" class="wr-gold" data-wr="save">Save as Word</button></div>
+    <div class="wr-tools" role="group" aria-label="What to do with the words" tabindex="0">
+      <button type="button" data-wr="ask" aria-expanded="false">Ask Athena</button>
+      <button type="button" data-wr="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5L4 9.500 8.500 14"/><path d="M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/></svg></button><button type="button" data-wr="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 5L20 9.500 15.500 14"/><path d="M20 9.500H10a5.500 5.500 0 0 0 0 11h3"/></svg></button>
+      <select data-wr="style" aria-label="Kind of paragraph"></select>
+      <span class="wr-size"><button type="button" data-wr="smaller" aria-label="Smaller letters" title="Smaller letters">A−</button><output data-wr="size" translate="no">11</output><button type="button" data-wr="larger" aria-label="Larger letters" title="Larger letters">A+</button></span>
+      <button type="button" data-wr="bold" aria-label="Bold" title="Bold" aria-pressed="false"><b>B</b></button><button type="button" data-wr="italic" aria-label="Italic" title="Italic" aria-pressed="false"><i>I</i></button><button type="button" data-wr="underline" aria-label="Underline" title="Underline" aria-pressed="false"><u>U</u></button><button type="button" data-wr="colors" aria-expanded="false">Color</button>
+      <button type="button" data-wr="left" aria-label="At the left" title="At the left" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h10M4 16h16M4 21h8"/></svg></button><button type="button" data-wr="center" aria-label="In the middle" title="In the middle" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 11h10M4 16h16M8 21h8"/></svg></button><button type="button" data-wr="right" aria-label="At the right" title="At the right" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 11h10M4 16h16M12 21h8"/></svg></button>
+      <button type="button" data-wr="bullet" aria-label="List with dots" title="List with dots" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.500" cy="6" r="1"/><circle cx="4.500" cy="12" r="1"/><circle cx="4.500" cy="18" r="1"/></svg></button><button type="button" data-wr="numbers" aria-label="List with numbers" title="List with numbers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 4.500L5.500 4v4.500M4 15.500c0-1.500 2.500-1.500 2.500 0S4 18 4 19.500h2.700"/></svg></button>
+      <button type="button" data-wr="picture">Picture</button><button type="button" data-wr="more" aria-expanded="false">More</button>
+    </div>
+    <div class="wr-more wr-inks" data-wr="inks" role="group" aria-label="Color of the words" hidden></div>
+    <div class="wr-more" data-wr="parts" role="group" aria-label="More for this page" tabindex="0" hidden><button type="button" data-wr="table">Table</button><button type="button" data-wr="breakpage">New page here</button><button type="button" data-wr="strike">Strike through</button><button type="button" data-wr="plain">Plain words again</button></div>
+    <div class="wr-more" data-wr="inTable" role="group" aria-label="This table" tabindex="0" hidden><button type="button" data-wr="rowAbove">Row above</button><button type="button" data-wr="rowBelow">Row below</button><button type="button" data-wr="columnLeft">Column before</button><button type="button" data-wr="columnRight">Column after</button><button type="button" data-wr="dropRow">Remove the row</button><button type="button" data-wr="dropColumn">Remove the column</button><button type="button" data-wr="dropTable">Remove the table</button></div>
+    <div class="wr-more" data-wr="inPicture" role="group" aria-label="This picture" tabindex="0" hidden><button type="button" data-wr="tinier">Smaller</button><button type="button" data-wr="bigger">Larger</button><button type="button" data-wr="dropPicture">Remove the picture</button></div>
+    <section class="wr-asking" data-wr="asking" aria-label="Ask Athena" hidden>
+      <p class="wr-quoted" data-wr="quoted" role="status"></p>
+      <div class="wr-ways" data-wr="ways"><button type="button" data-way="fix">Fix mistakes</button><button type="button" data-way="short">Shorter</button><button type="button" data-way="kind">Friendlier</button><button type="button" data-way="formal">More formal</button><form data-wr="wishes"><input data-wr="wish" maxlength="300" autocomplete="off" enterkeyhint="go" aria-label="Or say what to change" placeholder="Or say what to change"><button type="submit">Change it</button></form></div>
+      <button type="button" data-wr="halt" hidden>Stop</button>
+      <div class="wr-offer" data-wr="offer" hidden><p data-wr="fresh" translate="no" tabindex="0"></p><div><button type="button" class="wr-gold" data-wr="use">Use this</button><button type="button" data-wr="mine">Keep mine</button></div></div>
+    </section>
+    <div class="wr-stage" data-wr="stage"></div>
+    <div class="wr-foot"><p translate="no"><span data-wr="pages"></span> <span data-wr="count"></span></p><div><button type="button" data-wr="farther" aria-label="Show the page smaller" title="Show the page smaller">−</button><output data-wr="zoom" translate="no">100%</output><button type="button" data-wr="nearer" aria-label="Show the page larger" title="Show the page larger">+</button></div></div>
+  </div>
+  <p class="wr-said"><span data-wr="said" role="status"></span> <button type="button" data-wr="follow" hidden>Open the link</button></p>
 </dialog>
 <dialog id="collage" class="pulse collage" aria-labelledby="collage-title">
   <header class="pulse-bar">

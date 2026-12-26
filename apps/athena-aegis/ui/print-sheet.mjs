@@ -20,6 +20,17 @@ export function printSheet(title, body, { page = document, print = () => globalT
   globalThis.addEventListener?.("afterprint", dropSheet, { once: true });
   print();
 }
+/** Finished pages, each on a sheet of its own size (WRITER-1). Sizes are in inches. */
+export function printPages(pages, { title = "", width, height }, { page = document, print = () => globalThis.print() } = {}) {
+  dropSheet();
+  sheet = page.createElement("section"); sheet.id = "print-sheet"; sheet.className = "print-pages docx-editor"; sheet.hidden = true;
+  const size = page.createElement("style"); size.textContent = `@media print{@page{size:${width}in ${height}in;margin:0}}`;
+  for (const one of pages) { one.removeAttribute("id"); one.querySelectorAll("[id]").forEach(node => node.removeAttribute("id")); }
+  sheet.append(size, ...pages); page.body.append(sheet);
+  if (title) { named = { page, title: page.title }; page.title = title; }
+  globalThis.addEventListener?.("afterprint", dropSheet, { once: true });
+  print();
+}
 /** A list with a box to tick in front of each thing. */
 export function listNode(things, page = document) {
   const list = page.createElement("ul"); list.className = "print-list";

@@ -235,6 +235,8 @@ import { createCollageView } from "./collage-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
 import { createSheetView } from "./sheet-view.mjs";
 import { sheetKind } from "./sheet-logic.mjs";
+import { parseWriterRequest, writerAnswer } from "./writer-source.mjs";
+import { createWriterView } from "./writer-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
@@ -270,7 +272,7 @@ import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./set
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { groupOf } from "./groups.mjs";
-import { listNode, printSheet } from "./print-sheet.mjs";
+import { listNode, printPages, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { byDay, litPieces, newestWords, plainLine, usedLast, watchEdges, whenFull, whenShort } from "./chat-days.mjs";
@@ -1811,6 +1813,9 @@ async function lookAtScreen(onlyWindow=false){
 const pdfHeld=new WeakMap();
 /** The PDF in this chat, as the file that was chosen, unless it was taken out again. */
 const pdfHere=t=>{const held=!childHere&&t?pdfHeld.get(t):null;return held&&t.document===held.doc&&!t.photo?held.file:null;};
+// WRITER-1: the Word file in this chat, so that "let me edit it" opens that one.
+const wordHeld=new WeakMap();
+const wordHere=t=>{const held=t?wordHeld.get(t):null;return held&&t.document===held.doc&&!t.photo?held.file:null;};
 async function attachDocument(file){
   if(!file)return;
   if(isBook(file.name)&&!childHere){void books.take(file);return;}
@@ -1828,7 +1833,7 @@ async function attachDocument(file){
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
     const scan=new AbortController(),doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
       scans:createTextReader,signal:scan.signal,onScan:(page,total)=>{Object.assign(reading,{scan,page,total});renderAttached();}});
-    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;
+    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});
     info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
@@ -4438,6 +4443,7 @@ const forgetKept={
   jigsaw(){jigsawView.forget();},
   family(){familyView.forget();},
   sheet(){sheetView.forget();},
+  writer(){writer.forget();},
   kids(){kidsView.forget();},
   coding(){codingView.forget();},
   sports(){sports.forget();},
@@ -4682,6 +4688,7 @@ const studio=createStudio($("studio"),{
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   copy:copyAnswer,save:saveMadeFile,pictures,
   sheet:(title,bytes)=>{$("studio").close();return sheetView.bytes(title,bytes);},
+  writer:(title,bytes)=>{$("studio").close();return writer.bytes(title,bytes);},
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 /** False when nothing she wrote is there to be saved. */
@@ -5017,6 +5024,10 @@ $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();})
 const sheetView=createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
   how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}});
 $("nav-sheet").addEventListener("click",()=>{closeMenu();void sheetView.open();});
+// WRITER-1: Word files, opened as pages, changed and saved here. The one that is open is kept on this device.
+const writer=createWriterView($("writer"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),
+  ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,openPage:!childHere&&onPc()?openPage:null,print:platform==="android"?null:(pages,size)=>requestAnimationFrame(()=>printPages(pages,size))});
+$("nav-writer").addEventListener("click",()=>{closeMenu();void writer.open();});
 // CARDS-1: a greeting card, painted here. Nothing of it is stored or sent.
 const cardsView=createCardsView($("cards"),{save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)});
 $("nav-cards").addEventListener("click",()=>{closeMenu();cardsView.open();});
@@ -5738,6 +5749,8 @@ async function sendMessage(options={}){
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
+  const writerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWriterRequest(said,{here:!!wordHere(current())})??parseWriterRequest(content,{here:!!wordHere(current())}):null;
+  if(writerWish){const wt=current();if(wt){const held=writerWish.here?wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
   if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
@@ -7357,5 +7370,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);
