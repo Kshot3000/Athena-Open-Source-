@@ -25,6 +25,7 @@ const LINES = [
   ["Make a poster, a flyer or a sign and print it", ["nav-poster"], "make a garage sale flyer"],
   ["Send files between your PC, your phone and other devices on your Wi-Fi", ["nav-near"], "send photos to my phone"],
   ["Make a calendar to hang on the wall, with your photos and birthdays", ["nav-wallcal"], "make me a calendar for next year"],
+  ["Plan a room to scale, move the furniture and look at it in 3D", ["nav-roomplan"], "plan my living room, 12 by 14 feet"],
   ["Make a greeting card to send, or to print and fold", ["nav-cards"], "make a birthday card for my mom"],
   ["Make a QR code for your wifi, a link or a contact", ["nav-qr"], "make a QR code for my wifi"],
   ["Read a QR code or a barcode before you open it", ["nav-qr"], "scan a QR code"],

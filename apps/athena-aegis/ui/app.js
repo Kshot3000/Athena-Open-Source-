@@ -240,6 +240,8 @@ import { parsePosterRequest, posterAnswer } from "./poster-source.mjs";
 import { createPosterView } from "./poster-view.mjs";
 import { parseWallcalRequest, wallcalAnswer } from "./wallcal-source.mjs";
 import { createWallcalView } from "./wallcal-view.mjs";
+import { parseRoomplanRequest, roomplanAnswer } from "./roomplan-source.mjs";
+import { createRoomplanView } from "./roomplan-view.mjs";
 import { nearAnswer, parseNearRequest } from "./near-source.mjs";
 import { createNearView } from "./near-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
@@ -2203,6 +2205,7 @@ function receiveVoiceTranscript(text,isFinal){
   // METRONOME-1: "faster" and "stop" while it beats. Anything else goes the usual way.
   if(metronomeView.hear(plan.text)){renderVoiceIn();return plan;}
   if(wheelView.hear(plan.text)){renderVoiceIn();return plan;}
+  if(roomplanView.hear(plan.text)){renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
   el.prompt.value=spokenAsk=quickAsk.spoken?.(plan.text)??plan.text;
@@ -4464,6 +4467,7 @@ const forgetKept={
   scores(){scoresView.forget();},
   wheel(){wheelView.forget();},
   wallcal(){wallcalView.forget();},
+  roomplan(){roomplanView.forget();},
   resume(){resumeView.forget();},
   invoices(){invoiceView.forget();},
   flash(){flashView.forget();},
@@ -5073,6 +5077,9 @@ $("nav-near").addEventListener("click",()=>{closeMenu();void nearView.open();});
 const wallcalView=createWallcalView($("wallcal"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,paper:paperFor(navigator.language),phone:platform==="android",
   known:(from,to)=>({events:book.events(from,to).filter(e=>e.allDay),told:state.memory.flatMap(note=>toldDays(note)),people:family.tree?.people??[]})});
 $("nav-wallcal").addEventListener("click",()=>{closeMenu();wallcalView.open();});
+// ROOM-PLAN-1: a room to scale with its furniture. The rooms are kept on this device; the look in 3D loads when it is asked for.
+const roomplanView=createRoomplanView($("roomplan"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,phone:platform==="android",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches});
+$("nav-roomplan").addEventListener("click",()=>{closeMenu();roomplanView.open();});
 // SPREADSHEET-1: Excel and CSV files, opened, changed and saved here. The one that is open is kept on this device.
 const sheetView=createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
   how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}});
@@ -5813,6 +5820,9 @@ async function sendMessage(options={}){
   // WALL-CAL-1: a calendar to print. What is on the owner's own calendar is asked for in other words.
   const wallcalWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseWallcalRequest(said,{photo:!!current()?.photo})??parseWallcalRequest(content,{photo:!!current()?.photo}):null;
   if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?photoFile(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);wallcalView.open({...wallcalWish,file});return;}}
+  // ROOM-PLAN-1: a room and its furniture. "Will a queen bed fit" is worked out from the sizes, for a room that is named with its size or kept.
+  const roomWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseRoomplanRequest(content)??parseRoomplanRequest(said):null;
+  if(roomWish){const rt=current();if(rt){const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);if(opens)roomplanView.open(wish);return;}}
   // The words go on the poster as they were typed, so `content` comes first.
   const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
@@ -7461,5 +7471,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

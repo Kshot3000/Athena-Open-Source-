@@ -81,6 +81,7 @@
 <link rel="stylesheet" href="./wheel.css">
 <link rel="stylesheet" href="./poster.css">
 <link rel="stylesheet" href="./wallcal.css">
+<link rel="stylesheet" href="./roomplan.css">
 <link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
@@ -188,6 +189,7 @@
           <button type="button" id="nav-invoice" class="ability" aria-haspopup="dialog" aria-controls="invoice"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-invoice.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Invoice maker</b></strong><span class="ability-line">Bill for your work, and see who has paid</span></span></button>
           <button type="button" id="nav-poster" class="ability" aria-haspopup="dialog" aria-controls="poster"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-poster.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Posters and flyers</b></strong><span class="ability-line">A sale, a lost pet, a party: written, moved about and printed</span></span></button>
           <button type="button" id="nav-wallcal" class="ability" aria-haspopup="dialog" aria-controls="wallcal"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wallcal.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Wall calendar</b></strong><span class="ability-line">A year or a month to print, with your photos and birthdays</span></span></button>
+          <button type="button" id="nav-roomplan" class="ability" aria-haspopup="dialog" aria-controls="roomplan"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-roomplan.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Room planner</b></strong><span class="ability-line">Move the furniture on paper first, then stand in the room</span></span></button>
           <button type="button" id="nav-cards" class="ability" aria-haspopup="dialog" aria-controls="cards"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cards.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Greeting cards</b></strong><span class="ability-line">Cards to send, or to print and fold</span></span></button>
           <button type="button" id="nav-family" class="ability" aria-haspopup="dialog" aria-controls="family"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-family.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Family tree</b></strong><span class="ability-line">Your family, from you to the oldest you know</span></span></button>
           <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">Make one, or read any code</span></span></button>
@@ -2707,6 +2709,31 @@
       <div class="wc-switches"><button type="button" class="wc-switch" data-wc="known" role="switch" aria-checked="false"><span>Days from my calendar and family</span><i aria-hidden="true"></i></button><button type="button" class="wc-switch" data-wc="holidays" role="switch" aria-checked="false"><span>Holidays</span><i aria-hidden="true"></i></button><button type="button" class="wc-switch" data-wc="monday" role="switch" aria-checked="false"><span>The week starts on Monday</span><i aria-hidden="true"></i></button></div></section>
   </div>
   <div class="wc-acts"><p class="wc-said" data-wc="said" role="status"></p><button type="button" class="wc-gold" data-wc="save">Save as PDF</button><button type="button" data-wc="image">Save as picture</button></div>
+</dialog>
+<dialog id="roomplan" class="pulse roomplan" aria-labelledby="roomplan-title">
+  <header class="pulse-bar">
+    <h2 id="roomplan-title" tabindex="-1">Room planner</h2>
+    <button type="button" class="pulse-close" data-rp="close" aria-label="Close Room planner">×</button>
+  </header>
+  <section class="rp-setup" data-rp="setup" aria-label="A new room" hidden>
+    <img class="start-art" src="./assets/start/roomplan.webp" alt="" loading="lazy">
+    <h3>Which room is it?</h3>
+    <p>Give its size and press the room. It comes furnished, and you move everything to where you want it.</p>
+    <div class="rp-size"><label><span>Wide</span><input data-rp="newWide" translate="no" autocomplete="off" maxlength="20"></label><label><span>Long</span><input data-rp="newDeep" translate="no" autocomplete="off" maxlength="20"></label><div class="rp-units" role="group" aria-label="Feet or meters"><button type="button" data-unit="feet">Feet</button><button type="button" data-unit="meters">Meters</button></div></div>
+    <p data-rp="oddSize" role="status" hidden></p>
+    <div class="rp-kinds" data-rp="kinds" role="group" aria-label="Which room is it?"></div>
+    <div data-rp="stay"><button type="button" data-rp="cancel">Back to my room</button></div>
+  </section>
+  <section class="rp-main" data-rp="main" aria-label="The room">
+    <div class="rp-stage" data-rp="stage"><svg data-rp="plan" role="group" aria-label="The plan. Arrow keys move what is chosen, R turns it."></svg><canvas data-rp="canvas" tabindex="0" role="img" aria-label="The room in 3D" hidden></canvas><p class="rp-hint" data-rp="hint"></p></div>
+    <div class="rp-under"><p class="rp-said" data-rp="said" role="status"></p><div class="rp-looks" data-rp="looks" role="group" aria-label="How it is shown"><button type="button" data-rp="light" hidden>Evening</button><button type="button" data-look="plan">Plan</button><button type="button" data-look="above">From above</button><button type="button" data-look="inside">Stand inside</button></div></div>
+  </section>
+  <div class="rp-side" data-rp="side" tabindex="0" role="region" aria-label="The room and what is in it">
+    <section class="rp-chosen" data-rp="chosen" aria-label="What is chosen" hidden><h3 data-rp="name" translate="no"></h3><div class="rp-pair"><label><span>Wide</span><input data-rp="itemWide" translate="no" autocomplete="off" maxlength="20"></label><label data-rp="deepBox"><span>Deep</span><input data-rp="itemDeep" translate="no" autocomplete="off" maxlength="20"></label></div><div class="rp-tools"><button type="button" data-rp="turn">Turn</button><button type="button" data-rp="slant">Turn a little</button><button type="button" data-rp="hinge">Open the other way</button><button type="button" data-rp="copy">One more</button><button type="button" data-rp="away">Take away</button><button type="button" data-rp="done">Done</button></div></section>
+    <section><h3>The room</h3><label><span>Which room</span><select data-rp="which" translate="no"></select></label><div class="rp-pair"><label><span>Wide</span><input data-rp="wide" translate="no" autocomplete="off" maxlength="20"></label><label><span>Long</span><input data-rp="deep" translate="no" autocomplete="off" maxlength="20"></label></div><div class="rp-units" role="group" aria-label="Feet or meters"><button type="button" data-unit="feet">Feet</button><button type="button" data-unit="meters">Meters</button></div><div class="rp-tools"><button type="button" data-rp="door">Add a door</button><button type="button" data-rp="window">Add a window</button><button type="button" data-rp="more">Another room</button><button type="button" data-rp="drop">Delete this room</button></div></section>
+    <section><h3>Put something in</h3><div class="rp-chips" data-rp="groups" role="group" aria-label="What kind of thing"></div><div class="rp-things" data-rp="things"></div></section>
+  </div>
+  <div class="rp-acts" data-rp="acts"><button type="button" class="rp-gold" data-rp="see">See it in 3D</button><button type="button" data-rp="save">Save picture</button><button type="button" data-rp="undo">Undo</button></div>
 </dialog>
 <dialog id="collage" class="pulse collage" aria-labelledby="collage-title">
   <header class="pulse-bar">

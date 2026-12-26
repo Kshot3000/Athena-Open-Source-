@@ -1,0 +1,71 @@
+/* ROOM-PLAN-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.roomplan {background:var(--a-night);-webkit-tap-highlight-color:transparent}
+.roomplan::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1766,#030a1708 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.26}
+.roomplan h2:focus {outline:none}
+.roomplan :is(p,h3) {margin:0}
+.roomplan[open] {isolation:isolate;display:grid;grid-template:"bar bar" auto "main side" minmax(0,1fr) "main acts" auto/minmax(0,1fr) calc(360*var(--a-px));gap:calc(12*var(--a-px)) calc(24*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
+dialog.pulse.roomplan .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.rp-main {grid-area:main;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(8*var(--a-px))}
+.rp-stage {position:relative;min-height:0;min-width:0;overflow:hidden;border-radius:var(--a-round-m)}
+.rp-stage :is(svg[data-rp=plan],canvas) {position:absolute;inset:0;width:100%;height:100%;display:block}
+.rp-stage canvas {touch-action:none;cursor:grab;outline-offset:-3px}
+.rp-stage canvas:active {cursor:grabbing}
+.rp-stage svg [data-id] {cursor:grab;outline:none}
+.rp-stage svg [data-id]:active {cursor:grabbing}
+.rp-item,.rp-hole {touch-action:none}
+.rp-stage svg [data-id]:focus-visible {filter:drop-shadow(0 0 3px var(--a-gold)) drop-shadow(0 0 1px var(--a-gold))}
+.rp-stage svg text {pointer-events:none;user-select:none;-webkit-user-select:none}
+.roomplan[data-busy] .rp-stage::after {content:"";position:absolute;inset:0;margin:auto;width:calc(44*var(--a-px));height:calc(44*var(--a-px));border-radius:50%;border:3px solid #8fe0ff33;border-top-color:var(--a-light)}
+@media (prefers-reduced-motion:no-preference) {.roomplan[data-busy] .rp-stage::after {animation:rp-wait 1s linear infinite}}
+@keyframes rp-wait {to {transform:rotate(1turn)}}
+.rp-under {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:calc(8*var(--a-px)) calc(16*var(--a-px))}
+.rp-said {flex:1 1 calc(220*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;min-height:1.4em}
+.rp-said:is([data-tone=error],[data-tone=status][data-trouble=true]) {color:var(--a-bad)}
+.rp-hint {position:absolute;inset:auto auto calc(10*var(--a-px)) 50%;translate:-50%;width:max-content;max-width:calc(100% - 20*var(--a-px));box-sizing:border-box;padding:calc(5*var(--a-px)) calc(14*var(--a-px));border-radius:var(--a-pill);background:#061327cc;text-align:center;color:var(--a-ink);font-size:var(--a-type-small);line-height:1.35;pointer-events:none}
+.rp-looks,.rp-chips,.rp-tools {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+dialog.pulse.roomplan :is(.rp-looks,.rp-chips,.rp-tools) button {padding:0 calc(13*var(--a-px));white-space:normal;line-height:1.2}
+dialog.pulse.roomplan :is(.rp-chips,.rp-tools) button {flex:1 1 auto}
+
+.rp-side {grid-area:side;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(20*var(--a-px));padding:calc(3*var(--a-px));scrollbar-gutter:stable}
+.rp-side section {display:grid;gap:calc(9*var(--a-px))}
+.rp-side h3 {font:500 calc(20*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
+.rp-pair {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px))}
+.roomplan label {display:grid;gap:calc(5*var(--a-px));min-width:0;color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.35}
+.roomplan :is(input,select) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0a1c3a;color:var(--a-ink);font:500 max(16px,var(--a-type))/1.3 var(--a-face)}
+.roomplan input::placeholder {color:var(--a-ink-3)}
+.rp-chosen {padding:calc(14*var(--a-px));border:1px solid color-mix(in srgb,var(--a-gold) 55%,transparent);border-radius:var(--a-round-m);background:#0e1f3ecc}
+.rp-chosen h3 {color:var(--a-gold)}
+.rp-things {display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px))}
+dialog.pulse.roomplan .rp-things button {display:grid;align-content:center;gap:2px;height:auto;padding:calc(7*var(--a-px)) calc(12*var(--a-px));text-align:start;white-space:normal;line-height:1.25}
+.rp-things small {color:var(--a-ink-2);font-size:var(--a-type-small);font-weight:400}
+.rp-acts {grid-area:acts;display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px))}
+.rp-acts .rp-gold {grid-column:1/-1}
+dialog.pulse.roomplan .rp-acts button {padding:0 calc(10*var(--a-px));white-space:normal;line-height:1.2}
+
+/* The first page: which room, and how big. */
+.rp-setup {grid-area:main/main/acts/acts;overflow:auto;display:grid;align-content:safe center;justify-items:center;grid-auto-rows:max-content;gap:calc(14*var(--a-px));text-align:center;padding:calc(3*var(--a-px))}
+.rp-setup .start-art {height:min(calc(300*var(--a-px)),34vh);width:auto;max-width:100%;object-fit:contain}
+.rp-setup h3 {font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink)}
+.rp-setup > p {max-width:calc(560*var(--a-px));color:var(--a-ink-2);line-height:1.45}
+.rp-setup > p[role=status] {color:var(--a-bad)}
+.rp-size {display:grid;grid-template-columns:repeat(2,minmax(0,calc(150*var(--a-px)))) auto;align-items:end;gap:calc(10*var(--a-px));text-align:start}
+.rp-units {display:flex;gap:calc(6*var(--a-px))}
+dialog.pulse.roomplan .rp-units button {flex:1;padding:0 calc(12*var(--a-px))}
+.rp-kinds {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(10*var(--a-px));width:min(100%,calc(720*var(--a-px)))}
+dialog.pulse.roomplan .rp-kinds button {min-height:calc(56*var(--a-px));padding:calc(6*var(--a-px)) calc(10*var(--a-px));white-space:normal;line-height:1.2}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .roomplan::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
+ .roomplan[open] {grid-template:"bar" auto "main" auto "side" auto "acts" auto/minmax(0,1fr);align-content:start;overflow:auto}
+ .roomplan[data-state=new] {align-content:stretch}
+ .rp-setup {grid-area:main/main/acts/main;overflow:visible}
+ .rp-main,.rp-side {min-height:auto}
+ .rp-main {grid-template-rows:auto auto}
+ .rp-stage {height:min(calc((100vw - 2*var(--view-gap))*1.12),56vh)}
+ .roomplan:not([data-look=plan]) .rp-looks [data-look=plan] {display:none}
+ .rp-side {overflow:visible;justify-self:center;width:min(100%,calc(620*var(--a-px)));scrollbar-gutter:auto}
+ .rp-kinds {grid-template-columns:1fr 1fr}
+ .rp-size {grid-template-columns:1fr 1fr}
+ .rp-size .rp-units {grid-column:1/-1}
+ .rp-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(620*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 14%)}
+}
