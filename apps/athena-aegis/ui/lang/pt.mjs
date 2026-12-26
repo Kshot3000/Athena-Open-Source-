@@ -9554,6 +9554,10 @@ export default {
   "Your days": "Seus dias",
   "Your photo is on this month.": "Sua foto está neste mês.",
   "Your photos are on the pages, one for each month.": "Suas fotos estão nas páginas, uma para cada mês.",
+  "Close-up": "Close",
+  "Stop her": "Fazer ela parar",
+  "Send it now": "Enviar agora",
+  "End the talk": "Encerrar a conversa",
   // NEAR-SHARE-1
   "1 did not arrive.": "1 não chegou.",
   "1 file": "1 arquivo",

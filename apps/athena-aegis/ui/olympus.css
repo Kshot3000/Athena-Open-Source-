@@ -140,7 +140,7 @@
 .menu-backdrop{display:block;position:fixed;inset:0;z-index:20;border:0;background:#02061099}
 .menu-backdrop[hidden]{display:none}
 
-/* Athena, small on the right. */
+/* Athena and her desktop controls. */
 .oly-her{grid-column:2;overflow:hidden;pointer-events:none}
 /* SKY-HOUR-1: the Moon itself is drawn by night.mjs; this is the place to press. */
 .oly-moon{position:absolute;aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:50%;background:none;translate:-50% -50%;pointer-events:auto;cursor:pointer;transition:box-shadow .3s}
@@ -148,7 +148,20 @@
 .oly-portrait,.oly-portrait canvas{position:absolute;inset:0}
 .oly-portrait canvas{display:block}
 .oly-portrait img{position:absolute;height:auto;max-width:none;translate:-50% -50%;-webkit-mask-image:linear-gradient(#000 var(--from,100%),transparent var(--to,100%));mask-image:linear-gradient(#000 var(--from,100%),transparent var(--to,100%))}
-#oly-presence{position:absolute;inset:auto 0 var(--a-gap-5);display:flex;justify-content:center;align-items:center;gap:.6em;color:var(--state);transition:color .4s}
+.oly-companion{position:absolute;inset:auto 0 calc(2.2*var(--a-u));display:flex;justify-content:center;gap:var(--a-gap-2)}
+.oly-companion button{display:grid;place-items:center;pointer-events:auto;cursor:pointer;
+  width:max(40px,calc(2.6*var(--a-u)));aspect-ratio:1;min-height:40px;padding:0;
+  color:var(--a-ink);background:#061829e6;border-radius:50%;border:1px solid #88beec70}
+.oly-companion button[aria-pressed=true]{color:var(--a-gold);border-color:#e6b66c85}
+.oly-companion button:is(:hover,:focus-visible){color:white;background:#103354;outline:2px solid var(--a-light);outline-offset:2px}
+.oly-companion svg{width:55%;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#oly-address path{display:none}
+#oly-address[data-action=talk] .talk,#oly-address[data-action=write] .write,
+#oly-address[data-action=stop] .stop,#oly-address[data-action=send] .send{display:block}
+#oly-address[data-action=stop] .stop{fill:currentColor}
+.oly-companion[hidden]{display:none}
+@media(max-width:1120px){.oly-companion{display:none}}
+#oly-presence{position:absolute;inset:auto 0 calc(.5*var(--a-u));margin:0;display:flex;justify-content:center;align-items:center;gap:.6em;color:var(--state);transition:color .4s}
 #oly-presence:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:calc(.45 + var(--level,.35))}
 
 /* The middle. One thing at a time. */
