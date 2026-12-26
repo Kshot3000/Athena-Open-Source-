@@ -933,6 +933,14 @@ the licenses recorded in `athena/models.json`.
 - Bundled with it: `@docx-editor.dev/i18n` and `emf-converter` (Apache-2.0); `@nodable/entities`, `anynum`, `bidi-js`, `fast-xml-builder`, `fast-xml-parser`, `fflate`, `is-unsafe`, `path-expression-matcher`, `strnum`, `utif2` and `xml-naming` (MIT); `pako` (MIT and Zlib). Their licences are in `ui/vendor/docxedit/LICENSE`.
 - `ui/vendor/docxedit/`: 6.9 MB, each file pinned by SHA-256 in `manifest.json`. It loads when a document is first opened and reports nothing to anybody.
 
+## LocalSend (the Send files page, NEAR-SHARE-1)
+
+- LocalSend 1.19.1, https://github.com/localsend/localsend, Apache-2.0, copyright 2022-2026 Tien Do Nam and the LocalSend contributors. Its Rust crate `localsend` (`packages/core`) finds devices on the own Wi-Fi and sends and receives files.
+- Compiled into the app unmodified, from commit `e81861cbb444a423a86262b2731c917ba7ed2eaf`, which `apps/athena-aegis/src-tauri/Cargo.toml` names. Only its `discovery` feature is used, not its WebRTC part or its servers.
+- New Rust libraries that come with it, each MIT, Apache-2.0 or both: `asn1-rs`, `der-parser`, `oid-registry`, `rusticata-macros`, `x509-parser`, `rcgen`, `yasna`, `pem`, `rsa`, `num-bigint-dig`, `pkcs1`, `pkcs8`, `spki`, `der`, `sha1`, `spin`, `data-encoding`, `tungstenite`, `tokio-stream`, `tracing-subscriber` and its parts. `ed25519-dalek` is BSD-3-Clause; `if-addrs` is MIT or BSD-3-Clause.
+- The `rsa` library has an open advisory about timing (RUSTSEC-2023-0071). Here it only makes the key of a certificate; `ring` does the signing.
+- LocalSend's name says which app this works with. Athena is not made or endorsed by LocalSend.
+
 ## Konva (the Posters and flyers page, POSTER-1)
 
 - Konva 10.14.0, MIT. Original work Copyright (C) 2011 - 2013 by Eric Rowell (KineticJS), modified work Copyright (C) 2014 - present by Anton Lavrenov (Konva). It moves, resizes and turns what lies on a poster.

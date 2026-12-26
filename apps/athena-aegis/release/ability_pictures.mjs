@@ -247,6 +247,11 @@ const SCENES = {
   // Five painted scenes laid out by the page's own code (COLLAGE-1).
   // Three sheets as the page paints them (WALL-CAL-1), painted below by the page's own code.
   wallcal: () => `<canvas width="1280" height="800" data-wallcal style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
+  // A photo on its way through the air, from a phone to a computer (NEAR-SHARE-1).
+  near: () => panel("left:86px;top:92px;width:126px;height:228px;border-radius:24px;transform:rotateY(24deg) rotateZ(-5deg)", `<i style="position:absolute;left:46px;top:12px;width:34px;height:6px;border-radius:4px;background:#bfe6ff"></i>${line(70, "bright", "margin-top:54px")}${line(48)}${line(60)}`)
+    + panel("left:384px;top:104px;width:216px;height:148px;transform:rotateY(-22deg) rotateZ(2deg)", `${line(56, "bright", "margin-top:22px")}${line(78)}${line(40)}`)
+    + svg(`<path d="M462 254h64l9 34h-82z" fill="url(#pane)" stroke="#c4e8ff" stroke-width="2.5"/><g fill="none" stroke="url(#gold)" stroke-linecap="round" filter="url(#glow)"><path d="M196 172C262 84 344 76 420 132" stroke-width="5" stroke-dasharray="2 16"/><path d="M404 108l22 27-34 5" stroke-width="6" stroke-linejoin="round"/></g>`)
+    + panel("left:252px;top:150px;width:128px;height:98px;transform:rotateZ(-6deg) translateZ(70px)", `<img src="${picture("assets/abilities/places.webp")}">`, "photo"),
   // Three posters as the page makes them (POSTER-1), painted below by the page's own code.
   poster: () => `<canvas width="1280" height="800" data-poster style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
   collage: () => `<canvas width="1280" height="800" data-collage style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
