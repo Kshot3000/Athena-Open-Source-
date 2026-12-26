@@ -97,3 +97,12 @@ dialog.translate .translate-status button {min-height:calc(30*var(--a-px));paddi
  .translate[data-typing] .translate-side:not([data-typing]),.translate[data-typing] :is(.translate-orb,.translate-light,.translate-hint,.translate-controls .pulse-tools) {display:none}
  .translate[data-typing] .translate-side[data-typing] {transform:none}
 }
+
+/* Direction remains visible when the light stream is switched off. */
+.translate-side[data-flow=out] .translate-head {box-shadow:inset 0 -2px 0 var(--a-light)}
+.translate-side[data-flow=in] .translate-head {box-shadow:inset 0 -2px 0 var(--a-gold)}
+.translate[data-doing=speaking] [data-flow=in] .translate-state::after {
+  content:"";display:inline-block;width:1.4em;height:1em;background:var(--a-gold);
+  clip-path:polygon(0 32%,25% 32%,50% 0,50% 100%,25% 68%,0 68%,0 32%,65% 32%,75% 18%,100% 50%,75% 82%,65% 68%,80% 50%,65% 32%)
+}
+:root[data-motion=paused] dialog.translate .translate-side {transition:none}

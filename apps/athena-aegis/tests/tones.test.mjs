@@ -41,7 +41,11 @@ test("a timer bell rings in the room, and the wake sound leaves no echo for the 
 
 test("with the window hidden the wake sound still answers, and the soft sounds do not", () => {
   const rule = /createTones\(\{storage:deviceStorage\(\),quiet:(name=>.*?)\}\);/.exec(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"))[1];
-  const quiet = (hidden, speaking, name) => new Function("document", "state", "clipPlaying", "talkingNow", `return ${rule}`)({ hidden }, { speechStream: speaking ? "speaking" : "idle" }, false, () => true)(name);
+  const quiet = (hidden, speaking, name, language = false, recording = false) =>
+    new Function("document", "state", "clipPlaying", "talkingNow", "languagePlaying", "recorder", `return ${rule}`)(
+      { hidden }, { speechStream: speaking ? "speaking" : "idle" }, false, () => true, language, { listening: recording })(name);
+  assert.equal(quiet(false, false, "wake", true), true);
+  assert.equal(quiet(false, false, "wake", false, true), true);
   assert.equal(quiet(true, false, "wake"), false);
   assert.equal(quiet(false, true, "wake"), true);
   assert.equal(quiet(true, false, "answer"), true);
@@ -94,4 +98,27 @@ test("the bell of a kitchen timer is louder, and rings with the sounds off, in h
   const context = { state: "running", sampleRate: 100, currentTime: 0, destination: {}, createGain: () => node({ gain: param() }), createConvolver: () => node({}), createBuffer: (_, length) => ({ getChannelData: () => new Float32Array(length) }), createOscillator: () => node({ frequency: param(), start: at => played.push(at), stop() {} }) };
   const tones = createTones({ storage: { getItem: () => "off", setItem() {} }, quiet: () => true, makeContext: () => context, now: () => 1000 });
   assert.equal(tones.play("answer"), false); assert.equal(played.length, 0); assert.equal(tones.play("bell", { asked: true }), true); assert.equal(played.length, SCORE.bell.length);
+});
+
+test("language playback owns the music fade until the latest phrase ends", async () => {
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  const code = app.slice(app.indexOf("let languagePlaying="), app.indexOf("const translator=createTranslator"));
+  const pending = [], levels = [], state = { speechStream: "idle" };
+  const player = { stop() {}, speakChunk: () => new Promise(done => pending.push(done)) };
+  const { sayInTongue, stopLanguage } = new Function("state", "music", "translatePlayer", `
+    let translateStop=0,translateLang,translatePace,clipPlaying=false;
+    ${code}
+    return { sayInTongue, stopLanguage };`)(state, { player: { duck: on => levels.push(on) } }, player);
+  const first = sayInTongue(["one"], "en"), next = sayInTongue(["two"], "en");
+  pending.shift()(false); await first;
+  assert.deepEqual(levels, [true, true]);
+  pending.shift()(true); await next;
+  assert.equal(levels.at(-1), false);
+  const last = sayInTongue(["three"], "en");
+  state.speechStream = "speaking";
+  stopLanguage(); pending.shift()(false); await last;
+  assert.equal(levels.at(-1), true);
+  state.speechStream = "idle";
+  stopLanguage();
+  assert.equal(levels.at(-1), false);
 });

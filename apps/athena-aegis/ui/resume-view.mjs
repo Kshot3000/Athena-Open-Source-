@@ -44,6 +44,10 @@ export function createResumeView(root, host) {
     wanted = 0; if (!root.open || !ruler) return;
     const empty = isEmpty(now()), look = now().look, resume = settledResume(empty ? { ...sample(), look } : now()), style = LOOKS[look];
     const pages = layoutResume(resume, { paper: host.paper, measure: ruler, words: translate });
+    const changed = ui.paper.dataset.template && ui.paper.dataset.template !== look;
+    ui.paper.dataset.template = look;
+    if (changed && document.documentElement.dataset.motion === "running" && !view.matchMedia("(prefers-reduced-motion:reduce)").matches)
+      ui.paper.animate([{ opacity: .62, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "ease-out" });
     ui.paper.replaceChildren(...pages.map((ops, at) => pagePicture(document, ops, { family: style.family, size: PAPERS[host.paper], label: empty ? "An example of a finished page" : pages.length > 1 ? `Page ${at + 1} of ${pages.length}` : "Your resume" })));
     if (empty) ui.paper.append(make("p", "rs-example", "An example. Yours appears here as you write.")); ui.paper.dataset.empty = String(empty);
   }

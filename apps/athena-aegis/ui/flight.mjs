@@ -13,6 +13,13 @@
 export const IN = 560, OUT = 420, FRESH = 1500;
 /** The disc is drawn this wide and grown from there. */
 export const DISC = 900;
+// Both legs use the same texture. Other tools keep the quiet star.
+const surfaces = new Map([
+  ["solar", "solar"], ["water", "water"], ["translate", "language"],
+  ["recorder", "sound"], ["metronome", "sound"], ["music", "sound"],
+  ["writer", "paper"], ["resume", "paper"], ["invoice", "paper"], ["flash", "paper"],
+  ["family", "solar"], ["privacy", "guard"]
+]);
 const PLACES = ".oly-stage,.oly-pages,.sidebar";
 
 /** How much the disc must grow to cover a box from a point in it, or beside it. */
@@ -41,7 +48,8 @@ export function createFlight(document, { may, orb, now = () => performance.now()
   function disc(node, box, destination) {
     sky?.remove();
     sky = document.createElement("div"); sky.className = "flight"; sky.setAttribute("aria-hidden", "true");
-    if (destination === "solar" || destination === "water") sky.className += " flight-" + destination;
+    const surface = surfaces.get(destination);
+    if (surface) sky.className += " flight-" + surface;
     const light = document.createElement("div"), at = middle(node);
     const colour = document.defaultView.getComputedStyle(node).getPropertyValue("--star");
     if (colour) light.style.setProperty("--star", colour);

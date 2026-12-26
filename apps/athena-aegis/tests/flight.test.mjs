@@ -32,13 +32,15 @@ test("the disc covers the whole box from any point, also from a tab beside it", 
   assert.ok(IN <= 600 && OUT <= 500, "short enough for every day");
 });
 
-test("water and solar keep their own texture in both directions", () => {
-  for (const id of ["water", "solar"]) {
+test("tool surfaces keep their texture in both directions", () => {
+  const tools = { water: "water", solar: "solar", translate: "language", recorder: "sound", music: "sound",
+    metronome: "sound", writer: "paper", resume: "paper", invoice: "paper", flash: "paper", privacy: "guard", family: "solar" };
+  for (const [id, texture] of Object.entries(tools)) {
     const page = stage();
     page.view.id = id;
     page.flight.into(page.view);
     page.flight.out(page.view)();
-    assert.deepEqual(page.discs().map(d => d.className), Array(2).fill("flight flight-" + id));
+    assert.deepEqual(page.discs().map(d => d.className), Array(2).fill("flight flight-" + texture));
   }
 });
 

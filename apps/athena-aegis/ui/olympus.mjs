@@ -960,6 +960,13 @@ export function createOlympus(root, host) {
     lookAt(event.clientX, event.clientY, 2500);
     aim.x = event.clientX / innerWidth * 2 - 1; aim.y = event.clientY / innerHeight * 2 - 1;
   });
+  // Keyboard navigation deserves the same glance as a pointer.
+  if (!simple) root.addEventListener("focusin", event => {
+    const node = event.target.closest(".oly-tab,.oly-orb,.ability");
+    if (!node || !node.matches(":focus-visible") || !running()) return;
+    const box = node.getBoundingClientRect();
+    if (box.width && box.height) lookAt(box.left + box.width / 2, box.top + box.height / 2, 1900);
+  });
   /** She looks at a point on the screen for a while, as at the pointer. */
   function lookAt(x, y, milliseconds = 6000) {
     const box = her.getBoundingClientRect(), reach = share => Math.max(-1, Math.min(1, share));

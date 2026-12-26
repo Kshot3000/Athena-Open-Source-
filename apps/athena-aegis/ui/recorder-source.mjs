@@ -73,3 +73,13 @@ export function parseRecorderRequest(content) {
   return null;
 }
 export const recorderAnswer = wish => ({ record: "I'm recording. Press Done when you have said it all.", last: "Here is your last recording.", file: "Press Open a sound file and pick it. I write down what is said, on this device.", open: "Here are your recordings. Press Record to make a new one." })[wish.do];
+
+/** Six 50 ms windows. The scale is dB relative to a full digital sample.
+ * A full-scale peak warns of possible overload, not proof of distortion. */
+export function peakLevel(bars) {
+  let top = 0;
+  for (const value of bars) top = Math.max(top, value);
+  const peak = top / 255;
+  const db = peak ? Math.max(-60, Math.round(20 * Math.log10(peak))) : null;
+  return { peak, text: db === null ? "−∞ dB" : db + " dB", full: top === 255 };
+}

@@ -96,3 +96,9 @@ dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(
 @media (max-width:430px) {
  .fam-or button {flex:1 1 100%}
 }
+
+.fam-stage .fam-open .fam-lit {stroke:var(--a-gold);stroke-width:2.5}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-motion=running] .family .fam-stage .fam-open .fam-lit {animation:fam-trace .48s ease-out}
+  @keyframes fam-trace {from{stroke-dasharray:1 1100}to{stroke-dasharray:1100 0}}
+}
