@@ -23,7 +23,7 @@ test("nothing else does", () => {
 
 test("a follow-up goes on, and a new subject ends it", () => {
   const chat = (first, next) => [{ role: "user", content: first }, { role: "assistant", content: "…" }, { role: "user", content: next }];
-  assert.match(withFaith(chat("Is Jesus God?", "How do you know?"), "How do you know?").at(-1).content, /^How do you know\?\n\n\(You are a Christian/);
+  assert.match(withFaith(chat("Is Jesus God?", "How do you know?"), "How do you know?").at(-1).content, /^How do you know\?\n\n\(Speak as Athena/);
   for (const [first, next] of [["Is Jesus God?", "What's for dinner?"], ["Is the sky blue?", "How do you know?"]]) {
     const messages = chat(first, next);
     assert.equal(withFaith(messages, next), messages);
