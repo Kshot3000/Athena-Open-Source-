@@ -1,5 +1,6 @@
 import {getUpdateCapability,checkSignedUpdate,installSignedUpdate,downloadSignedUpdate,discardSignedUpdate} from "./update-bridge.js";
 import {
+  DAILY_CHECK_INTERVAL_MS,
   REEVALUATE_INTERVAL_MS,
   autoUpdateOn,
   badgeLabel,
@@ -30,27 +31,82 @@ const progress = $("update-progress");
 const details = $("update-details");
 const auto = $("update-auto");
 const notes = $("update-notes");
+const news = $("update-news");
+const verdict = $("update-verdict");
+const portion = $("update-portion");
+const looked = $("update-looked");
+const buttons = $("update-buttons");
 // ANDROID-RELEASE-1: a phone is told about a new version, and its browser
 // fetches it when the owner presses the button. Nothing downloads by itself.
-const onPhone=()=>capabilities?.platform==="android";
+let platform=null;
+const onPhone=()=>platform==="android";
+const readCapability=async()=>{const read=await getUpdateCapability();platform=read.platform;return read;};
 let heldVersion=null, capabilities=null, available=null, busy=false, autoChecking=false, capabilityPending=false, capabilityRequest=0;
+// UPDATES-LOOK-1: `busy` is false, "check" or "install"; `outcome` is how the
+// last thing the owner pressed ended, until something new begins; `coming` is
+// the version a quiet download is bringing and `share` how much of it is here.
+let outcome=null, coming=null, share=null, found=null;
+const LOOKED_LATELY_MS=2*DAILY_CHECK_INTERVAL_MS;
+const VERDICTS={
+  looking:"One moment",current:"Athena is up to date",found:"There is an update",earlier:"There is an update",
+  coming:"An update is on its way",ready:"The update is ready",updating:"Updating Athena",done:"All done",
+  browser:"Your browser has it",failed:"Your version stays as it is",trouble:"Could not look just now",
+  hand:"Updates come by hand",stale:"It has been a while",never:"Not looked yet",
+};
+function stateNow(){
+  if(busy)return busy==="install"?"updating":"looking";
+  if(autoChecking)return "looking";
+  if(outcome)return outcome;
+  if(!capabilities)return capabilityPending?"looking":"trouble";
+  if(!capabilities.enabled)return "hand";
+  if(heldVersion)return "ready";
+  if(coming)return "coming";
+  if(available?.available)return "found";
+  const {lastCheckAt,availableVersion}=loadCheckState();
+  if(availableVersion)return "earlier";
+  if(lastCheckAt===null)return "never";
+  return Date.now()-lastCheckAt<LOOKED_LATELY_MS?"current":"stale";
+}
+/** When she last looked, in the words of the day it was. */
+export function lookedWords(at,now=Date.now(),locale=globalThis.document?.documentElement?.lang||undefined){
+  if(!Number.isFinite(at)||at>now)return "";
+  const day=value=>new Date(value).toDateString(), time=new Date(at).toLocaleTimeString(locale,{hour:"numeric",minute:"2-digit"});
+  const yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);
+  if(day(at)===day(now))return `Last looked today at ${time}.`;
+  if(day(at)===yesterday.toDateString())return `Last looked yesterday at ${time}.`;
+  return `Last looked on ${new Date(at).toLocaleDateString(locale,{day:"numeric",month:"long"})}.`;
+}
 function show(message){status.textContent=message;}
+const said=error=>String(error?.message??error);
+const unreached=error=>/signed release feed|release page did not answer/.test(said(error));
 function capabilityMessage(){
+  if(coming)return "Version "+coming+" is downloading. You can go on using Athena.";
   if(!capabilities?.enabled)return capabilities?.message??"Updates cannot be checked right now.";
   if(heldVersion)return "Athena "+heldVersion+" is downloaded and checked. It goes in when you close Athena, or now if you like.";
   if(available?.available)return "Version "+available.version+" is out. It goes in only when you say so.";
   const cached=loadCheckState().availableVersion;
-  return cached ? "Version "+cached+" was found earlier. Press Check for updates to get it." : capabilities.message;
+  return cached ? "Version "+cached+" was found earlier. Press Check for updates to get it." : "She looks by herself once a day.";
 }
 function refresh(){
-  check.disabled=busy || autoChecking || capabilityPending || !capabilities?.enabled;
-  install.disabled=busy || autoChecking || capabilityPending || !capabilities?.enabled || !(available?.available || heldVersion);
+  const state=stateNow(), offered=!coming && Boolean(available?.available || heldVersion);
+  dialog.setAttribute("data-state",state);
+  verdict.textContent=VERDICTS[state];
+  // With nothing read at all the button stays, and reads it again.
+  check.disabled=Boolean(busy) || autoChecking || capabilityPending || capabilities?.enabled===false;
+  check.hidden=offered || Boolean(coming);
+  check.className=["earlier","trouble","failed","stale","never"].includes(state)?"primary":"";
+  install.hidden=!offered;
+  buttons.hidden=busy==="install" || capabilities?.enabled===false || (check.hidden&&install.hidden);
+  looked.textContent=capabilities?.enabled?lookedWords(loadCheckState().lastCheckAt):"";
+  install.disabled=Boolean(busy) || autoChecking || capabilityPending || !capabilities?.enabled || !(available?.available || heldVersion);
   install.textContent=onPhone()?"Get the new version":heldVersion?"Restart and update now":"Install the update";
-  const automatic=capabilities===null||capabilities.automatic_install||!onPhone();
+  const automatic=capabilities?capabilities.enabled&&!onPhone():capabilityPending;
   if(auto?.parentElement)auto.parentElement.hidden=!automatic;
   if(auto){auto.checked=autoUpdateOn();auto.disabled=!capabilities?.enabled;}
-  progress.hidden=!busy;
-  check.setAttribute("aria-busy",String(busy || autoChecking || capabilityPending));
+  progress.hidden=portion.hidden=share===null || !["updating","coming"].includes(state);
+  progress.value=share??0;
+  portion.textContent=share===null?"":share+"%";
+  check.setAttribute("aria-busy",String(Boolean(busy) || autoChecking || capabilityPending));
 }
 function renderBadge(state=loadCheckState()){
   if(!badge)return;
@@ -60,9 +116,19 @@ function renderBadge(state=loadCheckState()){
   open.setAttribute("aria-label",label?`Updates & versions — ${label}`:"Updates & versions");
 }
 function showNotes(result){
-  if(!notes)return;
   const text=result?.available&&typeof result.notes==="string"?result.notes.trim().slice(0,4000):"";
-  notes.textContent=text?"What is new: "+text:"";notes.hidden=!text;
+  // One sentence to a line: a release is written as one long paragraph.
+  notes.textContent=text.replace(/([.!?])[ \t]+(?=\p{Lu})/gu,"$1\n\n");news.hidden=!text;
+}
+/** Counts one download; tells the window only when a whole percent is done. */
+function counting(){
+  let bytes=0,total=null;share=null;
+  return event=>{
+    if(event.event==="started"){total=event.total_bytes||null;}
+    if(event.event==="progress"){bytes+=event.bytes||0;}
+    const now=total?Math.min(100,Math.floor(bytes*100/total)):null;
+    if(now!==share){share=now;refresh();}
+  };
 }
 function noteCheckResult(result){
   const next=saveCheckState(recordCheckResult(loadCheckState(),result));
@@ -79,7 +145,7 @@ async function loadCapability(){
   const request=++capabilityRequest;
   capabilityPending=true;refresh();
   try{
-    const result=await getUpdateCapability();
+    const result=await readCapability();
     if(request!==capabilityRequest)return;
     capabilities=result;
     if(!capabilities.enabled){available=null;renderBadge(saveCheckState(recordInstalled(loadCheckState())));}
@@ -90,30 +156,32 @@ async function loadCapability(){
       ?"On Android a new version must carry the same signature as this one, and Android asks you before it goes in."
       :capabilities.enabled ? "New versions come from Athena's own page and must carry her signature."
       : "This copy cannot update itself. Newer versions are on Athena's own page.";
-  }catch(error){if(request!==capabilityRequest)return;capabilities=null;available=null;renderBadge({availableVersion:null});version.textContent="Your version could not be read";details.textContent="No update is offered here until that works again. Newer versions are on Athena's own page.";if(!busy&&!autoChecking)show("Updates cannot be checked: "+String(error));}
+  }catch(error){if(request!==capabilityRequest)return;capabilities=null;available=null;renderBadge({availableVersion:null});version.textContent="Your version could not be read";details.textContent="No update is offered here until that works again. Newer versions are on Athena's own page.";if(!busy&&!autoChecking)show("Updates cannot be checked: "+said(error));}
   finally{if(request===capabilityRequest){capabilityPending=false;refresh();}}
 }
-open.addEventListener("click",()=>{dialog.showModal();if(autoChecking)show("Looking for a new version…");void loadCapability();});
+open.addEventListener("click",()=>{if(!busy)outcome=null;dialog.showModal();if(autoChecking)show("Looking for a new version…");void loadCapability();});
 close.addEventListener("click",()=>dialog.close());
 check.addEventListener("click",async()=>{
+  if(busy || autoChecking || capabilityPending)return;
+  if(!capabilities){show("Looking for a new version…");await loadCapability();}
   if(busy || autoChecking || capabilityPending || !capabilities?.enabled)return;
-  busy=true;available=null;show("Looking for a new version…");refresh();
+  busy="check";outcome=null;available=null;show("Looking for a new version…");refresh();
   try{
     const result=await checkSignedUpdate();
     available=result;
     noteCheckResult(result);
     showNotes(result);
     show(result.available?"Version "+result.version+" is out. It goes in only when you say so."
-      :"You have the newest version.");
-  }catch(error){show("Could not look for updates: "+String(error));}
-  finally{busy=false;refresh();}
+      :"She looks by herself once a day.");
+  }catch(error){outcome="trouble";show(unreached(error)?"Athena's own page did not answer. Is this device on the internet?":"Could not look for updates: "+said(error));}
+  finally{busy=false;refresh();if(dialog.open)(install.hidden?check:install).focus?.();}
 });
 install.addEventListener("click",async()=>{
   if(busy || autoChecking || capabilityPending || !(available?.available || heldVersion) || !capabilities?.enabled)return;
   if(onPhone()){
-    busy=true;refresh();
-    try{await installSignedUpdate();show("Your browser is fetching the new version. Open the file when it is done and choose Update. What she keeps for you and her downloads stay.");}
-    catch(error){show("The download could not be opened: "+String(error));}
+    busy="check";outcome=null;refresh();
+    try{await installSignedUpdate();outcome="browser";show("Your browser is fetching the new version. Open the file when it is done and choose Update. What she keeps for you and her downloads stay.");}
+    catch(error){outcome="failed";show("The download could not be opened: "+said(error));}
     finally{busy=false;refresh();}
     return;
   }
@@ -122,21 +190,18 @@ install.addEventListener("click",async()=>{
     +"She closes, updates and opens again. Her brain, voice and hearing stay on this PC. "
     +"Chats you have not chosen to keep are lost.");
   if(!approved)return;
-  busy=true;show(heldVersion?"Starting the update…":"Downloading and checking the update…");refresh();
-  let bytes=0,total=null;
+  busy="install";outcome=null;share=null;show(heldVersion?"Starting the update…":"Downloading and checking the update…");refresh();
+  const count=counting();
   try{
     await installSignedUpdate(event=>{
-      if(event.event==="started"){total=event.total_bytes??null;}
-      if(event.event==="progress"){bytes+=event.bytes||0;}
-      if(event.event==="finished"){show("Download finished. Putting it in…");return;}
-      show(total?"Downloading: "+Math.min(100,Math.floor(bytes*100/total))+"%":
-        "Downloading: "+Math.floor(bytes/1048576)+" MiB");
+      if(event.event==="finished"){share=null;show("Download finished. Putting it in…");refresh();return;}
+      count(event);
     });
-    available=null;
+    available=null;heldVersion=null;outcome="done";
     renderBadge(saveCheckState(recordInstalled(loadCheckState())));
     show("The update is in. Windows starts her again.");
-  }catch(error){available=null;heldVersion=null;show("The update did not go in, and this version stays: "+String(error));}
-  finally{busy=false;refresh();}
+  }catch(error){available=null;heldVersion=null;outcome="failed";show("The update did not go in, and this version stays: "+said(error));}
+  finally{busy=false;share=null;refresh();}
 });
 refresh();
 renderBadge();
@@ -145,25 +210,30 @@ renderBadge();
 // Android, and inside the window this costs one capability read and
 // no feed contact. A failure is silent here (the dialog's manual
 // check still surfaces errors) and does not advance the schedule.
-async function holdUpdate(){
+async function holdUpdate(version){
   // Quiet: the badge says when it is ready, and a failure waits for the
   // next check. A manual install in progress owns the download.
-  if(!autoUpdateOn() || busy || heldVersion || onPhone())return;
+  if(!autoUpdateOn() || busy || heldVersion || coming || onPhone())return;
+  coming=version;const count=counting();refresh();
   try{
-    const version=await downloadSignedUpdate();
+    const here=await downloadSignedUpdate(count);
     if(!autoUpdateOn()){await discardSignedUpdate();return;}
-    heldVersion=version;
+    heldVersion=here;
+    showNotes(found);
     renderBadge();
-    if(dialog.open&&!busy)show(capabilityMessage());
   }catch{ /* Checked again at the next launch or tomorrow. */ }
-  refresh();
+  finally{
+    coming=null;if(!busy)share=null;
+    if(dialog.open&&!busy&&!outcome)show(capabilityMessage());
+    refresh();
+  }
 }
 auto?.addEventListener("change",async()=>{
-  const on=auto.checked===true;
+  const on=auto.checked===true;outcome=null;
   if(!setAutoUpdate(on)){auto.checked=autoUpdateOn();show("This device would not save that choice.");return;}
   if(on){
     show("Athena will download new versions quietly and update when you close her.");
-    if(available?.available)void holdUpdate();else void autoCheck();
+    if(available?.available)void holdUpdate(available.version);else void autoCheck();
     return;
   }
   heldVersion=null;
@@ -182,24 +252,25 @@ async function autoCheck(){
   // rendering of it is dropped.
   const request=capabilityRequest;
   try{
-    const outcome=await runAutoCheck({getCapability:getUpdateCapability,checkUpdate:checkSignedUpdate,wanted:autoUpdateOn()&&!heldVersion});
+    const round=await runAutoCheck({getCapability:readCapability,checkUpdate:async()=>found=await checkSignedUpdate(),wanted:autoUpdateOn()&&!heldVersion});
     if(request!==capabilityRequest)return;
-    if(outcome.checked){
-      renderBadge(outcome.state);
+    if(round.checked){
+      renderBadge(round.state);
       // Auto checks never install. Require a fresh manual result for that.
       available=null;
-      if(outcome.available)void holdUpdate();
-      if(dialog.open)show(outcome.available
-        ? "Version "+outcome.version+" is out. Press Check for updates to get it."
-        : "You have the newest version.");
-    }else if(outcome.reason==="disabled"){
+      outcome=null;
+      if(round.available)void holdUpdate(round.version);
+      if(dialog.open)show(coming?capabilityMessage():round.available
+        ? "Version "+round.version+" is out. Press Check for updates to get it."
+        : "She looks by herself once a day.");
+    }else if(round.reason==="disabled"){
       // A disabled channel can never install the update a persisted
       // mark describes; clear the mark instead of badging it forever.
       renderBadge(saveCheckState(recordInstalled(loadCheckState())));
     }
     // A not-due re-evaluation is a no-op: it announces nothing and
     // leaves the status the user is reading untouched.
-  }catch{if(request!==capabilityRequest)return;renderBadge({availableVersion:null});if(dialog.open)show("Could not look for updates by myself. Press Check for updates to try again.");}
+  }catch{if(request!==capabilityRequest)return;renderBadge({availableVersion:null});if(dialog.open){outcome="trouble";show("Could not look for updates by myself. Press Check for updates to try again.");}}
   finally{
     autoChecking=false;refresh();
     // Superseded by a dialog capability read that finished while this
