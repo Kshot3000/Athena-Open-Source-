@@ -361,6 +361,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-resume"
   },
   {
+    "name": "Invoice maker",
+    "description": "Bill for your work with exact sums, save it as a PDF, and see who has paid",
+    "target": "nav-invoice"
+  },
+  {
     "name": "QR codes",
     "description": "A code a phone's camera reads: join your wifi, open a link, save a contact",
     "target": "nav-qr"

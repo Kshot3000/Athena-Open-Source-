@@ -4,12 +4,11 @@
  * letter from the same plan as the PDF.
  */
 import { LOOKS, PAPERS, layoutResume } from "./resume-layout.mjs";
+import { pagePicture } from "./paper-draw.mjs";
 import { makePdf, makeWord, rulerFor, settledResume, unknownLetters } from "./resume-files.mjs";
 import { LIMITS, isEmpty, newJob, newSchool } from "./resume-store.mjs";
 import { betterPrompt, checkBetter } from "./resume-source.mjs";
 
-const SVG = "http://www.w3.org/2000/svg";
-const FAMILY = { sans: "Helvetica, Arial, 'Liberation Sans', sans-serif", serif: "'Times New Roman', Times, 'Liberation Serif', serif" };
 /** What stands on the paper, faintly, while nothing is written. */
 const EXAMPLE = Object.freeze({
   name: "Alex Morgan", title: "Café manager", email: "alex@example.com", phone: "555 0100", place: "Springfield", web: "",
@@ -43,17 +42,9 @@ export function createResumeView(root, host) {
   // ── The paper ──
   function drawPaper() {
     wanted = 0; if (!root.open || !ruler) return;
-    const empty = isEmpty(now()), look = now().look, resume = settledResume(empty ? { ...sample(), look } : now()), [width, height] = PAPERS[host.paper], style = LOOKS[look];
+    const empty = isEmpty(now()), look = now().look, resume = settledResume(empty ? { ...sample(), look } : now()), style = LOOKS[look];
     const pages = layoutResume(resume, { paper: host.paper, measure: ruler, words: translate });
-    ui.paper.replaceChildren(...pages.map((ops, at) => {
-      const page = document.createElementNS(SVG, "svg"); page.setAttribute("viewBox", `0 0 ${width} ${height}`); page.setAttribute("role", "img"); page.setAttribute("aria-label", empty ? "An example of a finished page" : pages.length > 1 ? `Page ${at + 1} of ${pages.length}` : "Your resume"); page.setAttribute("font-family", FAMILY[style.family]);
-      for (const op of ops) {
-        const node = document.createElementNS(SVG, op.t); if (op.t === "rect") for (const [name, value] of Object.entries({ x: op.x, y: op.y, width: op.w, height: op.h, fill: op.color })) node.setAttribute(name, value);
-        else { for (const [name, value] of Object.entries({ x: op.x, y: op.y, "font-size": op.size, fill: op.color, textLength: op.w, lengthAdjust: "spacingAndGlyphs", ...(op.font === "bold" ? { "font-weight": 700 } : op.font === "italic" ? { "font-style": "italic" } : {}) })) node.setAttribute(name, value); node.textContent = op.text; }
-        page.append(node);
-      }
-      return page;
-    }));
+    ui.paper.replaceChildren(...pages.map((ops, at) => pagePicture(document, ops, { family: style.family, size: PAPERS[host.paper], label: empty ? "An example of a finished page" : pages.length > 1 ? `Page ${at + 1} of ${pages.length}` : "Your resume" })));
     if (empty) ui.paper.append(make("p", "rs-example", "An example. Yours appears here as you write.")); ui.paper.dataset.empty = String(empty);
   }
   const sample = () => Object.fromEntries(Object.entries(EXAMPLE).map(([field, value]) => [field, Array.isArray(value) ? value.map(one => Object.fromEntries(Object.entries(one).map(([key, text]) => [key, text.split("\n").map(line => translate(line)).join("\n")]))) : translate(value)]));

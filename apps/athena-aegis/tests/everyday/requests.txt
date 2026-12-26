@@ -1695,3 +1695,14 @@ quick | how much change from a 20 if it costs 13.47
 quick | i have 50 dollars and spend 32.50 how much is left
 chat | table for 4 at 7
 chat | double that
+# INVOICE-1: an invoice to make, not one to find
+invoice | make an invoice
+invoice | invoice sarah for 3 hours of gardening at $40
+invoice | can you make me an invoice for tom for painting the fence for 250 dollars
+invoice | i need an estimate for mrs lee for 2 days of painting at $300 a day
+invoice | bill tom $250 for painting the fence
+invoice | open the invoice maker
+chat | what has to be on an invoice
+chat | give me an estimate of how much a new roof costs
+chat | how do i write an invoice
+pc | find the invoice from acme

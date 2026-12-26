@@ -2,42 +2,22 @@
  * RESUME-1: the resume as files. The PDF holds real text, so a company's program
  * can read it, and the Word file can be changed. Both are made on the device.
  */
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { faceRuler, paintPdf, settled, strangeLetters } from "./paper-draw.mjs";
 import { LOOKS, PAPERS, PARTS, layoutResume, points } from "./resume-layout.mjs";
 
-const FACES = Object.freeze({ sans: { regular: "Helvetica", bold: "HelveticaBold", italic: "HelveticaOblique" }, serif: { regular: "TimesRoman", bold: "TimesRomanBold", italic: "TimesRomanItalic" } });
-/** The letters every PDF reader knows without a font in the file: those of western Europe. */
-const UNKNOWN = /[^\n\t\x20-\x7e\xa0-\xff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/gu;
-const settled = text => String(text ?? "").normalize("NFC").replace(/[\u2000-\u200a\u202f]/g, " ").replace(/[\u200b-\u200f\u2060\ufeff]/g, "").replace(/[\u2010\u2011]/g, "-").replace(/\u2212/g, "–");
 const everyText = resume => Object.values(resume).flatMap(value => Array.isArray(value) ? value.flatMap(Object.values) : [value]);
 /** Every text without the signs a keyboard puts in unseen. */
 export const settledResume = resume => Object.fromEntries(Object.entries(resume).map(([field, value]) => [field, Array.isArray(value) ? value.map(one => Object.fromEntries(Object.entries(one).map(([key, words]) => [key, settled(words)]))) : settled(value)]));
 /** Letters that a PDF made here cannot hold, such as ł or ж, each once. */
-export const unknownLetters = resume => [...new Set(everyText(settledResume(resume)).flatMap(text => text.match(UNKNOWN) ?? []))];
-
-async function withFaces(look) {
-  const { PDFDocument, StandardFonts } = await pdfLibrary(), made = await PDFDocument.create(), fonts = {};
-  for (const [name, face] of Object.entries(FACES[LOOKS[look].family])) fonts[name] = await made.embedFont(StandardFonts[face]);
-  return { made, fonts, measure: (text, font, size) => fonts[font].widthOfTextAtSize(text.replace(UNKNOWN, "n"), size) };
-}
-const rulers = new Map();
+export const unknownLetters = resume => strangeLetters(everyText(resume));
 /** Measures as the PDF will, for the preview. */
-export function rulerFor(look) {
-  const { family } = LOOKS[look]; if (!rulers.has(family)) rulers.set(family, withFaces(look).then(({ measure }) => { const known = new Map(); return (text, font, size) => { const key = `${font} ${text}`; if (known.size > 6000) known.clear(); if (!known.has(key)) known.set(key, measure(text, font, 100)); return known.get(key) * size / 100; }; }).catch(error => { rulers.delete(family); throw error; }));
-  return rulers.get(family);
-}
-const part = (hex, at) => parseInt(hex.slice(at, at + 2), 16) / 255;
+export const rulerFor = look => faceRuler(LOOKS[look].family);
 
 /** The bytes of the PDF. Refuses the letters of unknownLetters, which the library would leave out without a word. */
 export async function makePdf(resume, { paper = "letter", words = text => text, title = "" } = {}) {
   if (unknownLetters(resume).length) throw new Error("letters a PDF cannot hold");
-  const { rgb } = await pdfLibrary(), clean = settledResume(resume), { made, fonts, measure } = await withFaces(clean.look), [width, height] = PAPERS[paper], color = hex => rgb(part(hex, 1), part(hex, 3), part(hex, 5));
-  for (const ops of layoutResume(clean, { paper, measure, words })) {
-    const page = made.addPage([width, height]);
-    for (const op of ops) if (op.t === "rect") page.drawRectangle({ x: op.x, y: height - op.y - op.h, width: op.w, height: op.h, color: color(op.color) }); else page.drawText(op.text, { x: op.x, y: height - op.y, size: op.size, font: fonts[op.font], color: color(op.color) });
-  }
-  if (title) made.setTitle(title); made.setProducer("Athena"); made.setCreator("Athena");
-  return made.save();
+  const clean = settledResume(resume), measure = await rulerFor(clean.look);
+  return paintPdf(layoutResume(clean, { paper, measure, words }), { family: LOOKS[clean.look].family, size: PAPERS[paper], title });
 }
 
 /** The same words as a Word file, with Word's own headings and lists. */
