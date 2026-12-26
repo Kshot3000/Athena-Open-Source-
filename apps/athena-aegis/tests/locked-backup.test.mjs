@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { STAYS_HERE, admitBackup, collect, describeBackup, parseBackupRequest, passwordHint, passwordProblem, putBack } from "../ui/locked-backup.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { STAYS_HERE, admitBackup, backupAnswer, collect, describeBackup, iconOf, parseBackupRequest, passwordHint, passwordProblem, putBack } from "../ui/locked-backup.mjs";
 import { FORGOTTEN_STORAGE_KEY, loadForgotten, mergeShared } from "../ui/memory-share.mjs";
+import { LANGUAGES } from "../ui/language.mjs";
 import { KEPT, SETTINGS } from "../ui/privacy.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -64,4 +65,20 @@ test("the page is wired to the native lock", () => {
   for (const [, name] of code.matchAll(/\bui\.([a-z]+)/g)) assert.ok(html.includes(`data-backup="${name}"`), name);
   assert.match(rust, /backup::backup_save, backup::backup_open/);
   assert.match(read("../ui/app.js"), /const keep=\{setItem:Storage\.prototype\.setItem/);
+});
+
+test("the window says first whether there is a backup, and how old it is", () => {
+  const now = new Date(2026, 11, 26, 0, 30).getTime(), at = (...when) => backupAnswer(new Date(...when).getTime(), now, () => "THE DAY");
+  for (const none of [0, NaN]) assert.deepEqual([backupAnswer(none, now).sign, backupAnswer(none, now).verdict], ["none", "You have no backup yet"]);
+  assert.equal(at(2026, 11, 26, 0, 1).verdict, "Backed up today"); assert.equal(at(2026, 11, 25, 23, 59).verdict, "Backed up yesterday", "by the calendar, not by 24 hours");
+  assert.deepEqual([at(2026, 10, 27).sign, at(2026, 10, 27).verdict], ["good", "Backed up 29 days ago"]);
+  assert.deepEqual([at(2026, 10, 26).sign, at(2026, 10, 26).verdict], ["old", "Time for a new backup"]);
+  assert.equal(at(2027, 0, 5).sign, "old", "a day still to come proves nothing");
+  assert.match(at(2026, 11, 20).more, /THE DAY/);
+});
+
+test("each kind has a picture that exists, and the new words every language", async () => {
+  for (const kind of [...KEPT, { id: "", open: "nav-settings" }]) assert.ok(existsSync(new URL(`../ui/assets/olympus/app-${iconOf(kind)}.svg`, import.meta.url)), kind.id);
+  const words = ["You have no backup yet", "Backed up today", "Backed up yesterday", "Backed up {} days ago", "Time for a new backup", "The last one was saved on {}. What is new since then is not in it.", "Your backup is saved", "Lock it with a password", "What goes in"];
+  for (const { code } of LANGUAGES) if (code !== "en") { const pack = (await import(`../ui/lang/${code}.mjs`)).default; assert.deepEqual(words.filter(each => !pack[each]), [], code); }
 });

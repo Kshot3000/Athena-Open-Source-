@@ -38,15 +38,19 @@ export function admitBackup(raw) {
   return Object.keys(items).length ? { madeAt: raw.made_at, items } : null;
 }
 
+// The small picture each kind's own page has in the menu; the rest have no page there.
+const ICONS = Object.freeze({ chats: "sessions", tasks: "skills", places: "places" });
+export const iconOf = kind => ICONS[kind.id] ?? kind.open?.replace("nav-", "") ?? "backup";
+
 /** One line per kind of thing in the backup, with what it would replace here. */
 export function describeBackup(items, storage) {
   const lines = KEPT.flatMap(kind => {
     if (kind.id === "visits") return [];
     const inside = countKept(kind, boxOf(items)), here = countKept(kind, storage);
     if (!inside) return [];
-    return [{ id: kind.id, label: kind.label, count: inside, inside: `${inside} ${inside === 1 ? kind.one : kind.many}`, replaces: here ? `replaces ${here} here` : "" }];
+    return [{ id: kind.id, icon: iconOf(kind), label: kind.label, count: inside, inside: `${inside} ${inside === 1 ? kind.one : kind.many}`, replaces: here ? `replaces ${here} here` : "" }];
   });
-  if (SETTINGS.some(key => Object.hasOwn(items, key))) lines.push({ id: "settings", label: "Your settings", count: 0, inside: "", replaces: "" });
+  if (SETTINGS.some(key => Object.hasOwn(items, key))) lines.push({ id: "settings", icon: "settings", label: "Your settings", count: 0, inside: "", replaces: "" });
   return lines;
 }
 
@@ -94,6 +98,20 @@ export function passwordHint(password, again) {
   return password.startsWith(again) ? { text: "Now type it once more.", tone: "" } : { text: passwordProblem(password, again), tone: "error" };
 }
 
+const DAY = 86_400_000, OLD = 30;
+/**
+ * What stands first in the window: whether there is a backup, and how old it
+ * is. Only the day is known here, so it never says that the file still exists.
+ */
+export function backupAnswer(last, now, saidWhen) {
+  if (!(last > 0)) return { sign: "none", verdict: "You have no backup yet", more: "One file with everything she keeps for you. It is locked on this device before it is saved." };
+  const midnight = at => new Date(at).setHours(0, 0, 0, 0), days = Math.round((midnight(now) - midnight(last)) / DAY);
+  const more = `The last one was saved on ${saidWhen(last)}. What is new since then is not in it.`;
+  // A day still to come means a clock was wrong, so its age is not known.
+  if (days < 0 || days >= OLD) return { sign: "old", verdict: "Time for a new backup", more };
+  return { sign: "good", verdict: days === 0 ? "Backed up today" : days === 1 ? "Backed up yesterday" : `Backed up ${days} days ago`, more };
+}
+
 /** "Back up my data", "make a backup", "restore my backup". Whole sentences only. */
 export function parseBackupRequest(content) {
   const text = String(content).trim().toLowerCase().replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you |i want to |help me )+/, "").replace(/ please$/, "");
@@ -111,23 +129,25 @@ const sizeOf = bytes => new Intl.NumberFormat(LOCALE, { style: "unit", unit: byt
 export function createBackup(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-backup]")].map(node => [node.dataset.backup, node]));
   const ways = [...ui.which.querySelectorAll("input")];
-  let working = false, opened = null, sure = 0, all = false;
+  let working = false, opened = null, saved = false, sure = 0, all = false;
   // The words stand under the button that was pressed, and come into sight on a small screen.
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; show(); };
   const show = () => { if (ui.status.textContent) ui.status.scrollIntoView({ block: "nearest" }); };
+  const day = at => new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", ...(new Date(at).getFullYear() !== new Date().getFullYear() && { year: "numeric" }) }).format(at);
   const nice = at => new Intl.DateTimeFormat(LOCALE, { dateStyle: "long", timeStyle: "short" }).format(at);
   const way = () => ways.find(input => input.checked).value;
   function row(line, replaces) {
-    const item = document.createElement("li"), name = document.createElement("span"), count = document.createElement("strong");
+    const item = document.createElement("li"), sign = document.createElement("i"), name = document.createElement("span"), count = document.createElement("strong");
+    sign.className = "oly-glyph"; sign.ariaHidden = "true"; sign.style.setProperty("--icon", `url(./assets/olympus/app-${line.icon}.svg)`);
     name.textContent = line.label; count.textContent = line.count ? line.count.toLocaleString(LOCALE) : "";
-    item.append(name, count);
+    item.append(sign, name, count);
     if (replaces && line.replaces) { const over = document.createElement("small"); over.textContent = line.replaces; item.append(over); }
     return item;
   }
   function draw() {
-    root.dataset.state = opened ? "found" : way();
-    const last = Number(host.storage()?.getItem(BACKUP_KEY)), inside = describeBackup(collect(host.storage()), null);
-    ui.last.textContent = last > 0 ? `Last backup from this device: ${nice(last)}.` : "No backup made on this device yet.";
+    root.dataset.state = opened ? "found" : saved ? "saved" : way();
+    const answer = saved ? { sign: "good", verdict: "Your backup is saved", more: "" } : backupAnswer(Number(host.storage()?.getItem(BACKUP_KEY)), Date.now(), day), inside = describeBackup(collect(host.storage()), null);
+    ui.answer.dataset.sign = answer.sign; ui.verdict.textContent = answer.verdict; ui.last.textContent = answer.more;
     ui.inside.replaceChildren(...(all ? inside : inside.slice(0, FEW)).map(line => row(line)));
     ui.more.hidden = inside.length <= FEW; ui.more.ariaExpanded = String(all);
     ui.more.textContent = all ? "Show fewer" : `Show all ${inside.length}`;
@@ -151,7 +171,7 @@ export function createBackup(root, host) {
     for (const node of [ui.password, ui.again, ui.key]) { node.value = ""; node.type = "password"; }
     ui.show.checked = ui.peek.checked = false; hint();
   }
-  function reset() { opened = null; clearTimeout(sure); sure = 0; }
+  function reset() { opened = null; saved = false; clearTimeout(sure); sure = 0; }
   async function work(words, job) {
     if (working) return;
     working = true; say(words); draw();
@@ -174,7 +194,7 @@ export function createBackup(root, host) {
       const at = Date.now(), name = await host.call("backup_save", { name: `Athena ${dayOf(at)}.athena-backup`, password, items: collect(host.storage()) });
       if (!name) return say("Nothing was saved.");
       try { host.storage()?.setItem(BACKUP_KEY, String(at)); } catch { /* Only the date is lost. */ }
-      forgetPasswords(); say(`Saved ${name}. Keep it somewhere other than this device, and keep the password.`, "good");
+      forgetPasswords(); saved = true; draw(); if (root.open) { root.scrollTop = 0; ui.done.focus({ preventScroll: true }); } say(`Saved ${name}. Keep it somewhere other than this device, and keep the password.`, "good");
     });
   });
   ui.unlock.addEventListener("submit", event => {
