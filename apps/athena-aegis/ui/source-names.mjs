@@ -32,6 +32,7 @@ const NAMES = Object.freeze({
   family: ["Family tree · on this device", "nav-family"],
   flash: ["Flash cards · on this device", "nav-flash"],
   resume: ["Resume maker · on this device", "nav-resume"],
+  invoice: ["Invoice maker · on this device", "nav-invoice"],
   scores: ["Score keeper · on this device", "nav-scores"],
   crossword: ["Crossword · on this device", "nav-crossword"],
   jigsaw: ["Jigsaw · on this device", "nav-jigsaw"],

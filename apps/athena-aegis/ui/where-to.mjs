@@ -112,6 +112,8 @@ const PLACES = [
   ["Flash cards", "(?:my )?(?:flash ?cards?|study cards)", "open flash cards"],
   // "Open my resume" may mean a file on the PC, so the plain word is not enough.
   ["Resume maker", "(?:resume|résumé|cv) (?:maker|builder|page|tool|creator|editor|generator)", "open the resume maker"],
+  // The same with "my invoices": those may be files.
+  ["Invoice maker", "(?:invoice|estimate|invoicing) (?:maker|builder|page|tool|creator|editor|generator)", "open the invoice maker"],
   ["QR codes", "qr(?:[- ]?codes?)?", "open QR codes"],
   ["Whiteboard", "white ?boards?|drawing board", "open the whiteboard"],
   ["Maps", "maps?", "open maps"],

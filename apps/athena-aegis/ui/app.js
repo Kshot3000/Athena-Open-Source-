@@ -104,7 +104,7 @@ import { parseSkyAsk, skyReminder } from "./sky-math.mjs";
 import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { parseNowRequest, weatherLast } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
-import { followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
+import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { createMarkets } from "./markets-view.mjs";
@@ -193,6 +193,9 @@ import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
 import { createResumeView } from "./resume-view.mjs";
+import { createInvoices } from "./invoice-store.mjs";
+import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
+import { createInvoiceView } from "./invoice-view.mjs";
 import { createFlash } from "./flash-store.mjs";
 import { flashAnswer, parseFlashRequest } from "./flash-source.mjs";
 import { readySet } from "./flash-ready.mjs";
@@ -4429,6 +4432,7 @@ const forgetKept={
   crossword(){crosswordView.forget();},
   scores(){scoresView.forget();},
   resume(){resumeView.forget();},
+  invoices(){invoiceView.forget();},
   flash(){flashView.forget();},
   solitaire(){solitaireView.forget();},
   jigsaw(){jigsawView.forget();},
@@ -5043,6 +5047,10 @@ $("nav-scores").addEventListener("click",()=>{closeMenu();scoresView.open();});
 const resume=createResume({storage:deviceStorage()});
 const resumeView=createResumeView($("resume"),{resume,save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??"",ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside});
 $("nav-resume").addEventListener("click",()=>{closeMenu();resumeView.open();});
+// INVOICE-1: invoices and estimates, kept on this device. She fills in what the sentence said, by fixed rules.
+const invoices=createInvoices({storage:deviceStorage(),money:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)});
+const invoiceView=createInvoiceView($("invoice"),{invoices,save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),moneys:MONEY.map(({code})=>code),ownerName:()=>ownerNameFromNotes(state.memory)??""});
+$("nav-invoice").addEventListener("click",()=>{closeMenu();invoiceView.open();});
 // FLASH-CARDS-1: cards to learn from, and the day each one comes back. Her model writes them when asked to.
 const flash=createFlash({storage:deviceStorage()});
 const flashView=createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said),stop:stopAside,
@@ -5750,6 +5758,10 @@ async function sendMessage(options={}){
   const resumeHere={here:resume.begun||platform==="android"};
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
   if(resumeWish){const rt=current();if(rt){answerLocally(rt,content,resumeAnswer(resumeWish,{begun:resume.begun}),"resume",options);resumeView.open(resumeWish);return;}}
+  // "Show my invoices" on a PC is a file to find, until one was made here.
+  const invoiceHere={here:invoices.begun||platform==="android"};
+  const invoiceWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseInvoiceRequest(content,invoiceHere)??parseInvoiceRequest(said,invoiceHere):null;
+  if(invoiceWish){const it=current();if(it){const told=answerInvoice(invoiceWish,invoices,{locale:LOCALE});answerLocally(it,content,told.text,"invoice",options);invoiceView.open(told);return;}}
   // What her model is asked for is held to a child's limits like any other question.
   const flashWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument&&!screenInput(content).length?parseFlashRequest(content,language)??parseFlashRequest(said,language):null;
   if(flashWish){const ft=current();if(ft){
@@ -6715,7 +6727,7 @@ function closedToChild(content){
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseRecorderRequest,parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
 function openNamed(button,say){
@@ -7345,5 +7357,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./scores.css">
 <link rel="stylesheet" href="./resume.css">
+<link rel="stylesheet" href="./invoice.css">
 <link rel="stylesheet" href="./flash.css">
 <link rel="stylesheet" href="./crossword.css">
 <link rel="stylesheet" href="./solitaire.css">
@@ -177,6 +178,7 @@
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
           <button type="button" id="nav-collage" class="ability" aria-haspopup="dialog" aria-controls="collage"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-collage.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photo collage</b></strong><span class="ability-line">Your photos together in one picture</span></span></button>
           <button type="button" id="nav-resume" class="ability" aria-haspopup="dialog" aria-controls="resume"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-resume.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Resume maker</b></strong><span class="ability-line">Fill in what you did, save a finished page</span></span></button>
+          <button type="button" id="nav-invoice" class="ability" aria-haspopup="dialog" aria-controls="invoice"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-invoice.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Invoice maker</b></strong><span class="ability-line">Bill for your work, and see who has paid</span></span></button>
           <button type="button" id="nav-cards" class="ability" aria-haspopup="dialog" aria-controls="cards"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cards.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Greeting cards</b></strong><span class="ability-line">Cards to send, or to print and fold</span></span></button>
           <button type="button" id="nav-family" class="ability" aria-haspopup="dialog" aria-controls="family"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-family.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Family tree</b></strong><span class="ability-line">Your family, from you to the oldest you know</span></span></button>
           <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">Make one, or read any code</span></span></button>
@@ -1860,6 +1862,52 @@
     </div></div>
     <div class="gc-acts"><button type="button" data-gc="turn" aria-pressed="false"><span data-gc="turnWords">Open the card</span></button><button type="button" class="gc-gold" data-gc="save">Save picture</button><button type="button" data-gc="print">PDF to print and fold</button></div>
     <p class="gc-said" data-gc="said" role="status"></p>
+  </section>
+</dialog>
+<dialog id="invoice" class="pulse invoice" data-way="write" aria-labelledby="invoice-title">
+  <header class="pulse-bar">
+    <h2 id="invoice-title" tabindex="-1">Invoice maker</h2>
+    <div class="iv-ways" role="group" aria-label="Write it, see it, or see all of them"><button type="button" data-iv-way="write" aria-pressed="true">Write</button><button type="button" data-iv-way="see" aria-pressed="false">See the page</button><button type="button" data-iv-way="all" aria-pressed="false" hidden>All</button></div>
+    <button type="button" class="pulse-close" data-iv="close" aria-label="Close Invoice maker">×</button>
+  </header>
+  <form class="iv-write" data-iv="form" autocomplete="off" novalidate tabindex="0" aria-label="What goes into it">
+    <section class="iv-part"><h3>For whom</h3>
+      <div class="iv-kinds" role="group" aria-label="What it is"><button type="button" data-iv-kind="invoice" aria-pressed="true">Invoice</button><button type="button" data-iv-kind="estimate" aria-pressed="false">Estimate</button></div>
+      <label class="iv-line"><span>Name of the person or company</span><input data-iv-field="to" list="invoice-people" maxlength="90" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label><datalist id="invoice-people" data-iv="people"></datalist>
+      <label class="iv-line"><span>Their address, if you need it</span><textarea data-iv-field="toReach" maxlength="400" rows="2" autocapitalize="words" spellcheck="false"></textarea></label>
+    </section>
+    <section class="iv-part"><h3>For what</h3>
+      <div class="iv-lines" data-iv="lines"></div>
+      <div class="iv-foot"><button type="button" class="iv-quiet" data-iv="addLine">Add a line</button><p><span>In all</span> <b data-iv="total" translate="no"></b></p></div>
+    </section>
+    <section class="iv-part"><h3>From you</h3>
+      <label class="iv-line"><span>Your name or business</span><input data-iv-field="from" maxlength="90" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label>
+      <label class="iv-line"><span>Address, email or phone number</span><textarea data-iv-field="reach" maxlength="400" rows="2" spellcheck="false"></textarea></label>
+      <label class="iv-line" data-iv="payLine"><span>How they can pay you</span><textarea data-iv-field="pay" maxlength="400" rows="2" spellcheck="false"></textarea></label>
+      <label class="iv-line"><span>A last word, such as “Thank you!”</span><textarea data-iv-field="note" maxlength="400" rows="2"></textarea></label>
+    </section>
+    <section class="iv-part"><h3>Details</h3>
+      <div class="iv-two">
+        <label class="iv-line"><span>Its number</span><input data-iv-field="number" maxlength="24" autocapitalize="characters" spellcheck="false" enterkeyhint="next"><span class="iv-note" data-iv="twin" role="status"></span></label>
+        <label class="iv-line"><span>Its date</span><input data-iv-field="date" type="date" required></label>
+        <label class="iv-line"><span data-iv="daysName">When it is to be paid</span><select data-iv-field="days"></select></label>
+        <label class="iv-line"><span>Currency</span><select data-iv-field="money"></select></label>
+      </div>
+      <div class="iv-two iv-short">
+        <label class="iv-line"><span>Tax in percent</span><input data-iv-field="tax" inputmode="decimal" maxlength="10" enterkeyhint="next"><span class="iv-bad" data-iv="taxBad" role="status"></span></label>
+        <label class="iv-line"><span>What the tax is called</span><input data-iv-field="taxName" maxlength="30" enterkeyhint="done"></label>
+      </div>
+      <div class="iv-ends"><button type="button" class="iv-quiet" data-iv="again">Make another like it</button><button type="button" class="iv-quiet" data-iv="remove">Delete it</button></div>
+    </section>
+  </form>
+  <section class="iv-all" tabindex="0" aria-label="All invoices and estimates">
+    <div class="iv-top"><p class="iv-owed" data-iv="owed"></p><button type="button" class="iv-quiet" data-iv="fresh">New invoice</button></div>
+    <ul class="iv-list" data-iv="list"></ul>
+  </section>
+  <section class="iv-see" aria-label="The finished page">
+    <div class="iv-paper" data-iv="paper" tabindex="0" role="group" aria-label="The finished page"></div>
+    <div class="iv-acts"><button type="button" class="iv-gold" data-iv="pdf">Save as PDF</button><button type="button" data-iv="paid">Mark as paid</button></div>
+    <p class="iv-said"><span data-iv="said" role="status"></span> <button type="button" data-iv="back" hidden>Undo</button></p>
   </section>
 </dialog>
 <dialog id="resume" class="pulse resume" aria-labelledby="resume-title">
