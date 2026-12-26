@@ -341,6 +341,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-cards"
   },
   {
+    "name": "Resume maker",
+    "description": "Fill in what you did, save a finished page as PDF or Word",
+    "target": "nav-resume"
+  },
+  {
     "name": "QR codes",
     "description": "A code a phone's camera reads: join your wifi, open a link, save a contact",
     "target": "nav-qr"

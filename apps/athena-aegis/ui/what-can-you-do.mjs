@@ -48,6 +48,7 @@ const LINES = [
   ["Hide a word for you to guess", ["nav-guess"], "play a word game"],
   ["Show who is favored in a game, and by how much", ["nav-sports"], "who is favored in the Lakers game?"],
   ["Find you a free book, and read it to you", ["nav-books"], "find me a book about the sea"],
+  ["Make your resume, as a PDF or for Word", ["nav-resume"], "help me make a resume"],
   ["Keep the score on game night", ["nav-scores"], "keep score for Anna and Ben"],
   ["Give you a new crossword every day", ["nav-crossword"], "give me a crossword"],
   ["Make you a sudoku, and explain the next step", ["nav-sudoku"], "play sudoku"],
