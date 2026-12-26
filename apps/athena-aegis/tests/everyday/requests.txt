@@ -817,6 +817,14 @@ quick | how many grams in a cup of flour
 quick | recipe for 6 people but we are only 2, it says 900g potatoes and 6 eggs
 quick | convert 5 foot 11 to cm
 quick | how much paint do i need for a 12x14 room
+quick | how many tiles do i need for a 12 by 10 foot floor with 12 inch tiles
+quick | how much carpet for a 15 by 12 room
+quick | how many bags of mulch for 200 square feet 3 inches deep
+quick | how much concrete for a 10x10 slab 4 inches thick
+quick | how much soil do i need for a 4x8 raised bed
+quick | how much fence for a yard 100 by 50
+quick | how many gallons is a pool 15 by 30 and 5 feet deep
+quick | how much paint for a bedroom
 quick | when is easter next year
 quick | whats 15% off 89.99
 quick | i work 7.5 hours a day at 23.50 and they take 18% how much is left per day

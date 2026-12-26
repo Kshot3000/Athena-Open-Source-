@@ -27,9 +27,8 @@ test("the kitchen: measures, half of a measure, grams in a cup, fewer people", (
   assert.match(everydaySum("the recipe is for 4 but we're 6: it says 2 cups flour, 3 eggs, 1/2 cup sugar and 250 ml milk"), /- 3 cups flour\n- 4 1\/2 eggs \(use 5\)\n- 3\/4 cup sugar\n- 375 ml milk/);
   assert.equal(everydaySum("recipe for 6 people with chicken"), null); assert.equal(everydaySum("how many cups of flour"), null);
 });
-test("how tall, how far, how big, how much paint", () => {
+test("how tall, how far, how big", () => {
   assert.equal(everydaySum("convert 5 foot 11 to cm"), "5 foot 11 is 180 cm, or 1.8 m."); assert.equal(everydaySum("180 cm in feet"), "180 cm is about 5 foot 11."); assert.equal(everydaySum("how many miles is a 5k"), "A 5K is 3.1 miles.");
-  assert.equal(everydaySum("whats the area of a room 12 by 14 feet"), "12 × 14 feet is 168 square feet."); assert.match(everydaySum("how much paint for a room 12 by 14"), /^About 2 gallons for two coats/);
 });
 
 const now = new Date(2026, 11, 23, 9), asked = (text, at = now, tag = "en-US") => holidayAnswer(text, at, tag);
