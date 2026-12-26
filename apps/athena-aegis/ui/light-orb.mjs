@@ -3,7 +3,8 @@
 // 2026-12-23). A white-gold one and one in Athena's own colors were tried the same
 // night, and a more golden one with layers on strong graphics cards; "To be honest
 // I like the original orb the most", with a picture of this one. Don't change its
-// look without asking. It is drawn from the same state as the rest of her, so it rests,
+// look without asking. At rest it is exactly that one; the shapes for listening, thinking
+// and speaking came with ORB-STATES-1. It is drawn from the same state as the rest of her, so it rests,
 // gathers when she listens, churns when she thinks and moves with her voice.
 // One small canvas and no picture files, light enough for a phone.
 
@@ -61,10 +62,6 @@ void main(){
  float glow=exp(-d*48.)*.80+exp(-d*13.)*.34*breath+exp(-d*5.2)*.17*breath;
  c+=mix(SKY,tint,.35)*glow*edge*far*(1.-.65*fault);
  c+=tint*ward*exp(-((r-R-.05)*60.)*((r-R-.05)*60.))*(.75+.25*sin(angle*3.-time*1.4));
- // A second, faceted guard behind the continuous Aegis rim.
- float facet=cos(mod(angle+.392699,.785398)-.392699);
- float guard=abs(r*facet-R-.080);
- c+=ward*GOLD*exp(-guard*95.)*(.52+.15*cos(angle*8.));
  // Break the light up a little, or a wide dark glow shows its steps.
  c+=(hash(gl_FragCoord.xy)-.5)/255.*step(.002,c.b);c=max(c,0.);
  a=max(a,clamp(max(c.r,max(c.g,c.b)),0.,1.));

@@ -34,7 +34,7 @@ export const SCORE = Object.freeze({
 
 export function createTones({ storage, quiet = () => false, makeContext = () => new AudioContext(), now = () => performance.now() } = {}) {
   const active = new Set();
-  let on = true, context = null, out = null, cue = null, last = new Map();
+  let on = true, context = null, out = null, cue = null, echo = null, last = new Map();
   try { on = storage?.getItem(SOUNDS_KEY) !== "off"; } catch { /* It stays on. */ }
 
   /** A room for the notes to ring in: two seconds of fading noise. */
@@ -54,11 +54,15 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
     out = context.createGain();
     const wet = context.createGain(), hall = room();
     wet.gain.value = .5;
-    // A wake confirmation sounds during listening. Timer bells also have
-    // to survive the ordinary speech fade, even when sounds are off.
+    // The wake sound comes while she listens, and a timer bell rings over anything:
+    // neither may fade with the soft sounds. Only the bell rings in the room, because
+    // an open microphone would hear the wake sound's echo.
     cue = context.createGain();
     cue.gain.value = LEVEL;
     cue.connect(context.destination);
+    echo = context.createGain();
+    echo.gain.value = LEVEL;
+    echo.connect(hall);
     out.connect(context.destination);
     out.connect(hall).connect(wet).connect(context.destination);
   }
@@ -87,6 +91,7 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
         level.gain.exponentialRampToValueAtTime(loud, begin + rise);
         level.gain.exponentialRampToValueAtTime(.0001, end);
         voice.connect(level).connect(separate ? cue : out);
+        if (asked) level.connect(echo);
         if (!separate) {
           active.add(voice);
           voice.onended = () => active.delete(voice);

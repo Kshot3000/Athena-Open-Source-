@@ -178,17 +178,3 @@ export function createHandsFree(host) {
     },
   };
 }
-
-/** Two soft notes: she heard her name and is listening. */
-export function chime(context) {
-  const at = context.currentTime;
-  [[587.33, 0], [880, .09]].forEach(([pitch, wait]) => {
-    const tone = context.createOscillator(), loud = context.createGain();
-    tone.frequency.value = pitch;
-    loud.gain.setValueAtTime(0, at + wait);
-    loud.gain.linearRampToValueAtTime(.07, at + wait + .02);
-    loud.gain.exponentialRampToValueAtTime(.0004, at + wait + .32);
-    tone.connect(loud).connect(context.destination);
-    tone.start(at + wait); tone.stop(at + wait + .34);
-  });
-}

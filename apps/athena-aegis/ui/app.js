@@ -6840,9 +6840,10 @@ function openAppTarget(id){
 const answering=()=>state.busy||state.pendingSend;
 const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.name,task,
   description:`A task you taught her. ${task.steps.length} ${task.steps.length===1?"step":"steps"}, version ${task.version}.`}));
-// TONES-1: soft sounds for real events. Never over her voice or his.
+// TONES-1: soft sounds for real events. Never over her voice or his. On a PC she hears her
+// name with the window hidden, and then the wake sound is the only answer there is.
 const talkingNow=()=>talking()||state.speechStream==="speaking"||Boolean(playingSound());
-const tones=createTones({storage:deviceStorage(),quiet:name=>document.hidden||(name==="wake"?state.speechStream==="speaking"||clipPlaying:talkingNow())});
+const tones=createTones({storage:deviceStorage(),quiet:name=>name==="wake"?state.speechStream==="speaking"||clipPlaying:document.hidden||talkingNow()});
 const renderSounds=()=>$("drawer-sounds").setAttribute("aria-pressed",String(tones.on));
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();

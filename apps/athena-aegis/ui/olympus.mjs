@@ -235,12 +235,12 @@ export function createOlympus(root, host) {
     return { from, button, node, line };
   }));
 
-  // Show the family of a pointed or keyboard-focused star. Keep this hint
-  // independent of the moving line reserved for real tool activity.
+  // Show the family of a pointed or keyboard-focused star. The way to
+  // the orb stays dark: it lights only for real work.
   if (!simple) ORB_GROUPS.forEach(({ id }, index) => {
     const children = minor.filter(item => item.from === index);
     const nodes = [tabs.get(id), orbs.get(id), ...children.map(item => item.node)].filter(Boolean);
-    const lines = [wires.get(id), ...children.map(item => item.line)];
+    const lines = children.map(item => item.line);
     const trace = () => {
       const on = nodes.some(node => node.matches(":hover,:focus-visible"));
       for (const line of lines) line.toggleAttribute("data-trace", on);
@@ -841,7 +841,7 @@ export function createOlympus(root, host) {
   /** She looks at the orb while they talk, at the words while she says them, and at his pointer when it moves. */
   function lookAbout(now, elapsed) {
     const toward = now < glance.until ? glance : mood.state === "standby" ? null : root.dataset.orb === "above" && mood.state !== "speaking" ? { x: -.08, y: .7 } : { x: -.55, y: .1 };
-    const next = headPose({ seconds, toward, listening: mood.state === "listening", thinking: mood.state === "thinking", voice: mood.state === "speaking" ? sound : 0 });
+    const next = headPose({ seconds, toward, listening: mood.state === "listening", thinking: mood.state === "thinking", voice: mood.state === "speaking" ? hum : 0 });
     const share = 1 - Math.exp(-elapsed / 330), eyes = 1 - Math.exp(-elapsed / 90);   // her eyes arrive first
     for (const way of ["yaw", "pitch", "roll"]) face[way] += (next[way] - face[way]) * share;
     for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * eyes;

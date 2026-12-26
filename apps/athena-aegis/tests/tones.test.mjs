@@ -7,14 +7,14 @@ import { SCORE, SOUNDS_KEY, createTones } from "../ui/tones.mjs";
 function rig(options = {}) {
   const heard = [], kept = new Map(), gains = [];
   const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime(value) { gains.push(value); } });
-  const node = more => ({ connect: next => next, ...more });
+  const wires = [], node = more => { const made = { connect: next => { wires.push([made, next]); return next; }, ...more }; return made; };
   const context = { state: options.state ?? "running", currentTime: 0, sampleRate: 100, destination: node(), resume: async () => {},
-    createGain: () => node({ gain: param() }), createConvolver: () => node(), createBuffer: (_, length) => ({ getChannelData: () => new Float32Array(length) }),
+    createGain: () => node({ gain: param() }), createConvolver: () => node({ hall: true }), createBuffer: (_, length) => ({ getChannelData: () => new Float32Array(length) }),
     createOscillator: () => node({ frequency: param(), start: at => heard.push(at), stop() {} }) };
   const clock = { time: 0 }, state = { quiet: false };
   const storage = options.storage ?? { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
   const tones = createTones({ storage, quiet: () => state.quiet, makeContext: () => context, now: () => clock.time });
-  return { tones, heard, kept, gains, clock, state };
+  return { tones, heard, kept, gains, clock, state, wires };
 }
 
 test("the wake confirmation honours mute and stays out of the speech fade", () => {
@@ -27,6 +27,24 @@ test("the wake confirmation honours mute and stays out of the speech fade", () =
   tones.hush();
   assert.equal(heard.length, SCORE.wake.length);
   assert.equal(gains.length, 0);
+});
+
+test("a timer bell rings in the room, and the wake sound leaves no echo for the microphone", () => {
+  const rings = play => {
+    const { tones, wires } = rig(); play(tones);
+    const reaches = from => Boolean(from.hall) || wires.some(([a, b]) => a === from && reaches(b));
+    return wires.filter(([from]) => from.start).map(([from]) => reaches(from));
+  };
+  assert.ok(rings(tones => tones.play("bell", { asked: true })).every(Boolean));
+  assert.ok(rings(tones => tones.play("wake")).every(heard => !heard));
+});
+
+test("with the window hidden the wake sound still answers, and the soft sounds do not", () => {
+  const rule = /createTones\(\{storage:deviceStorage\(\),quiet:(name=>.*?)\}\);/.exec(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"))[1];
+  const quiet = (hidden, speaking, name) => new Function("document", "state", "clipPlaying", "talkingNow", `return ${rule}`)({ hidden }, { speechStream: speaking ? "speaking" : "idle" }, false, () => true)(name);
+  assert.equal(quiet(true, false, "wake"), false);
+  assert.equal(quiet(false, true, "wake"), true);
+  assert.equal(quiet(true, false, "answer"), true);
 });
 
 test("each tone plays its notes, and a burst of the same event is one tone", () => {
