@@ -112,6 +112,7 @@ const PLACES = [
   ["Posters and flyers", "(?:posters?|flyers?|fliers?)(?: and (?:flyers?|posters?|signs?))?(?: (?:maker|page|tool|designer))?|sign maker", "open the posters and flyers"],
   ["Send files", "(?:send|sending|share|sharing|transfer) files|file (?:sharing|transfer)|near(?:by)? shar(?:e|ing)|quick share|air ?drop|local ?send", "open send files"],
   ["Wall calendar", "(?:wall|printable|paper|photo|kitchen) calend[ae]rs?(?: maker)?|calend[ae]r maker", "open the wall calendar"],
+  ["Room planner", "(?:room|furniture|floor|home) plann?ers?|floor ?plan maker", "open the room planner"],
   ["Photo collage", "(?:photo |picture )?collages?(?: maker)?", "open the photo collage"],
   ["Greeting cards", "(?:greeting |birthday |christmas |holiday )cards?|card maker", "open greeting cards"],
   ["Flash cards", "(?:my )?(?:flash ?cards?|study cards)", "open flash cards"],

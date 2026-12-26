@@ -1768,3 +1768,15 @@ quick | if I run 5k in 25 minutes what's my pace
 quick | how many square feet in an acre
 quick | how many km is 5 miles
 list | sort my shopping list alphabetically
+# ROOM-PLAN-1: a room to scale with its furniture
+roomplan | plan my living room, 12 by 14 feet
+roomplan | help me arrange my bedroom
+roomplan | make a floor plan of my office
+roomplan | will a queen bed fit in a 10 by 10 room
+roomplan | is there room for a piano in a 10 by 12 living room
+roomplan | rearrange my furniture
+roomplan | design a 10x12 bedroom with a queen bed and a desk
+roomplan | open the room planner
+chat | give me ideas for decorating my living room
+chat | plan a birthday party in my living room
+chat | will a 7 foot sofa fit through a 30 inch door

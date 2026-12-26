@@ -252,6 +252,8 @@ const SCENES = {
     + panel("left:384px;top:104px;width:216px;height:148px;transform:rotateY(-22deg) rotateZ(2deg)", `${line(56, "bright", "margin-top:22px")}${line(78)}${line(40)}`)
     + svg(`<path d="M462 254h64l9 34h-82z" fill="url(#pane)" stroke="#c4e8ff" stroke-width="2.5"/><g fill="none" stroke="url(#gold)" stroke-linecap="round" filter="url(#glow)"><path d="M196 172C262 84 344 76 420 132" stroke-width="5" stroke-dasharray="2 16"/><path d="M404 108l22 27-34 5" stroke-width="6" stroke-linejoin="round"/></g>`)
     + panel("left:252px;top:150px;width:128px;height:98px;transform:rotateZ(-6deg) translateZ(70px)", `<img src="${picture("assets/abilities/places.webp")}">`, "photo"),
+  // A furnished room as the page shows it (ROOM-PLAN-1), drawn below by the page's own code.
+  roomplan: () => `<canvas data-roomplan style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
   // Three posters as the page makes them (POSTER-1), painted below by the page's own code.
   poster: () => `<canvas width="1280" height="800" data-poster style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
   collage: () => `<canvas width="1280" height="800" data-collage style="position:absolute;inset:0;width:640px;height:400px"></canvas>`,
@@ -363,6 +365,13 @@ for (const [name, scene] of Object.entries(SCENES)) {
         paintPage(m, { look: "picture", paper: "letter", year: 2027, month, first: 0 }, asPhoto(art), { locale: "en-US", accent: SEASONS[month].accent, marks: (year, at) => marksOf(year, at, { holidays: holidaysOf(year) }) });
         c.save(); c.translate(x, y); c.rotate(turn); c.shadowColor = "rgb(0 4 20/.75)"; c.shadowBlur = 50; c.shadowOffsetY = 22; const high = wide * H / W; c.drawImage(made, -wide / 2, -high / 2, wide, high); c.restore();
       }
+    }, `http://127.0.0.1:${folder.address().port}/ui`); folder.close();
+  }
+  if (await tab.$("[data-roomplan]")) {
+    const folder = createServer((ask, answer) => { try { const file = readFileSync(join(ui, ask.url.replace(/^\/ui/, ""))); answer.writeHead(200, { "content-type": "text/javascript", "access-control-allow-origin": "*" }); answer.end(file); } catch { answer.writeHead(404); answer.end(); } }); await new Promise(done => folder.listen(0, "127.0.0.1", done));
+    await tab.evaluate(async base => {
+      const { furnish, newRoom } = await import(`${base}/roomplan-logic.mjs`), { createRoomScene } = await import(`${base}/roomplan-scene.mjs`), canvas = document.querySelector("[data-roomplan]");
+      const scene = await createRoomScene(canvas, { phone: true, clear: true, motion: () => false, size: () => 2 }); scene.start(); scene.show(furnish(newRoom("living", 430, 400))); const still = new Image(); still.src = URL.createObjectURL(await scene.picture()); await still.decode(); still.style.cssText = canvas.style.cssText; canvas.replaceWith(still); scene.dispose();
     }, `http://127.0.0.1:${folder.address().port}/ui`); folder.close();
   }
   if (await tab.$("[data-poster]")) await tab.evaluate(async ([logic, ...letters]) => {

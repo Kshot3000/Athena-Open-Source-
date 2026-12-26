@@ -366,6 +366,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-wallcal"
   },
   {
+    "name": "Room planner",
+    "description": "A room drawn to scale, with furniture to move about, what is in the way, and a look at it in 3D",
+    "target": "nav-roomplan"
+  },
+  {
     "name": "Photo collage",
     "description": "Up to 12 of your photos in one picture, with layouts, borders and words, to send or to print",
     "target": "nav-collage"

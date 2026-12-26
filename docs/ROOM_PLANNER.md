@@ -1,0 +1,36 @@
+# Room planner
+
+A room to scale, with its furniture, before anything heavy is carried. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Room planner** under **Create**.
+
+- "Plan my living room, 12 by 14 feet", "Lay out my bedroom", "Design a 10x12 bedroom with a queen bed and a desk"
+- "Will a queen bed fit in a 10 by 10 room?", "Is there room for a piano in a 10 by 12 living room?"
+- In the app's other languages too: "Plane mein Wohnzimmer, 3 mal 4 Meter", "Planifica mi dormitorio de 3 por 4 metros"
+- While the page is open and she listens: "add a sofa", "take the plant away", "turn it", "make it 12 by 16", "show it in 3D", "stand inside", "back to the plan", "undo"
+
+Ideas for a room ("give me ideas for my living room") are still an ordinary question for her.
+
+## On the page
+
+- Eight kinds of room come furnished to their size, with a door, a window and nothing in the way. A small room gets fewer things.
+- A thing is dragged, or picked and moved with the arrow keys (two inches a press, Shift for more). Near a wall it goes to the wall. **Turn**, **Turn a little**, **One more** and **Take away** are beside it, and its real width and depth can be typed: "7 ft 2 in", "84 in", "2.1 m".
+- Dashed lines say how far the picked thing is from what is next to it. Two things in one place, a thing in the door's way and a tall thing before the window are said in words.
+- The door and the window are dragged along the walls and around the corners.
+- **See it in 3D** shows the room from above or from inside, by day or in the evening with its lamps on.
+- **Save picture** saves the plan on white, with every measure, or the look in 3D.
+
+Whether a thing fits is worked out from usual sizes, never guessed, and the answer names the size it used. It does not know about doorways, stairs, radiators or sloping ceilings, and a room has four straight walls.
+
+## What is kept
+
+Up to twelve rooms with their furniture, on this device only (`athena.roomplan.v1`), named on the Privacy page. A room opened by a question about fitting is kept once something in it is changed. Nothing is sent. It is open in a child's profile.
+
+## How it works
+
+`ui/roomplan-source.mjs` reads the sentences, `ui/roomplan-logic.mjs` holds the sizes, places and checks, `ui/roomplan-draw.mjs` draws the plan for the screen and the file, `ui/roomplan-scene.mjs` builds the room in 3D and loads only when that is asked for, `ui/roomplan-view.mjs` and `ui/roomplan.css` are the page. All furniture is built from simple shapes in code; there are no outside models.
+
+## Proofs
+
+- `tests/roomplan.test.mjs`: the words in six languages, lengths, every kind of room at nine sizes, the warnings and what is kept
+- `NODE_PATH=$(npm root -g) node tests/roomplan-browser.mjs`: the page in Chromium at five sizes and in German, with dragging, keys, 3D, saving and a reload
+
+Not proven: a real PC, a real phone, a real voice. Row 4.286 in [PC_TEST.md](PC_TEST.md).
