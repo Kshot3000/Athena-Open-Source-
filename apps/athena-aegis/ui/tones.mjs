@@ -14,6 +14,8 @@ const LEVEL = .2, GAP = 180;   // milliseconds before the same tone can repeat
 const A2 = 110, E3 = 164.81, A3 = 220, CS4 = 277.18, E4 = 329.63, A4 = 440, B4 = 493.88, CS5 = 554.37, E5 = 659.26, A5 = 880, B5 = 987.77, CS6 = 1108.73, E6 = 1318.51;
 /** Each note: when it starts, its pitch, how long it rises and fades (seconds) and how loud. */
 export const SCORE = Object.freeze({
+  // A glass strike with a quieter upper partial and a short falling tail.
+  wake: [{ at: 0, hz: E5, rise: .012, fade: .32, loud: .18 }, { at: .008, hz: E6, rise: .008, fade: .14, loud: .045 }, { at: .065, hz: B5, to: A5, rise: .025, fade: .35, loud: .10 }],
   awaken: [
     { at: 0, hz: A2, rise: 1.7, fade: 2.6, loud: .5 }, { at: .15, hz: E3, rise: 1.7, fade: 2.6, loud: .34 }, { at: .5, hz: A3, rise: 1.5, fade: 2.6, loud: .24 }, { at: .9, hz: CS4, rise: 1.3, fade: 2.6, loud: .16 },
     { at: .7, hz: B4, rise: .02, fade: 1.2, loud: .07 }, { at: 1.05, hz: E5, rise: .02, fade: 1.3, loud: .08 }, { at: 1.4, hz: A5, rise: .02, fade: 1.4, loud: .08 }, { at: 1.75, hz: CS6, rise: .02, fade: 1.6, loud: .08 },
@@ -31,7 +33,8 @@ export const SCORE = Object.freeze({
 });
 
 export function createTones({ storage, quiet = () => false, makeContext = () => new AudioContext(), now = () => performance.now() } = {}) {
-  let on = true, context = null, out = null, last = new Map();
+  const active = new Set();
+  let on = true, context = null, out = null, cue = null, echo = null, last = new Map();
   try { on = storage?.getItem(SOUNDS_KEY) !== "off"; } catch { /* It stays on. */ }
 
   /** A room for the notes to ring in: two seconds of fading noise. */
@@ -51,6 +54,15 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
     out = context.createGain();
     const wet = context.createGain(), hall = room();
     wet.gain.value = .5;
+    // The wake sound comes while she listens, and a timer bell rings over anything:
+    // neither may fade with the soft sounds. Only the bell rings in the room, because
+    // an open microphone would hear the wake sound's echo.
+    cue = context.createGain();
+    cue.gain.value = LEVEL;
+    cue.connect(context.destination);
+    echo = context.createGain();
+    echo.gain.value = LEVEL;
+    echo.connect(hall);
     out.connect(context.destination);
     out.connect(hall).connect(wet).connect(context.destination);
   }
@@ -59,15 +71,18 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
    *  it rings with the sounds off and while she speaks or the window is away. */
   function play(name, { asked = false } = {}) {
     const notes = SCORE[name], time = now();
-    if (!notes || !asked && (!on || quiet()) || time - (last.get(name) ?? -Infinity) < GAP) return false;
+    if (!notes || !asked && (!on || quiet(name)) || time - (last.get(name) ?? -Infinity) < GAP) return false;
     last.set(name, time);
     try {
       if (!context) open();
       // A device that wants a press first stays silent; a late tone would lie.
       if (context.state === "suspended") { void context.resume?.().catch?.(() => {}); return false; }
       const start = context.currentTime + .02;
-      out.gain.cancelScheduledValues(start);
-      out.gain.setValueAtTime(LEVEL, start);
+      const separate = asked || name === "wake";
+      if (!separate) {
+        out.gain.cancelScheduledValues(start);
+        out.gain.setValueAtTime(LEVEL, start);
+      }
       for (const { at, hz, to, rise, fade, loud } of notes) {
         const voice = context.createOscillator(), level = context.createGain(), begin = start + at, end = begin + rise + fade;
         voice.frequency.setValueAtTime(hz, begin);
@@ -75,7 +90,12 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
         level.gain.setValueAtTime(.0001, begin);
         level.gain.exponentialRampToValueAtTime(loud, begin + rise);
         level.gain.exponentialRampToValueAtTime(.0001, end);
-        voice.connect(level).connect(out);
+        voice.connect(level).connect(separate ? cue : out);
+        if (asked) level.connect(echo);
+        if (!separate) {
+          active.add(voice);
+          voice.onended = () => active.delete(voice);
+        }
         voice.start(begin);
         voice.stop(end + .05);
       }
@@ -87,7 +107,15 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
     get on() { return on; },
     play,
     /** Get out of the way of her voice, or of his. */
-    hush() { if (context && out) { out.gain.cancelScheduledValues(context.currentTime); out.gain.setTargetAtTime(0, context.currentTime, .04); } },
+    hush() {
+      if (!context || !out || !active.size) return;
+      const at = context.currentTime;
+      out.gain.cancelScheduledValues(at);
+      out.gain.setTargetAtTime(0, at, .02);
+      // A later cue must never resurrect the delayed notes of an earlier one.
+      for (const voice of active) voice.stop(at + .08);
+      active.clear();
+    },
     set(next) {
       on = next === true;
       try { storage?.setItem(SOUNDS_KEY, on ? "on" : "off"); } catch { /* It lasts until the app closes. */ }

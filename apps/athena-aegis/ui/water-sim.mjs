@@ -25,7 +25,13 @@ const STEPS = {
 float size(vec2 p){ return length(texture(base,p).rgb); }
 void main(){ vec3 c=texture(base,uv).rgb; float most=max(c.r,max(c.g,c.b)); c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.35)*smoothstep(0.,.42,most); c=max(c,0.); vec3 n=normalize(vec3(size(l)-size(r),size(b)-size(t),.16)); float lit=clamp(dot(n,normalize(vec3(-.35,.5,.8))),0.,1.),shine=pow(clamp(dot(reflect(vec3(0.,0.,-1.),n),normalize(vec3(-.35,.5,.8))),0.,1.),26.);
  float thick=1.-exp(-1.6*max(c.r,max(c.g,c.b))); vec3 deep=mix(vec3(.0012,.0045,.011),vec3(.0030,.0150,.030),1.-smoothstep(0.,.85,length((uv-.5)*vec2(aspect,1.))));
- vec3 v=deep+(1.-exp(-c*1.5))*(.45+.75*lit)+shine*thick*vec3(.42,.46,.44)+texture(glow,uv).rgb*.8; v=pow(clamp(v,0.,1.),vec3(.4545)); v+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; o=vec4(v,1.); }`,
+ // Refract the coloured surface and its reflected glow in opposite directions.
+ vec2 bend=n.xy*vec2(1./max(aspect,.01),1.)*.009;
+ vec3 under=texture(base,clamp(uv-bend,0.,1.)).rgb;
+ c=mix(c,under,.32*thick);
+ float fresnel=pow(1.-clamp(n.z,0.,1.),3.);
+ vec3 reflection=texture(glow,clamp(uv+bend,0.,1.)).rgb;
+ vec3 v=deep+(1.-exp(-c*1.5))*(.45+.75*lit)+shine*thick*vec3(.42,.46,.44)+reflection*.8+vec3(.15,.36,.50)*fresnel*thick; v=pow(clamp(v,0.,1.),vec3(.4545)); v+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; o=vec4(v,1.); }`,
 };
 /** Colours of the water, as light: Energy, Aegean, Olympian gold, Marble. */
 export const LIGHTS = Object.freeze([[0.05, 0.52, 0.72], [0.02, 0.24, 0.52], [0.78, 0.46, 0.13], [0.42, 0.50, 0.52], [0.03, 0.46, 0.42]].map(Object.freeze));

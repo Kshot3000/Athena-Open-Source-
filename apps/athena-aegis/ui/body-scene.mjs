@@ -181,6 +181,9 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
   const floor = flat(new T.ShaderMaterial({ vertexShader: FLOOR_V, fragmentShader: FLOOR_F, transparent: true, depthWrite: false, uniforms: { uOn: { value: 0 }, uSun: shared.uSun, uShade: shared.uShade, uShaded: shared.uShaded, uShadeSize: shared.uShadeSize } }), -5, new T.CircleGeometry(1.2, 64)); floor.rotation.x = -Math.PI / 2;
   const spark = flat(new T.ShaderMaterial({ vertexShader: SPARK_V, fragmentShader: SPARK_F, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uAt: { value: new T.Vector3() }, uSize: { value: 0.022 }, uOn: { value: 0 } } }), 6, new T.PlaneGeometry(2, 2));
   const finish = finishing(T, { renderer, scene, camera, phone, glow: [0.2, 0.5, 1.0], close: { reach: 0.05, strength: 0.86, tint: [0.02, 0.012, 0.016] } });
+  // Take a fresh snapshot even mid-transition so reversing layers is continuous.
+  const previous = new Uint8Array(state.length);
+  let blend = 1;
   const want = new Uint8Array(size * 4), solidIds = new Set(), marked = new Set();
   let apart = 0, wantApart = 0, spread = [1.5, 0.3, 1.9], from = [0, 0.95, 0], live = false, frame = 0, last = 0, dirty = true, fading = true, rising = true, motion = () => true, voice = () => 0, panel = { left: 0, right: 0, top: 0, bottom: 0 }, whole = true, stand = 0, clock = 0;
   const view = { at: [0, 0.88, 0], far: 4, turn: 0.35, tilt: 0.04 }, goal = { ...view, at: [...view.at] }; let spin = 0, idle = 0, box = { from: [-0.33, 0, -0.15], to: [0.32, 1.72, 0.15] };
@@ -195,13 +198,27 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
   /** What to show: solid pieces, glassy ones, and where to look. `near` keeps
    *  at least that many metres in the picture. */
   function show({ items, ghosts = [], faint = [], focus = null, turn = null, near = 0 }) {
+    previous.set(state); blend = 0;
     want.fill(0); solidIds.clear(); for (const i of ghosts) want[i * 4 + 1] = 255; for (const i of faint) want[i * 4 + 1] = 72; for (const i of items) { want[i * 4 + 3] = 255; if (seeThrough(body.parts[i]) && items.length > 1) want[i * 4 + 1] = 120; else { want[i * 4] = 255; want[i * 4 + 1] = 0; solidIds.add(i); } }
     box = boxOf(focus ?? items); const less = (near - (box.to[1] - box.from[1])) / 2; if (less > 0) { box.from[1] -= less; box.to[1] += less; } whole = !focus && box.from[1] < 0.2; if (focus) { rising = false; shared.uRise.value = 3; }
     spread = focus ? [1.3, 1.3, 1.3] : [1.5, 0.3, 1.9]; from = focus ? box.from.map((a, k) => (a + box.to[k]) / 2) : [0, 0.95, 0.0]; mark([]); if (turn !== null) goal.turn = turn; spin = 0; idle = 0; frameUp(); fading = dirty = true;
   }
   function mark(items, much = 1) { marked.clear(); for (const i of items) marked.add(i); for (const p of body.parts) want[p.id * 4 + 2] = marked.has(p.id) ? Math.round(255 * much) : 0; fading = dirty = true; }
-  function fade(step) {
-    let more = false; for (let i = 0; i < body.parts.length * 4; i++) { const gap = want[i] - state[i]; if (!gap) continue; const by = Math.min(Math.abs(gap), step); state[i] += Math.sign(gap) * by; if (by < Math.abs(gap)) more = true; }
+  function fade(dt, moving) {
+    blend = moving ? Math.min(1, blend + dt / .42) : 1;
+    const eased = blend * blend * (3 - 2 * blend);
+    const step = moving ? Math.max(1, Math.round(dt * 620)) : 255;
+    let more = blend < 1;
+    for (let i = 0; i < body.parts.length * 4; i++) {
+      // Marks can change during the fade and have their own timing.
+      if (i % 4 !== 2) {
+        state[i] = Math.round(previous[i] + (want[i] - previous[i]) * eased);
+      } else {
+        const gap = want[i] - state[i];
+        state[i] += Math.sign(gap) * Math.min(Math.abs(gap), step);
+        if (Math.abs(gap) > step) more = true;
+      }
+    }
     stateMap.needsUpdate = true; for (const { mesh, own, channel } of meshes) mesh.visible = own.some(p => state[p.id * 4 + channel] > 1); fading = more;
   }
   const shift = part => part.middle.map((n, k) => (n - from[k]) * spread[k] * apart);
@@ -238,7 +255,7 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
     const ease = moving ? 1 - Math.exp(-dt * 5) : 1; let busy = false;
     if (rising) { shared.uRise.value = moving ? shared.uRise.value + dt * 0.95 : 3; if (shared.uRise.value > 1.95) { shared.uRise.value = 3; rising = false; } busy = true; }
     if (moving && !phone) { clock += dt; busy = true; }
-    if (fading) { fade(moving ? Math.max(1, Math.round(dt * 620)) : 255); busy = true; }
+    if (fading) { fade(dt, moving); busy = true; }
     if (Math.abs(wantApart - apart) > 0.0005) { apart += (wantApart - apart) * ease; busy = true; } else apart = wantApart;
     const wantStand = whole && !wantApart ? 1 : 0; if (Math.abs(wantStand - stand) > 0.004) { stand += (wantStand - stand) * ease; busy = true; } else stand = wantStand;
     if (lens.on) { const by = moving ? 1 - Math.exp(-dt * 16) : 1, x = lens.toX - lens.x, y = lens.toY - lens.y; if (Math.abs(x) + Math.abs(y) > 0.2) { lens.x += x * by; lens.y += y * by; busy = true; onLens({ x: lens.x, y: lens.y, r: lensSize() }); } }

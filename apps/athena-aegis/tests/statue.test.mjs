@@ -148,6 +148,16 @@ test("her head turns toward what she uses, within what a neck can do", () => {
   assert.ok(shut > 0 && shut < 480, "she blinks, and mostly has her eyes open");
 });
 
+test("speech adds a small nod without moving the eye target", () => {
+  const quiet = headPose({ seconds: .5 }), speaking = headPose({ seconds: .5, voice: 1 });
+  assert.ok(Math.abs(speaking.pitch - quiet.pitch) <= .036);
+  assert.notEqual(speaking.pitch, quiet.pitch);
+  assert.deepEqual(speaking.gaze, quiet.gaze);
+  assert.equal(headPose({ seconds: .075 }).lids, 1);
+  assert.ok(headPose({ seconds: .15 }).lids > 0);
+  assert.equal(headPose({ seconds: .25 }).lids, 0);
+});
+
 test("the list is put away until it is asked for", () => {
   const page = read("../ui/index.html");
   assert.match(page, /<section id="oly-panel"[^>]* hidden>/);

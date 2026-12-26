@@ -21,6 +21,21 @@ dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music
 .flight>div {--star:var(--a-light);--ray-1:color-mix(in srgb,var(--a-ink) 22%,transparent);--ray-2:color-mix(in srgb,var(--a-ink) 30%,transparent);--ray-3:color-mix(in srgb,var(--a-ink) 44%,transparent);--ray-4:color-mix(in srgb,var(--a-ink) 60%,transparent);--ray-5:color-mix(in srgb,var(--a-ink) 85%,transparent);
  position:absolute;width:900px;height:900px;will-change:transform}
 .flight i {position:absolute;inset:0;border-radius:50%;will-change:opacity}
+/* Water and Universe have their own light on the way. Both directions share the same texture, carried by the existing disc. */
+.flight-water i:last-child::before{display:none}
+.flight-water i:first-child::after,.flight-solar i:first-child::after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  mask-image:radial-gradient(circle closest-side,transparent 3%,black 20%,transparent 82%)
+}
+.flight-water i:first-child::after{
+  background:repeating-radial-gradient(circle closest-side,transparent 0 8%,color-mix(in srgb,var(--a-light) 25%,transparent) 10%,color-mix(in srgb,var(--a-ink) 60%,transparent) 10.4%,transparent 11%)
+}
+.flight-solar i:first-child::after{
+  background:radial-gradient(circle,var(--a-gold) 0 1.8px,transparent 2.6px) 0 0/117px 93px,
+             radial-gradient(circle,var(--a-light) 0 1px,transparent 2px) 18px 47px/69px 79px,
+             radial-gradient(circle,white 0 1px,transparent 1.6px) 5px 9px/43px 53px;
+  transform:rotate(23deg)
+}
 /* The dark it flies through. */
 .flight i:first-child {background:radial-gradient(circle closest-side,color-mix(in srgb,var(--a-glow),var(--a-raised)),var(--a-glow) 38%,var(--a-night) 68%,transparent)}
 /* The star that comes nearer, and light streaking past. */

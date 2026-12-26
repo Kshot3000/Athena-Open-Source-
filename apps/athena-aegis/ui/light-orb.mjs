@@ -3,7 +3,8 @@
 // 2026-12-23). A white-gold one and one in Athena's own colors were tried the same
 // night, and a more golden one with layers on strong graphics cards; "To be honest
 // I like the original orb the most", with a picture of this one. Don't change its
-// look without asking. It is drawn from the same state as the rest of her, so it rests,
+// look without asking. At rest it is exactly that one; the shapes for listening, thinking
+// and speaking came with ORB-STATES-1. It is drawn from the same state as the rest of her, so it rests,
 // gathers when she listens, churns when she thinks and moves with her voice.
 // One small canvas and no picture files, light enough for a phone.
 
@@ -36,8 +37,17 @@ void main(){
   c*=.46+.62*smoothstep(0.,.72,z);
   float rim=pow(1.-z,2.6);c+=mix(SKY,tint,.30)*rim*(1.15+.6*energy);c+=PALE*pow(1.-z,8.)*.55;
   vec2 l=e-vec2(-.36,.52);l=mat2(.82,.57,-.57,.82)*l;c+=PALE*exp(-dot(l*vec2(3.2,7.5),l*vec2(3.2,7.5)))*.20;
-  // Her voice crosses it in rings from the middle.
-  c+=PALE*pow(.5+.5*sin(d*24.-sign(ripple)*time*7.),9.)*abs(ripple)*sound*.30*z;
+  // A quiet microphone still has a visible inward tide. Speech travels out
+  // from a warm source. The two shapes also read with the clock stopped.
+  float az=atan(e.y,e.x+1e-6);
+  float tide=.5+.5*cos(15.*d+time*3.6+.22*sin(az*3.));
+  c+=in_*SKY*(.36+sound*.38)*pow(tide,8.)*smoothstep(.12,.48,d)*z;
+  c+=in_*PALE*.38*exp(-abs(d-.69)*55.);
+  float wave=.5+.5*cos(19.*d-time*5.2);
+  c+=out_*(GOLD*.72*exp(-d*d*14.)+PALE*pow(wave,8.)*(.18+.42*sound))*z;
+  // Three amber threads curl into the current as she thinks.
+  float coil=.5+.5*cos(3.*az+13.*d-time*2.1);
+  c+=swirl*GOLD*pow(coil,12.)*smoothstep(.03,.19,d)*z*(.32+.52*d);
   c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.55,.62,.75),fault*.75);
   // Light is squeezed at the top instead of cut off there, so a bright fold of
   // gold stays gold and keeps its shape.

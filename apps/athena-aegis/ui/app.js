@@ -35,7 +35,7 @@ import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
-import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
+import { createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
 import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
@@ -2024,7 +2024,7 @@ async function takeFloorWords(text){
     return;
   }
   if(!text){
-    try{const context=new AudioContext();chime(context);setTimeout(()=>void context.close().catch(()=>{}),900);}catch{ /* the screen shows it too */ }
+    tones.play("wake");
     return again("Go ahead. Your voice stays on this device and isn't saved.");
   }
   // A voice, perhaps not the owner's, never answers an approval.
@@ -4318,7 +4318,6 @@ const music=createMusic($("music"),{
     folder:pick=>musicNative("music_folder",{pick}),read:(path,head)=>musicNative("music_read",{path,head}),forget:()=>musicNative("music_forget"),
   }:{},
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
-  voiceLevel:voiceInView,
 });
 $("nav-music").addEventListener("click",()=>{closeMenu();stopMic();music.open();});
 // The songs in the kept folder are known by name a moment after she opens, so
@@ -6841,9 +6840,10 @@ function openAppTarget(id){
 const answering=()=>state.busy||state.pendingSend;
 const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.name,task,
   description:`A task you taught her. ${task.steps.length} ${task.steps.length===1?"step":"steps"}, version ${task.version}.`}));
-// TONES-1: soft sounds for real events. Never over her voice or his.
+// TONES-1: soft sounds for real events. Never over her voice or his. On a PC she hears her
+// name with the window hidden, and then the wake sound is the only answer there is.
 const talkingNow=()=>talking()||state.speechStream==="speaking"||Boolean(playingSound());
-const tones=createTones({storage:deviceStorage(),quiet:()=>talkingNow()||document.hidden});
+const tones=createTones({storage:deviceStorage(),quiet:name=>name==="wake"?state.speechStream==="speaking"||clipPlaying:document.hidden||talkingNow()});
 const renderSounds=()=>$("drawer-sounds").setAttribute("aria-pressed",String(tones.on));
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();
@@ -6975,7 +6975,13 @@ tour=createTour($("tour"),{
 });
 $("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
-syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();if(replayLine&&$("olympus").dataset.view!=="chat")leftChat();};
+syncOlympus=()=>{
+  // Follow playback including silent syllables and clips, even with Music closed.
+  music.player.duck(state.speechStream==="speaking"||clipPlaying);
+  if(talkingNow())tones.hush();
+  olympus.sync();quickAsk.sync();
+  if(replayLine&&$("olympus").dataset.view!=="chat")leftChat();
+};
 // ANYWHERE-1: one key opens a small bar over whatever program is in front, and
 // what is typed there is asked here. Off in a child's profile.
 // Her two small windows stay loaded, so they are told how the owner wants to read.
