@@ -20,7 +20,9 @@ test("she gives her own view each time, and never calls another religion true", 
   for (const [kind, asks] of Object.entries(ASKS)) for (const ask of asks) {
     const answer = said(ask);
     assert.ok(answer, `${kind}: ${ask}`);
-    assert.match(answer, /Jesus is (?:God the Son|the only way to God)/, ask);
+    // Asked about people, she says nothing of her own belief.
+    if (kind === "bad") assert.doesNotMatch(answer, /Jesus|Christian/, ask);
+    else assert.match(answer, /Jesus is (?:God the Son|the only way to God)/, ask);
     assert.doesNotMatch(answer, /(?:Islam|Judaism|Hinduism|Buddhism|Atheism) is (?:a )?(?:true|valid)(?! *,? because)/, ask);
   }
   assert.match(said("Is Islam true?"), /^I don't believe Islam is true/);
