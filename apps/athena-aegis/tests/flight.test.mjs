@@ -33,8 +33,8 @@ test("the disc covers the whole box from any point, also from a tab beside it", 
 });
 
 test("tool surfaces keep their texture in both directions", () => {
-  const tools = { water: "water", solar: "solar", translate: "language", recorder: "sound", music: "sound",
-    metronome: "sound", writer: "paper", resume: "paper", invoice: "paper", flash: "paper", privacy: "guard", family: "solar" };
+  const tools = { water: "water", solar: "solar", recorder: "sound", music: "sound",
+    metronome: "sound", writer: "paper", resume: "paper", invoice: "paper", flash: "paper", family: "solar" };
   for (const [id, texture] of Object.entries(tools)) {
     const page = stage();
     page.view.id = id;

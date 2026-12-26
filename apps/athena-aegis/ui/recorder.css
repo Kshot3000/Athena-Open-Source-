@@ -107,8 +107,7 @@ dialog.pulse.rec .rec-said li[data-now] button {background:var(--a-raised)}
 .rec-monitor {display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-height:0;align-self:stretch}
 .rec-strip {grid-row:2;display:flex;gap:1em;align-items:center;width:min(100%,34em);margin:auto;font-variant-numeric:tabular-nums;color:var(--a-light)}
 .rec-strip meter {flex:1;min-width:0;height:1.2em}
-.rec-strip span {min-width:5em;text-align:end}
-.rec-monitor small {grid-row:3;min-height:1.4em;text-align:center;color:#ffb39f}
-.rec[data-hot] .rec-strip {color:#ffb39f}
-.rec-time::before {content:"";display:inline-block;width:.15em;height:.15em;background:#ff927b;border-radius:50%;box-shadow:0 0 .22em #ff927b88;vertical-align:middle;margin-inline-end:.19em}
+.rec-monitor small {grid-row:3;min-height:1.4em;text-align:center;color:var(--a-bad)}
+.rec[data-hot] .rec-strip {color:var(--a-bad)}
+.rec-time::before {content:"";display:inline-block;width:.15em;height:.15em;background:var(--a-bad);border-radius:50%;box-shadow:0 0 .22em color-mix(in srgb,var(--a-bad) 53%,transparent);vertical-align:middle;margin-inline-end:.19em}
 .rec[data-paused] .rec-time::before {background:currentColor;box-shadow:none}

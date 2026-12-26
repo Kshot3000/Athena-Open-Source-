@@ -75,3 +75,8 @@ test("the meter shows sample peaks without calling silence clipping", () => {
   assert.equal(peakLevel([254]).full, false);
   assert.deepEqual(peakLevel([0, 255, 0]), { peak: 1, text: "0 dB", full: true });
 });
+
+test("the sound wave goes on with motion off, as while another window is in front", () => {
+  const code = readFileSync(new URL("../ui/recorder-view.mjs", import.meta.url), "utf8"), loop = code.slice(code.indexOf("function loop("), code.indexOf("// ---- one of them"));
+  assert.match(loop, /roundRect/); assert.doesNotMatch(loop, /if \(!moving\) return|live\.hidden/);
+});

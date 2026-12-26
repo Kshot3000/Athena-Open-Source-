@@ -15,10 +15,10 @@ export const IN = 560, OUT = 420, FRESH = 1500;
 export const DISC = 900;
 // Both legs use the same texture. Other tools keep the quiet star.
 const surfaces = new Map([
-  ["solar", "solar"], ["water", "water"], ["translate", "language"],
+  ["solar", "solar"], ["water", "water"],
   ["recorder", "sound"], ["metronome", "sound"], ["music", "sound"],
   ["writer", "paper"], ["resume", "paper"], ["invoice", "paper"], ["flash", "paper"],
-  ["family", "solar"], ["privacy", "guard"]
+  ["family", "solar"]
 ]);
 const PLACES = ".oly-stage,.oly-pages,.sidebar";
 

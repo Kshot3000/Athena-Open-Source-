@@ -105,20 +105,20 @@ export function createRecorderView(root, host) {
     if (!take) return;
     frame = window.requestAnimationFrame(loop);
     const moving = host.motion?.() ?? true;
-    // Sample faster than the 20 Hz peak buffer. A paused take needs no scrolling.
+    // Sample faster than the 20 Hz peak buffer. A paused take needs no scrolling. With motion
+    // off, as it also is while another window is in front, the picture is only drawn less often:
+    // it is how the owner sees that the microphone hears them.
     if (now - lastDraw < (take.paused ? 400 : moving ? 32 : 150)) return;
     lastDraw = now;
     const level = peakLevel(take.paused ? [] : take.heights.last(Math.round(.3 * PEAKS)));
     if (level.full) hotUntil = now + 1200;
     const hot = !take.paused && now < hotUntil;
     ui.level.value = level.peak;
-    setWords(ui.peak, level.text);
+    ui.level.setAttribute("aria-valuetext", level.text);
     setWords(ui.warning, hot ? "Input too loud. Move back from the microphone." : "");
     root.toggleAttribute("data-hot", hot);
     setWords(ui.time, clock(take.seconds)); if (take.seconds >= LIMITS.minutes * 60) return void finish("One recording can be an hour long. It is kept.");
     if (take.seconds > 4 && take.heights.last(80).every(high => high === 0) && !take.paused) say("Nothing comes from the microphone. Is it switched off?", "error");
-    if (ui.live.hidden === moving) ui.live.hidden = !moving;
-    if (!moving) return;
     const wide = ui.live.clientWidth, tall = ui.live.clientHeight, sharp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(wide * sharp), h = Math.round(tall * sharp); if (!w || !h) return;
     if (ui.live.width !== w || ui.live.height !== h) { ui.live.width = w; ui.live.height = h; }
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); const step = 7, many = Math.floor(wide / step), bars = take.heights.last(many), from = many - bars.length; c.fillStyle = "rgb(150 205 255/.28)"; for (let nr = 0; nr < from; nr++) c.fillRect(nr * step + 1, tall / 2 - 1, 4, 2);
