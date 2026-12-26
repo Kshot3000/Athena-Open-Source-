@@ -44,6 +44,17 @@ test("every language has a greeting, and an empty half shows it", () => {
   assert.ok(seen.size >= Object.keys(T.LANGUAGES).length - 1, "German and Dutch may share one, no others");
   assert.equal(T.LANGUAGES.es.hello, "Hola"); assert.equal(T.LANGUAGES.ja.hello, "こんにちは");
   const view = read("../ui/translate-view.mjs"), css = read("../ui/translate.css");
-  assert.match(view, /side\.log\.dataset\.hello = l\.hello; side\.log\.lang = l\.code/);
-  assert.match(css, /\.translate-log:empty::before \{content:attr\(data-hello\) \/ ""/, "shown only while nothing was said, and not read out as a line of the talk");
+  assert.match(view, /make\("p", "translate-hello", l\.hello\)/); assert.match(view, /side\.none\.lang = l\.code/);
+  assert.match(css, /\.translate\[data-said\] \.translate-none \{display:none\}/, "shown only while nothing was said, and beside the talk, not a line of it");
+});
+
+// TRANSLATE-LOOK-1: each person types in their own half, and finds three things to say there.
+test("every language says where to type and offers three sentences of its own", () => {
+  const seen = new Set();
+  for (const [code, language] of Object.entries(T.LANGUAGES)) {
+    assert.ok(language.type.length >= 5, code); assert.equal(language.first.length, 3, code);
+    for (const words of [language.type, ...language.first]) { assert.ok(words.length <= 32, `${code}: short enough for a phone`); assert.ok(!seen.has(words), `${code}: ${words}`); seen.add(words); }
+  }
+  const html = read("../ui/index.html"), part = html.slice(html.indexOf('<dialog id="translate"')).split("</dialog>")[0];
+  assert.equal(part.match(/<select/g).length, 2, "one language box for each person, none for typing"); assert.equal(part.match(/data-part="type"/g).length, 2);
 });
