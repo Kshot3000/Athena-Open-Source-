@@ -84,3 +84,15 @@ test("Photos is a page with a first page, and its words are there in every langu
   for (const [, words] of page.matchAll(/aria-label="([^"]+)"/g)) known(words);
   for (const words of ["On a phone she cannot see photos yet.", "The brain she uses now cannot see photos yet. Seeing photos is in Settings, under Models.", "Opening photo…"]) { assert.ok(read("photo-view.mjs").includes(words)); known(words); }
 });
+
+// FIRST-PAGES-4: Voice recorder, Flash cards, Score keeper and Family tree opened on words and fields laid over the temple.
+test("Voice recorder, Flash cards, Score keeper and Family tree open on their picture, in every language", () => {
+  for (const id of ["recorder", "flash", "scores", "family"]) {
+    const page = view(id), file = new URL(`../ui/assets/start/${id}.webp`, import.meta.url);
+    assert.ok(page.includes(`./assets/start/${id}.webp`), id); assert.ok(statSync(file).size < 130_000, id);
+    known(page.match(/<p class="start-words">([^<]+)<\/p>/)[1]);
+  }
+  for (const id of ["recorder", "family"]) { const steps = [...view(id).match(/<ol class="start-steps">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([^<]+)<\/li>/g)]; assert.equal(steps.length, 4, id); steps.forEach(([, text]) => known(text)); }
+  const ready = [...view("flash").matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small>/g)]; assert.equal(ready.length, 3); for (const [, name, line] of ready) { known(name); known(line); }
+  assert.match(readFileSync(new URL("../release/ability_pictures.mjs", import.meta.url), "utf8"), /CLEAR=1 .* recorder flash scores family/);
+});
