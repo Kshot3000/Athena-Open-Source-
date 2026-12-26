@@ -634,6 +634,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-scene small,.oly-scene dt{color:var(--soft);font-size:14px}
 .oly-scene .scene-big{font-size:clamp(64px,min(9vw,14.5vh),140px);line-height:1.02;font-weight:300;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 60px #62e5ff59,0 2px 20px #020811}
 .oly-scene .scene-under{font-size:clamp(19px,1.7vw,25px)}
+.oly-scene .scene-big[data-word]{font-size:clamp(44px,min(5vw,9vh),84px)}
 .scene-under:empty{display:none}
 .scene-said{margin:6px 0 18px;max-width:60ch;font-size:clamp(17px,1.4vw,21px);line-height:1.45;text-wrap:pretty}
 .scene-under[data-way=up]{color:#7fe0b2}
@@ -680,6 +681,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
  .oly-scene{padding:4px 18px 10px}
  .oly-scene h2{font-size:20px}
  .oly-scene .scene-big{font-size:62px}
+ .oly-scene .scene-big[data-word]{font-size:44px}
  .oly-scene .scene-under{font-size:18px}
  .scene-top{gap:2px 24px}
  .scene-top>div{flex:1 1 170px}

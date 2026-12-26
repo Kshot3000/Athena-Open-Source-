@@ -18,14 +18,14 @@ const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(proc
 mkdirSync(out, { recursive: true });
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const live = process.env.NOW_ANSWERS ? (await import(pathToFileURL(resolve(process.env.NOW_ANSWERS)))).default : null;
-const down = new Set(); let cable = "";
+const down = new Set(); let cable = "", pollen = {};
 const sample = { place: F.place, weather: F.weather(), scores: F.scores, yesterday: F.scores, teams: F.teams, schedule: F.schedule, crypto: F.crypto, coin: { data: { amount: "5", currency: "USD" } }, company: { quotes: [] }, rates: { data: { currency: "USD", rates: { USD: "1", EUR: "0.8", MXN: "20" } } },
   news: F.news(["Sample headline one, long enough to wrap on to a second line in a narrow card", "Sample headline two", "Sample headline three", "Sample headline four", "Sample headline five"]), search: F.news(["Sample search result", "Another sample result"]) };
 async function answer(kind, query, lat, lon) {
   if (cable) return { error: cable };
   if (down.has(kind)) return { error: `${kind} did not answer.` };
   if (live) { try { return { text: await live(kind, query, lat, lon), fetched_at: Date.now(), stale: false, note: "" }; } catch (error) { return { error: String(error.message ?? error) }; } }
-  const value = kind === "quote" ? (/^[A-Z]{6}=X$/.test(query) ? F.quote(query, { USDMXN: 20, USDJPY: 160, EURUSD: 1.25 }[query.slice(0, 6)], 19, { instrumentType: "CURRENCY", currency: query.slice(3, 6) }) : F.quote(query)) : sample[kind];
+  const value = kind === "quote" ? (/^[A-Z]{6}=X$/.test(query) ? F.quote(query, { USDMXN: 20, USDJPY: 160, EURUSD: 1.25 }[query.slice(0, 6)], 19, { instrumentType: "CURRENCY", currency: query.slice(3, 6) }) : F.quote(query)) : kind === "air" ? F.air({ pollen }) : sample[kind];
   return { text: typeof value === "string" ? value : JSON.stringify(value), fetched_at: Date.now(), stale: false, note: "" };
 }
 
@@ -117,6 +117,14 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     // With her voice off the sentence is the only answer to these, so it is on the screen.
     if (["snow", "wind"].includes(name)) { const words = page.locator("#oly-scene .scene-said"); assert.ok(await words.isVisible()); if (!live) assert.match(await words.textContent(), want); }
   }
+  // AIR-POLLEN-1: beside her, then in Right now, with a door from one to the other.
+  await say(page, "how's the air quality in Denver, CO"); count += 2; await page.waitForFunction(() => /US index/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); await page.waitForTimeout(1000); await shot(`${label}-scene-air`);
+  if (!live) { assert.match(await lastReply(page), /moderate right now, 72 on the US index.*Source: Open-Meteo, CAMS/s); assert.match(await page.textContent("#oly-scene"), /Denver, Colorado.*Air quality.*72.*Moderate/s); }
+  await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open] .now-air .now-chart"); await settled(page); await page.waitForTimeout(1200); await shot(`${label}-air`);
+  assert.ok(await page.evaluate(() => { const card = document.querySelector("#now .now-air"); return card.scrollWidth <= card.clientWidth + 1; }), "nothing runs over the side");
+  pollen = { grass: [45, 12, 3, 210], birch: [22, 4, 0, 0], mugwort: [0, 0, 0, 0] }; await page.click("#now .now-doors >> text=Pollen"); await settled(page); await page.waitForSelector("#now .now-air .now-word"); await page.waitForTimeout(250); await shot(`${label}-pollen`);
+  if (!live) assert.match(await page.textContent("#now .now-air"), /High.*Grass pollen, today.*Denver, Colorado.*Moderate.*Fri210Very high/s);
+  await page.click("#now .now-doors >> text=Weather"); await page.waitForSelector("#now .now-sky"); await settled(page); await page.click("[data-now=close]"); pollen = {};
   await openAbility(page, "nav-now"); await settled(page);
   // MONEY-ABROAD-1: an amount in other money, the question after it, and the boxes to change it.
   await page.click("[data-now=close]"); await say(page, "how much is 50 dollars in pesos");
