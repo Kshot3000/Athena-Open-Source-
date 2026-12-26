@@ -1,23 +1,27 @@
-/* Explicit, privacy-preserving readiness diagnostics */
-.diagnostics-dialog{width:min(680px,calc(100vw - 26px));max-height:86dvh;overflow:auto;
-  padding:22px 26px;background:linear-gradient(145deg,#10273d,#15182a 80%);color:#f4e8d5;
-  border:1px solid #bb986b;border-radius:16px;box-shadow:0 32px 90px #000c}
-.diagnostics-dialog::backdrop{background:#040914c9;backdrop-filter:blur(7px)}
-.diagnostics-dialog h2{font:500 clamp(1.5rem,3vw,2.2rem)/1.2 "Cinzel",Georgia,serif}
-.diagnostics-dialog .diagnostic-kicker{font:bold .71rem system-ui;color:#e9c38a;letter-spacing:.17em}
-.diagnostics-device{color:#b3d2e5;font-size:.86rem;margin:4px 0 16px}
-.diagnostics-status{font-size:.83rem;line-height:1.6;border-left:3px solid #c9a46b;padding:10px 12px;
- background:#030b1666;color:#d6e0e9}
-.diagnostics-list{margin:16px 0;padding:0;list-style:none;display:grid;gap:9px}
-.diagnostic-item{padding:12px 14px;border:1px solid #7a8ba060;border-radius:10px;background:#071527a8}
-.diagnostic-item-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
-.diagnostic-item-heading strong{font-size:.88rem;color:#f7e9d5}
-.diagnostic-item-heading span{font-size:.68rem;color:#edbe89}
-.diagnostic-pass .diagnostic-item-heading span{color:#92dbb7}
-.diagnostic-blocked .diagnostic-item-heading span{color:#ffb09d}
-.diagnostic-item p{font-size:.77rem;line-height:1.6;margin:6px 0 0;color:#c0cbd7}
-.diagnostics-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.diagnostics-actions button{min-height:44px;background:#244969;border:1px solid #c3a475;border-radius:9px;
- color:#fff0da;padding:9px 15px;font-weight:700;cursor:pointer}
-.diagnostics-actions button:disabled{opacity:.55;cursor:wait}
-.diagnostics-actions button:focus-visible,#nav-diagnostics:focus-visible{outline:3px solid #eccd98;outline-offset:3px}
+/* READINESS-LOOK-1: one answer at the top, then a line for each check. The window itself is in dialogs.css. */
+.diagnostics-answer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--a-gap-4);margin-top:var(--a-gap-2);padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:radial-gradient(ellipse 60% 120% at 0 50%,#8fe0ff1f,transparent) var(--a-card)}
+.diagnostics-answer strong{align-self:end;color:var(--a-ink);font:600 calc(var(--a-u)*1.25)/1.3 var(--a-face);text-wrap:balance}
+.diagnostics-dialog .diagnostics-answer p{align-self:start;margin:2px 0 0}
+.diagnostics-answer i{position:relative;grid-row:1/3;box-sizing:border-box;width:calc(var(--a-u)*3.2);height:calc(var(--a-u)*3.2);border:2px solid var(--a-good);border-radius:50%;color:var(--a-good)}
+.diagnostics-answer i::before{content:"";position:absolute;inset:24% 36% 32%;border:solid currentColor;border-width:0 3px 3px 0;rotate:40deg}
+.diagnostics-answer:is([data-state=blocked],[data-state=failed]) i{border-color:var(--a-gold);color:var(--a-gold)}
+.diagnostics-answer:is([data-state=blocked],[data-state=failed]) i::before{inset:0;display:grid;place-items:center;border:0;rotate:none;content:"!";font:600 calc(var(--a-u)*1.7)/1 var(--a-face);font-style:normal}
+.diagnostics-answer:is([data-state=busy],:not([data-state])) i{border-color:var(--a-line-strong);border-top-color:var(--a-light);animation:readiness-turn 1.4s linear infinite;animation-play-state:var(--motion-play)}
+.diagnostics-answer:is([data-state=busy],:not([data-state])) i::before{content:none}
+@keyframes readiness-turn{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.diagnostics-answer i{animation:none!important}}
+.diagnostics-list{margin:var(--a-gap-3) 0 0;padding:0;border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);list-style:none}
+.diagnostics-list:empty{display:none}
+.diagnostic-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--a-gap-2) var(--a-gap-3);padding:calc(var(--a-u)*.6) var(--a-gap-4)}
+.diagnostic-item+.diagnostic-item{border-top:1px solid var(--a-line)}
+.diagnostic-item .oly-glyph{width:1.6em;height:1.6em;color:var(--a-light)}
+.diagnostic-blocked .oly-glyph{color:var(--a-gold)}
+.diagnostic-words strong{color:var(--a-ink);font-weight:600}
+.diagnostics-dialog .diagnostic-words p{margin:0;font-size:var(--a-type-small);line-height:1.45;overflow-wrap:anywhere}
+.diagnostic-flag{color:var(--a-good);font-size:var(--a-type-small);font-weight:600}
+.diagnostic-blocked .diagnostic-flag{color:var(--a-gold)}
+.diagnostics-actions{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
+.diagnostics-actions [hidden]{display:none}
+.diagnostics-dialog .text-more{margin-top:var(--a-gap-3);padding-top:var(--a-gap-1)}
+.diagnostics-dialog pre{max-height:14em;margin:var(--a-gap-2) 0 0;padding:var(--a-gap-3);overflow:auto;border-radius:var(--a-round-m);background:var(--a-night);color:var(--a-ink-2);font:400 var(--a-type-small)/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+@media (max-width:480px){.diagnostic-item{padding-inline:var(--a-gap-3)}.diagnostic-item>button{grid-column:2/-1;justify-self:start}.diagnostics-answer{column-gap:var(--a-gap-3);padding:var(--a-gap-3)}.diagnostics-actions button{flex:1 1 auto}}

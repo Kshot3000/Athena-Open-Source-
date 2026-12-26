@@ -59,6 +59,21 @@ pub fn collect(app: &AppHandle) -> Report {
                     } else {
                         "Approved runtime digest missing or bundled executable absent/invalid."
                     }));
+                // The bigger or own model in use is not hash-pinned: this is
+                // the same look at the file that starting it takes.
+                #[cfg(not(target_os = "android"))]
+                {
+                    let chosen = super::pc_models::active();
+                    if !chosen.bundled {
+                        let found = super::pc_owner_model(app, chosen);
+                        checks.push(check("chosen_brain", "Chosen model file",
+                            if found.is_ok() { "pass" } else { "blocked" },
+                            match found {
+                                Ok(_) => format!("{} is on this PC and is a GGUF file. Its contents are not hashed.", chosen.display),
+                                Err(why) => why.chars().take(560).collect(),
+                            }));
+                    }
+                }
             }
             Err(_) => {
                 checks.push(check("model", "Qwen model bundle", "blocked",
@@ -88,8 +103,11 @@ pub fn collect(app: &AppHandle) -> Report {
             super::android_hexagon::device_detail()));
         let last = private.as_deref()
             .and_then(super::android_hexagon::last_result);
+        // PHONE-2B-1: the 2B answers on the CPU when Hexagon does not start.
+        let also_cpu = super::android_bundle::brain().map(super::phone_variant::PhoneVariant::kin) == Ok(super::phone_variant::PhoneVariant::Middle);
         checks.push(check("hexagon_last_result", "Hexagon last attempt",
             match &last { Some(a) if a.code == "ok" => "pass",
+                          Some(_) if also_cpu => "info",
                           Some(_) => "blocked", None => "info" },
             match &last {
                 Some(a) => super::hexagon_plan::bounded(&a.render(), 560),
@@ -123,12 +141,13 @@ pub fn collect(app: &AppHandle) -> Report {
     if runner {
         checks.push(check("runner_log", "Inference runner", "info", super::runner_log_detail()));
     }
-    checks.push(check("aegis_output", "Aegis output protection", "pass",
-        "Native credential-shape screening applies to both personas. This is not full protection."));
-    checks.push(check("aegis_tools", "Native action approval gates", "blocked",
-        "No native tool broker or per-action human approval enforcement is integrated yet."));
-    checks.push(check("memory", "Persistent local conversations", "blocked",
-        "Chats are currently session-only; encrypted storage and migrations are not implemented."));
+    // How she works, not something that was tested here: never "pass".
+    checks.push(check("aegis_output", "Aegis output protection", "info",
+        "Native credential-shape screening applies to every answer. This is not full protection."));
+    checks.push(check("aegis_tools", "Action approval", "info",
+        "Writing or moving files and opening programs wait for the owner's yes; arguments are validated again natively."));
+    checks.push(check("memory", "Conversations kept on this device", "info",
+        "Off until the owner turns it on under Memory. Kept chats are stored on this device."));
     checks.push(check("updates", "Signed app updates",
         if cfg!(all(target_os = "windows", feature = "signed-updates")) { "pass" } else { "info" },
         if cfg!(all(target_os = "windows", feature = "signed-updates")) {
@@ -138,7 +157,7 @@ pub fn collect(app: &AppHandle) -> Report {
         } else if super::local_server_mode() {
             "On the test rig, the PC app is rebuilt from the latest verified checkout each time the launcher runs."
         } else {
-            "Update installation is disabled on this build. Android APK updates are not implemented."
+            "This build does not install updates by itself. Android checks the signature and asks before a new APK goes in."
         }));
 
     Report {

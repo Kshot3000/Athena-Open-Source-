@@ -284,10 +284,14 @@ Windows Qwen model and inference executable match independently approved
 release SHA-256 hashes. The user must initiate this check. File hashing is
 performed off the UI thread and can read the entire large model.
 
-It also distinguishes currently active native Aegis credential-shaped output
-screening from **missing** native tool approval gates and persistent chats.
-The app describes signed-update compile status without pretending that a
-production feed or signed installer is available.
+READINESS-LOOK-1: the panel opens with one plain answer ("Everything she needs
+is here", or how many things need a look), then a line for each check, with what
+is missing first and a button to the page that mends it. The plain words are in
+`ui/readiness-rows.mjs`; the native texts stand unchanged under **Technical
+details**. When a bigger brain or a model of the owner's own is in use, its file
+is looked at the way starting it does (it is a GGUF file; its contents are not
+hashed). How she asks before acting, how secrets are screened and whether chats
+are kept are told as information and never as something that was tested.
 
 The panel does **not** certify loaded inference, enough RAM/VRAM, GPU
 compatibility, throughput, or Android runtime readiness. Those require real
