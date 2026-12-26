@@ -1,0 +1,19 @@
+# Sums in the chat
+
+Ask in the chat, by voice or by typing, on the PC or the phone. The app works it out itself, offline, so the figures are exact and not a guess of her model (`ui/quick-answers.mjs`, `ui/sum-words.mjs`, `ui/next-sum.mjs`).
+
+**The way people say them**
+
+- "What's $64 times 3", "15% tip on 64 dollars", "twelve times twelve", "25% of 1.2 million"
+- "3 shirts at $15 each", "2 pizzas at 14.99 and a 5 dollar tip", "2.5 pounds at 3.99 a pound". Tax and a tip in percent count on the goods only.
+- "How much change from a 20 if it costs 13.47", "I have 50 dollars and spend 32.50, how much is left"
+
+**And then**
+
+- Go on with the result: "double that", "plus 8% tax", "take 10 off", "divide it by 4", "split it 3 ways", "round it up". After a tip, splitting and adding use the whole bill.
+- Put in another figure: "and 20%?" after a tip, "what about 40% off", "on 80 dollars", "what about 5 people"
+- After a conversion: "and 10?", "in meters", "double that"
+
+The answer names the figure it went on from. A message that could mean two things ("what about 15" after a 20% tip on $64) goes to her model, and so does anything after an answer that was not a sum or was rounded. English only.
+
+More: [money](MONEY.md), [how much to buy](HOW_MUCH.md).
