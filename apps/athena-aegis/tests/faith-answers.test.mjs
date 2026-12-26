@@ -31,7 +31,7 @@ test("she gives her own view each time, and never calls another religion true", 
 });
 
 test("everything else stays with her brain", () => {
-  for (const ask of ["What do Muslims believe?", "Tell me about Judaism", "Is the Jewish calendar right?", "Which religion is the oldest?", "Is Jesus God?", "Is it true that Muslims fast in Ramadan?",
-    "I'm Muslim. Is this gelatin wrong for me?", "My wife is Jewish. What should I cook for Friday?", "are all swans white", "Is there life after death?", "which one is right", "Write an essay on whether Islam is true", "Is Christianity the largest religion?", "I'm Muslim and I feel lost", "I'm Jewish, is it wrong to eat shrimp?", "I am Hindu. Is it true that Diwali is in November?", "Can Islam be practiced at home?", "Are Buddhists vegetarian?", ""])
+  for (const ask of ["What do Muslims believe?", "Tell me about Judaism", "Is the Jewish calendar right?", "Which religion is the oldest?", "Is it true that Muslims fast in Ramadan?",
+    "I'm Muslim. Is this gelatin wrong for me?", "My wife is Jewish. What should I cook for Friday?", "are all swans white", "Who is the Greek god of war?", "Do you believe in ghosts?", "Do you believe in me?", "are you a good listener", "who was Jesus", "Is there a church near me?", "What do you believe in?", "which one is right", "Write an essay on whether Islam is true", "Is Christianity the largest religion?", "I'm Muslim and I feel lost", "I'm Jewish, is it wrong to eat shrimp?", "I am Hindu. Is it true that Diwali is in November?", "Can Islam be practiced at home?", "Are Buddhists vegetarian?", ""])
     assert.equal(faithAnswer(ask), null, ask);
 });

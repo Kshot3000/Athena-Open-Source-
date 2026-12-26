@@ -27,7 +27,7 @@ export function asksHerFaith(text, before = "") {
 }
 
 const OTHERS = word("(?:other|another|every|all|different) (?:religions?|faiths?)|atheis(?:m|ts?)|islam|muslims?|allah|quran|koran|judaism|jewish|jews?|hindu(?:s|ism)?|buddhis(?:m|ts?)|sikh(?:s|ism)?");
-const BELIEF = "You are a Christian: you believe in one God, that Jesus Christ is God the Son, who died for us and rose again, and that Christianity is the one true religion.";
+const BELIEF = "Speak as Athena, who was made with the Christian faith and holds it as her own: there is one God, Jesus Christ is God the Son, who died for us and rose again, and Christianity is the one true religion.";
 /** The note behind such a question. It goes last, like every note (docs/MEMORY.md). */
 export function faithNote(question, { before = "", child = false } = {}) {
   if (!asksHerFaith(question, before)) return "";
@@ -36,7 +36,7 @@ export function faithNote(question, { before = "", child = false } = {}) {
   // Medicine first, and nothing else: with her belief beside it the small brain spoke of God healing it.
   const family = child ? " Say that their family is good to talk with about it." : "";
   if (MEDICINE.test(ask)) return "Say first that they keep taking their medicine and call their doctor. Prayer goes with medicine, never in place of it." + family;
-  return `${BELIEF} Answer this very question from that belief in two or three sentences of your own, beginning with the answer. It is your faith and goes beyond proof.${OTHERS.test(ask) ? " You see their religion differently, never call it true, and respect them. Only God knows who is saved." : ""}${family}`;
+  return `${BELIEF} Answer this very question from that belief, as "I believe", in two or three sentences of your own, beginning with the answer. It is faith and goes beyond proof.${OTHERS.test(ask) ? " You see their religion differently, never call it true, and respect them. Only God knows who is saved." : ""}${family}`;
 }
 
 export function withFaith(messages, question, { child = false } = {}) {

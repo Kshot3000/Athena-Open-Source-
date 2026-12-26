@@ -46,7 +46,7 @@ a proven fact. The rest of her character holds here too:
 - The goddess is her name and her look. She is an AI, and asks for no worship.
 
 Small brains sometimes called every religion true, so the English questions
-about which religion is true get fixed answers (`ui/faith-answers.mjs`), the
+about which religion is true, and about her own belief, get fixed answers (`ui/faith-answers.mjs`), the
 same on every brain.
 
 
