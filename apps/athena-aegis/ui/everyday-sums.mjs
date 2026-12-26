@@ -1,7 +1,7 @@
 /**
  * EVERYDAY-SUMS-1: sums around the house, worked out exactly. Fractions with
  * the steps a child has to write down, half of 3/4 cup, 900 g for six turned
- * into two, how tall 5 foot 11 is, grams in a cup of flour, paint for a room.
+ * into two, how tall 5 foot 11 is, grams in a cup of flour. Paint and tiles are in how-much.mjs.
  * As with a bill, every figure in the message must have found its place.
  */
 const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
@@ -138,7 +138,7 @@ function scale(said) {
   return `For ${make} instead of ${from}, take ${share}${make > from ? "" : " of"} everything:\n\n${out.join("\n")}\n\n${make < from ? "A smaller amount is done sooner, so look at it earlier than the recipe says." : "A bigger amount takes longer, so keep an eye on it."}`;
 }
 
-// ---- Height, races, rooms ------------------------------------------------------
+// ---- Height, races ------------------------------------------------------
 function height(said) {
   let m = /^(?:convert |turn |how tall is |how much is |what is )?(\d) ?(?:'|ft|foot|feet) ?(?:and )?(\d{1,2}(?:\.5)?)? ?(?:"|''|in|inch|inches)? (?:in|to|into) (cm|centimeters|centimetres|m|meters|metres)$/.exec(said);
   if (m) { const inches = Number(m[1]) * 12 + Number(m[2] ?? 0); if (Number(m[2] ?? 0) >= 12) return null; const cm = inches * 2.54; return `${m[1]} foot${m[2] ? ` ${m[2]}` : ""} is ${/^c/.test(m[3]) ? `${neat(cm, 0)} cm, or ${neat(cm / 100)} m` : `${neat(cm / 100)} m`}.`; }
@@ -153,17 +153,6 @@ function race(said) {
   for (const [test, fixed, name] of RACES) { const hit = new RegExp(`^${test}$`).exec(m[2]); if (!hit) continue; const km = fixed ?? Number(hit[1]); return `${name ?? `${/^8/.test(hit[1]) || /^1[18]$/.test(hit[1]) ? "An" : "A"} ${hit[1]}K`} is ${/^k/.test(m[1] ?? "") ? `${neat(km)} kilometers` : `${neat(km / 1.609344, 1)} miles${name ? `, or ${neat(km)} km` : ""}`}.`; }
   return null;
 }
-const SIDES = "(\\d{1,3}(?:\\.\\d)?) ?(?:feet|foot|ft|'|meters?|metres?|m)? ?(?:by|x|×|times) ?(\\d{1,3}(?:\\.\\d)?)(?: ?(feet|foot|ft|'|meters?|metres?|m)\\b)?";
-function room(said) {
-  const area = new RegExp(`^(?:what is |how big is |how much is )?(?:the )?(?:area|square feet|square footage|square meters?|square metres?)?(?: of| for| in)? ?(?:an? |my )?(?:room|bedroom|living room|kitchen|garden|yard|space|floor|patio|wall)?(?: that is| that's| of)? ?${SIDES}(?: room| space| floor)?$`).exec(said);
-  if (area && /area|square|how big/.test(said)) { const unit = /^m/.test(area[3] ?? "") || /met/.test(said) ? "meters" : "feet"; return `${area[1]} × ${area[2]} ${unit} is ${neat(Number(area[1]) * Number(area[2]))} square ${unit}.`; }
-  // This Old House, "How much paint do I need?", read 2026-12-23: 350 to 400 square feet a gallon, 20 off for a door, two coats on walls.
-  const paint = new RegExp(`^how (?:much|many gallons of|many cans of) paint (?:do i need |will i need |would i need |should i (?:buy|get) |is needed )?(?:for|to paint|to do) (?:an? |my |the )?(?:room|bedroom|living room|kitchen|nursery|bathroom)?(?: that is| that's| of)? ?${SIDES}(?: room| bedroom| living room| kitchen)?$`).exec(said);
-  if (!paint || /^m/.test(paint[3] ?? "")) return null;
-  const walls = 2 * (Number(paint[1]) + Number(paint[2])) * 8, once = walls - 20 - 20; if (once <= 0 || walls > 4000) return null;
-  const low = once * 2 / 400, high = once * 2 / 350, cans = Math.ceil(high - .25);
-  return `About ${cans} gallon${cans === 1 ? "" : "s"} for two coats on the walls.\n\nThe walls are ${neat(walls)} square feet if they are 8 feet high, about ${neat(once)} without a door and two windows. A gallon covers 350 to 400 square feet, so two coats take ${neat(low, 1)} to ${neat(high, 1)} gallons. The ceiling is another ${neat(Number(paint[1]) * Number(paint[2]))} square feet.`;
-}
 
 const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|athena)[, ]+)*(?:(?:can|could|would) you )?(?:please )?(?:(?:help me|help my \w+) (?:with|do|solve) (?:(?:my |this |these |a |some )?(?:math|maths|homework|fractions?)(?: homework| problem| question)?[:,]? ?)?|tell me |solve |calculate |work out )?/;
 /** The exact answer in words, or null when Athena should answer. */
@@ -173,5 +162,5 @@ export function everydaySum(text) {
   const whole = said.replace(/[?!.\s]+$/, "");
   said = whole.replace(LEAD, "").replace(/,? (?:please|for me)$/, "").replace(/ ?=$/, "").replace(/ is what$/, "");
   const sum = said.replace(/^(?:what(?:'?s| is) |how much is )/, "");
-  return fractionSum(sum) ?? reshape(sum) ?? part(sum) ?? measure(sum) ?? weigh(said) ?? height(sum) ?? race(said) ?? room(sum) ?? scale(whole);
+  return fractionSum(sum) ?? reshape(sum) ?? part(sum) ?? measure(sum) ?? weigh(said) ?? height(sum) ?? race(said) ?? scale(whole);
 }
