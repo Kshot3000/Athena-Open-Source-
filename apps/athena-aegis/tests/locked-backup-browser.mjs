@@ -34,11 +34,15 @@ await page.evaluate(text => { localStorage.setItem("athena.memory.v1", text); lo
 
 await page.fill("#prompt", "make a backup"); await page.keyboard.press("Enter");
 await page.waitForSelector("#backup[open]");
+const verdict = () => page.textContent(part("verdict")), again = async () => { await page.click(part("done")); await page.evaluate(() => document.getElementById("nav-backup").click()); };
+assert.equal(await verdict(), "You have no backup yet");
 await page.fill(part("password"), "owl and olive"); await page.fill(part("again"), "owl and oliver");
 await page.click(part("save")); assert.match(await said(), /not the same/);
 assert.match(await page.textContent(part("inside")), /Things you asked her to remember1/, "it says what goes in");
 await page.fill(part("again"), "owl and olive"); await page.click(part("save"));
 await page.waitForFunction(() => /^Saved Athena/.test(document.querySelector("#backup [data-backup=status]").textContent));
+assert.equal(await verdict(), "Your backup is saved"); assert.equal(await page.isVisible(part("save")), false, "nothing more to fill in");
+assert.equal(await page.evaluate(() => document.activeElement.dataset.backup), "done");
 assert.equal(await page.inputValue(part("password")), "", "the password does not stay on the screen");
 const items = await page.evaluate(() => JSON.parse(sessionStorage.getItem("made")).items);
 assert.equal(items["athena.memory.v1"], original); assert.ok(!("athena.tool.permissions.v1" in items));
@@ -46,13 +50,14 @@ assert.equal(items["athena.memory.v1"], original); assert.ok(!("athena.tool.perm
 // On a phone the answer to a press is in sight, though the button is far down the page.
 const inSight = () => page.evaluate(() => { const box = document.querySelector("#backup [data-backup=status]").getBoundingClientRect(), around = document.getElementById("backup").getBoundingClientRect(); return box.height > 0 && box.top >= around.top && box.bottom <= around.bottom + 1; });
 await page.setViewportSize({ width: 390, height: 700 });
+await again(); assert.equal(await verdict(), "Backed up today");
 await page.fill(part("password"), "short"); await page.click(part("save"));
 assert.match(await said(), /at least 8/); assert.ok(await inSight(), "a problem is in sight");
 await page.fill(part("password"), "owl and olive"); assert.equal(await said(), "", "and gone once it is being put right");
 await page.fill(part("again"), "owl and olive"); assert.match(await page.textContent(part("hint")), /match/);
 await page.click(part("save")); await page.waitForFunction(() => /^Saved Athena/.test(document.querySelector("#backup [data-backup=status]").textContent));
 await page.waitForTimeout(100); assert.ok(await inSight(), "so is the good news");
-await page.setViewportSize({ width: 1280, height: 800 });
+await page.setViewportSize({ width: 1280, height: 800 }); await again();
 await page.click("#backup .backup-which label:last-child"); assert.equal(await page.isVisible(part("save")), false, "one job at a time");
 
 // Something else is there when it comes back.

@@ -1493,13 +1493,14 @@
     <label><input type="radio" name="backup-which" value="restore"><span>Put a backup back</span></label>
   </div>
   <section class="backup-make" aria-label="Make a backup">
-    <p>One file with everything she keeps for you. It is locked on this device before it is saved.</p>
+    <div class="backup-answer" data-backup="answer"><i aria-hidden="true"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)"></span></i><strong data-backup="verdict"></strong><p data-backup="last"></p></div>
+    <h3 id="backup-goes-in">What goes in</h3>
     <div class="backup-inside">
-      <ul data-backup="inside" aria-label="What goes in"></ul>
-      <button type="button" data-backup="more" aria-expanded="false" hidden></button>
-      <p data-backup="chats" hidden>Chats are not kept on this device, so they will not be in it.</p>
-      <p data-backup="last"></p>
+      <ul data-backup="inside" aria-labelledby="backup-goes-in"></ul>
+      <div class="backup-rest"><button type="button" data-backup="more" aria-expanded="false" hidden></button>
+      <p data-backup="chats" hidden>Chats are not kept on this device, so they will not be in it.</p></div>
     </div>
+    <h3>Lock it with a password</h3>
     <form data-backup="make" class="backup-two">
       <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200" aria-describedby="backup-hint"></label>
       <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200" aria-describedby="backup-hint"></label>
