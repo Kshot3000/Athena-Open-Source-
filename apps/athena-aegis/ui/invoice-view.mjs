@@ -51,7 +51,13 @@ export function createInvoiceView(root, host) {
   function refresh() {
     const one = now(); if (!one) return; const sums = sumsOf(one), estimate = one.kind === "estimate", twin = invoices.twin(one), blank = invoices.isBlank(one);
     [...ui.lines.children].forEach((card, at) => { const total = one.lines[at] && lineTotal(one.lines[at], one.money); card.querySelector(".iv-sum").textContent = total === null || total === undefined ? "" : moneyText(total, one.money, locale); });
-    ui.total.textContent = hasPrice(one) ? moneyText(sums.total, one.money, locale) : "–"; ui.addLine.disabled = one.lines.length >= LIMITS.lines;
+    const price = hasPrice(one) ? moneyText(sums.total, one.money, locale) : "–";
+    if (ui.total.textContent !== price) {
+      ui.total.textContent = price;
+      if (root.open && document.documentElement.dataset.motion === "running" && !view.matchMedia("(prefers-reduced-motion:reduce)").matches)
+        ui.total.animate([{ color: "#fff4d5", textShadow: "0 0 12px #ffca6d99" }, { color: "var(--a-gold)", textShadow: "none" }], { duration: 360 });
+    }
+    ui.addLine.disabled = one.lines.length >= LIMITS.lines;
     ui.twin.textContent = twin ? estimate ? "Another estimate has this number." : "Another invoice has this number." : ""; ui.daysName.textContent = estimate ? "How long it holds" : "When it is to be paid"; ui.payLine.hidden = estimate;
     for (const kind of kinds) kind.setAttribute("aria-pressed", String(kind.dataset.ivKind === one.kind)); for (const node of ui.days.options) if (node.value === "0") node.textContent = estimate ? "No limit" : "On receipt";
     ui.again.hidden = ui.remove.hidden = blank; ui.paid.hidden = estimate || blank; ui.paid.textContent = one.paid ? "Mark as unpaid" : "Mark as paid"; ways.find(way => way.dataset.ivWay === "all").hidden = !invoices.begun;

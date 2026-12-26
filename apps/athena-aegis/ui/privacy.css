@@ -100,3 +100,10 @@
  .privacy section>header h3 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media (forced-colors:active) {.privacy button[role=switch] i {background:ButtonText}}
+
+.privacy .privacy-shield {filter:drop-shadow(0 2px 7px #64c7ff47)}
+.privacy[data-offline=true] .privacy-shield {filter:drop-shadow(0 2px 7px #eeb96255)}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-motion=running] .privacy :is(.privacy-lock,.privacy-open) {animation:privacy-mark .28s ease-out;transform-box:fill-box;transform-origin:center}
+  @keyframes privacy-mark {from{opacity:.55;transform:scale(.84)}}
+}

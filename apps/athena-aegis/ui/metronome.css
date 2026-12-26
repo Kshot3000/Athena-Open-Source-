@@ -60,3 +60,7 @@ dialog.pulse.met .met-count button {display:grid;place-items:center;flex:none;wi
 @media (max-width:820px) and (max-height:760px) {
  .met-speed h3 {font-size:calc(60*var(--a-px))}
 }
+
+.met-level input {width:100%;min-width:0;min-height:var(--a-tap);accent-color:var(--a-gold);cursor:pointer}
+.met-side {align-self:safe center;gap:calc(14*var(--a-px))}
+.met-row.met-level {grid-template-columns:minmax(0,1fr) minmax(35%,1fr);align-items:center}

@@ -58,3 +58,7 @@ dialog.pulse.resume .rs-more {justify-self:start}
  .rs-two {grid-template-columns:minmax(0,1fr)}
  .rs-paper {padding-inline:2px}
 }
+
+.rs-looks button[aria-pressed=true] {box-shadow:var(--tool-edge),inset 0 -3px var(--a-gold)}
+.rs-looks [data-rs-look=classic] {font-family:Georgia,serif}
+.rs-looks [data-rs-look=bold] {font-weight:750}

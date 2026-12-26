@@ -14,6 +14,17 @@ const LOUD = [.95, .62, .26];
 export function clickSound(sound, strength, rate) {
   const nr = STRENGTHS[strength], tones = (TONES[sound] ?? TONES.wood)[nr], out = new Float32Array(Math.round(rate * .22)); let loud = 0;
   for (const [hertz, level, fade] of tones) for (let i = 0; i < out.length; i++) { const time = i / rate; out[i] += Math.sin(2 * Math.PI * hertz * time * (sound === "drum" && hertz < 400 ? 1 + .5 * Math.exp(-time * 60) : 1)) * level * Math.exp(-fade * time); }
+  // Short, repeatable mallet contact. The timing, accents and synth pitch
+  // stay fixed. Keep the electronic click clean.
+  if (sound === "wood" || sound === "drum") {
+    let seed = 71 + nr, previous = 0;
+    for (let i = 0; i < Math.min(out.length, rate * .028); i++) {
+      seed = seed * 16807 % 2147483647;
+      const noise = seed / 1073741824 - 1;
+      out[i] += .11 * (noise - previous) * Math.exp(-i / (rate * .004));
+      previous = noise;
+    }
+  }
   for (const each of out) loud = Math.max(loud, Math.abs(each));
   const rise = rate * .0008, end = rate * .02; for (let i = 0; i < out.length; i++) out[i] *= LOUD[nr] / loud * Math.min(1, i / rise, (out.length - i) / end);
   return out;

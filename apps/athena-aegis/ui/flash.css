@@ -63,7 +63,7 @@ dialog.pulse.flash[data-any=true] .fl-ready .fl-idea {align-items:center;padding
 .fl-learn progress::-webkit-progress-bar {background:#9cc8ff26}
 .fl-learn progress::-webkit-progress-value {background:var(--a-gold);transition:inline-size .3s ease-out}
 .fl-stage {position:relative;min-height:0;display:grid;place-items:center;perspective:1600px;padding:var(--a-gap-2) 0}
-dialog.pulse.flash .fl-card {position:relative;width:100%;height:min(100%,calc(420*var(--a-px)));padding:0;border:0;background:none;box-shadow:none;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+dialog.pulse.flash .fl-card {position:relative;width:100%;height:min(100%,calc(420*var(--a-px)));padding:0;border:0;background:none;box-shadow:none;transform-style:preserve-3d;transition:transform .48s cubic-bezier(.25,.74,.26,1.055)}
 dialog.pulse.flash .fl-card[data-turned=true] {transform:rotateY(180deg)}
 dialog.pulse.flash .fl-card[data-still=true] {transition:none}
 .fl-face {position:absolute;inset:0;box-sizing:border-box;display:grid;align-content:safe center;justify-items:center;gap:var(--a-gap-3);padding:calc(28*var(--a-px));overflow:auto;border:1px solid #7fb4e866;border-radius:calc(24*var(--a-px));background:linear-gradient(160deg,#1b4279,#0b2148);backface-visibility:hidden;color:#fff;text-align:center;white-space:normal}
@@ -140,3 +140,7 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
  .fl-tools .fl-gold {margin:0}
  dialog.pulse.flash .fl-tools button {padding:calc(4*var(--a-px)) calc(8*var(--a-px));white-space:normal;line-height:1.2}
 }
+
+.flash .fl-face {box-shadow:var(--tool-edge),inset 0 -4px 0 #071a3699,var(--tool-depth);background-image:radial-gradient(ellipse at 25% 0,#8fe0ff1f,transparent 60%),linear-gradient(160deg,#1b4279,#0b2148)}
+.flash .fl-answer {box-shadow:var(--tool-edge),inset 0 -4px 0 #d7aa5a55,var(--tool-depth);background-image:radial-gradient(ellipse at 85% 0,#ffd57e22,transparent 64%),linear-gradient(160deg,#24466f,#10264a)}
+:root[data-motion=paused] dialog.flash .fl-card,:root[data-motion=paused] .flash .fl-said::before,:root[data-motion=paused] .flash progress::-webkit-progress-value {transition:none!important;animation:none!important}

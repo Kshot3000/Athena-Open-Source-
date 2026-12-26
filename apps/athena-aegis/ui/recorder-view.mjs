@@ -5,7 +5,7 @@
  * when one is first opened. The microphone is open on this page only.
  */
 import { LOCALE, setWords } from "./language.mjs";
-import { LIMITS, PEAKS, clock, fileNameOf, kept, lengthOf, past, titleOf, wordsOf } from "./recorder-source.mjs";
+import { peakLevel, LIMITS, PEAKS, clock, fileNameOf, kept, lengthOf, past, titleOf, wordsOf } from "./recorder-source.mjs";
 import { createHeights, createStretches, createTake, partsAsPcm, rateFor, samplesOf, wavOf } from "./recorder-sound.mjs";
 
 const SPEEDS = [1, 1.25, 1.5, 2, .75], SKIP = 10, BLOCK = 512, LEAST = .3;
@@ -48,7 +48,7 @@ export function createRecorderView(root, host) {
       if (mine !== opening || !root.open) { await got.stop(); return; }
       take = got; own.entry = store.add({ name }); if (!own.entry) { await stopTake(); live = null; say("This device has no room left to keep a recording.", "error"); return; }
       void host.warm(); void window.navigator.wakeLock?.request("screen").then(held => { if (take) lock = held; else void held.release(); }, () => {});
-      say(host.hearing()); ui.lines.replaceChildren(); setWords(ui.pause, "Pause"); root.removeAttribute("data-paused"); show("making"); ui.done.focus({ preventScroll: true }); window.cancelAnimationFrame(frame); loop();
+      say(host.hearing()); ui.lines.replaceChildren(); setWords(ui.pause, "Pause"); root.removeAttribute("data-paused"); show("making"); ui.done.focus({ preventScroll: true }); window.cancelAnimationFrame(frame); lastDraw = -Infinity; hotUntil = 0; loop();
     } catch (error) {
       if (mine !== opening) return; live = null;
       say(error?.name === "NotAllowedError" ? "Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press Record again." : error?.name === "NotFoundError" ? "No microphone was found. Connect one, then press Record again." : "The microphone could not be opened.", "error"); if (page === "making") show("home");
@@ -80,27 +80,49 @@ export function createRecorderView(root, host) {
   async function finish(why = "") {
     if (!take || !live || live.ending) return null; const own = live, { entry } = own; own.ending = true; own.heights = take.heights; const seconds = take.seconds; ui.done.disabled = ui.pause.disabled = true;
     try {
-      await stopTake(); await own.saving; if (seconds < LEAST) { await store.remove(entry.id); live = null; show("home"); say(why || "That was too short to keep."); return null; }
+      await stopTake(); await own.saving;
+      if (own.full) why = NO_ROOM;
+      if (seconds < LEAST) { await store.remove(entry.id); live = null; show("home"); say(why || "That was too short to keep."); return null; }
       store.change(entry.id, { seconds }); if (why) say(why, "error"); live = null;
       // The last words come a moment after the microphone closed. The page does not wait for them, only its lines do.
       own.after = line.then(async () => {
         const all = own.heard !== null && !host.hearing(); if (all) own.heard = seconds; else if (own.heard === null) own.heard = own.lines.at(-1)?.end ?? 0;
         if (!store.find(entry.id)) return; store.change(entry.id, { first: (own.lines[0]?.text ?? "").slice(0, LIMITS.first) }); await describe(own).catch(() => {});
       });
-      if (root.open) await openOne(entry.id, { after: own.after, said: why }); return entry;
+      if (root.open) {
+        if (!why && own.pieces && !take) host.saved?.();
+        await openOne(entry.id, { after: own.after, said: why });
+      }
+      return entry;
     } finally { ui.done.disabled = ui.pause.disabled = false; host.changed(); }
   }
   function pause(why = "") {
     if (!take) return; if (take.paused) take.resume(); else take.pause(); const still = take.paused;
     setWords(ui.pause, still ? "Go on" : "Pause"); root.toggleAttribute("data-paused", still); say(why || (still ? "Paused. The microphone hears nothing now." : ""));
   }
-  function loop() {
-    frame = window.requestAnimationFrame(loop); if (!take) return; setWords(ui.time, clock(take.seconds)); if (take.seconds >= LIMITS.minutes * 60) return void finish("One recording can be an hour long. It is kept.");
+  let lastDraw = -Infinity, hotUntil = 0;
+  function loop(now = window.performance.now()) {
+    if (!take) return;
+    frame = window.requestAnimationFrame(loop);
+    const moving = host.motion?.() ?? true;
+    // Sample faster than the 20 Hz peak buffer. A paused take needs no scrolling.
+    if (now - lastDraw < (take.paused ? 400 : moving ? 32 : 150)) return;
+    lastDraw = now;
+    const level = peakLevel(take.paused ? [] : take.heights.last(Math.round(.3 * PEAKS)));
+    if (level.full) hotUntil = now + 1200;
+    const hot = !take.paused && now < hotUntil;
+    ui.level.value = level.peak;
+    setWords(ui.peak, level.text);
+    setWords(ui.warning, hot ? "Input too loud. Move back from the microphone." : "");
+    root.toggleAttribute("data-hot", hot);
+    setWords(ui.time, clock(take.seconds)); if (take.seconds >= LIMITS.minutes * 60) return void finish("One recording can be an hour long. It is kept.");
+    if (take.seconds > 4 && take.heights.last(80).every(high => high === 0) && !take.paused) say("Nothing comes from the microphone. Is it switched off?", "error");
+    if (ui.live.hidden === moving) ui.live.hidden = !moving;
+    if (!moving) return;
     const wide = ui.live.clientWidth, tall = ui.live.clientHeight, sharp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(wide * sharp), h = Math.round(tall * sharp); if (!w || !h) return;
     if (ui.live.width !== w || ui.live.height !== h) { ui.live.width = w; ui.live.height = h; }
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); const step = 7, many = Math.floor(wide / step), bars = take.heights.last(many), from = many - bars.length; c.fillStyle = "rgb(150 205 255/.28)"; for (let nr = 0; nr < from; nr++) c.fillRect(nr * step + 1, tall / 2 - 1, 4, 2);
-    for (const [nr, high] of bars.entries()) { const size = Math.max(4, Math.min(1, (high / 255) ** .6 * 1.15) * (tall - 8)), near = (from + nr) / many; c.fillStyle = take.paused ? "rgb(150 205 255/.45)" : near > .985 ? "#f1cc74" : `rgb(143 224 255/${.3 + .7 * near})`; c.beginPath(); c.roundRect((from + nr) * step + 1, (tall - size) / 2, 4, size, 2); c.fill(); }
-    if (take.seconds > 4 && take.heights.last(80).every(high => high === 0) && !take.paused) say("Nothing comes from the microphone. Is it switched off?", "error");
+    for (const [nr, high] of bars.entries()) { const size = Math.max(4, Math.min(1, (high / 255) ** .6 * 1.15) * (tall - 8)), near = (from + nr) / many; c.fillStyle = !take.paused && high === 255 ? "#ff927b" : take.paused ? "rgb(150 205 255/.45)" : near > .985 ? "#f1cc74" : `rgb(143 224 255/${.3 + .7 * near})`; c.beginPath(); c.roundRect((from + nr) * step + 1, (tall - size) / 2, 4, size, 2); c.fill(); }
   }
 
   // ---- one of them ----
