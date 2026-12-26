@@ -78,6 +78,7 @@
 <link rel="stylesheet" href="./reps.css">
 <link rel="stylesheet" href="./tuner.css">
 <link rel="stylesheet" href="./metronome.css">
+<link rel="stylesheet" href="./wheel.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
@@ -218,6 +219,7 @@
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
           <button type="button" id="nav-metronome" class="ability" aria-haspopup="dialog" aria-controls="metronome"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-metronome.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Metronome</b></strong><span class="ability-line">Keep a steady beat while you play</span></span></button>
           <button type="button" id="nav-jigsaw" class="ability" aria-haspopup="dialog" aria-controls="jigsaw"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jigsaw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Jigsaw</b></strong><span class="ability-line">Your own photo as a puzzle</span></span></button>
+          <button type="button" id="nav-wheel" class="ability" aria-haspopup="dialog" aria-controls="wheel"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wheel.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Spinning wheel</b></strong><span class="ability-line">Put names or choices on it and let it decide</span></span></button>
           <button type="button" id="nav-songbook" class="ability" aria-haspopup="dialog" aria-controls="songbook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-songbook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sheet music</b></strong><span class="ability-line">Songs, hymns and carols she plays</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
           <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
@@ -2402,6 +2404,30 @@
     <div><span data-fl="found" role="status"></span><button type="button" class="fl-gold" data-fl="take" disabled>Make the cards</button></div>
   </section>
   <p class="fl-said"><span data-fl="said" role="status"></span> <button type="button" data-fl="back" hidden>Undo</button></p>
+</dialog>
+<dialog id="wheel" class="pulse wheel" aria-labelledby="wheel-title">
+  <header class="pulse-bar">
+    <h2 id="wheel-title" tabindex="-1">Spinning wheel</h2>
+    <button type="button" class="pulse-close" data-wh="close" aria-label="Close Spinning wheel">×</button>
+  </header>
+  <section class="wh-main" aria-label="Spinning wheel">
+    <div class="wh-stage">
+      <svg data-wh="stage" viewBox="-216 -216 452 432" aria-hidden="true">
+        <circle class="wh-glow" r="205"/>
+        <g class="wh-face" data-wh="face" translate="no"></g>
+        <g class="wh-shine"><circle class="wh-rim-light" r="203"/><circle class="wh-rim" r="202"/><circle r="27" fill="#061327" opacity=".7"/><circle r="21" fill="#9fdcff"/><circle r="21" fill="#fff" opacity=".45" cx="-2" cy="-2" style="transform:scale(.7)"/><path class="wh-pointer" d="M184 0L229 -17Q234 0 229 17Z"/></g>
+      </svg>
+    </div>
+    <p class="wh-said" data-wh="said" role="status"></p>
+    <button type="button" class="wh-gold" data-wh="spin">Spin</button>
+  </section>
+  <section class="wh-side" aria-label="What goes on the wheel">
+    <label><span>What goes on the wheel, one to a line</span><textarea data-wh="field" translate="no" spellcheck="false" autocomplete="off" autocapitalize="words"></textarea></label>
+    <div class="wh-ideas" data-wh="ideas" role="group" aria-label="Ready wheels"><button type="button" data-wh-ready="yesno">Yes or no</button><button type="button" data-wh-ready="dinner">What's for dinner</button><button type="button" data-wh-ready="numbers">1 to 10</button></div>
+    <button type="button" class="wh-take" data-wh="take" role="switch" aria-checked="false"><span>Take off whoever was picked</span><i aria-hidden="true"></i></button>
+    <div class="wh-gone" data-wh="gone" hidden><span>Picked so far</span><ol data-wh="order" translate="no" tabindex="0" aria-label="Picked so far"></ol><button type="button" data-wh="back">Put them all back</button></div>
+    <div class="wh-tools"><button type="button" data-wh="mix">Mix</button><button type="button" data-wh="clear">Clear</button><button type="button" data-wh="before" hidden>The wheel before</button></div>
+  </section>
 </dialog>
 <dialog id="scores" class="pulse scores" aria-labelledby="scores-title">
   <header class="pulse-bar">

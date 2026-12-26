@@ -42,6 +42,7 @@ export const KEPT = Object.freeze([
   { id: "sudoku", label: "Your sudoku puzzles", keys: ["athena.sudoku.v1"], one: "game", many: "games", open: "nav-sudoku" },
   { id: "crossword", label: "Your crosswords", keys: ["athena.crossword.v1"], one: "crossword", many: "crosswords", open: "nav-crossword" },
   { id: "scores", label: "The players and points of your score keeper", keys: ["athena.scores.v1"], one: "player", many: "players", open: "nav-scores" },
+  { id: "wheel", label: "The names and choices on your spinning wheel", keys: ["athena.wheel.v1"], one: "entry", many: "entries", open: "nav-wheel" },
   { id: "solitaire", label: "Your solitaire games", keys: ["athena.solitaire.v1"], one: "game", many: "games", open: "nav-solitaire" },
   { id: "jigsaw", label: "Your jigsaw puzzle, with its photo", keys: ["athena.jigsaw.v1", "athena.jigsaw.photo.v1"], one: "puzzle", many: "puzzles", open: "nav-jigsaw" },
   { id: "family", label: "Your family tree, with its photos", keys: ["athena.family.v1"], one: "person", many: "people", open: "nav-family" },
