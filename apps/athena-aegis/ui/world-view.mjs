@@ -870,7 +870,7 @@ export function createWorld(dialog, deps) {
   /** WORLD-ASK-1: "show undersea cables", "what planes are over Chicago", "where are the northern lights". */
   async function reveal(plan) {
     const id = plan.layer, layer = layers.get(id), file = LINES.has(id), what = LAYER[id].label.toLowerCase();
-    if (!file && blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the live sources."); return; }
+    if (!file && blocked()) return answer("Web access is set to Deny in tool permissions, so I can't check the live sources.");
     if (!file && !consented()) { await consent(() => reveal(plan)); return; }
     if (at !== null) setTime(null);
     choose(null); caption(file ? `Opening the ${what}…` : "Checking the live sources…");
