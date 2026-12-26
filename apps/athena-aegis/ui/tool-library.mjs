@@ -266,6 +266,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-tuner"
   },
   {
+    "name": "Spinning wheel",
+    "description": "Names or choices on a wheel, spun by saying it, with a fair pick every time",
+    "target": "nav-wheel"
+  },
+  {
     "name": "Metronome",
     "description": "A steady beat to practice to. Tap your speed, pick the beats in a bar, or let it get faster little by little",
     "target": "nav-metronome"

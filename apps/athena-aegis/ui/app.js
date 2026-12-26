@@ -202,6 +202,9 @@ import { readySet } from "./flash-ready.mjs";
 import { createFlashView } from "./flash-view.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createScoresView } from "./scores-view.mjs";
+import { createWheel } from "./wheel-logic.mjs";
+import { parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
+import { createWheelView } from "./wheel-view.mjs";
 import { parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { createWorkoutView } from "./workout-view.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
@@ -2183,6 +2186,7 @@ function receiveVoiceTranscript(text,isFinal){
   if(!leaves&&kitchen?.hear(plan.text)){renderVoiceIn();return plan;}
   // METRONOME-1: "faster" and "stop" while it beats. Anything else goes the usual way.
   if(metronomeView.hear(plan.text)){renderVoiceIn();return plan;}
+  if(wheelView.hear(plan.text)){renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
   el.prompt.value=spokenAsk=quickAsk.spoken?.(plan.text)??plan.text;
@@ -4436,6 +4440,7 @@ const forgetKept={
   sudoku(){sudokuView.forget();},
   crossword(){crosswordView.forget();},
   scores(){scoresView.forget();},
+  wheel(){wheelView.forget();},
   resume(){resumeView.forget();},
   invoices(){invoiceView.forget();},
   flash(){flashView.forget();},
@@ -5069,6 +5074,11 @@ $("nav-crossword").addEventListener("click",()=>{closeMenu();crosswordView.open(
 const scores=createScores({storage:deviceStorage()}),listedNames=names=>new Intl.ListFormat(LOCALE).format(names);
 const scoresView=createScoresView($("scores"),{scores,tone:name=>tones.play(name),translate:inLanguage,listed:listedNames});
 $("nav-scores").addEventListener("click",()=>{closeMenu();scoresView.open();});
+// WHEEL-1: names or choices on a wheel. Where it stops is said aloud only to somebody who talks with her.
+const wheel=createWheel({storage:deviceStorage()});
+const wheelView=createWheelView($("wheel"),{wheel,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,tone:name=>tones.play(name),translate:inLanguage,listed:listedNames,
+  quiet(){if(state.speechStream==="speaking")stopSpeech();},speak:text=>(state.voice.autoSpeak||talking())&&!mustBeQuiet()?speakInView(text):null});
+$("nav-wheel").addEventListener("click",()=>{closeMenu();wheelView.open();});
 // RESUME-1: the owner's resume, kept on this device. Her editor words a part of it better when asked to.
 const resume=createResume({storage:deviceStorage()});
 const resumeView=createResumeView($("resume"),{resume,save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??"",ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside});
@@ -5808,6 +5818,15 @@ async function sendMessage(options={}){
   if(solitaireWish){const st=current();if(st){answerLocally(st,content,solitaireAnswer(solitaireWish),"solitaire",options);solitaireView.open(solitaireWish);return;}}
   const scoreWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseScoreRequest(content,scores)??parseScoreRequest(said,scores):null;
   if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);if(told.open||was)scoresView.open({low:told.low});return;}}
+  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseWheelRequest(content,{last:current()?.messages.at(-1)?.source==="wheel"})??parseWheelRequest(said):null;
+  if(wheelWish){
+    const wt=current();
+    if(wt){
+      const {items,ready,add=[]}=wheelWish,on=items||ready?2:wheel.items.length+add.length;
+      answerLocally(wt,content,wheelAnswer(wheelWish,on),"wheel",{...options,silent:true});const m=wt.messages.at(-1);
+      wheelView.open(wheelWish,{heard:text=>{m.content=inLanguage(text);persistConversations();renderAll();}});return;
+    }
+  }
   const crosswordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCrosswordRequest(said)??parseCrosswordRequest(content):null;
   if(crosswordWish){const ct=current();if(ct){answerLocally(ct,content,crosswordAnswer(crosswordWish),"crossword",options);crosswordView.open(crosswordWish);return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
@@ -7390,5 +7409,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

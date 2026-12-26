@@ -52,6 +52,7 @@ const NAMES = Object.freeze({
   reps: ["Rep counter · on this device", "nav-reps"],
   tuner: ["Tuner · on this device", "nav-tuner"],
   recorder: ["Voice recorder · on this device", "nav-recorder"],
+  wheel: ["Spinning wheel · on this device", "nav-wheel"],
   metronome: ["Metronome · on this device", "nav-metronome"],
   translate: ["Translator · on this device", "nav-translate"],
   meeting: ["Meeting notes · on this device", "nav-meeting"],

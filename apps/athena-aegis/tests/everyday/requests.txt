@@ -1716,3 +1716,14 @@ chat | what has to be on an invoice
 chat | give me an estimate of how much a new roof costs
 chat | how do i write an invoice
 pc | find the invoice from acme
+# WHEEL-1: a wheel that decides
+wheel | spin the wheel
+wheel | spin the wheel: pizza, tacos or sushi
+wheel | make a wheel with Anna, Ben and me
+wheel | yes or no wheel
+wheel | spin a wheel for dinner
+wheel | open the spinning wheel
+wheel | let the wheel decide between hiking and the beach
+chat | who invented the wheel
+chat | how do i change a wheel on my car
+chat | when is wheel of fortune on

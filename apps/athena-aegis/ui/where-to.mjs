@@ -97,6 +97,7 @@ const PLACES = [
   ["Rep counter", "rep(?:etition)?s?[- ]?count(?:er|ing)|(?:exercise|push-?up|squat) counter", "open the rep counter"],
   ["Sheet music", "sheet ?music|song ?books?|hymn ?books?|hymnals?", "open the sheet music"],
   ["Voice recorder", "(?:voice|audio|sound) ?recorders?|dictaphone|(?:voice|audio) ?(?:notes?|memos?|recordings?)|recordings", "open the voice recorder"],
+  ["Spinning wheel", "(?:(?:spinning|decision|prize|raffle|lucky|names?) )?wheels?|wheel of names|(?:random )?name (?:picker|spinner)", "open the spinning wheel"],
   ["Metronome", "metronomes?|tempo tapper", "open the metronome"],
   ["Tuner", "(?:(?:guitar|bass|ukulele|violin|instrument|chromatic) )?tuners?", "open the tuner"],
   ["Score keeper", "score ?(?:keepers?|boards?|pads?)|scorekeeping", "open the score keeper"],
