@@ -1,6 +1,6 @@
 [package]
 name = "athena-aegis-app"
-version = "0.1.4"
+version = "0.1.5"
 description = "Qwen-first Athena + Aegis Windows and Android app prototype"
 authors = ["Athena Aegis Systems"]
 edition = "2021"
