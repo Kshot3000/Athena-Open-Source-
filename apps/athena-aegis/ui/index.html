@@ -79,6 +79,7 @@
 <link rel="stylesheet" href="./tuner.css">
 <link rel="stylesheet" href="./metronome.css">
 <link rel="stylesheet" href="./wheel.css">
+<link rel="stylesheet" href="./poster.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
@@ -182,6 +183,7 @@
           <button type="button" id="nav-collage" class="ability" aria-haspopup="dialog" aria-controls="collage"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-collage.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photo collage</b></strong><span class="ability-line">Your photos together in one picture</span></span></button>
           <button type="button" id="nav-resume" class="ability" aria-haspopup="dialog" aria-controls="resume"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-resume.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Resume maker</b></strong><span class="ability-line">Fill in what you did, save a finished page</span></span></button>
           <button type="button" id="nav-invoice" class="ability" aria-haspopup="dialog" aria-controls="invoice"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-invoice.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Invoice maker</b></strong><span class="ability-line">Bill for your work, and see who has paid</span></span></button>
+          <button type="button" id="nav-poster" class="ability" aria-haspopup="dialog" aria-controls="poster"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-poster.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Posters and flyers</b></strong><span class="ability-line">A sale, a lost pet, a party: written, moved about and printed</span></span></button>
           <button type="button" id="nav-cards" class="ability" aria-haspopup="dialog" aria-controls="cards"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cards.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Greeting cards</b></strong><span class="ability-line">Cards to send, or to print and fold</span></span></button>
           <button type="button" id="nav-family" class="ability" aria-haspopup="dialog" aria-controls="family"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-family.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Family tree</b></strong><span class="ability-line">Your family, from you to the oldest you know</span></span></button>
           <button type="button" id="nav-qr" class="ability" aria-haspopup="dialog" aria-controls="qr"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-qr.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">QR codes</b></strong><span class="ability-line">Make one, or read any code</span></span></button>
@@ -1701,13 +1703,13 @@
 </dialog>
 <dialog class="diagnostics-dialog" id="diagnostics-dialog" aria-labelledby="diagnostics-heading" closedby="any">
   <div class="dialog-head"><h2 id="diagnostics-heading">System readiness</h2><button type="button" id="diagnostics-close" aria-label="Close system readiness">×</button></div>
-  <p id="diagnostics-device" class="diagnostics-device">Device information pending</p>
-  <p id="diagnostics-status" class="diagnostics-status" role="status" aria-live="polite">Only this device is checked. No information is uploaded.</p>
+  <div id="diagnostics-answer" class="diagnostics-answer" role="status" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><strong id="diagnostics-verdict">Looking her over</strong><p id="diagnostics-status"></p></div>
   <ul id="diagnostics-details" class="diagnostics-list" aria-label="Readiness checks"></ul>
   <div class="diagnostics-actions">
-    <button type="button" id="diagnostics-run">Run checks again</button>
-    <button type="button" id="diagnostics-filter" aria-pressed="false" disabled>Show only what is wrong</button>
+    <button type="button" id="diagnostics-run">Check again</button>
+    <button type="button" id="diagnostics-filter" aria-pressed="false" disabled hidden>Show only what is wrong</button>
   </div>
+  <details id="diagnostics-technical" class="text-more" hidden><summary>Technical details, for someone who helps you</summary><pre id="diagnostics-text" tabindex="0" translate="no" aria-label="Technical details"></pre></details>
 </dialog>
 <dialog id="document-dialog" class="about-dialog document-dialog text-dialog" aria-labelledby="document-title">
   <div class="dialog-head"><h2 id="document-title">Add text</h2><button type="button" id="document-close" aria-label="Close documents">×</button></div>
@@ -2609,6 +2611,43 @@
     <div class="wr-foot"><p translate="no"><span data-wr="pages"></span> <span data-wr="count"></span></p><div><button type="button" data-wr="farther" aria-label="Show the page smaller" title="Show the page smaller">−</button><output data-wr="zoom" translate="no">100%</output><button type="button" data-wr="nearer" aria-label="Show the page larger" title="Show the page larger">+</button></div></div>
   </div>
   <p class="wr-said"><span data-wr="said" role="status"></span> <button type="button" data-wr="follow" hidden>Open the link</button></p>
+</dialog>
+<dialog id="poster" class="pulse poster" aria-labelledby="poster-title">
+  <header class="pulse-bar">
+    <h2 id="poster-title" tabindex="-1">Posters and flyers</h2>
+    <button type="button" class="pulse-close" data-ps="close" aria-label="Close Posters and flyers">×</button>
+  </header>
+  <input type="file" data-ps="file" accept="image/*" hidden aria-label="A photo for the poster">
+  <section class="ps-start" data-ps="start" tabindex="0" aria-label="Choose a design">
+    <h3>What is your poster for?</h3>
+    <p class="start-words">Choose a design and write your own words on it. Everything on it can be moved, resized and turned.</p>
+    <div class="ps-again"><button type="button" data-ps="back" hidden>Go on with your poster</button><button type="button" data-ps="clear" hidden>Start with empty words</button></div>
+    <div class="ps-designs" data-ps="designs"></div>
+    <p class="pulse-note">Everything happens on this device. Nothing is sent. A poster stays until Athena closes, so save the ones you want to keep.</p>
+  </section>
+  <div class="ps-work" data-ps="work" hidden>
+    <div class="ps-stage" data-ps="stage"><div data-ps="sheet" tabindex="0" role="application" aria-label="Your poster. Page Down chooses the next thing on it, the arrows move it."></div></div>
+    <div class="ps-under">
+      <div class="ps-one" data-ps="one" role="group" aria-label="What is chosen">
+        <button type="button" data-ps="larger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Larger</span></button>
+        <button type="button" data-ps="smaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg><span>Smaller</span></button>
+        <button type="button" data-ps="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600L20 9"/><path d="M20 4v5h-5"/></svg><span>Turn</span></button>
+        <button type="button" data-ps="front"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9z"/><path d="M15 5V4H4v11h1"/></svg><span>To the front</span></button>
+        <button type="button" data-ps="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 4H4v12M14 11v6M11 14h6"/></svg><span>One more</span></button>
+        <button type="button" data-ps="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Remove</span></button>
+      </div>
+      <p class="ps-hint">Press anything on the poster to change it.</p>
+      <p class="ps-said" data-ps="said" role="status"></p>
+    </div>
+    <div class="ps-side" tabindex="0" role="region" aria-label="What is on it and how it looks">
+      <section data-ps="this" hidden><h3 data-ps="thisName"></h3><div class="ps-chips" data-ps="fonts" role="group" aria-label="Lettering"></div><div data-ps="picture"><button type="button" data-ps="pick"><span data-ps="pickWords">Choose a photo</span></button></div><div class="ps-colors" data-ps="colors" role="group" aria-label="Color"><div data-ps="swatches"></div><input type="color" data-ps="own" aria-label="Your own color" title="Your own color"></div></section>
+      <section><h3>The words</h3><div class="ps-words" data-ps="words"></div></section>
+      <section><h3>Add to it</h3><div class="ps-chips"><button type="button" data-ps="addWords">More words</button><button type="button" data-ps="addPhoto">A photo</button></div><div class="ps-drawings" data-ps="drawings" role="group" aria-label="Drawings"></div></section>
+      <section><h3>Colors</h3><div class="ps-palettes" data-ps="palettes" role="group" aria-label="Colors"></div></section>
+      <section><h3>Shape</h3><div class="ps-chips" data-ps="shapes" role="group" aria-label="Shape"></div></section>
+    </div>
+    <div class="ps-acts"><button type="button" class="ps-gold" data-ps="save">Save as PDF</button><button type="button" data-ps="saveImage">Save picture</button><button type="button" data-ps="undo">Undo</button><button type="button" data-ps="another">Another design</button></div>
+  </div>
 </dialog>
 <dialog id="collage" class="pulse collage" aria-labelledby="collage-title">
   <header class="pulse-bar">

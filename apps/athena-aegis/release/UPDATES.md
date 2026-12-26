@@ -1,15 +1,15 @@
 # Athena Aegis Systems — long-lived signed releases
 
 **Status:** early test builds are public. The current build is
-[0.1.3 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.3),
-published 2026-12-24; the earlier
+[0.1.4 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.4),
+published 2026-12-26; the earlier
 [0.1.0 for Windows](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.0) and
 [0.1.1 for Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.1)
 builds remain on the Releases page.
 
 ## The one-click installer (INSTALL-1)
 
-About 160 MB: the app and the llama.cpp engine. It installs for the current
+About 170 MB: the app and the llama.cpp engine. It installs for the current
 user, so there is no administrator prompt. Her brain, voice and hearing come
 afterwards through the app's own checked downloads
 ([docs/DOWNLOADS.md](../../../docs/DOWNLOADS.md)), so an update is the same
@@ -116,7 +116,7 @@ Public Windows releases are the one-click installer of INSTALL-1 above,
 published free on this repository's Releases page and signed with the
 update key under the FRIENDS-1 steps. There is no customer channel and
 no other official download. The installer carries the app and the
-llama.cpp engine only (about 160 MB); her brain, voice and hearing
+llama.cpp engine only (about 170 MB); her brain, voice and hearing
 arrive afterwards through the app's own checked downloads
 ([docs/DOWNLOADS.md](../../../docs/DOWNLOADS.md)), so an update is the
 same small file and never downloads them again. The PC brains are the
@@ -130,7 +130,7 @@ and no model is bundled into the installer.
 `release/` also holds an older self-contained route: `prepare_windows.py`
 and `build_pc_installer.py` stage one approved GGUF, the runtime and the
 voice into a single signed Windows x64 MSIX. No public release has been
-made with it — v0.1.0 through v0.1.3 all shipped as the installer above —
+made with it — v0.1.0 through v0.1.4 all shipped as the installer above —
 and it stays here for a future self-contained bundle, not as the release
 process. If it is ever used, its rules stand: on the release machine,
 install Python 3.11+, the Windows SDK with x64 MakeAppx and SignTool,
@@ -203,7 +203,7 @@ for PE executables and the separate MSIX package format. [SignTool limits](https
 
 This is the older Tauri signed-updater path: it stages one full model into
 the installer with `prepare_windows.py`, the same staging the MSIX builder
-above uses. No public release has been made with it — v0.1.0 through v0.1.3
+above uses. No public release has been made with it — v0.1.0 through v0.1.4
 all shipped as the INSTALL-1 one-click installer above, which bundles no
 model at all and is signed with the update key made by `update_key.ps1`,
 not with a key from step 2 below. The steps and scripts stay here, with

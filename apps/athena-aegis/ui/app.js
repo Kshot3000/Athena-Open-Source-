@@ -100,12 +100,13 @@ import { asTyped } from "./typing.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
-import { parseSkyAsk, skyReminder } from "./sky-math.mjs";
+import { parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
 import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { parseNowRequest, weatherLast } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
-import { createNow } from "./now-view.mjs";
+import { NOW_PLACE_KEY, createNow } from "./now-view.mjs";
+import { admitNowPlace } from "./now-feeds.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { createMarkets } from "./markets-view.mjs";
 import { parseLawRequest } from "./law-source.mjs";
@@ -235,6 +236,8 @@ import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { createJigsawView } from "./jigsaw-view.mjs";
 import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
 import { createCollageView } from "./collage-view.mjs";
+import { parsePosterRequest, posterAnswer } from "./poster-source.mjs";
+import { createPosterView } from "./poster-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
 import { createSheetView } from "./sheet-view.mjs";
 import { sheetKind } from "./sheet-logic.mjs";
@@ -479,6 +482,13 @@ const world = createWorld($("world"), {
   permissions: () => state.toolPermissions,
   storage: deviceStorage,
   screen: screenInput,
+  // "Planes near me": the place kept for the weather, else the city of the device's time zone.
+  home: () => {
+    let kept = null; try { kept = admitNowPlace(JSON.parse(deviceStorage()?.getItem(NOW_PLACE_KEY))); } catch { /* None kept. */ }
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, city = placeFromZone(zone);
+    // A zone the app has no city for comes back as Athens.
+    return kept ?? (city.name === "Athens" && zone !== "Europe/Athens" ? null : city);
+  },
   motion: () => !reduceMotion.matches && document.documentElement.dataset.motion !== "paused",
   fahrenheit: () => /-(?:US|LR|BS|KY|PW|FM|MH|PR|GU|VI)\b/.test(navigator.language),
   voice: {
@@ -3270,7 +3280,11 @@ function handleWorldRequest(request,content,t,draft=""){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=draft;t.draft=draft;
   persistConversations();renderAll();scrollToLatest();
-  void (request.action==="open"?world.open():request.action==="command"?world.show(request.text):world.brief(request.country));
+  void (request.action==="open"?world.open():request.action==="command"?world.show(request.text,words=>{
+    // The answer stays in the chat, where the question was asked.
+    if(!t.messages.includes(message))return;
+    Object.assign(message,{content:words,ts:new Date()});persistConversations();renderAll();
+  }):world.brief(request.country));
 }
 // Her first unprompted act: when a reminder comes due she speaks up in
 // the open conversation. Only while the app is open; one that fell due
@@ -5041,6 +5055,9 @@ $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // COLLAGE-1: the owner's photos in one picture, put together here. Nothing of it is stored or sent.
 const collageView=createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"});
 $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();});
+// POSTER-1: posters, flyers and signs. Nothing of them is stored or sent.
+const posterView=createPosterView($("poster"),{save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),phone:platform==="android"});
+$("nav-poster").addEventListener("click",()=>{closeMenu();void posterView.open();});
 // SPREADSHEET-1: Excel and CSV files, opened, changed and saved here. The one that is open is kept on this device.
 const sheetView=createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
   how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}});
@@ -5775,6 +5792,9 @@ async function sendMessage(options={}){
   if(qrRequest){const qt=current();if(qt){answerLocally(qt,qrRequest.kind==="wifi"?hideSecret(content):content,qrAnswer(qrRequest),"qr",options);qrView.open(qrRequest);return;}}
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
   // COLLAGE-1: with a photo in the chat, that one is the first.
+  // The words go on the poster as they were typed, so `content` comes first.
+  const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
+  if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
@@ -7410,5 +7430,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

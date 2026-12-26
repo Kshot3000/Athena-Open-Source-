@@ -1,0 +1,7 @@
+{
+ "project": "konva 10.14.0, bundled by scripts/build-konva.mjs",
+ "files": {
+  "konva.min.mjs": "efad168d4354b89854d35c54e3b7c989603bc5927fe73c141100b26c64a76e47",
+  "LICENSE": "7190132c82df30243dc2ba512c9509ea3b629329b4266e9f2c3b5dbd04029613"
+ }
+}

@@ -98,7 +98,7 @@ export function safety(advice, stability, centres) {
     if (!centre) return [];
     const name = spokenCountry(country).replace(/^the /, "");
     return [{
-      id: `safety:${country}`, layer: "safety", country, title: name[0].toUpperCase() + name.slice(1), lat: centre.lat, lon: centre.lon, time: null, level: a?.level ?? null, weight: a ? a.level / 10 : 0.1,
+      id: `safety:${country}`, layer: "safety", country, title: name[0].toUpperCase() + name.slice(1), lat: centre.lat, lon: centre.lon, time: null, level: a?.level ?? null, score: s?.score ?? null, weight: a ? a.level / 10 : 0.1,
       facts: [
         ...(a ? [`US travel advice: level ${a.level} of 4, ${a.says}`, ...(a.why ? [a.why] : []), ...(a.updated ? [`Advice last changed ${dated(a.updated)}`] : [])] : []),
         ...(s ? [`Political stability ${s.score} of 100 in ${s.year}${trendOf(s) ? `, ${trendOf(s)}` : ""}`] : []),

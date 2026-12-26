@@ -187,6 +187,18 @@ the chat with its sources.
   and hands back the screened facts for her answer. It runs without asking
   only when the owner has allowed World's sources and every word is the
   owner's own or a plain globe word. Anything else is shown for approval.
+- **Layers asked for in the chat** (WORLD-ASK-1, `ui/world-asks.mjs`). "Show
+  undersea cables", "gas pipelines in Germany", "what planes are over Chicago",
+  "planes near me", "show military planes", "show me satellites", "where are the
+  northern lights", "can I see the northern lights tonight", "fires from space
+  in Brazil", "any natural disasters right now", "is it safe to go to Cancun",
+  "which countries are dangerous". World opens, switches the layer on, goes to
+  the place and says in words what the layer holds; the same words stay in the
+  chat. No model writes them. "Near me" is the place kept for the weather, or
+  the city of the device's time zone, and then she says that she took it from
+  there. The model's own globe tool can't ask about the owner's place. What is
+  no request for the globe ("flights to Paris", "what are the northern lights",
+  "is it safe to swim") stays in the chat.
 - **Undersea cables and pipelines** (WORLD-LINES-1). "Show undersea cables",
   "show pipelines", then press a line for its name, length, owner and the
   countries it joins. Both are files on the device (`ui/vendor/lines`), so
