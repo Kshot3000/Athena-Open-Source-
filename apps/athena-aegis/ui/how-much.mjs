@@ -64,7 +64,7 @@ const SMALL = new Set(("how much many do does did will would should could can i 
 function read(text, inches = false) {
   let left = text; const found = {};
   const take = pattern => { const hit = pattern.exec(left); if (hit) left = `${left.slice(0, hit.index)} , ${left.slice(hit.index + hit[0].length)}`; return hit; };
-  const system = (unit, name) => { if (unit) (found.units ??= new Set()).add(metric(unit)); return { name, metric: metric(unit) }; };
+  const system = unit => { if (unit) (found.units ??= new Set()).add(metric(unit)); };
   const isWater = HOLDS.test(left) && /\b(?:gallons?|lit(?:er|re)s?|water|volume)\b/.test(left);
   let hit;
   // The size of one tile, one box or one bag, before the room's own size.
@@ -105,6 +105,8 @@ function read(text, inches = false) {
   // One wall is a times b; a room is its four walls.
   found.flat = /\b(?:wall|ceiling|deck|fence|door)\b/.test(text) && !/\b(?:room|bedroom|kitchen|bathroom|nursery|walls)\b/.test(text);
   if (/\bdriveway\b/.test(text)) found.driveway = true;
+  // "How many square meters is 4 by 5" names the unit only there.
+  if (found.thing === "area" && /\bsquare met/.test(text) && ![...found.units ?? []].some(Boolean)) { if (/\d ?(?:feet|foot|ft|'|yards)/.test(text)) return null; found.units = new Set([true]); }
   if (found.units?.size > 1) return null;
   const words = left.replace(/[,;:?.()]/g, " ").replace(/ - /g, " ").split(" ").filter(Boolean);
   return words.every(word => SMALL.has(word)) ? found : null;

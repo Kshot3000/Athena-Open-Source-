@@ -29,6 +29,7 @@ test("outside: concrete, mulch, soil, gravel, seed, fence, pool", () => {
 });
 test("plain square feet", () => {
   assert.equal(howMuch("whats the area of a room 12 by 14 feet"), "12 × 14 feet is 168 square feet."); assert.equal(howMuch("how many square feet is a 12 by 14 room"), "12 × 14 feet is 168 square feet.");
+  assert.equal(howMuch("how many square meters is 4 by 5"), "4 × 5 meters is 20 square meters."); assert.equal(howMuch("how many square meters is 12 by 14 feet"), null);
 });
 test("a missing size is asked for, and a short answer goes on from there", () => {
   assert.match(howMuch("how much paint for a bedroom"), /^How big is it\?/); has(["how much paint for a bedroom", "12 by 14"], "About 2 gallons");
