@@ -1739,6 +1739,14 @@ studio | make a poster of a dragon
 studio | create a flyer about volcanoes for school
 pdf | how do I sign a pdf
 # WALL-CAL-1: a calendar to print
+near | send photos to my phone
+near | how do I get photos from my phone to my computer
+near | transfer files between my phone and PC
+near | can you send this video to my laptop
+near | copy my pictures off my phone
+near | share files with another device
+near | open quick share
+near | get the videos off my old phone
 wallcal | make me a 2027 calendar
 wallcal | print a calendar for January
 wallcal | make a photo calendar for next year

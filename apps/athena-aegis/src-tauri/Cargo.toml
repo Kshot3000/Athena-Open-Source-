@@ -61,6 +61,9 @@ snow = "0.10"
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 getrandom = "0.3"
 if-addrs = "0.13"
+# NEAR-SHARE-1: LocalSend's own protocol crate (Apache-2.0), at the commit of
+# its release 1.19.1: finding devices, sending and receiving on the own Wi-Fi.
+localsend = { git = "https://github.com/localsend/localsend", rev = "e81861cbb444a423a86262b2731c917ba7ed2eaf", default-features = false, features = ["discovery"] }
 sherpa-onnx = { version = "=2.0.3", optional = true }
 # BACKUP-1: the backup file's lock. Argon2id makes guessing the password
 # slow; chacha20poly1305 is the cipher snow already brings in.

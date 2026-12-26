@@ -356,6 +356,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-poster"
   },
   {
+    "name": "Send files",
+    "description": "Photos, videos and documents between your PC, your phone and any other device on your Wi-Fi, with no account and no cloud",
+    "target": "nav-near"
+  },
+  {
     "name": "Wall calendar",
     "description": "A calendar on paper for a year or a month, with your photos, birthdays and holidays, saved to print",
     "target": "nav-wallcal"

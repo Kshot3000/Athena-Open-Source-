@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Athena</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px 20px;background:radial-gradient(120% 70% at 50% 18%,#12315f 0,#071529 46%,#030a17 100%) #030a17;color:#eaf3ff;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+.orb{width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff 0,#bfe6ff 14%,#4fa8ff 42%,#1a4fae 72%,#0b2350 100%);box-shadow:0 0 70px #4fa8ff88,0 0 18px #bfe6ff99}
+h1{margin:0;font-size:26px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+p{margin:0;color:#b9cbe6;max-width:32em}
+main{width:100%;max-width:460px;display:grid;gap:14px}
+button,.file{font:inherit;color:inherit;border-radius:14px}
+button{min-height:56px;padding:12px 22px;border:0;background:linear-gradient(#ffe3a6,#eab55a);color:#231703;font-weight:600;cursor:pointer}
+.file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;min-height:60px;padding:12px 16px;text-align:left;text-decoration:none;background:#0d213fcc;border:1px solid #2b4d80}
+.file b{font-weight:600;overflow-wrap:anywhere}
+.file span{color:#b9cbe6;font-size:15px;white-space:nowrap}
+input[type=text]{width:100%;min-height:56px;border-radius:14px;border:1px solid #5b84bd;background:#071529;color:#fff;font:600 24px/1 ui-monospace,Consolas,monospace;letter-spacing:.3em;text-align:center;text-transform:uppercase}
+progress{width:100%;height:12px;accent-color:#7cc4ff}
+label{display:grid;gap:8px;color:#b9cbe6}
+:focus-visible{outline:3px solid #9fd4ff;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="orb" aria-hidden="true"></div>
+<h1>{{from|Files for you from}} {{name}}</h1>
+<main>
+<p id="hint" hidden>{{press|Press a file to save it on this device.}}</p>
+<div id="files" style="display:grid;gap:10px"></div>
+<form id="code" hidden><label>{{enter|Type the code shown under the picture on the other screen}}<input type="text" id="typed" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8"></label><br><button>{{on|Continue}}</button></form>
+<p id="said" role="status"></p>
+</main>
+<div id="words" hidden><i data-w="wrong">{{wrong|That code did not match. Look at the other screen.}}</i><i data-w="tries">{{tries|Too many wrong codes. Make a new code on the other device.}}</i><i data-w="busy">{{busy|The other device is busy with something else. Try again in a moment.}}</i><i data-w="no">{{no|The other device did not take it. It may be short of space.}}</i><i data-w="lost">{{lost|The other device can no longer be reached. Look there if the code is still shown.}}</i><i data-w="done">{{done|It has arrived.}}</i></div>
+<script>
+"use strict";
+var API = "/api/localsend/v2", at = function (id) { return document.getElementById(id); }, code = decodeURIComponent(location.hash.slice(1));
+function show(id, on) { at(id).hidden = !on; }
+function say(id) { at("said").textContent = id ? at("words").querySelector('[data-w="' + id + '"]').textContent : ""; }
+function size(bytes) { var unit = ["B", "KB", "MB", "GB"], nr = 0; while (bytes >= 1000 && nr < 3) { bytes /= 1000; nr++; } return (nr && bytes < 10 ? bytes.toFixed(1) : Math.round(bytes)) + " " + unit[nr]; }
+function ask(path, body, then, progress) {
+  var request = new XMLHttpRequest(); request.open("POST", API + path); if (progress) request.upload.onprogress = progress;
+  request.onloadend = function () { then(request.status, request.responseText); }; request.send(body);
+}
+function wrong(status) {
+  if (status === 401) { if (code) say("wrong"); code = ""; show("code", true); at("typed").value = ""; at("typed").focus(); return; }
+  say(status === 429 ? "tries" : status === 409 ? "busy" : status === 403 ? "no" : "lost");
+}
+at("code").addEventListener("submit", function (event) { event.preventDefault(); code = at("typed").value.replace(/[^a-z0-9]/gi, "").toUpperCase(); if (!code) return; show("code", false); say(""); go(); });
+function go() {
+  ask("/prepare-download?pin=" + encodeURIComponent(code), null, function (status, text) {
+    if (status !== 200) { wrong(status); return; }
+    var got = JSON.parse(text), list = Object.keys(got.files).map(function (id) { return got.files[id]; }).sort(function (a, b) { return a.fileName.localeCompare(b.fileName); });
+    list.forEach(function (file) {
+      var link = document.createElement("a"), name = document.createElement("b"), large = document.createElement("span");
+      link.className = "file"; link.href = API + "/download?sessionId=" + encodeURIComponent(got.sessionId) + "&fileId=" + encodeURIComponent(file.id); link.setAttribute("download", file.fileName);
+      name.textContent = file.fileName; large.textContent = size(file.size); link.append(name, large); at("files").append(link);
+    });
+    show("hint", true);
+  });
+}
+if (code) go(); else show("code", true);
+</script>
+</body>
+</html>

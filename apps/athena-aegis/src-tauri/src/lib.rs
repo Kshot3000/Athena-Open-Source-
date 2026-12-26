@@ -103,6 +103,7 @@ mod reminder_notice;
 #[cfg(desktop)]
 mod site_window;
 mod memory_share;
+mod near_share;
 #[cfg(target_os = "windows")]
 mod obelisk_window;
 #[cfg(any(target_os = "windows", test))]
@@ -3101,6 +3102,8 @@ pub fn run() {
             if let Ok(config) = app.path().app_config_dir() { profiles::open(config.clone()); went_online::open(config); }
             // MEMORY-SHARE-1: opens nothing until the owner connects a device.
             memory_share::manage(app.handle());
+            // NEAR-SHARE-1: opens nothing until the owner opens Send files.
+            near_share::manage(app.handle());
             // Production Windows builds alone can check/install signed updates.
             // Development and Android builds stay offline from update servers.
             // APP-PC-MODELS-1: wake on the brain the owner chose last time.
@@ -3184,6 +3187,8 @@ pub fn run() {
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
             memory_share::memory_share_join, memory_share::memory_share_set_notes, memory_share::memory_share_now,
             memory_share::memory_share_remove,
+            near_share::near_open, near_share::near_close, near_share::near_find, near_share::near_pick, near_share::near_add, near_share::near_remove,
+            near_share::near_files, near_share::near_send, near_share::near_answer, near_share::near_stop, near_share::near_link, near_share::near_link_close,
             reminder_notice::job_ready_notice, reminder_notice::watch_notice,
             #[cfg(desktop)]
             site_window::site_open,

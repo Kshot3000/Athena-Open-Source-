@@ -71,7 +71,11 @@ fn with_env<T>(f: impl FnOnce(&mut JNIEnv, &Bridge) -> Option<T>) -> Option<T> {
 /// MAKE-1: put one finished file in the public Downloads folder through
 /// MediaStore (Android 10 and later, no storage permission). The row stays
 /// pending until every byte is written, and is removed if writing fails.
-pub fn save_download(name: &str, mime: &str, bytes: &[u8]) -> Option<()> {
+pub fn save_download(name: &str, mime: &str, mut bytes: &[u8]) -> Option<()> { save_download_from(name, mime, &mut bytes) }
+
+/// NEAR-SHARE-1: the same, read a piece at a time, so a long video does not
+/// have to fit in the phone's memory.
+pub fn save_download_from(name: &str, mime: &str, from: &mut dyn std::io::Read) -> Option<()> {
     with_env(|env, bridge| {
         let resolver = env.call_method(bridge.context.as_obj(), "getContentResolver", "()Landroid/content/ContentResolver;", &[]).ok()?.l().ok()?;
         let downloads = env.get_static_field("android/provider/MediaStore$Downloads", "EXTERNAL_CONTENT_URI", "Landroid/net/Uri;").ok()?.l().ok()?;
@@ -93,9 +97,23 @@ pub fn save_download(name: &str, mime: &str, bytes: &[u8]) -> Option<()> {
         let written = (|| -> Option<()> {
             let out = env.call_method(&resolver, "openOutputStream", "(Landroid/net/Uri;)Ljava/io/OutputStream;", &[JValue::Object(&row)]).ok()?.l().ok()?;
             if out.is_null() { return None; }
-            let array = env.byte_array_from_slice(bytes).ok()?;
-            let wrote = env.call_method(&out, "write", "([B)V", &[JValue::Object(&array)]).is_ok();
-            if !wrote { let _ = env.exception_clear(); }
+            let mut piece = vec![0u8; 1 << 20];
+            let array = env.new_byte_array(piece.len() as i32).ok()?;
+            let wrote = loop {
+                let count = match from.read(&mut piece) {
+                    Ok(0) => break true,
+                    Ok(count) => count,
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Err(_) => break false,
+                };
+                // SAFETY: u8 and i8 have the same size and layout.
+                let signed = unsafe { std::slice::from_raw_parts(piece.as_ptr().cast::<i8>(), count) };
+                if env.set_byte_array_region(&array, 0, signed).is_err()
+                    || env.call_method(&out, "write", "([BII)V", &[JValue::Object(&array), JValue::Int(0), JValue::Int(count as i32)]).is_err() {
+                    let _ = env.exception_clear();
+                    break false;
+                }
+            };
             env.call_method(&out, "close", "()V", &[]).ok()?;
             wrote.then_some(())
         })();
@@ -112,6 +130,19 @@ pub fn save_download(name: &str, mime: &str, bytes: &[u8]) -> Option<()> {
                 &[JValue::Object(&row), JValue::Object(&JObject::null()), JValue::Object(&JObject::null())]);
         }
         finished
+    })
+}
+
+/// NEAR-SHARE-1: the name the owner gave this phone in Android's settings.
+pub fn phone_name() -> Option<String> {
+    with_env(|env, bridge| {
+        let resolver = env.call_method(bridge.context.as_obj(), "getContentResolver", "()Landroid/content/ContentResolver;", &[]).ok()?.l().ok()?;
+        let key = env.new_string("device_name").ok()?;
+        let name = env.call_static_method("android/provider/Settings$Global", "getString", "(Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String;",
+            &[JValue::Object(&resolver), JValue::Object(&key)]).ok()?.l().ok()?;
+        if name.is_null() { return None; }
+        let name: String = env.get_string(&jni::objects::JString::from(name)).ok()?.into();
+        (!name.trim().is_empty()).then_some(name)
     })
 }
 
