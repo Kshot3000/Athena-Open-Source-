@@ -100,12 +100,13 @@ import { asTyped } from "./typing.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
-import { parseSkyAsk, skyReminder } from "./sky-math.mjs";
+import { parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
 import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { parseNowRequest, weatherLast } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
-import { createNow } from "./now-view.mjs";
+import { NOW_PLACE_KEY, createNow } from "./now-view.mjs";
+import { admitNowPlace } from "./now-feeds.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { createMarkets } from "./markets-view.mjs";
 import { parseLawRequest } from "./law-source.mjs";
@@ -481,6 +482,13 @@ const world = createWorld($("world"), {
   permissions: () => state.toolPermissions,
   storage: deviceStorage,
   screen: screenInput,
+  // "Planes near me": the place kept for the weather, else the city of the device's time zone.
+  home: () => {
+    let kept = null; try { kept = admitNowPlace(JSON.parse(deviceStorage()?.getItem(NOW_PLACE_KEY))); } catch { /* None kept. */ }
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, city = placeFromZone(zone);
+    // A zone the app has no city for comes back as Athens.
+    return kept ?? (city.name === "Athens" && zone !== "Europe/Athens" ? null : city);
+  },
   motion: () => !reduceMotion.matches && document.documentElement.dataset.motion !== "paused",
   fahrenheit: () => /-(?:US|LR|BS|KY|PW|FM|MH|PR|GU|VI)\b/.test(navigator.language),
   voice: {
@@ -3272,7 +3280,11 @@ function handleWorldRequest(request,content,t,draft=""){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=draft;t.draft=draft;
   persistConversations();renderAll();scrollToLatest();
-  void (request.action==="open"?world.open():request.action==="command"?world.show(request.text):world.brief(request.country));
+  void (request.action==="open"?world.open():request.action==="command"?world.show(request.text,words=>{
+    // The answer stays in the chat, where the question was asked.
+    if(!t.messages.includes(message))return;
+    Object.assign(message,{content:words,ts:new Date()});persistConversations();renderAll();
+  }):world.brief(request.country));
 }
 // Her first unprompted act: when a reminder comes due she speaks up in
 // the open conversation. Only while the app is open; one that fell due

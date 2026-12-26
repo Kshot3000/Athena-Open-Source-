@@ -8,7 +8,7 @@
 import { restAfter } from "./rest.mjs";
 import { DAY, GROUPS, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
-import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs, freeArea, standFor } from "./world-place.mjs";
+import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, countryAt, kilometres, quakeScript, quakesNear, townOf, whereIs, freeArea, standFor } from "./world-place.mjs";
 import { createLabels } from "./world-labels.mjs";
 import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories, thin } from "./world-live.mjs";
 import { parseLines } from "./world-lines.mjs";
@@ -19,6 +19,7 @@ import { isLight } from "./light.mjs";
 import { citiesCalled, cityArticles, knownCity, titled, townInState } from "./world-cities.mjs";
 import { regionCalled } from "./world-waters.mjs";
 import { besideOthers, cutOff } from "./now-reach.mjs";
+import { HERE, TOLD, layerScript } from "./world-asks.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
 export const CONSENT_KEY = "athena.world.sources.v6";
@@ -48,7 +49,7 @@ export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
   const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], why: [], fresh: false, withheld: 0, timer: 0, run: 0 }]));
   const feeds = new Map();
-  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0, offline = "", again = 0, streets = false, looking = 0;
+  let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0, offline = "", again = 0, streets = false, looking = 0, relay = null, asking = null;
 
   const motion = () => deps.motion();
   const consented = () => {
@@ -198,7 +199,8 @@ export function createWorld(dialog, deps) {
       if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.raw ? LAYER[id].refresh : 120) * 1000);
       paint(id); renderLayers(); return;
     }
-    const spec = LAYER[id], sources = [...spec.feeds, ...(spec.scores ?? []).map(league => `scores:${league}`)], results = await Promise.allSettled(sources.map(async feed => ({ feed, answer: await read(feed) })));
+    const from = layer.from; layer.from = null;
+    const spec = LAYER[id], sources = [...spec.feeds, ...(spec.scores ?? []).map(league => `scores:${league}`)], results = await Promise.allSettled(sources.map(async feed => ({ feed, answer: await read(feed, from) })));
     if (run !== layer.run || !layer.on) return;
     const items = [], failed = [], stale = [], notes = [], why = [], known = {};
     let raw = null, fetched = 0, withheld = 0, fresh = false;
@@ -718,8 +720,17 @@ export function createWorld(dialog, deps) {
   }
   const heightFor = centre => Math.max(6_000_000, Math.min(13_000_000, (centre.span ?? 10) * 300_000));
 
+  /** Her answer: under the globe, aloud, and in the chat when it was asked there. */
+  async function answer(text, title = "") {
+    const pass = relay; relay = null; pass?.(text);
+    const talk = brief = Date.now() + Math.random();
+    turn(); caption(text, title); await tell(text, talk);
+    if (talk === brief) { brief = 0; turn(); }
+  }
+
   // ── Command line ─────────────────────────────────────────────────
-  async function command(text) {
+  async function command(text, told = null) {
+    relay = told;
     const plan = parseWorldCommand(text);
     if (plan) return perform(plan);
   }
@@ -735,6 +746,7 @@ export function createWorld(dialog, deps) {
     if (plan.action === "games") return games(plan);
     if (plan.action === "cameras" || plan.action === "layer" && plan.on && plan.layer === "cameras") return watch(plan);
     if (plan.action === "safety") return safe(plan);
+    if (plan.action === "layer" && plan.on && TOLD.has(plan.layer)) return reveal(plan);
     if (plan.action === "wind" || plan.action === "layer" && plan.on && WINDS.has(plan.layer)) return blow(plan);
     if (plan.action === "live") return setTime(null);
     if (plan.action === "home") { choose(null); caption(""); dialog.dataset.panel = ""; renderTabs(); globe?.home(globe.centre().lon); return; }
@@ -807,9 +819,7 @@ export function createWorld(dialog, deps) {
     if (!read.length) { caption("I could not reach the sources for that just now."); return; }
     const { list, text } = recentScript(plan, read.flatMap(layer => layer.items), now());
     if (list.length) { choose(list[0].id, { fly: false }); void sail({ lat: list[0].lat, lon: list[0].lon, height: 9_000_000 }); }
-    const talk = brief = Date.now() + Math.random();
-    turn(); caption(text, list[0]?.title ?? ""); await tell(text, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    await answer(text, list[0]?.title ?? "");
   }
   /** "Show me the cameras in London" */
   async function watch({ name = "" }) {
@@ -828,20 +838,70 @@ export function createWorld(dialog, deps) {
     if (!place && found.length) globe?.home(globe.centre().lon);
   }
   /** "How safe is Mexico?" */
-  async function safe({ country }) {
+  async function safe({ country, town = "" }) {
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't read the travel advice."); return; }
-    if (!consented()) { await consent(() => safe({ country })); return; }
+    if (!consented()) { await consent(() => safe({ country, town })); return; }
     if (at !== null) setTime(null);
     choose(null); caption(`Checking the travel advice for ${spokenCountry(country)}…`);
-    const run = ++placing, layer = layers.get("safety");
+    const run = ++placing, layer = layers.get("safety"); instead("safety");
     await Promise.all([ready(), layer.on && layer.state === "ready" ? null : set("safety", true)]);
     if (run !== placing || !dialog.open) return;
     const e = find(`safety:${country}`);
     if (!e) { caption(layer.state === "ready" ? `Neither list says anything about ${spokenCountry(country)}.` : "I could not reach the travel advice just now."); return; }
     choose(e.id);
-    const words = safetyScript(e), talk = brief = Date.now() + Math.random();
-    turn(); caption(words, e.title); await tell(words, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    // "Is it safe to go to Cancun?" is answered for Mexico, and says so.
+    await answer(town ? `${town} is in ${safetyScript(e).replace(/^The /, "the ")}` : safetyScript(e), e.title);
+  }
+  /** The next thing asked for takes the place of the last one, so the globe stays
+   *  calm. What the owner switched on in Layers is theirs and stays. */
+  function instead(id) {
+    if (asking && asking !== id && layers.get(asking).on) void set(asking, false);
+    asking = !LAYER[id].core && (asking === id || !layers.get(id).on) ? id : null;
+  }
+  /** A place in a question: { name, lat, lon, whole, country }, null when nobody
+   *  knows it, undefined when the search could not be reached. */
+  async function spotOf(name) {
+    if (name === HERE) { const home = deps.home?.(); return home ? { name: home.name, lat: home.lat, lon: home.lon, country: null, guess: !!home.guess } : null; }
+    const country = countryCalled(name);
+    if (country && centres.has(country)) return { name: spokenCountry(country), ...centres.get(country), whole: true, country };
+    const found = ownPlace(name) ?? (blocked() || !consented() ? undefined : await searchedPlace(name));
+    return found ? { name: found[1].region || found[1].town || name, ...found[0], country: null, wide: !!found[1].region, height: found[1].height } : found;
+  }
+  /** WORLD-ASK-1: "show undersea cables", "what planes are over Chicago", "where are the northern lights". */
+  async function reveal(plan) {
+    const id = plan.layer, layer = layers.get(id), file = LINES.has(id), what = LAYER[id].label.toLowerCase();
+    if (!file && blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the live sources."); return; }
+    if (!file && !consented()) { await consent(() => reveal(plan)); return; }
+    if (at !== null) setTime(null);
+    choose(null); caption(file ? `Opening the ${what}…` : "Checking the live sources…");
+    const run = ++placing;
+    await ready();
+    let spot = plan.near ? await spotOf(plan.near) : null;
+    if (run !== placing || !dialog.open) return;
+    if (plan.near && !spot) return answer(plan.near === HERE ? "I don't know where you are. Name a town, for example Chicago, and I'll look there." : spot === null ? `I could not find a place called ${plan.near}.` : `I could not look up where ${plan.near} is just now.`);
+    // Aircraft are heard around one point. From far out that is open sea more often than not.
+    if (id === "aircraft" && !spot) {
+      const here = globe?.centre(), home = await spotOf(HERE);
+      spot = here && here.height < 4_000_000 ? { name: "the middle of your view", lat: here.lat, lon: here.lon } : home ?? { name: "London", ...knownCity("London") };
+    }
+    instead(id);
+    if (id === "aircraft" || id === "gps") layer.from = spot;
+    const pending = layer.on && layer.state === "ready" && !layer.from ? null : layer.on ? load(id) : set(id, true);
+    layer.turn = false;
+    await pending;
+    if (run !== placing || !dialog.open) return;
+    if (layer.state !== "ready") return answer(file ? "I could not read that file on this device." : `I could not reach ${[...new Set(LAYER[id].feeds.map(feed => NAMES[feed]))].join(" or ") || "NOAA"} just now.`);
+    const { words, list = [], point = null } = layerScript(plan, { items: layer.items, raw: layer.raw, spot, over: beneath, ago: id === "clouds" ? ago(layer.raw?.time ?? null) : "",
+      inside: p => !!spot?.country && countryAt(shapes, p.lat, p.lon) === spot.country });
+    const first = list[0];
+    // On a phone a card takes the place of her words, and here the words are the answer.
+    if (first && dialog.clientWidth > 700) choose(first.id, { fly: false });
+    if (spot?.whole) { globe?.shade(shapes.get(spot.country)); void sail({ ...spot, height: heightFor(spot) }); }
+    else if (spot) void sail({ lat: spot.lat, lon: spot.lon, height: { aircraft: 900_000, military: 2_600_000, hotspots: 1_500_000 }[id] ?? Math.max(4_000_000, spot.height ?? 0) });
+    else if (file) void sail({ lat: 38, lon: id === "cables" ? -35 : 25, height: id === "cables" ? 12_000_000 : 9_500_000 });
+    else if (first ?? point) void sail({ lat: (first ?? point).lat, lon: (first ?? point).lon, height: 9_000_000 });
+    else globe?.home(globe.centre().lon);
+    await answer(spot?.guess ? `${words} I took ${spot.name} from your time zone; name a town to look elsewhere.` : words, spot ? spot.name.replace(/^the /, "").replace(/^./, letter => letter.toUpperCase()) : LAYER[id].label);
   }
   /** "Show me the NFL games" */
   async function games(plan) {
@@ -859,9 +919,7 @@ export function createWorld(dialog, deps) {
       const more = list.filter(e => e !== first).slice(0, 6);
       if (more.length) renderMore({ about: null, nearby: [], news: [], events: more.map(entity => ({ entity, km: null })), heading: "More games" });
     }
-    const talk = brief = Date.now() + Math.random();
-    turn(); caption(text, plan.name || "League games"); await tell(text, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    await answer(text, plan.name || "League games");
   }
   /** "Any earthquakes near Tokyo today?" */
   async function tremors({ name, hours }) {
@@ -884,9 +942,7 @@ export function createWorld(dialog, deps) {
     }
     if (inside) globe?.shade(shapes.get(inside));
     void sail({ ...point, height: inside ? heightFor(point) : 2_600_000 });
-    const talk = brief = Date.now() + Math.random();
-    turn(); caption(words, title); await tell(words, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    await answer(words, title);
   }
   /** Athena's own use of the globe while she answers in the chat. It shows
    *  what she asked for and hands her the facts, without speaking them. */
@@ -899,7 +955,7 @@ export function createWorld(dialog, deps) {
       await consent(() => perform(plan));
       return { text: "World is open and is asking the owner to allow its live sources. Nothing has been read yet. Tell the owner to press Allow and ask again.", summary: "World is waiting for permission", target: "" };
     }
-    stopBriefing(); quiet = true;
+    stopBriefing(); quiet = true; relay = null;
     try {
       // A place's card lists its events, so the live layers come first.
       const live = goLive();
@@ -942,9 +998,7 @@ export function createWorld(dialog, deps) {
         facts: [`${whole(top.speed * 3.6)} km/h (${whole(top.speed * 2.23694)} mph) from the ${top.from}`, coordinates(top), `Forecast for ${new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(layer.raw.time)}`] };
       renderCard(chosen); void sail({ ...top, height: 5_000_000 });
     } else if (globe && globe.centre().height < 6_000_000) globe.home(globe.centre().lon);
-    const talk = brief = Date.now() + Math.random();
-    turn(); caption(words, title); await tell(words, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    await answer(words, title);
   }
   function setLook(look) {
     for (const button of $("look").children) button.setAttribute("aria-pressed", String(button.value === look));
@@ -969,7 +1023,7 @@ export function createWorld(dialog, deps) {
   function layerRow(spec) {
     const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), dot = document.createElement("i"), name = document.createElement("span"), count = document.createElement("b"), more = document.createElement("button"), note = document.createElement("small");
     row.dataset.w = `layer-${spec.id}`; row.style.setProperty("--c", spec.color);
-    box.type = "checkbox"; box.setAttribute("role", "switch"); box.addEventListener("change", () => void set(spec.id, box.checked));
+    box.type = "checkbox"; box.setAttribute("role", "switch"); box.addEventListener("change", () => { if (asking === spec.id) asking = null; void set(spec.id, box.checked); });
     // One line for each layer. What it holds and where it comes from opens on ask.
     more.type = "button"; more.className = "w-info"; more.setAttribute("aria-label", "About this layer"); more.setAttribute("aria-expanded", "false"); note.hidden = true;
     more.addEventListener("click", () => { more.setAttribute("aria-expanded", String(more.getAttribute("aria-expanded") !== "true")); renderLayers(); });
@@ -1038,7 +1092,8 @@ export function createWorld(dialog, deps) {
     open: async () => { await open(); if (consented()) void goLive(); },
     brief: async country => { await open(); await startBriefing(country); },
     present, say, allowed: consented,
-    show: async text => { await open(); if (dialog.open) await command(text); },
+    /** `told` gets her answer in words, for the chat it was asked in. */
+    show: async (text, told) => { await open(); if (dialog.open) await command(text, told); },
     /** Words the owner spoke while World is open; already screened. */
     hear: text => void command(text),
     /** The owner started talking over her. */
