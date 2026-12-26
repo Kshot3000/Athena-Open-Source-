@@ -1,0 +1,44 @@
+# Posters and flyers
+
+A garage sale, a lost cat, a party, a bicycle for sale, dog walking, a sign for the door, words on a photo. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Posters and flyers** under **Create**.
+
+- "Make a garage sale flyer for Saturday 9 to 3 at 12 Oak Street, furniture and toys"
+- "Make a lost cat poster for Milo, last seen near Oak Park, call 555-0123"
+- "Make a sign that says please close the door"
+- "Put the words Best day ever on my photo" (with a photo in the chat, it is already there)
+- "Make a poster" shows the designs
+
+What was said about when, where, the price and the number is put in its place. That part reads English only. The five other languages of the app open the page with their short forms: "Haz un cartel para mi venta de garaje".
+
+"A poster of a dragon" is still a picture she paints, and "a flyer about volcanoes for school" a text she writes in the Studio.
+
+## On the page
+
+- Nine designs. Words nobody has written yet are shown faintly, as the name of what belongs there. They are not saved or printed.
+- Drag anything with the mouse or a finger. It clicks into the middle and in line with the others. The corners resize, the handle above turns.
+- **Larger**, **Smaller**, **Turn**, **To the front**, **One more** and **Remove** do the same without dragging. With the keyboard: Page Down chooses, the arrows move, + and - resize, Delete removes, Ctrl+Z undoes.
+- Long words make themselves smaller to fit, or get a larger box.
+- Four kinds of letters, six sets of colors or any color, ten drawings, photos.
+- **Another design** keeps the owner's words and photo. An upright or wide page (Letter or A4, by country), a square, or a phone screen.
+- **Save as PDF** makes one page to print. **Save picture** makes a JPG to send.
+
+## What is kept
+
+Nothing. The poster and its photos stay in memory until Athena closes, and nothing is sent. A child's profile may use the page.
+
+## How it works
+
+- `ui/poster-source.mjs` reads the sentences.
+- `ui/poster-logic.mjs` holds the designs, sets the words and paints. The small pictures, the screen and the saved file are painted by the same `paintPoster()`.
+- `ui/poster-view.mjs` and `ui/poster.css` are the page. [Konva](https://github.com/konvajs/konva) 10.14.0 (MIT) finds what is pressed, and moves, resizes and turns it. It is loaded when the page first opens. `scripts/build-konva.mjs` is the only way its file changes.
+
+## Limits
+
+- In the PDF the poster is a picture of about 300 points to the inch, so its words can't be selected.
+- A saved poster can't be opened again to change it.
+
+## Proofs
+
+- `node --test tests/poster.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/poster-browser.mjs <folder>`
+- Not yet tried on a real PC or phone, on paper, or with a real voice.

@@ -1,0 +1,75 @@
+/* POSTER-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.poster {background:var(--a-night)}
+.poster[open] {display:grid;grid-template:"bar" auto "body" minmax(0,1fr)/minmax(0,1fr);gap:calc(14*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
+.poster :is(p,h3) {margin:0}
+.poster h2:focus {outline:none}
+dialog.pulse.poster .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.poster svg {flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* The designs, each a small poster of its own. */
+.ps-start {grid-area:body;overflow:auto;text-align:center;padding:calc(8*var(--a-px)) calc(16*var(--a-px)) calc(24*var(--a-px));outline-offset:-2px}
+.ps-start>h3 {font:500 calc(38*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
+.poster .start-words {margin:calc(12*var(--a-px)) auto 0}
+.ps-again {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px));margin-top:calc(16*var(--a-px))}
+.ps-again:not(:has(button:not([hidden]))) {display:none}
+.ps-designs {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(22*var(--a-px));width:min(calc(1120*var(--a-px)),100%);margin:calc(26*var(--a-px)) auto calc(22*var(--a-px))}
+dialog.pulse button.ps-design {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;grid-template-rows:minmax(0,1fr) auto;gap:calc(10*var(--a-px));height:auto;padding:calc(12*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));border-radius:var(--a-round-m);transition:transform .18s,border-color .18s,background-color .18s}
+dialog.pulse button.ps-design:hover {background:var(--a-raised);border-color:var(--a-light);transform:translateY(calc(-3*var(--a-px)))}
+.ps-design span {display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;aspect-ratio:1/1.294;min-height:0}
+.ps-design canvas {display:block;width:auto;height:auto;max-width:100%;max-height:100%;border-radius:3px;box-shadow:0 calc(6*var(--a-px)) calc(20*var(--a-px)) #0007}
+.ps-design strong {font-weight:600;font-size:var(--a-type);line-height:1.3;color:var(--a-ink)}
+
+/* The poster on the left with what is done to one thing under it, its words and looks on the right. */
+.ps-work {grid-area:body;min-height:0;display:grid;grid-template:"stage side" minmax(0,1fr) "under acts" auto/minmax(0,1fr) calc(370*var(--a-px));gap:calc(12*var(--a-px)) calc(28*var(--a-px))}
+.ps-work[hidden],.ps-start[hidden] {display:none}
+.ps-stage {grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden}
+.ps-stage>div {position:absolute;inset:0;border-radius:var(--a-round-s);outline-offset:-2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.ps-under {grid-area:under;display:grid;justify-items:center;align-content:center;min-height:calc(78*var(--a-px))}
+.ps-one {grid-area:1/1;display:flex;justify-content:center;gap:calc(8*var(--a-px));align-self:start}
+.ps-one button {display:flex;align-items:center;justify-content:center;gap:calc(8*var(--a-px));padding:0 calc(14*var(--a-px))}
+.ps-one[data-idle=true] {visibility:hidden}
+.ps-hint {grid-area:1/1;visibility:hidden;align-self:center;color:var(--a-ink-2)}
+.ps-one[data-idle=true]+.ps-hint {visibility:visible}
+.ps-said {grid-area:2/1;text-wrap:balance;min-height:1.45em;line-height:1.45;text-align:center;color:var(--a-ink)}
+.ps-said[data-tone=error] {color:var(--a-gold)}
+
+.ps-side {grid-area:side;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:calc(20*var(--a-px));padding:3px calc(6*var(--a-px)) 3px 3px;outline-offset:-2px}
+.ps-side section {display:grid;gap:calc(10*var(--a-px))}
+.ps-side section[hidden] {display:none}
+.ps-side h3 {font:500 var(--a-type)/1.3 var(--a-face);color:var(--a-ink-2)}
+.ps-chips,.ps-palettes,.ps-colors,.ps-colors>div,.ps-drawings {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+.ps-chips button,[data-ps=picture] button {padding:0 calc(14*var(--a-px))}
+.ps-words {display:grid;gap:calc(10*var(--a-px))}
+.ps-words label {display:grid;gap:calc(4*var(--a-px))}
+.ps-words span {font-size:var(--a-type-small);color:var(--a-ink-3)}
+.ps-words label[data-on=true] span {color:var(--a-gold)}
+dialog.pulse.poster .ps-words textarea {display:block;box-sizing:border-box;width:100%;min-height:var(--a-tap);max-height:calc(150*var(--a-px));resize:none;padding:calc(10*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
+dialog.pulse.poster :is(.ps-palettes,.ps-colors) button {width:var(--a-tap);height:var(--a-tap);min-height:0;padding:0;border-radius:50%;border:2px solid var(--a-line-strong)}
+dialog.pulse.poster .ps-colors button {background:var(--swatch)}
+dialog.pulse.poster :is(.ps-palettes,.ps-colors) button[aria-pressed=true],.ps-colors input[data-on=true] {border-color:var(--a-night);box-shadow:0 0 0 3px var(--a-gold)}
+.ps-colors input {width:var(--a-tap);height:var(--a-tap);box-sizing:border-box;padding:0;border:2px solid var(--a-line-strong);border-radius:50%;background:conic-gradient(from 40deg,#d9534a,#e8c23a,#4fae6a,#3d7fd4,#9a5fc0,#d9534a);cursor:pointer;appearance:none}
+.ps-colors input::-webkit-color-swatch-wrapper {display:none}
+dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:calc(52*var(--a-px));height:calc(52*var(--a-px));min-width:44px;min-height:44px;padding:0}
+.ps-drawings svg {width:calc(28*var(--a-px));height:calc(28*var(--a-px));stroke:none}
+.ps-fill {fill:var(--a-light)}
+.ps-second {fill:var(--a-gold)}
+.ps-line {fill:none;stroke:var(--a-ink-3);stroke-width:2}
+.ps-acts {grid-area:acts;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8*var(--a-px));align-content:end}
+.ps-acts button {padding:0 calc(6*var(--a-px))}
+.ps-acts .ps-gold {grid-column:1/-1}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .poster[open] {gap:calc(10*var(--a-px))}
+ .ps-start {padding-inline:2px}
+ .ps-designs {grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(10*var(--a-px))}
+ dialog.pulse button.ps-design {padding:calc(8*var(--a-px))}
+ .ps-design strong {font-size:var(--a-type-small)}
+ .ps-work {grid-template:"stage" minmax(0,1.35fr) "under" auto "side" minmax(calc(120*var(--a-px)),1fr) "acts" auto/minmax(0,1fr);gap:calc(6*var(--a-px))}
+ .ps-under {min-height:calc(76*var(--a-px));font-size:var(--a-type-small)}
+ .ps-one {gap:calc(4*var(--a-px));width:100%}
+ dialog.pulse.poster .ps-one button {flex:1 0 44px;min-width:min-content;flex-direction:column;gap:calc(3*var(--a-px));min-height:calc(54*var(--a-px));padding:calc(5*var(--a-px)) 1px;font-size:var(--a-type-small);line-height:1.1;white-space:normal}
+ .ps-side {gap:calc(16*var(--a-px));padding-top:calc(10*var(--a-px));border-top:1px solid var(--a-line)}
+ .ps-acts {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .ps-acts .ps-gold {grid-column:auto}
+ dialog.pulse.poster .ps-acts button {padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+}

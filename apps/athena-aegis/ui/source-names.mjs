@@ -45,6 +45,7 @@ const NAMES = Object.freeze({
   writer: ["Writer · on this device", "nav-writer"],
   sheet: ["Spreadsheets · on this device", "nav-sheet"],
   collage: ["Photo collage · on this device", "nav-collage"],
+  poster: ["Posters and flyers · on this device", "nav-poster"],
   cards: ["Greeting cards · on this device", "nav-cards"],
   qr: ["QR codes · on this device", "nav-qr"],
   track: ["Keep track · on this device", "nav-track"],
