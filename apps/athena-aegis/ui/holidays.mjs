@@ -16,7 +16,8 @@ const KNOWN = { "12-24": "Christmas Eve", "12-31": "New Year's Eve", "10-31": "H
 const key = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`, words = d => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(d);
 const plus = (d, days) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 /** { name, on, kept, friday }: the day itself, the day it is kept, and whether only federal offices keep it. */
-function list(year) { return RULES.map(([name, day]) => { const on = day(year), w = on.getDay(); return { name, on, kept: w === 0 ? plus(on, 1) : w === 6 ? plus(on, -1) : on, friday: w === 6 }; }); }
+/** The federal holidays of one year. */
+export function list(year) { return RULES.map(([name, day]) => { const on = day(year), w = on.getDay(); return { name, on, kept: w === 0 ? plus(on, 1) : w === 6 ? plus(on, -1) : on, friday: w === 6 }; }); }
 const around = day => [day.getFullYear(), day.getFullYear() + 1].flatMap(list);
 export const holidayOn = day => around(day).find(h => key(h.on) === key(day)) ?? around(day).find(h => key(h.kept) === key(day)) ?? null;
 const nextAfter = day => around(day).find(h => h.kept >= day);

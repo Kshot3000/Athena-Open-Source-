@@ -128,6 +128,12 @@ export function dayFact(sentence, ts = Date.now()) {
   return { who: married ? [] : whose(stated ? stated[1] : /^i$/i.test(born[1]) ? "" : born[1]), kind, ...date };
 }
 
+/** Every birthday and anniversary in one kept note, for the wall calendar (WALL-CAL-1): [{ who, kind, month, day }]. */
+export function toldDays(note) {
+  if (note?.date) return /\b(?:birthday|bday|b-day|anniversary)\b/i.test(note.text) ? [{ who: whose(note.text).filter(word => !/^(?:birthday|bday|day|b|anniversary)$/.test(word)), kind: /anniversary/i.test(note.text) ? "anniversary" : "birthday", month: note.date.getMonth(), day: note.date.getDate() }] : [];
+  return sentencesOf(note?.text).map(sentence => dayFact(sentence, note.ts)).filter(Boolean);
+}
+
 const DAY = String.raw`(birthday|bday|b-day|anniversary|wedding anniversary)`;
 const WHEN = new RegExp(String.raw`^(?:${KNOW})?(?:(?:what|which) (?:day|date)(?: of the week)?(?: is)?|when(?:'?s| is)?|what(?:'?s| is)?) (?:(?:it|the date of) )?${HOLDER} ${DAY}(?: is| on| this year| coming up)*$`, "iu");
 const LEFT = new RegExp(String.raw`^how (?:long|many (?:days|weeks|months)|far(?: away)?|soon|much longer|many more days)(?: is| are)?(?: it| there| left| away)*(?: is)?(?: until| till| til| to| before)? ${HOLDER} ${DAY}$`, "iu");

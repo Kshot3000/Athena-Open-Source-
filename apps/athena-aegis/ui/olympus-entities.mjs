@@ -67,6 +67,7 @@ const MARKS = Object.freeze({
   "nav-draw": "draw",
   "nav-collage": "collage",
   "nav-poster": "poster",
+  "nav-wallcal": "wallcal",
   "nav-writer": "writer",
   "nav-sheet": "sheet",
   "nav-cards": "cards",
