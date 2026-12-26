@@ -933,6 +933,12 @@ the licenses recorded in `athena/models.json`.
 - Bundled with it: `@docx-editor.dev/i18n` and `emf-converter` (Apache-2.0); `@nodable/entities`, `anynum`, `bidi-js`, `fast-xml-builder`, `fast-xml-parser`, `fflate`, `is-unsafe`, `path-expression-matcher`, `strnum`, `utif2` and `xml-naming` (MIT); `pako` (MIT and Zlib). Their licences are in `ui/vendor/docxedit/LICENSE`.
 - `ui/vendor/docxedit/`: 6.9 MB, each file pinned by SHA-256 in `manifest.json`. It loads when a document is first opened and reports nothing to anybody.
 
+## Konva (the Posters and flyers page, POSTER-1)
+
+- Konva 10.14.0, MIT. Original work Copyright (C) 2011 - 2013 by Eric Rowell (KineticJS), modified work Copyright (C) 2014 - present by Anton Lavrenov (Konva). It moves, resizes and turns what lies on a poster.
+- Source: https://github.com/konvajs/konva, npm `konva@10.14.0`, integrity in `apps/athena-aegis/scripts/build-konva.mjs`.
+- `ui/vendor/konva/`: its core and the handles only, one bundled file of 136 KB, pinned by SHA-256 in `manifest.json`, the licence beside it. It loads when the page is first opened, needs nothing else and fetches nothing.
+
 ## wavesurfer.js (the Voice recorder page, VOICE-NOTES-1)
 
 - wavesurfer.js 8.1.6 with its Regions plugin, copyright (c) 2012-2023 katspaugh and contributors, BSD-3-Clause. It draws a recording and the parts of it that are marked or cut.

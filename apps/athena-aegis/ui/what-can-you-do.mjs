@@ -22,6 +22,7 @@ const LINES = [
   ["Open and change a Word file", ["nav-writer"], "open a Word file"],
   ["Open and change an Excel file", ["nav-sheet"], "open an Excel file"],
   ["Put your photos together in one picture", ["nav-collage"], "make a collage of my photos"],
+  ["Make a poster, a flyer or a sign and print it", ["nav-poster"], "make a garage sale flyer"],
   ["Make a greeting card to send, or to print and fold", ["nav-cards"], "make a birthday card for my mom"],
   ["Make a QR code for your wifi, a link or a contact", ["nav-qr"], "make a QR code for my wifi"],
   ["Read a QR code or a barcode before you open it", ["nav-qr"], "scan a QR code"],

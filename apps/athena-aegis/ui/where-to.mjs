@@ -109,6 +109,7 @@ const PLACES = [
   ["Strong passwords", "(?:strong )?passwords?(?: (?:generator|maker|page|tool))?", "open strong passwords"],
   ["Writer", "writer(?: (?:page|tool))?|word processor|text editor", "open a Word file"],
   ["Spreadsheets", "spread ?sheets?(?: (?:page|tool|editor))?", "open a spreadsheet"],
+  ["Posters and flyers", "(?:posters?|flyers?|fliers?)(?: and (?:flyers?|posters?|signs?))?(?: (?:maker|page|tool|designer))?|sign maker", "open the posters and flyers"],
   ["Photo collage", "(?:photo |picture )?collages?(?: maker)?", "open the photo collage"],
   ["Greeting cards", "(?:greeting |birthday |christmas |holiday )cards?|card maker", "open greeting cards"],
   ["Flash cards", "(?:my )?(?:flash ?cards?|study cards)", "open flash cards"],

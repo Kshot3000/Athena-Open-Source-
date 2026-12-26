@@ -351,6 +351,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-sheet"
   },
   {
+    "name": "Posters and flyers",
+    "description": "A poster, flyer or sign from a design, with words, photos and drawings to move about, saved to print or send",
+    "target": "nav-poster"
+  },
+  {
     "name": "Photo collage",
     "description": "Up to 12 of your photos in one picture, with layouts, borders and words, to send or to print",
     "target": "nav-collage"

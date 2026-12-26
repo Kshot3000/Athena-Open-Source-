@@ -597,7 +597,7 @@ chat/water | I'm stressed out
 studio | make me a picture of a dragon over a castle
 studio | draw me a cat wearing a hat
 studio | make a slideshow about our trip to Italy
-studio | create a flyer for my yard sale
+poster | create a flyer for my yard sale
 screen | what's on my screen
 screen | look at my screen and tell me what this error means
 screen | can you see what I'm looking at
@@ -1727,3 +1727,14 @@ wheel | let the wheel decide between hiking and the beach
 chat | who invented the wheel
 chat | how do i change a wheel on my car
 chat | when is wheel of fortune on
+# POSTER-1: posters, flyers and signs
+poster | make a poster
+poster | make a garage sale flyer for Saturday 9 to 3 at 12 Oak Street
+poster | make a lost cat poster
+poster | make a sign that says please close the door
+poster | put the words Best day ever on my photo
+poster | make a flyer to sell my car
+screenname | open the posters and flyers
+studio | make a poster of a dragon
+studio | create a flyer about volcanoes for school
+pdf | how do I sign a pdf
