@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { KEPT, SETTINGS, admitOnline, beginForgetting, countKept, describeVisit, finishForgetting, onlineAnswer, parsePrivacyRequest } from "../ui/privacy.mjs";
+import { markFor } from "../ui/privacy-view.mjs";
 
 const at = path => new URL(path, import.meta.url), read = path => readFileSync(at(path), "utf8");
 const box = (start = {}) => { const all = new Map(Object.entries(start)); return { getItem: k => all.get(k) ?? null, setItem: (k, v) => all.set(k, v), removeItem: k => all.delete(k), all }; };
@@ -68,6 +69,7 @@ test("a line names the site, the reason and the words that went along", () => {
 test("plain requests work and ordinary talk does not trip them", () => {
   for (const [text, action] of [["Go offline", "offline"], ["Athena, please stay offline from now on.", "offline"], ["turn off the internet", "offline"], ["go back online", "online"], ["turn off offline mode", "online"], ["What went online?", "open"], ["which sites have you contacted?", "open"], ["open my privacy page", "open"], ["/privacy", "open"]])
     assert.equal(parsePrivacyRequest(text)?.action, action, text);
+  assert.deepEqual(["what went online?", "which sites have you contacted?", "open my privacy page"].map(text => parsePrivacyRequest(text).page), ["online", "online", "kept"]);
   for (const text of ["how do I go offline in Steam", "is my bank online", "what is privacy", "find me an online course", "why did the site go offline?", "", "online"]) assert.equal(parsePrivacyRequest(text), null, text);
 });
 
@@ -96,4 +98,9 @@ test("the page answers with a figure first, and what is empty is one line that o
   assert.match(view, /if \(count\) kinds\+\+;/, "a kind counts when it holds something"); assert.match(view, /new Set\(online\.visits\.map\(visit => describeVisit\(visit\)\.site\)\)\.size; ui\.onlineSum\.hidden = !sites;/, "sites, not requests, as in her spoken answer");
   assert.match(css, /\.privacy-figure strong \{font:500 calc\(46\*var\(--a-px\)\)/);
   for (const pack of ["de", "es", "fr", "it", "pt"]) { const words = read(`../ui/lang/${pack}.mjs`); for (const text of ["kind of thing kept", "kinds of things kept", "site contacted in the last {} days", "sites contacted in the last {} days", "Nothing kept in one other place", "Nothing kept in {} other places"]) assert.ok(words.includes(`  "${text}": "`), `${pack}: ${text}`); }
+});
+
+test("every reason for a request has a mark, and an unknown page is the web", () => {
+  assert.deepEqual(["Web search", "Weather", "Air quality and pollen", "World news", "Scores and odds", "Crypto prices and exchange rates", "A page she opened", "Download of a map", "A free book you chose", "Your linked email", "Check for a newer Athena"].map(markFor),
+    ["search", "weather", "weather", "pulse", "sports", "markets", "web", "map", "books", "mail", "updates"]);
 });

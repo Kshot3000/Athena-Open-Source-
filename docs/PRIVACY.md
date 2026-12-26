@@ -3,6 +3,10 @@
 Open **Privacy** from Settings or Find, or say it: "go offline", "go back online", "what went online?", "open my
 privacy page". None of these needs a model.
 
+The page opens with one sentence and the switch. Below it stand the two lists:
+side by side on a PC, two pages turned by two buttons on a phone. "What went
+online?" opens the second one there.
+
 ## Stay offline
 
 The switch is held in native code (`src-tauri/src/went_online.rs`), not in

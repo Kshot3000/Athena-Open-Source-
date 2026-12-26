@@ -1,13 +1,19 @@
 /** PRIVACY-1: the Privacy page. */
 import { KEPT, admitOnline, countKept, describeVisit } from "./privacy.mjs";
+import { olympusMark } from "./olympus-entities.mjs";
 
 const PAGE = 40;
+const BIN = `<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.8h12M8 5.8V4h4v1.8M5.6 5.8l.7 10.2h7.4l.7-10.2M8.6 8.8v4.4M11.4 8.8v4.4"/></svg>`;
+/** PRIVACY-LOOK-1: the marks of the menu, by what a request was for. The first that fits; a page she read is the web. */
+const FOR = Object.freeze([[/calendar/i, "calendar"], [/email/i, "mail"], [/book/i, "books"], [/law|court|rules/i, "law"], [/^(?:web search|looking)/i, "search"], [/weather|air|wind|clouds/i, "weather"], [/scores/i, "sports"], [/price|rates/i, "markets"],
+  [/map|place|satellite pictures/i, "map"], [/news|headlines|posted/i, "pulse"], [/newer athena|download/i, "updates"], [/earthquakes|natural|disaster|fires|aircraft|satellites|camera|country/i, "world"]]);
+export const markFor = why => FOR.find(([words]) => words.test(why))?.[1] ?? "web";
 
 export function createPrivacy(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-privacy]")].map(node => [node.dataset.privacy, node]));
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, label, act, className = "") => { const node = make("button", className, text); node.type = "button"; if (label) node.setAttribute("aria-label", label); node.addEventListener("click", act); return node; };
-  let online = admitOnline(null), known = false, shown = PAGE, sure = "", sureTimer = 0;
+  let online = admitOnline(null), known = false, page = "kept", shown = PAGE, sure = "", sureTimer = 0;
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const day = at => new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(at);
   const clock = at => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(at);
@@ -21,6 +27,11 @@ export function createPrivacy(root, host) {
     sureTimer = setTimeout(() => { const was = document.activeElement?.dataset.sure; sure = ""; draw(); if (was) root.querySelector(`[data-sure="${was}"]`)?.focus(); }, 4000);
     return false;
   }
+  /** The app's own mark of a screen or a site, beside its name. */
+  const glyph = icon => { const node = make("span", "oly-glyph"); node.style.setProperty("--icon", icon); node.setAttribute("aria-hidden", "true"); return node; };
+  const markOf = kind => glyph(`url(./assets/olympus/app-${{ chats: "sessions", tasks: "skills", places: "places", visits: "now" }[kind.id] ?? olympusMark({ ref: { app: { target: kind.open } } })}.svg)`);
+  /** Quiet until it is pressed: a bin beside each line, and words for what is asked next. */
+  const bin = (id, label, act) => { const node = danger(id, "Delete", label, act); if (sure !== id) { node.classList.add("privacy-bin"); node.title = "Delete"; node.innerHTML = BIN; } return node; };
   const danger = (id, text, label, act) => { const node = button(sure === id ? "Delete for good?" : text, sure === id ? `Delete for good: ${label}` : `${text}: ${label}`, async () => { if (confirmed(id)) await act(); }, "privacy-delete"); node.dataset.sure = id; return node; };
 
   const figure = (node, count, words) => { node.firstElementChild.textContent = count.toLocaleString(); node.lastElementChild.textContent = words; };
@@ -31,6 +42,8 @@ export function createPrivacy(root, host) {
     ui.state.textContent = !known ? "This preview has no internet access of its own, so there is nothing to switch off." : online.offline
       ? `Nothing goes to the internet until you switch this off.${host.shared() ? " Your own devices still share notes and lists over your Wi-Fi." : ""}` : "She may use the internet for lookups, downloads and updates.";
   }
+  /** On a phone the two lists are two pages, or the second would start far below the first. */
+  function turn(to) { page = to; root.dataset.page = to; for (const [node, name] of [[ui.keptTab, "kept"], [ui.onlineTab, "online"]]) node.setAttribute("aria-pressed", String(name === to)); }
   function drawKept() {
     const empty = []; let kinds = 0;
     ui.kept.replaceChildren(...KEPT.flatMap(kind => {
@@ -42,15 +55,16 @@ export function createPrivacy(root, host) {
       const acts = make("span", "privacy-acts");
       if (count) {
         if (kind.open) acts.append(button("See", `See: ${kind.label}`, () => { root.close(); host.openScreen(kind.open); }));
-        acts.append(danger(kind.id, "Delete", kind.label, async () => {
+        acts.append(bin(kind.id, kind.label, async () => {
           const problem = await host.forget(kind.id);
           say(problem || "Deleted from this device.", problem ? "error" : ""); draw(); ui.keptHeading.focus();
         }));
       }
-      row.append(words, acts); return [row];
+      row.append(markOf(kind), words, acts); return [row];
     }));
     // PRIVACY-GLANCE-1: the answer first, as a figure. What is empty is one quiet line that opens, not a wall of names.
     figure(ui.keptSum, kinds, kinds === 1 ? "kind of thing kept" : "kinds of things kept");
+    ui.keptTab.firstElementChild.textContent = kinds.toLocaleString();
     ui.empty.hidden = !empty.length; ui.emptySum.textContent = empty.length === 1 ? "Nothing kept in one other place" : `Nothing kept in ${empty.length} other places`;
     ui.emptyList.replaceChildren(...empty.map(label => make("li", "", label)));
     ui.everything.replaceChildren(danger("everything", "Delete everything she remembers", "all of the above and the list of what went online", async () => {
@@ -64,11 +78,11 @@ export function createPrivacy(root, host) {
       if (today !== last) { lines.push(make("li", "privacy-day", today)); last = today; }
       const row = make("li"), more = make("details"), head = make("summary"), words = make("span");
       words.append(make("strong", "", line.site), make("small", "", line.words ? `${line.why}: “${line.words}”` : line.why));
-      head.append(words, make("time", "", line.times > 1 ? `${clock(line.last)} · ${line.times} times` : clock(line.last)));
+      head.append(glyph(`url(./assets/olympus/app-${markFor(line.why)}.svg)`), words, make("time", "", line.times > 1 ? `${clock(line.last)} · ${line.times} times` : clock(line.last)));
       more.append(head, make("code", "", line.address)); row.append(more); lines.push(row);
     }
     ui.online.replaceChildren(...lines);
-    const sites = new Set(online.visits.map(visit => describeVisit(visit).site)).size; ui.onlineSum.hidden = !sites;
+    const sites = new Set(online.visits.map(visit => describeVisit(visit).site)).size; ui.onlineSum.hidden = !sites; ui.how.hidden = !sites; ui.onlineTab.firstElementChild.textContent = known ? sites.toLocaleString() : "";
     figure(ui.onlineSum, sites, sites === 1 ? `site contacted in the last ${online.keepDays} days` : `sites contacted in the last ${online.keepDays} days`);
     ui.none.hidden = online.visits.length > 0;
     ui.none.textContent = known ? `Nothing went online in the last ${online.keepDays} days.` : "The installed Athena app lists every request here.";
@@ -94,11 +108,13 @@ export function createPrivacy(root, host) {
   }
   ui.offline.addEventListener("click", async () => { const problem = await setOffline(!online.offline); say(problem || (online.offline ? "She is offline." : "She is back online."), problem ? "error" : ""); });
   ui.more.addEventListener("click", () => { shown += PAGE; drawOnline(); });
+  ui.keptTab.addEventListener("click", () => turn("kept")); ui.onlineTab.addEventListener("click", () => turn("online"));
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { clearTimeout(sureTimer); sure = ""; });
 
   return Object.freeze({
-    open() { shown = PAGE; say(""); if (!root.open) root.showModal(); draw(); return refresh(); },
+    /** @param to "kept" or "online": what a phone shows first. */
+    open(to = "kept") { shown = PAGE; turn(to); ui.body.scrollTop = 0; say(""); if (!root.open) root.showModal(); draw(); return refresh(); },
     refresh, setOffline,
     get offline() { return online.offline; },
   });

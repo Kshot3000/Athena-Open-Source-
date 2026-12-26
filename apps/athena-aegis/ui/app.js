@@ -4469,10 +4469,10 @@ const privacy=createPrivacy($("privacy"),{
 });
 $("nav-privacy").addEventListener("click",()=>{closeMenu();void privacy.open();});
 void privacy.refresh();
-async function handlePrivacyRequest({action},content,t,options={}){
+async function handlePrivacyRequest({action,page},content,t,options={}){
   const now=new Date();let reply;
   if(!nativeAvailable())reply="This browser preview has no internet access to switch. Open the installed Athena app.";
-  else if(action==="open")reply=onlineAnswer(await privacy.open());
+  else if(action==="open")reply=onlineAnswer(await privacy.open(page));
   else{
     const problem=await privacy.setOffline(action==="offline");
     reply=problem||(action==="offline"?"I am offline now. Nothing leaves this device until you say “go online”. I can still talk, remember and use what is already here."
