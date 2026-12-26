@@ -23,6 +23,7 @@
 //
 // Drawing only. When WebGL 2 is missing the painting itself is shown instead.
 
+import { expressionOf } from "./athena-head.mjs";
 import { burning, kindle } from "./kindle.mjs";
 
 export const STATUE = Object.freeze({
@@ -36,6 +37,16 @@ export const STATUE = Object.freeze({
   feet: .985,
 });
 export const ECHO = Object.freeze({ slots: 64, seconds: 1.6 });
+
+/** The projected feet and the bust share a baseline. Reserve sky above
+ * the crown for the chat orb and room below for the status and controls. */
+export function goddessFrame(width, height, unit, close = true) {
+  const fade = close ? [.305, .404] : [1.2, 1.3];
+  const floor = Math.min(STATUE.feet, groundOf(fade));
+  const bottom = Math.max(0, height - unit * 5.6);
+  const tall = Math.min(bottom * .68 / floor, height * .58 / floor, width * (close ? 3.2 : 1.5));
+  return { width, height, tall, waist: bottom + tall * (.5 - floor), fade };
+}
 
 // Turns freely near the middle and firms up toward the limit.
 const ease = (value, reach) => reach * Math.tanh(value / reach);
@@ -132,7 +143,9 @@ vec3 swayed(vec3 at,vec2 uv){
  at.x+=hang*(.011*sin(uv.y*11.-flow*1.15+uv.x*5.)+.006*sin(uv.y*19.-flow*1.9+uv.x*13.));
  at.z+=hang*(.020*sin(uv.x*17.+uv.y*9.-flow*1.3)+.008*sin(uv.x*31.-uv.y*7.+flow*1.7));
  vec2 chest=(uv-vec2(.505,.27))/vec2(.13,.09);
- at.z+=.0032*sin(flow*1.05)*exp(-dot(chest,chest));
+ float breath=sin(flow*1.05+.19*sin(flow*.51));
+ at.z+=.0042*breath*exp(-dot(chest,chest));
+ at.y+=.0018*breath*exp(-dot(chest,chest));
  return at;
 }
 vec3 headed(vec3 at,float hold){
@@ -160,6 +173,7 @@ precision highp float;
 in vec2 own;in vec3 at;in float side;flat in float layer;out vec4 paint;
 uniform sampler2D skin,form,echo,fine;uniform mat3 turn;
 uniform vec3 key,star,tint;uniform vec2 fade;
+uniform vec4 mood;uniform vec3 speech;
 uniform vec2 gaze;uniform float time,energy,swirl,fault,ward,inward,wake,glow,voice,lids,lifted,dots;
 const vec3 GOLD=vec3(1.,.8,.46),MARBLE=vec3(.863,.91,.941);
 // Where the finer picture of her head lies on her painting.
@@ -181,17 +195,26 @@ void main(){
  // Her face, in dots of the finer picture. The jaw comes down with the real
  // loudness of her voice, on light, and her lids come down over her eyes.
  vec2 p=(uv-CORNER)/SPAN*1280.,q=p;
- float x=p.x-626.,u=x/66.,arch=pow(max(0.,1.-u*u),.7),seam=806.+3.5*u*u-1.5*cos(u*6.)*step(abs(u),1.);
- float open_=layer==1.?0.:voice*.62,gap=open_*34.*arch,below=p.y-seam,deep_=(below+gap*.16)/max(gap,1.);
- float jaw=open_*34.*mix(exp(-sq(sq(x/150.))),arch,exp(-max(0.,below-gap)/26.));
+ // Lift the inner brow for concern, the arch for attention. Keep the
+ // lashes and the skull anchored while the soft tissue moves.
+ float bx=(abs(p.x-622.)-96.)/74.,by=(p.y-554.)/39.;
+ q.y+=(24.*mood.y-19.*mood.z+18.*mood.w*max(0.,-bx))*exp(-bx*bx-by*by);
+ float x=p.x-626.,u=x/(66.+9.*speech.y-10.*speech.z),arch=pow(max(0.,1.-u*u),.7),seam=806.+3.5*u*u-1.5*cos(u*6.)*step(abs(u),1.);
+ float corner=(mood.x-.34)*23.-mood.w*6.;
+ float cheek=exp(-sq((abs(x)-62.)/32.)-sq((p.y-806.)/36.));
+ q.y+=corner*cheek;
+ float open_=layer==1.?0.:min(1.,speech.x*1.65),gap=open_*39.*arch,below=q.y-seam,deep_=(below+gap*.16)/max(gap,1.);
+ float jaw=open_*39.*mix(exp(-sq(sq(x/150.))),arch,exp(-max(0.,below-gap)/26.));
  float inside=step(.6,gap)*smoothstep(0.,2.5,min(below+gap*.16,gap*.84-below));
  if(below>0.)q.y-=min(below,jaw*.84*(1.-smoothstep(905.,985.,p.y)));else q.y+=gap*.16*exp(below/14.);
- vec2 near=vec2(x/95.,below/52.);q.x+=clamp(x,-60.,60.)*exp(-dot(near,near))*open_*.16;
+ vec2 near=vec2(x/95.,below/52.);q.x+=clamp(x,-60.,60.)*exp(-dot(near,near))*(.08*open_+.15*speech.z-.10*speech.y);
  float left=step(p.x,626.),flip=left*2.-1.,middle=mix(717.,526.,left),e=((p.x-middle)*flip+40.)/86.*2.-1.;
  float round_=max(0.,1.-pow(abs(e),2.1)),line=609.+7.5*(e+1.),top=line-23.*round_,low=line+9.*round_;
  float shut=clamp(lids,0.,1.),rim_=mix(top,low,shut),here=step(abs(e),1.)*step(uv.y,.12);
  float over=smoothstep(top-7.,top+1.,p.y)*smoothstep(rim_+1.2,rim_-.8,p.y)*smoothstep(.02,.12,shut)*here;
  float eye=round_*step(top,p.y)*step(p.y,low)*here;
+ // Move the painted irises with the catchlight, not the eye sockets.
+ q-=gaze/SPAN*1280.*eye*(1.-over)*(1.-smoothstep(.60,.95,abs(e)));
  vec2 from=CORNER+q/1280.*SPAN;
  if(layer==0.&&throat(from)>.5)discard;
  vec4 art=texture(skin,from);
@@ -281,6 +304,16 @@ void main(){
  float solid=clamp(.17+.70*smoothstep(.12,.95,tone)+ridge*.55+rim*.55+gilt*.30+max(0.,-line_)*.30*face,0.,1.);
  // Scan lines, left out where they would be finer than the screen.
  lightly=mix(lightly,lamp*(1.-.09*lines)*(1.+.9*band),mine);
+ // Moonlit marble above the projection. Let the painting's gold veins,
+ // eye contrast and lips survive even at narrow desktop widths.
+ float marble=mine*(1.-smoothstep(.135,.178,uv.y));
+ vec3 stone=pow(max(art.rgb,vec3(.0)),vec3(1.26))*vec3(.99,1.04,1.10);
+ stone*=.86+.22*max(0.,dot(key,n));
+ stone+=vec3(.28,.64,.95)*(ridge*.18+rim*.24);
+ vec3 amber=mix(vec3(.26,.10,.025),vec3(1.,.86,.51),smoothstep(.20,.85,lum));
+ stone=mix(stone,amber,gilt*.87);
+ lightly=mix(lightly,stone,marble*(.72+.12*face));
+ solid=max(solid,marble*.93);
  color=lightly;
  float whole=mix(max(max(metal*.6,face*.66),min(.92,smoothstep(.25,.95,shade)*.42+rim*.8+crest*.6+brink*.6+metal*.5)),solid,mine);
  // Light in the threads of the marble.
@@ -297,7 +330,10 @@ void main(){
  vec2 l=(uv-${at2(FACE.eyes[0])}-gaze)/vec2(.0050,.0034),r=(uv-${at2(FACE.eyes[1])}-gaze)/vec2(.0050,.0034);
  float iris=min(dot(l,l),dot(r,r)),seeing=smoothstep(.05,.45,eye)*(1.-over)*(1.-fault*.7);
  float small=smoothstep(.0005,.0016,fwidth(uv.y));
- color+=seeing*(mix(tint,vec3(.75,.97,1.),.35)*(exp(-iris*1.6)*(.22+.45*energy)+exp(-iris*.7)*.34*small)+vec3(.30)*exp(-iris*22.));
+ float glint=min(dot(l+vec2(.20,.22),l+vec2(.20,.22)),dot(r+vec2(.20,.22),r+vec2(.20,.22)));
+ color+=seeing*(vec3(.18,.81,1.)*(exp(-iris*1.6)*(.24+.35*energy)+exp(-iris*.7)*.25*small));
+ color=mix(color,vec3(.01,.05,.11),seeing*.76*(1.-smoothstep(.04,.17,iris)));
+ color+=vec3(.94,1.,1.)*seeing*exp(-glint*32.);
  color+=(1.-fault)*(1.-lids)*tint*.05*exp(-iris*.10)*face;
  color=mix(color,vec3(.006,.035,.075)+tint*.10*voice+mix(tint,vec3(1.),.45)*.34*smoothstep(.02,.12,deep_)*smoothstep(.44,.24,deep_)*smoothstep(1.,.5,abs(u)),inside);
  // Trouble dims her. It never turns her to stone.
@@ -402,7 +438,7 @@ const SHEET = `#version 300 es
 in vec2 corner;out vec2 uv;void main(){uv=corner*.5+.5;gl_Position=vec4(corner,0.,1.);}`;
 const AIR = `#version 300 es
 precision highp float;in vec2 uv;out vec4 paint;
-uniform vec4 place;uniform vec3 tint;uniform float time,energy,fault,wake,low,reach;
+uniform vec4 place;uniform vec3 tint;uniform float time,energy,fault,wake,low,reach,swirl,inward,ward,voice,closeup;
 float hash(float n){return fract(sin(n)*43758.5453);}
 float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
 // A square, written out: pow() of a number below zero is not defined, and some graphics chips answer with nothing.
@@ -425,6 +461,26 @@ void main(){
  // The plate she is projected from: one thin bright ring on the ground, a fainter one inside it, a pool of light.
  float plate=exp(-sq((d-.318)*58.))*.62+exp(-sq((d-.236)*84.))*.16+exp(-d*d*9.)*.20;
  vec3 light=(mix(tint,vec3(1.,.86,.6),.18)*halo+tint*beam+tint*rings*(.30+.5*energy)+mix(tint,vec3(.82,.97,1.),.4)*plate*(.75+.5*energy))*wake*edge*(1.-.75*fault);
+ // An astrolabe behind the crown. Its axis precesses slowly. Fine ticks
+ // use screen-space widths so they do not strobe at reduced resolution.
+ if(closeup>0.){
+  vec2 dial=crown*vec2(1.+.035*sin(time*.34),1.);
+  float rho=length(dial),theta=atan(dial.y,dial.x+1e-6);
+  float px=max(fwidth(rho),.00045);
+  float track=.123+.002*inward*sin(time*2.);
+  float ticks=.5+.5*cos(72.*theta);
+  float divs=pow(ticks,6.)*(1.-smoothstep(.002,.006,abs(rho-track)));
+  float orbit=theta-time*.18;
+  float search=pow(.5+.5*cos(theta+time*1.45),12.)*swirl;
+  float shield=ward*exp(-sq((rho* cos(mod(theta+.392699,.785398)-.392699)-.128)/px));
+  float jewel=exp(-sq((rho-track)/(.0018+px)))*pow(.5+.5*cos(3.*orbit),180.);
+  float rail=exp(-sq((rho-track+.006)/px))*.27+exp(-sq((rho-track-.008)/px))*.16;
+  vec3 gold=vec3(1.,.69,.29),ice=vec3(.37,.87,1.);
+  vec3 dialLight=mix(gold,ice,inward)*(divs*.38+rail+jewel*(.82+energy));
+  dialLight+=ice*exp(-sq((rho-.137)/(.002+px)))*(.05+voice*.48+swirl*.13);
+  dialLight+=gold*(rail*search*3.+shield*.57);
+  light=light*.60+dialLight*edge*wake*(1.-fault)*(.84+.32*ward);
+ }
  light=min(light,vec3(1.));paint=vec4(light,max(max(light.r,max(light.g,light.b))*.6,veil));
 }`;
 // Bright light spills: her picture is shrunk, blurred twice and laid back over.
@@ -725,7 +781,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.bindVertexArray(sheet);
         gl.uniform4fv(air.at("place"), place);
         gl.uniform3fv(air.at("tint"), look.color);
-        for (const [name, value] of Object.entries({ time: seconds, energy: power, fault: look.fault, wake: form * form, low: .5 - Math.min(1, groundOf(fade)), reach: Math.min(.318, width / tall * .44) })) gl.uniform1f(air.at(name), value);
+        for (const [name, value] of Object.entries({ time: seconds, energy: power, fault: look.fault, wake: form * form, swirl: look.swirl, inward, ward: look.ward, voice, closeup: fade[0] < .5 ? 1 : 0, low: .5 - Math.min(1, groundOf(fade)), reach: Math.min(.318, width / tall * .44) })) gl.uniform1f(air.at(name), value);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       gl.enable(gl.DEPTH_TEST);
@@ -733,14 +789,17 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       const wake = Math.max(0, (form - .45) / .55), long = Math.hypot(light.x, light.y, 1), key = [light.x / long, light.y / long, 1 / long];
       if (wake > 0) {
         shared(body, { dots: ratio, ward: look.ward, wake, glow: .85 + 2.2 * power, lifted: Math.max(...arms), voice: Math.min(1, voice), lids: face.lids });
+        const expression = expressionOf({ seconds, voice, state, tone, lids: face.lids });
+        gl.uniform4f(body.at("mood"), expression.smile, expression.lift, expression.frown, expression.care);
+        gl.uniform3f(body.at("speech"), expression.open, expression.wide, expression.round);
         gl.uniform2f(body.at("gaze"), face.gaze.x, face.gaze.y);
         gl.uniform3fv(body.at("key"), key);
         gl.uniform3f(body.at("star"), ...inside(star), .24);
         drawRelief(gl, mesh);
       }
       // Finer stars when she is small, so she never turns to snow.
-      const drawn = Math.round(stars * Math.max(.16, Math.min(1, (tall * ratio / 1000) ** 1.4) * .55) * (glowing ? 1 : .7));
-      shared(dust, { form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.7, tall * ratio / 400), power: 1.5 });
+      const drawn = Math.round(stars * Math.max(.16, Math.min(1, (tall * ratio / 1000) ** 1.4) * (fade[0] < .5 ? .36 : .55)) * (glowing ? 1 : .7));
+      shared(dust, { form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.7, Math.min(2.4, tall * ratio / 400)), power: fade[0] < .5 ? 1 : 1.5 });
       gl.uniform3f(dust.at("goal"), ...(errand ? inside(errand) : [0, 0]), errand?.behind ? -.25 : .25);
       if (ribbon) gl.uniform4f(dust.at("ribbon"), ...inside(ribbon), ribbon.width / tall, ribbon.height / tall);
       gl.depthMask(false);

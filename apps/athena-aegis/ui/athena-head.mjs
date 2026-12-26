@@ -34,3 +34,17 @@ export function toneOf(words) {
   const text = String(words ?? "").slice(-600), glad = (text.match(GLAD) ?? []).length, sorry = (text.match(SORRY) ?? []).length;
   return glad + sorry ? (glad - sorry) / (glad + sorry) : 0;
 }
+
+/** A brief orienting movement at the beginning of a turn. No timers run in
+ * the background. The caller advances age only while motion is enabled. */
+export function attentionOf(state, age, focus = 0) {
+  const t = Math.max(0, age);
+  const nod = Math.sin(Math.min(1, t / .68) * Math.PI) ** 2;
+  const gaze = Math.sin(Math.min(1, t / 1.4) * Math.PI) ** 2;
+  if (state === "listening") return { x: 0, y: .08, pitch: .062 * nod, roll: .018 * gaze };
+  if (state === "speaking") return { x: -.10 * (1 - gaze), y: .05, pitch: .047 * nod, roll: -.014 * gaze };
+  if (state === "tool") return { x: -.83, y: Math.max(-.75, Math.min(.75, focus)), pitch: 0, roll: -.024 };
+  if (state === "thinking") return { x: -.32 - .24 * gaze, y: .18 + .38 * gaze, pitch: 0, roll: -.02 * gaze };
+  if (state === "aegis" || state === "error") return { x: 0, y: 0, pitch: .02 * nod, roll: 0 };
+  return null;
+}
