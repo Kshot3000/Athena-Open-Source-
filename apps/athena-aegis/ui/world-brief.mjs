@@ -6,6 +6,7 @@
 // asks a follow-up, and then it gets the same facts as quoted data.
 import { isPlace } from "./where-to.mjs";
 import { DAY, LAYERS, ago } from "./world-feeds.mjs";
+import { HERE, parseLayerAsk, parseSafetyAsk } from "./world-asks.mjs";
 import { gameLine, parseGamesAsk, topGame } from "./world-live.mjs";
 import { countryCalled, countryNamed, spokenCountry } from "./world-places.mjs";
 
@@ -62,6 +63,8 @@ export function parseRecent(text) {
   const kind = RECENT.find(([, pattern]) => pattern.test(ask))?.[0];
   return kind ? { action: "recent", kind: kind.id, hours: /\b(?:today|now|tonight|currently)\b/i.test(ask) && kind.id === "quakes" ? 24 : 168 } : null;
 }
+/** "Show volcanoes" only switched on a layer that is always on: she answers it like "show me". */
+const recentAsk = ask => parseRecent(ask) ?? (/^show (?!me\b)/i.test(ask) ? parseRecent(ask.replace(/^show /i, "show me ")) : null);
 export const recentLayers = id => KINDS.find(kind => kind.id === id).layers;
 /** What the live layers hold of one kind: { list, text }, strongest or newest first. */
 export function recentScript({ kind: id, hours }, items, now) {
@@ -74,6 +77,11 @@ export function recentScript({ kind: id, hours }, items, now) {
   return { list, text: `${from} ${from.includes(" and ") ? "list" : "lists"} ${list.length} ${list.length === 1 ? kind.name : many} ${span}. ${id === "quakes" ? "The strongest is" : "The newest report is"} ${lead.title}${lead.time ? `, ${ago(lead.time, now)}` : ""}.${more.length ? ` Others: ${more.join("; ")}.` : ""}` };
 }
 
+/** "Show me the cameras in London", or null. */
+function cameraAsk(ask) {
+  const hit = new RegExp(`^${LEAD}(?:show me |show |open |look through |(?:are there )?any |are there )?(?:the |a |some )?(?:live |street |traffic |city |public )*(?:cameras?|cctv|webcams?)(?: (?:in|of|from|at|for) (?:the )?(.{2,40}))?$`, "i").exec(ask) ?? new RegExp(`^${LEAD}(?:show me |show |open )(?:the )?(.{2,30}?)(?:'s)? (?:live |street |traffic )*(?:cameras?|webcams?)$`, "i").exec(ask);
+  return hit ? { action: "cameras", name: hit[1]?.replace(/ (?:live|street|traffic|city|public)$/i, "") ?? "" } : null;
+}
 /** A chat message that asks for the World view, or null. */
 export function parseWorldRequest(text) {
   const ask = tidy(text);
@@ -88,8 +96,11 @@ export function parseWorldRequest(text) {
   const command = /^\/world (.{2,80})$/i.exec(ask);
   if (command) return { action: "command", text: command[1] };
   // Only what clearly belongs on a globe leaves the chat.
+  // WORLD-ASK-1: her layers, how safe a country is, and the street cameras of a place.
+  const cameras = cameraAsk(ask), street = cameras && (/\b(?:street|traffic|city|public)\b|\bcctv\b/i.test(ask) || !!cameras.name && isPlace(cameras.name, true));
+  if (street || parseSafetyAsk(ask) || parseLayerAsk(ask)) return { action: "command", text: ask };
   const rides = ride(ask), about = new RegExp(`^${LEAD}(?:fly(?: me)? to|take me to|brief me on) (.{2,40})$`, "i").exec(ask);
-  return quakes(ask) || parseRecent(ask) || wind(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || new RegExp(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
+  return quakes(ask) || recentAsk(ask) || wind(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || new RegExp(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
 }
 
 const LAYER_WORDS = [
@@ -117,17 +128,16 @@ export function parseWorldCommand(text) {
   const step = /^(?:please )?(?:(zoom in|zoom closer|(?:(?:go|get|come|move|fly|bring me|take me) )?(?:in )?(?:closer|nearer|lower))|zoom out|(?:zoom|(?:go|get|move|fly|pull|take me) )?(?:back|out|up|higher|farther|further)(?: (?:away|out|back))?)((?: (?:a (?:bit|little|lot|touch)|much|way|some|more|again|please|now|here|on (?:this|that|it)))*)$/i.exec(ask);
   if (step && !/^(?:(?:go |get )?back|up|out)\b/i.test(ask)) return { action: "zoom", closer: !!step[1], far: /\b(?:lot|much|way)\b/i.test(step[2]) };
   if (look) return { action: "look", look: look[2] || !look[1] || /nat|norm/i.test(look[1]) ? "natural" : /night/i.test(look[1]) ? "night" : "thermal" };
-  const moving = wind(ask) ?? ride(ask) ?? quakes(ask) ?? parseRecent(ask);
+  const moving = wind(ask) ?? ride(ask) ?? quakes(ask) ?? recentAsk(ask);
   if (moving) return moving;
   const on = /^brief me (?:on|about) (.{2,40})$/i.exec(ask), land = on && countryCalled(on[1]);
   if (land) return { action: "brief", country: land };
   const games = parseGamesAsk(ask);
   if (games) return games;
-  const cameras = new RegExp(`^${LEAD}(?:show me |show |open |look through )?(?:the |a |some )?(?:live |street |traffic |city |public )*(?:cameras?|cctv|webcams?)(?: (?:in|of|from|at|for) (?:the )?(.{2,40}))?$`, "i").exec(ask) ?? new RegExp(`^${LEAD}(?:show me |show |open )(?:the )?(.{2,30}?)(?:'s)? (?:live |street |traffic )*(?:cameras?|webcams?)$`, "i").exec(ask);
-  if (cameras) return { action: "cameras", name: cameras[1]?.replace(/ (?:live|street|traffic|city|public)$/i, "") ?? "" };
-  const safe = /^(?:how (?:safe|dangerous|stable|unstable) is|is it safe (?:to (?:go|travel|fly) to|in)|(?:travel (?:advice|advisory|warnings?)|safety) (?:for|in|about)) (?:it (?:in|to go to) )?(.{2,40}?)(?: (?:right now|now|today|these days))?$/i.exec(ask) ?? /^is (.{2,40}?) (?:safe|dangerous|stable)(?: (?:to (?:visit|travel to|go to)|right now|now|today))*$/i.exec(ask);
-  const judged = safe && countryCalled(safe[1]);
-  if (judged) return { action: "safety", country: judged };
+  const cameras = cameraAsk(ask), judged = cameras ? null : parseSafetyAsk(ask, { loose: true });
+  if (cameras ?? judged) return cameras ?? judged;
+  const shown = parseLayerAsk(ask, { loose: true });
+  if (shown) return shown;
   const toggle = TOGGLE.exec(ask);
   if (toggle) {
     const layer = LAYER_WORDS.find(([, pattern]) => pattern.test(toggle[2]))?.[0];
@@ -151,7 +161,8 @@ export function parseGlobeAsk(what) {
   const plan = parseWorldCommand(what);
   if (plan?.action === "ask") return /^[\p{L}\p{N} .,'’-]{2,60}$/u.test(plan.text) ? { action: "find", name: plan.text } : null;
   if (plan?.action === "home") return { action: "brief", country: null };
-  if (plan?.action === "layer") return plan.on ? plan : null;
+  // Where the owner lives is not hers to look up for the model.
+  if (plan?.action === "layer") return plan.on && plan.near !== HERE ? plan : null;
   return plan && !["stop", "live", "look"].includes(plan.action) && (plan.action !== "ride" || plan.target) ? plan : null;
 }
 const GLOBE_WORDS = new Set("a about an any around at brief earthquake earthquakes flight flights follow fly for from go happening in is jet jetstream latest live look map me my near nearby news now of on plane planes quake quakes recent show space station storm storms stream strongest take the there this to today track week what whats where wind winds world".split(" "));

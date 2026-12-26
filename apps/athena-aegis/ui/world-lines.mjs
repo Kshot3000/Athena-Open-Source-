@@ -68,7 +68,7 @@ export function parseLines(rows, layer) {
     if (!lines.length || !row.name) return [];
     const lands = row.lands.map(plain), long = `${row.km.toLocaleString("en-US")} km`;
     return [{
-      id: `${layer}:${i}`, layer, title: row.name, kind: row.kind ?? "cable", km: row.km, ...middleOf(lines), lines, time: null, weight: 0.2,
+      id: `${layer}:${i}`, layer, title: row.name, kind: row.kind ?? "cable", km: row.km, ...middleOf(lines), lines, time: null, weight: 0.2, lands: row.lands,
       facts: [
         layer === "cables" ? `Undersea cable, ${long} of it mapped` : `${KIND[row.kind]}${row.building ? ", being built" : ""}, ${long}`,
         ...(row.owner ? [`${layer === "cables" ? "Run by" : "Owned by"} ${row.owner}`] : []),
