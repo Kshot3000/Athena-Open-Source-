@@ -44,6 +44,7 @@ weather tool.
 | Coins | CoinGecko, then Coinbase | Coinbase gives a price only. |
 | Currencies | Yahoo Finance, then Coinbase | Coinbase gives no time, so the time of the lookup is shown. |
 | Weather, places | Open-Meteo | Daily limit per internet address. |
+| Air quality, pollen | Open-Meteo, from CAMS | A computed forecast, not a sensor in your street. Pollen for Europe only. |
 
 None needs an account or key. `src-tauri/src/now_feeds.rs` builds every
 address from a fixed list; the renderer names a kind and a short query,
@@ -94,11 +95,36 @@ She answers the thing that was asked, first, and in one or two sentences:
 Yes and no come from the forecast's own chance: 55% and up is likely, 30% is
 maybe, under 15% is no. Everything reaches 7 days; a day after that is said to
 be too far. UV words and the advice from 3 up are the World Health
-Organization's. Air quality, pollen and official warnings are not part of this
-forecast and go to her model. English only.
+Organization's. Official warnings are not part of this forecast and go to her
+model. English only.
 
 `ui/weather-ask.mjs` reads the question, `ui/weather-words.mjs` answers it.
 Tests: `tests/weather-ask.test.mjs`.
+
+## Air quality and pollen (AIR-POLLEN-1)
+
+- **The air:** "how's the air quality", "what's the AQI in Denver", "is the
+  air safe to breathe", "air quality tomorrow"
+- **Smoke:** "is it smoky outside", "is there wildfire smoke in Denver"
+- **Pollen:** "pollen count", "is the grass pollen high in London", "how bad
+  are allergies today"
+- **Then only the change:** "what about tomorrow?", "and in Boston?"
+
+The number is the US Air Quality Index everywhere, and the advice beside it
+follows the US agency AirNow. If the air gets a step worse later today, she
+says when. Smoke is told as fine particles: the figures cannot say where
+those come from, and a fire close by may not show, so she says both.
+
+Pollen covers alder, birch, olive, grass, mugwort and ragweed, in Europe and
+in pollen season only. Elsewhere she says that she cannot look it up and gives
+the air quality. The words low to very high follow the US National Allergy
+Bureau, for the average of the day. Both reach about 5 days.
+
+The figures come from Open-Meteo, computed by the Copernicus Atmosphere
+Monitoring Service (CAMS). `ui/air.mjs` reads and words them; the weather card
+in Right now has a button to each. English only. The address was written from
+Open-Meteo's documentation and has not answered a live question yet.
+Tests: `tests/air.test.mjs`.
 
 ## Games (NOW-GAMES-1)
 

@@ -106,6 +106,13 @@ now | any storms coming
 now | what will the weather be at 6pm
 now | is it a good day for a bike ride
 now | how much snow are we getting on Friday
+now | how's the air quality
+now | what's the AQI in Denver
+now | is the air safe to breathe today
+now | is it smoky outside
+now | is the pollen high today
+now | how bad are allergies today
+chat | what is air pollution
 chat | what's the best time to run a marathon
 chat | is it a good time to buy a house
 now | what's bitcoin at

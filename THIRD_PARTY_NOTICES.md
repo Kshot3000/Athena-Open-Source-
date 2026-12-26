@@ -63,6 +63,10 @@ TfL ("Powered by TfL Open Data", TfL's own open data licence), Fintraffic /
 digitraffic.fi (CC BY 4.0), Caltrans and Hong Kong's Transport Department
 (data.gov.hk).
 
+Air quality and pollen in Right now: Open-Meteo (CC BY 4.0), generated using
+Copernicus Atmosphere Monitoring Service information. Neither the European
+Commission nor ECMWF is responsible for any use made of it.
+
 World's place cards use Open-Meteo (weather and place search, data CC BY 4.0;
 its free service is for non-commercial use) and Wikipedia (text CC BY-SA 4.0,
 linked on the card). Close-up pictures: EOxCloudless, https://cloudless.eox.at,

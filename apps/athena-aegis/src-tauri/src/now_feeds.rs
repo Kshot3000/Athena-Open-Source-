@@ -205,12 +205,20 @@ pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f6
             ("q", &research_feed::check_topic(query)?), ("quotesCount", "6"), ("newsCount", "0")], 3600),
         "place" => build("https://geocoding-api.open-meteo.com/v1/search", &[
             ("name", &research_feed::check_topic(query)?), ("count", "10"), ("language", "en"), ("format", "json")], 3600),
-        "weather" => {
+        "weather" | "air" => {
             let (Some(lat), Some(lon)) = (latitude, longitude) else { return Err("Athena needs a place for the weather.".into()) };
             if !lat.is_finite() || !lon.is_finite() || !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
                 return Err("That is not a place on Earth.".into());
             }
             // About a kilometre: enough for a forecast, no street address.
+            if kind == "air" {
+                // AIR-POLLEN-1: pollen comes for Europe only, in its season.
+                return build("https://air-quality-api.open-meteo.com/v1/air-quality", &[
+                    ("latitude", &format!("{lat:.2}")), ("longitude", &format!("{lon:.2}")),
+                    ("current", "us_aqi,us_aqi_pm2_5,us_aqi_pm10,us_aqi_ozone,us_aqi_nitrogen_dioxide,us_aqi_carbon_monoxide,us_aqi_sulphur_dioxide,pm2_5,ozone"),
+                    ("hourly", "us_aqi,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen"),
+                    ("timezone", "auto"), ("timeformat", "unixtime"), ("forecast_days", "5")], 1800);
+            }
             build("https://api.open-meteo.com/v1/forecast", &[
                 ("latitude", &format!("{lat:.2}")), ("longitude", &format!("{lon:.2}")),
                 ("current", "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day"),
@@ -303,7 +311,7 @@ mod tests {
             ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"), ("rates", "", "api.coinbase.com"), ("quote", "USDMXN=X", "query1.finance.yahoo.com"),
             ("quote", "^GSPC", "query1.finance.yahoo.com"), ("company", "Apple", "query1.finance.yahoo.com"),
             ("candles", "BTC-USD:5d", "query1.finance.yahoo.com"), ("candles", "^GSPC:max", "query1.finance.yahoo.com"), ("sparks", "AAPL,^IXIC,NIGHT39064-USD", "query1.finance.yahoo.com"), ("movers", "gainers", "query1.finance.yahoo.com"),
-            ("place", "Denver", "geocoding-api.open-meteo.com"), ("weather", "", "api.open-meteo.com"),
+            ("place", "Denver", "geocoding-api.open-meteo.com"), ("weather", "", "api.open-meteo.com"), ("air", "", "air-quality-api.open-meteo.com"),
         ] {
             let url = url(kind, query);
             assert_eq!((url.scheme(), url.host_str().unwrap()), ("https", host), "{kind}");
@@ -338,7 +346,7 @@ mod tests {
         let weather = url("weather", "");
         assert!(weather.query_pairs().any(|(k, v)| k == "latitude" && v == "39.74"));
         for (lat, lon) in [(None, None), (Some(1.0), None), (Some(f64::NAN), Some(0.0)), (Some(91.0), Some(0.0))] {
-            assert!(plan("weather", "", lat, lon, NOW).is_err());
+            assert!(plan("weather", "", lat, lon, NOW).is_err() && plan("air", "", lat, lon, NOW).is_err());
         }
     }
 

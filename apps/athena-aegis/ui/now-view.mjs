@@ -19,6 +19,7 @@ import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
 import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
 import { weatherAnswer } from "./weather-words.mjs";
+import { AIR_ASKS, AIR_SOURCE, airAnswer, airPicture, parseAir } from "./air.mjs";
 
 export const NOW_PLACE_KEY = "athena.now.place.v1";
 const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
@@ -64,6 +65,7 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
       return { ...(value ?? { name: city.name, region: "", country: "", code: "", lat: city.lat, lon: city.lon, zone: city.zone }), guess: true };
     },
     async weather(place) { const got = await get("weather", "", parseWeather, place); return { ...got, items: [got.value], withheld: 0, place }; },
+    async air(place) { const got = await get("air", "", parseAir, place); return { ...got, items: [got.value], withheld: 0, place }; },
     async news(topic) { const got = await get("news", topic, text => parseHeadlines(text, now())); return screened(got, got.value); },
     async search(query) { const got = await get("search", query, text => parseHeadlines(text, now())); return screened(got, got.value); },
     async slate(kind, query, id) { const got = await get(kind, query, text => parseScores(text, id)); return screened(got, got.value); },
@@ -128,6 +130,7 @@ export function planCards(request, look, place) {
   const news = (topic, more = {}) => ({ id: `news-${topic}`, title: labelOf(topic), kind: "news", load: () => look.news(topic), say: d => d.items.length ? `${topic === "top" ? "Top stories" : labelOf(topic)}. ${headlineSpeech(d.items)}` : `No ${labelOf(topic)} headlines came back.`, write: d => `${topic === "top" ? "Top stories" : labelOf(topic)} right now, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}`, ...more });
   const search = (query, more = {}) => ({ id: "search", title: `News: ${query}`, kind: "news", deeper: query, load: () => look.search(query), say: d => d.items.length ? `Here is the latest on ${query}. ${headlineSpeech(d.items)}` : `I found no headlines about ${query} in the last week.`, write: d => d.items.length ? `The latest on ${query}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines about ${query} in the last week.`, ...more });
   const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => (more.sun ? sunWords(d.place, d.items[0], when, more.sun) : (more.asked && weatherAnswer(d.place, d.items[0], more.asked)) || weatherWords(d.place, d.items[0], when, more.wear, more.hour)), ...more });
+  const air = said => ({ id: "air", title: said.about === "pollen" ? "Pollen" : "Air quality", kind: "air", big: true, when: said.when, asked: said, load: async () => look.air(await place()), say: d => airAnswer(d.place, d.items[0], said) });
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
   const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
@@ -136,7 +139,8 @@ export function planCards(request, look, place) {
     write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
   switch (request.kind) {
-    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: request.wear }), ...(request.hour !== undefined && { hour: request.hour }), ...(request.sun && { sun: request.sun }), ...((request.about || request.part || request.hour !== undefined && !request.wear) && { asked: request }) })] };
+    case "weather": if (AIR_ASKS.includes(request.about)) return { topic: "weather", cards: [air(request)] };
+      return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: request.wear }), ...(request.hour !== undefined && { hour: request.hour }), ...(request.sun && { sun: request.sun }), ...((request.about || request.part || request.hour !== undefined && !request.wear) && { asked: request }) })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "fx": return { topic: "markets", cards: [{ id: "answer", title: "Exchange rate", kind: "fx", big: true, load: () => look.abroad(request), say: d => moneyWords(d.items[0], stamp(d.items[0].time)), write: d => `${moneyWords(d.items[0], stamp(d.items[0].time))} Banks and card companies usually give a little less.` }, markets()] };
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
@@ -186,11 +190,28 @@ export function createNow(root, host) {
   // --- Cards
   function heading(card, data) {
     const head = make("header"), title = make("h3", "", card.title), meta = make("small");
-    if (data) meta.textContent = [...new Set(data.items.map(i => i.source).concat(card.kind === "weather" ? ["Open-Meteo"] : []).filter(Boolean))].concat(`${data.stale ? "older copy from " : ""}${stamp(data.at)}`).join(" · ");
+    if (data) meta.textContent = [...new Set(data.items.map(i => i.source).concat(card.kind === "weather" ? ["Open-Meteo"] : card.kind === "air" ? [AIR_SOURCE] : []).filter(Boolean))].concat(`${data.stale ? "older copy from " : ""}${stamp(data.at)}`).join(" · ");
     head.append(title, meta); return head;
   }
   function delta(change) { const node = make("span", "now-delta", changeText(change)); node.dataset.way = direction(change); return node; }
+  /** From the weather to the air and back, for the place that is shown. */
+  function airDoors(here) {
+    const row = make("div", "now-doors"), place = request?.place ?? "";
+    for (const [id, text] of [["", "Weather"], ["air", "Air quality"], ["pollen", "Pollen"]]) if (id !== here) row.append(button(text, () => ask({ kind: "weather", when: "now", place, ...(id && { about: id }) })));
+    return row;
+  }
   const draw = {
+    air(data, card) {
+      const w = data.items[0], look = airPicture(w, card.asked), out = make("div", "now-weather now-air"), main = make("div", "now-main"), side = make("div", "now-side"), top = make("div", "now-temp"), words = make("div"), facts = make("dl", "now-facts"), days = make("ul", "now-days");
+      words.append(make("strong", "", look.under), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
+      top.append(make("b", look.word ? "now-word" : "", look.big), words); top.dataset.way = look.way;
+      for (const [name, value] of look.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
+      main.append(top, ...(look.care ? [make("p", "now-said", look.care)] : []), facts);
+      if (look.line) { const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...look.line.ends.map(text => make("span", "", text))); main.append(lineChart(look.line.values, look.line), axis); }
+      main.append(airDoors(look.title === "Pollen" ? "pollen" : "air"));
+      for (const day of look.days) { const row = make("li"); row.append(make("span", "", day.name), make("b", "", day.value), make("span", "", day.word)); row.toggleAttribute("data-asked", day.asked); days.append(row); }
+      side.append(days, cityForm()); out.append(main, side); return out;
+    },
     weather(data, card) {
       const w = data.items[0], f = usesFahrenheit(data.place), about = card.big ? daysAsked(w, card.when) : [], ahead = dayAhead(w, card.when, card.big), bright = !!ahead || w.day, sky = skyFor((ahead ?? w).code), out = make("div", "now-weather"), scene = make("canvas", "now-sky"), top = make("div", "now-temp"), words = make("div");
       scene.setAttribute("aria-hidden", "true"); painters.push(weatherSky(scene, sky.icon, bright)); out.dataset.sky = sky.icon; out.dataset.day = String(bright);
@@ -210,6 +231,7 @@ export function createNow(root, host) {
         row.toggleAttribute("data-asked", !!i && about.includes(i)); days.append(row);
       });
       const main = make("div", "now-main"); main.append(top, facts, hours, axis);
+      if (card.big) main.append(airDoors(""));
       const form = make("form", "now-place"), label = make("label", "sr-only", "City for the weather"), input = make("input"), set = make("button", "", "Set city");
       label.htmlFor = input.id = "now-city"; input.maxLength = 60; input.autocomplete = "off"; input.placeholder = "Another city"; set.type = "submit"; form.append(label, input, set);
       form.addEventListener("submit", event => { event.preventDefault(); if (input.value.trim()) void setCity(input.value.trim()); });
@@ -307,7 +329,7 @@ export function createNow(root, host) {
       entry.drawn = true;
     } else if (error) {
       parts.push(make("p", "now-empty", cards.some(other => other.data) ? besideOthers(error) : plainReason(error)));
-      if (card.kind === "weather") parts.push(cityForm());
+      if (["weather", "air"].includes(card.kind)) parts.push(cityForm());
     } else parts.push(make("p", "now-empty", "Checking…"));
     node.replaceChildren(...parts); paintSkies(performance.now());
   }
@@ -321,7 +343,8 @@ export function createNow(root, host) {
     if (!gate.ok) return say(gate.reason, "error");
     say(`Finding ${text}…`);
     try { keepPlace(await look.place(text)); } catch (error) { return say(reasonOf(error), "error"); }
-    document.activeElement?.blur?.(); void show({ kind: "weather", when: "now", place: "" });
+    document.activeElement?.blur?.(); const air = cards[0]?.card.kind === "air" && cards[0].card.asked;
+    void show({ kind: "weather", when: "now", place: "", ...(air && { about: air.about, ...(air.plant && { plant: air.plant }) }) });
   }
 
   function paintSkies(ms) { for (const painter of painters) painter(ms); }
@@ -424,7 +447,7 @@ export function createNow(root, host) {
   /** What goes in the conversation once a lookup has finished. */
   function written({ card, data, error }) {
     if (!data) return `I couldn't get that. ${plainReason(error)}`;
-    const source = card.kind !== "news" ? ` Source: ${[...new Set(data.items.map(i => i.source))].filter(Boolean).join(", ") || (card.kind === "weather" ? "Open-Meteo" : "ESPN")}${data.stale ? `, an older copy from ${stamp(data.at)}` : ""}.` : "";
+    const source = card.kind !== "news" ? ` Source: ${[...new Set(data.items.map(i => i.source))].filter(Boolean).join(", ") || ({ weather: "Open-Meteo", air: AIR_SOURCE }[card.kind] ?? "ESPN")}${data.stale ? `, an older copy from ${stamp(data.at)}` : ""}.` : "";
     return `${(card.write ?? card.say)(data)}${card.write && card.kind === "games" ? "" : source}`;
   }
   // ANSWER-SCENES-1: her own screen can show one answer as a scene. It needs
@@ -433,7 +456,7 @@ export function createNow(root, host) {
     (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
   async function answer(next) {
     const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
-    try { const data = await card.load(); return { kind: card.kind, when: card.when, tell: card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.hour !== undefined || /^next /.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
+    try { const data = await card.load(); return { kind: card.kind, when: card.when, asked: card.asked, tell: card.kind === "air" || card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.hour !== undefined || /^next /.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
     catch (error) { const text = written({ card, error: reasonOf(error) }); return { kind: card.kind, data: null, spoken: text, text }; }
   }
 

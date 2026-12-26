@@ -38,7 +38,7 @@ test("everyday weather wordings are read as one lookup", () => {
 
 test("talk that only sounds like weather goes on to her model", () => {
   for (const ask of ["is it clear", "is it nice", "is it good", "will it stop", "will it storm the castle", "good time to buy a house", "what's the best time to run", "is it okay to eat out", "what's the high score", "low", "any snow leopards left",
-    "weather for my trip", "how much snow did we get", "will it rain on my wedding day", "how cold is it in the freezer", "is it windy in the garage", "is there going to be a storm in the stock market", "what's the temperature of the sun", "how long will it take", "air quality today"]) assert.equal(parseNowRequest(ask), null, ask);
+    "weather for my trip", "how much snow did we get", "will it rain on my wedding day", "how cold is it in the freezer", "is it windy in the garage", "is there going to be a storm in the stock market", "what's the temperature of the sun", "how long will it take"]) assert.equal(parseNowRequest(ask), null, ask);
 });
 
 test("the answer is about what was asked", () => {

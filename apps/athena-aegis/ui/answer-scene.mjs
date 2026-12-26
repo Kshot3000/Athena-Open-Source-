@@ -8,6 +8,7 @@
 // only light the line that is already there.
 
 import { aheadLabel, changeText, dayAhead, dayDetail, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
+import { AIR_SOURCE, airPicture } from "./air.mjs";
 import { bothWays, figure, inWords, moneyName, sharedWords } from "./money-abroad.mjs";
 import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
 
@@ -15,7 +16,7 @@ export const RIBBON = 128;    // points of the line her stars follow
 const TILES = 7;              // days shown
 
 /** What a finished lookup looks like as a scene, or null when it has none. */
-export function sceneOf({ kind, data, when = "now", tell = false } = {}) {
+export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } = {}) {
   const item = data?.items?.[0];
   if (!item) return null;
   const from = source => `${source} · ${data.stale ? "older copy from " : ""}${stamp(data.at)}`;
@@ -29,6 +30,11 @@ export function sceneOf({ kind, data, when = "now", tell = false } = {}) {
       days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? placeTime(day.time, item.offset, { weekday: "short" }) : "Today", ...skyFor(day.code),
         high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "", asked: !!i && asked.includes(i) })),
     };
+  }
+  if (kind === "air") {
+    const look = airPicture(item, asked);
+    return { kind, tell, sky: null, title: placeLabel(data.place), note: `${look.title}${data.place.guess ? " · Guessed from your time zone" : ""}`, big: look.big, word: look.word, under: look.under, way: look.way,
+      facts: look.facts, source: from(AIR_SOURCE), line: look.line ?? { values: [] }, days: [] };
   }
   if (kind === "price") {
     const coin = item.kind === "coin", money = value => priceText({ ...item, price: value }), fact = (name, value) => value === null || value === undefined ? [] : [[name, money(value)]];
@@ -75,7 +81,7 @@ export function createScene(box, sky, { close, more, talk }) {
     const head = make("header"), shut = button("×", close, "oly-round"), big = make("p", "scene-big", scene.big), under = make("p", "scene-under", scene.under);
     shut.setAttribute("aria-label", "Close this answer");
     head.append(make("h2", "", scene.title), make("small", "", scene.note), shut);
-    under.dataset.way = scene.way;
+    under.dataset.way = scene.way; big.toggleAttribute("data-word", !!scene.word);
     const facts = make("dl", "scene-facts");
     for (const [name, value] of scene.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
     // The big number says it; the full sentence is what she speaks. Asked when
