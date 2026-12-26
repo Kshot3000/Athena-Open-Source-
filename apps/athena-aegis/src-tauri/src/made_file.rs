@@ -16,6 +16,7 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("jpg", "Photo", "image/jpeg"),
     ("ged", "Family tree (GEDCOM)", "text/vnd.familysearch.gedcom"),
     ("webm", "Video", "video/webm"),
+    ("wav", "Sound", "audio/wav"),
     ("md", "Markdown", "text/markdown"),
     ("txt", "Text", "text/plain"),
     ("html", "Web page", "text/html"),
@@ -97,7 +98,7 @@ mod tests {
     use super::*;
     #[test]
     fn names_are_plain_and_of_a_known_type() {
-        for name in ["The Birth of Black Holes.pptx", "Déjà vu.docx", "a.b.xlsx", "Lease (new).pdf", "Athena.png", "Beach edited.jpg", "Waves on a lighthouse.webm", "Athena 2026-12-22.athena-backup"] { assert!(checked_name(name).is_ok(), "{name}"); }
+        for name in ["The Birth of Black Holes.pptx", "Déjà vu.docx", "a.b.xlsx", "Lease (new).pdf", "Athena.png", "Beach edited.jpg", "Waves on a lighthouse.webm", "Shopping ideas.wav", "Athena 2026-12-22.athena-backup"] { assert!(checked_name(name).is_ok(), "{name}"); }
         for name in ["", ".pptx", "a.exe", "a.PPTX", "../a.docx", "C:\\a.docx", "a/b.md", "con.txt", "COM1.x.txt", "nul .md", "a..png", "a .png", " a.png", "a\u{0}.png", "a.docx.lnk"] { assert!(checked_name(name).is_err(), "{name:?}"); }
         assert!(checked_name(&format!("{}.md", "a".repeat(130))).is_err());
     }

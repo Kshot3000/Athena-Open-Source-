@@ -925,6 +925,12 @@ the licenses recorded in `athena/models.json`.
 - One bundled file of 62 KB in `apps/athena-aegis/ui/vendor/fsrs/` with both licences and `manifest.json` (SHA-256 of
   both files); `apps/athena-aegis/scripts/build-fsrs.mjs` checks npm's own SHA-512 and is the only way they change.
 
+## wavesurfer.js (the Voice recorder page, VOICE-NOTES-1)
+
+- wavesurfer.js 8.1.6 with its Regions plugin, copyright (c) 2012-2023 katspaugh and contributors, BSD-3-Clause. It draws a recording and the parts of it that are marked or cut.
+- Source: https://github.com/katspaugh/wavesurfer.js, taken from the npm registry as published (`wavesurfer.js@8.1.6`, integrity in `apps/athena-aegis/scripts/vendor-wavesurfer.mjs`).
+- `ui/vendor/wavesurfer/`: 79 KB, each file pinned by SHA-256 in `manifest.json`, the licence beside it. It loads when a recording is first opened. It is given sound from this device only and fetches nothing.
+
 ## IronCalc (the Spreadsheets page, SPREADSHEET-1)
 
 - IronCalc 0.9.1, https://github.com/ironcalc/IronCalc, npm `@ironcalc/wasm-xlsx`. MIT or Apache-2.0, used here under

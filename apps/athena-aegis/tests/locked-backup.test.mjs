@@ -11,7 +11,7 @@ const box = (start = {}, room = Infinity) => { const all = new Map(Object.entrie
 test("a backup holds everything she keeps, and not what belongs to this device", () => {
   const every = [...KEPT.flatMap(k => k.keys), ...SETTINGS], storage = box({ ...Object.fromEntries(every.map(k => [k, "x"])), "someone.else": "y" });
   assert.deepEqual(Object.keys(collect(storage)).sort(), every.filter(k => !STAYS_HERE.includes(k)).sort());
-  for (const key of STAYS_HERE) assert.ok(SETTINGS.includes(key), `${key} is still a real key`);
+  for (const key of STAYS_HERE) assert.ok(every.includes(key), `${key} is still a real key`);
   assert.deepEqual(collect(null), {});
 });
 

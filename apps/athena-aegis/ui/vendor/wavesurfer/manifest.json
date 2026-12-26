@@ -1,0 +1,8 @@
+{
+ "project": "wavesurfer.js 8.1.6",
+ "files": {
+  "wavesurfer.mjs": "d581b73ba8adf3ceef64f114463ed7b79355653e2e056f45d6c2677df754fb06",
+  "regions.mjs": "9946691a0879322aa525f22cb4f78df2844e9c2f01534d05863a51ad7a62fba6",
+  "LICENSE": "0fc992dc27cc34dde78bfeb024b4cadff6320f0dcbee2f1228efaeb533ca1364"
+ }
+}
