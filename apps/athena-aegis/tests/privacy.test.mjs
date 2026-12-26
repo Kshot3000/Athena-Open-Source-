@@ -101,6 +101,6 @@ test("the page answers with a figure first, and what is empty is one line that o
 });
 
 test("every reason for a request has a mark, and an unknown page is the web", () => {
-  assert.deepEqual(["Web search", "Weather", "Air quality and pollen", "World news", "Scores and odds", "Crypto prices and exchange rates", "A page she opened", "Download of a map", "A free book you chose", "Your linked email", "Check for a newer Athena"].map(markFor),
-    ["search", "weather", "weather", "pulse", "sports", "markets", "web", "map", "books", "mail", "updates"]);
+  assert.deepEqual(["Web search", "Weather", "Air quality and pollen", "World news", "Scores and odds", "Crypto prices and exchange rates", "A page she opened", "Download of a map", "A free book you chose", "Your linked email", "Check for a newer Athena", "Aircraft"].map(markFor),
+    ["search", "weather", "weather", "pulse", "sports", "markets", "web", "map", "books", "mail", "updates", "world"]);
 });

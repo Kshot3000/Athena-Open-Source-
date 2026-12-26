@@ -5,7 +5,7 @@ import { olympusMark } from "./olympus-entities.mjs";
 const PAGE = 40;
 const BIN = `<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.8h12M8 5.8V4h4v1.8M5.6 5.8l.7 10.2h7.4l.7-10.2M8.6 8.8v4.4M11.4 8.8v4.4"/></svg>`;
 /** PRIVACY-LOOK-1: the marks of the menu, by what a request was for. The first that fits; a page she read is the web. */
-const FOR = Object.freeze([[/calendar/i, "calendar"], [/email/i, "mail"], [/book/i, "books"], [/law|court|rules/i, "law"], [/^(?:web search|looking)/i, "search"], [/weather|air|wind|clouds/i, "weather"], [/scores/i, "sports"], [/price|rates/i, "markets"],
+const FOR = Object.freeze([[/calendar/i, "calendar"], [/email/i, "mail"], [/book/i, "books"], [/law|court|rules/i, "law"], [/^(?:web search|looking)/i, "search"], [/weather|\bair\b|wind|clouds/i, "weather"], [/scores/i, "sports"], [/price|rates/i, "markets"],
   [/map|place|satellite pictures/i, "map"], [/news|headlines|posted/i, "pulse"], [/newer athena|download/i, "updates"], [/earthquakes|natural|disaster|fires|aircraft|satellites|camera|country/i, "world"]]);
 export const markFor = why => FOR.find(([words]) => words.test(why))?.[1] ?? "web";
 
@@ -13,7 +13,7 @@ export function createPrivacy(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-privacy]")].map(node => [node.dataset.privacy, node]));
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, label, act, className = "") => { const node = make("button", className, text); node.type = "button"; if (label) node.setAttribute("aria-label", label); node.addEventListener("click", act); return node; };
-  let online = admitOnline(null), known = false, page = "kept", shown = PAGE, sure = "", sureTimer = 0;
+  let online = admitOnline(null), known = false, shown = PAGE, sure = "", sureTimer = 0;
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const day = at => new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(at);
   const clock = at => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(at);
@@ -43,7 +43,7 @@ export function createPrivacy(root, host) {
       ? `Nothing goes to the internet until you switch this off.${host.shared() ? " Your own devices still share notes and lists over your Wi-Fi." : ""}` : "She may use the internet for lookups, downloads and updates.";
   }
   /** On a phone the two lists are two pages, or the second would start far below the first. */
-  function turn(to) { page = to; root.dataset.page = to; for (const [node, name] of [[ui.keptTab, "kept"], [ui.onlineTab, "online"]]) node.setAttribute("aria-pressed", String(name === to)); }
+  function turn(to) { root.dataset.page = to; for (const [node, name] of [[ui.keptTab, "kept"], [ui.onlineTab, "online"]]) node.setAttribute("aria-pressed", String(name === to)); }
   function drawKept() {
     const empty = []; let kinds = 0;
     ui.kept.replaceChildren(...KEPT.flatMap(kind => {
