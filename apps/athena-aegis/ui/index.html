@@ -1703,13 +1703,13 @@
 </dialog>
 <dialog class="diagnostics-dialog" id="diagnostics-dialog" aria-labelledby="diagnostics-heading" closedby="any">
   <div class="dialog-head"><h2 id="diagnostics-heading">System readiness</h2><button type="button" id="diagnostics-close" aria-label="Close system readiness">×</button></div>
-  <p id="diagnostics-device" class="diagnostics-device">Device information pending</p>
-  <p id="diagnostics-status" class="diagnostics-status" role="status" aria-live="polite">Only this device is checked. No information is uploaded.</p>
+  <div id="diagnostics-answer" class="diagnostics-answer" role="status" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><strong id="diagnostics-verdict">Looking her over</strong><p id="diagnostics-status"></p></div>
   <ul id="diagnostics-details" class="diagnostics-list" aria-label="Readiness checks"></ul>
   <div class="diagnostics-actions">
-    <button type="button" id="diagnostics-run">Run checks again</button>
-    <button type="button" id="diagnostics-filter" aria-pressed="false" disabled>Show only what is wrong</button>
+    <button type="button" id="diagnostics-run">Check again</button>
+    <button type="button" id="diagnostics-filter" aria-pressed="false" disabled hidden>Show only what is wrong</button>
   </div>
+  <details id="diagnostics-technical" class="text-more" hidden><summary>Technical details, for someone who helps you</summary><pre id="diagnostics-text" tabindex="0" translate="no" aria-label="Technical details"></pre></details>
 </dialog>
 <dialog id="document-dialog" class="about-dialog document-dialog text-dialog" aria-labelledby="document-title">
   <div class="dialog-head"><h2 id="document-title">Add text</h2><button type="button" id="document-close" aria-label="Close documents">×</button></div>
