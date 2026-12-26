@@ -24,6 +24,7 @@ export const KEPT = Object.freeze([
   { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
   { id: "sheet", label: "The spreadsheet you have open", keys: ["athena.sheet.v1"], one: "sheet", many: "sheets", open: "nav-sheet" },
+  { id: "flash", label: "Your flash cards, and how well you know them", keys: ["athena.flash.v1"], one: "set", many: "sets", open: "nav-flash" },
   { id: "resume", label: "What you wrote into your resume", keys: ["athena.resume.v1"], one: "resume", many: "resumes", open: "nav-resume" },
   { id: "board", label: "Your whiteboards", keys: ["athena.boards.v1", "athena.board.v1"], one: "board", many: "boards", open: "nav-draw" },
   { id: "lessons", label: "Lessons, and how you did in them", keys: ["athena.lessons.v1"], one: "lesson", many: "lessons", open: "nav-lessons" },

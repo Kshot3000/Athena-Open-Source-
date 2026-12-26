@@ -916,6 +916,15 @@ the licenses recorded in `athena/models.json`.
   checks npm's own SHA-512 and is the only way they change. Its sounds, its own blocks and its code generators are left out,
   and its pictures are read from this folder, not from its maker's server.
 
+## ts-fsrs, with srs-kit (the Flash cards page, FLASH-CARDS-1)
+
+- ts-fsrs 6.0.1, https://github.com/open-spaced-repetition/ts-fsrs, npm `ts-fsrs`. MIT, Copyright (c) 2026 Open Spaced
+  Repetition. It works out the day each card comes back (the FSRS-7 method).
+- In the same file: @open-spaced-repetition/srs-kit 1.0.1, from the same project. BSD-3-Clause, Copyright (c) 2026 Open
+  Spaced Repetition contributors.
+- One bundled file of 62 KB in `apps/athena-aegis/ui/vendor/fsrs/` with both licences and `manifest.json` (SHA-256 of
+  both files); `apps/athena-aegis/scripts/build-fsrs.mjs` checks npm's own SHA-512 and is the only way they change.
+
 ## IronCalc (the Spreadsheets page, SPREADSHEET-1)
 
 - IronCalc 0.9.1, https://github.com/ironcalc/IronCalc, npm `@ironcalc/wasm-xlsx`. MIT or Apache-2.0, used here under

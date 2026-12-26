@@ -1651,3 +1651,13 @@ resume | update my resume
 pc | where did i save my resume
 chat | how long should a resume be
 studio | write a cover letter for a cashier job
+# FLASH-CARDS-1: cards to learn from, not greeting cards or lessons
+flash | make flash cards about the planets
+flash | i need flashcards for my biology test
+flash | spanish flash cards
+flash | turn this into flash cards
+flash | study my flash cards
+flash | what flash cards are due today
+card | make a birthday card for mom
+lesson | teach me about the planets
+chat | what is a flash card

@@ -1,0 +1,7 @@
+{
+ "project": "ts-fsrs 6.0.1, bundled by scripts/build-fsrs.mjs",
+ "files": {
+  "fsrs.min.mjs": "a3a10eff0435ebd4fa66b0432b682283fc18a12d971729e31c22e4e2228f5197",
+  "LICENSE": "89a30a7d6bc3e2e0dc862a53f44a44c4f7f85bde896f9321e375e1faaa0111a5"
+ }
+}

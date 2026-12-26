@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="./sudoku.css">
 <link rel="stylesheet" href="./scores.css">
 <link rel="stylesheet" href="./resume.css">
+<link rel="stylesheet" href="./flash.css">
 <link rel="stylesheet" href="./crossword.css">
 <link rel="stylesheet" href="./solitaire.css">
 <link rel="stylesheet" href="./jigsaw.css">
@@ -190,6 +191,7 @@
           <button type="button" id="nav-law" class="ability" aria-haspopup="dialog" aria-controls="law"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-law.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Law</b></strong><span class="ability-line">Your rights, court cases and contracts</span></span></button>
           <button type="button" id="nav-wiki" class="ability" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Wikipedia</b></strong><span class="ability-line">Look things up, even offline</span></span></button>
           <button type="button" id="nav-books" class="ability" aria-haspopup="dialog" aria-controls="books"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-books.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Library</b></strong><span class="ability-line">Free books of every kind, to read or to hear</span></span></button>
+          <button type="button" id="nav-flash" class="ability" aria-haspopup="dialog" aria-controls="flash"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-flash.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Flash cards</b></strong><span class="ability-line">Learn anything a few cards a day</span></span></button>
           <button type="button" id="nav-words" class="ability" aria-haspopup="dialog" aria-controls="words"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-words.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Dictionary</b></strong><span class="ability-line">What words mean, and better ones</span></span></button>
           <button type="button" id="nav-translate" class="ability" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Translator</b></strong><span class="ability-line">Talk with someone in another language</span></span></button>
           <button type="button" id="nav-body" class="ability" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Human body</b></strong><span class="ability-line">Explore the body in 3D</span></span></button>
@@ -2233,6 +2235,50 @@
     <button type="button" class="tuner-gold" data-tuner="listen">Start listening</button>
     <p class="tuner-care">The sound is only measured on this device. It is never kept or sent.</p>
   </div>
+</dialog>
+<dialog id="flash" class="pulse flash" aria-labelledby="flash-title">
+  <header class="pulse-bar">
+    <h2 id="flash-title" tabindex="-1" data-fl="title">Flash cards</h2>
+    <button type="button" class="fl-all" data-fl="all" hidden>All sets</button>
+    <button type="button" class="pulse-close" data-fl="close" aria-label="Close Flash cards">×</button>
+  </header>
+  <section class="fl-home" data-fl="home" tabindex="0" aria-label="Your sets">
+    <form class="fl-ask" data-fl="form" autocomplete="off" novalidate>
+      <h3>What do you want to learn?</h3>
+      <div><input data-fl="topic" maxlength="160" aria-label="What do you want to learn?" placeholder="The planets, the bones of the hand…" enterkeyhint="go"><button type="submit" class="fl-gold" data-fl="ask">Write my cards</button></div>
+    </form>
+    <div class="fl-ready" role="group" aria-label="Or start with these">
+      <label class="fl-tongue"><span class="fl-sr">Learn a language</span><select data-fl="tongue"></select></label>
+      <button type="button" data-fl="tables">Times tables</button>
+      <button type="button" data-fl="capitals">US state capitals</button>
+      <button type="button" data-fl="toPaste">Paste a list</button>
+      <button type="button" data-fl="toOwn">Write my own</button>
+    </div>
+    <div class="fl-mine" data-fl="mine" hidden><div class="fl-head"><h3>Your sets</h3><button type="button" data-fl="every">Learn all of today</button></div><ul data-fl="sets"></ul></div>
+  </section>
+  <section class="fl-learn" data-fl="learn" aria-label="Learning" hidden>
+    <p class="fl-where"><span data-fl="setName"></span><span data-fl="left"></span></p>
+    <progress data-fl="bar" value="0" max="1" aria-label="How far you are"></progress>
+    <div class="fl-stage"><button type="button" class="fl-card" data-fl="card" data-turned="false"><span class="fl-face" data-fl="front"></span><span class="fl-face fl-answer" data-fl="answer" aria-live="polite"></span></button><button type="button" class="fl-hear" data-fl="hear" aria-label="Hear it" hidden><span style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span></button></div>
+    <button type="button" class="fl-gold fl-turn" data-fl="turn">Show the answer</button>
+    <div class="fl-grades" data-fl="grades" role="group" aria-label="Did you know it?" hidden><button type="button" data-fl="again"><b>Not yet</b><small></small></button><button type="button" data-fl="hard"><b>It was hard</b><small></small></button><button type="button" data-fl="knew"><b>I knew it</b><small></small></button></div>
+  </section>
+  <section class="fl-end" data-fl="end" aria-label="Done for today" hidden>
+    <h3>Done for today</h3><p data-fl="result"></p><p data-fl="next"></p>
+    <div><button type="button" data-fl="further"></button><button type="button" class="fl-gold" data-fl="leave">Back to my sets</button></div>
+  </section>
+  <section class="fl-edit" data-fl="edit" aria-label="The cards of this set" hidden>
+    <label class="fl-name"><span>Name of the set</span><input data-fl="name" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
+    <p class="fl-check" data-fl="check" hidden>Her model wrote these and can be wrong. Read them through, and change or remove what is not right.</p>
+    <ol data-fl="cards" tabindex="0" aria-label="The cards of this set"></ol>
+    <div class="fl-tools"><button type="button" data-fl="write">Add a card</button><button type="button" data-fl="further10">Add 10 more</button><button type="button" data-fl="drop">Delete this set</button><button type="button" class="fl-gold" data-fl="start">Learn them</button></div>
+  </section>
+  <section class="fl-paste" data-fl="paste" aria-label="Paste a list" hidden>
+    <h3>Paste a list</h3><p>One card on each line, with a comma or a tab between the two sides. A list copied from Quizlet, Anki or a spreadsheet works too.</p>
+    <textarea data-fl="list" aria-label="Your list" placeholder="der Hund, the dog" spellcheck="false"></textarea>
+    <div><span data-fl="found" role="status"></span><button type="button" class="fl-gold" data-fl="take" disabled>Make the cards</button></div>
+  </section>
+  <p class="fl-said"><span data-fl="said" role="status"></span> <button type="button" data-fl="back" hidden>Undo</button></p>
 </dialog>
 <dialog id="scores" class="pulse scores" aria-labelledby="scores-title">
   <header class="pulse-bar">
