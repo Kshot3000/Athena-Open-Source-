@@ -205,6 +205,8 @@ import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { createRepsView } from "./reps-view.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
 import { createTunerView } from "./tuner-view.mjs";
+import { metronomeAnswer, parseMetronomeRequest } from "./metronome-source.mjs";
+import { createMetronomeView } from "./metronome-view.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
 import { codingAnswer, parseCodingRequest } from "./coding-source.mjs";
 import { createCodingView } from "./coding-view.mjs";
@@ -2026,7 +2028,7 @@ async function takeFloorWords(text){
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
   if(isStop(text))bell.stop();
-  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!takesBack(text,true)){
+  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
     return;
   }
@@ -2095,7 +2097,7 @@ async function hearUtterance(audio){
   text=withoutName(text);
   // In the kitchen "be quiet" ends her reading along and "stop" a ringing timer: the microphone stays open for "next".
   if(isStop(text))bell.stop();
-  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
+  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
@@ -2168,6 +2170,8 @@ function receiveVoiceTranscript(text,isFinal){
   // COOK-1: in the kitchen they are about the cooking.
   const away=language==="en"&&kitchen?.isOpen?whereTo(plan.text):null,leaves=away&&away.do!=="leave"&&!away.town&&!away.soft&&!/list|Lists|Reminders|Cook/.test(away.name??"");
   if(!leaves&&kitchen?.hear(plan.text)){renderVoiceIn();return plan;}
+  // METRONOME-1: "faster" and "stop" while it beats. Anything else goes the usual way.
+  if(metronomeView.hear(plan.text)){renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
   el.prompt.value=spokenAsk=quickAsk.spoken?.(plan.text)??plan.text;
@@ -5063,6 +5067,9 @@ const tunerView=createTunerView($("tuner"),{motion:()=>document.documentElement.
   cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar)});
 $("nav-tuner").addEventListener("click",()=>{closeMenu();tunerView.open();});
+// METRONOME-1: a steady beat to practice to. On a phone it ends when the app is put away, because Android stops its clock there.
+const metronomeView=createMetronomeView($("metronome"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();}});
+$("nav-metronome").addEventListener("click",()=>{closeMenu();metronomeView.open();});
 // KIDS-1: letters, numbers, shapes, colors and drawing for children, spoken by her.
 const kidsView=createKidsView($("kids"),{storage:deviceStorage(),language,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile});
 $("nav-kids").addEventListener("click",()=>{closeMenu();kidsView.open();});
@@ -5755,6 +5762,8 @@ async function sendMessage(options={}){
   if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
   if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
+  const beatWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMetronomeRequest(said)??parseMetronomeRequest(content):null;
+  if(beatWish){const bt=current();if(bt){answerLocally(bt,content,metronomeAnswer(beatWish),"metronome",{...options,silent:true});metronomeView.open(beatWish);return;}}
   const codingWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCodingRequest(said)??parseCodingRequest(content):null;
   if(codingWish){const bt=current();if(bt){answerLocally(bt,content,codingAnswer(codingWish),"coding",options);void codingView.open(codingWish);return;}}
   const kidsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseKidsRequest(said)??parseKidsRequest(content):null;
@@ -7323,5 +7332,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseMetronomeRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

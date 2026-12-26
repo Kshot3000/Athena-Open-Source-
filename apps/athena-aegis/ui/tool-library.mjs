@@ -266,6 +266,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-tuner"
   },
   {
+    "name": "Metronome",
+    "description": "A steady beat to practice to. Tap your speed, pick the beats in a bar, or let it get faster little by little",
+    "target": "nav-metronome"
+  },
+  {
     "name": "Hand control",
     "description": "Turn, zoom and open things in the air, through your camera",
     "target": "nav-hands"

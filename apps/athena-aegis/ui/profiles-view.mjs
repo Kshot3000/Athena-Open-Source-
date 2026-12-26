@@ -2,7 +2,7 @@
 import { OWNER, drawPeople, erasePerson, faceOf, readPeople } from "./who.mjs";
 
 /** Menu buttons a child keeps. A new screen stays closed until it is added here. */
-export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-flash", "nav-kids", "nav-coding", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-guess", "nav-crossword", "nav-scores", "nav-sudoku", "nav-solitaire", "nav-jigsaw", "nav-workout", "nav-tuner", "nav-songbook", "nav-books", "nav-solar", "nav-physics", "nav-play", "nav-places", "nav-water", "nav-draw", "nav-collage", "nav-sheet", "nav-cards", "nav-qr", "nav-password", "nav-lists",
+export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-flash", "nav-kids", "nav-coding", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-guess", "nav-crossword", "nav-scores", "nav-sudoku", "nav-solitaire", "nav-jigsaw", "nav-workout", "nav-tuner", "nav-metronome", "nav-songbook", "nav-books", "nav-solar", "nav-physics", "nav-play", "nav-places", "nav-water", "nav-draw", "nav-collage", "nav-sheet", "nav-cards", "nav-qr", "nav-password", "nav-lists",
   "find-conversations", "new-chat", "nav-memory", "nav-reminders", "nav-access", "nav-language", "nav-profiles", "nav-voice", "voice-pace", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
 /** Windows inside those screens that are not opened from the menu. */
 const CHILD_WINDOWS = Object.freeze(["mic-confirm", "about-dialog"]);
