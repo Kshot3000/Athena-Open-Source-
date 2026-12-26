@@ -76,6 +76,7 @@
 <link rel="stylesheet" href="./reps.css">
 <link rel="stylesheet" href="./tuner.css">
 <link rel="stylesheet" href="./metronome.css">
+<link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
@@ -233,6 +234,7 @@
           <button type="button" id="nav-cook" class="ability" aria-haspopup="dialog" aria-controls="cook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Cook with me</b></strong><span class="ability-line">One big step at a time, hands free</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
+          <button type="button" id="nav-recorder" class="ability" aria-haspopup="dialog" aria-controls="recorder"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recorder.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Voice recorder</b></strong><span class="ability-line">Say it, and she writes it down</span></span></button>
           <button type="button" id="nav-jobs" class="ability" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Long jobs</b></strong><span class="ability-line">Research that ends in a report</span></span></button>
           <button type="button" id="nav-watch" class="ability" aria-haspopup="dialog" aria-controls="watch"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-watch.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Page watch</b></strong><span class="ability-line">Know when a page or a price changes</span></span></button>
           <button type="button" id="nav-sites" class="ability" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Websites</b></strong><span class="ability-line">She fills in forms and compares prices</span></span></button>
@@ -1495,7 +1497,7 @@
   </section>
   <p class="backup-said" data-backup="status" role="status"></p>
   <button type="button" class="backup-done primary" data-backup="done">Done</button>
-  <details class="text-more"><summary>What is not in a backup</summary><p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p></details>
+  <details class="text-more"><summary>What is not in a backup</summary><p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, your voice recordings, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p></details>
 </dialog>
 <dialog id="access" class="about-dialog access-dialog" data-page="look" aria-labelledby="access-title" closedby="any">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
@@ -2265,6 +2267,39 @@
     <div class="met-row met-tall"><button type="button" data-met="climb">Get faster little by little</button><div class="met-count" data-met="goal" hidden><button type="button" data-met="goalless" aria-label="Lower goal">−</button><p data-met="goalsaid"></p><button type="button" data-met="goalmore" aria-label="Higher goal">+</button></div></div>
     <p class="met-hint">Press a light to make that beat strong, plain or silent.</p>
   </div>
+</dialog>
+<dialog id="recorder" class="pulse rec" aria-labelledby="recorder-title" data-page="home">
+  <header class="pulse-bar">
+    <h2 id="recorder-title" tabindex="-1">Voice recorder</h2>
+    <button type="button" data-rec="all" hidden>All recordings</button>
+    <button type="button" class="pulse-close" data-rec="close" aria-label="Close Voice recorder">×</button>
+  </header>
+  <section class="rec-home" data-rec="home" tabindex="0" aria-label="Your recordings">
+    <div class="rec-begin">
+      <h3>Record your voice</h3><p>She writes down what you say while you talk. It all stays on this device.</p>
+      <div><button type="button" class="rec-gold rec-start" data-rec="record">Record</button><button type="button" data-rec="toFile">Open a sound file</button></div>
+      <input type="file" data-rec="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac" hidden aria-label="A sound file">
+    </div>
+    <div class="rec-mine" data-rec="mine" hidden><h3>Your recordings</h3><ul data-rec="list"></ul></div>
+  </section>
+  <section class="rec-making" data-rec="making" aria-label="Recording" hidden>
+    <p class="rec-time" data-rec="time" role="timer" translate="no">0:00</p>
+    <canvas data-rec="live" aria-hidden="true"></canvas>
+    <ul class="rec-lines" data-rec="lines" tabindex="0" aria-label="What you said"></ul>
+    <p class="rec-writing" data-rec="writing" hidden>I'm writing down what was said…</p>
+    <div class="rec-go"><button type="button" data-rec="pause">Pause</button><button type="button" class="rec-gold" data-rec="done">Done</button></div>
+  </section>
+  <section class="rec-one" data-rec="one" aria-label="One recording" hidden>
+    <div class="rec-head"><input data-rec="name" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Name of the recording" translate="no"><p data-rec="when" translate="no"></p></div>
+    <div class="rec-sound" data-rec="playing">
+      <div class="rec-wave" data-rec="wave" role="img" aria-label="The sound of the recording"></div>
+      <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" aria-label="Speed">1×</button></div>
+      <div class="rec-cutting" data-rec="cutting" hidden><p>Drag the ends of the golden part, or press these while it plays.</p><div><button type="button" data-rec="from">Starts here</button><button type="button" data-rec="to">Ends here</button><button type="button" data-rec="hear">Hear this part</button><b data-rec="picked" translate="no"></b></div><div><button type="button" class="rec-gold" data-rec="out">Cut it out</button><button type="button" data-rec="only">Keep only this</button><button type="button" data-rec="leave">Cancel</button></div></div>
+    </div>
+    <div class="rec-said"><ul data-rec="words" tabindex="0" aria-label="What was said"></ul><p data-rec="wordsay"></p></div>
+    <div class="rec-tools" data-rec="tools"><button type="button" data-rec="cut">Cut a part</button><button type="button" data-rec="whole" hidden>Bring it all back</button><button type="button" data-rec="copy" hidden>Copy the words</button><button type="button" data-rec="saveWords" hidden>Save the words</button><button type="button" data-rec="save">Save the sound</button><button type="button" data-rec="drop">Delete</button></div>
+  </section>
+  <p class="rec-told" data-rec="said" role="status"></p>
 </dialog>
 <dialog id="flash" class="pulse flash" aria-labelledby="flash-title">
   <header class="pulse-bar">

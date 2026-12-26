@@ -271,6 +271,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-metronome"
   },
   {
+    "name": "Voice recorder",
+    "description": "Records your voice and writes down what you say. Play it back, cut parts out, or open a sound file and read what is said in it",
+    "target": "nav-recorder"
+  },
+  {
     "name": "Hand control",
     "description": "Turn, zoom and open things in the air, through your camera",
     "target": "nav-hands"

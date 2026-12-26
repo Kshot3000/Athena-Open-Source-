@@ -1675,3 +1675,13 @@ metronome | start a metronome at 120 bpm in 3/4
 metronome | i need a metronome
 metronome | keep the beat for me at 80
 chat | who invented the metronome
+# VOICE-NOTES-1: recording a voice
+recorder | record a voice note
+recorder | can you record a voice memo called shopping ideas
+recorder | record my voice
+recorder | open the voice recorder
+recorder | play my last recording
+recorder | transcribe this voice message
+recorder | show my voice memos
+chat | who invented the voice recorder
+meeting | record the meeting
