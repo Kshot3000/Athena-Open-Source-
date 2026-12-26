@@ -75,6 +75,7 @@
 <link rel="stylesheet" href="./workout.css">
 <link rel="stylesheet" href="./reps.css">
 <link rel="stylesheet" href="./tuner.css">
+<link rel="stylesheet" href="./metronome.css">
 <link rel="stylesheet" href="./odds.css">
 <link rel="stylesheet" href="./books.css">
 <link rel="stylesheet" href="./words.css">
@@ -210,6 +211,7 @@
           <button type="button" id="nav-solitaire" class="ability" aria-haspopup="dialog" aria-controls="solitaire"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solitaire.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solitaire</b></strong><span class="ability-line">The card game, and every deal can be won</span></span></button>
           <button type="button" id="nav-scores" class="ability" aria-haspopup="dialog" aria-controls="scores"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-scores.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Score keeper</b></strong><span class="ability-line">For game night: who has how much, and who leads</span></span></button>
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
+          <button type="button" id="nav-metronome" class="ability" aria-haspopup="dialog" aria-controls="metronome"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-metronome.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Metronome</b></strong><span class="ability-line">Keep a steady beat while you play</span></span></button>
           <button type="button" id="nav-jigsaw" class="ability" aria-haspopup="dialog" aria-controls="jigsaw"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jigsaw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Jigsaw</b></strong><span class="ability-line">Your own photo as a puzzle</span></span></button>
           <button type="button" id="nav-songbook" class="ability" aria-haspopup="dialog" aria-controls="songbook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-songbook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sheet music</b></strong><span class="ability-line">Songs, hymns and carols she plays</span></span></button>
           <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
@@ -1229,7 +1231,7 @@
     </div>
     <ol class="chess-moves" data-chess="moves" aria-label="Moves so far" tabindex="0"></ol>
     <div class="chess-set" data-for="game"><div class="chess-pick"><span>You play</span><div class="chess-side" data-chess="side" role="group" aria-label="Your colour. Changing it starts a new game."></div></div><label>Strength<select data-chess="strength"></select></label></div>
-    <div class="chess-set" data-for="puzzle"><label>What to practise<select data-chess="idea"></select></label></div>
+    <div class="chess-set" data-for="puzzle"><label>What to practice<select data-chess="idea"></select></label></div>
     <p class="pulse-note" data-for="game">Her moves come from a chess engine on this device, not from the language model.</p>
     <p class="pulse-note" data-for="puzzle">Puzzles from real games, collected and shared freely by Lichess.</p>
     <p class="pulse-note" data-for="review">She looks a few moves ahead, so now and then she misses something.</p>
@@ -2241,6 +2243,27 @@
     <div class="tuner-ways" data-tuner="ways" role="group" aria-label="How the guitar is tuned"></div>
     <button type="button" class="tuner-gold" data-tuner="listen">Start listening</button>
     <p class="tuner-care">The sound is only measured on this device. It is never kept or sent.</p>
+  </div>
+</dialog>
+<dialog id="metronome" class="pulse met" aria-labelledby="metronome-title">
+  <header class="pulse-bar">
+    <h2 id="metronome-title" tabindex="-1">Metronome</h2>
+    <button type="button" class="pulse-close" data-met="close" aria-label="Close Metronome">×</button>
+  </header>
+  <div class="met-stage">
+    <canvas data-met="canvas" aria-hidden="true"></canvas>
+    <div class="met-speed"><button type="button" class="met-step" data-met="less" aria-label="One slower">−</button><div><h3 data-met="speed" translate="no"></h3><p><span>beats a minute</span> · <b data-met="name" translate="no"></b></p></div><button type="button" class="met-step" data-met="more" aria-label="One faster">+</button></div>
+    <input type="range" class="met-slide" data-met="slide" min="30" max="250" step="1" aria-label="Beats a minute">
+    <div class="met-lights" data-met="lights" role="group" aria-label="The beats of a bar"></div>
+    <div class="met-go"><button type="button" class="met-gold" data-met="go">Start</button><button type="button" data-met="tap">Tap the speed</button></div>
+    <p class="met-told" data-met="told" role="status"></p>
+  </div>
+  <div class="met-side">
+    <div class="met-row"><span id="met-beats">Beats in a bar</span><div class="met-count" role="group" aria-labelledby="met-beats"><button type="button" data-met="fewer" aria-label="One beat less">−</button><output data-met="beats"></output><button type="button" data-met="further" aria-label="One beat more">+</button></div></div>
+    <div class="met-row"><span id="met-parts">Clicks to a beat</span><div class="met-chips" data-met="parts" role="group" aria-labelledby="met-parts"></div></div>
+    <div class="met-row"><span id="met-sounds">Sound</span><div class="met-chips" data-met="sounds" role="group" aria-labelledby="met-sounds"></div></div>
+    <div class="met-row met-tall"><button type="button" data-met="climb">Get faster little by little</button><div class="met-count" data-met="goal" hidden><button type="button" data-met="goalless" aria-label="Lower goal">−</button><p data-met="goalsaid"></p><button type="button" data-met="goalmore" aria-label="Higher goal">+</button></div></div>
+    <p class="met-hint">Press a light to make that beat strong, plain or silent.</p>
   </div>
 </dialog>
 <dialog id="flash" class="pulse flash" aria-labelledby="flash-title">

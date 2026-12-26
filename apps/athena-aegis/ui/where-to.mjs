@@ -96,6 +96,7 @@ const PLACES = [
   ["Workouts", "workouts?(?: tool)?|fitness|exercise (?:tool|corner)|stretching (?:tool|exercises)|stretches", "open the workouts"],
   ["Rep counter", "rep(?:etition)?s?[- ]?count(?:er|ing)|(?:exercise|push-?up|squat) counter", "open the rep counter"],
   ["Sheet music", "sheet ?music|song ?books?|hymn ?books?|hymnals?", "open the sheet music"],
+  ["Metronome", "metronomes?|tempo tapper", "open the metronome"],
   ["Tuner", "(?:(?:guitar|bass|ukulele|violin|instrument|chromatic) )?tuners?", "open the tuner"],
   ["Score keeper", "score ?(?:keepers?|boards?|pads?)|scorekeeping", "open the score keeper"],
   ["Crossword", "cross ?words?(?: (?:puzzles?|game))?", "play a crossword"],

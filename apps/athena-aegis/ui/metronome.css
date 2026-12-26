@@ -1,0 +1,62 @@
+/* METRONOME-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.met {background:var(--a-night)}
+.met::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1759,#030a1700 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.3}
+.met h2:focus {outline:none}
+.met [hidden] {display:none!important}
+.met :is(p,h3) {margin:0}
+.met[open] {isolation:isolate;display:grid;grid-template:"bar bar" auto "stage side" minmax(0,1fr)/minmax(0,1fr) calc(340*var(--a-px));gap:calc(14*var(--a-px)) calc(44*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
+dialog.pulse.met .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.met-stage {grid-area:stage;display:grid;grid-template-rows:minmax(calc(150*var(--a-px)),1fr) auto auto auto auto auto;gap:calc(12*var(--a-px));justify-items:center;min-height:0;width:min(100%,calc(720*var(--a-px)));justify-self:center}
+.met-stage canvas {width:100%;height:100%;min-height:0;pointer-events:none}
+.met-speed {display:grid;grid-template-columns:auto calc(230*var(--a-px)) auto;align-items:center;justify-items:center}
+.met-speed h3 {font:500 calc(96*var(--a-px))/1 var(--a-face);font-variant-numeric:tabular-nums;color:var(--a-ink)}
+.met {-webkit-tap-highlight-color:transparent}
+.met-speed p {text-align:center;color:var(--a-ink-2);font-size:var(--a-type-small)}
+.met-speed p b {color:var(--a-light);font-weight:600}
+.met-speed>div {display:grid;justify-items:center;gap:calc(4*var(--a-px))}
+dialog.pulse.met .met-step {display:grid;place-items:center;width:calc(56*var(--a-px));height:calc(56*var(--a-px));padding:0;border-radius:50%;font-size:calc(28*var(--a-px));line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.met-slide {appearance:none;-webkit-appearance:none;width:min(100%,calc(560*var(--a-px)));height:var(--a-tap);margin:0;background:none;cursor:pointer;--rail:linear-gradient(90deg,var(--a-light) var(--full,0%),#ffffff38 var(--full,0%))}
+.met-slide::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:var(--rail)}
+.met-slide::-moz-range-track {height:calc(5*var(--a-px));border-radius:9px;background:var(--rail)}
+.met-slide::-webkit-slider-thumb {-webkit-appearance:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin-top:calc(-7.5*var(--a-px));border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009}
+.met-slide::-moz-range-thumb {width:calc(20*var(--a-px));height:calc(20*var(--a-px));border:0;border-radius:50%;background:#fff}
+/* The beats of a bar. A strong one is large and gold, a silent one is only a ring. */
+.met-lights {display:flex;flex-wrap:wrap;justify-content:center;min-height:var(--a-tap)}
+dialog.pulse.met .met-lights button {display:grid;place-items:center;width:var(--a-tap);min-width:var(--a-tap);height:var(--a-tap);padding:0;border:0;background:none;box-shadow:none}
+.met-lights button::before {content:"";box-sizing:border-box;width:calc(16*var(--a-px));height:calc(16*var(--a-px));border-radius:50%;background:rgb(150 205 255/.42)}
+.met-lights button[data-kind="2"]::before {width:calc(24*var(--a-px));height:calc(24*var(--a-px));background:rgb(241 204 116/.5)}
+.met-lights button[data-kind="0"]::before {background:none;border:calc(2*var(--a-px)) solid rgb(150 205 255/.5)}
+.met-lights button[data-now]::before {background:#d9f3ff;box-shadow:0 0 calc(16*var(--a-px)) var(--a-light)}
+.met-lights button[data-now][data-kind="2"]::before {background:#ffe7ae;box-shadow:0 0 calc(18*var(--a-px)) var(--a-gold)}
+.met-lights button[data-now][data-kind="0"]::before {background:none;border-color:#d9f3ff;box-shadow:none}
+.met-go {display:grid;grid-template-columns:1fr 1fr;gap:calc(12*var(--a-px));width:min(100%,calc(440*var(--a-px)))}
+dialog.pulse.met .met-go button {min-height:calc(54*var(--a-px));touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.met-told {min-height:1.4em;color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;text-align:center}
+.met-side {grid-area:side;align-self:center;display:grid;gap:calc(20*var(--a-px));min-width:0}
+.met-row {display:grid;gap:calc(8*var(--a-px));min-width:0}
+.met-row>span {color:var(--a-ink-2);font-size:var(--a-type-small)}
+.met-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+dialog.pulse.met .met-chips button {flex:1 1 auto;min-width:var(--a-tap);padding:0 calc(14*var(--a-px));border-radius:var(--a-pill);white-space:nowrap}
+.met-count {display:flex;align-items:center;gap:calc(10*var(--a-px))}
+.met-count output {min-width:1.6em;text-align:center;font-size:calc(24*var(--a-px));font-weight:600;color:var(--a-ink);font-variant-numeric:tabular-nums}
+.met-count p {flex:1;min-width:0;text-align:center;color:var(--a-ink);font-size:var(--a-type-small);line-height:1.4}
+dialog.pulse.met .met-count button {display:grid;place-items:center;flex:none;width:var(--a-tap);height:var(--a-tap);padding:0;border-radius:50%;font-size:calc(22*var(--a-px));line-height:1}
+/* Its place is kept, so the column does not jump. */
+.met-count[data-met=goal][hidden] {display:flex!important;visibility:hidden}
+.met-hint {color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4}
+
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ .met::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
+ .met[open] {grid-template:"bar" auto "stage" minmax(calc(405*var(--a-px)),1fr) "side" auto/minmax(0,1fr);gap:calc(12*var(--a-px))}
+ .met-stage {gap:calc(6*var(--a-px));grid-template-rows:minmax(calc(110*var(--a-px)),1fr) auto auto auto auto auto}
+ .met-speed h3 {font-size:calc(76*var(--a-px))}
+ .met-speed {grid-template-columns:auto calc(190*var(--a-px)) auto}
+ .met-side {width:min(100%,calc(560*var(--a-px)));justify-self:center;gap:calc(12*var(--a-px));padding-bottom:calc(6*var(--a-px))}
+ .met-row:not(.met-tall) {grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ dialog.pulse.met .met-chips button {flex:0 1 auto}
+ .met-hint {text-align:center}
+ .met-count[data-met=goal][hidden] {display:none!important}
+}
+@media (max-width:820px) and (max-height:760px) {
+ .met-speed h3 {font-size:calc(60*var(--a-px))}
+}

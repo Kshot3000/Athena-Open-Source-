@@ -1669,3 +1669,9 @@ flash | what flash cards are due today
 card | make a birthday card for mom
 lesson | teach me about the planets
 chat | what is a flash card
+# METRONOME-1: a steady beat
+metronome | metronome at 90
+metronome | start a metronome at 120 bpm in 3/4
+metronome | i need a metronome
+metronome | keep the beat for me at 80
+chat | who invented the metronome
