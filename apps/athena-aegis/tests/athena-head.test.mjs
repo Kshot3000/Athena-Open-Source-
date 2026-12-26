@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EXPRESSIONS, expressionOf, toneOf, attentionOf } from "../ui/athena-head.mjs";
+import { EXPRESSIONS, expressionOf, toneOf, attentionOf, advanceSpeech } from "../ui/athena-head.mjs";
 import { gestureOf, goddessFrame, groundOf, STATUE } from "../ui/statue.mjs";
 
 test("her lips move only with her real voice", () => {
@@ -59,4 +59,37 @@ test("both camera distances clear the controls and leave space for the orb", () 
     }
   }
   assert.equal(goddessFrame(0, 800, 16).tall, 0);
+});
+
+test("speech follows the player and returns to neutral on a pause or interruption", () => {
+  const neutral = advanceSpeech(null, null, 0);
+  const vowel = advanceSpeech(neutral, { voice: .75, bright: .05 }, 100);
+  const consonant = advanceSpeech(vowel, { voice: .75, bright: .90 }, 100);
+  const face = (audio, seconds = 0) => expressionOf({ state: "speaking", seconds, ...audio });
+  assert.ok(face(vowel).round > face(consonant).round);
+  assert.ok(face(consonant).wide > face(vowel).wide);
+  assert.ok(face(vowel).open > face(consonant).open);
+  for (const part of ["open", "round", "wide"]) {
+    assert.equal(face(vowel)[part], face(vowel, 4.8)[part]);
+    assert.equal(expressionOf({ state: "listening", ...consonant })[part], 0);
+  }
+  assert.deepEqual(advanceSpeech(vowel, null, 1), neutral);
+  assert.deepEqual(advanceSpeech(consonant, { voice: 0, bright: 0 }, 170), neutral);
+  assert.deepEqual(advanceSpeech(neutral, { voice: NaN, bright: Infinity }, 30), neutral);
+});
+
+test("the camera moves monotonically, keeps its baseline and reverses without drift", () => {
+  for (const [w,h] of [[235, 540], [290, 960], [304, 1400]]) {
+    let previous = 0;
+    for (let step = 0; step <= 100; step++) {
+      const u = step / 100, zoom = u*u*(3-2*u);
+      const { tall, waist, fade } = goddessFrame(w, h, 16, zoom);
+      assert.ok(tall >= previous && fade[1] > fade[0]);
+      const base = waist + tall * (Math.min(STATUE.feet, groundOf(fade)) - .5);
+      assert.ok(Math.abs(base - (h - 89.6)) < 1e-6);
+      previous = tall;
+    }
+  }
+  assert.deepEqual(goddessFrame(250, 840, 16, -1), goddessFrame(250, 840, 16, false));
+  assert.deepEqual(goddessFrame(250, 840, 16, 2), goddessFrame(250, 840, 16, true));
 });

@@ -41,11 +41,20 @@ export const ECHO = Object.freeze({ slots: 64, seconds: 1.6 });
 /** The projected feet and the bust share a baseline. Reserve sky above
  * the crown for the chat orb and room below for the status and controls. */
 export function goddessFrame(width, height, unit, close = true) {
-  const fade = close ? [.305, .404] : [1.2, 1.3];
-  const floor = Math.min(STATUE.feet, groundOf(fade));
+  const zoom = Math.max(0, Math.min(1, Number(close)));
   const bottom = Math.max(0, height - unit * 5.6);
-  const tall = Math.min(bottom * .68 / floor, height * .58 / floor, width * (close ? 3.2 : 1.5));
-  return { width, height, tall, waist: bottom + tall * (.5 - floor), fade };
+  const span = Math.min(bottom * .68, height * .58);
+  const near = [.305, .404], full = [1.2, 1.3];
+  const farHeight = Math.min(span / STATUE.feet, width * 1.5);
+  const nearHeight = Math.min(span / groundOf(near), width * 3.2);
+  // Move the camera in world space. Derive the cut from the visible height
+  // so neither the projection plate nor the top of the crown jumps.
+  const tall = farHeight + (nearHeight - farHeight) * zoom;
+  const visible = farHeight * STATUE.feet * (1 - zoom) + nearHeight * groundOf(near) * zoom;
+  const floor = tall ? visible / tall : STATUE.feet;
+  const softness = (near[1] - near[0]) * Math.min(1, zoom * 4);
+  const fade = zoom === 1 ? near : zoom === 0 ? full : [floor - .92 * softness, floor + .08 * softness];
+  return { width, height, tall, waist: bottom + tall * .5 - visible, fade, zoom };
 }
 
 // Turns freely near the middle and firms up toward the limit.
@@ -479,7 +488,7 @@ void main(){
   vec3 dialLight=mix(gold,ice,inward)*(divs*.38+rail+jewel*(.82+energy));
   dialLight+=ice*exp(-sq((rho-.137)/(.002+px)))*(.05+voice*.48+swirl*.13);
   dialLight+=gold*(rail*search*3.+shield*.57);
-  light=light*.60+dialLight*edge*wake*(1.-fault)*(.84+.32*ward);
+  light=light*(1.-.40*closeup)+dialLight*edge*wake*(1.-fault)*(.84+.32*ward)*closeup;
  }
  light=min(light,vec3(1.));paint=vec4(light,max(max(light.r,max(light.g,light.b))*.6,veil));
 }`;
@@ -738,7 +747,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
      * 255 and its `share` how much of it is drawn. `form` gathers her stars
      * from the sky, 0 to 1.
      */
-    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, ribbon = null, face = headPose({}), voice = 0, state = "standby", tone = 0, arms = [0, 0], sharpness = 1, glowing = true, fine = 1 }) {
+    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, ribbon = null, face = headPose({}), voice = 0, speech = null, zoom = fade[0] < .5 ? 1 : 0, state = "standby", tone = 0, arms = [0, 0], sharpness = 1, glowing = true, fine = 1 }) {
       if (lost) return;
       const ratio = Math.min(1.75, Math.max(fine, globalThis.devicePixelRatio || 1)) * sharpness;
       const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
@@ -781,7 +790,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.bindVertexArray(sheet);
         gl.uniform4fv(air.at("place"), place);
         gl.uniform3fv(air.at("tint"), look.color);
-        for (const [name, value] of Object.entries({ time: seconds, energy: power, fault: look.fault, wake: form * form, swirl: look.swirl, inward, ward: look.ward, voice, closeup: fade[0] < .5 ? 1 : 0, low: .5 - Math.min(1, groundOf(fade)), reach: Math.min(.318, width / tall * .44) })) gl.uniform1f(air.at(name), value);
+        for (const [name, value] of Object.entries({ time: seconds, energy: power, fault: look.fault, wake: form * form, swirl: look.swirl, inward, ward: look.ward, voice, closeup: zoom, low: .5 - Math.min(1, groundOf(fade)), reach: Math.min(.318, width / tall * .44) })) gl.uniform1f(air.at(name), value);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       gl.enable(gl.DEPTH_TEST);
@@ -789,7 +798,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       const wake = Math.max(0, (form - .45) / .55), long = Math.hypot(light.x, light.y, 1), key = [light.x / long, light.y / long, 1 / long];
       if (wake > 0) {
         shared(body, { dots: ratio, ward: look.ward, wake, glow: .85 + 2.2 * power, lifted: Math.max(...arms), voice: Math.min(1, voice), lids: face.lids });
-        const expression = expressionOf({ seconds, voice, state, tone, lids: face.lids });
+        const expression = expressionOf({ seconds, voice: speech?.voice ?? voice, bright: speech?.bright, state, tone, lids: face.lids });
         gl.uniform4f(body.at("mood"), expression.smile, expression.lift, expression.frown, expression.care);
         gl.uniform3f(body.at("speech"), expression.open, expression.wide, expression.round);
         gl.uniform2f(body.at("gaze"), face.gaze.x, face.gaze.y);
@@ -798,8 +807,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         drawRelief(gl, mesh);
       }
       // Finer stars when she is small, so she never turns to snow.
-      const drawn = Math.round(stars * Math.max(.16, Math.min(1, (tall * ratio / 1000) ** 1.4) * (fade[0] < .5 ? .36 : .55)) * (glowing ? 1 : .7));
-      shared(dust, { form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.7, Math.min(2.4, tall * ratio / 400)), power: fade[0] < .5 ? 1 : 1.5 });
+      const drawn = Math.round(stars * Math.max(.16, Math.min(1, (tall * ratio / 1000) ** 1.4) * (.55 - .19 * zoom)) * (glowing ? 1 : .7));
+      shared(dust, { form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.7, Math.min(2.4, tall * ratio / 400)), power: 1.5 - .5 * zoom });
       gl.uniform3f(dust.at("goal"), ...(errand ? inside(errand) : [0, 0]), errand?.behind ? -.25 : .25);
       if (ribbon) gl.uniform4f(dust.at("ribbon"), ...inside(ribbon), ribbon.width / tall, ribbon.height / tall);
       gl.depthMask(false);

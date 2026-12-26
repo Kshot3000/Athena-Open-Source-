@@ -17,7 +17,7 @@ import { createNight } from "./night.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, gestureOf, goddessFrame, headPose, statuePose } from "./statue.mjs";
-import { attentionOf, toneOf } from "./athena-head.mjs";
+import { advanceSpeech, attentionOf, toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createTalkWords } from "./talk-words.mjs";
 import { createDetail, createPace, graphicsLevel, IDLE_FPS, meetCard } from "./pace.mjs";
@@ -347,7 +347,8 @@ export function createOlympus(root, host) {
     if (before !== next) { arrange(); if (next === "chat") host.talkOpened?.(); }
   }
 
-  let closePortrait = true;
+  let closePortrait = true, lensPosition = 1;
+  let speech = advanceSpeech(null, null, 0);
   const standing = u => goddessFrame(her.clientWidth, her.clientHeight, u, closePortrait);
   /** The free sky above her head, when there is enough of it for the orb. */
   function aboveHer(u) {
@@ -789,7 +790,7 @@ export function createOlympus(root, host) {
         orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: spot.across } });
     if (scene.open) scene.paint(performance.now());
     // Preserve the full cadence of her lips and blinks when the card can keep up.
-    const activeFace = closePortrait && !pace.strained && (mood.state === "speaking" || face.lids > 0);
+    const activeFace = !pace.strained && (lensPosition !== Number(closePortrait) || face.lids > 0 || mood.state === "speaking");
     if (!running() || turn++ % 2 === 0 || activeFace) drawAthena();
   }
 
@@ -803,6 +804,7 @@ export function createOlympus(root, host) {
   // from hover, changing the camera or receiving keyboard focus.
   lens.addEventListener("click", () => {
     closePortrait = !closePortrait;
+    if (!running()) lensPosition = Number(closePortrait);
     lens.setAttribute("aria-pressed", String(closePortrait));
     painted = false;
     arrange();
@@ -815,7 +817,8 @@ export function createOlympus(root, host) {
   marble.hidden = true;
   painting.hidden = true;
   function drawAthena() {
-    const { width, height, tall, waist, fade } = standing(parseFloat(getComputedStyle(root).fontSize) || 16);
+    const viewScale = lensPosition * lensPosition * (3 - 2 * lensPosition);
+    const { width, height, tall, waist, fade, zoom } = goddessFrame(her.clientWidth, her.clientHeight, parseFloat(getComputedStyle(root).fontSize) || 16, viewScale);
     if (simple || !width || !height || !tall) return;
     if (!statue || statue.lost) {
       // Her painting takes her place where the device cannot draw her stars, and fades where she does.
@@ -827,7 +830,7 @@ export function createOlympus(root, host) {
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px`;
     statue.draw({ width, height, tall, middle: { x: width / 2, y: waist }, star: { x: width / 2, y: waist - tall * .235 }, fade, seconds, look, energy: aura,
-      form: running() ? form : 1, face, arms, tone, state: acting(), voice: mood.state === "speaking" ? sound : 0, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: 1.5,
+      form: running() ? form : 1, face, arms, tone, speech, zoom, state: acting(), voice: mood.state === "speaking" ? sound : 0, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: 1.5,
       pose: statuePose({ seconds, turn: -.06 + face.yaw * .23, lift: 0 }), light: { x: -.7 + .2 * Math.sin(seconds * .21), y: .5 } });
   }
   const formHer = () => createStatue(marble, painting, { stars: 90000 }).then(made => {
@@ -910,7 +913,12 @@ export function createOlympus(root, host) {
     last = now;
     look = blendLook(look, lookOf(offered ? { state: "listening" } : mood), 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
-    const heard = look.voice ? host.soundLevel() : 0;
+    const playback = !simple && mood.state === "speaking" ? host.speechFrame?.() : null;
+    const heard = look.voice ? (playback?.voice ?? host.soundLevel()) : 0;
+    if (!simple) {
+      speech = advanceSpeech(speech, playback, passed);
+      lensPosition = closePortrait ? Math.min(1, lensPosition + passed / 620) : Math.max(0, lensPosition - passed / 620);
+    }
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
     pulse *= Math.exp(-elapsed / 320);
     // The orb's light swells over a phrase and never with each syllable or word: on the PC it flickered with her voice.
@@ -972,6 +980,8 @@ export function createOlympus(root, host) {
       if (settling || before !== mood.state + working) {
         // Avoid freezing a half blink or a vowel across a pause.
         face.lids = mood.asleep ? 1 : 0;
+        lensPosition = Number(closePortrait);
+        speech = advanceSpeech(null, null, 0);
         look = lookOf(mood);
         sound = pulse = murmur = hum = glint = 0;
         aura = look.level * .6;
