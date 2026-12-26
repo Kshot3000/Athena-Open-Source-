@@ -531,14 +531,16 @@ old one.
   in nothing.
 - **Fewer and finer stars.** About half as many, the loose ones and those in
   her hair thinned out, and one in twenty is a real spark.
-- **Her whole figure.** The owner saw her whole and closer (from the crown to
-  where her gown fades into the plate) side by side and chose the whole figure.
-  `FRAME` in `olympus.mjs` holds that choice and can show less of her: the
-  painting that stands in for her when the graphics chip is away fades at the
-  same place (a mask on `.oly-portrait img`), `groundOf(fade)` in `statue.mjs`
-  says where the plate lies, and the orb's place above her in a chat is
-  measured from the same numbers (`standing`). In a tall window the orb stays
-  near her and does not hang in the middle of a long empty sky.
+- **Close up, or whole.** On 2026-12-23 the owner chose her whole figure. On
+  2026-12-26 he chose the close-up with the marble face (PR 765), from the
+  crown to the belt, which is how the app opens. The round button under her
+  shows the whole figure, and the app keeps that choice. `goddessFrame` in
+  `statue.mjs` holds both. The painting that stands in for her when the
+  graphics chip is away fades at the same place (a mask on
+  `.oly-portrait img`), `groundOf(fade)` says where the plate lies, and the
+  orb's place above her in a chat is measured from the same numbers. In a tall
+  window the orb stays near her and does not hang in the middle of a long
+  empty sky.
 
 The orb is not changed. Tests: `tests/holo-lines.test.mjs`. Not yet seen on a
 real PC.

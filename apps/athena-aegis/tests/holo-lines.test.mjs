@@ -4,11 +4,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { BELT, STATUE, groundOf } from "../ui/statue.mjs";
+import { BELT, STATUE, goddessFrame, groundOf } from "../ui/statue.mjs";
 
 const read = file => readFileSync(new URL(`../ui/${file}`, import.meta.url), "utf8");
 const statue = read("statue.mjs"), screen = read("olympus.mjs");
-const frame = Function(`return ${/const FRAME = Object\.freeze\((\{[^}]+\})\);/.exec(screen)[1]}`)();
 
 test("her body is a deep clear blue with lines of light, and the gold stays gold", () => {
   // A line is where the painting is brighter than its own blur; her outline is where the blurred painting ends.
@@ -36,26 +35,27 @@ test("she is projected from a plate of light, in front of a deeper night", () =>
 });
 
 test("fewer and finer stars, so that she never turns to snow", () => {
-  const [, least, share] = /const drawn = Math\.round\(stars \* Math\.max\(([\d.]+), Math\.min\(1, \(tall \* ratio \/ 1000\) \*\* 1\.4\) \* ([\d.]+)\)/.exec(statue).map(Number);
+  const [, least, share] = /const drawn = Math\.round\(stars \* Math\.max\(([\d.]+), Math\.min\(1, \(tall \* ratio \/ 1000\) \*\* 1\.4\) \* \(([\d.]+) - \.19 \* zoom\)\)/.exec(statue).map(Number);
   assert.ok(least <= .2 && share <= .6);
   assert.match(statue, /float loose=step\(\.94,luck\.z\)/);
   assert.match(statue, /float spark=step\(\.955,fract\(luck\.x\*7\.13\+luck\.z\*3\.7\)\);/, "a few of them are real sparks");
 });
 
-test("she is shown whole, as the owner chose: from her crown to her feet on the plate", () => {
-  const ground = groundOf(frame.fade);
+test("with the close-up switched off she is shown whole, from her crown to her feet on the plate", () => {
+  const wide = 250, high = 840, frame = goddessFrame(wide, high, 16, false), ground = groundOf(frame.fade);
   assert.ok(frame.fade[0] >= 1 && ground >= STATUE.feet, "nothing of her fades, and the plate lies at her feet");
-  // The closer look the owner did not choose still works: there the plate lies where her gown has faded.
-  assert.ok(groundOf([.5, .68]) > .5 && groundOf([.5, .68]) < .68);
+  // Close up, as the owner chose on 2026-12-26, the plate lies where her gown has faded.
+  const near = goddessFrame(wide, high, 16).fade;
+  assert.ok(groundOf(near) > near[0] && groundOf(near) < near[1]);
   // Her painting is two thirds as wide as it is high, so this many widths of her column always hold her.
-  assert.ok(frame.wide * STATUE.aspect <= 1, `her painting is ${(frame.wide * STATUE.aspect).toFixed(2)} of her column wide`);
-  assert.ok(frame.high * (STATUE.feet - STATUE.crown) < .6, "the upper part of her column stays free for the orb");
+  assert.ok(frame.tall * STATUE.aspect <= wide, `her painting is ${(frame.tall * STATUE.aspect / wide).toFixed(2)} of her column wide`);
+  assert.ok(frame.tall / high * (STATUE.feet - STATUE.crown) < .6, "the upper part of her column stays free for the orb");
   assert.match(screen, /const \{ width, tall, waist \} = standing\(u\), free = waist - tall \* \.485,/);
   assert.doesNotMatch(screen, /\{[^}]*\bmiddle\b[^}]*\} = standing\(/, "`middle` is the middle part of the screen here");
   // In a tall window the orb stays near her and does not hang in the middle of a long empty sky.
   assert.match(screen, /y: her\.offsetTop - middle\.offsetTop \+ Math\.max\(free \* \.47, free - across \* 1\.45\), across \}/);
   // Her painting, which stands in for her, fades at the same place.
-  assert.match(screen, /--from:\$\{FRAME\.fade\[0\] \* 100\}%;--to:\$\{FRAME\.fade\[1\] \* 100\}%/);
+  assert.match(screen, /--from:\$\{fade\[0\] \* 100\}%;--to:\$\{fade\[1\] \* 100\}%/);
   assert.match(read("olympus.css"), /\.oly-portrait img\{[^}]*mask-image:linear-gradient\(#000 var\(--from,100%\),transparent var\(--to,100%\)\)/);
 });
 
@@ -77,4 +77,13 @@ test("no square in her shaders is a pow() of a number that can be below zero", (
   assert.doesNotMatch(statue, /pow\((?!max\(|abs\(|\.5\+\.5\*|wave|fract\(|fall|1\.-n\.z)[^;\n]{0,40}?,(?:2|4)\.\)/);
   assert.match(statue, /float sq\(float x\)\{return x\*x;\}/);
   assert.doesNotMatch(read("light-orb.mjs"), /pow\(\(r-R-\.05\)\*60\.,2\.\)/);
+});
+
+test("the app keeps whether she stands close or whole, and names both round buttons in every language", async () => {
+  assert.match(screen, /let closePortrait = host\.closeUp\?\.\(\) \?\? true, lensPosition = Number\(closePortrait\);/);
+  assert.match(read("app.js"), /closeUp:\(\)=>deviceStorage\(\)\?\.getItem\("athena\.portrait\.v1"\)!=="whole"/);
+  for (const name of ["de", "es", "fr", "it", "pt"]) {
+    const words = read(`lang/${name}.mjs`);
+    for (const text of ["Close-up", "Talk", "Stop her", "Send it now", "End the talk", "Write to Athena"]) assert.ok(words.includes(`  "${text}": `), `${name}: ${text}`);
+  }
 });

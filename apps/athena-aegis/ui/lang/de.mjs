@@ -9554,4 +9554,8 @@ export default {
   "Your days": "Deine Tage",
   "Your photo is on this month.": "Dein Foto ist auf diesem Monat.",
   "Your photos are on the pages, one for each month.": "Deine Fotos sind auf den Blättern, eins für jeden Monat.",
+  "Close-up": "Nahaufnahme",
+  "Stop her": "Sie anhalten",
+  "Send it now": "Jetzt senden",
+  "End the talk": "Gespräch beenden",
 };

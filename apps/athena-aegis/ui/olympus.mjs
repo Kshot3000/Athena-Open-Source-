@@ -27,12 +27,6 @@ import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source
 import { isDocumentPath } from "./document-text.mjs";
 import { planLook } from "./pc-work.mjs";
 
-// How much of her is shown. The owner chose her whole figure (2026-12-23, from
-// pictures beside a closer look). Her gown would fade between the two heights
-// of `fade`; both lie below her painting, so nothing of her fades. She is at
-// most this share of her column high and this many times its width, and the
-// plate of light at her feet is this far above the bottom. The closer look
-// was { fade: [.5, .68], high: .66, wide: 2.45, ground: 6 }.
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
 const ALONE_PHONE = 15000;    // the same on a phone, whose battery it is
@@ -347,7 +341,10 @@ export function createOlympus(root, host) {
     if (before !== next) { arrange(); if (next === "chat") host.talkOpened?.(); }
   }
 
-  let closePortrait = true, lensPosition = 1;
+  // Close up, or her whole figure: `goddessFrame` in statue.mjs says where she
+  // stands in both. The owner chose the close-up (2026-12-26, from pictures);
+  // the round button under her changes it, and the app keeps that choice.
+  let closePortrait = host.closeUp?.() ?? true, lensPosition = Number(closePortrait);
   let speech = advanceSpeech(null, null, 0);
   const standing = u => goddessFrame(her.clientWidth, her.clientHeight, u, closePortrait);
   /** The free sky above her head, when there is enough of it for the orb. */
@@ -800,10 +797,12 @@ export function createOlympus(root, host) {
   let attending = "", age = 0, focusHeight = 0;
   const lens = $("lens"), address = $("address");
   lens.parentElement.hidden = simple;
+  lens.setAttribute("aria-pressed", String(closePortrait));
   // Controls follow the same voice path as the orb. No microphone starts
   // from hover, changing the camera or receiving keyboard focus.
   lens.addEventListener("click", () => {
     closePortrait = !closePortrait;
+    host.keepCloseUp?.(closePortrait);
     if (!running()) lensPosition = Number(closePortrait);
     lens.setAttribute("aria-pressed", String(closePortrait));
     painted = false;

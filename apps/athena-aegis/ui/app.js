@@ -7052,6 +7052,8 @@ const olympus=createOlympus($("olympus"),{
   skyPlace:math=>{try{return math.admitPlace(JSON.parse(deviceStorage().getItem(SKY_PLACE_KEY)));}catch{return null;}},
   moon:()=>{closeMenu();sky.open({target:"body:Moon",near:true});},
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
+  closeUp:()=>deviceStorage()?.getItem("athena.portrait.v1")!=="whole",
+  keepCloseUp:close=>{try{deviceStorage()?.setItem("athena.portrait.v1",close?"close":"whole");}catch{/* She stays as chosen until the app closes. */}},
   graphics:()=>graphics,
   pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
   // The words she is saying aloud right now, so her face can fit them.
