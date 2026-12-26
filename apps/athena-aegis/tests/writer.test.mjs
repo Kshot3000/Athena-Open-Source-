@@ -21,7 +21,7 @@ test("asked for in plain words, and left alone when it is about something else",
   for (const wish of [{}, { fresh: true }, { letter: true }, { here: true }]) for (const open of [true, false]) assert.match(writerAnswer(wish, { open }), /\.$/);
 });
 test("which files open here, and which have to be saved as .docx first", () => {
-  assert.deepEqual(["a.docx", "B.DOCX", "c.doc", "d.odt", "e.rtf", "f.pdf", "g", "", undefined].map(writerKind), ["word", "word", "old", "old", "old", null, null, null, null]);
+  assert.deepEqual(["a.docx", "B.DOCX", "c.doc", "d.odt", "e.rtf", "f.pdf", "g", "", undefined].map(writerKind), ["word", "word", "old", "old", "old", "pdf", null, null, null]);
   assert.equal(bareName("My lease.v2.docx"), "My lease.v2"); assert.ok(isLocked(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]))); assert.ok(isZip(new Uint8Array([0x50, 0x4b]))); assert.ok(!isLocked(new Uint8Array())); assert.ok(!isZip(new Uint8Array()));
 });
 test("the page fits the window, and larger and smaller stop at the ends", () => {

@@ -8,6 +8,8 @@ Combine PDFs and photos, put their pages in order, turn or remove some, write on
 - "Remove a page from my PDF", "Split a PDF"
 - "Make this PDF smaller", "Get this PDF under 5 MB", "My PDF is too big to email"
 
+To change the words that are in a PDF, press **Change the words** or say "turn this PDF into Word": it opens in [Writer](WRITER.md) as a Word document.
+
 With a PDF attached in the chat, "this PDF" is that one and opens on the page by itself. Pages of another file that were not saved yet are never thrown away for it; then the page stays as it is.
 
 Press a page to choose it. With a mouse, pages can be dragged into order; **Move earlier** and **Move later** do the same with a finger or the keyboard. **Write or sign** opens one page large. What is put there can be dragged, made larger or smaller, and moved with the arrow keys.

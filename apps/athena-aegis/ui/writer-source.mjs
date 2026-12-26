@@ -2,7 +2,9 @@
  * WRITER-1: when the page for Word files is asked for, and what she says. Whole
  * sentences only. A document about something ("a Word document about Rome") is
  * written by the Studio, a letter to somebody by herself, and "open lease.docx" on a
- * PC is a file to look for.
+ * PC is a file to look for. PDF-WORD-1: a PDF whose words are to be changed opens
+ * here too, as a Word document; signing, joining and turning pages stay with the
+ * page for PDFs.
  */
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|today|now|real quick|quickly|here))*[.?!\s]*$/i;
@@ -23,14 +25,34 @@ const TONGUES = [
   /^(?:ich möchte |kannst du |bitte )?(?:öffne|bearbeite)? ?(?:eine?|die|das|mein|meine) word-?(?:datei|dokument)(?: (?:öffnen|bearbeiten))$/iu, /^(?:öffne|bearbeite) (?:eine?|die|das|mein|meine) word-?(?:datei|dokument)$/iu,
   /^(?:voglio |puoi )?(?:apri(?:re)?|modifica(?:re)?) (?:un|il|il mio) (?:documento|file) (?:di )?word$/iu, /^(?:quero |você pode |pode )?(?:abra|abrir|abre|edita[r]?|edite) (?:um|o|meu) (?:documento|arquivo) (?:do |de )?word$/iu,
 ];
-/** @param here whether a Word file is in this chat  @returns {{fresh?: true, letter?: true, here?: true} | null} an empty one opens the page */
-export function parseWriterRequest(content, { here = false } = {}) {
+const PDF = "(?:(?:a|an|the|my|this|that|these|one of my|some) )?(?:scanned |whole |old )?pdfs?(?: (?:files?|documents?))?", WORD = "(?:(?:a|an) )?(?:(?:editable|changeable) )?(?:(?:ms |microsoft )?word|docx?)(?: (?:file|document|doc|format))?";
+const TO_WORD = [
+  `(?:turn|convert|change|make|transform|export|save|open|get|put|import|edit) ${PDF} (?:in(?:to)?|to|as|with) ${WORD}`, `(?:pdf|scan(?:ned pdf)?) (?:to|into) (?:word|docx?)(?: converter)?`,
+  `(?:make|create|get)(?: me)? ${WORD} (?:from|out of|of) ${PDF}`, `(?:make|get) ${PDF} (?:so (?:that )?i can (?:edit|change) it|editable|changeable)`, `(?:open|edit|change) ${PDF} (?:in|with) (?:the )?writer`,
+  `(?:edit|change|correct|fix|rewrite|replace) (?:the |some |a few |some of the )?(?:text|words?|wording|sentences?|paragraphs?|typos?|spelling|mistakes?) (?:in|of|on|inside) ${PDF}`,
+  `(?:get|copy|extract|pull|take) (?:out )?(?:all )?(?:of )?(?:the |some )?(?:text|words) (?:out )?(?:of|from|out of|in) ${PDF}`,
+].map(words => new RegExp(`^${words}$`, "i"));
+/** With a PDF just put into the chat, "convert it to Word" is about that one. */
+const THIS_TO_WORD = new RegExp(`^(?:turn|convert|change|make|export|save|open) (?:it|this|that|(?:this|that|the|my) (?:file|document|scan|attachment)) (?:in(?:to)?|to|as) ${WORD}$`, "i");
+const PDF_TONGUES = [
+  /^(?:quiero |puedes |podrías )?(?:convierte|convertir|pasa|pasar|cambia|cambiar) (?:un|el|este|mi) (?:archivo )?pdf (?:a|en) (?:un (?:documento|archivo) (?:de )?)?word$/iu, /^(?:je veux |peux-tu |tu peux )?(?:convertis|convertir|transforme[r]?|change[r]?) (?:un|le|ce|mon) (?:fichier )?pdf en (?:(?:un )?(?:document|fichier) )?word$/iu,
+  /^(?:kannst du |bitte |ich möchte )?(?:wandle |mach |mache |konvertiere )?(?:ein|eine|das|die|dieses|diese|mein|meine) pdf(?:-datei)? (?:in|zu|als) (?:(?:ein |eine )?word(?:-?(?:datei|dokument))?)(?: um| umwandeln| konvertieren)?$/iu,
+  /^(?:voglio |puoi )?(?:converti(?:re)?|trasforma(?:re)?) (?:un|il|questo|il mio) (?:file )?pdf in (?:(?:un )?(?:documento|file) )?word$/iu, /^(?:quero |você pode |pode )?(?:converta|converter|converte|transforme|transformar|passe|passar) (?:um|o|este|esse|meu) (?:arquivo )?pdf (?:em|para) (?:(?:um )?(?:documento|arquivo) (?:do )?)?word$/iu,
+];
+/**
+ * @param here whether a Word file is in this chat  @param pdf whether a PDF is, "new" when nothing was said since it came
+ * @returns {{fresh?: true, letter?: true, here?: true, pdf?: true} | null} an empty one opens the page
+ */
+export function parseWriterRequest(content, { here = false, pdf = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /\n/.test(raw)) return null; const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "");
   if (here && (HERE.test(text) || HERE.test(plain))) return { here: true };
+  if (pdf === "new" && THIS_TO_WORD.test(plain)) return { pdf: true, here: true };
+  if (TO_WORD.some(form => form.test(plain)) || PDF_TONGUES.some(form => form.test(text))) return pdf && !/\b(?:an?|another|some|one of my|un|ein|eine|um) (?:\w+ )?pdf/i.test(text) ? { pdf: true, here: true } : { pdf: true };
   const to = ASKS.find(([form]) => form.test(plain))?.[1] ?? (TONGUES.some(form => form.test(text)) ? "file" : null); return !to ? null : to === "file" ? here ? { here: true } : {} : { [to]: true };
 }
 /** @param open whether a document is already there */
-export function writerAnswer({ fresh, letter, here } = {}, { open = false } = {}) {
+export function writerAnswer({ fresh, letter, here, pdf } = {}, { open = false } = {}) {
+  if (pdf) return here ? "I'm making a Word document of your PDF. You can change it here and save it as Word. The PDF itself stays as it is." : "Choose the PDF, and I make a Word document of it that you can change. The PDF itself stays as it is.";
   if (here) return "Here it is, to change as you like. Your own file stays as it is until you save over it.";
   if (letter) return "Here is a letter to fill in. Write over the parts in brackets. It saves as a Word file.";
   if (fresh) return open ? "Here is an empty page. What you had open is under Open another." : "Here is an empty page. It saves as a Word file."; return open ? "Here is what you had open. Open another takes a different file." : "Choose your Word file, and you can change it here. It stays on this device.";

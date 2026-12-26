@@ -83,15 +83,19 @@ export function createWriterView(root, host) {
     editor.on("change", touched); editor.on("selectionChange", later); editor.on("error", error => console.warn("writer:", error)); editor.setHyperlinkChrome({ onPopover: ({ link: one }) => { if (one.kind === "external" && one.href && host.openPage) say(one.href.replace(/^mailto:/, "").slice(0, 120), "", { open: one.href }); } });
   }
   async function begin(how) {
-    const mine = ++waiting; root.dataset.busy = "true"; say("Opening…", "", { stays: true });
+    const mine = ++waiting, alive = () => mine === waiting; root.dataset.busy = "true"; say("Opening…", "", { stays: true });
     try {
-      const { bytes, title, said = "", caret = false } = await how(); if (mine !== waiting) return false; const made = await build(bytes); if (mine !== waiting) { made.editor.destroy(); made.sheet.remove(); return false; }
-      if (editor) before = await editor.save().then(old => ({ name, bytes: new Uint8Array(old) }), () => before); take(made, title); show(); say(said); touched(); if (caret) editor.focus(); else ui.title.focus({ preventScroll: true }); return true;
+      const { bytes, title, said = "", stays = false, caret = false } = await how(alive); if (mine !== waiting) return false; const made = await build(bytes); if (mine !== waiting) { made.editor.destroy(); made.sheet.remove(); return false; }
+      if (editor) before = await editor.save().then(old => ({ name, bytes: new Uint8Array(old) }), () => before); take(made, title); show(); say(said, "", { stays }); touched(); if (caret) editor.focus(); else ui.title.focus({ preventScroll: true }); return true;
     } catch (error) { if (mine === waiting) { console.warn("writer:", error); show(); say(error?.plain ?? "This file could not be opened. It may be damaged.", "error", { stays: true }); } return false; }
     finally { if (mine === waiting) delete root.dataset.busy; }
   }
-  const openFile = file => begin(async () => {
-    const kind = writerKind(file.name); if (!kind) throw plainly("That is not a Word file. I open files that end in .docx."); if (kind === "old") throw plainly("I open Word files that end in .docx. Save this one as .docx first, then open it here."); if (file.size > MOST_BYTES) throw plainly("This file is over 25 MB, which is too much for this page.");
+  const openFile = file => begin(async alive => {
+    const kind = writerKind(file.name); if (!kind) throw plainly("That is not a Word file. I open files that end in .docx, and PDFs."); if (kind === "old") throw plainly("I open Word files that end in .docx. Save this one as .docx first, then open it here."); if (file.size > MOST_BYTES) throw plainly("This file is over 25 MB, which is too much for this page.");
+    if (kind === "pdf") {
+      const { pdfToWord, wordSaid } = await import("./pdf-word.mjs"), title = bareName(file.name) || host.translate("Document"), told = ({ page, total, scan }) => { if (alive()) say(host.translate(`${scan ? "Reading the picture on" : "Reading"} page ${page} of ${total}…`), "", { stays: true }); };
+      const made = await pdfToWord(new Uint8Array(await file.arrayBuffer()), { title, scans: host.scans, told, alive }); return { bytes: made.bytes, title, said: wordSaid(made), stays: true };
+    }
     const bytes = new Uint8Array(await file.arrayBuffer()); if (isLocked(bytes)) throw plainly("This file is locked with a password, or from an old Word. Open it there, save it as .docx without a password, then open it here."); if (!isZip(bytes)) throw new Error("no zip"); return { bytes, title: bareName(file.name) || host.translate("Document") };
   });
   const openReady = kind => begin(async () => ({ bytes: await starter(kind, { paper: host.paper, words: host.translate, date: new Date().toLocaleDateString(host.locale, { year: "numeric", month: "long", day: "numeric" }) }), title: host.translate(kind === "letter" ? "A letter" : "Document"), caret: kind !== "letter" }));
@@ -171,7 +175,7 @@ export function createWriterView(root, host) {
     forget() { waiting++; clearTimeout(keeping); stopAsking(); editor?.destroy(); paper?.remove(); editor = paper = before = null; opened = false; changed = false; try { host.storage.removeItem(WRITER_KEY); } catch { /* nothing there */ } if (root.open) show(); },
     /** @param wish {fresh, letter} from writer-source.mjs */
     async open(wish = {}) {
-      if (!root.open) root.showModal(); if (!opened) root.querySelector("h2").focus({ preventScroll: true }); if (wish.fresh || wish.letter) return openReady(wish.letter ? "letter" : "blank"); show(); if (!editor) { await bringBack(); if (root.open) show(); }
+      if (!root.open) root.showModal(); if (!opened) root.querySelector("h2").focus({ preventScroll: true }); if (wish.fresh || wish.letter) return openReady(wish.letter ? "letter" : "blank"); if (wish.pdf) { void keep(); opened = false; panel = ""; stopAsking(); say(""); } show(); if (wish.pdf) ui.choose.focus({ preventScroll: true }); if (!editor) { await bringBack(); if (root.open) show(); }
     },
     take(file) { if (!root.open) root.showModal(); return openFile(file); },
     /** A document made elsewhere in the app. */

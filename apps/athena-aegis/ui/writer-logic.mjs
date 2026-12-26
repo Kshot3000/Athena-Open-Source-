@@ -5,8 +5,8 @@
  */
 export const MOST_BYTES = 25 * 1024 * 1024, KEEP_BYTES = 400 * 1024, MOST_WORDS = 3000;
 export const bareName = name => String(name ?? "").replace(/\.[a-z]{2,5}$/i, "").trim().slice(0, 80);
-/** "word" opens here; "old" is a text file of another program, that has to be saved as .docx first. */
-export function writerKind(name) { const end = /\.([a-z]+)$/i.exec(String(name ?? ""))?.[1].toLowerCase(); return end === "docx" ? "word" : ["doc", "docm", "dot", "dotx", "dotm", "odt", "rtf", "pages", "wps"].includes(end) ? "old" : null; }
+/** "word" opens here, "pdf" is made into one first; "old" is a text file of another program, that has to be saved as .docx first. */
+export function writerKind(name) { const end = /\.([a-z]+)$/i.exec(String(name ?? ""))?.[1].toLowerCase(); return end === "docx" ? "word" : end === "pdf" ? "pdf" : ["doc", "docm", "dot", "dotx", "dotm", "odt", "rtf", "pages", "wps"].includes(end) ? "old" : null; }
 /** The start of a file that is locked with a password, or is a .doc under another name. */
 export const isLocked = bytes => bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
 export const isZip = bytes => bytes[0] === 0x50 && bytes[1] === 0x4b;

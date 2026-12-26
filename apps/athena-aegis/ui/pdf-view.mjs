@@ -18,6 +18,7 @@ const drawer = () => library ??= import("./vendor/pdfjs/pdf.min.mjs").then(pdfjs
 const plain = text => Object.assign(new Error(text), { plain: true });
 
 /** @param host.save(name, bytes) resolves to the file's name, or null when the owner changed their mind
+ *  @param host.word(file) opens a PDF as a Word document
  *  @param host.locale for today's date */
 export function createPdfView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-pdf]")].map(node => [node.dataset.pdf, node]));
@@ -290,6 +291,13 @@ export function createPdfView(root, host) {
     catch (error) { say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; refresh(); }
   }
 
+  /** PDF-WORD-1: the words of a PDF are changed in Writer, in a Word document made of these pages. */
+  async function toWord() {
+    if (busy || !pages.length) return; busy = true; refresh(); say("Making your PDF…", "wait"); const list = pages, name = sources.get(list[0].source).name.replace(/\.[a-z\d]{2,4}$/i, ""); let bytes = null;
+    try { bytes = await buildPdf(list, sources, wordsAsPicture); say(""); } catch (error) { console.warn("pdf:", error); say("That could not be saved.", "error"); } finally { busy = false; refresh(); }
+    if (bytes) { root.close(); host.word(new window.File([bytes], `${name}.pdf`, { type: "application/pdf" })); }
+  }
+
   // ── The same file, smaller ─────────────────────────────────
   const rows = [...root.querySelectorAll("[data-size]")];
   /** Rounded up, so "5 MB" is never a little more than that. */
@@ -342,7 +350,7 @@ export function createPdfView(root, host) {
   on("earlier", () => { set(shiftPages(pages, chosen, -1)); render(); }); on("later", () => { set(shiftPages(pages, chosen, 1)); render(); });
   on("undo", () => { if (!past.length) return; pages = past.pop(); chosen = new Set([...chosen].filter(id => pageOf(id))); render(); }); on("over", startOver);
   on("save", () => void save(pages, "new")); on("part", () => void save(pages.filter(page => chosen.has(page.id)), "part"));
-  on("shrink", () => { under = 0; void openLess(); }); on("keep", () => { closeLess(); ui.shrink.focus({ preventScroll: true }); }); on("least", () => void saveLess());
+  on("word", () => void toWord()); on("shrink", () => { under = 0; void openLess(); }); on("keep", () => { closeLess(); ui.shrink.focus({ preventScroll: true }); }); on("least", () => void saveLess());
   on("done", closePage); on("sign", () => void openPad()); on("text", () => void putText("")); on("date", () => void putText(new Date().toLocaleDateString(host.locale))); on("tick", () => void putTick()); on("away", takeAway);
   on("smaller", () => hold(resize(1 / 1.15))); on("larger", () => hold(resize(1.15)));
   ui.words.addEventListener("input", () => { const now = markOf(); if (now) hold({ text: ui.words.value, ...roomFor(ui.words.value, now.size) }, false); }); ui.words.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); ui.words.blur(); } });
