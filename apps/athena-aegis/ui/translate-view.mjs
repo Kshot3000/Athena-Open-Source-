@@ -131,7 +131,7 @@ export function createTranslator(root, host) {
   const between = () => { const [a, b] = sides.map(side => side.root.getBoundingClientRect()); return Math.max(24, a.right <= b.left ? b.left - a.right : b.right <= a.left ? a.left - b.right : Math.max(b.top - a.bottom, a.top - b.bottom)); };
   function drawOrb(dt, loud) {
     const state = doing === "speaking" ? "speaking" : doing ? "thinking" : ear ? "listening" : "standby";
-    look = blendLook(look, CORE_LOOKS[state], 1 - Math.exp(-dt / 260));
+    look = host.motion() ? blendLook(look, CORE_LOOKS[state], 1 - Math.exp(-dt / 260)) : CORE_LOOKS[state];
     if (host.motion()) { seconds += dt / 1000 * (1 + look.swirl * .8); heat += dt / 1000 * look.churn; }
     orb.draw({ ...look, size: ui.orb.clientWidth, seconds, heat, sound: loud, level: Math.min(1, look.level + loud * look.voice * .4) });
   }
@@ -162,7 +162,7 @@ export function createTranslator(root, host) {
       const loud = ear && doing !== "speaking" ? Math.min(1, ear.level * 9) : doing === "speaking" ? .3 + host.voiceLevel() : 0, cx = w / 2, cy = h / 2, r = Math.min(20 + loud * 30, between() / 4.8), glow = g.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
       const gold = doing === "speaking" ? "243,210,140" : "98,229,255"; glow.addColorStop(0, `rgba(255,255,255,${.5 + loud * .5})`); glow.addColorStop(.25, `rgba(${gold},.55)`); glow.addColorStop(1, `rgba(${gold},0)`); if (wide) drawOrb(dt, loud); else { g.fillStyle = glow; g.fillRect(cx - r * 3, cy - r * 3, r * 6, r * 6); }
       if (flow && host.motion() && sparks.length < 90) for (let k = 0; k < 2; k++) sparks.push({ t: 0, sign: pair.indexOf(flow.from) === (upright ? 1 : 0) ? 1 : -1, off: Math.random() * 2 - 1, v: .5 + Math.random() * .6 });
-      sparks = sparks.filter(s => (s.t += s.v * dt / 1300) < 1.1);
+      sparks = !host.motion() ? [] : sparks.filter(s => (s.t += s.v * dt / 1300) < 1.1);
       drawSparks(g, cx, cy, upright, between() / 2, wide ? ui.orb.clientWidth * ORB.share / 2 : 0);
       g.globalCompositeOperation = "source-over";
     };

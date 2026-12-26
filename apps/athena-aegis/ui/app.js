@@ -4868,11 +4868,30 @@ function handleLessonRequest(request,content,t,options={}){
 // says each line in her own voice, through a player of its own.
 let translateLang="en",translateStop=0,translatePace=1;
 const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang,...(translatePace!==1&&{pace:translatePace})})});
+let languagePlaying=false;
+function mixSpeech(){
+  music.player.duck(languagePlaying||state.speechStream==="speaking"||clipPlaying);
+}
+function stopLanguage(){
+  translateStop++;
+  translatePlayer.stop();
+  languagePlaying=false;
+  mixSpeech();
+}
 async function sayInTongue(words,lang,pace=1){
-  const mine=++translateStop;translatePlayer.stop();if(!words.length)return;
-  if(state.speechStream==="speaking")stopSpeech();
-  const chunks=words.map((text,index)=>({text,index}));translateLang=lang;translatePace=pace;
-  for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
+  if(!words.length){stopLanguage();return;}
+  const mine=++translateStop;
+  translatePlayer.stop();
+  languagePlaying=true;
+  mixSpeech();
+  try{
+    if(state.speechStream==="speaking")stopSpeech();
+    const chunks=words.map((text,index)=>({text,index}));translateLang=lang;translatePace=pace;
+    for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
+  }finally{
+    // A cancelled phrase must not raise the music over its replacement.
+    if(mine===translateStop){languagePlaying=false;mixSpeech();}
+  }
 }
 const translator=createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
@@ -4880,11 +4899,7 @@ const translator=createTranslator($("translate"),{
   cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
-  async speak(parts,lang){
-    const mine=++translateStop,chunks=parts.map((text,index)=>({text,index}));translateLang=lang;translatePace=1;
-    for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
-  },
-  hush(){translateStop++;translatePlayer.stop();},voiceLevel:()=>mouthOpenness(translatePlayer.sound().rms),
+  speak:sayInTongue,hush:stopLanguage,voiceLevel:()=>mouthOpenness(translatePlayer.sound().rms),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   downloads:openDownloads,
   screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),save:saveMadeFile,
@@ -5065,7 +5080,7 @@ $("nav-invoice").addEventListener("click",()=>{closeMenu();invoiceView.open();})
 // FLASH-CARDS-1: cards to learn from, and the day each one comes back. Her model writes them when asked to.
 const flash=createFlash({storage:deviceStorage()});
 const flashView=createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said),stop:stopAside,
-  speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:()=>{translateStop++;translatePlayer.stop();}});
+  speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:stopLanguage});
 $("nav-flash").addEventListener("click",()=>{closeMenu();flashView.open();});
 // SOLITAIRE-1: deals that can all be won, and hints that lie on a way to win.
 const solitaireView=createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)});
@@ -5092,7 +5107,10 @@ const tunerView=createTunerView($("tuner"),{motion:()=>document.documentElement.
 $("nav-tuner").addEventListener("click",()=>{closeMenu();tunerView.open();});
 // VOICE-NOTES-1: a recording with its words, both kept on this device. The microphone is open only while the page is.
 const recordings=createRecordings({storage:deviceStorage(),sounds:createSounds(who.active.id)});
-const recorder=createRecorderView($("recorder"),{recordings,transcribe:hearWords,warm:()=>tongues.warm().catch(()=>{}),
+const recorder=createRecorderView($("recorder"),{recordings,
+  saved:()=>{if(!mustBeQuiet())tones.play("keep");},
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  transcribe:hearWords,warm:()=>tongues.warm().catch(()=>{}),
   hearing:()=>state.hearing?.available?"":"To write down what is said she needs her hearing, under Downloads. Recording works without it.",
   cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),behind:()=>platform!=="android",copy:words=>navigator.clipboard.writeText(words),save:saveMadeFile});
@@ -6921,7 +6939,7 @@ const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.
 // TONES-1: soft sounds for real events. Never over her voice or his. On a PC she hears her
 // name with the window hidden, and then the wake sound is the only answer there is.
 const talkingNow=()=>talking()||state.speechStream==="speaking"||Boolean(playingSound());
-const tones=createTones({storage:deviceStorage(),quiet:name=>name==="wake"?state.speechStream==="speaking"||clipPlaying:document.hidden||talkingNow()});
+const tones=createTones({storage:deviceStorage(),quiet:name=>languagePlaying||recorder.listening||(name==="wake"?state.speechStream==="speaking"||clipPlaying:document.hidden||talkingNow())});
 const renderSounds=()=>$("drawer-sounds").setAttribute("aria-pressed",String(tones.on));
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();
@@ -7055,7 +7073,7 @@ $("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
 syncOlympus=()=>{
   // Follow playback including silent syllables and clips, even with Music closed.
-  music.player.duck(state.speechStream==="speaking"||clipPlaying);
+  mixSpeech();
   if(talkingNow())tones.hush();
   olympus.sync();quickAsk.sync();
   if(replayLine&&$("olympus").dataset.view!=="chat")leftChat();

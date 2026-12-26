@@ -44,8 +44,21 @@ export function createMetronomeView(root, host) {
     const key = `${sound} ${strength}`; if (buffers.has(key)) return buffers.get(key);
     const data = clickSound(sound, strength, speaker.sampleRate), buffer = speaker.createBuffer(1, data.length, speaker.sampleRate); buffer.copyToChannel(data, 0); buffers.set(key, buffer); return buffer;
   }
-  function click(strength, at) { const node = speaker.createBufferSource(); node.buffer = bufferFor(strength); node.connect(speaker.destination); node.onended = () => nodes.delete(node); nodes.add(node); node.start(at); }
-  function ready() { speaker ??= new window.AudioContext({ latencyHint: "interactive" }); return speaker.state === "running" ? null : speaker.resume(); }
+  let volume = null;
+  const amplitude = () => (Number(ui.volume.value) / 100) ** 2;
+  ui.volume.addEventListener("input", () => {
+    if (volume) volume.gain.setTargetAtTime(amplitude(), speaker.currentTime, .012);
+  });
+  function click(strength, at) { const node = speaker.createBufferSource(); node.buffer = bufferFor(strength); node.connect(volume); node.onended = () => nodes.delete(node); nodes.add(node); node.start(at); }
+  function ready() {
+    if (!speaker) {
+      speaker = new window.AudioContext({ latencyHint: "interactive" });
+      volume = speaker.createGain();
+      volume.gain.value = amplitude();
+      volume.connect(speaker.destination);
+    }
+    return speaker.state === "running" ? null : speaker.resume();
+  }
   function sample() { try { void ready(); click("strong", speaker.currentTime + .03); } catch { /* Start says so. */ } }
   function feed() {
     if (!running) return; const time = speaker.currentTime;
@@ -95,7 +108,16 @@ export function createMetronomeView(root, host) {
     const far = r * (.84 - .5 * (Math.log(plan.bpm / SLOWEST) / Math.log(FASTEST / SLOWEST))), [tx, ty] = dot(angle, r * .97), [wx, wy] = dot(angle, far), g = c.createLinearGradient(x, y, tx, ty); g.addColorStop(0, "rgb(143 224 255/.25)"); g.addColorStop(1, "rgb(232 247 255/.95)");
     c.strokeStyle = "rgb(143 224 255/.16)"; c.lineWidth = Math.max(9, r * .035); c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke(); c.strokeStyle = g; c.lineWidth = Math.max(2.5, r * .011); c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke();
     glow(wx, wy, r * .15, "241 204 116", .34 + .4 * flash); const size = Math.max(9, r * .046);
-    c.save(); c.translate(wx, wy); c.rotate(angle); c.fillStyle = "#f1cc74"; c.beginPath(); c.moveTo(-size * 1.15, -size * .8); c.lineTo(size * 1.15, -size * .8); c.lineTo(size * .8, size * .8); c.lineTo(-size * .8, size * .8); c.closePath(); c.lineJoin = "round"; c.strokeStyle = "#f1cc74"; c.lineWidth = size * .4; c.stroke(); c.fill(); c.restore();
+    c.save(); c.translate(wx, wy); c.rotate(angle);
+    // Keep the reflection facing the room as the weight moves.
+    const brass = c.createLinearGradient(-size, 0, size, 0);
+    brass.addColorStop(0, "#986033"); brass.addColorStop(.24, "#efba68");
+    brass.addColorStop(.5 - .24 * Math.sin(angle), "#fff3c7");
+    brass.addColorStop(.78, "#da9b4e"); brass.addColorStop(1, "#74411d");
+    c.fillStyle = brass; c.beginPath(); c.moveTo(-size * 1.15, -size * .8); c.lineTo(size * 1.15, -size * .8); c.lineTo(size * .8, size * .8); c.lineTo(-size * .8, size * .8); c.closePath(); c.lineJoin = "round"; c.strokeStyle = "#f5d991"; c.lineWidth = size * .19; c.stroke(); c.fill();
+    c.clip(); c.fillStyle = "#59331230";
+    for (let k = -6; k <= 6; k++) c.fillRect(-size * 1.2, k * size / 8, size * 2.4, .6);
+    c.restore();
     glow(x, y, r * .06, "190 236 255", .9);
   }
   function loop() { if (!root.open) return; frame = window.requestAnimationFrame(loop); const time = window.performance.now(); if (!pace.due(time)) return; const gone = Math.min(.2, (time - last) / 1000 || 0); last = time; draw(gone); }
@@ -140,7 +162,7 @@ export function createMetronomeView(root, host) {
     else if (event.target !== ui.slide && (event.key === "ArrowUp" || event.key === "ArrowDown")) { event.preventDefault(); setSpeed(plan.bpm + (event.key === "ArrowUp" ? 1 : -1)); }
   });
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { window.cancelAnimationFrame(frame); stop(); taps.clear(); void speaker?.close().catch(() => {}); speaker = null; buffers = new Map(); });
+  root.addEventListener("close", () => { window.cancelAnimationFrame(frame); stop(); taps.clear(); void speaker?.close().catch(() => {}); speaker = volume = null; buffers = new Map(); });
   document.addEventListener("visibilitychange", () => { if (!running) return; if (document.hidden && !host.behind()) stop(); else feed(); });
   show();
   return Object.freeze({ open, hear, takesStop: text => running && hearMetronome(text)?.do === "stop", get isOpen() { return root.open; }, get running() { return running; } });

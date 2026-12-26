@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { LIMITS, PEAKS, RECORDINGS_KEY, clock, fileNameOf, kept, lengthOf, parseRecorderRequest, past, readRecordings, recorderAnswer, tidyCuts, titleOf, wordsOf } from "../ui/recorder-source.mjs";
+import { peakLevel, LIMITS, PEAKS, RECORDINGS_KEY, clock, fileNameOf, kept, lengthOf, parseRecorderRequest, past, readRecordings, recorderAnswer, tidyCuts, titleOf, wordsOf } from "../ui/recorder-source.mjs";
 import { createHeights, createStretches, partsAsPcm, rateFor, wavOf } from "../ui/recorder-sound.mjs";
 import { createRecordings } from "../ui/recorder-store.mjs";
 import { STAYS_HERE } from "../ui/locked-backup.mjs";
@@ -67,4 +67,16 @@ test("every answer and every text is there in five languages, and a child has no
 test("the program that draws it is the one that was checked", () => {
   const folder = new URL("../ui/vendor/wavesurfer/", import.meta.url), { project, files } = JSON.parse(readFileSync(new URL("manifest.json", folder), "utf8")); assert.equal(project, "wavesurfer.js 8.1.6"); assert.deepEqual(Object.keys(files), ["wavesurfer.mjs", "regions.mjs", "LICENSE"]);
   for (const [name, wanted] of Object.entries(files)) assert.equal(createHash("sha256").update(readFileSync(new URL(name, folder))).digest("hex"), wanted, name); assert.match(readFileSync(new URL("LICENSE", folder), "utf8"), /^BSD 3-Clause License/);
+});
+
+test("the meter shows sample peaks without calling silence clipping", () => {
+  assert.deepEqual(peakLevel([]), { peak: 0, text: "−∞ dB", full: false });
+  assert.equal(peakLevel([3, 128, 1]).text, "-6 dB");
+  assert.equal(peakLevel([254]).full, false);
+  assert.deepEqual(peakLevel([0, 255, 0]), { peak: 1, text: "0 dB", full: true });
+});
+
+test("the sound wave goes on with motion off, as while another window is in front", () => {
+  const code = readFileSync(new URL("../ui/recorder-view.mjs", import.meta.url), "utf8"), loop = code.slice(code.indexOf("function loop("), code.indexOf("// ---- one of them"));
+  assert.match(loop, /roundRect/); assert.doesNotMatch(loop, /if \(!moving\) return|live\.hidden/);
 });

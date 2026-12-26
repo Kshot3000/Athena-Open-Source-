@@ -124,3 +124,22 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
 dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)))}
 /* The list of add-ons is no box until there is something in it. */
 dialog.pulse .jobs-side:has([data-addons=list]:empty):has([data-addons=status]:empty) {visibility:hidden}
+
+/* The same light crosses a tool on entry and return. Texture rides on the
+   original disc, with no extra frame loop, pointer target or layout change. */
+.flight:is(.flight-sound,.flight-paper) i:last-child::before {display:none}
+.flight:is(.flight-sound,.flight-paper) i:first-child::after {
+  content:"";position:absolute;inset:0;border-radius:50%;
+  mask-image:radial-gradient(circle closest-side,transparent 2%,black 18%,transparent 74%)
+}
+.flight-sound i:first-child::after {
+  background:repeating-radial-gradient(circle closest-side,transparent 0 5%,color-mix(in srgb,var(--a-light) 47%,transparent) 5.4%,transparent 6.1%);
+  transform:scaleY(.64)
+}
+.flight-paper i:first-child::after {background:repeating-linear-gradient(0deg,transparent 0 20px,color-mix(in srgb,var(--a-ink) 28%,transparent) 21px,transparent 23px);transform:rotate(-9deg)}
+:root {--tool-settle:cubic-bezier(.21,.76,.24,1);--tool-edge:inset 0 1px 0 color-mix(in srgb,white 22%,transparent);--tool-depth:var(--a-shade)}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-motion=running] :is(.iv-paper,.rs-paper,.wr-stage) {animation:page-arrive .32s var(--tool-settle)}
+  @keyframes page-arrive {from{opacity:.58;transform:translateY(7px)}}
+}
+:root :is(.iv-paper,.rs-paper) svg,:root .wr-stage .docx-page {box-shadow:0 2px 0 var(--a-ink-2),0 4px 0 color-mix(in srgb,var(--a-ink-3) 50%,var(--a-night)),var(--tool-depth)}
