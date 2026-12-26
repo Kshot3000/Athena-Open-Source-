@@ -17,6 +17,18 @@ function rig(options = {}) {
   return { tones, heard, kept, gains, clock, state };
 }
 
+test("the wake confirmation honours mute and stays out of the speech fade", () => {
+  const { tones, heard, gains } = rig();
+  tones.set(false);
+  assert.equal(tones.play("wake"), false);
+  assert.equal(heard.length, 0);
+  tones.set(true);
+  assert.ok(tones.play("wake"));
+  tones.hush();
+  assert.equal(heard.length, SCORE.wake.length);
+  assert.equal(gains.length, 0);
+});
+
 test("each tone plays its notes, and a burst of the same event is one tone", () => {
   const { tones, heard, clock } = rig();
   for (const name of Object.keys(SCORE)) { heard.length = 0; assert.equal(tones.play(name), true); assert.equal(heard.length, SCORE[name].length); }

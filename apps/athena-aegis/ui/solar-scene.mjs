@@ -19,7 +19,7 @@ const PALE = { uranus: ["#bfe3e6", 0.55], neptune: ["#8fbfdc", 0.5] };
 const TRAIL = { mercury: "#b9a894", venus: "#e8c98a", earth: "#62e5ff", mars: "#e39a6c", jupiter: "#e2bf7c", saturn: "#f0d9a6", uranus: "#a4e2e6", neptune: "#7fb3f0", pluto: "#cdbfb0" };
 /** Farther out than this the planets sink into the light of the Sun, and the stars take over. */
 const DOOR_FAR = 1400;
-const DOUBLE = 2, FAR = 6000, ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, mix = (a, b, t) => a + (b - a) * t, smooth = (from, to, n) => { const t = Math.min(1, Math.max(0, (n - from) / (to - from))); return t * t * (3 - 2 * t); };
+const DOUBLE = 2, FAR = 6000, ease = t => t * t * t * (10 + t * (6 * t - 15)), mix = (a, b, t) => a + (b - a) * t, smooth = (from, to, n) => { const t = Math.min(1, Math.max(0, (n - from) / (to - from))); return t * t * (3 - 2 * t); };
 const FINISH = "\n#include <colorspace_fragment>\n";
 const WORLD = "varying vec2 vUv; varying vec3 vN,vP; uniform float uFlat; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*(normal*vec3(1.0,1.0/(uFlat*uFlat),1.0))); vec4 p=modelMatrix*vec4(position,1.0); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }";
 
@@ -56,7 +56,11 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
     const item = { ...b, mesh, uniforms, at: V(), r: 1, north: V(0, 1), full: 1, tag: document.createElement("span") };
     if (AIR[b.id]) { // the thin glow past the edge
       item.air = new T.Mesh(low, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide, vertexShader: WORLD,
-        fragmentShader: `varying vec3 vN,vP; uniform vec3 uSun,uAir; uniform float uHaze; void main(){ vec3 n=normalize(vN); float f=-dot(n,normalize(cameraPosition-vP)); float g=pow(clamp(f/0.33,0.0,1.0),2.4)*smoothstep(-0.2,0.5,dot(n,uSun)); gl_FragColor=vec4(uAir*g*uHaze*0.55,1.0); ${FINISH} }` })); item.air.matrixAutoUpdate = false; system.add(item.air);
+        fragmentShader: `varying vec3 vN,vP; uniform vec3 uSun,uAir; uniform float uHaze; void main(){ vec3 n=normalize(vN); float f=-dot(n,normalize(cameraPosition-vP)); float day=smoothstep(-0.24,0.48,dot(n,uSun));
+          float depth=clamp(f/0.33,0.0,1.0);
+          float g=depth*depth*(0.32+0.68*depth)*day;
+          vec3 colour=mix(uAir,vec3(1.0,0.63,0.32),0.32*(1.0-day));
+          gl_FragColor=vec4(colour*g*uHaze*0.58,1.0); ${FINISH} }` })); item.air.matrixAutoUpdate = false; system.add(item.air);
     }
     item.tag.className = "solar-tag"; item.tag.dataset.kind = b.kind; item.tag.textContent = b.name; labels.append(item.tag); return item;
   });

@@ -52,7 +52,14 @@ export const SCENES = Object.freeze([
     warp: plainWarp(0.955),
   }),
   scene("aegean", "Aegean", {
-    frame: a => { a.dy = 0.0035; a.zoom = 1.002; return a; },
+    // Aegean: bass swells, the middle carries the current and treble
+    // turns it. Use only smoothed bands and leave luminance alone.
+    frame: a => {
+      a.zoom = 1 + .003 * clamp(a.bass_att, 0, 2);
+      a.dy = .002 + .0015 * clamp(a.mid_att, 0, 2);
+      a.rot = .0018 * clamp(a.treb_att, 0, 2) * Math.sin(a.time * .28);
+      return a;
+    },
     pixel: a => { a.dx = 0.003 * Math.sin(a.y * 14 + a.time * 0.9); a.dy += 0.0022 * Math.sin(a.x * 9 - a.time * 0.7); return a; },
     waves: [0.56, 0.66, 0.77].map((level, i) => wave({ samples: 512, thick: 1, smoothing: 0.82, scaling: 1 }, null, p => {
       const x = p.sample, swell = 0.022 * Math.sin(x * (7 + i * 3) + p.time * (0.8 - i * 0.17)) + 0.012 * Math.sin(x * 19 - p.time * 1.1);

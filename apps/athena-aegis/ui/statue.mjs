@@ -55,15 +55,20 @@ export function statuePose({ seconds = 0, turn = 0, lift = 0 }) {
  * With nothing to attend to she looks about slowly. Listening, she faces him
  * with her head a little to one side. `lids` closes for a moment now and then.
  */
-export function headPose({ seconds = 0, toward = null, listening = false, thinking = false }) {
+export function headPose({ seconds = 0, toward = null, listening = false, thinking = false, voice = 0 }) {
   const idle = { x: .55 * Math.sin(seconds * .37) * Math.sin(seconds * .113 + 1), y: .3 * Math.sin(seconds * .29 + 2) };
   const to = listening ? { x: 0, y: .1 } : toward ?? idle, hold = value => Math.max(-1, Math.min(1, value));
   // Unevenly spaced, the same every time: about one blink in five seconds.
   const beat = seconds / 5.2, turn = Math.floor(beat), late = Math.abs(Math.sin(turn * 127.1) * 43758.5453) % 1 * .7, since = (beat - turn - late) * 5.2;
+  // A blink closes faster than it reopens. Speech adds a small, slow nod
+  // independent of the mouth so consonants never shake her whole head.
+  const phase = since < .075 ? since / .075 : (.25 - since) / .175;
+  const nod = .036 * hold(voice) * Math.sin(seconds * 3.1 + .45 * Math.sin(seconds * 1.4));
+  const glance = listening ? 0 : .00017 * Math.sin(seconds * 1.9) * Math.sin(seconds * .7);
   return {
-    yaw: hold(to.x) * .34, pitch: -hold(to.y) * .16 - (thinking ? .035 : 0), roll: listening ? .055 : .018 * Math.sin(seconds * .41),
-    gaze: { x: hold(to.x) * .0024, y: -hold(to.y) * .0011 },
-    lids: since > 0 && since < .24 ? Math.sin(since / .24 * Math.PI) : 0,
+    yaw: hold(to.x) * .34, pitch: nod - hold(to.y) * .16 - (thinking ? .035 : 0), roll: listening ? .055 : .018 * Math.sin(seconds * .41),
+    gaze: { x: hold(to.x) * .0024 + glance, y: -hold(to.y) * .0011 },
+    lids: phase > 0 ? phase * phase * (3 - 2 * phase) : 0,
   };
 }
 

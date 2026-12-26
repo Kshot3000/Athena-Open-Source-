@@ -63,7 +63,7 @@ export async function createPhysicsScene(canvas, { phone }) {
 
   // --- Loose pieces: one shape, drawn many times, each with its own light.
   const stage = new T.Group(), balls = new T.Group(); scene.add(stage, balls); const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1), ray = new T.Vector3(), from = new T.Vector3(), spot = new T.Vector3();
-  const glowing = (material, key) => { const before = material.onBeforeCompile, was = material.customProgramCacheKey?.bind(material); material.onBeforeCompile = (s, r) => { before?.call(material, s, r); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aGlow; varying float vGlow;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow=aGlow;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vGlow;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(vec3(0.05,0.55,0.8),vec3(0.75,1.1,1.2),vGlow)*vGlow*0.55;").replace("#include <opaque_fragment>", "outgoingLight=min(outgoingLight,vec3(1.12+vGlow+rockMetal*0.8)); // a lamp on a polished step is a shine, not a flare\n#include <opaque_fragment>"); }; material.customProgramCacheKey = () => `${was?.() ?? ""}${key}`; return material; };
+  const glowing = (material, key) => { const before = material.onBeforeCompile, was = material.customProgramCacheKey?.bind(material); material.onBeforeCompile = (s, r) => { before?.call(material, s, r); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aGlow; varying float vGlow;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow=aGlow;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vGlow;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(vec3(0.05,0.55,0.8),vec3(1.2,0.83,0.38),smoothstep(0.48,0.98,vGlow))*vGlow*0.55;").replace("#include <opaque_fragment>", "outgoingLight=min(outgoingLight,vec3(1.12+vGlow+rockMetal*0.8)); // a lamp on a polished step is a shine, not a flare\n#include <opaque_fragment>"); }; material.customProgramCacheKey = () => `${was?.() ?? ""}${key}`; return material; };
   // Something new on the plate is drawn when the graphics card has its programs.
   // Until then the last picture stays, and nothing moves.
   let waits = 0, waited = null; const fresh = () => { dirty = true; if (!live) return; const mine = ++waits; void finish.ready().then(took => { if (mine === waits) { waits = 0; waited = took ?? null; dirty = true; last = performance.now(); } }); };
@@ -82,7 +82,13 @@ export async function createPhysicsScene(canvas, { phone }) {
   function syncPile() {
     const { sim, parts, n } = pile; for (const { mesh, which, shine } of parts) { which.forEach((i, k) => { const b = sim.bodies[i]; m.compose(p.copy(b.position), q.copy(b.quaternion), one); mesh.setMatrixAt(k, m); shine[k] = glow[i]; }); mesh.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.aGlow.needsUpdate = true; }
     const thrown = sim.bodies.length - n; while (orbs.length < thrown) { const orb = new T.Mesh(orbShape, orbSkin); orb.castShadow = true; balls.add(orb); orbs.push(orb); } while (orbs.length > thrown) balls.remove(orbs.pop()); orbs.forEach((orb, i) => { orb.position.copy(sim.bodies[n + i].position); orb.quaternion.copy(sim.bodies[n + i].quaternion); });
-    if (beam) { const last = orbs.at(-1); if (last) beam.position.copy(last.position); beam.intensity = last && last.position.y > -6 ? 9 : 0; }
+    if (beam) {
+      const last = thrown ? sim.bodies.at(-1) : null;
+      if (last) beam.position.copy(last.position);
+      // A fast throw lights the nearby stone, then settles with the ball.
+      const energy = last && motion() ? Math.min(1, last.velocity.length() / 20) : 0;
+      beam.intensity = last && last.position.y > -6 ? 9 + 4 * energy : 0;
+    }
   }
 
   // --- Gold dust where stone hits stone.

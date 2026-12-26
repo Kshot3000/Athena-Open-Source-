@@ -184,6 +184,9 @@
 .oly-links line{stroke:#8fd0ff;stroke-width:1.2;opacity:.26;transition:opacity .3s,stroke-width .3s}
 /* The way to the orb shows only while light travels it. */
 .oly-links line[data-group]:not([data-working=true]){opacity:0}
+.olympus .oly-links line[data-trace]:not([data-working=true]){opacity:.76;stroke:#b9e6ff;stroke-width:1.6}
+.oly-orb[data-trace] .oly-name{color:#e5f6ff}
+.oly-orb[data-trace]:not([data-working=true]) .oly-star{filter:drop-shadow(0 0 5px var(--star))}
 .oly-links line[data-working=true]{opacity:1;stroke-width:2.5;stroke-dasharray:3 9;stroke-linecap:round;animation:oly-run .8s linear infinite}
 @keyframes oly-run{to{stroke-dashoffset:-12}}
 .oly-orb{position:absolute;translate:-50% calc(var(--a-u)*-2.3);display:grid;justify-items:center;gap:0;padding:0;border:0;border-radius:var(--a-round-l);background:none;color:var(--a-ink);font:600 calc(var(--a-u)*1.05)/1.3 var(--a-face);cursor:pointer}
