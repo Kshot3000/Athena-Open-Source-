@@ -66,7 +66,9 @@ function clockOf(text) {
 function shift(a, b) {
   const from = clockOf(a), to = clockOf(b); if (!from || !to) return null;
   const whole = from.sure && to.sure || !from.half && !to.half && (from.sure || to.sure), turn = whole ? 1440 : 720;
-  return ((to.at - from.at) % turn + turn) % turn || turn;
+  const long = ((to.at - from.at) % turn + turn) % turn || turn;
+  // "9 to 11pm" may be 2 hours or 14.
+  return from.half !== to.half && !whole && long <= 120 ? null : long;
 }
 const RANGE = new RegExp(`(?:\\bfrom |(\\bbetween ))?${AT} ?(?:-|to|until|till|til|(?<=\\bbetween .{1,10})and) ?${AT}(?![\\d:%])`, "g");
 function worked(said) {

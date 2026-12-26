@@ -62,7 +62,7 @@ test("lengths of time are put together", () => {
 
 test("hours worked, with the lunch and the pay", () => {
   all(timeWork, [["I worked 8:30 to 5 with a 30 minute lunch, how many hours", "**8 hours**. 8 hours 30 minutes less 30 minutes."], ["total hours: mon 9-5, tue 10-6, wed 8:30-4", "**23 hours 30 minutes**, or 23.5 hours.\n\n- Mon, 9 to 5: 8 hours\n- Tue, 10 to 6: 8 hours\n- Wed, 8:30 to 4: 7 hours 30 minutes"], ["time between 8:45 and 17:15", "**8 hours 30 minutes**"], ["how many hours is 10pm to 6am", "**8 hours**"], ["how many hours from 22:00 to 6:30", "**8 hours 30 minutes**"], ["I work monday to friday 9-5 with an hour lunch, how many hours a week", "**35 hours**"], ["I worked 7:15am to 3:45pm at $18 an hour with a 30 min lunch, how much", "**$144.00** before tax"], ["how many hours of sleep is 11pm to 6:30am", "**7 hours 30 minutes**"]]);
-  none(timeWork, ["what is 9 to 5", "working 9 to 5 lyrics", "meeting from 3pm to 4pm", "who won 9-5", "total of 5-3", "how many hours is 2 to 3 days", "how long is 5-10 minutes", "am I free from 3pm to 5pm", "how long is the flight from 9am to 5pm to Paris"]);
+  none(timeWork, ["what is 9 to 5", "working 9 to 5 lyrics", "meeting from 3pm to 4pm", "who won 9-5", "total of 5-3", "how long is 9 to 11pm", "how many hours is 2 to 3 days", "how long is 5-10 minutes", "am I free from 3pm to 5pm", "how long is the flight from 9am to 5pm to Paris"]);
 });
 
 test("running: pace, finish time, distance", () => {
