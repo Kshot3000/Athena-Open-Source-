@@ -341,6 +341,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-cards"
   },
   {
+    "name": "Flash cards",
+    "description": "Learn anything with cards that come back on the right day",
+    "target": "nav-flash"
+  },
+  {
     "name": "Resume maker",
     "description": "Fill in what you did, save a finished page as PDF or Word",
     "target": "nav-resume"

@@ -14,14 +14,14 @@
     },
     {
       "id": "flash-cards",
-      "name": "Flash cards",
+      "name": "Quick flash cards",
       "kind": "view",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Athena project",
       "license": "Apache-2.0",
       "about": "Name a topic or paste your notes, and Athena writes cards to practice with",
       "file": "flash-cards.html",
-      "sha256": "fd05b05fe549ceceff831251c9bdb5d7ad19ceafc25ec60dc79dcebca510bdce"
+      "sha256": "d066356664e2a9c440c97ae5e67e9a6add2afb699f2f1e8bb1f921fa94082f70"
     },
     {
       "id": "focus-timer",

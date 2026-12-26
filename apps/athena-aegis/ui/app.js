@@ -193,6 +193,10 @@ import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
 import { createResumeView } from "./resume-view.mjs";
+import { createFlash } from "./flash-store.mjs";
+import { flashAnswer, parseFlashRequest } from "./flash-source.mjs";
+import { readySet } from "./flash-ready.mjs";
+import { createFlashView } from "./flash-view.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createScoresView } from "./scores-view.mjs";
 import { parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
@@ -4417,6 +4421,7 @@ const forgetKept={
   crossword(){crosswordView.forget();},
   scores(){scoresView.forget();},
   resume(){resumeView.forget();},
+  flash(){flashView.forget();},
   solitaire(){solitaireView.forget();},
   jigsaw(){jigsawView.forget();},
   family(){familyView.forget();},
@@ -5030,6 +5035,11 @@ $("nav-scores").addEventListener("click",()=>{closeMenu();scoresView.open();});
 const resume=createResume({storage:deviceStorage()});
 const resumeView=createResumeView($("resume"),{resume,save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??"",ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside});
 $("nav-resume").addEventListener("click",()=>{closeMenu();resumeView.open();});
+// FLASH-CARDS-1: cards to learn from, and the day each one comes back. Her model writes them when asked to.
+const flash=createFlash({storage:deviceStorage()});
+const flashView=createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said),stop:stopAside,
+  speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:()=>{translateStop++;translatePlayer.stop();}});
+$("nav-flash").addEventListener("click",()=>{closeMenu();flashView.open();});
 // SOLITAIRE-1: deals that can all be won, and hints that lie on a way to win.
 const solitaireView=createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)});
 $("nav-solitaire").addEventListener("click",()=>{closeMenu();solitaireView.open();});
@@ -5722,6 +5732,13 @@ async function sendMessage(options={}){
   const resumeHere={here:resume.begun||platform==="android"};
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
   if(resumeWish){const rt=current();if(rt){answerLocally(rt,content,resumeAnswer(resumeWish,{begun:resume.begun}),"resume",options);resumeView.open(resumeWish);return;}}
+  // What her model is asked for is held to a child's limits like any other question.
+  const flashWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument&&!screenInput(content).length?parseFlashRequest(content,language)??parseFlashRequest(said,language):null;
+  if(flashWish){const ft=current();if(ft){
+    const material=flashWish.action==="from"?briefMaterial("this",3500):null,text=material?.pick("the main facts"),source=text?{name:material.name,title:material.name==="your chat"?"":material.name.replace(/\.[a-z0-9]{2,5}$/i,""),text}:null;
+    const full=flash.full,due=flashView.due();
+    answerLocally(ft,content,flashAnswer(flashWish,{due,sets:flash.sets.length,full,from:source?.name??"",name:flashWish.ready?inLanguage(readySet(flashWish.ready,language).name):""}),"flash",options);
+    flashView.open(flashWish,source);return;}}
   const familyWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
   if(familyWish){const ft=current();if(ft){const told=answerFamily(familyWish,family,{locale:LOCALE});answerLocally(ft,content,told.text,"family",options);if(told.open)familyView.open({person:told.person});return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
@@ -7306,5 +7323,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),parseSheetRequest,parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseResumeRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

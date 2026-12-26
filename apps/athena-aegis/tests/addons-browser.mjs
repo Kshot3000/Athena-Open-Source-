@@ -63,7 +63,7 @@ async function run(label, options) {
   assert.equal(await page.evaluate(() => document.querySelector("#nav-addon-focus-timer .ability-copy")?.firstElementChild.textContent.trim()), "Focus timer");
 
   // 2. One that asks her brain. The prompt says who asks, and holds nothing else.
-  await back(); await page.locator(".start-idea", { hasText: "Flash cards" }).click(); assert.match(await page.textContent("#addons .addon-can"), /own brain/); await shot("offer"); await press("Add it");
+  await back(); await page.locator(".start-idea", { hasText: "Quick flash cards" }).click(); assert.match(await page.textContent("#addons .addon-can"), /own brain/); await shot("offer"); await press("Add it");
   await inside().locator("#topic").fill("Capitals of South America"); await inside().locator("#make").click(); await inside().locator("#card", { hasText: "capital of Peru" }).click(); await inside().locator("#card", { hasText: "Lima" }).waitFor(); await shot("cards");
   await inside().locator("#knew").click(); await inside().locator("#card", { hasText: "Chile" }).waitFor();
 

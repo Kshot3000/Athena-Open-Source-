@@ -107,6 +107,7 @@ const PLACES = [
   ["Spreadsheets", "spread ?sheets?(?: (?:page|tool|editor))?", "open a spreadsheet"],
   ["Photo collage", "(?:photo |picture )?collages?(?: maker)?", "open the photo collage"],
   ["Greeting cards", "(?:greeting |birthday |christmas |holiday )cards?|card maker", "open greeting cards"],
+  ["Flash cards", "(?:my )?(?:flash ?cards?|study cards)", "open flash cards"],
   // "Open my resume" may mean a file on the PC, so the plain word is not enough.
   ["Resume maker", "(?:resume|résumé|cv) (?:maker|builder|page|tool|creator|editor|generator)", "open the resume maker"],
   ["QR codes", "qr(?:[- ]?codes?)?", "open QR codes"],
