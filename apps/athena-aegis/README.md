@@ -1,8 +1,8 @@
 # Athena + Aegis — Qwen-first Windows and Android app
 
 **Status: early test builds are public.** The current build is
-[0.1.3 for Windows and Android](release/UPDATES.md), published
-2026-12-24 as a free download; it is an early test build with rough
+[0.1.4 for Windows and Android](release/UPDATES.md), published
+2026-12-26 as a free download; it is an early test build with rough
 edges, not a finished product, and the Windows installer carries no
 publisher's certificate yet. What a person downloading it is told is
 in [docs/EARLY_TEST.md](../../docs/EARLY_TEST.md).
@@ -16,7 +16,7 @@ and a supported update path.
 
 | Edition | Core model | Distribution | Current status |
 |---|---|---|---|
-| Windows PC | **Qwen3.5-4B** (bundled default; larger brains selectable under Models) | The one-click Windows installer (about 160 MB: app and engine; brain, voice and hearing arrive afterwards through the app's own checked downloads) | Early test build 0.1.3 is public; the installer is signed for updates with the owner's update key but has **no publisher's certificate** yet |
+| Windows PC | **Qwen3.5-4B** (bundled default; larger brains selectable under Models) | The one-click Windows installer (about 170 MB: app and engine; brain, voice and hearing arrive afterwards through the app's own checked downloads) | Early test build 0.1.4 is public; the installer is signed for updates with the owner's update key but has **no publisher's certificate** yet |
 | Windows PC on the test rig | **Qwen3.5-4B** | The same PC app (`athena-aegis-app.exe`), built unbundled by the verified-tree launcher | The rig serves the PC model itself through its local server; there is no separate Dev app (DEV-COLLAPSE-1). See [the PC app on the test rig](../../docs/DEV_APP.md). |
 | Android mobile | **Qwen3.5-2B** to start (PHONE-2B-1); **Qwen3.5-4B** selectable, **Qwen3.5-0.8B** Lite | Signed APK from the Releases page / athenaaegissystems.com, model included | Native on-device runtime, signing and APK/model packaging shipped since the 0.1.1 early test builds; **the 2B start model has no measured speed on a real phone yet**, and the public APK's own device gate is still owed |
 
@@ -268,7 +268,7 @@ The application has an **Updates & versions** panel inside the navigation. Devel
 - A release signing key is **not** included in this repository. The application does not magically update until an approved release operator provisions and safeguards real keys, creates the signed installers, hosts the release metadata on the official domain and verifies it on real devices.
 - Chat threads live in memory by default. With the Memory panel's keep setting on, they are kept in the app's local webview storage (versioned envelope, ui/conversation-store.mjs). That storage is not encrypted; an encrypted native store is still owed before the commercial launch.
 
-See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. The early test installer built on this infrastructure **is** publicly downloadable (0.1.3, 2026-12-24); it has no publisher's certificate yet, and signing ceremonies stay the owner's.
+See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. The early test installer built on this infrastructure **is** publicly downloadable (0.1.4, 2026-12-26); it has no publisher's certificate yet, and signing ceremonies stay the owner's.
 
 ### Native Aegis output boundary (AEGIS-NATIVE-1)
 
