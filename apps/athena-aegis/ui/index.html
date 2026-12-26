@@ -82,6 +82,7 @@
 <link rel="stylesheet" href="./poster.css">
 <link rel="stylesheet" href="./wallcal.css">
 <link rel="stylesheet" href="./roomplan.css">
+<link rel="stylesheet" href="./beats.css">
 <link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
@@ -184,6 +185,7 @@
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
+          <button type="button" id="nav-beats" class="ability" aria-haspopup="dialog" aria-controls="beats"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-beats.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Beat maker</b></strong><span class="ability-line">Drums, bass and a tune: press the squares and hear it</span></span></button>
           <button type="button" id="nav-collage" class="ability" aria-haspopup="dialog" aria-controls="collage"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-collage.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photo collage</b></strong><span class="ability-line">Your photos together in one picture</span></span></button>
           <button type="button" id="nav-resume" class="ability" aria-haspopup="dialog" aria-controls="resume"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-resume.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Resume maker</b></strong><span class="ability-line">Fill in what you did, save a finished page</span></span></button>
           <button type="button" id="nav-invoice" class="ability" aria-haspopup="dialog" aria-controls="invoice"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-invoice.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Invoice maker</b></strong><span class="ability-line">Bill for your work, and see who has paid</span></span></button>
@@ -2734,6 +2736,33 @@
     <section><h3>Put something in</h3><div class="rp-chips" data-rp="groups" role="group" aria-label="What kind of thing"></div><div class="rp-things" data-rp="things"></div></section>
   </div>
   <div class="rp-acts" data-rp="acts"><button type="button" class="rp-gold" data-rp="see">See it in 3D</button><button type="button" data-rp="save">Save picture</button><button type="button" data-rp="undo">Undo</button></div>
+</dialog>
+<dialog id="beats" class="pulse beats" aria-labelledby="beats-title">
+  <header class="pulse-bar">
+    <h2 id="beats-title" tabindex="-1">Beat maker</h2>
+    <button type="button" class="pulse-close" data-bt="close" aria-label="Close Beat maker">×</button>
+  </header>
+  <section class="bt-setup" data-bt="setup" aria-label="A new beat" hidden>
+    <img class="start-art" src="./assets/start/beats.webp" alt="" loading="lazy">
+    <h3>What should it sound like?</h3>
+    <p>Pick one and it starts to play. Then press the squares to make it yours.</p>
+    <div class="bt-styles" data-bt="styles" role="group" aria-label="What should it sound like?"></div>
+    <div data-bt="stay"><button type="button" data-bt="cancel">Back to my beat</button></div>
+  </section>
+  <section class="bt-main" data-bt="main" aria-label="The beat">
+    <div class="bt-top"><canvas data-bt="wave" aria-hidden="true"></canvas></div>
+    <div class="bt-tools"><div class="bt-tabs" data-bt="tabs" role="group" aria-label="What is shown"><button type="button" data-tab="drums">Drums and bass</button><button type="button" data-tab="tune">Tune</button></div><div class="bt-halves" data-bt="halves" role="group" aria-label="Which half of the bar"><button type="button" data-half="0">First half</button><button type="button" data-half="1">Second half</button></div><button type="button" data-bt="clear">Clear</button></div>
+    <div class="bt-grid" data-bt="grid" role="group" aria-label="The squares. Arrow keys move, Enter turns one on or off."></div>
+    <div class="bt-under"><div class="bt-bars" data-bt="bars" aria-hidden="true"></div><p class="bt-said" data-bt="said" role="status"></p><button type="button" data-bt="hush">Mute the tune</button></div>
+  </section>
+  <div class="bt-side" data-bt="side" tabindex="0" role="region" aria-label="How it sounds">
+    <section><label><span>Beats a minute <b data-bt="speed" translate="no"></b></span><input type="range" data-bt="bpm" min="50" max="200" step="1"></label><label><span>Swing <b data-bt="swung" translate="no"></b></span><input type="range" data-bt="swing" min="0" max="60" step="1"></label></section>
+    <section><h3>Drum kit</h3><div class="bt-chips" data-bt="kits" role="group" aria-label="Drum kit"></div></section>
+    <section><h3>Chords</h3><div class="bt-chips" data-bt="moods" role="group" aria-label="Chords"></div><div class="bt-pitch" role="group" aria-label="Higher or lower"><button type="button" data-bt="lower">Lower</button><output data-bt="shift" translate="no"></output><button type="button" data-bt="higher">Higher</button></div></section>
+    <section><h3>My beats</h3><label><span>Which beat</span><select data-bt="which" translate="no"></select></label><div class="bt-chips"><button type="button" data-bt="more">Another beat</button><button type="button" data-bt="drop">Delete this beat</button></div></section>
+    <section><h3>Length of the sound file</h3><div class="bt-chips" data-bt="lengths" role="group" aria-label="Length of the sound file"></div></section>
+  </div>
+  <div class="bt-acts" data-bt="acts"><button type="button" class="bt-gold" data-bt="play">Play the beat</button><button type="button" data-bt="surprise">Surprise me</button><button type="button" data-bt="undo">Undo</button><button type="button" data-bt="save">Save as sound file</button></div>
 </dialog>
 <dialog id="collage" class="pulse collage" aria-labelledby="collage-title">
   <header class="pulse-bar">

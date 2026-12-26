@@ -1,0 +1,7 @@
+{
+ "project": "tone 15.1.22, bundled by scripts/build-tone.mjs",
+ "files": {
+  "tone.min.mjs": "397cf909f01703fe13fcc238e17c1fd49c06aac6cd1401ed84aa114864bcd4ac",
+  "LICENSE": "3e450e9e6595eef9ed1f50bfd9da473221744841ed58a2f78cd61305502b5806"
+ }
+}

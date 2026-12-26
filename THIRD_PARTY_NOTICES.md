@@ -941,6 +941,13 @@ the licenses recorded in `athena/models.json`.
 - The `rsa` library has an open advisory about timing (RUSTSEC-2023-0071). Here it only makes the key of a certificate; `ring` does the signing.
 - LocalSend's name says which app this works with. Athena is not made or endorsed by LocalSend.
 
+## Tone.js (the Beat maker page, BEAT-MAKER-1)
+
+- Tone.js 15.1.22, MIT, copyright (c) 2014-2020 Yotam Mann. It makes the drums, the bass, the chords and the tune on the device, for the speaker and for the sound file. No recordings are used.
+- Source: https://github.com/Tonejs/Tone.js, npm `tone@15.1.22`, integrity in `apps/athena-aegis/scripts/build-tone.mjs`.
+- Built into it: standardized-audio-context 25.3.77 and automation-events 7.1.19 (MIT, Christoph Guttandin), tslib 2.9.1 (0BSD, Microsoft Corporation), helpers of @babel/runtime 7.29.20 (MIT, Sebastian McKenzie and other contributors).
+- `ui/vendor/tone/`: only the parts in use, unmodified, one bundled file of 248 KB, pinned by SHA-256 in `manifest.json`, all licences beside it. It loads when something is first played, and is given no address to fetch from.
+
 ## Konva (the Posters and flyers page, POSTER-1)
 
 - Konva 10.14.0, MIT. Original work Copyright (C) 2011 - 2013 by Eric Rowell (KineticJS), modified work Copyright (C) 2014 - present by Anton Lavrenov (Konva). It moves, resizes and turns what lies on a poster.

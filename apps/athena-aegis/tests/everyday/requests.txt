@@ -1780,3 +1780,15 @@ roomplan | open the room planner
 chat | give me ideas for decorating my living room
 chat | plan a birthday party in my living room
 chat | will a 7 foot sofa fit through a 30 inch door
+# BEAT-MAKER-1: a beat to change and keep
+beat | make me a beat
+beat | make a lofi beat
+beat | can you make me a trap beat at 140 bpm
+beat | create a hip hop beat for me to rap to
+beat | make some house music
+beat | open the beat maker
+beat | i need a drum machine
+metronome | give me a beat at 90 bpm
+chat | how do i make a beat
+chat | write a song about my dog
+chat | how do i beat egg whites
