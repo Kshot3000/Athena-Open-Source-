@@ -16,8 +16,8 @@ import { createFirstLight } from "./first-light.mjs";
 import { createNight } from "./night.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
-import { STATUE, createStatue, gestureOf, groundOf, headPose, statuePose } from "./statue.mjs";
-import { toneOf } from "./athena-head.mjs";
+import { STATUE, createStatue, gestureOf, goddessFrame, headPose, statuePose } from "./statue.mjs";
+import { advanceSpeech, attentionOf, toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createTalkWords } from "./talk-words.mjs";
 import { createDetail, createPace, graphicsLevel, IDLE_FPS, meetCard } from "./pace.mjs";
@@ -33,7 +33,6 @@ import { planLook } from "./pc-work.mjs";
 // most this share of her column high and this many times its width, and the
 // plate of light at her feet is this far above the bottom. The closer look
 // was { fade: [.5, .68], high: .66, wide: 2.45, ground: 6 }.
-const FRAME = Object.freeze({ fade: [1.2, 1.3], high: .58, wide: 1.5, ground: 5.6 });
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
 const ALONE_PHONE = 15000;    // the same on a phone, whose battery it is
@@ -348,16 +347,9 @@ export function createOlympus(root, host) {
     if (before !== next) { arrange(); if (next === "chat") host.talkOpened?.(); }
   }
 
-  /**
-   * Where she stands in her column, on the plate of light she is projected
-   * from, as large as her column lets her be: `tall` is the height of her whole
-   * painting, `waist` where its middle is, on the screen. The plate lies at her
-   * feet, or where her gown fades when `FRAME` shows less of her.
-   */
-  const standing = u => {
-    const width = her.clientWidth, height = her.clientHeight, tall = Math.min(height * FRAME.high, width * FRAME.wide);
-    return { width, height, tall, waist: height - u * FRAME.ground - tall * (Math.min(STATUE.feet, groundOf(FRAME.fade)) - .5) };
-  };
+  let closePortrait = true, lensPosition = 1;
+  let speech = advanceSpeech(null, null, 0);
+  const standing = u => goddessFrame(her.clientWidth, her.clientHeight, u, closePortrait);
   /** The free sky above her head, when there is enough of it for the orb. */
   function aboveHer(u) {
     const { width, tall, waist } = standing(u), free = waist - tall * .485, across = Math.min(width * .74, free * .62, u * 24);
@@ -797,33 +789,49 @@ export function createOlympus(root, host) {
       painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse, sky: hour, moon,
         orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: spot.across } });
     if (scene.open) scene.paint(performance.now());
-    // She is small and calm, so every second picture of her is enough.
-    if (!running() || turn++ % 2 === 0) drawAthena();
+    // Preserve the full cadence of her lips and blinks when the card can keep up.
+    const activeFace = !pace.strained && (lensPosition !== Number(closePortrait) || face.lids > 0 || mood.state === "speaking");
+    if (!running() || turn++ % 2 === 0 || activeFace) drawAthena();
   }
 
-  // ── Athena, small on the right ──────────────────────────────
+  // ── Athena on the right ──────────────────────────────
   const portrait = her.querySelector(".oly-portrait"), painting = portrait.querySelector("img"), marble = $("statue");
   let statue = null, statueAt = -Infinity, form = 0;
+  let attending = "", age = 0, focusHeight = 0;
+  const lens = $("lens"), address = $("address");
+  lens.parentElement.hidden = simple;
+  // Controls follow the same voice path as the orb. No microphone starts
+  // from hover, changing the camera or receiving keyboard focus.
+  lens.addEventListener("click", () => {
+    closePortrait = !closePortrait;
+    if (!running()) lensPosition = Number(closePortrait);
+    lens.setAttribute("aria-pressed", String(closePortrait));
+    painted = false;
+    arrange();
+    draw();
+  });
+  address.addEventListener("click", () => host.touch());
   // Where her head and eyes are, on their way to where they are going.
   const face = headPose({}), glance = { until: 0, x: 0, y: 0 }, arms = [0, 0];
   let said = "", feels = 0, tone = 0;   // how the words she is saying feel, read again only when they change
   marble.hidden = true;
   painting.hidden = true;
   function drawAthena() {
-    const { width, height, tall, waist } = standing(parseFloat(getComputedStyle(root).fontSize) || 16);
-    if (simple || !width || !height) return;
+    const viewScale = lensPosition * lensPosition * (3 - 2 * lensPosition);
+    const { width, height, tall, waist, fade, zoom } = goddessFrame(her.clientWidth, her.clientHeight, parseFloat(getComputedStyle(root).fontSize) || 16, viewScale);
+    if (simple || !width || !height || !tall) return;
     if (!statue || statue.lost) {
       // Her painting takes her place where the device cannot draw her stars, and fades where she does.
-      painting.style.cssText = `width:${tall * STATUE.aspect}px;left:${width / 2}px;top:${waist}px;--from:${FRAME.fade[0] * 100}%;--to:${FRAME.fade[1] * 100}%`;
+      painting.style.cssText = `width:${tall * STATUE.aspect}px;left:${width / 2}px;top:${waist}px;--from:${fade[0] * 100}%;--to:${fade[1] * 100}%`;
       return;
     }
     const now = performance.now();
     statue.hear(sound * .3, Math.max(0, now - statueAt) / 1000);
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px`;
-    statue.draw({ width, height, tall, middle: { x: width / 2, y: waist }, star: { x: width / 2, y: waist - tall * .235 }, fade: FRAME.fade, seconds, look, energy: aura,
-      form: running() ? form : 1, face, arms, tone, state: acting(), voice: mood.state === "speaking" ? sound : 0, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: 1.5,
-      pose: statuePose({ seconds, turn: -.10 + glance.x * .06, lift: 0 }), light: { x: -.7 + .2 * Math.sin(seconds * .21), y: .5 } });
+    statue.draw({ width, height, tall, middle: { x: width / 2, y: waist }, star: { x: width / 2, y: waist - tall * .235 }, fade, seconds, look, energy: aura,
+      form: running() ? form : 1, face, arms, tone, speech, zoom, state: acting(), voice: mood.state === "speaking" ? sound : 0, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: 1.5,
+      pose: statuePose({ seconds, turn: -.06 + face.yaw * .23, lift: 0 }), light: { x: -.7 + .2 * Math.sin(seconds * .21), y: .5 } });
   }
   const formHer = () => createStatue(marble, painting, { stars: 90000 }).then(made => {
     statue = made;
@@ -840,15 +848,27 @@ export function createOlympus(root, host) {
 
   /** She looks at the orb while they talk, at the words while she says them, and at his pointer when it moves. */
   function lookAbout(now, elapsed) {
-    const toward = now < glance.until ? glance : mood.state === "standby" ? null : root.dataset.orb === "above" && mood.state !== "speaking" ? { x: -.08, y: .7 } : { x: -.55, y: .1 };
+    const state = acting(), task = working[0], key = state + ":" + (task ?? "");
+    if (key !== attending) {
+      attending = key;
+      age = 0;
+      const tab = tabs.get(task);
+      const box = tab?.getBoundingClientRect();
+      focusHeight = box?.height ? 1 - (2 * box.top + box.height) / innerHeight : 0;
+    }
+    age += elapsed / 1000;
+    const intent = attentionOf(state, age, focusHeight);
+    const toward = intent ?? (now < glance.until ? glance : null);
     const next = headPose({ seconds, toward, listening: mood.state === "listening", thinking: mood.state === "thinking", voice: mood.state === "speaking" ? hum : 0 });
-    const share = 1 - Math.exp(-elapsed / 330), eyes = 1 - Math.exp(-elapsed / 90);   // her eyes arrive first
+    next.pitch += intent?.pitch ?? 0;
+    next.roll += intent?.roll ?? 0;
+    const share = 1 - Math.exp(-elapsed / (intent ? 195 : 330)), eyes = 1 - Math.exp(-elapsed / 90);   // her eyes arrive first
     for (const way of ["yaw", "pitch", "roll"]) face[way] += (next[way] - face[way]) * share;
     for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * eyes;
     face.lids = mood.asleep ? 1 : mood.state === "error" || mood.light !== undefined ? 0 : next.lids;   // asleep, her eyes are closed
     const words = host.saying?.() ?? "";
     if (words !== said) { said = words; feels = toneOf(words); }
-    tone += (feels - tone) * share;
+    tone += ((state === "speaking" ? feels : 0) - tone) * share;
     const lifted = gestureOf({ seconds, voice: mood.state === "speaking" ? sound : 0, state: acting(), toward: toward?.x ?? 0 });
     for (const side of [0, 1]) arms[side] += (lifted[side] - arms[side]) * (1 - Math.exp(-elapsed / 520));
   }
@@ -893,7 +913,12 @@ export function createOlympus(root, host) {
     last = now;
     look = blendLook(look, lookOf(offered ? { state: "listening" } : mood), 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
-    const heard = look.voice ? host.soundLevel() : 0;
+    const playback = !simple && mood.state === "speaking" ? host.speechFrame?.() : null;
+    const heard = look.voice ? (playback?.voice ?? host.soundLevel()) : 0;
+    if (!simple) {
+      speech = advanceSpeech(speech, playback, passed);
+      lensPosition = closePortrait ? Math.min(1, lensPosition + passed / 620) : Math.max(0, lensPosition - passed / 620);
+    }
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
     pulse *= Math.exp(-elapsed / 320);
     // The orb's light swells over a phrase and never with each syllable or word: on the PC it flickered with her voice.
@@ -935,13 +960,34 @@ export function createOlympus(root, host) {
     const on = running(), does = host.touchLabel();
     root.dataset.live = String(on);
     if (on && !simple) dawn.seen(view === "home" && stage.dataset.ring === "true");
-    touch.setAttribute("aria-label", does || "Write to Athena");
+    const label = does || "Write to Athena";
+    touch.setAttribute("aria-label", label);
+    const instruction = label.replace(/^Tap the orb to /, "") || label;
+    address.title = instruction[0].toUpperCase() + instruction.slice(1);
+    address.setAttribute("aria-label", address.title);
+    address.dataset.action = !does ? "write" : instruction.startsWith("send") ? "send" : /^(stop|end)/.test(instruction) ? "stop" : "talk";
     if (touch.dataset.does !== does) touch.dataset.does = does;
     renderTalking(does);
     if (on && !frame) { last = floated = performance.now(); frame = requestAnimationFrame(step); }
-    if (!on && frame) { cancelAnimationFrame(frame); frame = 0; }
+    const settling = !on && Boolean(frame);
+    if (settling) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
     // Held still, the orb changes state at once instead of easing.
-    if (!on) { land(); if (before !== mood.state + working) { look = lookOf(mood); sound = pulse = murmur = hum = glint = 0; aura = look.level * .6; draw(); } }
+    if (!on) {
+      land();
+      if (settling || before !== mood.state + working) {
+        // Avoid freezing a half blink or a vowel across a pause.
+        face.lids = mood.asleep ? 1 : 0;
+        lensPosition = Number(closePortrait);
+        speech = advanceSpeech(null, null, 0);
+        look = lookOf(mood);
+        sound = pulse = murmur = hum = glint = 0;
+        aura = look.level * .6;
+        draw();
+      }
+    }
   }
 
   /** How far her wait has come, 0 to 1, or null when nothing reports it. */

@@ -7057,6 +7057,11 @@ const olympus=createOlympus($("olympus"),{
   // The words she is saying aloud right now, so her face can fit them.
   saying:spokenWords,telling:tellingNow,asked:askedNow,
   soundLevel:olympusSound,
+  // The mouth follows only the output player, never the owner's microphone.
+  speechFrame:()=>{
+    const sample=playingSound();
+    return sample?{voice:mouthOpenness(sample.rms),bright:sample.bright}:null;
+  },
   // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
   touchLabel:()=>!$("read-aloud").hidden||state.speechStream==="speaking"?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")!=="true"?"Tap the orb to talk"
     :state.voiceIn==="hearing"?"Tap the orb to send it now":"Tap the orb to end the talk",
