@@ -16,7 +16,7 @@ export const DISC = 900;
 // Both legs use the same texture. Other tools keep the quiet star.
 const surfaces = new Map([
   ["solar", "solar"], ["water", "water"],
-  ["recorder", "sound"], ["metronome", "sound"], ["music", "sound"],
+  ["recorder", "sound"], ["metronome", "sound"], ["beats", "sound"], ["music", "sound"],
   ["writer", "paper"], ["resume", "paper"], ["invoice", "paper"], ["flash", "paper"],
   ["family", "solar"]
 ]);

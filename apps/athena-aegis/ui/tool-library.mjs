@@ -371,6 +371,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-roomplan"
   },
   {
+    "name": "Beat maker",
+    "description": "A beat of drums, bass, chords and a tune in your style, changed by pressing squares and saved as a sound file",
+    "target": "nav-beats"
+  },
+  {
     "name": "Photo collage",
     "description": "Up to 12 of your photos in one picture, with layouts, borders and words, to send or to print",
     "target": "nav-collage"
