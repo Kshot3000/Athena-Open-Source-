@@ -34,8 +34,8 @@ export function createFlashView(root, host) {
   function home() {
     stop(); open = ""; card = null; show("home"); const now = host.now(), sets = flash.sets;
     ui.sets.replaceChildren(...sets.map(one => {
-      const { due, fresh } = todays([one], now), today = due.length + fresh.length, row = make("li", "fl-set"), name = own(make("strong"), one.name), words = make("span", "fl-names"), learn = button("Learn", today ? "fl-gold" : "", () => begin([one.id])), look = button("Cards", "", () => edit(one.id));
-      words.append(name, make("small", "", `${one.cards.length} ${plural(one.cards.length, "card", "cards")}`), make("small", today ? "fl-today" : "", today ? `${today} for today` : one.cards.length ? "Done for today" : "Still empty"));
+      const { due, fresh } = todays([one], now), today = due.length + fresh.length, row = make("li", "fl-set"), name = own(make("strong"), one.name), words = make("span", "fl-names"), size = own(make("small"), `${one.cards.length} ${translate(plural(one.cards.length, "card", "cards"))}`), learn = button("Learn", today ? "fl-gold" : "", () => begin([one.id])), look = button("Cards", "", () => edit(one.id));
+      words.append(name, size, make("small", today ? "fl-today" : "", today ? `To learn today: ${today}` : one.cards.length ? "Done for today" : "Still empty"));
       learn.disabled = !one.cards.length; learn.setAttribute("aria-label", `${translate("Learn")}: ${one.name}`); look.setAttribute("aria-label", `${translate("Cards")}: ${one.name}`); learn.translate = look.translate = false; learn.textContent = translate("Learn"); look.textContent = translate("Cards");
       row.append(words, look, learn); return row;
     }));
