@@ -1706,17 +1706,19 @@
 </dialog>
 <dialog id="update-dialog" class="update-dialog" aria-labelledby="update-heading" closedby="any">
   <div class="dialog-head"><h2 id="update-heading">Updates</h2><button type="button" id="update-close" aria-label="Close updates">×</button></div>
-  <p class="update-copy" id="update-current-version">Checking installed version…</p>
-  <p class="update-status" id="update-status" role="status" aria-live="polite">Looking for a new version…</p>
-  <p class="update-progress" id="update-progress" hidden aria-live="polite">Downloading…</p>
-  <p class="update-copy" id="update-notes" hidden></p>
-  <label class="update-auto"><input type="checkbox" id="update-auto" disabled> <span>Keep Athena up to date. New versions download quietly and go in when you close her.</span></label>
-  <div class="update-buttons">
+  <div class="update-answer" role="status" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><strong id="update-verdict">One moment</strong><p id="update-status">Looking for a new version…</p></div>
+  <div class="update-share"><progress id="update-progress" max="100" value="0" aria-label="Download" hidden></progress><span id="update-portion" aria-hidden="true" hidden></span></div>
+  <section class="update-news" id="update-news" aria-labelledby="update-news-title" hidden><h3 id="update-news-title">What is new</h3><p id="update-notes"></p></section>
+  <div class="update-buttons" id="update-buttons">
     <button type="button" id="update-check" disabled>Check for updates</button>
-    <button type="button" id="update-install" disabled>Install the update</button>
+    <button type="button" id="update-install" class="primary" disabled hidden>Install the update</button>
   </div>
+  <p class="update-facts"><span id="update-current-version">Checking installed version…</span> <span id="update-looked"></span></p>
+  <label class="update-auto"><input type="checkbox" id="update-auto" aria-describedby="update-auto-hint" disabled> <span><strong>Keep Athena up to date</strong><small id="update-auto-hint">New versions download quietly and go in when you close her.</small></span></label>
+  <details class="text-more"><summary>How updates work</summary>
   <p class="update-footnote" id="update-details"></p>
   <p class="update-footnote">Athena looks for a new version when she opens and once a day, and sends nothing about you or your chats. Every update must carry the signature this copy was built to trust. Her brain, voice and hearing are separate, so an update never downloads them again.</p>
+  </details>
 </dialog>
 <dialog class="diagnostics-dialog" id="diagnostics-dialog" aria-labelledby="diagnostics-heading" closedby="any">
   <div class="dialog-head"><h2 id="diagnostics-heading">System readiness</h2><button type="button" id="diagnostics-close" aria-label="Close system readiness">×</button></div>
