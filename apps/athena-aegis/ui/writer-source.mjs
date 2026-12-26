@@ -1,0 +1,37 @@
+/**
+ * WRITER-1: when the page for Word files is asked for, and what she says. Whole
+ * sentences only. A document about something ("a Word document about Rome") is
+ * written by the Studio, a letter to somebody by herself, and "open lease.docx" on a
+ * PC is a file to look for.
+ */
+const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
+const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|today|now|real quick|quickly|here))*[.?!\s]*$/i;
+const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?(?:help me )?(?:to )?|(?:i|we)(?:'d like| would like| want| wanna| need|'d love| have)(?: you)?(?: to)? |help me (?:to )?|let's |let us |let me |how (?:do|can|would) i |please )+/i;
+const FILE = "(?:(?:ms |microsoft )?word (?:file|document|doc)|docx(?: file)?|docx? file)", ONE = "(?:(?:a|an|the|my|this|that|another|one of my|some) )?";
+const ASKS = [
+  [`(?:open|edit|change|view|look at|load|import|work on|show me|see) ${ONE}${FILE}s?(?: (?:in|with) (?:you|athena))?`, "file"],
+  [`(?:open|edit|change|view|save|use|write|make) ${ONE}${FILE}s? without (?:word|microsoft|office|microsoft office|microsoft word)`, "file"],
+  [`(?:(?:make|create|start|begin|open|give|get|write)(?: (?:me|us))? )?(?:a |an |the )?(?:new |blank |empty |plain |fresh )+(?:${FILE}|document|text document|page to write(?: on)?)`, "fresh"],
+  [`(?:make|create|start|begin)(?: (?:me|us))? (?:a |an )?${FILE}`, "fresh"],
+  ["(?:open|start) (?:a |the |your )?(?:word processor|text editor|writer|writing page)", "file"],
+  ["(?:(?:make|create|start|open|give)(?: me| us)? )?(?:a |an |the )?(?:blank|empty|new) letter|(?:(?:open|start|give me|show me|use) )?(?:a |the )?letter template", "letter"],
+].map(([words, to]) => [new RegExp(`^${words}$`, "i"), to]);
+/** With a Word file in the chat, "it" is that file. */
+const HERE = /^(?:(?:open|edit|change) (?:it|this|that|this file|that file|the file|this document|the document|my document)(?: (?:in|with) (?:the )?writer)?|(?:let me |i want to )?(?:edit|change) (?:it|this|the document|the file) myself|make changes(?: (?:to|in) (?:it|this|the document|the file))?)$/i;
+const TONGUES = [
+  /^(?:quiero |puedes |podrías )?(?:abre|abrir|edita[r]?) (?:una?|el|mi) (?:documento|archivo) (?:de )?word$/iu, /^(?:je veux |peux-tu |tu peux )?(?:ouvre|ouvrir|modifie[r]?) (?:une?|le|mon) (?:document|fichier) word$/iu,
+  /^(?:ich möchte |kannst du |bitte )?(?:öffne|bearbeite)? ?(?:eine?|die|das|mein|meine) word-?(?:datei|dokument)(?: (?:öffnen|bearbeiten))$/iu, /^(?:öffne|bearbeite) (?:eine?|die|das|mein|meine) word-?(?:datei|dokument)$/iu,
+  /^(?:voglio |puoi )?(?:apri(?:re)?|modifica(?:re)?) (?:un|il|il mio) (?:documento|file) (?:di )?word$/iu, /^(?:quero |você pode |pode )?(?:abra|abrir|abre|edita[r]?|edite) (?:um|o|meu) (?:documento|arquivo) (?:do |de )?word$/iu,
+];
+/** @param here whether a Word file is in this chat  @returns {{fresh?: true, letter?: true, here?: true} | null} an empty one opens the page */
+export function parseWriterRequest(content, { here = false } = {}) {
+  const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /\n/.test(raw)) return null; const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "");
+  if (here && (HERE.test(text) || HERE.test(plain))) return { here: true };
+  const to = ASKS.find(([form]) => form.test(plain))?.[1] ?? (TONGUES.some(form => form.test(text)) ? "file" : null); return !to ? null : to === "file" ? here ? { here: true } : {} : { [to]: true };
+}
+/** @param open whether a document is already there */
+export function writerAnswer({ fresh, letter, here } = {}, { open = false } = {}) {
+  if (here) return "Here it is, to change as you like. Your own file stays as it is until you save over it.";
+  if (letter) return "Here is a letter to fill in. Write over the parts in brackets. It saves as a Word file.";
+  if (fresh) return open ? "Here is an empty page. What you had open is under Open another." : "Here is an empty page. It saves as a Word file."; return open ? "Here is what you had open. Open another takes a different file." : "Choose your Word file, and you can change it here. It stays on this device.";
+}

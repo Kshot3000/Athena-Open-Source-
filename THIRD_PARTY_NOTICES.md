@@ -925,6 +925,14 @@ the licenses recorded in `athena/models.json`.
 - One bundled file of 62 KB in `apps/athena-aegis/ui/vendor/fsrs/` with both licences and `manifest.json` (SHA-256 of
   both files); `apps/athena-aegis/scripts/build-fsrs.mjs` checks npm's own SHA-512 and is the only way they change.
 
+## DOCX Editor (the Writer page, WRITER-1)
+
+- DOCX Editor core 2.46.0, copyright 2026 Eigenpal, Inc., Apache-2.0. It shows and changes Word files.
+- Source: https://github.com/eigenpal/docx-editor, npm `@docx-editor.dev/core@2.46.0`, integrity in `apps/athena-aegis/scripts/build-docxedit.mjs`. The project's Pro, PDF, telemetry and editor-api packages have another licence and are not used.
+- Changed when it is bundled: pictures are shown as data addresses instead of blob addresses, and a link is handed to the app instead of opening a window. Each script says so at its top.
+- Bundled with it: `@docx-editor.dev/i18n` and `emf-converter` (Apache-2.0); `@nodable/entities`, `anynum`, `bidi-js`, `fast-xml-builder`, `fast-xml-parser`, `fflate`, `is-unsafe`, `path-expression-matcher`, `strnum`, `utif2` and `xml-naming` (MIT); `pako` (MIT and Zlib). Their licences are in `ui/vendor/docxedit/LICENSE`.
+- `ui/vendor/docxedit/`: 6.9 MB, each file pinned by SHA-256 in `manifest.json`. It loads when a document is first opened and reports nothing to anybody.
+
 ## wavesurfer.js (the Voice recorder page, VOICE-NOTES-1)
 
 - wavesurfer.js 8.1.6 with its Regions plugin, copyright (c) 2012-2023 katspaugh and contributors, BSD-3-Clause. It draws a recording and the parts of it that are marked or cut.

@@ -23,6 +23,7 @@ export const KEPT = Object.freeze([
   { id: "workshop", label: "Apps and scripts she built", keys: ["athena.workshop.v1"], one: "app or script", many: "apps and scripts", open: "nav-workshop" },
   { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
+  { id: "writer", label: "The document you have open in Writer", keys: ["athena.writer.v1"], one: "document", many: "documents", open: "nav-writer" },
   { id: "sheet", label: "The spreadsheet you have open", keys: ["athena.sheet.v1"], one: "sheet", many: "sheets", open: "nav-sheet" },
   { id: "flash", label: "Your flash cards, and how well you know them", keys: ["athena.flash.v1"], one: "set", many: "sets", open: "nav-flash" },
   { id: "resume", label: "What you wrote into your resume", keys: ["athena.resume.v1"], one: "resume", many: "resumes", open: "nav-resume" },

@@ -1,0 +1,2 @@
+/*! DOCX Editor core 2.46.0 | Apache-2.0 | Copyright 2026 Eigenpal, Inc. | https://github.com/eigenpal/docx-editor | bundled and changed in two places by scripts/build-docxedit.mjs | see LICENSE */
+var d=(b=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(b,{get:(a,c)=>(typeof require<"u"?require:a)[c]}):b)(function(b){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+b+'" is not supported')});var e=(b,a)=>()=>{try{return a||b((a={exports:{}}).exports,a),a.exports}catch(c){throw a=0,c}};export{d as a,e as b};

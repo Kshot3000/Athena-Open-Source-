@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf scan words offline recorder flash scores family
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf scan words offline recorder flash scores family writer
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -184,6 +184,10 @@ const SCENES = {
       ${range(3, at => { const x = 14 + at * 208, sail = 40 + at * 44; return `<svg x="${x}" y="130" width="196" height="140" viewBox="0 0 196 140"><rect width="196" height="140" rx="9" fill="#2c6cc4"/><rect width="196" height="88" fill="#17408e"/><circle cx="${150 - at * 14}" cy="${34 + at * 12}" r="16" fill="#ffd27a"/><path d="M${sail} 34v50h34z" fill="#f4faff"/><path d="M${sail - 5} 44v40h-22z" fill="#bfe0ff"/><path d="M${sail - 32} 88h72l-12 17h-48z" fill="#ffb95a"/>${range(3, row => `<path d="M${-40 + at * 12 + row * 9} ${103 + row * 13}q20-9 40 0t40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#d9f0ff" stroke-width="2.4" opacity="${.8 - row * .2}"/>`)}</svg>`; })}</g>
       <circle cx="320" cy="200" r="78" fill="#ffc45a" opacity=".45" filter="url(#soft)"/><circle cx="320" cy="200" r="50" fill="url(#gold)" stroke="#fff3d6" stroke-width="3" filter="url(#glow)"/><path d="M306 176l38 24-38 24z" fill="#5b3a08" stroke="#5b3a08" stroke-width="7" stroke-linejoin="round"/>`),
   // Pages in order, and the front one is signed by hand.
+  // A written page of glass, one line of it changed in gold, and the pen that did it (WRITER-1).
+  writer: () => page("left:96px;top:76px;transform:rotateY(22deg) rotateZ(-7deg) translateZ(-120px);opacity:.6", -1)
+    + panel("left:180px;top:46px;width:246px;height:306px;padding:32px 28px;transform:rotateY(-9deg) rotateX(5deg) translateZ(40px)", line(62, "bright", "height:12px;margin-bottom:24px") + range(8, at => line([97, 90, 95, 58, 0, 93, 88, 44][at], at === 2 ? "gold" : "", at === 2 ? "height:9px" : "")), "front")
+    + svg('<g filter="url(#glow)" transform="translate(402 168) rotate(38)"><path d="M-13-128h26v118l-13 34-13-34z" fill="url(#gold)" stroke="#fff3d6" stroke-width="2.500" stroke-linejoin="round"/><path d="M-13-98h26M-13-10h26" stroke="#5b3a08" stroke-width="2.500" opacity=".55"/><path d="M-4 12L0 24l4-12z" fill="#5b3a08"/></g>'),
   // A sheet of glass cells, one column in gold, the chosen cell lit, and what it adds up to in front.
   sheet: () => {
     const cols = [96, 86, 86, 86], x = at => 26 + cols.slice(0, at).reduce((sum, one) => sum + one, 0), cell = (row, column) => { const top = 24 + row * 34, head = row === 0, gold = column === 3; return `<rect x="${x(column)}" y="${top}" width="${cols[column] - 6}" height="28" rx="5" fill="${head ? "rgb(154 212 255/.34)" : gold ? "rgb(255 210 122/.2)" : "rgb(120 180 255/.1)"}" stroke="${head ? "rgb(190 228 255/.7)" : gold ? "rgb(255 210 122/.6)" : "rgb(140 200 255/.28)"}"/><rect x="${x(column) + (column ? cols[column] - 18 - (22 + chance(row * 5 + column) * 32) : 10)}" y="${top + 11}" width="${column ? 22 + chance(row * 5 + column) * 32 : 36 + chance(row + 2) * 34}" height="6" rx="3" fill="${head ? "#eaf7ff" : gold ? "url(#gold)" : "rgb(200 230 255/.62)"}"/>`; };

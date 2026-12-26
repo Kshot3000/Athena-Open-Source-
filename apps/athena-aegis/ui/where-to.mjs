@@ -106,6 +106,7 @@ const PLACES = [
   ["Family tree", "family ?trees?|genealogy|ancestry|ancestors", "open my family tree"],
   ["Jigsaw", "jig ?saws?(?: puzzles?)?", "play a jigsaw puzzle"],
   ["Strong passwords", "(?:strong )?passwords?(?: (?:generator|maker|page|tool))?", "open strong passwords"],
+  ["Writer", "writer(?: (?:page|tool))?|word processor|text editor", "open a Word file"],
   ["Spreadsheets", "spread ?sheets?(?: (?:page|tool|editor))?", "open a spreadsheet"],
   ["Photo collage", "(?:photo |picture )?collages?(?: maker)?", "open the photo collage"],
   ["Greeting cards", "(?:greeting |birthday |christmas |holiday )cards?|card maker", "open greeting cards"],
