@@ -24,6 +24,7 @@ export const KEPT = Object.freeze([
   { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
   { id: "sheet", label: "The spreadsheet you have open", keys: ["athena.sheet.v1"], one: "sheet", many: "sheets", open: "nav-sheet" },
+  { id: "resume", label: "What you wrote into your resume", keys: ["athena.resume.v1"], one: "resume", many: "resumes", open: "nav-resume" },
   { id: "board", label: "Your whiteboards", keys: ["athena.boards.v1", "athena.board.v1"], one: "board", many: "boards", open: "nav-draw" },
   { id: "lessons", label: "Lessons, and how you did in them", keys: ["athena.lessons.v1"], one: "lesson", many: "lessons", open: "nav-lessons" },
   { id: "meetings", label: "Meetings she took notes of", keys: ["athena.meetings.v1"], one: "meeting", many: "meetings", open: "nav-meeting" },
@@ -73,7 +74,7 @@ export function countKept(kind, storage) {
     const raw = read(storage, key);
     if (raw === null) return total;
     let value; try { value = JSON.parse(raw); } catch { return total + 1; }
-    if (kind.id === "chess" || kind.id === "places" || value === null || typeof value !== "object") return total + 1;
+    if (kind.id === "chess" || kind.id === "resume" || kind.id === "places" || value === null || typeof value !== "object") return total + 1;
     // The photo belongs to the one open puzzle.
     if (kind.id === "jigsaw") return total + (Array.isArray(value.games) ? value.games.length : 0);
     // One for each kind; the words lately used lie beside them.

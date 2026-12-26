@@ -1641,3 +1641,13 @@ coding | let me draw with code
 lesson | teach me to code
 workshop | build me a coding game
 kids | teach my daughter to draw
+# RESUME-1: a resume to make, not one to find
+resume | help me make a resume
+resume | can you help me write a resume
+resume | make me a cv please
+resume | i need a resume for a cashier job
+resume | open the resume maker
+resume | update my resume
+pc | where did i save my resume
+chat | how long should a resume be
+studio | write a cover letter for a cashier job
