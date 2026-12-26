@@ -1,7 +1,7 @@
 // METRONOME-1 browser proof: asked for in the chat, by hand and by voice. Every
 // click given to the sound card is written down, and its moment is checked.
 // Usage: NODE_PATH=$(npm root -g) node tests/metronome-browser.mjs [folder]
-// ONLY=pc,phone,window,small,tall,german,still,voice does some of them.
+// ONLY=pc,phone,window,small,tall,german,still,voice,shut does some of them.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { openAbility } from "./open-ability.mjs";
@@ -73,7 +73,7 @@ try {
     await speak("Go back."); assert.equal(await page.locator("#metronome[open]").count(), 0); assert.deepEqual(errors, []); await context.close(); console.log("voice: passes");
   }
   // A device that keeps the sound shut until a press says so, and the press then works.
-  if (!process.env.ONLY) {
+  if (!process.env.ONLY || process.env.ONLY === "shut") {
     const { page, say, errors, context } = await app.open(PHONE, { init: () => { const resume = AudioContext.prototype.resume; window.shut = true; Object.defineProperty(AudioContext.prototype, "state", { get() { return window.shut ? "suspended" : "running"; } }); AudioContext.prototype.resume = function () { return window.shut ? new Promise(() => {}) : resume.call(this); }; } });
     await say("metronome at 90"); await page.waitForFunction(() => document.querySelector("#metronome [data-met=told]").textContent === "Press Start to hear the beat."); await page.evaluate(() => { window.shut = false; }); await page.tap("#metronome [data-met=go]"); await page.waitForSelector("#metronome [data-met=lights] [data-now]"); assert.deepEqual(errors, []); await context.close(); console.log("shut: passes");
   }
