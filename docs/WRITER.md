@@ -7,7 +7,9 @@ happens on the device, with no account and without Word.
 
 - "Open a Word file", "edit my Word document", "make a blank document", "open a letter template".
 - Attach a `.docx` in the chat, then say "edit this document".
-- **Explore, Files, Writer**.
+- "Turn this PDF into Word", "I want to edit the text in this PDF", "pdf to word", with the PDF in the
+  chat or without one.
+- **Explore, Files, Writer**. **PDF pages** has **Change the words**.
 - A document made in the Studio has **Go on in Writer**.
 
 ## What it does
@@ -25,9 +27,26 @@ What is not touched stays as it was in the file. The original is only changed wh
 saved over. The open document is kept on the device (`athena.writer.v1`, up to 400 KB) and is
 there after a restart. A larger one says that it has to be saved.
 
+## A PDF as a Word document
+
+A PDF only knows where each piece of text stands. Athena finds the paragraphs, headings, lists,
+tables, columns, links, colors and page numbers in it and makes a new Word document. The PDF is never
+changed. Pictures and drawings come along as pictures. Scanned pages are read by the text
+reader; a page she cannot read comes as a picture, so nothing is silently left out.
+
+- The look can differ: typefaces become the nearest one Word has, colored backgrounds and frames
+  are left out, light words on a dark page become black, and two columns become one.
+- What stands right on a page that is one large picture keeps its words, not the picture.
+- The words inside a drawing stay a part of that picture. Large first letters, formulas and tables
+  whose words touch can come out wrong.
+- The first 200 pages, 60 of them scanned, and files up to 25 MB.
+- A file with a password, or one its maker locked against changes, has to be opened and saved in
+  **PDF pages** first, which asks for the password.
+- The other way, Word to PDF, is only there on a PC, through **Print**.
+
 ## What it does not do
 
-- `.docx` only, up to 25 MB. No `.doc`, `.odt`, `.rtf` or files with a password. The page says how to
+- `.docx` and PDF only, up to 25 MB. No `.doc`, `.odt`, `.rtf` or files with a password. The page says how to
   save those as `.docx` first.
 - Fonts that a file asks for and the device does not have are replaced on the screen, so a line
   may break elsewhere than in Word. The file keeps its own fonts.
@@ -45,4 +64,7 @@ handed to the app, which asks before it opens a website.
 - `ui/writer-source.mjs`: when it is asked for, and what she says.
 - `ui/writer-logic.mjs`: files, sizes, the ready pages, what she is asked about chosen words.
 - `ui/writer-view.mjs`, `ui/writer.css`: the page.
+- `ui/pdf-layout.mjs`: from places on a page to paragraphs, lists and tables. `ui/pdf-word.mjs`: reads
+  the PDF with PDF.js and writes the Word file with the Studio's docx library.
+- `tests/pdf-word.test.mjs`, and `tests/pdf-word-browser.mjs` in a real browser, with the real text reader.
 - `tests/writer.test.mjs`, and `tests/writer-browser.mjs` in a real browser.

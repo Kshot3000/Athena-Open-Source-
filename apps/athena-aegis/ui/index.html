@@ -2044,7 +2044,7 @@
   </section>
   <section class="pdf-all" aria-label="The pages">
     <div class="pdf-tools" role="group" aria-label="Change the pages">
-      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="shrink">Make smaller</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
+      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="word">Change the words</button><button type="button" data-pdf="shrink">Make smaller</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
     </div>
     <ol class="pdf-list" data-pdf="list" tabindex="0" aria-label="The pages, in order"></ol>
     <div class="pdf-foot"><p data-pdf="count"></p><button type="button" data-pdf="part" hidden>Save chosen pages</button><button type="button" class="pdf-gold" data-pdf="save">Save PDF</button></div>
@@ -2543,12 +2543,12 @@
     <h2 id="writer-title" tabindex="-1">Writer</h2>
     <button type="button" class="pulse-close" data-wr="close" aria-label="Close Writer">×</button>
   </header>
-  <input type="file" data-wr="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden aria-label="Choose a Word file">
+  <input type="file" data-wr="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden aria-label="Choose a Word file or a PDF">
   <input type="file" data-wr="pictureFile" accept="image/*" hidden aria-label="Choose a picture">
   <section class="wr-start start" data-wr="start">
     <img class="start-art" src="./assets/start/writer.webp" alt="" width="640" height="400" loading="lazy">
     <h3>Your Word files, without Word</h3>
-    <p class="start-words">Open a Word file, change what you like, and save it as Word again. What you don't touch stays as it was.</p>
+    <p class="start-words">Open a Word file, change what you like, and save it as Word again. What you don't touch stays as it was. A PDF becomes a Word document you can change.</p>
     <div class="wr-begin"><button type="button" class="wr-gold" data-wr="choose">Open a file</button><button type="button" data-wr="blank">Empty page</button><button type="button" data-wr="letter">A letter</button><button type="button" data-wr="goon" translate="no" hidden></button><button type="button" data-wr="back" translate="no" hidden></button></div>
     <p class="pulse-note">Everything happens on this device. Your file itself stays as it is until you save over it.</p>
   </section>

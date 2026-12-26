@@ -5025,7 +5025,7 @@ const sheetView=createSheetView($("sheet"),{storage:deviceStorage(),save:saveMad
   how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}});
 $("nav-sheet").addEventListener("click",()=>{closeMenu();void sheetView.open();});
 // WRITER-1: Word files, opened as pages, changed and saved here. The one that is open is kept on this device.
-const writer=createWriterView($("writer"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),
+const writer=createWriterView($("writer"),{storage:deviceStorage(),scans:createTextReader,save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),
   ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,openPage:!childHere&&onPc()?openPage:null,print:platform==="android"?null:(pages,size)=>requestAnimationFrame(()=>printPages(pages,size))});
 $("nav-writer").addEventListener("click",()=>{closeMenu();void writer.open();});
 // CARDS-1: a greeting card, painted here. Nothing of it is stored or sent.
@@ -5156,7 +5156,7 @@ function handleLawRequest(request,content,t,options={}){
   return true;
 }
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
-const pdfView=createPdfView($("pdf"),{save:saveMadeFile,locale:LOCALE});
+const pdfView=createPdfView($("pdf"),{save:saveMadeFile,word:file=>void writer.take(file),locale:LOCALE});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 // SCAN-PAPER-1: papers in front of the camera, or photos of them, become one clean PDF.
 const scanView=createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}});
@@ -5749,8 +5749,10 @@ async function sendMessage(options={}){
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
-  const writerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWriterRequest(said,{here:!!wordHere(current())})??parseWriterRequest(content,{here:!!wordHere(current())}):null;
-  if(writerWish){const wt=current();if(wt){const held=writerWish.here?wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
+  // PDF-WORD-1: "turn this PDF into Word" takes the one in this chat. "It" means the PDF only right after it was added.
+  const writerHere=()=>{const wt=current();return{here:!!wordHere(wt),pdf:pdfHere(wt)?wt.document?.since===wt.messages.length?"new":true:false};};
+  const writerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWriterRequest(said,writerHere())??parseWriterRequest(content,writerHere()):null;
+  if(writerWish){const wt=current();if(wt){const held=writerWish.here?writerWish.pdf?pdfHere(wt):wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
   if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
