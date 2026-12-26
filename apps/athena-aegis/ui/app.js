@@ -250,6 +250,7 @@ import { createWriterView } from "./writer-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
+import { parseTextWork } from "./text-work.mjs";
 import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, withSayIn } from "./say-in.mjs";
 import { createBook } from "./words-book.mjs";
 import { createWordsView } from "./words-view.mjs";
@@ -1892,7 +1893,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseSayInRequest(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
+      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseSayInRequest(draft)||parseTextWork(el.prompt.value,textHere(current()))||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -3043,6 +3044,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 // RELIABLE-1: the time, dates, sums and conversions have one right answer,
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
 // What was asked last, also after "another one" or "roll again".
+/** What "how many words is that" can be about: her last answer, or the document in the chat. */
+const textHere=t=>({last:()=>{const m=(t?.messages??[]).findLast(m=>m.role==="assistant");return m&&!m.cut?m.content:"";},document:()=>{const doc=t?.document;return doc?{text:doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n"),whole:!doc.partial&&!doc.unread.length}:null;}});
 const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>m.content);
 // ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
 const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg/i.test(k.text));
@@ -5911,6 +5914,9 @@ async function sendMessage(options={}){
   if(fixRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,fixAnswer(fixRequest,!!file),"photos",options);if(!fixRequest.heic)photos.fix(fixRequest,file);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open(parseProfileRequest(said));answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
+  // EXACT-ANSWERS-1: letters counted, words counted, a list put in order. Read as it was typed, since every letter counts.
+  const textWork=!about&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo?parseTextWork(content,textHere(current())):null;
+  if(textWork){const xt=current();if(xt)handleQuickRequest(textWork,content,xt,options);return;}
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
   const parts=!about&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(content,new Date()):null;
   if(parts){await sendInParts(parts,options);return;}
@@ -7450,7 +7456,7 @@ mountModelsPage();
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,

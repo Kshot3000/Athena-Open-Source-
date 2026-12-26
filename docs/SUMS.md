@@ -1,6 +1,6 @@
 # Sums in the chat
 
-Ask in the chat, by voice or by typing, on the PC or the phone. The app works it out itself, offline, so the figures are exact and not a guess of her model (`ui/quick-answers.mjs`, `ui/sum-words.mjs`, `ui/next-sum.mjs`).
+Ask in the chat, by voice or by typing, on the PC or the phone. The app works it out itself, offline, so the figures are exact and not a guess of her model (`ui/quick-answers.mjs`, `ui/sum-words.mjs`, `ui/next-sum.mjs`, `ui/time-work.mjs`, `ui/text-work.mjs`).
 
 **The way people say them**
 
@@ -15,5 +15,27 @@ Ask in the chat, by voice or by typing, on the PC or the phone. The app works it
 - After a conversion: "and 10?", "in meters", "double that"
 
 The answer names the figure it went on from. A message that could mean two things ("what about 15" after a 20% tip on $64) goes to her model, and so does anything after an answer that was not a sum or was rounded. English only.
+
+**Hours and minutes**
+
+- "Add 2 hours 45 minutes and 1 hour 30 minutes", "45 minutes times 3", "500 minutes in hours and minutes"
+- "I worked 8:30 to 5 with a 30 minute lunch, how many hours", "total hours: mon 9-5, tue 10-6, wed 8:30-4", "7:15am to 3:45pm at $18 an hour with a 30 min lunch". Without am or pm, 9 to 5 is taken as the next 5 o'clock. One lunch is taken off every day.
+
+**Running, walking, cycling**
+
+- "5k in 25 minutes, what's my pace", "how long to run a marathon at 9 minute miles", "what pace for a sub 4 hour marathon", "what pace is 6 mph"
+
+**Units**
+
+- Length, weight, kitchen measures, time, speed and temperature, and also land and floors ("how many square feet in an acre"), files ("5 GB in MB"), tire pressure, food energy and engine power. "How many km is 5 miles" works as well as "5 miles in km".
+
+**Letters, words and lists**
+
+- "How many r's in strawberry", "how many letters in Mississippi", "is racecar a palindrome", "spell banana backwards"
+- "Count the words in this: ..." with the text after it, "how many words is that" for her last answer, "how many words are in this document" for the file in the chat
+- "Put these in alphabetical order: ...", "sort these from high to low: 88, 92, 75", "sort by last name: ...", "remove duplicates from this list: ..."
+- "Make this uppercase: ...", also lowercase, title case and sentence case
+
+The text is read exactly as it was typed. "Put these in order: breakfast, lunch, dinner" has an order only a person knows, so it goes to her model.
 
 More: [money](MONEY.md), [how much to buy](HOW_MUCH.md).
