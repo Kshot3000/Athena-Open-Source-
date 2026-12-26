@@ -44,6 +44,9 @@ import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextLoanSum } from "./loan-sums.mjs";
 import { plainSum } from "./plain-sums.mjs";
+import { changeSum, goodsSum, inFigures } from "./sum-words.mjs";
+import { nextSum } from "./next-sum.mjs";
+import { cashIn } from "./money-read.mjs";
 import { nextDate } from "./named-days.mjs";
 import { isOnceMore, parseChance } from "./chance.mjs";
 import { dateSum, dayOf } from "./date-sums.mjs";
@@ -207,13 +210,26 @@ function sums(asked) {
   if (shared) return sums(`split ${shared[2]} between ${shared[3]} people with ${shared[1]}% tip`);
   const root = new RegExp(`^(?:the )?square root of ${NUMBER}$`, "i").exec(bare);
   if (root) return number(root[1]) < 0 ? null : answer(Math.sqrt(number(root[1])), `The square root of ${root[1]}`);
-  const text = bare.toLowerCase().replaceAll(",", "").replace(/\b(?:times|multiplied by)\b|×|(?<=\d) ?x ?(?=\d)/g, "*").replace(/\b(?:divided by|over)\b|÷/g, "/").replace(/\bplus\b/g, "+").replace(/\bminus\b|−/g, "-")
-    .replace(/\bto the power of\b/g, "^").replace(/ squared\b|²/g, "^2").replace(/ cubed\b|³/g, "^3").replace(/\s+/g, " ").trim();
+  return reckoned(ask, bare)?.answer ?? null;
+}
+/** Figures and signs only, as { answer, value, sign }. "$64 times 3" keeps its dollars. */
+function reckoned(ask, bare = inSigns(ask).replace(ASKS, "").replace(/ ?=$/, "")) {
+  const text = bare.toLowerCase().replaceAll(",", "").replace(/\b(?:times|multiplied by)\b|×|(?<=\d) ?x ?(?=[$€£]?\d)/g, "*").replace(/\b(?:divided by|over)\b|÷/g, "/").replace(/\bplus\b/g, "+").replace(/\b(?:minus|take away)\b|−/g, "-")
+    .replace(/\bto the power of\b/g, "^").replace(bare === ask ? / to the (\d+)(?:st|nd|rd|th) power\b/g : / to the (\d+)(?:st|nd|rd|th)(?: power)?\b/g, "^$1").replace(/ squared\b|²/g, "^2").replace(/ cubed\b|³/g, "^3").replace(/\s+/g, " ").trim();
+  const signs = new Set(text.match(/[$€£]/g)), [sign = ""] = signs, figures = text.replace(/[$€£](?=\.?\d)/g, "");
+  // Dollars times dollars mean nothing, dollars by dollars are a plain number, and "$5 + 3 × 2" can be read two ways.
+  if (signs.size > 1 || sign && (/[$€£][\d.]+ ?[*/^] ?[$€£]|\^/.test(text) || /[*/]/.test(text) && /\d\)* ?[-+] ?/.test(text) && !/^\(/.test(text))) return null;
   // A bare "555-1234" or "9/11" is a phone number or a date, not a sum.
-  if (!/^[\d.+\-*/^() ]+$/.test(text) || !/\d\)* ?[-+*/^] ?[(\d.-]/.test(text) || (bare === ask && !/[*^+]| [-/] /.test(text))) return null;
-  if (/^(?:9\/11|24\/7|7\/11)$/.test(text)) return null;
-  try { return answer(calculate(text), text.replace(/ ?([-+*/]) ?/g, " $1 ").replaceAll("*", "×").replaceAll("/", "÷").replace(/^ - /, "-").replace(/([×÷+(^-]) - /g, "$1 -").trim()); }
-  catch { return null; }
+  if (!/^[\d.+\-*/^() ]+$/.test(figures) || !/\d\)* ?[-+*/^] ?[(\d.-]/.test(figures) || (bare === ask && !sign && !/[*^+]| [-/] /.test(figures))) return null;
+  if (/^(?:9\/11|24\/7|7\/11)$/.test(figures)) return null;
+  // Long tails of figures are worked with, not read out.
+  const words = text.replace(/([$€£]?)(\d+\.\d{5,})/g, (all, cash, digits) => cash + Number(Number(digits).toFixed(cash ? 2 : 4))).replace(/([$€£]\d*\.\d)(?!\d)/g, "$10").replace(/ ?([-+*/]) ?/g, " $1 ").replaceAll("*", "×").replaceAll("/", "÷").replace(/^ - /, "-").replace(/([×÷+^-]) - /g, "$1 -").replace(/\( - /g, "(-").trim();
+  try {
+    const value = calculate(figures), cash = sign && cashIn(sign), cent = Number(value.toFixed(2));
+    if (!sign) { const said = answer(value, words); return said && { answer: said, value, sign }; }
+    if (!Number.isFinite(value) || Math.abs(value) >= 1e13) return null;
+    return { answer: `${words} is ${Math.abs(cent - value) < 1e-9 * Math.max(1, Math.abs(value)) ? "" : "about "}${value < 0 ? "-" : ""}${cash(Math.abs(cent))}.`, value, sign };
+  } catch { return null; }
 }
 
 // ---- Units -----------------------------------------------------------------
@@ -231,7 +247,9 @@ const UNITS = [
 const unitOf = name => UNITS.find(unit => unit.names.includes(name.toLowerCase()));
 const TEMPERATURE = /^(?:degrees? )?(f|fahrenheit|c|celsius|centigrade)$/i;
 
-function units(ask) {
+const units = ask => unitTurn(ask)?.answer ?? null;
+/** { answer }, and for all but temperatures also what was turned into what. */
+function unitTurn(ask) {
   const many = /^how many ([a-z ]{1,15}?) (?:are |is )?(?:there )?(?:in|per) (?:(an?|one|half an?|\d[\d,]*(?:\.\d+)?) )?([a-z ]{1,18}?)$/i.exec(ask);
   const turn = new RegExp(`^(?:convert |what(?:'s| is) |how much is )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
   if (!many && !turn) return null;
@@ -239,7 +257,7 @@ function units(ask) {
   const [hot, cold] = [TEMPERATURE.exec(from), TEMPERATURE.exec(to)];
   if (hot && cold) {
     const f = /^f/i.test(hot[1]), value = f ? (amount - 32) * 5 / 9 : amount * 9 / 5 + 32;
-    return f === /^f/i.test(cold[1]) ? null : `${amount}°${f ? "F" : "C"} is ${Number(value.toFixed(1))}°${f ? "C" : "F"}.`;
+    return f === /^f/i.test(cold[1]) ? null : { answer: `${amount}°${f ? "F" : "C"} is ${Number(value.toFixed(1))}°${f ? "C" : "F"}.` };
   }
   let a = unitOf(from), b = unitOf(to);
   // "Ounces in a cup" means fluid ounces.
@@ -248,7 +266,27 @@ function units(ask) {
   if (!a || !b || a === b || a.kind !== b.kind) return null;
   const out = amount * a.size / b.size, value = out >= 100 ? Number(out.toFixed(1)) : Number(out.toPrecision(4)), exact = Math.abs(value - out) < 1e-9 * Math.abs(out);
   const words = n => n.toLocaleString("en-US", { maximumFractionDigits: 6 });
-  return `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}.`;
+  return { value: out, unit: b, turn: { amount, from: a.many, to: b.many }, answer: `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}.` };
+}
+
+// ---- Sums in other words, and sums that go on ----------------------------------
+/** The same sum once its words are figures: "fifteen percent tip on an 80 dollar bill". */
+function spokenSum(text) {
+  const told = inFigures(text), ask = tidy(told).replace(/(?<= (?:on|of|off) [$€£]?[\d,.]+) (?:bill|check|tab|meal|dinner|lunch|order)$/, "");
+  return sums(ask) ?? (told === String(text ?? "").toLowerCase() ? null : plainSum(told) ?? moneySum(told) ?? everydaySum(told));
+}
+/** A whole question with its answer and, where there is one, the result to go on from. */
+function sumState(text) {
+  const ask = tidy(inFigures(text)), money = /[$€£]|\b(?:tip|tax|discount|bill|check|rent)\b| off /.test(ask), turned = unitTurn(ask);
+  if (turned) return { ask, ...turned };
+  const plain = reckoned(ask); if (plain) return { ask, money: !!plain.sign, ...plain };
+  const said = sums(ask) ?? goodsSum(text) ?? changeSum(text) ?? spokenSum(text) ?? plainSum(text) ?? moneySum(text) ?? sharedSum(text) ?? everydaySum(text); if (!said) return null;
+  // "A 15% tip on $64.00 is $9.60, so $73.60 in all": the tip, and the whole.
+  const tip = /^An? [\d.]+% [a-z ]+ on \S+ is ([$€£])([\d,.]+), so [$€£]([\d,.]+) in all\.$/.exec(said), number = digits => Number(digits.replaceAll(",", ""));
+  if (tip) return { ask, money, answer: said, sign: tip[1], value: number(tip[2]), total: number(tip[3]) };
+  const found = /^[^*\n]*?(about )?\*\*([$€£]?)(-?\d[\d,]*(?:\.\d+)?)(?: each\.?)?\*\*/.exec(said) ?? /^[^*\n]*?\b(?:is|pays) (about )?([$€£]?)(-?\d[\d,]*(?:\.\d+)?)\.(?: |$)/.exec(said);
+  // A rounded figure is not one to go on from.
+  return { ask, money, answer: said, ...(found && !found[1] ? { sign: found[2] || (money ? "$" : ""), value: number(found[3]) } : {}) };
 }
 
 /** The last thing asked that wasn't only "another one" or "roll again". */
@@ -297,6 +335,6 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (own) return { answer: own, source: "" };
   // DATE-ASKS-2: "how many sleeps" are days, and the looser dates and the clocks of two places come first.
   const days = ask.replace(/^how many (?:more )?sleeps\b/i, "how many days");
-  const answer = ask && (calendarAsk(days, now, dayOf) ?? placeTimes(ask, now, zoneOf) ?? clock(days, now) ?? sums(ask) ?? sharedSum(text) ?? units(ask) ?? dateSum(ask, now));
+  const answer = ask && (calendarAsk(days, now, dayOf) ?? placeTimes(ask, now, zoneOf) ?? clock(days, now) ?? sums(ask) ?? sharedSum(text) ?? units(ask) ?? dateSum(ask, now) ?? goodsSum(text) ?? changeSum(text) ?? spokenSum(text) ?? nextSum(text, asks, sumState));
   return answer ? { answer } : null;
 }

@@ -1685,3 +1685,13 @@ recorder | transcribe this voice message
 recorder | show my voice memos
 chat | who invented the voice recorder
 meeting | record the meeting
+# SUMS-3: sums said with dollars, in words, with prices
+quick | what's $64 times 3
+quick | what's a 15% tip on 64 dollars
+quick | twelve times twelve
+quick | 3 shirts at $15 each
+quick | how much is 2.5 pounds at 3.99 a pound
+quick | how much change from a 20 if it costs 13.47
+quick | i have 50 dollars and spend 32.50 how much is left
+chat | table for 4 at 7
+chat | double that
