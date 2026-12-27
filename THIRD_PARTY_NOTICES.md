@@ -857,6 +857,16 @@ the licenses recorded in `athena/models.json`.
   `apps/athena-aegis/scripts/vendor-cutout.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
   0.10.35 listed under Hand tracking.
 
+## BlazeFace (hiding faces in photos, HIDE-FACES-1)
+
+- MediaPipe's BlazeFace full-range face detector, float16 version 1, by Google (Valentin Bazarevsky, Yury Kartynnik),
+  https://github.com/google-ai-edge/mediapipe. Apache-2.0, as its model card says. 1.1 MB, unmodified, from
+  https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_full_range/float16/1/blaze_face_full_range.tflite
+  SHA-256 `3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b`.
+- Shipped in `apps/athena-aegis/ui/vendor/faces/` with its `LICENSE` and `manifest.json`;
+  `apps/athena-aegis/scripts/vendor-faces.mjs` is the only way they change. It runs in the MediaPipe Tasks Vision
+  0.10.35 listed under Hand tracking. It finds where a face is and never says whose.
+
 ## Pose Landmarker (counting repetitions, REP-COUNT-1)
 
 - MediaPipe's Pose Landmarker lite (BlazePose GHUM 3D), float16 version 1, by Google,

@@ -3291,7 +3291,7 @@
     <p id="photo-note" class="start-words">Your photos stay on this device. Choose one and ask her about it.</p>
     <div class="pulse-actions"><button type="button" class="photos-gold" id="photo-choose" autofocus>Choose photos</button></div>
     <p id="photo-drop" class="pulse-note" hidden>or drop them here</p>
-    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Crop it, copy its text, or cut something out</li><li id="photo-step-ask">Ask her what is in it</li></ol>
+    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Crop it, hide faces, copy its text, or cut something out</li><li id="photo-step-ask">Ask her what is in it</li></ol>
   </section>
   <section class="photos-stage" id="photo-stage" tabindex="-1" aria-label="Selected photo">
     <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
@@ -3315,6 +3315,19 @@
       <button type="button" id="photo-cut-undo" hidden>Undo</button>
       <button type="button" id="photo-cut-back">Back to the photo</button>
       <button type="button" class="photos-gold" id="photo-cut-save" hidden>Save picture</button>
+    </div>
+  </footer>
+  <footer class="photos-foot" id="photo-hide" hidden>
+    <p class="photos-line" id="photo-hide-line" role="status"></p>
+    <div class="photos-do" id="photo-hide-how" role="group" aria-label="How it is hidden">
+      <button type="button" data-how="blur" aria-pressed="true">Blur</button>
+      <button type="button" data-how="squares" aria-pressed="false">Squares</button>
+      <button type="button" data-how="smiley" aria-pressed="false">Smiley</button>
+    </div>
+    <div class="photos-do">
+      <button type="button" id="photo-hide-all" hidden>Show all</button>
+      <button type="button" id="photo-hide-back">Back to the photo</button>
+      <button type="button" class="photos-gold" id="photo-hide-save" hidden>Save picture</button>
     </div>
   </footer>
   <section class="photos-read photos-fix" id="photo-fix" aria-label="Change this photo" tabindex="0" hidden>
@@ -3363,10 +3376,11 @@
       <p><span id="photo-position"></span><span id="photo-size"></span><span id="photo-palette" role="img" aria-label="Main colors"></span></p>
     </div>
     <div class="photos-do" id="photo-actions" hidden>
-      <button type="button" id="photo-add">Put size and colors in my message</button>
-      <button type="button" id="photo-text-take">Copy its text</button>
+      <button type="button" id="photo-add">Add size and colors</button>
+      <button type="button" id="photo-text-take">Copy text</button>
       <button type="button" id="photo-change">Crop and change</button>
       <button type="button" id="photo-cut-out">Cut something out</button>
+      <button type="button" id="photo-faces">Hide faces</button>
       <button type="button" id="photo-rotate">Turn</button>
       <button type="button" class="photos-gold" id="photo-ask" hidden>Ask Athena about this photo</button>
     </div>

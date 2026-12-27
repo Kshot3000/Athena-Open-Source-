@@ -1,0 +1,7 @@
+{
+ "model": "BlazeFace full-range face detector float16 v1",
+ "files": {
+  "blaze_face_full_range.tflite": "3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b",
+  "LICENSE": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+ }
+}
