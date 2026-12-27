@@ -5923,7 +5923,7 @@ async function sendMessage(options={}){
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
   if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
   const recordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRecorderRequest(said)??parseRecorderRequest(content):null;
-  if(recordWish){const vt=current();if(vt){answerLocally(vt,content,recorderAnswer(recordWish),"recorder",{...options,silent:true});recorder.open(recordWish);return;}}
+  if(recordWish){const vt=current();if(vt){answerLocally(vt,content,recorderAnswer(recordWish,recordings.all().length>0),"recorder",{...options,silent:true});recorder.open(recordWish);return;}}
   const beatWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMetronomeRequest(said)??parseMetronomeRequest(content):null;
   if(beatWish){const bt=current();if(bt){answerLocally(bt,content,metronomeAnswer(beatWish),"metronome",{...options,silent:true});metronomeView.open(beatWish);return;}}
   // HABITS-1: "I read today" is one only while there is such a habit, so this comes before what is written into the log.

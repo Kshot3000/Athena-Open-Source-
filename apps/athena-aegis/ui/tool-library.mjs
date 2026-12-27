@@ -277,7 +277,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Voice recorder",
-    "description": "Records your voice and writes down what you say. Play it back, cut parts out, or open a sound file and read what is said in it",
+    "description": "Records your voice and writes down what you say. Play it back, take the noise out, cut parts out, or open a sound file and read what is said in it",
     "target": "nav-recorder"
   },
   {

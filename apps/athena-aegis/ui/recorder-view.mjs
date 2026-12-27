@@ -3,10 +3,12 @@
  * while you talk, and afterwards every line takes you to its place in the sound.
  * wavesurfer.js draws the recording (ui/vendor/wavesurfer, BSD-3-Clause), loaded
  * when one is first opened. The microphone is open on this page only.
+ * RNNoise (ui/vendor/rnnoise, BSD-3-Clause) takes the noise out when asked to.
  */
 import { LOCALE, setWords } from "./language.mjs";
 import { peakLevel, LIMITS, PEAKS, clock, fileNameOf, kept, lengthOf, past, titleOf, wordsOf } from "./recorder-source.mjs";
 import { createHeights, createStretches, createTake, partsAsPcm, rateFor, samplesOf, wavOf } from "./recorder-sound.mjs";
+import { cleanRate, cleanSound, hasVoice, heightsOf, wavAround } from "./recorder-clean.mjs";
 
 const SPEEDS = [1, 1.25, 1.5, 2, .75], SKIP = 10, BLOCK = 512, LEAST = .3;
 /**
@@ -20,6 +22,8 @@ export function createRecorderView(root, host) {
   const own = node => { node.translate = false; return node; };
   let page = "home", take = null, live = null, opening = 0, frame = 0, lock = null;
   let one = null, about = null, surfer = null, regions = null, picked = null, media = null, address = "", turn = 0, speed = 0, sure = 0, until = 0;
+  // CLEAN-SOUND-1: the sound as it was recorded, the same without its noise, and the work on it.
+  let raw = null, clear = null, work = null, cleanNext = false;
   // What she still has to write down, one stretch after the other.
   let line = Promise.resolve(), waiting = 0;
 
@@ -126,17 +130,17 @@ export function createRecorderView(root, host) {
   }
 
   // ---- one of them ----
-  function closeOne() { turn++; window.clearTimeout(sure); sure = 0; setWords(ui.drop, "Delete"); picked = null; surfer?.destroy(); surfer = regions = null; media?.removeAttribute("src"); media = null; if (address) URL.revokeObjectURL(address); address = ""; one = about = null; }
-  async function openOne(id, { after = null, said = "", play = false } = {}) {
+  function closeOne() { turn++; window.clearTimeout(sure); sure = 0; setWords(ui.drop, "Delete"); work?.abort(); raw = clear = work = null; picked = null; surfer?.destroy(); surfer = regions = null; media?.removeAttribute("src"); media = null; if (address) URL.revokeObjectURL(address); address = ""; one = about = null; }
+  async function openOne(id, { after = null, said = "", play = false, clean = false } = {}) {
     closeOne(); const entry = store.find(id); if (!entry) return show("home"); const mine = turn; one = entry; until = 0; say(said, said ? "error" : ""); show("one"); drawOne(); ui.words.replaceChildren(); setWords(ui.wordsay, "");
-    let sound = null; try { [sound, about] = await Promise.all([store.sounds.sound(id), store.sounds.about(id)]); } catch { /* Said below. */ }
+    let sound = null; try { let without; [sound, about, without] = await Promise.all([store.sounds.sound(id), store.sounds.about(id), store.sounds.clean(id).catch(() => null)]); if (mine === turn) { raw = sound; clear = without; } } catch { /* Said below. */ }
     if (mine !== turn) return; ui.playing.hidden = !sound; if (!sound) { ui.wave.replaceChildren(); return say("The sound of this recording is not on this device.", "error"); }
     about = { peaks: about?.peaks ?? new Uint8Array(), lines: about?.lines ?? [], whole: about?.whole ?? null, heard: about?.heard ?? 0 }; drawWords();
     const [{ default: WaveSurfer }, { default: Regions }] = await Promise.all([import("./vendor/wavesurfer/wavesurfer.mjs"), import("./vendor/wavesurfer/regions.mjs")]); if (mine !== turn) return;
-    address = URL.createObjectURL(sound); media = new window.Audio(); media.preload = "auto"; media.src = address; ui.wave.replaceChildren(); const heights = Float32Array.from(about.peaks.length ? about.peaks : [0], high => (high / 255) ** .7);
-    surfer = WaveSurfer.create({ container: ui.wave, media, peaks: [heights], duration: entry.seconds, height: "auto", normalize: true, barWidth: 3, barGap: 2, barRadius: 3, barMinHeight: 3, barHeight: .84, cursorWidth: 2, cursorColor: "#f1cc74", waveColor: "#6d9fd6", progressColor: "#d9f3ff", dragToSeek: true, hideScrollbar: true });
+    address = URL.createObjectURL(heardNow()); media = new window.Audio(); media.preload = "auto"; media.src = address; ui.wave.replaceChildren();
+    surfer = WaveSurfer.create({ container: ui.wave, media, peaks: [picture()], duration: entry.seconds, height: "auto", normalize: true, barWidth: 3, barGap: 2, barRadius: 3, barMinHeight: 3, barHeight: .84, cursorWidth: 2, cursorColor: "#f1cc74", waveColor: "#6d9fd6", progressColor: "#d9f3ff", dragToSeek: true, hideScrollbar: true });
     regions = surfer.registerPlugin(Regions.create()); surfer.on("timeupdate", passed); surfer.on("play", drawPlay); surfer.on("pause", drawPlay); surfer.on("interaction", () => { until = 0; }); surfer.on("finish", () => { until = 0; surfer?.setTime(past(one.cuts, 0)); }); surfer.on("error", () => { if (mine === turn) say("This sound could not be played on this device.", "error"); });
-    speed = 0; drawSpeed(); drawCuts(); passed(0); if (play) void start();
+    speed = 0; drawSpeed(); drawCuts(); passed(0); drawClean(); if (play) void start(); if (clean) void cleaned(true);
     if (after) { writing(true); await after; if (mine !== turn) return; about = { ...about, ...await store.sounds.about(id).catch(() => null) }; one = store.find(id) ?? one; writing(false); drawOne(); drawWords(); }
     if (about.heard < entry.seconds - .5) void writeDown(sound, mine);
   }
@@ -144,6 +148,31 @@ export function createRecorderView(root, host) {
   function drawCuts() {
     if (!regions) return; regions.clearRegions(); picked = null; for (const [start, end] of one.cuts) regions.addRegion({ start, end, drag: false, resize: false, color: "rgb(5 11 24/.86)" });
     ui.cutting.hidden = true; ui.tools.hidden = false; ui.play.classList.add("rec-gold"); root.removeAttribute("data-cutting");
+  }
+  // ---- without the noise ----
+  const isClean = () => !!(one?.clean && clear), heardNow = () => isClean() ? clear.sound : raw;
+  function picture() { const peaks = isClean() ? clear.peaks : about.peaks; return Float32Array.from(peaks.length ? peaks : [0], high => (high / 255) ** .7); }
+  function drawClean() { setWords(ui.clean, work ? "Stop" : !clear ? "Take the noise out" : isClean() ? "Hear the original" : "Hear it clean"); ui.cleaning.hidden = !work; }
+  /** The other sound at the same moment, going on if it was playing. */
+  async function swap(on) {
+    const mine = turn, at = surfer.getCurrentTime(), playing = surfer.isPlaying(), before = address; store.change(one.id, { clean: on }); one = store.find(one.id); if (playing) surfer.pause();
+    address = URL.createObjectURL(heardNow()); const own = media, ready = new Promise(done => { for (const name of ["loadedmetadata", "error"]) own.addEventListener(name, done, { once: true }); }); own.src = address; await ready; URL.revokeObjectURL(before); if (mine !== turn) return;
+    surfer.replacePeaks([picture()], one.seconds); drawSpeed(); surfer.setTime(at); drawClean(); if (playing) await start();
+  }
+  /** @param on true when it was asked for in words: then it is never turned back */
+  async function cleaned(on = false) {
+    if (!surfer || !raw) return; if (work) { if (!on) { work.abort(); work = null; drawClean(); say(""); } return; }
+    if (clear) { if (!on || !isClean()) await swap(!isClean()); return; }
+    const mine = turn, { id, seconds } = one, own = work = new AbortController(), still = () => mine === turn && work === own; ui.cleaning.value = 0; drawClean(); say("I'm taking the noise out…");
+    try {
+      const rate = cleanRate(seconds), { samples, spoken } = await cleanSound(await samplesOf(raw, rate, window), rate, { signal: own.signal, part: part => { if (still()) ui.cleaning.value = part; } }); if (!still()) return;
+      // It keeps voices and nothing else, so music or birds would only be gone.
+      if (!hasVoice(spoken, seconds)) { say("I hear no voice in it, so I left it as it was."); return; }
+      const next = { sound: wavAround(samples, rate), peaks: heightsOf(samples, rate) };
+      try { await store.sounds.keepClean(id, next); } catch { if (still()) say("There was no room on this device to keep it.", "error"); return; }
+      if (!still()) { if (!store.find(id)) await store.sounds.remove(id); return; } clear = next; work = null; await swap(true); if (mine === turn) say("The noise is out. The original is kept too.");
+    } catch { if (still()) say("The noise could not be taken out.", "error"); }
+    finally { if (work === own) { work = null; drawClean(); } }
   }
   function drawPlay() { const on = !!surfer?.isPlaying(); setWords(ui.play, on ? "Stop" : "Listen"); ui.play.setAttribute("aria-pressed", String(on)); if (on) host.quiet(); }
   function drawSpeed() { surfer?.setPlaybackRate(SPEEDS[speed], true); setWords(ui.speed, `${SPEEDS[speed]}×`); ui.speed.setAttribute("aria-pressed", String(speed !== 0)); }
@@ -208,18 +237,18 @@ export function createRecorderView(root, host) {
   // ---- taking it along ----
   async function saveSound() {
     const entry = one, mine = turn; ui.save.disabled = true; say("I'm making the file…");
-    try { const sound = await store.sounds.sound(entry.id), rate = rateFor(lengthOf(entry.cuts, 0, entry.seconds)), samples = await samplesOf(sound, rate, window), name = await host.save(fileNameOf(nameOf(entry), "wav"), wavOf(samples, kept(entry.cuts, 0, samples.length / rate), rate)); if (mine === turn) say(name ? "The sound is saved." : ""); }
+    try { const sound = heardNow(), rate = rateFor(lengthOf(entry.cuts, 0, entry.seconds)), samples = await samplesOf(sound, rate, window), name = await host.save(fileNameOf(nameOf(entry), "wav"), wavOf(samples, kept(entry.cuts, 0, samples.length / rate), rate)); if (mine === turn) say(name ? "The sound is saved." : ""); }
     catch (error) { if (mine === turn) say(String(error?.message ?? error) || "The file could not be made.", "error"); } finally { ui.save.disabled = false; }
   }
   async function saveWords() { try { const name = await host.save(fileNameOf(nameOf(one), "txt"), new TextEncoder().encode(`${nameOf(one)}\n${dated(one.at)}\n\n${wordsOf(about.lines)}\n`)); if (name) say("The words are saved."); } catch (error) { say(String(error?.message ?? error), "error"); } }
   async function openFile(file) {
-    if (!file) return; if (store.full) return say("There are 200 recordings already. Delete one first.", "error"); if (file.size > LIMITS.file) return say("That sound file is too large. The most is 40 MB.", "error");
+    const clean = cleanNext; cleanNext = false; if (!file) return; if (store.full) return say("There are 200 recordings already. Delete one first.", "error"); if (file.size > LIMITS.file) return say("That sound file is too large. The most is 40 MB.", "error");
     closeOne(); const mine = turn; say("I'm opening the file…"); let samples; try { samples = await samplesOf(file, undefined, window); } catch { if (mine === turn) say("That file could not be read as sound.", "error"); return; }
     if (mine !== turn) return; const seconds = samples.length / 16000; if (seconds < LEAST) return say("There is no sound in that file.", "error"); if (seconds > LIMITS.minutes * 60) return say("That is longer than an hour. Cut it into shorter files first.", "error");
     const heights = createHeights(); for (let at = 0; at < samples.length; at += 16000) heights.add(samples.subarray(at, at + 16000)); const entry = store.add({ name: file.name.replace(/\.[^.]{1,5}$/, "").replace(/[_\s]+/g, " ").trim(), seconds });
     try { if (!entry) throw new Error(); await store.sounds.piece(entry.id, 0, new Blob([file], { type: file.type || "audio/mpeg" })); await store.sounds.describe(entry.id, { peaks: heights.all, lines: [], heard: 0 }); }
     catch { if (entry) await store.remove(entry.id); if (mine === turn) { show("home"); say("There was no room on this device to keep it.", "error"); } return; }
-    if (mine === turn) await openOne(entry.id);
+    if (mine === turn) await openOne(entry.id, { clean });
   }
   async function drop() {
     if (!sure) { setWords(ui.drop, "Delete it for good?"); sure = window.setTimeout(() => { sure = 0; setWords(ui.drop, "Delete"); }, 5000); return; }
@@ -228,9 +257,10 @@ export function createRecorderView(root, host) {
 
   /** @param wish from parseRecorderRequest */
   function open(wish = { do: "open" }) {
-    if (!root.open) { root.showModal(); root.scrollTop = 0; if (!take) { show("home"); say(""); } void store.tidy().catch(() => {}); } if (take) return;
-    if (wish.do === "record") return void record(wish.name); const [last] = store.all(); if (wish.do === "last" && last) return void openOne(last.id, { play: true });
-    if (page !== "home") { closeOne(); show("home"); say(""); } (wish.do === "file" ? ui.toFile : ui.record).focus({ preventScroll: true });
+    if (!root.open) { root.showModal(); root.scrollTop = 0; if (!take) { show("home"); say(""); } void store.tidy().catch(() => {}); } if (take) return; cleanNext = false;
+    if (wish.do === "record") return void record(wish.name); const [last] = store.all(); if (wish.do === "last" && last) return void openOne(last.id, { play: true }); if (wish.do === "clean" && last) return void openOne(last.id, { clean: true });
+    cleanNext = /^clean/.test(wish.do);
+    if (page !== "home") { closeOne(); show("home"); say(""); } (wish.do === "file" || cleanNext ? ui.toFile : ui.record).focus({ preventScroll: true });
   }
   ui.record.addEventListener("click", () => void record()); ui.toFile.addEventListener("click", () => ui.file.click()); ui.file.addEventListener("change", () => { const [file] = ui.file.files; ui.file.value = ""; void openFile(file); });
   ui.pause.addEventListener("click", () => pause()); ui.done.addEventListener("click", () => void finish());
@@ -238,7 +268,7 @@ export function createRecorderView(root, host) {
   ui.play.addEventListener("click", () => { if (surfer?.isPlaying()) surfer.pause(); else void start(); });
   const skip = by => { if (!surfer) return; until = 0; const at = Math.max(0, Math.min(one.seconds - .05, surfer.getCurrentTime() + by)); surfer.setTime(by < 0 ? one.cuts.find(([a, b]) => at >= a && at < b)?.[0] || past(one.cuts, at) : past(one.cuts, at)); };
   ui.back.addEventListener("click", () => skip(-SKIP)); ui.on.addEventListener("click", () => skip(SKIP)); ui.speed.addEventListener("click", () => { speed = (speed + 1) % SPEEDS.length; drawSpeed(); });
-  ui.cut.addEventListener("click", cutting); ui.from.addEventListener("click", () => edge("start")); ui.to.addEventListener("click", () => edge("end")); ui.leave.addEventListener("click", drawCuts); ui.out.addEventListener("click", () => void cut(false)); ui.only.addEventListener("click", () => void cut(true)); ui.whole.addEventListener("click", () => void bringBack());
+  ui.clean.addEventListener("click", () => void cleaned()); ui.cut.addEventListener("click", cutting); ui.from.addEventListener("click", () => edge("start")); ui.to.addEventListener("click", () => edge("end")); ui.leave.addEventListener("click", drawCuts); ui.out.addEventListener("click", () => void cut(false)); ui.only.addEventListener("click", () => void cut(true)); ui.whole.addEventListener("click", () => void bringBack());
   ui.hear.addEventListener("click", () => { if (!picked) return; surfer.setTime(picked.start); void start(); until = picked.end; });
   ui.copy.addEventListener("click", async () => { try { await host.copy(wordsOf(about.lines)); say("Copied."); } catch { say("The words could not be copied.", "error"); } }); ui.save.addEventListener("click", () => void saveSound()); ui.saveWords.addEventListener("click", () => void saveWords()); ui.drop.addEventListener("click", () => void drop());
   ui.name.addEventListener("change", () => { if (!one) return; store.change(one.id, { name: ui.name.value.replace(/\s+/g, " ").trim().slice(0, LIMITS.name) }); one = store.find(one.id); ui.name.blur(); drawOne(); }); ui.name.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); ui.name.blur(); } });
