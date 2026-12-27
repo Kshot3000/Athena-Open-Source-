@@ -13,13 +13,10 @@ dialog.pulse.wheel .pulse-bar {grid-area:bar;position:relative;inset:auto;justif
 .wh-back {fill:#071831}
 .wh-face {will-change:transform}
 :is(.wh-slice,.wh-empty) :is(path,circle) {stroke:#a9dcff8c;stroke-width:1.2}
-.wh-slice[data-shade="0"] :is(path,circle) {fill:#1f56a4}
-.wh-slice[data-shade="1"] :is(path,circle) {fill:#11305f}
-.wh-slice[data-shade="2"] :is(path,circle) {fill:#2f7fc6}
-.wh-slice[data-shade="3"] :is(path,circle) {fill:#2b3a86}
-.wh-empty[data-shade="0"] path {fill:#1f56a4}
-.wh-empty[data-shade="1"] path {fill:#11305f}
-.wh-empty[data-shade="2"] path {fill:#2f7fc6}
+:is(.wh-slice,.wh-empty)[data-shade="0"] :is(path,circle) {fill:#1f56a4}
+:is(.wh-slice,.wh-empty)[data-shade="1"] :is(path,circle) {fill:#11305f}
+:is(.wh-slice,.wh-empty)[data-shade="2"] :is(path,circle) {fill:#2f7fc6}
+:is(.wh-slice,.wh-empty)[data-shade="3"] :is(path,circle) {fill:#2b3a86}
 :is(.wh-slice,.wh-empty) text {fill:#fff;font-family:var(--a-face);font-weight:600}
 .wh-slice[data-picked] :is(path,circle) {fill:var(--a-gold);stroke:#fff3cf}
 .wh-slice[data-picked] text {fill:var(--a-gold-ink)}
