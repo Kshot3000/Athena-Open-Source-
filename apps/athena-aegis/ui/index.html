@@ -2442,17 +2442,23 @@
   <section class="wh-main" aria-label="Spinning wheel">
     <div class="wh-stage">
       <svg data-wh="stage" viewBox="-216 -216 452 432" aria-hidden="true">
-        <circle class="wh-glow" r="205"/>
+        <defs>
+          <radialGradient id="wh-depth" cx="44%" cy="38%" r="64%"><stop offset="0" stop-color="#d9f1ff" stop-opacity=".2"/><stop offset=".45" stop-color="#7cc4ff" stop-opacity=".04"/><stop offset="1" stop-color="#020a1c" stop-opacity=".5"/></radialGradient>
+          <radialGradient id="wh-hub" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#a9e0ff"/><stop offset="1" stop-color="#2f7fc6"/></radialGradient>
+        </defs>
+        <circle class="wh-glow" r="205"/><circle class="wh-back" r="202"/>
         <g class="wh-face" data-wh="face" translate="no"></g>
-        <g class="wh-shine"><circle class="wh-rim-light" r="203"/><circle class="wh-rim" r="202"/><circle r="27" fill="#061327" opacity=".7"/><circle r="21" fill="#9fdcff"/><circle r="21" fill="#fff" opacity=".45" cx="-2" cy="-2" style="transform:scale(.7)"/><path class="wh-pointer" d="M184 0L229 -17Q234 0 229 17Z"/></g>
+        <g class="wh-shine"><circle class="wh-depth" r="200" fill="url(#wh-depth)"/><circle class="wh-rim-light" r="205"/><circle class="wh-rim" r="203"/><circle r="29" fill="#061327" opacity=".75"/><circle class="wh-hub" r="22" fill="url(#wh-hub)"/></g>
+        <g class="wh-pegs" data-wh="pegs"></g>
+        <path class="wh-pointer" data-wh="pointer" d="M184 0L229 -17Q234 0 229 17Z"/>
       </svg>
     </div>
     <p class="wh-said" data-wh="said" role="status"></p>
     <button type="button" class="wh-gold" data-wh="spin">Spin</button>
   </section>
   <section class="wh-side" aria-label="What goes on the wheel">
-    <label><span>What goes on the wheel, one to a line</span><textarea data-wh="field" translate="no" spellcheck="false" autocomplete="off" autocapitalize="words"></textarea></label>
     <div class="wh-ideas" data-wh="ideas" role="group" aria-label="Ready wheels"><button type="button" data-wh-ready="yesno">Yes or no</button><button type="button" data-wh-ready="dinner">What's for dinner</button><button type="button" data-wh-ready="numbers">1 to 10</button></div>
+    <label><span>What goes on the wheel, one to a line</span><textarea data-wh="field" placeholder="Anna&#10;Ben&#10;Cara&#10;Dan&#10;Emma&#10;Finn" translate="no" spellcheck="false" autocomplete="off" autocapitalize="words"></textarea></label>
     <button type="button" class="wh-take" data-wh="take" role="switch" aria-checked="false"><span>Take off whoever was picked</span><i aria-hidden="true"></i></button>
     <div class="wh-gone" data-wh="gone" hidden><span>Picked so far</span><ol data-wh="order" translate="no" tabindex="0" aria-label="Picked so far"></ol><button type="button" data-wh="back">Put them all back</button></div>
     <div class="wh-tools"><button type="button" data-wh="mix">Mix</button><button type="button" data-wh="clear">Clear</button><button type="button" data-wh="before" hidden>The wheel before</button></div>
