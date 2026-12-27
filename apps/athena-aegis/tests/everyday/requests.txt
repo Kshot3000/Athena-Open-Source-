@@ -653,6 +653,12 @@ map | open maps
 map | download a map of Chicago
 map | save a map of Denver for offline use
 map | show me a street map of Boston
+map | restaurants near me
+map | what's the nearest pharmacy that's open now
+map | best pizza near me
+map | is there a Starbucks nearby
+map | how do I get to the airport
+map | where can I get gas around here
 map | directions from Navy Pier to Wrigley Field
 map | directions on foot from Navy Pier to Wrigley Field
 map | give me walking directions to the Art Institute

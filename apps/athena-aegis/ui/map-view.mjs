@@ -4,6 +4,8 @@
  * size is shown before anything of it is fetched. Drawn by MapLibre.
  * MAP-2: the way from here to there on foot, by bike and by car, worked out on
  * this device, house numbers, and how far ten minutes on foot reach.
+ * NEAR-ME-1: "near me" counts from a spot the owner marked, or from the middle
+ * of their town, and a question that needs a map first goes on once it is here.
  */
 import { plainReason } from "./now-reach.mjs";
 import { isLight } from "./light.mjs";
@@ -11,7 +13,7 @@ import { restAfter } from "./rest.mjs";
 import { createEta, progressText, sizeText } from "./packs.mjs";
 import { parseFind } from "./world-place.mjs";
 import { inLanguage } from "./language.mjs";
-import { apart, areaId, farText, kindName, mapStyle, readAreas, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "./map-source.mjs";
+import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "./map-source.mjs";
 
 const HOME = new URL("./vendor/streets/", import.meta.url).href;
 const SIZES = [[5, "Center", "about 5 km around"], [15, "City", "about 15 km around"], [40, "Region", "about 40 km around"]];
@@ -28,11 +30,23 @@ export function createMap(root, host) {
   let getting = false, target = null, km = 15, plan = null, busy = false, chosen = null, removing = "", street = "", spot = null, taps = 0;
   // Directions: both ends, how one travels, and the three ways once they are worked out.
   let going = false, ends = { from: null, to: null }, mode = "walk", ways = {}, plots = 0, flags = [], lit = null, reading = false;
+  // NEAR-ME-1: the owner's own spot with its mark, a question waiting for its map, and the last place an answer showed.
+  let own = null, ownMark = null, wish = null, shown = null;
+  try { own = readHere(JSON.parse(host.storage?.()?.getItem(MAP_HERE_KEY) ?? "null")); } catch { /* None kept. */ }
   const say = (words, tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
   const wrong = error => plainReason(String(error?.message ?? error));
   // "2.9 km" is "2,9 km" in the five other languages she speaks.
   const miles = () => /^en-(?:US|GB|LR|MM)$/.test(host.language()), local = text => /^(?:de|es|fr|it|pt)\b/.test(host.language()) ? text.replace(".", ",") : text;
   const far = (a, b) => local(farText(apart(a, b), miles())), long = meters => local(farText(Math.max(meters, 10) / 1000, miles()));
+
+  function keepHere(place) {
+    own = place && readHere(place); try { const kept = host.storage?.(); if (own) kept?.setItem(MAP_HERE_KEY, JSON.stringify(own)); else kept?.removeItem(MAP_HERE_KEY); } catch { /* Kept until she closes. */ } markHere();
+  }
+  /** A small light where the owner is, never for a town's middle. */
+  function markHere() { ownMark?.remove(); ownMark = null; if (!map || !own || own.town) return; const node = make("div", "map-me"); node.title = inLanguage("You are here"); ownMark = new kit.Marker({ element: node }).setLngLat([own.lon, own.lat]).addTo(map); }
+  const covers = at => areas.some(area => apart(area, at) <= area.km), isHere = place => !!own && !own.town && apart(own, place) < 0.03;
+  /** Where "me" is: the marked spot, else the town kept for the weather. A town guessed from the clock is no answer. */
+  function whereMe() { if (own) return own; const town = host.home?.(); return town && !town.guess ? { name: town.name, region: town.region, lat: town.lat, lon: town.lon, town: true } : null; }
 
   function draw() {
     const pick = getting || !areas.length; root.dataset.stage = pick ? "get" : "map"; ui.get.hidden = !areas.length; ui.get.textContent = getting ? "Back to the map" : "Get another area"; ui.form.hidden = pick;
@@ -44,7 +58,7 @@ export function createMap(root, host) {
       const item = row(a.name, `${a.km} km around · ${sizeText(a.bytes)} · ${a.places.toLocaleString("en-US")} places`, false, () => fly(a)), gone = button(removing === a.id ? "Tap again to remove" : "Remove", () => void remove(a)); gone.className = "map-gone"; gone.setAttribute("aria-label", `${gone.textContent}: ${a.name}`); item.append(gone); return item;
     })));
     ui.clear.hidden = !places.length; ui.card.hidden = !chosen || pick;
-    if (chosen) { ui.name.textContent = chosen.name; ui.kind.textContent = chosen.unnamed ? "" : kindName(chosen.kind); ui.street.textContent = street; ui.point.textContent = `${Math.abs(chosen.lat).toFixed(4)}° ${chosen.lat < 0 ? "S" : "N"}, ${Math.abs(chosen.lon).toFixed(4)}° ${chosen.lon < 0 ? "W" : "E"}`; ui.reach.setAttribute("aria-pressed", String(lit === chosen)); }
+    if (chosen) { ui.name.textContent = chosen.name; ui.kind.textContent = chosen.unnamed ? "" : kindName(chosen.kind); ui.street.textContent = street; ui.point.textContent = `${Math.abs(chosen.lat).toFixed(4)}° ${chosen.lat < 0 ? "S" : "N"}, ${Math.abs(chosen.lon).toFixed(4)}° ${chosen.lon < 0 ? "W" : "E"}`; ui.reach.setAttribute("aria-pressed", String(lit === chosen)); ui.me.setAttribute("aria-pressed", String(isHere(chosen))); }
     if (going) drawWay();
   }
   /** The directions panel: three ways to travel with their times, then every turn. */
@@ -78,10 +92,10 @@ export function createMap(root, host) {
       map = new gl.Map({ container: ui.canvas, style: mapStyle(base, HOME, lights), center: [start?.lon ?? 0, start?.lat ?? 20], zoom: host.motion() ? 1.9 : 12, maxPitch: 75, attributionControl: false, pixelRatio: Math.min(isLight() ? 1.5 : 2, globalThis.devicePixelRatio || 1), fadeDuration: host.motion() ? 250 : 0, reduceMotion: !host.motion(), localIdeographFontFamily: "sans-serif" });
       map.on("error", () => {}); map.on("click", tap); map.getCanvas().setAttribute("aria-label", "Map. Arrow keys move it, plus and minus zoom.");
       map.on("move", () => { ui.north.style.setProperty("--turn", `${-map.getBearing()}deg`); });
-      await new Promise(done => map.once("load", done)); return map;
+      await new Promise(done => map.once("load", done)); markHere(); return map;
     })().catch(error => { loading = null; say("The map could not be drawn here. This device may lack 3D graphics (WebGL 2).", "error"); throw error; });
   }
-  function letGo() { if (root.open || !map) return; if (going) closeWay(); unmark(); drop(); map.remove(); map = loading = null; }
+  function letGo() { if (root.open || !map) return; if (going) closeWay(); unmark(); drop(); map.remove(); map = loading = ownMark = null; }
 
   function go(lat, lon, zoom, pitch = 52) { if (map) map[host.motion() ? "flyTo" : "jumpTo"]({ center: [lon, lat], zoom, pitch, bearing: zoom > 12 ? -18 : 0, duration: 3200, essential: true, curve: 1.5 }); }
   const fly = area => { ui.side.removeAttribute("data-open"); go(area.lat, area.lon, area.km > 30 ? 12.5 : 14.4); };
@@ -110,20 +124,24 @@ export function createMap(root, host) {
 
   /** Find places by name or kind, around the middle of the map, a place that is
    *  named, or a place that is already known. Returns the words for the conversation. */
-  async function find(about, near = "") {
-    const mine = ++turn; ui.field.value = near ? `${about} near ${near.name ?? near}` : about; say("Looking…");
+  async function find(about, near = "", asked = null) {
+    const mine = ++turn; ui.field.value = near && !near.town ? `${about} near ${near.name ?? near}` : about; say("Looking…");
     try {
       let from = middle(), near_ = null;
       if (near?.name) from = near_ = near;
       else if (near) { [near_] = await search(near, from); if (mine !== turn) return "I stopped looking."; if (!near_) { say(`“${near}” is not on the maps here.`); return `“${near}” is not on the maps on this device.`; } from = near_; }
       let found = await search(about, from); if (mine !== turn) return "I stopped looking.";
       if (!found.length) { clear(); say(`Nothing called “${about}” on the maps here.`); return `I found nothing called “${about}” on the maps on this device.`; }
-      found = found.map(p => ({ ...p, from: { lat: from.lat, lon: from.lon } })); if (going) closeWay(); places = found; drop(); await show(); if (mine !== turn) return "I stopped looking."; unmark();
+      found = found.map(p => ({ ...p, from: { lat: from.lat, lon: from.lon } })); if (asked) { found.sort((a, b) => apart(from, a) - apart(from, b)); shown = found[0]; } if (going) closeWay(); places = found; drop(); await show(); if (mine !== turn) return "I stopped looking."; unmark();
       marks = found.map((p, i) => pin(p, String(i + 1), () => choose(p)));
-      choose(found[0]); say(found[0].kind === "address_near" ? "The map does not know this house number. This is the nearest one on the street." : ""); const away = far(from, found[0]), label = near_ ? near_.name : "the middle of the map";
+      choose(found[0]); say(found[0].kind === "address_near" ? "The map does not know this house number. This is the nearest one on the street." : ""); const away = far(from, found[0]), label = near_ ? near_.town ? `the middle of ${near_.name}` : near_.name : "the middle of the map";
+      if (asked) return [mapUrgent(about), found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found[0].name} is the closest, ${away} from ${label} in a straight line.`, ...others(found, from), mapGaps(asked), near_?.town ? "I only know your town. Tap your own street on the map and press “I'm here”, and I count from there." : ""].filter(Boolean).join(" ");
       return found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found.length === 1 ? "Here it is" : `Here are ${found.length} places`} on the map. ${found[0].name} is ${near_ || found.length > 1 ? "the closest, " : ""}${away} from ${label} in a straight line.`;
     } catch (error) { if (mine === turn) say(wrong(error), "error"); return wrong(error); }
   }
+
+  /** The next two by name, so that the answer is a choice also for somebody who only listens. */
+  function others(found, from) { const next = found.slice(1).filter((p, i, all) => !p.unnamed && p.name !== found[0].name && all.findIndex(q => q.name === p.name) === i).slice(0, 2).map(p => `${p.name} (${far(from, p)})`); return next.length === 2 ? [`Then come ${next[0]} and ${next[1]}.`] : next.length ? [`Then comes ${next[0]}.`] : []; }
 
   // --- Directions.
   const shape = lines => ({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines } });
@@ -167,11 +185,11 @@ export function createMap(root, host) {
     } catch (error) { say(wrong(error), "error"); } draw();
   }
   /** Directions asked for in the conversation. Returns the words that stay there. */
-  async function route(to, from, how) {
+  async function route(to, from, how, there = false) {
     const mine = ++turn, lost = name => `“${name}” is not on the maps on this device.`; if (how) mode = how;
     try {
-      const [b] = await search(to, middle()); if (mine !== turn) return "I stopped looking."; if (!b) { say(lost(to)); return lost(to); }
-      const [a] = from ? await search(from, b) : [null]; if (mine !== turn) return "I stopped looking.";
+      const me = whereMe(), start = !from && me && !me.town && covers(me) ? me : null, [b] = there && shown?.name === to ? [shown] : await search(to, start ?? (!from && me && covers(me) ? me : middle())); if (mine !== turn) return "I stopped looking."; if (!b) { say(lost(to)); return lost(to); }
+      const [a] = from ? await search(from, b) : [start]; shown = b; if (mine !== turn) return "I stopped looking.";
       // The start is not on the map: the destination stands, and the start is asked for.
       if (from && !a) { void openWay({ from: null, to: b }); say(lost(from)); return `${lost(from)} Type another place or an address under Starting point.`; }
       const way = await openWay({ from: a, to: b }); if (!a) return `Where do you start? Type a place or an address under Starting point, and I will work out the way to ${b.name}.`; if (mine !== turn || !way) return "I stopped looking."; if (!way.steps) return way.error;
@@ -189,40 +207,59 @@ export function createMap(root, host) {
   async function measure() {
     if (!target || busy) return; const mine = ++turn; plan = null; draw(); say("Measuring the download…");
     const area = { id: areaId(target.name, target.lat, target.lon, km), name: target.name, lat: target.lat, lon: target.lon, km, zoom: 15 };
-    try { const bytes = await host.invoke("map_plan", { area }); if (mine !== turn) return; plan = { area, bytes }; say(areas.some(a => a.id === area.id) ? "You already have this one. Downloading it again brings the newest map." : areas.length ? "" : "With the first area comes a simple map of the whole world."); } catch (error) { if (mine === turn) say(wrong(error), "error"); }
+    try { const bytes = await host.invoke("map_plan", { area }); if (mine !== turn) return; plan = { area, bytes }; say(wish ? "Then I go on with what you asked." : areas.some(a => a.id === area.id) ? "You already have this one. Downloading it again brings the newest map." : areas.length ? "" : "With the first area comes a simple map of the whole world."); } catch (error) { if (mine === turn) say(wrong(error), "error"); }
     draw();
   }
   async function download() {
     if (busy) { void host.invoke("map_stop"); say("Stopping…"); return; } if (!plan) return;
     const { area } = plan, eta = createEta(), channel = host.channel(); busy = true; ui.meter.value = 0; draw(); say("Starting the download…"); ui.go.focus();
     channel.onmessage = step => { if (busy && step?.total > 0) { const p = { done: step.done, total: step.total, phase: "downloading" }; ui.meter.value = p.done / p.total; say(p.done >= p.total ? "Making its places searchable…" : progressText(p, eta(p))); } };
-    try { await host.invoke("map_download", { id: area.id, onProgress: channel }); busy = false; getting = false; target = plan = null; say(""); map && unmark(); places = []; drop(); if (going) closeWay(); await refresh(); if (map) { map.remove(); map = loading = null; } await show(); fly(area); } catch (error) { busy = false; const words = wrong(error); say(words === "Stopped." ? "Stopped. Nothing was kept." : words, words === "Stopped." ? "" : "error"); draw(); }
+    try { await host.invoke("map_download", { id: area.id, onProgress: channel }); busy = false; getting = false; const next = wish, town = { ...target, town: true }; wish = target = plan = null; say(""); map && unmark(); places = []; drop(); if (going) closeWay(); await refresh(); if (map) { map.remove(); map = loading = ownMark = null; } if (next) { await goOn(next, town); return; } await show(); fly(area); } catch (error) { busy = false; const words = wrong(error); say(words === "Stopped." ? "Stopped. Nothing was kept." : words, words === "Stopped." ? "" : "error"); draw(); }
   }
-  async function remove(area) { if (removing !== area.id) { removing = area.id; draw(); return; } removing = ""; try { await host.invoke("map_remove", { id: area.id }); if (going) closeWay(); clear(); if (map) { map.remove(); map = loading = null; } await refresh(); if (areas.length) await show(); else ui.canvas.replaceChildren(); } catch (error) { say(wrong(error), "error"); draw(); } }
+  /** The map a question waited for is here: now it is answered, on the map and in the conversation. */
+  async function goOn({ request, later }, town) {
+    const me = whereMe(); if (!me || !covers(me)) { if (!request.near) keepHere(town); }
+    later?.(root.open ? await open(request) : `The map of ${town.name} is on this device now. Ask me again and I will show you.`);
+  }
+  /** Something was asked that needs a map which is not here. The town is filled in when it is known, its size is shown, and nothing downloads by itself. */
+  async function mapFirst(request, later, me) {
+    const first = words => [mapUrgent(request.about), words].filter(Boolean).join(" ");
+    wish = { request, later }; getting = true; target = plan = null; draw();
+    if (!me) { ui.where.focus(); say("Which town are you in?"); return first("I look that up on a street map that is kept on this device, and there is none yet. Which town are you in? Type it in Maps. You will see its size before anything is downloaded."); }
+    const town = me.area ?? me.name; ui.where.value = town; target = { name: town, region: me.region ?? "", lat: me.lat, lon: me.lon }; await measure();
+    return first(plan ? `For that I need the street map of ${town} on this device once, ${sizeText(plan.bytes)}. Press Download, and then I go on with what you asked. For another town, type its name.` : ui.status.textContent);
+  }
+  async function remove(area) { if (removing !== area.id) { removing = area.id; draw(); return; } removing = ""; try { await host.invoke("map_remove", { id: area.id }); if (going) closeWay(); clear(); if (map) { map.remove(); map = loading = ownMark = null; } await refresh(); if (areas.length) await show(); else ui.canvas.replaceChildren(); } catch (error) { say(wrong(error), "error"); draw(); } }
 
   ui.form.addEventListener("submit", event => { event.preventDefault(); const [, what, near] = /^(.+?)(?: near (.+))?$/i.exec(ui.field.value.trim()) ?? []; if (what) void find(what, near); });
   ui.pick.addEventListener("submit", event => { event.preventDefault(); void look(ui.where.value); }); ui.go.addEventListener("click", () => void download()); ui.clear.addEventListener("click", clear);
   ui.get.addEventListener("click", () => { getting = !getting; say(""); draw(); if (getting) ui.where.focus(); else void show().catch(() => {}); }); ui.browse.addEventListener("click", () => ui.browse.setAttribute("aria-pressed", String(root.toggleAttribute("data-browse"))));
   ui.in.addEventListener("click", () => map?.zoomIn()); ui.out.addEventListener("click", () => map?.zoomOut()); ui.north.addEventListener("click", () => map?.easeTo({ bearing: 0, pitch: map.getPitch() > 5 ? 0 : 52 })); ui.world.addEventListener("click", () => { const at = middle(); drop(); draw(); go(at.lat, at.lon, 1.9, 0); });
   ui.kinds.replaceChildren(...KINDS.map(([name, words]) => button(name, () => void find(words)))); ui.route.addEventListener("click", () => void openWay()); ui.done.addEventListener("click", closeWay); ui.listen.addEventListener("click", () => void listen());
-  ui.toHere.addEventListener("click", () => { if (chosen) void openWay({ to: chosen }); }); ui.fromHere.addEventListener("click", () => { if (chosen) void openWay({ from: chosen }); }); ui.reach.addEventListener("click", () => void reach());
+  ui.toHere.addEventListener("click", () => { if (chosen) void openWay({ to: chosen, ...(!ends.from && own && !own.town && covers(own) && !isHere(chosen) && { from: own }) }); }); ui.fromHere.addEventListener("click", () => { if (chosen) void openWay({ from: chosen }); }); ui.reach.addEventListener("click", () => void reach());
+  ui.me.addEventListener("click", () => { if (!chosen) return; const on = !isHere(chosen); keepHere(on ? { name: street || chosen.name, lat: chosen.lat, lon: chosen.lon, area: areas.find(area => apart(area, chosen) <= area.km)?.name } : null); say(on ? "“Near me” and directions start from here now. It stays on this device." : "This spot is forgotten."); draw(); });
   ui.swap.addEventListener("click", () => { ends = { from: ends.to, to: ends.from }; void openWay(); });
   ui.ends.addEventListener("submit", async event => { event.preventDefault(); const mine = ++plots; if (await typed("from") && await typed("to") && mine === plots) { if (ends.from && ends.to) void plot(); else { drawWay(); (ends.from ? ui.to : ui.from).focus(); } } });
   ui.ask.addEventListener("click", () => { if (chosen) { const { name } = chosen; root.close(); host.ask(name); } }); ui.nearby.addEventListener("click", () => { if (chosen) void find("food", chosen); });
   // Escape steps back first: out of the directions, or back from "Get another area" to the map.
   root.addEventListener("cancel", event => { if (going) { event.preventDefault(); closeWay(); ui.route.focus(); } else if (getting && areas.length && !busy) { event.preventDefault(); getting = false; say(""); draw(); void show().catch(() => {}); } });
-  ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { turn++; removing = ""; if (reading) host.hush?.(); clearTimeout(rest); rest = setTimeout(letGo, restAfter()); });
+  ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { turn++; removing = ""; if (!busy) wish = null; if (reading) host.hush?.(); clearTimeout(rest); rest = setTimeout(letGo, restAfter()); });
 
   /** Opens the view. Returns the words that stay in the conversation. */
-  async function open({ action = "open", about = "", near = "", mode: mode_ = "" } = {}) {
+  async function open(request = {}, later = null) {
+    const { action = "open", about = "", near = "", mode: mode_ = "", there = false } = request;
     if (!root.open) root.showModal(); if (!busy) say(""); await refresh(); if (!host.native()) return "Maps with no internet need the installed Athena app.";
-    if (busy) return "A map is being downloaded. You can watch it here.";
+    const needs = action === "find" || action === "route";
+    if (busy) { if (needs) { wish = { request, later }; return "A map is being downloaded. When it is here, I go on with what you asked."; } return "A map is being downloaded. You can watch it here."; }
+    wish = null; const me = needs && !near && !there ? whereMe() : null;
+    if (needs && !near && !there && (me ? !covers(me) : !areas.length)) return mapFirst(request, later, me);
     if (action === "show" && areas.length) { const own = areas.find(a => a.name.toLowerCase() === about.toLowerCase()); getting = false; draw(); await show().catch(() => {}); if (own) { fly(own); return `Here is ${own.name}, from the map on this device.`; } return find(about); }
-    if (action === "find" && areas.length) { getting = false; draw(); return find(about, near); }
-    if (action === "route" && areas.length) { getting = false; draw(); await show().catch(() => {}); return route(about, near, mode_); }
-    if (action === "route") { getting = true; draw(); ui.where.focus(); return "Directions need a map on this device. Tell me which town or city to keep. You will see its size before anything is downloaded."; }
+    // With no town known, the middle of the newest area stands in for it.
+    if (action === "find" && areas.length) { getting = false; draw(); return find(about, near || (me ?? { ...areas.at(-1), town: true }), request); }
+    if (action === "route" && areas.length) { getting = false; draw(); await show().catch(() => {}); return [mapUrgent(about), await route(about, near, mode_, there)].filter(Boolean).join(" "); }
+    if (action === "route") { wish = { request, later }; getting = true; draw(); ui.where.focus(); return "Directions need a map on this device. Tell me which town or city to keep. You will see its size before anything is downloaded."; }
     if (action === "get" || action === "show" || !areas.length) { getting = true; draw(); if (about) { await look(about); return plan ? `I can keep ${plan.area.name} on this device: every street and ${km} km around, ${sizeText(plan.bytes)}. Pick a size and press Download when you want it.` : ui.status.textContent; } ui.where.focus(); return "Tell me which town or city to keep. You will see its size before anything is downloaded."; }
     getting = false; draw(); await show().catch(() => {}); fly(areas.at(-1)); return "Your maps are open. They work with no internet.";
   }
-  draw(); return Object.freeze({ open, refresh, get saved() { return known && areas.length > 0; }, get drawing() { return map; } });
+  draw(); return Object.freeze({ open, refresh, get saved() { return known && areas.length > 0; }, get found() { return areas.length ? shown : null; }, get drawing() { return map; } });
 }

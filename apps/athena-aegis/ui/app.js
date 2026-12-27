@@ -486,6 +486,13 @@ function saveEarlier(){
 }
 // ATHENA-WORLD-1: the World globe. She opens it herself when asked what is
 // going on in the world, and speaks only through her own Kokoro voice.
+/** Where the owner is, as far as she knows: the place kept for the weather, else (`guess`) the city of the device's time zone. */
+function homeTown(){
+  let kept=null;try{kept=admitNowPlace(JSON.parse(deviceStorage()?.getItem(NOW_PLACE_KEY)));}catch{/* None kept. */}
+  const zone=Intl.DateTimeFormat().resolvedOptions().timeZone,city=placeFromZone(zone);
+  // A zone the app has no city for comes back as Athens.
+  return kept??(city.name==="Athens"&&zone!=="Europe/Athens"?null:{...city,guess:true});
+}
 const world = createWorld($("world"), {
   page: url => openPage(url),
   invoke: (name, args) => nativeAvailable()
@@ -495,12 +502,7 @@ const world = createWorld($("world"), {
   storage: deviceStorage,
   screen: screenInput,
   // "Planes near me": the place kept for the weather, else the city of the device's time zone.
-  home: () => {
-    let kept = null; try { kept = admitNowPlace(JSON.parse(deviceStorage()?.getItem(NOW_PLACE_KEY))); } catch { /* None kept. */ }
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, city = placeFromZone(zone);
-    // A zone the app has no city for comes back as Athens.
-    return kept ?? (city.name === "Athens" && zone !== "Europe/Athens" ? null : city);
-  },
+  home: homeTown,
   motion: () => !reduceMotion.matches && document.documentElement.dataset.motion !== "paused",
   fahrenheit: () => /-(?:US|LR|BS|KY|PW|FM|MH|PR|GU|VI)\b/.test(navigator.language),
   voice: {
@@ -4871,14 +4873,20 @@ const streets=createMap($("map"),{
   blocked:()=>state.toolPermissions["web-fetch"]==="deny",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   ask(name){el.prompt.value=`About ${name}: `;el.prompt.focus();},
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  storage:deviceStorage,home:homeTown,
 });
 $("nav-map").addEventListener("click",()=>{closeMenu();void streets.open();});
 async function handleMapRequest(request,content,t,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
-  t.messages.push({role:"assistant",content:await streets.open(request),mode:"athena",ts:new Date(),source:"map"});
-  persistConversations();renderAll();scrollToLatest();
+  const keep=words=>{
+    t.messages.push({role:"assistant",content:inLanguage(words),mode:"athena",ts:new Date(),source:"map"});
+    persistConversations();renderAll();scrollToLatest();
+    if(!options.silent&&current()===t&&(state.voice.autoSpeak||talking())&&!mustBeQuiet())startSpeechStream(t.messages.at(-1));
+  };
+  // Asked before its map was here, the answer comes once it is, unless the chat is gone by then.
+  keep(await streets.open(request,words=>{if(state.threads.includes(t))keep(words);}));
 }
 // TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
 // is written between chats, like a long job, so she can always be interrupted.
@@ -6132,7 +6140,7 @@ async function sendMessage(options={}){
     const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}
   const drawRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseDrawRequest(asked):null;
   if(drawRequest){const kt=current();if(kt){await handleDrawRequest(drawRequest,content,kt,options);return;}}
-  const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved):null;
+  const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved,current()?.messages.at(-1)?.source==="map"?streets.found:null):null;
   if(mapRequest){const kt=current();if(kt){await handleMapRequest(mapRequest,content,kt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
   if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}

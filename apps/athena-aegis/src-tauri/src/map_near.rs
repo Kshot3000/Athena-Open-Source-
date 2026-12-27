@@ -61,13 +61,80 @@ const KINDS: &[(&str, &[&str])] = &[
     ("police police_station polizei policia polizia", &["police"]),
     ("church place_of_worship mosque synagogue temple kirche iglesia eglise chiesa igreja", &["place_of_worship"]),
     ("zoo", &["zoo"]),
+    ("urgent_care walk_in_clinic", &["clinic", "hospital"]),
+    ("car_repair auto_repair mechanic auto_shop autowerkstatt taller garagiste officina oficina", &["car_repair"]),
+    ("car_wash autowasche", &["car_wash"]),
+    ("car_rental rental_car", &["car_rental"]),
+    ("bicycle_shop bike_shop bike_repair fahrradladen", &["bicycle"]),
+    ("pet_store pet_shop pet_supplies", &["pet"]),
+    ("florist flower_shop flowers blumenladen", &["florist"]),
+    ("butcher metzgerei carniceria boucherie macelleria acougue", &["butcher"]),
+    ("liquor_store wine_shop", &["alcohol", "wine"]),
+    ("mall shopping_mall shopping_center einkaufszentrum centro_comercial centre_commercial", &["mall"]),
+    ("department_store", &["department_store"]),
+    ("clothing_store clothes_shop clothes", &["clothes"]),
+    ("shoe_store shoe_shop shoes", &["shoes"]),
+    ("electronics_store electronics", &["electronics", "computer"]),
+    ("phone_store cell_phone_store", &["mobile_phone"]),
+    ("toy_store toy_shop", &["toys"]),
+    ("nail_salon beauty_salon", &["beauty"]),
+    ("optician eye_doctor optometrist optiker", &["optician"]),
+    ("bowling_alley bowling", &["bowling_alley"]),
+    ("dog_park", &["dog_park"]),
+    ("golf_course golf", &["golf_course"]),
+    ("stadium stadion estadio stade stadio", &["stadium"]),
+    ("pizza pizzeria", &["~pizza", "~pizzeria"]),
+    ("burger hamburger", &["~burger"]),
+    ("sushi", &["~sushi"]),
+    ("ramen", &["~ramen"]),
+    ("taco burrito", &["~tacos", "~taco", "~burrito", "~mexican", "~tex-mex", "~taqueria"]),
+    ("mexican taqueria", &["~mexican", "~tacos", "~tex-mex", "~taqueria"]),
+    ("chinese", &["~chinese", "~sichuanese", "~cantonese", "~dim_sum"]),
+    ("japanese", &["~japanese", "~sushi", "~ramen"]),
+    ("italian", &["~italian", "~pasta", "~trattoria"]),
+    ("pasta", &["~pasta", "~italian"]),
+    ("thai", &["~thai"]),
+    ("indian curry", &["~indian", "~curry"]),
+    ("vietnamese pho", &["~vietnamese", "~pho"]),
+    ("korean korean_bbq", &["~korean"]),
+    ("greek gyros", &["~greek", "~gyros"]),
+    ("french", &["~french"]),
+    ("spanish tapas", &["~spanish", "~tapas"]),
+    ("mediterranean", &["~mediterranean", "~greek"]),
+    ("middle_eastern lebanese falafel", &["~middle_eastern", "~arab", "~lebanese", "~falafel"]),
+    ("kebab doner turkish", &["~kebab", "~turkish", "~doner"]),
+    ("asian", &["~asian", "~chinese", "~japanese", "~thai", "~vietnamese", "~korean"]),
+    ("seafood fish", &["~seafood", "~fish", "~fish_and_chips"]),
+    ("steak steakhouse steak_house", &["~steak_house", "~steak", "~steakhouse"]),
+    ("barbecue bbq barbeque", &["~barbecue", "~bbq"]),
+    ("chicken fried_chicken wing", &["~chicken", "~wings"]),
+    ("sandwich sub", &["~sandwich", "deli"]),
+    ("breakfast brunch pancake", &["~breakfast", "~brunch", "~pancake", "~diner"]),
+    ("diner", &["~diner"]),
+    ("donut doughnut", &["~donut", "~donuts"]),
+    ("bagel", &["~bagel"]),
+    ("salad", &["~salad"]),
+    ("bubble_tea boba", &["~bubble_tea"]),
 ];
+/// Where a dish is served. The map keeps what they cook as the finer kind,
+/// several of them with a semicolon between.
+const TABLES: &[&str] = &["restaurant", "fast_food", "cafe", "food_court", "bar", "pub", "biergarten", "deli", "bakery", "ice_cream"];
 
 /// The map's words for a kind of place, when the words name one.
 pub fn kinds(asked: &str) -> &'static [&'static str] {
     let one = |word: &str| KINDS.iter().find(|(names, _)| names.split(' ').any(|n| n.len() == word.len() && n.bytes().zip(word.bytes()).all(|(a, b)| a == b || a == b'_' && b == b' '))).map(|(_, kinds)| *kinds);
     let cut = |end: &str, more: &str| asked.strip_suffix(end).map(|s| format!("{s}{more}"));
-    one(asked).or_else(|| cut("ies", "y").and_then(|s| one(&s))).or_else(|| cut("s", "").and_then(|s| one(&s))).or_else(|| cut("es", "").and_then(|s| one(&s))).or_else(|| cut("n", "").and_then(|s| one(&s))).or_else(|| cut("en", "").and_then(|s| one(&s))).unwrap_or(&[])
+    one(asked).or_else(|| cut("ies", "y").and_then(|s| one(&s))).or_else(|| cut("s", "").and_then(|s| one(&s))).or_else(|| cut("es", "").and_then(|s| one(&s))).or_else(|| cut("n", "").and_then(|s| one(&s))).or_else(|| cut("en", "").and_then(|s| one(&s)))
+        // "Pizza places", "a Mexican restaurant", "Thai food": the last word adds nothing.
+        .or_else(|| asked.rsplit_once(' ').filter(|(_, last)| ["place", "places", "restaurant", "restaurants", "food", "joint", "joints", "shop", "shops", "store", "stores", "spot", "spots", "bar", "bars"].contains(last)).map(|(first, _)| kinds(first)).filter(|k| !k.is_empty()))
+        .unwrap_or(&[])
+}
+/// Whether a place serves one of the dishes asked for ("~pizza"): the map says
+/// so, or its own name does.
+fn serves(kinds: &[&str], kind: &str, detail: &str, name: &str) -> bool {
+    if !TABLES.contains(&kind) { return false; }
+    let name = plain(name);
+    kinds.iter().filter_map(|k| k.strip_prefix('~')).any(|dish| detail.split(';').any(|d| d.trim().eq_ignore_ascii_case(dish)) || name.split(' ').any(|w| w.strip_suffix('s').unwrap_or(w) == dish))
 }
 
 type Spot = (f64, f64);
@@ -94,10 +161,10 @@ pub fn nearest(maps: &[&Saved], kinds: &[&str], near: (f64, f64), most: usize) -
                 let Some(pois) = layer(&raw, "pois") else { continue };
                 pois.each(|tag, lines| {
                     let (kind, detail) = (text(tag, "kind"), text(tag, "kind_detail"));
-                    let Some(own) = [detail, kind].into_iter().find(|k| kinds.contains(k)) else { return };
                     let Some(&p) = lines().first().and_then(|l| l.first()).filter(|p| within(**p)) else { return };
                     let at = global(x, y, p);
                     let name = [text(tag, "name:en"), text(tag, "name")].into_iter().find(|n| !n.is_empty() && n.len() < 160).unwrap_or("");
+                    let Some(own) = [detail, kind].into_iter().find(|k| kinds.contains(k)).or_else(|| serves(kinds, kind, detail, name).then_some(kind)) else { return };
                     found.push(((at.0 - from.0).hypot(at.1 - from.1), named(name.into(), own, at, 1)));
                 });
             }
@@ -246,6 +313,21 @@ mod tests {
     fn kinds_of_place_are_known_in_several_languages() {
         for (asked, kind) in [("pharmacies", "pharmacy"), ("apotheke", "pharmacy"), ("gas station", "fuel"), ("toilets", "toilets"), ("restroom", "toilets"), ("atm", "atm"), ("supermercado", "supermarket"), ("coffee", "cafe"), ("parking", "parking"), ("bus stop", "bus_stop")] { assert!(kinds(asked).contains(&kind), "{asked}"); }
         for asked in ["main street", "pharmacy road", "", "gas"] { assert!(asked == "gas" || kinds(asked).is_empty(), "{asked}"); }
+        for (asked, kind) in [("pizza", "~pizza"), ("pizza places", "~pizza"), ("mexican restaurants", "~mexican"), ("thai food", "~thai"), ("urgent care", "clinic"), ("mechanic", "car_repair"), ("coffee places", "cafe"), ("steakhouses", "~steak")] { assert!(kinds(asked).contains(&kind), "{asked}"); }
+        for asked in ["market place", "body shop", "place", "restaurant row"] { assert!(kinds(asked).is_empty(), "{asked}"); }
+    }
+
+    #[test]
+    fn a_dish_is_found_by_what_they_cook_or_by_the_name() {
+        let (folder, at) = (Folder::new(), middle());
+        let spot = |kind, detail, name| vec![("kind", kind), ("kind_detail", detail), ("name", name)];
+        let (far, mixed, by_name, thai, shop) = (spot("fast_food", "pizza", "Far Slice"), spot("restaurant", "italian;pizza", "Da Marco"), spot("restaurant", "", "Lou's Pizzeria"), spot("restaurant", "thai", "Sawasdee"), spot("gift", "", "Pizza Poster Store"));
+        let square = layer("pois", &[(&far, &[(4000, 2000)]), (&mixed, &[(1200, 2000)]), (&by_name, &[(2000, 2000)]), (&thai, &[(900, 2000)]), (&shop, &[(850, 2000)])]);
+        let map = saved(&folder.0, &[(at, square)]);
+        let near = on_earth((f64::from(at.0) * 4096.0 + 800.0, f64::from(at.1) * 4096.0 + 2000.0));
+        let names = |words: &str| find(&[&map], words, near, 5).into_iter().map(|n| (n.name, n.kind)).collect::<Vec<_>>();
+        assert_eq!(names("pizza"), [("Da Marco", "restaurant"), ("Lou's Pizzeria", "restaurant"), ("Far Slice", "fast_food")].map(|(a, b)| (a.to_string(), b.to_string())));
+        assert_eq!(names("Thai food")[0].0, "Sawasdee");
     }
 
     #[test]

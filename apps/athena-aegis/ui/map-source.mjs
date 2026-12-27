@@ -7,8 +7,11 @@ const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").rep
 
 /** { action: "open"|"get"|"show"|"find", about, near } or null. `saved` says
  *  whether an area is on this device: only then is "nearest pharmacy" ours.
- *  Directions are { action: "route", about: where to, near: where from, mode }. */
-export function parseMapRequest(content, saved = false) {
+ *  Directions are { action: "route", about: where to, near: where from, mode }.
+ *  NEAR-ME-1: "restaurants near me" is ours with or without a map: without
+ *  one the map of the owner's town is offered. An empty `near` is "near me".
+ *  `found` is the place the last answer showed, for "how do I get there". */
+export function parseMapRequest(content, saved = false, found = null) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 200) return null;
   const plain = raw.replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/ (?:please|for me)$/i, "").replace(/[’]/g, "'"), text = fold(plain);
   const is = pattern => new RegExp(`^(?:${pattern})$`).test(text), parts = pattern => new RegExp(`^(?:${pattern})$`, "i").exec(plain)?.slice(1).map(p => p?.trim() ?? "");
@@ -19,10 +22,62 @@ export function parseMapRequest(content, saved = false) {
   if (hit && !/^(?:the )?(?:world|earth|mars|moon)$/i.test(hit[0])) return act("get", hit[0]);
   hit = parts(`(?:open|show me|show) (?:an? |the )?(?:offline |street )+map (?:of|for) (.+)`) ?? parts("(?:open|show me|show|find) (.+?) on (?:the|my|your) (?:offline |street |saved )+maps?") ?? parts("/maps? (.+)");
   if (hit) return act("show", hit[0]);
-  const way = parseWay(plain, saved); if (way) return way;
+  if (found && THERE.test(text)) return { ...act("route", found.name), mode: HOW.find(([, word]) => word.test(text))?.[0] ?? "", there: true };
+  const way = parseWay(plain, saved) ?? parseWayThere(text); if (way) return way;
+  const around = parseNearMe(text); if (around) return around;
   if (!saved) return null;
   hit = parts(`(?:where(?:'s| is| are) |find |show |show me |look for )(?:me )?the (?:nearest|closest) (.+?)(?: (?:to|near|by) (.+))?`) ?? parts(`(?:find|show me|look for|are there(?: any)?|is there an?) (?:an? |any |some |the )?(${PLACES})(?: (?:near|around|close to|by|next to) (.+))?`);
   return hit && !/\b(?:star|planet|galaxy|earthquake|hurricane|storm|volcano|satellite)\b/i.test(hit[0]) ? act("find", hit[0], /^(?:me|here|us|my location|where i am)$/i.test(hit[1]) ? "" : hit[1]) : null;
+}
+const THERE = /^(?:(?:give me |get |show me |i need )?(?:the )?(?:walking |driving |cycling |biking )?(?:directions?|route|way)(?: to)? (?:there|it)|(?:how (?:do|can|would) (?:i|we) (?:get|go|walk|drive|bike|cycle)|take (?:me|us)|navigate|how (?:long|far) (?:is it|does it take|would it take)?(?: to)? ?(?:get|walk|drive|bike|cycle|go)?) ?(?:to )?(?:there|it))(?: on foot| by bike| by car)?$/;
+// --- NEAR-ME-1: what people look for around them. Left, their words; right, the word the search knows.
+const DISH = "(?:pizza|burgers?|hamburgers?|sushi|ramen|tacos?|burritos?|mexican|chinese|japanese|italian|pasta|thai|indian|curry|vietnamese|pho|korean|korean bbq|greek|gyros?|french|spanish|tapas|mediterranean|middle eastern|lebanese|falafel|kebabs?|doner|turkish|asian|seafood|fish|steak|steakhouses?|barbecue|bbq|barbeque|chicken|fried chicken|wings|sandwich(?:es)?|subs|breakfast|brunch|pancakes?|diners?|donuts?|doughnuts?|bagels?|salads?|bubble tea|boba|ice cream)";
+const THINGS = [
+  ["(?:food|something to eat|places? to eat|somewhere to eat|eat|lunch|dinner|supper|places? for (?:lunch|dinner)|restaurants? and cafes?)", "food"], ["(?:restaurants?|eateries|dining)", "restaurant"], ["(?:fast food|take ?out|takeaways?|drive ?thrus?)(?: places?| restaurants?)?", "fast food"],
+  [`${DISH}(?: (?:places?|restaurants?|food|joints?|shops?|spots?|stores?|bars?))?`, m => m.replace(/ (?:places?|food|joints?|shops?|spots?|stores?|bars?)$/, "")],
+  ["(?:coffee|coffee (?:shops?|places?|houses?|spots?)|coffeehouses?|cafes?|cafés?|espresso|somewhere to get coffee)", "coffee"], ["(?:gas|gas(?:oline)? stations?|petrol(?: stations?)?|fuel(?: stations?)?|filling stations?|places? to (?:get|buy) gas)", "gas station"],
+  ["(?:(?:ev |electric car |car |tesla )?charg(?:ing|er) ?(?:stations?|points?)?|(?:ev |car )chargers?|superchargers?|somewhere to charge(?: my| the)? car)", "charging station"], ["(?:parking|parking (?:lots?|garages?|spots?|spaces?)|car parks?|somewhere to park|places? to park|park my car|park the car)", "parking"],
+  ["(?:pharmac(?:y|ies)|drug ?stores?|chemists?)", "pharmacy"], ["(?:hospitals?|emergency rooms?|er|e\\.r\\.|a&e|emergency)", "hospital"], ["(?:urgent cares?(?: (?:clinics?|centers?|centres?|places?))?|walk[- ]in clinics?|clinics?)", "urgent care"], ["(?:doctors?(?:'s)?(?: offices?)?|physicians?)", "doctor"], ["dentists?", "dentist"], ["(?:vets?|veterinarians?|animal hospitals?|veterinary clinics?)", "vet"],
+  ["(?:grocer(?:y|ies)|grocery (?:stores?|shops?)|supermarkets?|food stores?)", "grocery"], ["(?:convenience stores?|corner (?:stores?|shops?)|bodegas?)", "convenience store"], ["(?:baker(?:y|ies))", "bakery"], ["(?:liquor stores?|wine shops?)", "liquor store"], ["butchers?", "butcher"],
+  ["(?:banks?)", "bank"], ["(?:atms?|cash machines?|cashpoints?)", "atm"], ["post offices?", "post office"], ["(?:mail ?box(?:es)?|post ?box(?:es)?)", "mailbox"], ["(?:toilets?|(?:public |a )?(?:restrooms?|bathrooms?|toilets?)|loos?|wc)", "toilet"], ["(?:drinking water|water fountains?|drinking fountains?)", "drinking water"],
+  ["(?:hotels?|motels?|hostels?|places? to stay|somewhere to stay|places? to sleep)", "hotel"], ["(?:sights?|attractions?|tourist attractions?|landmarks?|things to (?:see|do)|places? to (?:visit|see)|sightseeing)", "sight"], ["museums?", "museum"], ["parks?", "park"], ["playgrounds?", "playground"], ["beach(?:es)?", "beach"], ["(?:swimming )?pools?|somewhere to swim|places? to swim", "swimming pool"], ["zoos?", "zoo"], ["dog parks?", "dog park"], ["golf(?: courses?)?", "golf course"], ["bowling(?: alleys?)?", "bowling alley"],
+  ["(?:movie theat(?:er|re)s?|cinemas?|movies|movie house)", "movie theater"], ["theat(?:er|re)s?", "theater"], ["(?:gyms?|fitness (?:centers?|centres?|studios?))", "gym"], ["(?:bars?|pubs?|drinks|places? to (?:get a )?drink)", "bar"], ["librar(?:y|ies)", "library"], ["schools?", "school"], ["(?:daycares?|kindergartens?|preschools?)", "kindergarten"], ["(?:universit(?:y|ies)|colleges?)", "university"],
+  ["airports?", "airport"], ["(?:train|railway|metro|subway) stations?", "train station"], ["(?:bus stops?|bus stations?)", "bus stop"], ["taxis?(?: stands?| ranks?)?", "taxi"], ["(?:car rentals?|rental cars?|rent a car)", "car rental"], ["(?:car repairs?|auto repairs?|car repair shops?|auto (?:repair )?shops?|mechanics?|garages?)", "mechanic"], ["car wash(?:es)?", "car wash"], ["bike (?:shops?|repairs?)", "bike shop"],
+  ["(?:police(?: stations?)?)", "police station"], ["(?:church(?:es)?)", "church"], ["(?:barbers?|barber ?shops?|hair ?dressers?|hair salons?|haircuts?|a haircut)", "hairdresser"], ["(?:nail salons?|beauty salons?)", "nail salon"], ["(?:laundromats?|laundry|laundrettes?)", "laundromat"], ["(?:book ?(?:stores?|shops?))", "bookstore"], ["(?:hardware stores?|home improvement stores?)", "hardware store"], ["pet (?:stores?|shops?)", "pet store"], ["(?:florists?|flower shops?|flowers)", "florist"],
+  ["(?:malls?|shopping (?:malls?|centers?|centres?))", "mall"], ["(?:clothing stores?|clothes (?:stores?|shops?))", "clothing store"], ["shoe (?:stores?|shops?)", "shoe store"], ["electronics stores?", "electronics store"], ["phone (?:stores?|shops?)", "phone store"], ["toy (?:stores?|shops?)", "toy store"], ["(?:opticians?|eye doctors?|optometrists?)", "optician"],
+  // Names nearly every town has. The map finds them by name.
+  ["(?:starbucks|dunkin(?:'?s?| donuts)?|mc ?donald'?s|burger king|wendy'?s|taco bell|chipotle|chick[- ]fil[- ]a|kfc|domino'?s|papa john'?s|pizza hut|little caesars|panera(?: bread)?|panda express|five guys|arby'?s|popeyes|dairy queen|in[- ]n[- ]out|whataburger|culver'?s|ihop|denny'?s|waffle house|walmart|target|costco|sam'?s club|cvs|walgreens|rite aid|kroger|publix|safeway|aldi|lidl|whole foods|trader joe'?s|h-?e-?b|wegmans|meijer|7[- ]?eleven|circle k|wawa|sheetz|home depot|lowe'?s|ikea|best buy|dollar (?:tree|general)|family dollar|autozone|petsmart|petco|planet fitness|shell|exxon|chevron|bp|tesco|sainsbury'?s|rewe|edeka|carrefour|mercadona)(?: stores?| locations?)?", m => m.replace(/ (?:stores?|locations?)$/, "")],
+].map(([words, name]) => [new RegExp(`^(?:${words})$`), name]);
+/** The word the search knows for what somebody looks for, or "". */
+export function placeWord(said) { for (const [words, name] of THINGS) if (words.test(said)) return typeof name === "string" ? name : name(said); return ""; }
+const MY_PLACE = "(?:me|us|here|home|my (?:place|house|home|apartment|flat|location|hotel|area)|where (?:i am|we are|i live|i'm at))";
+const BY_ME = `(?:(?:very |really |right |somewhere |anywhere )?(?:near(?:est)?(?: to)?|nearby(?: to)?|close to|closest to|around|by|next to|not far from) ${MY_PLACE}|near ?by|around here|close ?by|in (?:my|the|this) (?:area|neighbou?rhood|vicinity)|(?:with)?in walking distance(?: (?:of|from) ${MY_PLACE})?|i can walk to)`;
+const OPEN_NOW = /,? ?(?:(?:that(?:'s| is| are)|thats|which (?:is|are)|and|still|is|are) )*(?:still )?open(?: (?:right now|now|today|tonight|late|this late|at this hour|24 hours|24\/7|on (?:sun|satur)day|at night))?(?= |$)/;
+const RATED = /^(?:the )?(?:top[- ]rated|top|best|good|nice|great|decent|cheap(?:est)?|affordable|fancy|romantic|kid[- ]friendly|popular|highest rated|highly rated)(?:,? (?:and )?(?:good|cheap|nice|local|rated))? /;
+const LOOK = /^(?:(?:hey|hi|so|well|now|and|quick|um|uh|then),? )*(?:(?:do you know|tell me|can you tell me|show me|show|find me|find us|find|get me|give me|give us|list|look up|look for|search for|recommend|suggest|locate|i(?:'m| am) looking for|we(?:'re| are) looking for|i (?:really )?(?:need|want)(?: to (?:find|get|go to|get to|see|buy))?|we need(?: to find)?|i(?:'d| would) like) )?(?:(?:where(?:'s| is| are)|what(?:'s| is| are)?|which(?: is| are)?|is there|are there|how (?:far|close)(?: away)?(?: is| are)?(?: it to)?|how far to|where (?:can|could|do|should) (?:i|we)(?: (?:find|get|buy|go for|go to|grab|have))?|any|some) )?(?:me )?(?:(?:a|an|the|my|any|some|all|all the|other|another|local) )*/;
+/** "Restaurants near me", "nearest pharmacy open now": { action: "find", about, near: "" }, and what a map can't tell: `hours`, `rated`. */
+function parseNearMe(text) {
+  let said = text.replace(/,? (?:athena|thanks|thank you)$/, ""), hours = false, rated = false, mine = false;
+  if (OPEN_NOW.test(said)) { hours = true; said = said.replace(OPEN_NOW, "").trim(); }
+  const by = new RegExp(`(?:^|,? )${BY_ME}(?:,|$)`), hit = by.exec(said); if (hit) { mine = true; said = `${said.slice(0, hit.index)} ${said.slice(hit.index + hit[0].length)}`.replace(/\s+/g, " ").trim(); }
+  said = said.replace(/^(?:where|is there (?:anywhere|somewhere)) (?:can|could|do|should|to)?(?: (?:i|we))? ?park$/, "parking").replace(LOOK, ""); if (/^(?:nearest|closest)(?: |$)/.test(said)) { mine = true; said = said.replace(/^(?:nearest|closest) (?:(?:good|open|public) )?/, "").replace(new RegExp(` to ${MY_PLACE}$`), ""); }
+  if (!mine) return foreign(text);
+  for (let more; (more = RATED.exec(said));) { rated = true; said = said.slice(more[0].length); }
+  said = said.replace(/^(?:places? (?:for|with|that (?:sells?|has|serves?|do(?:es)?)) |(?:local|public|other|open) )/, "").replace(/ (?:is|are|located|there)$/, "").replace(/,$/, "").trim();
+  const about = placeWord(said); return about ? { action: "find", about, near: "", ...(hours && { hours }), ...(rated && { rated }) } : foreign(text);
+}
+// The same in the five other languages: the search knows these words itself.
+const KIND_WORDS = "(?:restaurantes?|restaurants?|ristoranti|ristorante|cafes?|cafés?|caff[eè]|kaffee|cafeter[ií]as?|farmacias?|farm[aá]cias?|farmacie|pharmacies?|apotheken?|hospital(?:es)?|hospitais|hôpital|hôpitaux|ospedal[ei]|krankenh(?:aus|äuser)|supermercados?|supermercati|supermercato|supermarch[eé]s?|supermärkte|supermarkt|gasolineras?|stations?-service|tankstellen?|benzinai[oa]?|postos?|cajeros?|distributeurs?|geldautomat(?:en)?|bancomat|bancos?|banques?|banken|banche|hotel(?:es|s)?|hoteles|hôtels?|hotéis|baños?|toilettes?|toiletten|bagni|banheiros?|aparcamientos?|parkings?|parkplätze|parkplatz|parcheggio|parcheggi|estacionamentos?|panader[ií]as?|boulangeries?|bäckerei(?:en)?|panifici[o]?|padarias?|parques?|parcs?|parchi|parks?|museos?|musées?|museen|musei|museus?|dentistas?|dentistes?|zahnärzte|zahnarzt|médicos?|médecins?|ärzte|arzt|medici|bares|bars?|kneipen|pizzer[ií]as?|pizzerien|pizzerie)";
+const TONGUES = [`^(?:(?:busca(?:me)?|encuentra|muéstrame|dónde hay|hay|dónde está|où est|où sont|trouve(?:-moi)?|cherche|montre-moi|où trouver|y a-t-il|finde|zeig(?:e)? mir|wo ist|wo sind|wo gibt es|gibt es|suche|trova(?:mi)?|dov'è|dove sono|cerca|c'è|ci sono|encontre|mostre|onde fica|onde tem|onde há|tem) )?(?:(?:un|una|unos|unas|una|el|la|los|las|algún|alguna|une|des|le|les|l'|ein|eine|einen|die|der|das|den|il|lo|i|gli|le|dei|delle|um|uma|o|a|os|as|algum) ?)?`,
+  "(?:cerca de (?:mí|mi|aquí|mi casa)|cerca|más cercan[oa]s?|près (?:de moi|d'ici|de chez moi)|l[ea] plus proche|à proximité|in (?:meiner|der) nähe|hier in der nähe|vicin[oiae] a (?:me|casa mia)|qui vicino|più vicin[oaie]|(?:perto|próxim[oa]s?) (?:de mim|daqui|de casa)|mais próxim[oa]s?)$"];
+const ABROAD = new RegExp(`${TONGUES[0]}(${KIND_WORDS}) (?:est |está |ist )?${TONGUES[1]}`, "u"), NÄCHSTE = new RegExp(`^(?:wo ist |finde |zeig mir |wo finde ich )?(?:die |der |das |den )?nächste[nrs]? (${KIND_WORDS})$`, "u");
+function foreign(text) { const hit = ABROAD.exec(text) ?? NÄCHSTE.exec(text); return hit ? { action: "find", about: hit[1], near: "" } : null; }
+/** "How do I get to the airport", "take me to the nearest gas station": a kind of place or an address, never "how do I get to sleep". */
+function parseWayThere(text) {
+  const hit = /^(?:(?:how (?:do|can|would|should) (?:i|we) (get|go|walk|drive|bike|cycle)|how (?:long|far) (?:is it|does it take|would it take|will it take)(?: me| us)? to (get|go|walk|drive|bike|cycle)|(?:take|bring|navigate|guide) (?:me|us)|navigate|(?:show me |what(?:'s| is) )?(?:the )?(?:best |fastest |quickest )?way) to|(walk|drive|bike) (?:me )?to) (?:the |a |an )?(nearest |closest )?(.+?)(?: from (?:here|home|my (?:house|place)))?( on foot| by bike| by car)?$/.exec(text); if (!hit) return null;
+  const about = placeWord(hit[5]) || (/^\d{1,5}[a-z]? \p{L}[\p{L}\d .'-]{2,60}$/u.test(hit[5]) && !/^\d+ (?:percent|pounds?|kg|kilos?|miles?|km|steps|dollars|followers|years?|days?|hours?|minutes?|points?|degrees)\b/.test(hit[5]) ? hit[5] : "");
+  if (!about || /^(?:eat|movies|drinks|emergency|dining|laundry|bowling|golf|things to do|fish|parking|flowers)$/.test(hit[5]) && !hit[4]) return null;
+  return { action: "route", about, near: "", mode: HOW.find(([, word]) => word.test(text))?.[0] ?? "" };
 }
 const HOW = [["walk", /\b(?:walk(?:ing)?|on foot)\b/i], ["bike", /\b(?:bike|biking|bicycle|cycl(?:e|ing))\b/i], ["drive", /\b(?:driv(?:e|ing)|by car|car)\b/i]];
 const NOT_A_PLACE = /\b(?:earth|moon|sun|mars|venus|jupiter|saturn|planet|star|galaxy|beginner|expert|zero|scratch|point [a-z]|[a-z] to z|here to there|rags|start to finish)\b/i;
@@ -41,6 +96,16 @@ function parseWay(plain, saved) {
 // Words the native search knows as kinds of place (KINDS in map_near.rs).
 const PLACES = "(?:coffee(?: shops?)?|cafes?|restaurants?|food|pharmac(?:y|ies)|drugstores?|hospitals?|doctors?|dentists?|schools?|universit(?:y|ies)|librar(?:y|ies)|museums?|parks?|playgrounds?|hotels?|gas stations?|fuel|charging stations?|parking(?: lots?| garages?)?|supermarkets?|grocer(?:y|ies)(?: stores?)?|baker(?:y|ies)|banks?|atms?|airports?|(?:train |subway |metro )?stations?|bus stops?|beach(?:es)?|bars?|pubs?|post offices?|toilets?|restrooms?|bathrooms?|drinking water|cinemas?|gyms?|police(?: stations?)?)";
 
+/** Where "near me" counts from: a spot the owner tapped, or (`town`) the middle of a town that was named. */
+export const MAP_HERE_KEY = "athena.map.here.v1";
+export function readHere(raw) {
+  const name = words(raw?.name, 160); if (!name || !near(raw.lat, 90) || !near(raw.lon, 180)) return null;
+  return Object.freeze({ name, lat: raw.lat, lon: raw.lon, ...(raw.town === true && { town: true }), ...(words(raw.area, 80) && { area: words(raw.area, 80) }) });
+}
+/** What a street map does not know, said once when it was asked for. */
+export const mapGaps = ({ hours, rated } = {}) => hours && rated ? "The map knows no opening hours and no ratings, so check before you go." : hours ? "The map knows no opening hours, so check before you go." : rated ? "The map knows no ratings or prices, so these are the closest ones, not the best." : "";
+/** Said first when a hospital is looked for: a map is the slow way in an emergency. */
+export const mapUrgent = about => /^(?:urgent care$|hospita|hôpita|ospedal|krankenh)/i.test(about) ? "In an emergency, call your emergency number right away." : "";
 const near = (n, most) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= most;
 const words = (value, most) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "";
 export const readAreas = rows => (Array.isArray(rows) ? rows : []).filter(a => /^[a-z0-9-]{1,40}$/.test(a?.id ?? "") && words(a.name, 80) && near(a.lat, 90) && near(a.lon, 180)).map(a => Object.freeze({ id: a.id, name: words(a.name, 80), lat: a.lat, lon: a.lon, km: Number(a.km) || 10, bytes: Number(a.bytes) || 0, places: Number(a.places) || 0 }));
