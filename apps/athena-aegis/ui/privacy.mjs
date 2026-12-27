@@ -44,6 +44,7 @@ export const KEPT = Object.freeze([
   { id: "scores", label: "The players and points of your score keeper", keys: ["athena.scores.v1"], one: "player", many: "players", open: "nav-scores" },
   { id: "wheel", label: "The names and choices on your spinning wheel", keys: ["athena.wheel.v1"], one: "entry", many: "entries", open: "nav-wheel" },
   { id: "wallcal", label: "The days you wrote on your wall calendar", keys: ["athena.wallcal.v1"], one: "calendar", many: "calendars", open: "nav-wallcal" },
+  { id: "practice", label: "How you practise your songs: speed, key and part, never the sound", keys: ["athena.practice.v1"], one: "song", many: "songs", open: "nav-practice" },
   { id: "prompter", label: "The words on your teleprompter", keys: ["athena.prompter.v1"], one: "script", many: "scripts", open: "nav-prompter" },
   { id: "bills", label: "Your bills, what they cost and which are paid", keys: ["athena.bills.v1"], one: "bill", many: "bills", open: "nav-bills" },
   { id: "habits", label: "Your habits and the days you did them", keys: ["athena.habits.v1"], one: "habit", many: "habits", open: "nav-habits" },

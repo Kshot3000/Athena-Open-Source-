@@ -970,6 +970,12 @@ the licenses recorded in `athena/models.json`.
 - Source: https://github.com/katspaugh/wavesurfer.js, taken from the npm registry as published (`wavesurfer.js@8.1.6`, integrity in `apps/athena-aegis/scripts/vendor-wavesurfer.mjs`).
 - `ui/vendor/wavesurfer/`: 79 KB, each file pinned by SHA-256 in `manifest.json`, the licence beside it. It loads when a recording is first opened. It is given sound from this device only and fetches nothing.
 
+## Signalsmith Stretch (Practice a song, SLOW-SONG-1)
+
+- Signalsmith Stretch 1.3.2, copyright (c) 2022 Geraint Luff / Signalsmith Audio Ltd., MIT. It changes the speed and the pitch of a song apart from each other.
+- Source: https://github.com/Signalsmith-Audio/signalsmith-stretch at commit `222093b4cc13ddb4d07c826bc3c1559326091731`, `signalsmith-stretch@1.3.2` from the npm registry, integrity in `apps/athena-aegis/scripts/vendor-stretch.mjs`. Only the WebAssembly program is taken from that package.
+- `ui/vendor/stretch/`: 64 KB, each file pinned by SHA-256 in `manifest.json`, the licence beside it. It loads with the first song, in a worker that can reach the app's own files only.
+
 ## RNNoise (taking the noise out of a recording, CLEAN-SOUND-1)
 
 - RNNoise with its own model, copyright (c) 2007-2017, 2024 Jean-Marc Valin, (c) 2023 Amazon, (c) 2017 Mozilla, (c) 2005-2017 Xiph.Org Foundation, (c) 2003-2004 Mark Borgerding, BSD-3-Clause. It removes noise from speech.

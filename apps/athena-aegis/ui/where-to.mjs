@@ -98,6 +98,7 @@ const PLACES = [
   ["Sheet music", "sheet ?music|song ?books?|hymn ?books?|hymnals?", "open the sheet music"],
   ["Voice recorder", "(?:voice|audio|sound) ?recorders?|dictaphone|(?:voice|audio) ?(?:notes?|memos?|recordings?)|recordings", "open the voice recorder"],
   ["Spinning wheel", "(?:(?:spinning|decision|prize|raffle|lucky|names?) )?wheels?|wheel of names|(?:random )?name (?:picker|spinner)", "open the spinning wheel"],
+  ["Practice a song", "practi[cs]e a song|song (?:practi[cs]e|slower|slow ?downer|looper)|slow ?downer|pitch (?:changer|shifter)|key changer", "practice a song"],
   ["Teleprompter", "tele ?prompters?|auto ?cues?|prompter", "open the teleprompter"],
   ["Bills", "(?:bills?|subscriptions?)(?: ?(?:trackers?|lists?|calendar))?", "open my bills"],
   ["Habits", "habits?(?: ?(?:trackers?|lists?|log))?|streaks?", "open my habits"],

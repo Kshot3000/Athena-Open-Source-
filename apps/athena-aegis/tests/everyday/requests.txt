@@ -1878,3 +1878,12 @@ prompter | put that on the teleprompter
 prompter | help me read my speech on camera
 chat | what is a teleprompter
 chat | write a speech for my sister's wedding
+# SLOW-SONG-1: a song slower or in another key, to learn it
+practice | slow down a song so i can learn it
+practice | slow this song down without changing the pitch
+practice | play my song at half speed
+practice | change the key of a song
+practice | transpose a song down two steps
+practice | i want to practice a guitar solo
+chat | how do i slow down a song
+music | play a slow song
