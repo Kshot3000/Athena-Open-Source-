@@ -371,6 +371,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-roomplan"
   },
   {
+    "name": "Teleprompter",
+    "description": "Your speech in large letters, rolling up the screen at your own pace while you talk to a camera or a room",
+    "target": "nav-prompter"
+  },
+  {
     "name": "Bills",
     "description": "Your bills and subscriptions: what is due when, what is paid, and what they cost in a month and a year",
     "target": "nav-bills"
