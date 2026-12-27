@@ -131,6 +131,11 @@ export function pickPassages(doc, question, { budget = 9000, before = "" } = {})
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** A file's name in two parts: the second, its last letters with the ending, always stays in view. */
+export function nameEnds(name) {
+  const [end = ""] = /[^.\s][^.]{0,4}\.[a-z0-9]{1,5}$/iu.exec(name) ?? [];
+  return end && end !== name ? [name.slice(0, -end.length), end] : [name, ""];
+}
 export function describeDocument(doc) {
   const kind = doc.kind === "pdf" ? `PDF, ${plural(doc.total, "page")}` : doc.kind === "word" ? "Word" : doc.kind === "site" ? `Website, ${plural(doc.count, "page")}` : "Text";
   return kind + (doc.unread.length ? `, ${plural(doc.unread.length, "page")} without text` : "");

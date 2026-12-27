@@ -5163,7 +5163,7 @@ export default {
   "Switch off": "Apagar",
   "She decides herself how long to think.": "Ella misma decide cuánto pensar.",
   "Thinking: {}, from your next message on.": "Pensar: {}, desde tu próximo mensaje.",
-  "She answers from this photo until you take it away": "Responde a partir de esta foto hasta que la quites",
+  "She answers from this photo": "Responde a partir de esta foto",
   "Loading…": "Cargando…",
   "Downloading…": "Descargando…",
   "Your photos stay on this device. Choose one and ask her about it.": "Tus fotos se quedan en este dispositivo. Elige una y pregúntale por ella.",

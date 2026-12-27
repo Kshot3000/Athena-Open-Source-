@@ -109,3 +109,11 @@ test("PDF.js ships as published", async () => {
   const hash = async name => createHash("sha256").update(await readFile(new URL(`../ui/vendor/pdfjs/${name}`, import.meta.url))).digest("hex");
   assert.deepEqual([await hash("pdf.min.mjs"), await hash("pdf.worker.min.mjs")], ["522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42", "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31"]);
 });
+
+test("a file's name keeps its last letters and its ending apart, to stay in view (ATTACHED-1)", async () => {
+  const { nameEnds } = await import("../ui/document-passages.mjs");
+  assert.deepEqual(nameEnds("Rental agreement signed 2026.pdf"), ["Rental agreement signed ", "2026.pdf"]);
+  assert.deepEqual(nameEnds("IMG_20261224_183322.jpg"), ["IMG_20261224_1", "83322.jpg"]);
+  for (const name of ["a.pdf", "Your screen", "Pasted text", "help.halden.example", ""]) assert.equal(nameEnds(name).join(""), name);
+  assert.deepEqual(nameEnds("a.pdf"), ["a.pdf", ""]);
+});
