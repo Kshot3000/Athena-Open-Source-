@@ -13,17 +13,18 @@
 import { screenInput } from "./aegis-screen.mjs";
 import { parseMemoryCommand } from "./athena-memory.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
+import { addThenRemind, beforeThing, beforesApart } from "./before-thing.mjs";
 import { parseListRequest } from "./lists.mjs";
 import { parseMoveRequest } from "./reminder-moves.mjs";
 import { parseRoutineCommand } from "./routines.mjs";
-import { TIME } from "./reminder-times.mjs";
+import { SPAN, TIME } from "./reminder-times.mjs";
 import { timersApart } from "./timer-words.mjs";
 import { timesApart } from "./times-apart.mjs";
 
 const JOIN = /[,.;!?]*\s+(?:and then|and also|and|then|also|plus)\s+|[.;!?]+\s+/gi;
 const POLITE = "(?:(?:please|also|then|athena,?|can you|could you|would you|will you) )*";
 /** Words that can only start a reminder, a timer, a note or something for a list. */
-const KEEP = new RegExp(`^${POLITE}(?:remind me (?:to|about|at|in|on|by|around|after|before|today|tonight|tomorrow|this|next|every|each)|(?:notify|ping|alert|nudge|buzz|poke|prompt) me (?:to|about|at|in|on|by|around|after|before|today|tonight|tomorrow|this|next)|(?:tell me|let me know|give me (?:a |an )?(?:heads[ -]?up|shout|nudge|ping|buzz|poke|holler)) ${TIME}(?![\\w])|(?:set|start)(?: me)?(?: up)? (?:an? |my )?(?:[\\w'-]+[ -]){0,4}?(?:timer|alarm|reminder)|(?:move|push|shift|change|reschedule|postpone|delay|bring|extend|snooze|add|take|put) (?:(?!\\b(?:and|then)\\b)[^.;!?]){0,90}?\\b(?:reminder|timer|alarm)|snooze (?:for|until|till)|count ?down (?:from |for )?\\d|wake me|don't let me forget|remember that (?:my|i|i'm|we|our)|(?:add|put) (?:(?!\\b(?:to|on) (?:my|our|the)\\b)[^.;!?]){1,160}? (?:to|on) (?:my|our|the) (?:[\\w'-]+ ){0,4}?list)\\b`, "i");
+const KEEP = new RegExp(`^${POLITE}(?:remind me (?:(?:to|about|at|in|on|by|around|after|before|today|tonight|tomorrow|this|next|every|each)\\b|(?:${SPAN}|the (?:day|night)) before(?! (?:it|that|this|then|to)\\b)(?= \\w))|(?:notify|ping|alert|nudge|buzz|poke|prompt) me (?:to|about|at|in|on|by|around|after|before|today|tonight|tomorrow|this|next)|(?:tell me|let me know|give me (?:a |an )?(?:heads[ -]?up|shout|nudge|ping|buzz|poke|holler)) ${TIME}(?![\\w])|(?:set|start)(?: me)?(?: up)? (?:an? |my )?(?:[\\w'-]+[ -]){0,4}?(?:timer|alarm|reminder)|(?:move|push|shift|change|reschedule|postpone|delay|bring|extend|snooze|add|take|put) (?:(?!\\b(?:and|then)\\b)[^.;!?]){0,90}?\\b(?:reminder|timer|alarm)|snooze (?:for|until|till)|count ?down (?:from |for )?\\d|wake me|don't let me forget|remember that (?:my|i|i'm|we|our)|(?:add|put) (?:(?!\\b(?:to|on) (?:my|our|the)\\b)[^.;!?]){1,160}? (?:to|on) (?:my|our|the) (?:[\\w'-]+ ){0,4}?list)\\b`, "i");
 const SETS = new RegExp(`^${POLITE}(?:set|start)\\b`, "i");
 /** "Set a timer for 10 minutes and an alarm for 7": the second one, without its "set". */
 const ANOTHER = /^(?:an?|another|one more) (?:[\w'-]+[ -]){0,4}?(?:timer|alarm|reminder) (?:for|at|in|on)\b/i;
@@ -40,7 +41,7 @@ const MAX_CHARS = 400;
 const tidy = text => text.replace(/^[\s,]+|[\s,;.!]+$/g, "");
 const reminder = (text, now) => { const said = parseReminderCommand(text, now); return said?.action === "set" ? said : null; };
 /** She could do this now, as it stands. */
-const complete = (text, now) => Boolean(reminder(text, now)?.due) || Boolean(timesApart(text, now)) || parseRoutineCommand(text, now)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add" || Boolean(parseMoveRequest(text, now)?.when);
+const complete = (text, now) => Boolean((beforeThing(text, [], now) ?? reminder(text, now))?.due) || Boolean(timesApart(text, now)) || parseRoutineCommand(text, now)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add" || Boolean(parseMoveRequest(text, now)?.when);
 
 /**
  * The parts of a message, the ones the app keeps first, or null to leave it as
@@ -53,7 +54,7 @@ export function splitAsks(content, now) {
   // TIMER-WORDS-1: "set two timers, 5 and 10 minutes".
   const timers = timersApart(text); if (timers) return timers;
   // SEVERAL-TIMES-1: "remind me at 9 and at 5 to take my pills", once nothing else stands beside it.
-  return asksApart(text, now) ?? timesApart(text, now);
+  return addThenRemind(text, now) ?? asksApart(text, now) ?? beforesApart(text, now) ?? timesApart(text, now);
 }
 function asksApart(text, now) {
   // "Every day at 8 tell me the news and the weather" is one routine. A reminder that repeats may have something else beside it.

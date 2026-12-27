@@ -19,6 +19,16 @@ The questions are in `ui/remind-ask.mjs`, the buttons in `ui/reminder-steps.mjs`
 
 Asked beside something else ("what's the weather today and remind me to take an umbrella at 5pm"), the reminder is set first and the rest is answered after it. The same goes for "remember that my…". If the reminder has no time, the rest is answered first, and then she asks when. The wording is read by `ui/two-asks.mjs`, never by the model. A sentence that could be one single reminder stays one.
 
+**Before something else (REMIND-BEFORE-1, 2026-12-27).** "Remind me an hour before my flight tomorrow at 7am" rings at 6. Before, it rang at 7, because the hour was read as the time of the reminder. "The night before the exam on Friday" rang on Friday morning, and "my meeting is at 4, remind me 15 minutes before" went to her model, which has no reminders.
+
+- The hour is the one that was said, else the one on the [calendar](CALENDAR.md). With a meeting at 10 on the calendar, "before the meeting tomorrow at 3" is about the one at 3. A reminder for something on the calendar moves along with it.
+- When neither is there she asks "What time is your meeting tomorrow?", and "at 3" sets it.
+- What is to be done can stand on either side: "remind me to pack 2 hours before my flight on Friday at 9am", "an hour before the dentist to brush my teeth".
+- Days and weeks before ring at 9, "the night before" at 7 in the evening. Without an amount ("before my 4pm appointment") it is an hour, or less when that has gone by.
+- "Every Monday an hour before my 6pm class" is Monday at 5. "A day before and an hour before my flight" sets two. "Add the dentist tomorrow at 3 and remind me an hour before" fills the calendar and sets the reminder; before, the calendar stayed empty.
+- She can't work out "before I leave" or "before it rains", and says so. A routine for a thing without an hour ("every Monday an hour before my class") is still set for 9, which she says. English only.
+- The rules are in `ui/before-thing.mjs`. Proofs: `tests/before-thing.test.mjs`, `tests/before-thing-browser.mjs` (the window of a PC and a phone). Not seen on a real PC or phone (PC_TEST 4.305).
+
 **Several times at once (SEVERAL-TIMES-1, 2026-12-27).** "Remind me at 9 and at 5 to take my pills" sets both and says each back. Before, she asked "When should I remind you of that?", and "set alarms for 6, 6:15 and 6:30" went to her model, which has no alarms.
 
 - Days, clocks, moments and spans: "Monday and Thursday at 6", "tomorrow morning and night", "after lunch and before bed", "in 10 and 20 minutes", "at 9 and 5 tomorrow". Up to five.

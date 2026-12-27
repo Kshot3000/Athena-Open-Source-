@@ -168,7 +168,7 @@ import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fi
 import { about as aboutEvents, aboutReply, edgeReply, nextAbout, parseCalendarAsk, slotsReply } from "./calendar-talk.mjs";
 import { completeEntry, entryBefore, isPronoun, lacksHour, madeWith, parseEntryAsk } from "./calendar-add.mjs";
 import { BACK_LABEL, asksBack, difference, restored } from "./take-back.mjs";
-import { changeSteps, changedTime, completeChange, parseChangeAsk, remindBefore, toClear } from "./calendar-change.mjs";
+import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } from "./calendar-change.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
@@ -295,6 +295,7 @@ import { withFaith } from "./faith-note.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
+import { beforeThing } from "./before-thing.mjs";
 import { remindAbout } from "./remind-about.mjs";
 import { createRecall, recallInto } from "./ask-again.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
@@ -3110,7 +3111,7 @@ function handleReminderCommand(command,content,t,options={}){
     const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
     if(!plan.ok){
       // REMIND-ASK-1: only the time or the thing is missing, so she asks for it.
-      const open=["empty","no_time","event","past","which_day"].includes(plan.reason)?openReminder(command):null;if(open&&command.own)Object.assign(open,{own:true,code:command.code});
+      const open=["empty","no_time","event","past","which_day"].includes(plan.reason)?command.open??openReminder(command):null;if(open&&command.own)Object.assign(open,{own:true,code:command.code});
       if(!open)return rejectLocalCommand(plan,t,options);
       return sayReminder(answerReminder(content,openQuestion(open),{kind:"open",open},t,options));
     }
@@ -5443,8 +5444,8 @@ const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get
 const calendarBacks=new WeakMap(),calendarOpen=new WeakMap(),calendarBack=said=>{const back=calendarBacks.get(current()?.messages.at(-1));return back&&asksBack(said,back.kind)?{do:"back",back}:null;};
 /** The answer to what she asked: when, which one, or whether to take them off. */
 const calendarAnswer=said=>{const open=calendarOpen.get(current()?.messages.at(-1));return open?(open.pick||open.move||open.clear?completeChange:completeEntry)(open,said,new Date()):null;};
-/** CAL-TALK-3: "remind me an hour before the dentist", when the dentist is on the calendar. */
-const beforeNamed=said=>{const hit=childHere?null:remindBefore(said,book.events(),new Date(),calendarLately());return hit?beforeBooked(hit.text,hit.event,new Date()):null;};
+/** REMIND-BEFORE-1: "remind me an hour before the dentist", by the calendar or by the hour that was said. */
+const beforeNamed=said=>beforeThing(said,childHere?[]:book.events(),new Date(),childHere?null:calendarLately(),{taken:isLocalCommandText});
 async function changeCalendar(ready,message){
   const rows=book.own,notes=state.reminders;await book.commit(ready);
   if(ready.place==="own")calendarBacks.set(message,{kind:ready.kind,event:ready.to??ready.event,rows:difference(rows,book.own),notes:difference(notes,state.reminders)});
@@ -6090,12 +6091,13 @@ async function sendMessage(options={}){
   const doneAsk=plainAsk&&said?doneSaid(said):null;
   if(doneAsk&&current()&&handleDone(doneAsk,content,current(),options))return;
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
-  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??beforeNamed(said)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  const named=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeNamed(said):null;
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??(named?.open?null:named)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
   // REMIND-TONGUES-1: "recuérdame mañana a las 9 llamar al banco". Read from the owner's own letters, since `said` is tidied as English.
   const inTongue=!task&&said&&!filled&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?reminderInTongue(content,new Date(),language):null;
   // REMIND-ABOUT-1: "dinner is at 6, remind me at 5". The thing stands before "remind me", and only the time after it.
-  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(!state.editing&&!options.replaceTail&&!options.restoreOnFailure?remindAbout(said,new Date(),{taken:isLocalCommandText}):null)??(asksTimeLeft(said,openReminders())?{action:"list",kind:"timer",query:""}:null)??inTongue?.command);
+  const reminderCommand=!task&&(dueSoon??named??parseReminderCommand(said,new Date())??(!state.editing&&!options.replaceTail&&!options.restoreOnFailure?remindAbout(said,new Date(),{taken:isLocalCommandText}):null)??(asksTimeLeft(said,openReminders())?{action:"list",kind:"timer",query:""}:null)??inTongue?.command);
   if(filled&&openAsk.own&&reminderCommand)Object.assign(reminderCommand,{own:true,code:openAsk.code});
   if(reminderCommand){
     // "Remind me an hour before", and then "rename it to Dr. Lee": it is still the same entry.

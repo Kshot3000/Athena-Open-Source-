@@ -12,8 +12,8 @@ import { about, named, spanIn } from "./calendar-talk.mjs";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
-const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|also|oh|btw|by the way|actually|sorry|wait|no|well|then|oops)[, ]+)*(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:(?:i need (?:you )?to|i want (?:you )?to|i have to|i'd like (?:you )?to|let's|just|it (?:looks|seems) like|turns out|i (?:just )?(?:heard|found out)(?: that)?)[, ]+)?/i;
-const TAIL = /(?:,? (?:please|thanks|thank you|for me|ok|okay|then))+$/i;
+export const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|also|oh|btw|by the way|actually|sorry|wait|no|well|then|oops)[, ]+)*(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:(?:i need (?:you )?to|i want (?:you )?to|i have to|i'd like (?:you )?to|let's|just|it (?:looks|seems) like|turns out|i (?:just )?(?:heard|found out)(?: that)?)[, ]+)?/i;
+export const TAIL = /(?:,? (?:please|thanks|thank you|for me|ok|okay|then))+$/i;
 const NOT = /\b(?:reminders?|timers?|alarms?|lists?|chats?|files?|folders?|windows?|tabs?|notes?|music|songs?|volume|voice|language|theme|routine|order|subscription|subject)\b/i, NOT_NAME = /^(?:quits|off|(?:a|the) (?:day|night|draw|shot)|even|me|you|us|them|him|her)$/i;
 const IT = /^(?:it|that|this|that one|this one)$/i, NAME = "(?:my |the |our |that |this |tomorrow's |today's )?(.{2,60}?)";
 
@@ -159,15 +159,16 @@ export function changeSteps(open, now) {
   return [];
 }
 
-// ── A reminder before it ────────────────────────────────────────
-const BEFORE = new RegExp(`^(?:(?:remind|tell|warn|wake|alert|notify) me|set (?:me )?a reminder|give me a (?:reminder|heads up))(?: ${AMOUNT}| (the (?:day|night|evening)))? (?:before|ahead of) ${NAME}(?: (?:starts?|begins?))?$`, "i"), ABOUT = new RegExp(`^remind me (?:about|of) ${NAME} (?:${AMOUNT}|(the (?:day|night|evening))) (?:before|ahead|early|earlier)(?:hand)?$`, "i");
-/** "Remind me an hour before the dentist": { event, text } with the words beforeBooked() knows, or null. "The appointment" is what her last answer was about. */
-export function remindBefore(content, events, now = new Date(), just = null) {
-  const ask = glue(flat(content)).replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, ""), a = BEFORE.exec(ask), b = !a && ABOUT.exec(ask); if (!a && !b) return null;
-  const [name, amount, day] = a ? [a[3], a[1], a[2]] : [b[1], b[2], b[3]], { what, day: on, span } = named(flat(name), now); if (!what || IT.test(what)) return null;
-  const plain = /^(?:appointment|meeting|event|booking|call)s?$/i.test(what); if (plain && just && !on) return null;
-  const event = about(events, what, now, on, span).filter(e => e.start > now && (plain || isCalled(e.title, what)))[0]; if (!event) return null;
-  return { event, text: `remind me ${day ?? (amount && amountIn(amount)?.ms % (30 * MIN) === 0 && / and a half/i.test(amount) ? `${amountIn(amount).ms / MIN} minutes` : amount) ?? (event.allDay ? "the day" : "an hour")} before` };
+// ── The one that is meant ───────────────────────────────────────
+/**
+ * What the calendar holds under that name, the soonest first, or null. "The
+ * appointment" alone is what her last answer was about. `at` is an hour that was
+ * said: one of that name at another hour is not the one that was meant.
+ */
+export function eventCalled(name, events, now = new Date(), just = null, at = null) {
+  const said = flat(name), dayless = !hasDay(said, now) && readWhen(said, now), { what, day, span } = named(dayless ? dayless.rest : said, now); if (!what || IT.test(what)) return null;
+  const plain = /^(?:appointment|meeting|event|booking|call)s?$/i.test(what); if (plain && just && !day && !at && just.start > now) return { ...just, start: new Date(just.start) };
+  return about(events, what, now, day, span).filter(e => e.start > now && (plain || isCalled(e.title, what)) && (!at || !e.allDay && +e.start === +at))[0] ?? null;
 }
 
 // ── Which of several ────────────────────────────────────────────

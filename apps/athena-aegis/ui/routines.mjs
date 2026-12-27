@@ -17,6 +17,7 @@
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, parseMemoryCommand } from "./athena-memory.mjs";
 import { parseClock, parseReminderCommand } from "./athena-reminders.mjs";
+import { everyBefore } from "./before-thing.mjs";
 import { isEvent } from "./calendar-nouns.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { DAY_LIST as ANY_DAYS, namedDays, nextDate } from "./named-days.mjs";
@@ -248,6 +249,8 @@ export function parseRoutineCommand(content, now = new Date()) {
   if (!whole || whole.length > 400 || /[\n\r]/.test(whole)) return null;
   const text = flat(whole).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "")
     .replace(SURE, "remind me to ");
+  // REMIND-BEFORE-1: "every monday an hour before my 6pm class" is at five.
+  const early = everyBefore(text, now); if (early !== text) return parseRoutineCommand(early, now);
   // The forecast hour by hour, looked at once: not a new order for every hour.
   if (/^(?:(?:show|give|tell|get)(?: me)? |what(?:'s| is) )?(?:the |an? )?(?:hourly|daily) (?:weather|forecast)\b(?!.* at \d)/i.test(text)) return null;
   if (LIST.test(text)) return { action: "list" };

@@ -10252,4 +10252,8 @@ export default {
   "Her brain stopped by itself and has not started again. Press Wake her up on the main screen.": "Ihr Gehirn hat von selbst angehalten und ist nicht wieder gestartet. Drücke auf dem Hauptbildschirm „Aufwecken“.",
   "It gave out, so she runs on the processor, which is slower. Close what else uses the card, then close Athena and open her again.": "Sie ist ausgefallen, also läuft Athena auf dem Prozessor, und das ist langsamer. Schließ, was die Karte sonst noch nutzt, dann schließ Athena und öffne sie wieder.",
   "One card gave out, so she runs without it until you open Athena again. Another program may have filled it.": "Eine Karte ist ausgefallen, also läuft Athena ohne sie, bis du Athena neu öffnest. Vielleicht hat ein anderes Programm sie gefüllt.",
+  "What time is {}?": "Um wie viel Uhr ist das? ({})",
+  "What day is {}?": "An welchem Tag ist das? ({})",
+  "What time does work start?": "Um wie viel Uhr fängt die Arbeit an?",
+  "What time does school start?": "Um wie viel Uhr fängt die Schule an?",
 };

@@ -1,12 +1,12 @@
 // CAL-TALK-3: changing what is on the calendar by plain sentences, which one is meant, and a reminder before something by its name.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amountIn, changeSteps, changedTime, completeChange, parseChangeAsk, pickedOf, remindBefore, toClear } from "../ui/calendar-change.mjs";
+import { amountIn, changeSteps, changedTime, completeChange, parseChangeAsk, pickedOf, toClear } from "../ui/calendar-change.mjs";
 import { madeWith, parseEntryAsk } from "../ui/calendar-add.mjs";
 import { eventWords, makeEvent, movedTo } from "../ui/calendar-source.mjs";
 import { about } from "../ui/calendar-talk.mjs";
 import { spread } from "../ui/calendar-repeats.mjs";
-import { beforeBooked } from "../ui/before-due.mjs";
+import { beforeThing } from "../ui/before-thing.mjs";
 
 const now = new Date(2026, 11, 23, 11, 30); // a Wednesday
 const own = ["dentist friday at 2", "lunch with Mara tomorrow at noon", "team meeting today at 3pm", "dinner with Sam saturday at 7", "soccer practice every tuesday at 5", "call with Sam monday at 9", "budget meeting monday at 2", "flight friday, january 8 at 7am"].map((said, i) => makeEvent(parseEntryAsk(`add ${said}`, now), `e${i}`));
@@ -58,10 +58,10 @@ test("her questions: which one, when, and whether to take them off", () => {
   const twins = [own[0], makeEvent({ title: "Dentist", when: { start: new Date(2027, 0, 5, 9), end: new Date(2027, 0, 5, 10) } }, "x")]; assert.deepEqual(changeSteps({ pick: twins, request: {} }, now).map(s => s.thing), ["Friday, 2 pm to 3 pm", "Tuesday, January 5, 2027, 9 am to 10 am"]);
 });
 test("a reminder before something, by its name", () => {
-  const due = (said, it = null) => { const hit = remindBefore(said, events, now, it), got = hit && beforeBooked(hit.text, hit.event, now); return got ? `${got.text} at ${got.due?.getDate()}. ${got.due?.getHours()}:${String(got.due?.getMinutes()).padStart(2, "0")}` : null; };
+  const due = (said, it = null) => { const got = beforeThing(said, events, now, it); return got ? `${got.text} at ${got.due?.getDate()}. ${got.due?.getHours()}:${String(got.due?.getMinutes()).padStart(2, "0")}` : null; };
   assert.equal(due("remind me an hour before the dentist"), "Dentist (Friday, December 25 at 2:00 PM) at 25. 13:00"); assert.equal(due("remind me 30 minutes before my meeting"), "Team meeting (Wednesday, December 23 at 3:00 PM) at 23. 14:30"); assert.equal(due("remind me the day before my flight"), "Flight (Friday, January 8 at 7:00 AM) at 7. 9:00"); assert.equal(due("remind me about the dentist an hour before"), "Dentist (Friday, December 25 at 2:00 PM) at 25. 13:00"); assert.equal(due("remind me before the dentist"), "Dentist (Friday, December 25 at 2:00 PM) at 25. 13:00"); assert.equal(due("set a reminder two hours before lunch with Mara"), "Lunch with Mara (Thursday, December 24 at 12:00 PM) at 24. 10:00");
-  for (const said of ["remind me an hour before", "remind me before bed to lock the door", "remind me an hour before sunset", "remind me before I leave", "remind me at 5 to call Mara"]) assert.equal(remindBefore(said, events, now), null, said);
-  assert.equal(remindBefore("remind me an hour before the appointment", events, now, just), null, "that is the one she just spoke of");
+  for (const said of ["remind me an hour before", "remind me before bed to lock the door", "remind me an hour before sunset", "remind me before I leave", "remind me at 5 to call Mara"]) assert.equal(beforeThing(said, events, now), null, said);
+  assert.match(due("remind me an hour before the appointment", just), new RegExp(`^${just.title} \\(`), "that is the one she just spoke of");
 });
 test("amounts and times", () => {
   assert.deepEqual(amountIn("an hour and a half"), { ms: 5_400_000 }); assert.deepEqual(amountIn("half an hour"), { ms: 1_800_000 }); assert.deepEqual(amountIn("two weeks"), { days: 14 }); assert.deepEqual(amountIn("a couple of days"), { days: 2 }); assert.equal(amountIn("a while"), null);

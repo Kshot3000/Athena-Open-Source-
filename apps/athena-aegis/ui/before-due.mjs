@@ -93,10 +93,11 @@ export function beforeEvent(text, now = new Date()) {
  * when none of them is about it. `to` is null when the event is gone.
  */
 export function remindersAlong(reminders, event, to, now = new Date()) {
-  const about = reminders.filter(r => r.text.toLowerCase().startsWith(`${event.title.toLowerCase()} (`) && r.text.includes(long(new Date(event.start)))); if (!about.length) return null;
+  // "Dentist (Friday, ...)", and "brush my teeth (Dentist, Friday, ...)" when there is something to do before it.
+  const name = event.title.toLowerCase(), inside = r => r.text.toLowerCase().lastIndexOf(` (${name}, `), about = reminders.filter(r => (r.text.toLowerCase().startsWith(`${name} (`) || inside(r) > 0) && r.text.includes(long(new Date(event.start)))); if (!about.length) return null;
   const rest = reminders.filter(r => !about.includes(r)), many = about.length > 1;
   if (!to) return { reminders: rest, say: ` I took away ${many ? "the reminders" : "the reminder"} for it too.` };
   const start = new Date(to.start), shift = start - new Date(event.start), when = `${long(start)}${to.allDay ? "" : ` at ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(start)}`}`;
-  const moved = about.map(r => ({ ...r, text: `${to.title} (${when})`, due: new Date(Date.parse(r.due) + shift).toISOString() })).filter(r => Date.parse(r.due) > +now + 60000);
+  const moved = about.map(r => ({ ...r, text: inside(r) > 0 ? `${r.text.slice(0, inside(r))} (${to.title}, ${when})` : `${to.title} (${when})`, due: new Date(Date.parse(r.due) + shift).toISOString() })).filter(r => Date.parse(r.due) > +now + 60000);
   return { reminders: [...rest, ...moved].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), say: moved.length ? ` ${many ? "The reminders" : "The reminder"} moved along with it.` : ` The time to remind you has gone by now, so I took ${many ? "those reminders" : "that reminder"} away.` };
 }
