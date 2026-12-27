@@ -11,6 +11,8 @@ import { STAYS_HERE } from "../ui/locked-backup.mjs";
 import { KEPT, countKept } from "../ui/privacy.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { makeTranslator } from "../ui/language.mjs";
+import { loadNoise, lower, raise } from "../ui/noise.mjs";
+import { cleanRate, cleanSound, hasVoice, heightsOf, liftFor, piecesOf, wavAround } from "../ui/recorder-clean.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
 test("cuts are put in order and joined, and what is left is counted", () => {
@@ -79,4 +81,56 @@ test("the meter shows sample peaks without calling silence clipping", () => {
 test("the sound wave goes on with motion off, as while another window is in front", () => {
   const code = readFileSync(new URL("../ui/recorder-view.mjs", import.meta.url), "utf8"), loop = code.slice(code.indexOf("function loop("), code.indexOf("// ---- one of them"));
   assert.match(loop, /roundRect/); assert.doesNotMatch(loop, /if \(!moving\) return|live\.hidden/);
+});
+
+// CLEAN-SOUND-1
+const vendor = name => readFileSync(new URL(`../ui/vendor/rnnoise/${name}`, import.meta.url)), { sin, PI, sqrt } = Math;
+const program = loadNoise(vendor("rnnoise.wasm"));
+/** Something like a voice: a gliding buzz through two resonances, in syllables. */
+const voiceLike = (seconds, rate) => { const out = new Float32Array(seconds * rate); let turn = 0; for (let i = 0; i < out.length; i++) { const at = i / rate, pitch = 130 + 25 * sin(at * 3), open = Math.max(0, sin(at * 2 * PI * 2.2)) * (at % 4 < 3 ? 1 : 0); turn += pitch / rate; let sum = 0; for (let k = 1; k < 24; k++) { const f = k * pitch; sum += sin(2 * PI * k * turn) * (1 / (1 + ((f - 600) / 180) ** 2) + .5 / (1 + ((f - 1500 - 300 * sin(at * 5)) / 220) ** 2) + .03); } out[i] = .12 * open * sum; } return out; };
+const loud = (sound, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += sound[i] ** 2; return sqrt(sum / (to - from)); };
+const hiss = (() => { let seed = 7; return () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff - 1; })();
+/** The worker, without a thread. */
+const inline = seen => () => { const own = { terminate() { seen.ended++; }, postMessage({ sound, rate, lead, tail }) { seen.asked++; void program.then(clean => setTimeout(() => own.onmessage({ data: { done: clean(sound, rate, { lead, tail }) } }))); } }; seen.made++; return own; };
+
+test("sound goes up in rate and back and stays the same and in place", () => {
+  const sound = Float32Array.from({ length: 2400 }, (_, i) => .5 * sin(i / 5) + .2 * sin(i / 2.1));
+  for (const times of [2, 3]) { const back = lower(raise(sound, times), times, 0, sound.length); let off = 0; for (let i = 100; i < 2300; i++) off = Math.max(off, Math.abs(back[i] - sound[i])); assert.ok(off < .004, `${times}: ${off}`); }
+});
+test("the real RNNoise takes the hiss out, keeps the voice, and answers in place", async () => {
+  const clean = await program, rate = 24000, voice = voiceLike(8, rate), noisy = voice.map(value => value + hiss() * .03), { sound, voice: spoken } = clean(noisy, rate);
+  assert.equal(sound.length, noisy.length); const pause = [3.4 * rate, 3.9 * rate]; assert.ok(loud(sound, ...pause) < loud(noisy, ...pause) / 20, "the pause is quiet"); assert.ok(hasVoice(spoken.many / 48000, 8), "it hears a voice");
+  const alone = clean(noisy.map(() => hiss() * .03), rate).voice.many / 48000; assert.equal(hasVoice(alone, 8), false, `hiss alone is no voice: ${alone}`); assert.deepEqual([[.5, 10], [.1, .4], [0, .4], [36, 3600], [80, 3600]].map(([spoken, all]) => hasVoice(spoken, all)), [true, true, false, false, true]);
+  const talk = [4 * rate, 7 * rate], share = loud(sound, ...talk) / loud(voice, ...talk); assert.ok(share > .5 && share < 1.2, `the voice stays: ${share}`);
+  const near = shift => { let sum = 0; for (let i = talk[0]; i < talk[1]; i++) sum += Math.abs(voice[i]) * Math.abs(sound[i + shift]); return sum; }; assert.ok(near(0) > near(240) && near(0) > near(-240), "nothing moved");
+});
+test("a long recording is cleaned in pieces and joined without a trace", async () => {
+  assert.deepEqual(piecesOf(100, 24000), [{ at: 0, end: 100, from: 0, to: 100 }]); assert.deepEqual(piecesOf(0, 24000), []);
+  for (const seconds of [15, 15.01, 31, 60.5]) { const many = seconds * 24000, all = piecesOf(many, 24000); assert.equal(all.at(-1).end, many); for (const [nr, one] of all.entries()) { assert.equal(one.at, nr * 360000); assert.ok(one.from <= one.at && one.to >= one.end && one.to <= many); if (nr) assert.equal(all[nr - 1].end, one.at + 480); } }
+  const rate = 16000, sound = voiceLike(34, rate).map(value => value + hiss() * .02), seen = { made: 0, asked: 0, ended: 0 }, parts = [], { samples, spoken } = await cleanSound(sound, rate, { make: inline(seen), cores: 8, part: at => parts.push(at) }), clean = await program, one = clean(sound, rate);
+  assert.deepEqual(seen, { made: 3, asked: 3, ended: 3 }); assert.equal(samples.length, sound.length); assert.equal(parts.at(-1), 1); assert.ok(hasVoice(spoken, 34));
+  const lift = liftFor(one.voice); let wrong = 0, sum = 0; for (let i = 0; i < samples.length; i++) { wrong += (samples[i] / 32768 - one.sound[i] * lift) ** 2; sum += (one.sound[i] * lift) ** 2; } assert.ok(wrong < sum / 100, `pieces are as good as one: ${wrong / sum}`);
+});
+test("cleaning can be stopped, and says so when it fails", async () => {
+  const seen = { made: 0, asked: 0, ended: 0 }, stop = new AbortController(), wait = cleanSound(new Float32Array(48000), 24000, { signal: stop.signal, make: () => ({ postMessage() {}, terminate() { seen.ended++; } }) }); stop.abort(); await assert.rejects(wait); assert.equal(seen.ended, 1);
+  const bad = () => { const own = { terminate() {}, postMessage() { setTimeout(() => own.onmessage({ data: { failed: "No memory" } })); } }; return own; }; await assert.rejects(cleanSound(new Float32Array(480), 24000, { make: bad }), /No memory/);
+});
+test("a quiet voice comes up, a loud one stays", async () => {
+  assert.equal(liftFor({ sum: 0, many: 0 }), 1); assert.equal(liftFor({ sum: .04 * 100, many: 100 }), 1); assert.ok(Math.abs(liftFor({ sum: .0025 * 100, many: 100 }) - 2) < .001); assert.equal(liftFor({ sum: 1e-8, many: 100 }), 4);
+  assert.equal(cleanRate(60), 24000); assert.equal(cleanRate(3600), 16000);
+  const samples = Int16Array.from({ length: 24000 }, (_, i) => i < 12000 ? 0 : 16384), heights = heightsOf(samples, 24000); assert.equal(heights.length, PEAKS); assert.deepEqual([heights[0], heights.at(-1)], [0, 128]);
+  const file = wavAround(samples, 24000), bytes = new DataView(await file.arrayBuffer()); assert.equal(file.type, "audio/wav"); assert.equal(bytes.byteLength, 44 + 48000); assert.equal(bytes.getUint32(24, true), 24000); assert.equal(bytes.getInt16(44 + 47998, true), 16384);
+});
+test("asking for the noise to go opens the last recording, or asks for the file", () => {
+  for (const ask of ["Take the noise out of my last recording", "remove the background noise from my recording", "clean up my voice memo", "Can you make my recording clearer?", "there's too much wind in my recording", "noise reduction", "quita el ruido de fondo de mi grabación", "enlève le bruit de mon enregistrement", "entferne das Rauschen aus meiner letzten Aufnahme", "togli il rumore dalla mia registrazione", "tira o ruído da minha gravação"]) { assert.deepEqual(parseRecorderRequest(ask), { do: "clean" }, ask); assert.equal(routeOf(ask), "recorder", ask); }
+  for (const ask of ["Remove the noise from this voice message", "clean up this mp3", "get rid of the hiss in this audio file", "enhance this audio", "quita el ruido de este audio", "tira o ruído do áudio", "nimm das Rauschen aus der Sprachnachricht"]) assert.deepEqual(parseRecorderRequest(ask), { do: "cleanFile" }, ask);
+  for (const ask of ["clean up my photos", "how do I reduce noise from my neighbors", "reduce the noise in the room", "clean the audio jack", "what is white noise", "make my voice louder"]) assert.equal(parseRecorderRequest(ask), null, ask);
+  assert.match(recorderAnswer({ do: "clean" }), /last recording/); assert.match(recorderAnswer({ do: "clean" }, false), /no recording yet/);
+  assert.equal(readRecordings(JSON.stringify({ recordings: [{ id: "a", at: 1, seconds: 2, clean: true }, { id: "b", at: 1, seconds: 2, clean: "yes" }] })).map(one => one.clean).join(), "true,");
+});
+test("RNNoise is the pinned one, with its licences, and its worker stays in the app", () => {
+  const { files } = JSON.parse(vendor("manifest.json")); assert.deepEqual(Object.keys(files).sort(), ["LICENSE", "LICENSE-build", "rnnoise.wasm"]); for (const [name, sum] of Object.entries(files)) assert.equal(createHash("sha256").update(vendor(name)).digest("hex"), sum, name);
+  assert.match(vendor("LICENSE").toString(), /Jean-Marc Valin[\s\S]*Redistribution and use/); assert.match(vendor("LICENSE-build").toString(), /Apache License/);
+  const worker = readFileSync(new URL("../ui/noise-worker.mjs", import.meta.url), "utf8"); assert.ok(worker.indexOf("has no network access") < worker.indexOf("rnnoise.wasm")); for (const way of ["XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "BroadcastChannel"]) assert.ok(worker.includes(`"${way}"`));
+  assert.match(readFileSync(new URL("../../../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"), /## RNNoise /);
 });

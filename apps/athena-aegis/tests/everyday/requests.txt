@@ -1683,7 +1683,12 @@ recorder | open the voice recorder
 recorder | play my last recording
 recorder | transcribe this voice message
 recorder | show my voice memos
+recorder | take the noise out of my last recording
+recorder | remove the background noise from this voice message
+recorder | can you make my recording clearer
 chat | who invented the voice recorder
+chat | how do I reduce noise from my upstairs neighbors
+chat | what is noise reduction in a camera
 meeting | record the meeting
 # SUMS-3: sums said with dollars, in words, with prices
 quick | what's $64 times 3

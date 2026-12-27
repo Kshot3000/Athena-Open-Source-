@@ -960,6 +960,13 @@ the licenses recorded in `athena/models.json`.
 - Source: https://github.com/katspaugh/wavesurfer.js, taken from the npm registry as published (`wavesurfer.js@8.1.6`, integrity in `apps/athena-aegis/scripts/vendor-wavesurfer.mjs`).
 - `ui/vendor/wavesurfer/`: 79 KB, each file pinned by SHA-256 in `manifest.json`, the licence beside it. It loads when a recording is first opened. It is given sound from this device only and fetches nothing.
 
+## RNNoise (taking the noise out of a recording, CLEAN-SOUND-1)
+
+- RNNoise with its own model, copyright (c) 2007-2017, 2024 Jean-Marc Valin, (c) 2023 Amazon, (c) 2017 Mozilla, (c) 2005-2017 Xiph.Org Foundation, (c) 2003-2004 Mark Borgerding, BSD-3-Clause. It removes noise from speech.
+- Source: https://github.com/xiph/rnnoise at commit `70f1d256acd4b34a572f999a05c87bf00b67730d`, built for the web by Shiguredo Inc. without a change (https://github.com/shiguredo/rnnoise-wasm, Apache-2.0, `@shiguredo/rnnoise-wasm@2025.1.5` from the npm registry, integrity in `apps/athena-aegis/scripts/vendor-rnnoise.mjs`). Only the WebAssembly program is taken from that package.
+- Its makers say the model was trained only on the publicly available data they list: speech from OpenSLR (named in `datasets.txt` of the project) and noise recordings published by Xiph.Org. None of that data is in Athena.
+- `ui/vendor/rnnoise/`: 3.6 MB, each file pinned by SHA-256 in `manifest.json`, both licences beside it. It loads when somebody asks for the noise to be taken out, in a worker that can reach the app's own files only.
+
 ## IronCalc (the Spreadsheets page, SPREADSHEET-1)
 
 - IronCalc 0.9.1, https://github.com/ironcalc/IronCalc, npm `@ironcalc/wasm-xlsx`. MIT or Apache-2.0, used here under

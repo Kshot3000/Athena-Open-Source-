@@ -26,6 +26,9 @@ export function createSounds(person, base = globalThis.indexedDB) {
     /** @param about { peaks: Uint8Array, lines, whole?, heard } */
     describe: (id, about) => run("readwrite", sounds => asked(sounds.put(about, `${person}/${id}/about`))),
     about: async id => (await run("readonly", sounds => asked(sounds.get(`${person}/${id}/about`)))) ?? null,
+    /** CLEAN-SOUND-1: the same sound without its noise, beside the original. { sound, peaks } or null */
+    keepClean: (id, clean) => run("readwrite", sounds => asked(sounds.put(clean, `${person}/${id}/clean`))),
+    clean: async id => (await run("readonly", sounds => asked(sounds.get(`${person}/${id}/clean`)))) ?? null,
     remove: id => removeWhere(([whose, which]) => whose === person && which === id),
     /** Sounds no list names any more, such as after "delete everything". */
     tidy: keep => removeWhere(([whose, id]) => whose === person && !keep().includes(id)),

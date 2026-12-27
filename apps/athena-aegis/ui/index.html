@@ -2380,11 +2380,12 @@
     <div class="rec-head"><input data-rec="name" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Name of the recording" translate="no"><p data-rec="when" translate="no"></p></div>
     <div class="rec-sound" data-rec="playing">
       <div class="rec-wave" data-rec="wave" role="img" aria-label="The sound of the recording"></div>
+      <progress class="rec-cleaning" data-rec="cleaning" max="1" value="0" aria-label="Taking the noise out" hidden></progress>
       <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" aria-label="Speed">1×</button></div>
       <div class="rec-cutting" data-rec="cutting" hidden><p>Drag the ends of the golden part, or press these while it plays.</p><div><button type="button" data-rec="from">Starts here</button><button type="button" data-rec="to">Ends here</button><button type="button" data-rec="hear">Hear this part</button><b data-rec="picked" translate="no"></b></div><div><button type="button" class="rec-gold" data-rec="out">Cut it out</button><button type="button" data-rec="only">Keep only this</button><button type="button" data-rec="leave">Cancel</button></div></div>
     </div>
     <div class="rec-said"><ul data-rec="words" tabindex="0" aria-label="What was said"></ul><p data-rec="wordsay"></p></div>
-    <div class="rec-tools" data-rec="tools"><button type="button" data-rec="cut">Cut a part</button><button type="button" data-rec="whole" hidden>Bring it all back</button><button type="button" data-rec="copy" hidden>Copy the words</button><button type="button" data-rec="saveWords" hidden>Save the words</button><button type="button" data-rec="save">Save the sound</button><button type="button" data-rec="drop">Delete</button></div>
+    <div class="rec-tools" data-rec="tools"><button type="button" data-rec="clean">Take the noise out</button><button type="button" data-rec="cut">Cut a part</button><button type="button" data-rec="whole" hidden>Bring it all back</button><button type="button" data-rec="copy" hidden>Copy the words</button><button type="button" data-rec="saveWords" hidden>Save the words</button><button type="button" data-rec="save">Save the sound</button><button type="button" data-rec="drop">Delete</button></div>
   </section>
   <p class="rec-told" data-rec="said" role="status"></p>
 </dialog>

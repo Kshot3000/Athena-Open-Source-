@@ -1,0 +1,8 @@
+{
+ "project": "RNNoise 70f1d25, from @shiguredo/rnnoise-wasm 2025.1.5",
+ "files": {
+  "rnnoise.wasm": "b3b67c9eae8f0791aad468c708659e0850bb37b0fb9c8a8666f2d7b0b6869bc4",
+  "LICENSE": "45d37ca1cdb278c088e1aa85e0e65ca3a534ed86a28dcc96ca16810248a61d35",
+  "LICENSE-build": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+ }
+}

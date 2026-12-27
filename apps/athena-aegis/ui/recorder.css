@@ -61,6 +61,11 @@ dialog.pulse.rec .rec-go button {min-height:calc(56*var(--a-px))}
 .rec-wave > div {height:100%}
 .rec-wave ::part(region) {border-radius:4px}
 .rec-wave ::part(region-handle) {width:14px!important;border-color:var(--a-gold)!important;border-width:3px!important}
+/* CLEAN-SOUND-1: how far the cleaning is, along the foot of the picture. */
+.rec-sound > :is(.rec-wave,.rec-cleaning) {grid-area:1/1}
+.rec-cleaning {appearance:none;align-self:end;width:auto;height:4px;margin:0 calc(12*var(--a-px)) calc(8*var(--a-px));border:0;border-radius:2px;background:#17305c;overflow:hidden;pointer-events:none}
+.rec-cleaning::-webkit-progress-bar {background:#17305c}
+.rec-cleaning::-webkit-progress-value {background:var(--a-gold)}
 .rec-play {display:grid;grid-template-columns:1fr auto minmax(calc(130*var(--a-px)),auto) auto 1fr;align-items:center;gap:var(--a-gap-2)}
 .rec-play p {color:var(--a-ink-3);font-variant-numeric:tabular-nums}
 .rec-play p b {color:var(--a-ink);font-weight:600}

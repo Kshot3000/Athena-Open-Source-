@@ -45,6 +45,7 @@ const LINES = [
   ["Keep your calendar", ["nav-calendar"], "what's on my calendar tomorrow?"],
   ["Take meeting notes and translate between two people", ["nav-meeting"], "take meeting notes"],
   ["Record a voice note, and write down what you said", ["nav-recorder"], "record a voice note"],
+  ["Take the noise out of a recording", ["nav-recorder"], "take the noise out of my last recording"],
   ["Tell you what a word means, or find a better one", ["nav-words"], "another word for happy"],
   ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
   ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
