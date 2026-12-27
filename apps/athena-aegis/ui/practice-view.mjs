@@ -25,7 +25,7 @@ export function createPracticeView(root, host) {
     root.dataset.state = bars ? "song" : "new"; root.toggleAttribute("data-busy", busy || saving); ui.new.hidden = Boolean(bars); ui.song.hidden = !bars; ui.open.disabled = ui.example.disabled = ui.other.disabled = busy || saving; if (!bars) return;
     ui.name.textContent = name; ui.pace.textContent = `${speed}%`; ui.speed.value = String(speed); ui.speed.setAttribute("aria-valuetext", `${speed}%`); ui.speed.style.setProperty("--full", `${(speed - SPEED.least) / (SPEED.most - SPEED.least) * 100}%`); for (const node of ui.quick.children) press(node, Number(node.dataset.speed) === speed);
     ui.key.textContent = keyWords(steps); ui.lower.disabled = steps <= -KEY; ui.higher.disabled = steps >= KEY; ui.recorded.disabled = !steps; ui.part.textContent = part ? `${fineClock(part[0])} – ${fineClock(part[1])}` : begun !== null ? `${fineClock(begun)} –` : ""; ui.how.hidden = Boolean(part); ui.climb.closest("label").hidden = !part; ui.climb.checked = climb; ui.whole.disabled = !part && begun === null; press(ui.closer, close);
-    ui.play.textContent = deck.playing ? "Pause" : "Play"; press(ui.play, deck.playing); ui.save.textContent = part ? "Save this part" : "Save as sound file"; for (const node of [ui.save, ui.play, ui.back, ui.speed, ui.from, ui.to]) node.disabled = saving; ui.long.textContent = clock(deck.length); ui.wave.setAttribute("aria-valuemax", String(Math.round(deck.length))); draw(); follow();
+    ui.play.textContent = deck.playing ? "Pause" : "Play the song"; press(ui.play, deck.playing); ui.save.textContent = part ? "Save this part" : "Save as sound file"; for (const node of [ui.save, ui.play, ui.back, ui.speed, ui.from, ui.to]) node.disabled = saving; ui.long.textContent = clock(deck.length); ui.wave.setAttribute("aria-valuemax", String(Math.round(deck.length))); draw(); follow();
   }
 
   /* ---- The song as bars of light ---- */
@@ -72,7 +72,7 @@ export function createPracticeView(root, host) {
     } catch (error) { if (mine !== opening) return; if (!(error instanceof SongError)) console.warn("practice", error); say(error instanceof SongError ? error.message : "This song could not be opened. Please try again.", "error"); } finally { if (mine === opening) { busy = false; render(); if (bars && root.open) { root.scrollTop = 0; ui.play.focus({ preventScroll: true }); } } }
   }
   const songName = file => String(file.name ?? "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_\s]+/g, " ").trim() || words("My song"), takeFile = (file, like) => take(async () => ({ name: songName(file), song: await readSong(file) }), like);
-  async function play() { if (!bars || saving || busy) return; host.quiet(); const started = await deck.play(); if (!started) say("Press Play to hear the song."); render(); }
+  async function play() { if (!bars || saving || busy) return; host.quiet(); const started = await deck.play(); if (!started) say("Press the gold button to hear the song."); render(); }
   function stop() { deck.stop(); render(); }
   async function save() {
     if (saving || !bars) return; const long = (part ? part[1] - part[0] : deck.length) / speed * 100, many = fits(long, channels); if (!many) return say("This is too long for one file. Mark a part and save that.", "error"); stop(); saving = true; render();
