@@ -21,10 +21,10 @@ export function mountFaces({ dialog, canvas, stage, save, phone = false, finder 
     drawHidden(canvas, on.small, on.places, on.how, { marks: true, drawn: pull?.box });
     const some = on.places.some(place => place.hidden);
     for (const button of ways) button.setAttribute("aria-pressed", String(button.dataset.how === on.how));
-    all.hidden = !on.places.length; all.textContent = some ? "Show all" : "Hide all"; keep.hidden = !some;
+    all.hidden = !on.places.length; all.textContent = some ? "Show all" : "Hide all"; keep.hidden = !some || on.looking; // Nothing is saved before every face has been looked for.
   }
   const soon = () => { due ||= requestAnimationFrame(draw); };
-  function change(places) { on.places = places; line.textContent = places.length ? tell(places) : on.draw || on.failed ? on.failed ? NONE : DRAW : tell(places); draw(); }
+  function change(places) { on.places = places; if (!on.looking) line.textContent = places.length ? tell(places) : on.draw || on.failed ? on.failed ? NONE : DRAW : tell(places); draw(); }
 
   function start({ file, photo, small, turn = 0, wish = {} }) {
     end();
@@ -35,7 +35,7 @@ export function mountFaces({ dialog, canvas, stage, save, phone = false, finder 
     createImageBitmap(small).then(copy => mine.finder.look(copy)).then(({ faces }) => {
       // What was tapped meanwhile stays.
       if (on === mine) { mine.looking = false; change([...faces, ...mine.places]); }
-    }).catch(() => { if (on === mine) { mine.looking = false; mine.failed = true; if (!mine.places.length) line.textContent = NONE; } }).finally(() => { mine.finder.end(); });
+    }).catch(() => { if (on === mine) { mine.looking = false; mine.failed = true; change(mine.places); if (!mine.places.length) line.textContent = NONE; } }).finally(() => { mine.finder.end(); });
   }
   function end() {
     if (!on) return;
