@@ -160,7 +160,7 @@ function linear(L, R, v, sign, decimals) {
 const put = (a, v, x) => { let out = ZERO; for (const [key, c] of a) { let each = c; for (const [name, p] of powers(key)) { if (name !== v) return null; for (let i = 0; i < p; i++) each = mul(each, x); } out = add(out, each); } return out; };
 const DECIMAL = /\d\.\d/;
 
-function one({ left, right, sign, typed }, v) {
+function one({ left, right, sign, typed }, v, formula = false) {
   const decimals = DECIMAL.test(typed), solid = isFixed(left.bottom) && isFixed(right.bottom), first = `Start with ${typed}`;
   const L = solid ? left.top : times(left.top, right.bottom), R = solid ? right.top : times(right.top, left.bottom), gap = minus(L, R), steps = [first], power = Math.max(0, ...[...gap.keys()].map(degree));
   if (sign !== "=" && (!solid || power > 1)) return null;
@@ -180,7 +180,8 @@ function one({ left, right, sign, typed }, v) {
   const distinct = roots.filter((x, i) => roots.findIndex(y => same(x, y)) === i).sort((a, b) => num(b) - num(a)), good = distinct.filter(fits), bad = distinct.filter(x => !fits(x));
   if (solid && bad.length || !solid && rest.length > 1) return null;
   if (rest.length === 1) {
-    steps.push(`Factor: ${factored(roots, rest, ONE, v)} = 0`, good.length + bad.length > 1 ? "One of the factors must be zero" : "The factor must be zero");
+    if (formula && ints.length === 3) { const [c, b, a] = ints, D = b * b - 4n * a * c; steps.push(...byFormula(ints, v), `x = (−b ± √${D}) / 2a = (${show(frac(-b))} ± ${root(D)}) / ${2n * a}`.replace(/^x/, v)); }
+    else steps.push(`Factor: ${factored(roots, rest, ONE, v)} = 0`, good.length + bad.length > 1 ? "One of the factors must be zero" : "The factor must be zero");
     if (!good.length) return `**There is no solution**.\n\n${list(steps)}${lost(bad)}`;
     return `**${v} = ${OR(good.map(x => bothWays(x, decimals)))}**.\n\n${list(steps)}${checked(good)}${lost(bad)}`;
   }
@@ -190,14 +191,16 @@ function one({ left, right, sign, typed }, v) {
     const about = Math.sign(num(x)) * Math.abs(num(x)) ** (1 / power); return `**${v} = ${even ? "±" : ""}${near(about)}**, rounded.\n\n${list([...steps, `Get the power alone: ${v}${sup(power)} = ${show(x)}`, `Take the ${power === 3 ? "cube" : power === 4 ? "fourth" : `${power}th`} root of both sides`])}`;
   }
   if (rest.length !== 3) return null;
-  const [c, b, a] = rest, out = surd(rest), D = b * b - 4n * a * c;
+  const [c, b, a] = rest, out = surd(rest);
   if (roots.length) steps.push(`Factor: ${factored(roots, rest, ONE, v)} = 0`);
   if (!b) steps.push(`Get the square alone: ${v}² = ${show(frac(-c, a))}`, out.unreal ? "A square is never below zero" : "Take the square root of both sides, plus and minus");
-  else steps.push(`Use the quadratic formula, ${v} = (−b ± √(b² − 4ac)) / 2a, with a = ${show(frac(a))}, b = ${show(frac(b))}, c = ${show(frac(c))}`, `Under the root: ${show(frac(b * b))} − ${show(frac(4n * a * c)).replace(/^−(.*)$/, "(−$1)")} = ${show(frac(D))}`);
+  else steps.push(...byFormula(rest, v));
   const known = good.map(x => show(x));
   if (out.unreal) return known.length ? `**${v} = ${OR(known)}**.\n\n${list(steps)}\n\nThe other two are not real numbers: ${v} = ${out.text}.` : `**No real number works**.\n\n${list(steps)}\n\nWith complex numbers it is ${v} = ${out.text}.`;
   return `**${v} = ${OR([...known, out.text])}**, about ${out.values.map(near).join(" and ")}.\n\n${list(steps)}`;
 }
+
+const byFormula = ([c, b, a], v) => [`Use the quadratic formula, ${v} = (−b ± √(b² − 4ac)) / 2a, with a = ${show(frac(a))}, b = ${show(frac(b))}, c = ${show(frac(c))}`, `Under the root: ${show(frac(b * b))} − ${show(frac(4n * a * c)).replace(/^−(.*)$/, "(−$1)")} = ${show(frac(b * b - 4n * a * c))}`];
 
 /** Two or three equations with as many unknowns, each to the first power. */
 function together(all, names) {
@@ -251,17 +254,19 @@ function reshape(verb, source) {
   return `${words(top)} = **${factored(roots, rest, out, v)}**\n\nMultiplied out again it gives ${words(top)}.`;
 }
 
-const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|now|athena|please)[,.! ]+)*(?:(?:can|could|would|will) you (?:please )?)?(?:(?:please|help me|show me how to|how do (?:i|you)|tell me|i need to|let's)(?: to)? |(?:my|our) [a-z]+ needs help with |(?:i'm|i am) stuck (?:on|with) |(?:my |math )*homework(?: is)?:? |help with )*/;
+const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|now|athena|please)[,.! ]+)*(?:(?:can|could|would|will) you (?:please )?)?(?:(?:please|help me|show me how to|how do (?:i|you)|tell me|i need to|let's)(?: to)? |(?:my|our) [a-z]+ needs help with |(?:i'm|i am) stuck (?:on|with) |(?:i )?(?:need |want )?help (?:me )?(?=solving )|(?:my |math )*homework(?: is)?:? |help with )*/;
 const V = "([a-df-hj-np-z])", ASK = [
   [new RegExp(`^(?:solve|find|calculate|work out|figure out|what(?:'s| is)|get)(?: the value of)?(?: for)? ${V}(?: in terms of [a-z])? ?(?:if|when|where|in|given(?: that)?|from|:|,)(?: the equation)? ?:? ?(.+)$`), 2, 1], [new RegExp(`^what does ${V} (?:equal|=) ?(?:if|when|in) (.+)$`), 2, 1],
-  [new RegExp(`^(?:solve|find)(?: (?:this|the|these))*(?: (?:equations?|system(?: of equations)?|problem|inequality))? ?:? ?(.+?) for ${V}$`), 1, 2], [new RegExp(`^(?:if|when|given(?: that)?) (.+?) ?,? ?(?:then )?(?:what(?:'s| is)|find|solve for|what does|calculate)(?: the value of)? ${V}(?: equal| =)?$`), 1, 2],
+  [new RegExp(`^(?:solve|find)(?: (?:this|the|these))*(?: (?:equations?|system(?: of equations)?|problem|inequality))? ?:? ?(.+?) for ${V}$`), 1, 2], [new RegExp(`^(?:(?:if|when|given(?: that)?) )?(.+?) ?[,;.]? ?(?:then )?(?:what(?:'s| is)|find|solve for|what does|calculate)(?: the value of)? ${V}(?: equal| =)?$`), 1, 2],
   [/^(?:solve|find x and y)(?: (?:this|the|these|for me|following))*(?: (?:quadratic |linear |simultaneous )*(?:equations?|system(?: of equations)?|problem|inequality))?(?: if| when)? ?:? ?(.+)$/, 1],
   [/^what (?:are|is) the (?:solutions?|roots?|answers?) (?:of|to)(?: the equation)? ?:? ?(.+)$/, 1],
 ];
 /** The worked answer, or null when Athena should answer. */
 export function algebra(text) {
   if (String(text ?? "").length > 240 || !/[a-z]/i.test(text ?? "")) return null;
-  const said = signs(text).replace(LEAD, "").replace(/(?:[,;.]? ?(?:please|thanks|thank you|athena|for me|step by step|(?:and |with )?(?:show|showing) (?:me )?(?:your|the|all)? ?(?:steps|work|working)|with steps|(?:and )?(?:explain|tell me|show me)(?: (?:how|why|it|the steps))?))+$/, "").replace(/[?!. ;]+$/, "").trim();
+  let said = signs(text).replace(LEAD, "").replace(/(?:[,;.]? ?(?:please|thanks|thank you|athena|for me|step by step|(?:and |with )?(?:show|showing) (?:me )?(?:your|the|all)? ?(?:steps|work|working)|with steps|(?:and )?(?:explain|tell me|show me)(?: (?:how|why|it|the steps))?))+$/, "").replace(/[?!. ;]+$/, "").trim().replace(/^solving /, "solve ");
+  // "Solve by factoring", "using the quadratic formula": the way to go, not a part of the equation.
+  let formula = false; said = said.replace(/^solve (?:(?:this|the) (?:quadratic |equation )*)?(?:by|using|with) (factoring|factori[sz]ation|(?:the )?quadratic formula) ?:? /, (_, way) => { formula = /formula/.test(way); return "solve "; }).replace(/ (?:by|using|with) (factoring|factori[sz]ation|(?:the )?quadratic formula)$/, (_, way) => { formula = /formula/.test(way); return ""; });
   try {
     const shape = /^(factor(?:ise|ize)?|expand|multiply out|foil|simplify)(?: (?:the|this))?(?: (?:expression|polynomial|quadratic|trinomial|fraction))? ?:? ?(.+)$/.exec(said);
     if (shape && !/[=<>]/.test(shape[2])) return reshape(/^factor/.test(shape[1]) ? "factor" : shape[1] === "simplify" ? "simplify" : "expand", shape[2]);
@@ -276,7 +281,7 @@ export function algebra(text) {
     if (!names.length || wanted && !names.includes(wanted)) return null;
     // "x = 5" is told, not asked, and without a word of asking only the usual letters are unknowns.
     const told = all.some(each => /^[a-z] = [−\d./]+$/.test(each.typed)); if (!hit && (told || !names.every(v => /[xyzabnw]/.test(v)))) return null;
-    if (all.length === 1) return names.length === 1 ? one(all[0], names[0]) : wanted ? alone(all[0], wanted) : null;
+    if (all.length === 1) return names.length === 1 ? one(all[0], names[0], formula) : wanted ? alone(all[0], wanted) : null;
     return names.length === all.length ? together(all, names) : null;
   } catch (error) { if (error instanceof Unread) return null; throw error; }
 }

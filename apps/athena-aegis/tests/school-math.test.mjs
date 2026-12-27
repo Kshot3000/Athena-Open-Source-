@@ -14,13 +14,13 @@ const none = (work, cases) => { for (const said of cases) assert.equal(work(said
 test("one unknown is solved step by step, and put back in", () => {
   assert.equal(quick("Solve 2x + 3 = 11"), "**x = 4**.\n\n1. Start with 2x + 3 = 11\n2. Take 3 from both sides: 2x = 8\n3. Divide both sides by 2: x = 4\n\nCheck: with x = 4, both sides are 11.");
   all(quick, [["what is x if 3x - 7 = 20", "x = 9"], ["two x plus three equals eleven", "x = 4"], ["solve for x: 5(x - 2) = 3x + 4", "x = 7"], ["1/2x + 3 = 7", "x = 8"], ["solve 3x = 10", "x = 10/3, about 3.33333"], ["0.5x + 1.2 = 3", "x = 3.6"], ["if 4n = 28, what is n", "n = 7"], ["solve 7 = 3 − 2x", "x = −2"],
-    ["solve 6/x = 2", "x = 3"], ["my son needs help with 3x + 4 = 19", "x = 5"], ["solve 2x + 3 = 11 step by step please", "x = 4"], ["solve 2(x+1) = 2x + 2", "Every number works"], ["solve 2x = 2x + 1", "no solution"], ["-2x > 6", "x < −3"], ["solve 5x - 3 <= 2x + 9", "x ≤ 4"], ["solve for y: 2x + 3y = 10", "y = −2x/3 + 10/3"]]);
+    ["solve 6/x = 2", "x = 3"], ["3x+2=14 find x", "x = 4"], ["I need help solving 3x - 5 = 10", "x = 5"], ["my son needs help with 3x + 4 = 19", "x = 5"], ["solve 2x + 3 = 11 step by step please", "x = 4"], ["solve 2(x+1) = 2x + 2", "Every number works"], ["solve 2x = 2x + 1", "no solution"], ["-2x > 6", "x < −3"], ["solve 5x - 3 <= 2x + 9", "x ≤ 4"], ["solve for y: 2x + 3y = 10", "y = −2x/3 + 10/3"]]);
   assert.match(quick("solve (x^2-4)/(x-2) = 4"), /no solution[\s\S]*dividing by zero/);
 });
 
 test("squares and higher powers", () => {
   all(quick, [["solve x^2 - 5x + 6 = 0", "x = 3 or 2"], ["solve x squared minus nine equals zero", "x = 3 or −3"], ["solve x² = 50", "x = ±5√2**, about 7.07107 and −7.07107"], ["solve 2x^2 + 3x - 4 = 0", "x = (−3 ± √41)/4**, about 0.850781 and −2.35078"], ["x^2 - 6x + 9 = 0", "**x = 3**"], ["solve x^2 + x + 1 = 0", "No real number works"],
-    ["solve x^2 + x + 1 = 0", "x = (−1 ± i√3)/2"], ["solve x^3 - 6x^2 + 11x - 6 = 0", "x = 3, 2 or 1"], ["solve x^3 = 5", "1.70998"], ["what are the roots of x^2 - 4 = 0", "x = 2 or −2"]]);
+    ["solve x^2 + x + 1 = 0", "x = (−1 ± i√3)/2"], ["solve x^3 - 6x^2 + 11x - 6 = 0", "x = 3, 2 or 1"], ["solve x^3 = 5", "1.70998"], ["what are the roots of x^2 - 4 = 0", "x = 2 or −2"], ["solve by factoring x^2 + 5x + 6 = 0", "Factor: (x + 2)(x + 3) = 0"], ["solve x^2 + 5x + 6 = 0 using the quadratic formula", "x = (−b ± √1) / 2a = (−5 ± 1) / 2"]]);
 });
 
 test("very long figures don't hold the Ask bar up", () => {
