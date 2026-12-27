@@ -10,34 +10,52 @@ dialog.pulse.wheel .pulse-bar {grid-area:bar;position:relative;inset:auto;justif
 .wh-stage {min-height:0;width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
 .wh-stage svg {display:block;width:100%;height:100%;min-height:0;overflow:visible;cursor:pointer}
 .wh-glow {fill:#3f9bff;opacity:.16;filter:blur(26px)}
+.wh-back {fill:#071831}
 .wh-face {will-change:transform}
-.wh-slice :is(path,circle) {stroke:#a9dcff8c;stroke-width:1.2}
-.wh-slice[data-shade="0"] :is(path,circle) {fill:#1f56a4}
-.wh-slice[data-shade="1"] :is(path,circle) {fill:#11305f}
-.wh-slice[data-shade="2"] :is(path,circle) {fill:#2f7fc6}
-.wh-slice[data-shade="3"] :is(path,circle) {fill:#2b3a86}
-.wh-slice text {fill:#fff;font-family:var(--a-face);font-weight:600}
+:is(.wh-slice,.wh-empty) :is(path,circle) {stroke:#a9dcff8c;stroke-width:1.2}
+:is(.wh-slice,.wh-empty)[data-shade="0"] :is(path,circle) {fill:#1f56a4}
+:is(.wh-slice,.wh-empty)[data-shade="1"] :is(path,circle) {fill:#11305f}
+:is(.wh-slice,.wh-empty)[data-shade="2"] :is(path,circle) {fill:#2f7fc6}
+:is(.wh-slice,.wh-empty)[data-shade="3"] :is(path,circle) {fill:#2b3a86}
+:is(.wh-slice,.wh-empty) text {fill:#fff;font-family:var(--a-face);font-weight:600}
 .wh-slice[data-picked] :is(path,circle) {fill:var(--a-gold);stroke:#fff3cf}
 .wh-slice[data-picked] text {fill:var(--a-gold-ink)}
-.wh-empty {fill:#1f56a466;stroke:#a9dcff4d}
-.wh-empty[data-shade="1"] {fill:#11305f80}
-.wh-shine {pointer-events:none}
-.wh-rim {fill:none;stroke:#bfe6ff;stroke-width:5}
+/* Only an example: seen, but clearly not somebody's own names. */
+.wh-empty {opacity:.42}
+/* Once it stopped, the picked one is the bright one. */
+.wh-slice {transition:opacity .35s}
+.wh-face:has([data-picked]) .wh-slice:not([data-picked]) {opacity:.6}
+.wh-face:has([data-picked]) ~ .wh-shine .wh-depth {opacity:.25}
+.wh-shine,.wh-pegs {pointer-events:none}
+.wh-rim {fill:none;stroke:#bfe6ff;stroke-width:6}
+.wh-pegs circle {fill:var(--a-gold);stroke:#5c3d0c;stroke-width:.8}
+.wheel[data-none] .wh-pegs {opacity:.5}
 .wh-rim-light {fill:none;stroke:#59c4ff;stroke-width:12;opacity:.3;filter:blur(5px)}
-.wh-pointer {fill:var(--a-gold);stroke:#fff3cf;stroke-width:1.5;filter:drop-shadow(0 0 7px #ffc45a)}
+.wh-pointer {pointer-events:none;transform-origin:229px 0;fill:var(--a-gold);stroke:#fff3cf;stroke-width:1.5;filter:drop-shadow(0 0 7px #ffc45a)}
 .wh-said {min-height:calc(54*var(--a-px));max-width:100%;display:grid;align-content:center;text-align:center;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.25;overflow-wrap:anywhere}
 .wh-said[data-winner] {color:var(--a-gold);font:500 calc(42*var(--a-px))/1.1 var(--a-face-title)}
 @media (prefers-reduced-motion:no-preference) {.wh-said[data-winner] {animation:wh-here .5s cubic-bezier(.2,1.3,.4,1)}}
 @keyframes wh-here {0% {transform:scale(.7);opacity:0}}
 dialog.pulse.wheel .wh-gold {width:min(100%,calc(340*var(--a-px)));min-height:calc(54*var(--a-px))}
+/* Nothing to spin yet: an outline that waits, not a dirty gold. */
+dialog.pulse.wheel .wh-gold:disabled {background:#0d2245b3;border:1px solid var(--a-line);color:var(--a-ink-3);box-shadow:none;opacity:1}
 
-.wh-side {grid-area:side;align-self:safe center;min-width:0;display:grid;gap:calc(14*var(--a-px))}
+.wh-side {box-sizing:border-box;grid-area:side;align-self:safe center;min-width:0;display:grid;gap:calc(14*var(--a-px));padding:calc(20*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#0a1c3ab8}
 .wh-side h3 {font:500 calc(26*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
 .wh-side label {display:grid;gap:calc(8*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4}
 .wh-side textarea {box-sizing:border-box;width:100%;height:calc(230*var(--a-px));resize:none;padding:calc(12*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0a1c3ad9;color:var(--a-ink);font:500 max(16px,var(--a-type))/1.55 var(--a-face)}
 .wh-side textarea::placeholder {color:var(--a-ink-3)}
 .wh-ideas,.wh-tools {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
-dialog.pulse.wheel :is(.wh-ideas,.wh-tools) button {flex:1 1 auto;padding:0 calc(12*var(--a-px));white-space:normal;line-height:1.2}
+.wh-ideas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+dialog.pulse.wheel .wh-ideas button {display:grid;grid-template-rows:auto 1fr;justify-items:center;align-items:center;gap:calc(8*var(--a-px));height:auto;padding:calc(12*var(--a-px)) calc(6*var(--a-px));white-space:normal;line-height:1.2;text-align:center}
+.wh-ideas svg {width:calc(54*var(--a-px));height:calc(54*var(--a-px))}
+.wh-mini {stroke:#a9dcff8c;stroke-width:.4;fill:#1f56a4}
+.wh-mini[data-shade="1"] {fill:#11305f}
+.wh-mini[data-shade="2"] {fill:#2f7fc6}
+.wh-mini[data-shade="3"] {fill:#2b3a86}
+.wh-mini-rim {fill:none;stroke:#bfe6ff;stroke-width:1.4}
+.wh-mini-hub {fill:#d3efff}
+dialog.pulse.wheel .wh-tools button {flex:1 1 auto;padding:0 calc(12*var(--a-px));white-space:normal;line-height:1.2}
 dialog.pulse.wheel .wh-take {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(12*var(--a-px));width:100%;height:auto;padding:calc(8*var(--a-px)) calc(14*var(--a-px));text-align:start;white-space:normal;line-height:1.3}
 .wh-take i {position:relative;width:calc(42*var(--a-px));height:calc(24*var(--a-px));border-radius:99px;background:#ffffff2e;transition:background-color .2s}
 .wh-take i::after {content:"";position:absolute;top:calc(3*var(--a-px));left:calc(3*var(--a-px));width:calc(18*var(--a-px));height:calc(18*var(--a-px));border-radius:50%;background:#fff;transition:transform .2s}
