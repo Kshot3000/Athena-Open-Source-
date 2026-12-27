@@ -244,6 +244,9 @@ import { parseRoomplanRequest, roomplanAnswer } from "./roomplan-source.mjs";
 import { createRoomplanView } from "./roomplan-view.mjs";
 import { beatAnswer, parseBeatRequest } from "./beats-source.mjs";
 import { createBeatsView } from "./beats-view.mjs";
+import { createHabits } from "./habits-logic.mjs";
+import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
+import { createHabitsView } from "./habits-view.mjs";
 import { nearAnswer, parseNearRequest } from "./near-source.mjs";
 import { createNearView } from "./near-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
@@ -4472,6 +4475,7 @@ const forgetKept={
   wallcal(){wallcalView.forget();},
   roomplan(){roomplanView.forget();},
   beats(){beatsView.forget();},
+  habits(){habitsView.forget();},
   resume(){resumeView.forget();},
   invoices(){invoiceView.forget();},
   flash(){flashView.forget();},
@@ -5084,6 +5088,28 @@ $("nav-wallcal").addEventListener("click",()=>{closeMenu();wallcalView.open();})
 // ROOM-PLAN-1: a room to scale with its furniture. The rooms are kept on this device; the look in 3D loads when it is asked for.
 const roomplanView=createRoomplanView($("roomplan"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,phone:platform==="android",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches});
 $("nav-roomplan").addEventListener("click",()=>{closeMenu();roomplanView.open();});
+// HABITS-1: what somebody wants to keep up. A habit's reminder is an ordinary repeating one with the habit's name: it goes
+// along when the habit is renamed, given other days or deleted, and comes back with "Undo".
+const habitBells=new Map(),bellOf=name=>state.routines.find(r=>r.kind==="say"&&!r.every&&r.text===name)??null;
+const habits=createHabits({storage:deviceStorage(),changed(before,after){
+  let moved=false;
+  for(const was of before){
+    const bell=bellOf(was.name),is=after.find(({id})=>id===was.id); if(!bell||is&&is.name===was.name&&is.days.join()===was.days.join())continue;
+    if(!is)habitBells.set(was.id,bell); moved=true;
+    state.routines=is?state.routines.map(r=>r===bell?{...bell,text:is.name,days:[...is.days]}:r):state.routines.filter(r=>r!==bell);
+  }
+  for(const {id} of after){const bell=habitBells.get(id);if(!bell||before.some(was=>was.id===id))continue;habitBells.delete(id);if(!state.routines.some(r=>r.id===bell.id)){state.routines=[...state.routines,bell];moved=true;}}
+  if(moved)void persistRoutines();
+}});
+const habitsView=createHabitsView($("habits"),{habits,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,reminder:habit=>bellOf(habit.name)?.times[0]??null,
+  remind(habit,minutes){
+    const old=bellOf(habit.name),others=state.routines.filter(r=>r!==old);
+    if(minutes===null){if(old)dropRoutines([old]);return null;}
+    const plan=planRoutine(others,{action:"add",kind:"say",text:habit.name,days:[...habit.days],times:[minutes]},{now:new Date(),reach:reminderReach()});
+    if(!plan.ok)return plan.reply;
+    state.routines=plan.routines;void persistRoutines();return null;
+  }});
+$("nav-habits").addEventListener("click",()=>{closeMenu();habitsView.open();});
 // BEAT-MAKER-1: a beat made of squares. On a phone it ends when the app is put away, because Android stops its clock there.
 const beatsView=createBeatsView($("beats"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}});
 $("nav-beats").addEventListener("click",()=>{closeMenu();beatsView.open();});
@@ -5900,6 +5926,9 @@ async function sendMessage(options={}){
   if(recordWish){const vt=current();if(vt){answerLocally(vt,content,recorderAnswer(recordWish),"recorder",{...options,silent:true});recorder.open(recordWish);return;}}
   const beatWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMetronomeRequest(said)??parseMetronomeRequest(content):null;
   if(beatWish){const bt=current();if(bt){answerLocally(bt,content,metronomeAnswer(beatWish),"metronome",{...options,silent:true});metronomeView.open(beatWish);return;}}
+  // HABITS-1: "I read today" is one only while there is such a habit, so this comes before what is written into the log.
+  const habitWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseHabitRequest(content,habits)??parseHabitRequest(said,habits):null;
+  if(habitWish){const ht=current();if(ht){const told=answerHabit(habitWish,habits,{words:inLanguage,listed:listedNames});answerLocally(ht,content,told.text,"habits",options);if(told.open)habitsView.open({id:told.id,form:told.form});else habitsView.refresh();return;}}
   // BEAT-MAKER-1: after the metronome, whose "give me a beat at 90 bpm" is a click to play to.
   const makeBeat=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseBeatRequest(said)??parseBeatRequest(content):null;
   if(makeBeat){const kt=current();if(kt){answerLocally(kt,content,beatAnswer(makeBeat,beatsView.open(makeBeat)),"beats",{...options,silent:true});return;}}
@@ -7481,5 +7510,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

@@ -1807,3 +1807,22 @@ metronome | give me a beat at 90 bpm
 chat | how do i make a beat
 chat | write a song about my dog
 chat | how do i beat egg whites
+# HABITS-1: what somebody wants to keep up
+habit | start a habit of reading every day
+habit | help me build a habit of drinking water
+habit | new habit: floss
+habit | i want to get into the habit of stretching every morning
+habit | start a habit: gym 3 times a week
+habit | make flossing a daily habit
+habit | track my reading habit
+habit | open my habits
+habit | habit tracker
+habit | how are my habits
+habit | what habits do i have left today
+chat | how do i build a good habit
+chat | help me break the habit of biting my nails
+chat | what are good habits for students
+chat | i read today
+chat | i went for a walk
+routine | remind me every day at 8 to read
+track | i took my vitamins

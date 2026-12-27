@@ -83,6 +83,7 @@
 <link rel="stylesheet" href="./wallcal.css">
 <link rel="stylesheet" href="./roomplan.css">
 <link rel="stylesheet" href="./beats.css">
+<link rel="stylesheet" href="./habits.css">
 <link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
@@ -245,6 +246,7 @@
           <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
           <button type="button" id="nav-track" class="ability" aria-haspopup="dialog" aria-controls="track"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep track</b></strong><span class="ability-line">Spending, water, weight, a journal</span></span></button>
+          <button type="button" id="nav-habits" class="ability" aria-haspopup="dialog" aria-controls="habits"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-habits.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Habits</b></strong><span class="ability-line">What you want to keep up, day by day</span></span></button>
           <button type="button" id="nav-workout" class="ability" aria-haspopup="dialog" aria-controls="workout"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workout.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workouts</b></strong><span class="ability-line">Workouts and stretches she leads and shows</span></span></button>
           <button type="button" id="nav-reps" class="ability" aria-haspopup="dialog" aria-controls="reps"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reps.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Rep counter</b></strong><span class="ability-line">She watches and counts your squats and push-ups</span></span></button>
           <button type="button" id="nav-cook" class="ability" aria-haspopup="dialog" aria-controls="cook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Cook with me</b></strong><span class="ability-line">One big step at a time, hands free</span></span></button>
@@ -2737,6 +2739,38 @@
     <section><h3>Put something in</h3><div class="rp-chips" data-rp="groups" role="group" aria-label="What kind of thing"></div><div class="rp-things" data-rp="things"></div></section>
   </div>
   <div class="rp-acts" data-rp="acts"><button type="button" class="rp-gold" data-rp="see">See it in 3D</button><button type="button" data-rp="save">Save picture</button><button type="button" data-rp="undo">Undo</button></div>
+</dialog>
+<dialog id="habits" class="pulse habits" aria-labelledby="habits-title">
+  <header class="pulse-bar">
+    <h2 id="habits-title" tabindex="-1">Habits</h2>
+    <button type="button" class="pulse-close" data-hb="close" aria-label="Close Habits">×</button>
+  </header>
+  <form class="hb-form" data-hb="form" autocomplete="off" novalidate hidden>
+    <img class="start-art" src="./assets/start/habits.webp" alt="" loading="lazy">
+    <h3 data-hb="ask">What would you like to keep up?</h3>
+    <p class="start-words" data-hb="lead">Press its circle when you did it, or just tell her: “I read today”.</p>
+    <input data-hb="name" maxlength="40" translate="no" aria-label="Name of the habit" autocapitalize="sentences" enterkeyhint="done">
+    <div class="hb-chips" data-hb="ideas" role="group" aria-label="Ideas"><button type="button">Drink water</button><button type="button">Read a little</button><button type="button">Go for a walk</button><button type="button">Stretch</button><button type="button">Floss</button><button type="button">Go to bed on time</button></div>
+    <div class="hb-how" data-hb="how" role="group" aria-label="How often"><button type="button" data-how="daily">Every day</button><button type="button" data-how="days">On certain days</button><button type="button" data-how="times">Times a week</button></div>
+    <div class="hb-pick" data-hb="days" role="group" aria-label="On which days" hidden></div>
+    <div class="hb-pick" data-hb="times" role="group" aria-label="How many times a week" hidden></div>
+    <p class="hb-wrong" data-hb="wrong" role="alert"></p>
+    <div class="hb-acts"><button type="submit" class="hb-gold" data-hb="start">Start this habit</button><button type="button" data-hb="cancel">Cancel</button><button type="button" data-hb="back2" hidden>Bring the deleted habit back</button></div>
+  </form>
+  <section class="hb-main" data-hb="main" aria-label="Today">
+    <div class="hb-top"><span class="hb-ring" data-hb="ring" aria-hidden="true"></span><div><p class="hb-sum" data-hb="sum" role="status"></p><p class="hb-today" data-hb="today" translate="no"></p></div></div>
+    <ul class="hb-list" data-hb="list" aria-label="Your habits"></ul>
+    <p class="hb-said" data-hb="said" role="status"></p>
+    <div class="hb-acts"><button type="button" class="hb-gold" data-hb="add">New habit</button><button type="button" data-hb="undo">Undo</button></div>
+  </section>
+  <section class="hb-one" data-hb="one" tabindex="0" aria-labelledby="hb-called">
+    <div class="hb-acts"><button type="button" class="hb-back" data-hb="back">All habits</button><button type="button" data-hb="edit">Change</button><button type="button" data-hb="drop">Delete</button></div>
+    <div class="hb-title"><h3 id="hb-called" data-hb="called" translate="no"></h3><p data-hb="plan" translate="no"></p></div>
+    <dl class="hb-stats"><div><dd data-hb="run" translate="no"></dd><dt data-hb="unit"></dt></div><div><dd data-hb="best" translate="no"></dd><dt>your best</dt></div><div><dd data-hb="total" translate="no"></dd><dt>done in all</dt></div></dl>
+    <div class="hb-cal"><div class="hb-turn"><button type="button" data-hb="earlier" aria-label="Month before">‹</button><strong data-hb="which" translate="no"></strong><button type="button" data-hb="later" aria-label="Month after">›</button></div><div class="hb-month" data-hb="month" role="group" aria-label="Press a day to mark it done"></div></div>
+    <figure class="hb-sky"><svg data-hb="sky" aria-hidden="true"></svg><figcaption data-hb="stars"></figcaption></figure>
+    <div class="hb-bell" data-hb="bell"><p data-hb="at" hidden></p><input type="time" value="20:00" data-hb="time" aria-label="When to remind you"><button type="button" data-hb="remind">Remind me</button><button type="button" data-hb="quiet" hidden>Stop reminding</button><p class="hb-wrong" data-hb="told" role="alert"></p></div>
+  </section>
 </dialog>
 <dialog id="beats" class="pulse beats" aria-labelledby="beats-title">
   <header class="pulse-bar">
