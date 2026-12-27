@@ -18,6 +18,7 @@ import { parseMoveRequest } from "./reminder-moves.mjs";
 import { parseRoutineCommand } from "./routines.mjs";
 import { TIME } from "./reminder-times.mjs";
 import { timersApart } from "./timer-words.mjs";
+import { timesApart } from "./times-apart.mjs";
 
 const JOIN = /[,.;!?]*\s+(?:and then|and also|and|then|also|plus)\s+|[.;!?]+\s+/gi;
 const POLITE = "(?:(?:please|also|then|athena,?|can you|could you|would you|will you) )*";
@@ -39,7 +40,7 @@ const MAX_CHARS = 400;
 const tidy = text => text.replace(/^[\s,]+|[\s,;.!]+$/g, "");
 const reminder = (text, now) => { const said = parseReminderCommand(text, now); return said?.action === "set" ? said : null; };
 /** She could do this now, as it stands. */
-const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutineCommand(text, now)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add" || Boolean(parseMoveRequest(text, now)?.when);
+const complete = (text, now) => Boolean(reminder(text, now)?.due) || Boolean(timesApart(text, now)) || parseRoutineCommand(text, now)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add" || Boolean(parseMoveRequest(text, now)?.when);
 
 /**
  * The parts of a message, the ones the app keeps first, or null to leave it as
@@ -51,6 +52,10 @@ export function splitAsks(content, now) {
   if (!text || text.length > MAX_CHARS || /[\n\r]/.test(text) || WHOLE.test(text) || screenInput(text).length ) return null;
   // TIMER-WORDS-1: "set two timers, 5 and 10 minutes".
   const timers = timersApart(text); if (timers) return timers;
+  // SEVERAL-TIMES-1: "remind me at 9 and at 5 to take my pills", once nothing else stands beside it.
+  return asksApart(text, now) ?? timesApart(text, now);
+}
+function asksApart(text, now) {
   // "Every day at 8 tell me the news and the weather" is one routine. A reminder that repeats may have something else beside it.
   const routine = parseRoutineCommand(text, now); if (routine && routine.kind !== "say") return null;
   const pieces = [];
@@ -73,5 +78,5 @@ export function splitAsks(content, now) {
   if (!keeps.every(piece => complete(piece, now) || new RegExp(`^${POLITE}remind me to `, "i").test(piece) && reminder(piece, now))) return null;
   // One that lacks its time or its day comes last, so her question about it is the last thing said.
   const ready = keeps.filter(piece => complete(piece, now) && !parseRoutineCommand(piece, now)?.reason), late = keeps.filter(piece => !ready.includes(piece));
-  return [...ready, ...(rest.length ? [rest.join(" and then ")] : []), ...late];
+  return [...ready.flatMap(piece => timesApart(piece, now) ?? [piece]), ...(rest.length ? [rest.join(" and then ")] : []), ...late];
 }
