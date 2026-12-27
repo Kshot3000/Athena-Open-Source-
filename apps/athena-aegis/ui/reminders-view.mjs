@@ -1,6 +1,7 @@
 // REMINDERS-1: her reminders in one window. A line and a time make a new one,
 // below it stand the next ones and what repeats. REMIND-LOOK-1: they stand under
-// their day, the time first, and a cancelled one can be put back. The rules (what is allowed,
+// their day, the time first, and a cancelled one can be put back. REMIND-PHONE-1:
+// in a narrow window one line says when, and opens the three fields. The rules (what is allowed,
 // how many, how far ahead) stay in athena-reminders.mjs and routines.mjs.
 import { LOCALE, inLanguage } from "./language.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
@@ -94,28 +95,40 @@ export function createReminders(root, host) {
   const say = (words, tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
   const make = (tag, words, kind) => { const node = document.createElement(tag); if (kind) node.className = kind; if (words) node.textContent = words; return node; };
   const large = text => `${text[0]?.toLocaleUpperCase() ?? ""}${text.slice(1)}`;
-  function offer() { const { day, time } = fieldsOf(firstOffer(host.now())); ui.day.value = day; ui.time.value = time; own.hidden = true; ui.repeat.value = ""; cut = null; }
+  function offer() { const { day, time } = fieldsOf(firstOffer(host.now())); ui.day.value = day; ui.time.value = time; own.hidden = true; ui.repeat.value = ""; cut = null; tellWhen(); }
+  // Narrow windows show the day, the time and the repeat as one line; a press opens the fields.
+  const unfold = open => { ui.add.toggleAttribute("data-open", open); ui.when.setAttribute("aria-expanded", String(open)); };
+  function tellWhen() {
+    const due = dateOf(ui.day.value, ui.time.value), often = ui.repeat.value && ui.repeat.selectedOptions[0].textContent;
+    ui.when.replaceChildren(make("strong", due ? whenOf(due, host.now()) : inLanguage("Choose a day and a time.")), ...(often ? [make("small", often)] : []));
+  }
+  ui.when.addEventListener("click", () => unfold(!ui.add.hasAttribute("data-open")));
+  // With fingers the keyboard comes when the line is touched, not by itself: it would cover the list.
+  const title = root.querySelector("h2"), fingers = matchMedia("(pointer:coarse)");
+  title.tabIndex = -1;
+  const rest = () => (fingers.matches ? title : ui.what).focus({ preventScroll: fingers.matches });
 
   // "Call mum tomorrow at 5" fills in the day and the time while it is typed.
   ui.what.addEventListener("input", () => {
     const line = ui.what.value, read = line.trim().length > 4 ? readLine(line, host.now()) : null;
     if (!read) { if (cut) offer(); return; }
     const { day, time } = fieldsOf(read.due); cut = { line, text: read.text, command: read.command };
-    own.hidden = !read.command; ui.day.value = day; ui.time.value = time; ui.repeat.value = read.repeat;
+    own.hidden = !read.command; ui.day.value = day; ui.time.value = time; ui.repeat.value = read.repeat; tellWhen();
     if (read.command) { const when = whenHere(read.command); say(`${when[0].toUpperCase()}${when.slice(1)}`); } else say("");
   });
   // Another day or time by hand: from here on the form counts.
   for (const field of [ui.day, ui.time]) field.addEventListener("change", () => { if (ui.repeat.value === "own") { ui.repeat.value = ""; own.hidden = true; say(""); } });
+  for (const field of [ui.day, ui.time, ui.repeat]) field.addEventListener("change", tellWhen);
   ui.add.addEventListener("submit", event => {
     event.preventDefault();
     const line = ui.what.value;
     const command = ui.repeat.value === "own" && cut?.command || commandOf({ text: cut?.line === line ? cut.text : line, day: ui.day.value, time: ui.time.value, repeat: ui.repeat.value }, host.now());
     if (!line.trim()) { say("Write what she should remind you of."); ui.what.focus(); return; }
-    if (command.action === "set" ? !command.due : !command.times.length) { say("Choose a day and a time."); return; }
-    if (command.due && command.due <= host.now()) { say("That time has already passed. Give me a later one.", "error"); ui.time.focus(); return; }
+    if (command.action === "set" ? !command.due : !command.times.length) { unfold(true); say("Choose a day and a time."); return; }
+    if (command.due && command.due <= host.now()) { say("That time has already passed. Give me a later one.", "error"); unfold(true); ui.time.focus(); return; }
     const { ok, reply } = host.add(command);
     say(reply, ok ? "" : "error");
-    if (ok) { ui.what.value = ""; offer(); ui.what.focus(); }
+    if (ok) { ui.what.value = ""; offer(); unfold(false); rest(); }
   });
   ui.close.addEventListener("click", () => root.close());
 
@@ -124,19 +137,19 @@ export function createReminders(root, host) {
     const button = make("button"); button.type = "button"; button.append(make("strong", what), make("small"));
     button.addEventListener("click", () => {
       const read = readLine(`${what} ${when}`, host.now()), { day, time } = fieldsOf(read.due);
-      ui.what.value = inLanguage(what); ui.day.value = day; ui.time.value = time; own.hidden = true; ui.repeat.value = read.repeat; cut = null;
+      ui.what.value = inLanguage(what); ui.day.value = day; ui.time.value = time; own.hidden = true; ui.repeat.value = read.repeat; cut = null; tellWhen();
       say(""); ui.submit.focus();
     });
     return button;
   }));
   /** A row with the way to cancel it; what was cancelled can be put back until something else is done. */
-  function row(what, label, cancel, back, ...parts) {
-    const li = make("li"), button = make("button", "×", "remind-cancel"), words = make("span"), strong = make("strong", large(what));
+  function row(id, what, label, cancel, back, ...parts) {
+    const li = make("li", "", seen && !seen.has(id) ? "remind-new" : ""), button = make("button", "×", "remind-cancel"), words = make("span"), strong = make("strong", large(what));
     strong.translate = false; words.append(strong); button.type = "button"; button.setAttribute("aria-label", label);
     button.addEventListener("click", () => {
       cancel(); say("");
       const undo = make("button", "Put it back"); undo.type = "button";
-      undo.addEventListener("click", () => { const ok = back(); say(ok ? "Put back." : "That time has already passed. Give me a later one.", ok ? "" : "error"); ui.what.focus(); });
+      undo.addEventListener("click", () => { const ok = back(); say(ok ? "Put back." : "That time has already passed. Give me a later one.", ok ? "" : "error"); rest(); });
       // The owner's own words stay as they are, whatever language stands around them.
       const gone = make("span", inLanguage("Cancelled: {}.").replace("{}", () => large(what))); gone.translate = false;
       ui.status.append(gone, undo); undo.focus();
@@ -144,19 +157,24 @@ export function createReminders(root, host) {
     li.append(words, button); for (const [place, node] of parts) (place === "first" ? li : words)[place === "first" ? "prepend" : "append"](node);
     return li;
   }
+  let seen = null; // What the open window has shown already: only what comes after it lights up.
   const soon = () => { const first = host.reminders()[0], node = ui.next.querySelector(".remind-soon"); if (node && first) node.textContent = soonOf(new Date(first.due), host.now()); };
   function draw() {
     const now = host.now(), next = host.reminders(), repeats = host.routines();
     ui.next.replaceChildren(...byDay(next, now).flatMap(([day, ones]) => [make("li", day, "remind-day"), ...ones.map(one => {
       const time = make("time", timeOf(new Date(one.due))); time.dateTime = one.due;
-      return row(one.text, `Cancel reminder: ${one.text}`, () => host.cancel(one), () => host.restore(one), ["first", time], ...(one === next[0] ? [["last", make("small", "", "remind-soon")]] : []));
+      return row(one.id, one.text, `Cancel reminder: ${one.text}`, () => host.cancel(one), () => host.restore(one), ["first", time], ...(one === next[0] ? [["last", make("small", "", "remind-soon")]] : []));
     })]));
     soon();
-    ui.repeats.replaceChildren(...repeats.map(one => row(one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id), () => host.resume(one.id), ["last", make("small", one.when)])));
+    ui.repeats.replaceChildren(...repeats.map(one => row(one.id, one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id), () => host.resume(one.id), ["last", make("small", one.when)])));
+    if (root.open) {
+      seen = new Set([...next, ...repeats].map(one => one.id));
+      if (fingers.matches) root.querySelector(".remind-new")?.scrollIntoView({ block: "nearest" });
+    }
     ui.none.hidden = next.length + repeats.length > 0; ui.never.hidden = repeats.length > 0;
     for (const [list, head] of [[next, ui.nexthead], [repeats, ui.repeatshead]]) head.hidden = !list.length;
     [...ui.ideas.children].forEach((button, i) => { const { due, repeat } = readLine(IDEAS[i].join(" "), now); button.lastChild.textContent = repeat ? `${inLanguage("Every day")}, ${timeOf(due)}` : whenOf(due, now); });
   }
-  root.addEventListener("close", () => clearInterval(ticking));
-  return Object.freeze({ draw, open() { say(""); offer(); draw(); clearInterval(ticking); ticking = setInterval(soon, 20_000); if (!root.open) root.showModal(); ui.what.focus(); } });
+  root.addEventListener("close", () => { clearInterval(ticking); seen = null; });
+  return Object.freeze({ draw, open() { say(""); offer(); unfold(false); if (!root.open) root.showModal(); draw(); clearInterval(ticking); ticking = setInterval(soon, 20_000); rest(); } });
 }
