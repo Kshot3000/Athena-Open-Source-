@@ -67,6 +67,7 @@ const LINES = [
   ["See the notes and words of a song, hear it, and print it", ["nav-songbook"], "sheet music for Amazing Grace"],
   ["Tune your guitar, ukulele or violin", ["nav-tuner"], "tune my guitar"],
   ["Let a wheel decide, for dinner or for who goes first", ["nav-wheel"], "spin the wheel: pizza or tacos"],
+  ["Keep an eye on your bills, and tell you what is due and what they cost", ["nav-bills"], "what bills are due this week"],
   ["Keep up a habit with you, and count your days in a row", ["nav-habits"], "start a habit of reading every day"],
   ["Make a beat with drums, bass, chords and a tune, and save it as a sound file", ["nav-beats"], "make me a lo-fi beat"],
   ["Keep a steady beat while you practice", ["nav-metronome"], "metronome at 90"],

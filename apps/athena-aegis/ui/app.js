@@ -247,6 +247,9 @@ import { createBeatsView } from "./beats-view.mjs";
 import { createHabits } from "./habits-logic.mjs";
 import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
 import { createHabitsView } from "./habits-view.mjs";
+import { bellRule, createBills } from "./bills-logic.mjs";
+import { answerBill, parseBillRequest } from "./bills-source.mjs";
+import { createBillsView } from "./bills-view.mjs";
 import { nearAnswer, parseNearRequest } from "./near-source.mjs";
 import { createNearView } from "./near-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
@@ -4478,6 +4481,7 @@ const forgetKept={
   roomplan(){roomplanView.forget();},
   beats(){beatsView.forget();},
   habits(){habitsView.forget();},
+  bills(){billsView.forget();},
   resume(){resumeView.forget();},
   invoices(){invoiceView.forget();},
   flash(){flashView.forget();},
@@ -5118,6 +5122,29 @@ const habitsView=createHabitsView($("habits"),{habits,tone:name=>tones.play(name
     state.routines=plan.routines;void persistRoutines();return null;
   }});
 $("nav-habits").addEventListener("click",()=>{closeMenu();habitsView.open();});
+// BILLS-1: what has to be paid again and again. Notes only: nothing here pays anything. A bill's reminder is an ordinary
+// repeating one the bill knows by its id; it goes along when the bill changes, goes with it, and comes back with "Undo".
+const billBells=new Map(),bellOfBill=bill=>bill.bell?state.routines.find(r=>r.id===bill.bell)??null:null,billText=(name,early)=>inLanguage(early?`${name} is due tomorrow`:`${name} is due today`);
+const billRule=(bill,early)=>bellRule(bill,early,bills.today()),earlyOf=(bill,bell)=>JSON.stringify(bell.every)===JSON.stringify(billRule(bill,1).every)?1:0;
+const bills=createBills({storage:deviceStorage(),money:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone),changed(before,after){
+  let moved=false;
+  for(const was of before){
+    const bell=bellOfBill(was),is=after.find(({id})=>id===was.id);if(!bell||is&&is.name===was.name&&is.every===was.every&&is.first===was.first)continue;
+    if(!is)billBells.set(was.id,bell);moved=true;
+    if(is){const early=earlyOf(was,bell);state.routines=state.routines.map(r=>r===bell?{...bell,text:billText(is.name,early),...billRule(is,early)}:r);}else state.routines=state.routines.filter(r=>r!==bell);
+  }
+  for(const {id} of after){const bell=billBells.get(id);if(!bell||before.some(was=>was.id===id))continue;billBells.delete(id);if(!state.routines.some(r=>r.id===bell.id)){state.routines=[...state.routines,bell];moved=true;}}
+  if(moved)void persistRoutines();
+}});
+const billsView=createBillsView($("bills"),{bills,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,bell(bill){const bell=bellOfBill(bill);return bell?earlyOf(bill,bell):null;},
+  ring(bill,early){
+    const old=bellOfBill(bill),others=state.routines.filter(r=>r!==old);
+    if(early===null){if(old)dropRoutines([old]);bills.ring(bill.id,"");return null;}
+    const {from,every}=billRule(bill,early),plan=planRoutine(others,{action:"add",kind:"say",text:billText(bill.name,early),days:[0,1,2,3,4,5,6],times:[540],every,from},{now:new Date(),reach:reminderReach()});
+    if(!plan.ok)return plan.reply;
+    state.routines=plan.routines;bills.ring(bill.id,plan.routine.id);void persistRoutines();return null;
+  }});
+$("nav-bills").addEventListener("click",()=>{closeMenu();billsView.open();});
 // BEAT-MAKER-1: a beat made of squares. On a phone it ends when the app is put away, because Android stops its clock there.
 const beatsView=createBeatsView($("beats"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}});
 $("nav-beats").addEventListener("click",()=>{closeMenu();beatsView.open();});
@@ -5937,6 +5964,9 @@ async function sendMessage(options={}){
   // HABITS-1: "I read today" is one only while there is such a habit, so this comes before what is written into the log.
   const habitWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseHabitRequest(content,habits)??parseHabitRequest(said,habits):null;
   if(habitWish){const ht=current();if(ht){const told=answerHabit(habitWish,habits,{words:inLanguage,listed:listedNames});answerLocally(ht,content,told.text,"habits",options);if(told.open)habitsView.open({id:told.id,form:told.form});else habitsView.refresh();return;}}
+  // BILLS-1: "I paid the rent" is one only while there is such a bill; with a sum in it, it is spending and goes into the log.
+  const billWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseBillRequest(content,bills)??parseBillRequest(said,bills):null;
+  if(billWish){const pt=current();if(pt){const told=answerBill(billWish,bills,{words:inLanguage,listed:listedNames,locale:LOCALE});answerLocally(pt,content,told.text,"bills",options);if(told.open)billsView.open({id:told.id,form:told.form});else billsView.refresh();return;}}
   // BEAT-MAKER-1: after the metronome, whose "give me a beat at 90 bpm" is a click to play to.
   const makeBeat=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseBeatRequest(said)??parseBeatRequest(content):null;
   if(makeBeat){const kt=current();if(kt){answerLocally(kt,content,beatAnswer(makeBeat,beatsView.open(makeBeat)),"beats",{...options,silent:true});return;}}
@@ -6881,7 +6911,7 @@ function closedToChild(content){
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseRecorderRequest,parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
 function openNamed(button,say){
@@ -7518,5 +7548,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said)
 ]),3000);

@@ -84,6 +84,7 @@
 <link rel="stylesheet" href="./roomplan.css">
 <link rel="stylesheet" href="./beats.css">
 <link rel="stylesheet" href="./habits.css">
+<link rel="stylesheet" href="./bills.css">
 <link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
@@ -246,6 +247,7 @@
           <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
           <button type="button" id="nav-track" class="ability" aria-haspopup="dialog" aria-controls="track"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep track</b></strong><span class="ability-line">Spending, water, weight, a journal</span></span></button>
+          <button type="button" id="nav-bills" class="ability" aria-haspopup="dialog" aria-controls="bills"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-bills.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Bills</b></strong><span class="ability-line">What is due when, and what it all costs</span></span></button>
           <button type="button" id="nav-habits" class="ability" aria-haspopup="dialog" aria-controls="habits"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-habits.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Habits</b></strong><span class="ability-line">What you want to keep up, day by day</span></span></button>
           <button type="button" id="nav-workout" class="ability" aria-haspopup="dialog" aria-controls="workout"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workout.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workouts</b></strong><span class="ability-line">Workouts and stretches she leads and shows</span></span></button>
           <button type="button" id="nav-reps" class="ability" aria-haspopup="dialog" aria-controls="reps"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reps.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Rep counter</b></strong><span class="ability-line">She watches and counts your squats and push-ups</span></span></button>
@@ -2746,6 +2748,39 @@
     <section><h3>Put something in</h3><div class="rp-chips" data-rp="groups" role="group" aria-label="What kind of thing"></div><div class="rp-things" data-rp="things"></div></section>
   </div>
   <div class="rp-acts" data-rp="acts"><button type="button" class="rp-gold" data-rp="see">See it in 3D</button><button type="button" data-rp="save">Save picture</button><button type="button" data-rp="undo">Undo</button></div>
+</dialog>
+<dialog id="bills" class="pulse bills" aria-labelledby="bills-title">
+  <header class="pulse-bar">
+    <h2 id="bills-title" tabindex="-1">Bills</h2>
+    <button type="button" class="pulse-close" data-bl="close" aria-label="Close Bills">×</button>
+  </header>
+  <form class="bl-form" data-bl="form" autocomplete="off" novalidate hidden>
+    <img class="start-art" src="./assets/start/bills.webp" alt="" loading="lazy">
+    <h3 data-bl="ask">What do you have to pay?</h3>
+    <p class="start-words" data-bl="lead">Rent, power, subscriptions: see what is due and what it all costs. Your notes stay on this device, and nothing is paid from here.</p>
+    <input data-bl="name" maxlength="40" aria-label="Name of the bill" placeholder="Name of the bill" autocapitalize="sentences" enterkeyhint="next">
+    <div class="bl-chips" data-bl="ideas" role="group" aria-label="Ideas"><button type="button">Rent</button><button type="button">Electricity</button><button type="button">Water</button><button type="button">Internet</button><button type="button">Phone</button><button type="button">Car insurance</button></div>
+    <div class="bl-pair"><label>How much<input data-bl="amount" inputmode="decimal" maxlength="16" translate="no" enterkeyhint="next"></label><label>Due next on<input data-bl="date" type="date" translate="no"></label></div>
+    <div class="bl-pick" data-bl="how" role="group" aria-label="How often"><button type="button" data-every="week">Every week</button><button type="button" data-every="fortnight">Every 2 weeks</button><button type="button" data-every="month">Every month</button><button type="button" data-every="quarter">Every 3 months</button><button type="button" data-every="half">Every 6 months</button><button type="button" data-every="year">Every year</button></div>
+    <button type="button" class="bl-self" data-bl="auto" aria-pressed="false"><i aria-hidden="true"></i><span>It pays itself, like a subscription</span></button>
+    <div class="bl-field"><span>Remind me at 9 in the morning</span><div class="bl-pick" data-bl="bell" role="group" aria-label="When to remind you"><button type="button" data-early="">Not at all</button><button type="button" data-early="0">On the day</button><button type="button" data-early="1">The day before</button></div></div>
+    <p class="bl-wrong" data-bl="wrong" role="alert"></p>
+    <div class="bl-acts"><button type="submit" class="bl-gold" data-bl="save">Add this bill</button><button type="button" data-bl="cancel">Cancel</button><button type="button" data-bl="drop" hidden>Delete</button><button type="button" data-bl="back" hidden>Bring the deleted bill back</button></div>
+  </form>
+  <section class="bl-main" data-bl="main" aria-label="One month">
+    <div class="bl-turn"><button type="button" data-bl="earlier" aria-label="Month before">‹</button><strong data-bl="which" translate="no" role="status"></strong><button type="button" data-bl="later" aria-label="Month after">›</button></div>
+    <div class="bl-top"><span class="bl-ring" data-bl="ring" aria-hidden="true"></span><div><p class="bl-sum" data-bl="sum" role="status"></p><p class="bl-all" data-bl="all"></p></div></div>
+    <ul class="bl-list" data-bl="list" aria-label="Your bills"></ul>
+    <p class="bl-said" data-bl="said" role="status"></p>
+    <div class="bl-acts"><button type="button" class="bl-gold" data-bl="add">New bill</button><button type="button" data-bl="undo">Undo</button></div>
+  </section>
+  <section class="bl-side" data-bl="side" tabindex="0" aria-label="What it all costs">
+    <dl class="bl-stats"><div><dd data-bl="amonth" translate="no"></dd><dt>a month, on average</dt></div><div><dd data-bl="ayear" translate="no"></dd><dt>a year</dt></div><div><dd data-bl="selves" translate="no"></dd><dt>pays itself, a month</dt></div></dl>
+    <h4>The year ahead</h4>
+    <div class="bl-year" data-bl="year" role="group" aria-label="Press a month to see it"></div>
+    <h4>What costs the most in a year</h4>
+    <ol class="bl-most" data-bl="most"></ol>
+  </section>
 </dialog>
 <dialog id="habits" class="pulse habits" aria-labelledby="habits-title">
   <header class="pulse-bar">
