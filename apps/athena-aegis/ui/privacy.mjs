@@ -44,6 +44,7 @@ export const KEPT = Object.freeze([
   { id: "scores", label: "The players and points of your score keeper", keys: ["athena.scores.v1"], one: "player", many: "players", open: "nav-scores" },
   { id: "wheel", label: "The names and choices on your spinning wheel", keys: ["athena.wheel.v1"], one: "entry", many: "entries", open: "nav-wheel" },
   { id: "wallcal", label: "The days you wrote on your wall calendar", keys: ["athena.wallcal.v1"], one: "calendar", many: "calendars", open: "nav-wallcal" },
+  { id: "prompter", label: "The words on your teleprompter", keys: ["athena.prompter.v1"], one: "script", many: "scripts", open: "nav-prompter" },
   { id: "bills", label: "Your bills, what they cost and which are paid", keys: ["athena.bills.v1"], one: "bill", many: "bills", open: "nav-bills" },
   { id: "habits", label: "Your habits and the days you did them", keys: ["athena.habits.v1"], one: "habit", many: "habits", open: "nav-habits" },
   { id: "beats", label: "The beats you made", keys: ["athena.beats.v1"], one: "beat", many: "beats", open: "nav-beats" },
@@ -85,6 +86,8 @@ export function countKept(kind, storage) {
     if (raw === null) return total;
     let value; try { value = JSON.parse(raw); } catch { return total + 1; }
     if (kind.id === "chess" || kind.id === "resume" || kind.id === "places" || value === null || typeof value !== "object") return total + 1;
+    // The words on it, and the ones from before; its pace alone is nothing kept.
+    if (kind.id === "prompter") return total + [value.text, value.before].filter(text => typeof text === "string" && text.trim()).length;
     // The photo belongs to the one open puzzle.
     if (kind.id === "jigsaw") return total + (Array.isArray(value.games) ? value.games.length : 0);
     // One for each kind; the words lately used lie beside them.

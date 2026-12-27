@@ -250,6 +250,8 @@ import { createHabitsView } from "./habits-view.mjs";
 import { bellRule, createBills } from "./bills-logic.mjs";
 import { answerBill, parseBillRequest } from "./bills-source.mjs";
 import { createBillsView } from "./bills-view.mjs";
+import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
+import { createPrompterView } from "./prompter-view.mjs";
 import { nearAnswer, parseNearRequest } from "./near-source.mjs";
 import { createNearView } from "./near-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
@@ -2071,7 +2073,7 @@ async function takeFloorWords(text){
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
   if(isStop(text))bell.stop();
-  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!takesBack(text,true)){
+  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
     return;
   }
@@ -2140,7 +2142,7 @@ async function hearUtterance(audio){
   text=withoutName(text);
   // In the kitchen "be quiet" ends her reading along and "stop" a ringing timer: the microphone stays open for "next".
   if(isStop(text))bell.stop();
-  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
+  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
@@ -2217,6 +2219,7 @@ function receiveVoiceTranscript(text,isFinal){
   if(metronomeView.hear(plan.text)){renderVoiceIn();return plan;}
   if(wheelView.hear(plan.text)){renderVoiceIn();return plan;}
   if(beatsView.hear(plan.text)){renderVoiceIn();return plan;}
+  if(prompterView.hear(plan.text)){renderVoiceIn();return plan;}
   if(roomplanView.hear(plan.text)){renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
@@ -4483,6 +4486,7 @@ const forgetKept={
   beats(){beatsView.forget();},
   habits(){habitsView.forget();},
   bills(){billsView.forget();},
+  prompter(){prompterView.forget();},
   resume(){resumeView.forget();},
   invoices(){invoiceView.forget();},
   flash(){flashView.forget();},
@@ -5272,15 +5276,21 @@ async function handleWordRequest(request,content,t,options={}){
 }
 // LAW-1: the law in plain words. Only the search words on the page go out, never the question.
 const documentPlain=doc=>doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n\n");
+/** The words of a file somebody chose. */
+const wordsOfFile=async file=>{if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB.");return documentPlain(await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{scans:createTextReader}));};
 const law=createLaw($("law"),{
   storage:deviceStorage,native:nativeAvailable,permission:()=>state.toolPermissions["web-fetch"],feed:lawFeed,key:lawKeyCall,now:()=>new Date(),
   search:async words=>{const url=webSearchUrl(words);return searchHits((await webFetch({url})).text,url);},readPage:readWebPage,
   ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,autoSpeak:()=>state.voice.autoSpeak||talking(),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},page:openPage,copy:copyText,
-  read:async file=>{if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB.");return documentPlain(await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{scans:createTextReader}));},
+  read:wordsOfFile,
   saveWord:async(name,text)=>{const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);if(!made)throw new Error("There is nothing to save yet.");return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));},
 });
 $("nav-law").addEventListener("click",()=>{closeMenu();law.open();});
+// PROMPTER-1: talking with her ends when the words begin to roll, or she would answer the speech. Her name still reaches her.
+const promptable=file=>{const t=current();return lastScript(t?.messages,t?.document?documentPlain(t.document):"",file);};
+const prompterView=createPrompterView($("prompter"),{storage:deviceStorage(),translate:inLanguage,last:()=>lastScript(current()?.messages),read:wordsOfFile,quiet(){stopTalking();stopMic();if(state.speechStream==="speaking")stopSpeech();}});
+$("nav-prompter").addEventListener("click",()=>{closeMenu();prompterView.open();});
 function handleLawRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"law"};
@@ -5897,6 +5907,9 @@ async function sendMessage(options={}){
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
+  // PROMPTER-1: the words go on it as they were typed, so `content` comes first.
+  const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
+  if(promptWish){const pt=current();if(pt){const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
   // PDF-WORD-1: "turn this PDF into Word" takes the one in this chat. "It" means the PDF only right after it was added.
   const writerHere=()=>{const wt=current();return{here:!!wordHere(wt),pdf:pdfHere(wt)?wt.document?.since===wt.messages.length?"new":true:false};};
@@ -7552,5 +7565,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ]),3000);

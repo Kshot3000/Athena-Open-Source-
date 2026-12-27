@@ -85,6 +85,7 @@
 <link rel="stylesheet" href="./beats.css">
 <link rel="stylesheet" href="./habits.css">
 <link rel="stylesheet" href="./bills.css">
+<link rel="stylesheet" href="./prompter.css">
 <link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
@@ -255,6 +256,7 @@
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
           <button type="button" id="nav-recorder" class="ability" aria-haspopup="dialog" aria-controls="recorder"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recorder.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Voice recorder</b></strong><span class="ability-line">Say it, and she writes it down</span></span></button>
+          <button type="button" id="nav-prompter" class="ability" aria-haspopup="dialog" aria-controls="prompter"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-prompter.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Teleprompter</b></strong><span class="ability-line">Your words in large letters, rolling while you talk</span></span></button>
           <button type="button" id="nav-jobs" class="ability" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Long jobs</b></strong><span class="ability-line">Research that ends in a report</span></span></button>
           <button type="button" id="nav-watch" class="ability" aria-haspopup="dialog" aria-controls="watch"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-watch.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Page watch</b></strong><span class="ability-line">Know when a page or a price changes</span></span></button>
           <button type="button" id="nav-sites" class="ability" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Websites</b></strong><span class="ability-line">She fills in forms and compares prices</span></span></button>
@@ -2768,6 +2770,38 @@
     <section><h3>Put something in</h3><div class="rp-chips" data-rp="groups" role="group" aria-label="What kind of thing"></div><div class="rp-things" data-rp="things"></div></section>
   </div>
   <div class="rp-acts" data-rp="acts"><button type="button" class="rp-gold" data-rp="see">See it in 3D</button><button type="button" data-rp="save">Save picture</button><button type="button" data-rp="undo">Undo</button></div>
+</dialog>
+<dialog id="prompter" class="pulse prm" aria-labelledby="prompter-title" data-page="write">
+  <header class="pulse-bar">
+    <h2 id="prompter-title" tabindex="-1">Teleprompter</h2>
+    <button type="button" class="pulse-close" data-prm="close" aria-label="Close Teleprompter">×</button>
+  </header>
+  <section class="prm-write" data-prm="write" aria-label="Your words">
+    <img class="start-art" src="./assets/start/prompter.webp" alt="" loading="lazy">
+    <h3>What do you want to say?</h3>
+    <p class="start-words">For a video, a toast or a class: your words roll up the screen in large letters while you talk.</p>
+    <textarea data-prm="words" translate="no" dir="auto" aria-label="Your words" placeholder="Paste or type your words here" spellcheck="true"></textarea>
+    <p class="prm-long" data-prm="long" role="status"></p>
+    <div class="prm-chips"><button type="button" data-prm="open">Open a file</button><button type="button" data-prm="last">Use her last answer</button><button type="button" data-prm="example">Try an example</button><button type="button" data-prm="clear">Clear</button><button type="button" data-prm="back">Bring back the one before</button><input type="file" data-prm="file" accept=".pdf,.docx,.txt,.md,text/plain" hidden></div>
+    <div class="prm-go"><div class="prm-step" role="group" aria-label="How fast you talk"><button type="button" data-prm="slower" aria-label="Slower">−</button><span data-prm="pace"></span><button type="button" data-prm="faster" aria-label="Faster">+</button></div><button type="button" class="prm-gold" data-prm="start">Start</button></div>
+    <p class="prm-said" data-prm="said" role="status"></p>
+  </section>
+  <section class="prm-roll" data-prm="roll" aria-label="Rolling words" hidden>
+    <div class="prm-stage" data-prm="stage"><div class="prm-sight"><div class="prm-text" data-prm="text" translate="no"></div></div><i class="prm-mark" aria-hidden="true"></i></div>
+    <b class="prm-count" data-prm="count" aria-hidden="true" translate="no" hidden></b>
+    <div class="prm-bar">
+      <div class="prm-far"><input type="range" data-prm="far" min="0" max="1000" step="1" value="0" aria-label="How far along"><span data-prm="left" data-shown=""></span></div>
+      <p class="prm-told" data-prm="told" role="status"></p>
+      <div class="prm-tools">
+        <button type="button" data-prm="edit">Change the words</button>
+        <button type="button" data-prm="top">From the top</button>
+        <button type="button" class="prm-gold" data-prm="play">Roll</button>
+        <div class="prm-step" role="group" aria-label="How fast you talk"><button type="button" data-prm="rollslower" aria-label="Slower">−</button><span data-prm="rollpace"></span><button type="button" data-prm="rollfaster" aria-label="Faster">+</button></div>
+        <div class="prm-step" role="group" aria-label="Size of the letters"><button type="button" data-prm="less" aria-label="Smaller letters">−</button><span class="prm-aa" aria-hidden="true" translate="no">Aa</span><button type="button" data-prm="more" aria-label="Larger letters">+</button></div>
+        <button type="button" data-prm="mirror" title="For a pane of glass in front of the camera">Mirror</button>
+      </div>
+    </div>
+  </section>
 </dialog>
 <dialog id="bills" class="pulse bills" aria-labelledby="bills-title">
   <header class="pulse-bar">
