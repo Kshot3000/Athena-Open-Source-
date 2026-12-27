@@ -10178,7 +10178,6 @@ export default {
   "{} words, about {} to say": "{} parole, circa {} da dire",
   "Words in [square brackets] are notes for you: shown, not counted": "Le parole tra [parentesi quadre] sono note per te: si vedono, ma non si contano",
   "{} words a minute": "{} parole al minuto",
-  "Time left: {}": "Restano {}",
   "You talked for {}.": "Hai parlato per {}.",
   "There is no room left on this device to keep these words. They stay here until you close the page.": "Su questo dispositivo non c’è più spazio per queste parole. Restano qui finché non chiudi la pagina.",
   "This is very long. Only the first part fits here.": "È molto lungo. Qui entra solo la prima parte.",
