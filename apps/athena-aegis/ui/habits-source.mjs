@@ -98,10 +98,15 @@ export function planWords({ days, times }, words = text => text) {
   if (times) return words(times === 1 ? "Once a week" : `${times} times a week`);
   return days.length === 7 ? words("Every day") : days.join() === "1,2,3,4,5" ? words("Every weekday") : days.join() === "0,6" ? words("Every weekend") : [1, 2, 3, 4, 5, 6, 0].filter(day => days.includes(day)).map(day => words(WEEKDAY[day])).join(", ");
 }
+/** The detail screen draws the number separately, including zero. */
+export function runUnit(habit, run) {
+  const unit = habit.times ? "week" : habit.days.length === 7 ? "day" : "time";
+  return `${unit}${run === 1 ? "" : "s"} in a row`;
+}
+
 /** "12 days in a row", or "" for none. */
 export function runWords(habit, run) {
-  if (!run) return ""; if (habit.times) return run === 1 ? "1 week in a row" : `${run} weeks in a row`;
-  return habit.days.length === 7 ? run === 1 ? "1 day in a row" : `${run} days in a row` : run === 1 ? "1 time in a row" : `${run} times in a row`;
+  return run ? `${run} ${runUnit(habit, run)}` : "";
 }
 
 /** Does what was said. @param words turns a text into the owner's language  @returns {{text, open, id, form}} */
