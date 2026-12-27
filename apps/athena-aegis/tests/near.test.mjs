@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { nearAnswer, parseNearRequest } from "../ui/near-source.mjs";
-import { ENDS, PIECE, places, sizeWords } from "../ui/near-view.mjs";
+import { ENDS, PIECE, fileKind, places, sizeWords } from "../ui/near-view.mjs";
 import { asksDevices } from "../ui/app-asks.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 
@@ -32,6 +32,7 @@ test("devices stand apart around the orb, and many are a list", () => {
 });
 test("sizes are said as a person says them", () => { assert.deepEqual([0, 999, 1500, 2_400_000, 48_000_000, 3_210_000_000].map(sizeWords), ["0 B", "999 B", "1.5 KB", "2.4 MB", "48 MB", "3.2 GB"]); assert.equal(PIECE % 3, 0); });
 
+test("a file has the sign of what it is", () => { assert.deepEqual(["Beach.JPG", "a.b.mp4", "song.flac", "all.zip", "Plan.pdf", "README", "jpg"].map(fileKind), ["picture", "film", "sound", "box", "paper", "paper", "paper"]); });
 test("the page and the native side speak of the same things", () => {
   const native = read("../src-tauri/src/near_share.rs"), lib = read("../src-tauri/src/lib.rs"), page = read("../ui/near-view.mjs");
   for (const [, command] of page.matchAll(/"(near_\w+)"/g)) assert.ok(lib.includes(`near_share::${command}`), command);
