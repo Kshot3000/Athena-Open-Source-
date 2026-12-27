@@ -105,7 +105,7 @@ export function readHere(raw) {
 /** What a street map does not know, said once when it was asked for. */
 export const mapGaps = ({ hours, rated } = {}) => hours && rated ? "The map knows no opening hours and no ratings, so check before you go." : hours ? "The map knows no opening hours, so check before you go." : rated ? "The map knows no ratings or prices, so these are the closest ones, not the best." : "";
 /** Said first when a hospital is looked for: a map is the slow way in an emergency. */
-export const mapUrgent = about => /^(?:hospital|urgent care)$/.test(about) ? "In an emergency, call your emergency number right away." : "";
+export const mapUrgent = about => /^(?:urgent care$|hospita|hôpita|ospedal|krankenh)/i.test(about) ? "In an emergency, call your emergency number right away." : "";
 const near = (n, most) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= most;
 const words = (value, most) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "";
 export const readAreas = rows => (Array.isArray(rows) ? rows : []).filter(a => /^[a-z0-9-]{1,40}$/.test(a?.id ?? "") && words(a.name, 80) && near(a.lat, 90) && near(a.lon, 180)).map(a => Object.freeze({ id: a.id, name: words(a.name, 80), lat: a.lat, lon: a.lon, km: Number(a.km) || 10, bytes: Number(a.bytes) || 0, places: Number(a.places) || 0 }));
