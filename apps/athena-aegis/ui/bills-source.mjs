@@ -52,11 +52,13 @@ const CODES = { "€": "EUR", "£": "GBP" };
 /** { cents, money } of what was said; no sign, or a dollar where dollars are used, is the money at home. */
 export function centsOf(said, home = "USD") { const got = moneyOf(said); return got && { cents: Math.round(got.value * 100), money: CODES[got.unit] ?? (got.unit === "$" && !/^(?:USD|CAD|AUD|NZD|SGD|HKD|MXN)$/.test(home) ? "USD" : home) }; }
 
-const AIMLESS = /^(?:it|this|that|these|those|them|one|new|bill|bills|subscription|subscriptions|list|tracker|page|app|reminder|me|us|everything|stuff|due|calendar|all)$/i, TALK = /[?;"\n]|\b(?:because|but|if|so that|how|why|what|when|should|would|could|can|don't|didn't|isn't|too much|than|from last)\b/i;
+const AIMLESS = /^(?:it|this|that|these|those|them|one|new|bill|bills|subscription|subscriptions|list|tracker|page|app|reminder|me|us|everything|stuff|due|calendar|all)$/i, TALK = /[?;"\n]|\b(?:because|but|if|so that|how|why|what|when|should|would|could|can|don't|didn't|isn't|too much|than|from last|about)\b/i;
+/** What comes in, or comes once, is no bill, also with a price and a day. */
+const NO_BILL = /\b(?:salary|income|wages?|pay ?check|pension|allowance|bonus|refund|flights?|tickets?|fine|tax(?:es)?|homework|assignment|project|essay|deposit|baby|score|goal|budget)\b/i;
 /** A name somebody would give a bill, not half a sentence. */
 function nameOf(text) {
   const name = text.replace(/^[\s,:;-]+|[\s,:;-]+$/g, "").replace(/^(?:(?:my|our|the|a|an|for|to|i pay|we pay|i'm paying|we're paying)\b ?)+/i, "").replace(/(?:,? (?:is|are|costs?(?: me| us)?|for|of|at|and|bill|payment|every|each|on|it's|that's))+$/i, "").replace(/^['"“]|['"”]$/g, "").trim();
-  return !name || AIMLESS.test(name) || name.length > NAME_MOST || name.split(" ").length > 5 || TALK.test(name) || /\d{3}|[$€£]/.test(name) ? "" : cleanName(/^electric$/i.test(name) ? "Electricity" : name);
+  return !name || AIMLESS.test(name) || name.includes(",") || name.length > NAME_MOST || name.split(" ").length > 5 || TALK.test(name) || /\d{3}|[$€£]/.test(name) ? "" : cleanName(/^electric$/i.test(name) ? "Electricity" : name);
 }
 const NAME_MOST = 40, KNOWN = /\b(?:netflix|hulu|disney|spotify|apple (?:music|tv|one)|icloud|youtube|amazon prime|prime(?: video)?|hbo|max|paramount|peacock|audible|kindle unlimited|xbox|game ?pass|playstation|nintendo|dropbox|google one|adobe|canva|office 365|microsoft 365|patreon|crunchyroll|dazn|gym|chatgpt|duolingo|tinder|costco|new york times|times|magazine)\b/i;
 
@@ -111,7 +113,7 @@ export function parseBillRequest(content, bills = null, now = new Date()) {
     }
     // Said, not ordered: it has to be a price that comes again, with the day it is due, or somebody who has bills here.
     const told = /^(?:my|our|the|i pay|we pay|i'm paying|\p{L}[\p{L}' ]{1,40}? (?:is|costs?|bill)\b)/iu.test(plain) ? readBill(plain, { now, home }) : null;
-    if (told?.name && !told.odd && told.cents !== null) {
+    if (told?.name && !NO_BILL.test(told.name) && !told.odd && told.cents !== null) {
       const [known] = meant(told.name, list);
       if (known && (told.every ?? known.every) === known.every && told.first === null && /\b(?:is|costs?|pay)\b/i.test(plain) && (told.every || /\bbill\b/i.test(plain))) return { do: "price", ids: [known.id], cents: told.cents, money: told.money };
       if (known && told.first !== null) return { do: "add", ...told, name: known.name };
