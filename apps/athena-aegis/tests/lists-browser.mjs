@@ -59,6 +59,15 @@ for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(ea
   for (const text of ["Bread", "6 apples", "Toothpaste", "Batteries"]) assert.ok((await rows()).includes(text), text);
   assert.ok(await page.locator("#lists .lists-shelf").count() > 3, "shelves");
   await page.waitForTimeout(700); await shot(`${name}-2-shopping`);
+  // LISTS-PHONE-1: a narrow screen has the shelf over its things, so no word breaks; and only the list scrolls, never the whole window.
+  const still = () => page.$eval("#lists", node => node.scrollHeight - node.clientHeight); assert.equal(await still(), 0);
+  if (name === "phone") {
+    assert.equal(await page.locator("#lists .lists-shelf").first().isVisible(), false, "nothing stands beside the words");
+    assert.match(await page.$eval('#lists [data-lists="open"] ul', node => getComputedStyle(node, "::before").content), /Fruit and vegetables/);
+    assert.ok(await page.$$eval('#lists [data-lists="open"] .lists-text', all => all.every(node => node.getBoundingClientRect().height < 50)), "one line each");
+    await page.setViewportSize({ width: 360, height: 520 }); assert.equal(await still(), 0, "a short screen, or one with the keyboard open");
+    assert.ok(await page.$eval('#lists [data-lists="open"]', node => node.parentElement.scrollHeight > node.parentElement.clientHeight)); await page.setViewportSize(PHONE.viewport);
+  } else assert.equal(await page.locator("#lists .lists-shelf").first().isVisible(), true);
   await press("Milk"); await press("6 apples"); await page.waitForTimeout(1200);
   assert.ok(!(await rows()).includes("Milk")); assert.ok(!(await left(page, "shopping")).includes("Milk"));
   // Change a thing by pressing on its words.
@@ -75,6 +84,7 @@ for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(ea
   await add("tent, sleeping bags, a torch"); assert.deepEqual(await rows(), ["Tent", "Sleeping bags", "A torch"]);
   await page.click(ui("rename")); await page.fill("#lists .lists-head input", "Lake trip"); await page.keyboard.press("Enter");
   assert.equal(await page.textContent(ui("name")), "Lake trip");
+  if (name === "phone") assert.equal(await page.$$eval("#lists .lists-head button", all => new Set(all.filter(node => !node.hidden).map(node => node.offsetTop)).size), 1, "one line of buttons");
   for (const text of ["Tent", "Sleeping bags", "A torch"]) await press(text);
   await page.waitForTimeout(1700); assert.equal(await page.textContent(ui("count")), "All done"); await shot(`${name}-5-whole`);
   assert.equal(await page.locator("#lists .lists-sky").evaluate(node => node.hasAttribute("data-whole")), true);
