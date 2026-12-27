@@ -61,10 +61,27 @@ for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   if (name === "desktop") { await p.click("[data-map=route]"); await p.waitForSelector("[data-map=way]:not([hidden])"); await p.click("[data-map=done]"); assert.ok(await p.isHidden("[data-map=way]")); }
   await p.click("[data-map=close]"); await view.say("directions from Millennium Park to CVS Pharmacy by bike"); await p.waitForFunction(() => /By bike from .+ to .+ it is .+, about \d+ min/.test(document.getElementById("messages").textContent));
   assert.match(await p.innerText(".streets-modes [aria-pressed=true]"), /By bike/); await p.click("[data-map=close]");
+  // NEAR-ME-1: the owner's own spot, the nearest from there, and the way to it in one more sentence.
+  await view.say("find Millennium Park on my offline map"); await p.waitForSelector("[data-map=me]:visible"); await p.click("[data-map=me]"); assert.equal(await p.getAttribute("[data-map=me]", "aria-pressed"), "true");
+  assert.match(await p.innerText("[data-map=status]"), /start from here now/); assert.equal(await p.locator(".map-me").count(), 1); await p.waitForTimeout(wait); await view.shot(`${name}-here`); await p.click("[data-map=close]");
+  await view.say("best pharmacy near me open now"); await p.waitForFunction(() => /CVS Pharmacy is the closest, .+ from 201 East Randolph Street in a straight line\. Then comes Walgreens \(.+\)\. The map knows no opening hours and no ratings/.test(document.getElementById("messages").textContent)); await p.waitForTimeout(wait); await view.shot(`${name}-near-me`);
+  await p.click("[data-map=close]"); await view.say("how do I get there on foot"); await p.waitForFunction(() => /On foot from 201 East Randolph Street to CVS Pharmacy it is/.test(document.getElementById("messages").textContent)); await p.click("[data-map=close]");
+  await view.say("take me to the nearest pharmacy"); await p.waitForFunction(() => /to CVS Pharmacy it is/.test(document.getElementById("messages").textContent.split("take me to the nearest pharmacy")[1] ?? "")); await p.click("[data-map=close]");
   await view.say("where is the nearest pharmacy?"); await p.waitForFunction(() => /the closest, .+ in a straight line/.test(document.getElementById("messages").textContent));
   if (process.env.MAP_SERVER) { await p.click("[data-map=world]"); await p.waitForTimeout(6000); await view.shot(`${name}-world`); }
   if (name === "phone") await p.click("[data-map=browse]"); await p.click("[data-map=clear]"); await p.click(".map-gone"); await p.click(".map-gone"); await p.waitForSelector("#map[data-stage=get]"); assert.ok(calls().includes("map_remove"));
   assert.deepEqual(view.errors, []); await view.context.close();
+  // NEAR-ME-1: with no map here, the question waits for it and is answered by itself. The town is known, or it is asked for.
+  for (const known of [true, false]) {
+    here = false; const next = await app.open(options, { storage: known ? { "athena.now.place.v1": JSON.stringify({ name: "Chicago", region: "Illinois", lat: 41.88, lon: -87.63 }) } : {}, init: () => { globalThis.matchMedia = (real => q => /reduced-motion/.test(q) ? Object.assign(new EventTarget(), { matches: true, media: q, addListener() {}, removeListener() {} }) : real.call(globalThis, q))(globalThis.matchMedia); } }), { page: q } = next; q.setDefaultTimeout(120_000);
+    const chat = part => q.waitForFunction(words => document.getElementById("messages").textContent.includes(words), part);
+    await next.say("pharmacies near me");
+    if (known) await chat("For that I need the street map of Chicago on this device once"); else { await chat("Which town are you in?"); await q.fill("[data-map=where]", "Chicago"); await q.press("[data-map=where]", "Enter"); }
+    await q.waitForFunction(() => /^Download \d/.test(document.querySelector("[data-map=go]").textContent) && /go on with what you asked/.test(document.querySelector("[data-map=status]").textContent)); assert.ok(!next.calls.some(c => c[0] === "map_download"), "only the button downloads"); if (known) { await q.waitForTimeout(400); await next.shot(`${name}-first`); }
+    await q.click("[data-map=go]"); await chat("from the middle of Chicago in a straight line"); await chat("I only know your town."); await q.waitForSelector(".map-pin[data-on]");
+    assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem("athena.map.here.v1"))?.name ?? null), known ? null : "Chicago"); assert.equal(await q.locator(".map-me").count(), 0);
+    assert.equal(next.calls.filter(c => /^qwen_chat/.test(c[0])).length, 0); assert.deepEqual(next.errors, []); await next.context.close();
+  }
 }
 await app.close(); console.log("Maps view: choose, size, download, draw, find, the way with every turn, ten minutes on foot and remove all work.");
 process.exit(0);

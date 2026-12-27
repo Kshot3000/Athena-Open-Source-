@@ -9,6 +9,16 @@ press the button. After that it works with no internet.
 - "Find coffee near Millennium Park", "where is the nearest pharmacy?" and the search
   box look through the saved places. Results are numbered on the map with their distance
   in a straight line.
+- **Near me**: "restaurants near me", "nearest pharmacy", "best pizza near me", "is there
+  a Starbucks nearby", "how do I get to the airport". She names the closest with its
+  distance, then the next two. "How do I get there" is the way to the one she named.
+  With no map of your town yet, she shows its size, and once you press Download she goes
+  on with the question by herself. The five other languages know the plain wordings.
+- **I'm here** on a place's card marks the spot that "near me" and directions start from.
+  Press it again to forget it. Until then she counts from the middle of your town (the one
+  kept for the weather, or the one you type) and says so.
+- Dishes work as well: pizza, sushi, tacos, Thai, Indian, barbecue and about thirty more,
+  by what the map says they cook or by the name of the place.
 - Tap a place to see what it is and its address, or to ask Athena about it. Tap any
   street to get the address of that spot.
 - **Directions**: "directions from Navy Pier to Wrigley Field", or the Directions button.
@@ -47,12 +57,14 @@ press the button. After that it works with no internet.
 
 Only two things go online: the name of a town when you look it up (to Open-Meteo), and
 the request for the bytes of the area (to the public file's server). Both are listed in
-Privacy, and "stay offline" stops them. Searching and moving around stay on the device.
+Privacy, and "stay offline" stops them. Searching and moving around stay on the device,
+and so does the spot marked with **I'm here** (listed in Privacy under places you typed).
 
 ## Limits
 
-- She does not know where you are: "nearest" counts from the middle of the map, or from
-  the place you name, and directions need a start that you type or tap.
+- She cannot sense where you are: "near me" counts from the spot you marked or the middle
+  of your town, and directions need a start that you mark, type or tap.
+- The map knows no opening hours, ratings or prices, and she says so when asked for them.
 - Directions know no traffic, no closed roads and no turn bans, and times are estimates.
   The map's squares carry none of that. Go by the signs.
 - A way must lie inside the saved areas. If part of it would leave them, she says so.
