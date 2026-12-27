@@ -62,6 +62,8 @@ mod quick_lane;
 mod context_plan;
 mod recap;
 mod pc_check;
+#[cfg_attr(target_os = "android", allow(dead_code))]
+mod engine_cards;
 mod pc_files;
 mod pc_models;
 mod backup;
@@ -208,14 +210,19 @@ struct Engine {
     /// Why the server stopped by itself. Kept until the next start, so the
     /// reason does not vanish at the next look.
     stopped: Option<&'static str>,
+    /// BRAIN-CARD-1: the graphics cards that gave out since the app was opened,
+    /// one entry for each time, and what this server was told about them.
+    lost: Vec<String>,
+    cards: engine_cards::Cards,
 }
 
 impl Engine {
     fn running(&self) -> bool { self.child.is_some() || self.hexagon }
 
     /// The server ended by itself. Keep why, and decide whether the next start
-    /// still gets the photo file.
-    fn ended_by_itself(&mut self) {
+    /// still gets the photo file, and which graphics card gave out if `log`,
+    /// the end of its log, names one.
+    fn ended_by_itself(&mut self, log: &str) {
         self.child = None;
         self.port = None;
         self.api_key = None;
@@ -226,6 +233,9 @@ impl Engine {
         self.stopped = Some(if had_eyes && photo_file_to_blame(self.was_ready, self.looking, again) {
             self.vision_failed = true;
             "Athena's brain stopped while it had its photo file loaded, which needs 1 to 2 GB more memory. Start it again to run without photos."
+        } else if let lost @ [_, ..] = engine_cards::lost_in(log).as_slice() {
+            self.lost.extend_from_slice(lost);
+            "Athena's brain stopped by itself because a graphics card gave out. Start it again. If it keeps stopping, close other programs that use the graphics card."
         } else {
             "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."
         });
@@ -486,7 +496,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
         let mut inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
         if let Some(child) = inner.child.as_mut() {
             if child.try_wait().map_err(|_| "Runtime status unavailable")?.is_some() {
-                inner.ended_by_itself();
+                inner.ended_by_itself(&engine_cards::log_end(runner_log_path().as_deref()));
             }
         }
         if let Some(why) = inner.stopped.filter(|_| !inner.running()) { return Ok(view("error", why)); }
@@ -858,15 +868,16 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     };
 
     let try_vision = { let inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?; !(inner.vision_failed && inner.brain == brain) };
-    let (model, runtime, eyes) = tauri::async_runtime::spawn_blocking(move || {
+    let lost = state.engine.lock().map_err(|_| "Runtime lock unavailable")?.lost.clone();
+    let (model, runtime, eyes, cards) = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(target_os = "android")]
-        { let _ = (app, try_vision);
+        { let _ = (app, try_vision, lost);
           let prepared = android_bundle::prepare();
           // Best-effort: stage the bundled voice beside the model so
           // the first spoken answer does not wait on extraction. A
           // voice failure never blocks Qwen starting.
           if prepared.is_ok() { let _ = android_bundle::prepare_voice(); }
-          prepared.map(|(model, runtime)| (model, runtime, None::<PathBuf>)) }
+          prepared.map(|(model, runtime)| (model, runtime, None::<PathBuf>, engine_cards::Cards::Any)) }
         #[cfg(not(target_os = "android"))]
         {
             let (bundled, runtime) = files(&app)?;
@@ -886,7 +897,13 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
                 .and_then(|m| packs::vision_file(&app, m.id))
                 .filter(|(path, sha256)| verify_file(path, sha256).is_ok())
                 .map(|(path, _)| path);
-            Ok::<_, String>((model, runtime, eyes))
+            // BRAIN-CARD-1: with one card that never gave out there is nothing to choose.
+            let own = pc_check::own_cards();
+            let cards = if lost.is_empty() && own.len() < 2 { engine_cards::Cards::Any } else {
+                let files: Vec<&Path> = [Some(model.as_path()), eyes.as_deref()].into_iter().flatten().collect();
+                engine_cards::choose(&engine_cards::ask(&runtime), &own, &lost, engine_cards::need_mib(&files))
+            };
+            Ok::<_, String>((model, runtime, eyes, cards))
         }
     }).await.map_err(|_| "Model verification was interrupted")??;
 
@@ -917,11 +934,13 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
         let window = context;
         #[cfg(not(target_os = "android"))]
         let window = context + thinking_room(chosen.id);
-        let args = runner_args(model.to_str().ok_or("Invalid model path")?,
+        let mut args = runner_args(model.to_str().ok_or("Invalid model path")?,
             port, &key, window, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
             eyes.as_deref().and_then(Path::to_str));
+        args.extend(cards.args());
         let child = spawn_runner(&runtime, &args, runner_log_path())?;
         inner.child = Some(child);
+        inner.cards = cards;
         inner.stopped = None;
         inner.port = Some(port);
         inner.brain = brain;
@@ -1592,10 +1611,11 @@ async fn local_qwen_reply(
         // A residual context overflow (estimator vs the server's real
         // tokenizer) must not surface as the opaque generic error.
         let body = response.text().await.unwrap_or_default();
+        if engine_cards::cannot_compute(&body) { return Err(CANNOT_COMPUTE.into()); }
         if body.contains("exceed_context_size_error") {
             return Err("This conversation is longer than the local model's memory can hold. Athena already trims older messages automatically; shorten the current message or start a new chat.".into());
         }
-        return Err("Local Qwen runtime returned an error".into());
+        return Err(RUNTIME_ERROR.into());
     }
     let result = read_local_json(response).await?;
     // CYCLE 2026-12-07 (HERMES live test): the trace can starve the
@@ -1699,6 +1719,38 @@ fn looked(state: &AppState, result: &Result<ChatResponse, String>) {
 }
 const NO_ANSWER: &str = "Qwen did not respond on this device";
 const BROKE_OFF: &str = "Local model response interrupted";
+const STALLED: &str = "Qwen stopped responding mid-answer";
+const RUNTIME_ERROR: &str = "Local Qwen runtime returned an error";
+const CANNOT_COMPUTE: &str = "Local Qwen runtime returned an error: it cannot compute any more";
+
+/// BRAIN-CARD-1: a server whose graphics card gave out keeps running and fails
+/// every later question the same way. It is ended here, so that it counts as
+/// stopped: the window then starts her again and asks the lost question once
+/// more (ui/self-wake.mjs). `port` is the server that was asked.
+async fn end_when_broken(state: &AppState, port: Option<u16>, log: Option<&Path>, result: Result<ChatResponse, String>) -> Result<ChatResponse, String> {
+    let why = match &result { Err(why) if [CANNOT_COMPUTE, RUNTIME_ERROR, STALLED].contains(&why.as_str()) => why, _ => return result };
+    let log = engine_cards::log_end(log);
+    if why == CANNOT_COMPUTE || !engine_cards::lost_in(&log).is_empty() {
+        let child = {
+            let mut inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
+            let child = if port.is_some() && inner.port == port { inner.child.take() } else { None };
+            if child.is_some() { inner.ended_by_itself(&log); }
+            child
+        };
+        if let Some(mut child) = child {
+            let _ = child.kill();
+            // Its memory has to be free before the next one starts. A driver
+            // that hangs must not hold her up for ever.
+            for _ in 0..50 {
+                if !matches!(child.try_wait(), Ok(None)) { break; }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            return Err(BROKE_OFF.into());
+        }
+    }
+    if why == CANNOT_COMPUTE { Err(RUNTIME_ERROR.into()) } else { result }
+}
+fn engine_port(state: &AppState) -> Option<u16> { state.engine.lock().ok().and_then(|inner| inner.port) }
 
 /// Validate a chat request and fit it to the local window: the trusted
 /// system prompt first, user/assistant turns only, current user turn last.
@@ -1949,6 +2001,7 @@ async fn qwen_chat(mut request: ChatRequest, state: State<'_, AppState>) -> Resu
     let (messages, reasoning, _) = prepare_chat(&request, &[], &[], context)?;
     let state = &*state;
     looking(state, request.messages.iter().any(|m| m.image.is_some()));
+    let port = engine_port(state);
     let result = with_cancel(state, async {
         let connection = qwen_connection(state).await?;
         let (content, timings) = local_qwen_reply(
@@ -1960,6 +2013,7 @@ async fn qwen_chat(mut request: ChatRequest, state: State<'_, AppState>) -> Resu
         };
         Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call: None, stats: timings.as_ref().and_then(|t| reply_stats(t, context)), timings, quick: false, cut: false })
     }).await;
+    let result = end_when_broken(state, port, runner_log_path().as_deref(), result).await;
     looked(state, &result);
     result
 }
@@ -2098,10 +2152,11 @@ async fn stream_body(
         .send().await.map_err(|_| NO_ANSWER.to_string())?;
     if !response.status().is_success() {
         let body = response.text().await.unwrap_or_default();
+        if engine_cards::cannot_compute(&body) { return Err(CANNOT_COMPUTE.into()); }
         if body.contains("exceed_context_size_error") {
             return Err("This conversation is longer than the local model's memory can hold. Athena already trims older messages automatically; shorten the current message or start a new chat.".into());
         }
-        return Err("Local Qwen runtime returned an error".into());
+        return Err(RUNTIME_ERROR.into());
     }
     let mut gate = stream_gate::StreamGate::new();
     if let Some(question) = body["messages"].as_array().and_then(|all| all.iter().rev().find(|m| m["role"] == "user"))
@@ -2114,7 +2169,7 @@ async fn stream_body(
     let budget = body["reasoning_budget_tokens"].as_i64();
     'read: loop {
         let next = tokio::time::timeout(STREAM_STALL, response.chunk()).await
-            .map_err(|_| "Qwen stopped responding mid-answer".to_string())?
+            .map_err(|_| STALLED.to_string())?
             .map_err(|_| BROKE_OFF.to_string())?;
         let Some(bytes) = next else { break };
         total += bytes.len();
@@ -2123,8 +2178,8 @@ async fn stream_body(
             match stream_gate::sse_data(&line) {
                 Some(Err(())) => break 'read,
                 Some(Ok(chunk)) => {
-                    if chunk.get("error").is_some() {
-                        return Err("Local Qwen runtime returned an error".into());
+                    if let Some(error) = chunk.get("error") {
+                        return Err(if engine_cards::cannot_compute(&error.to_string()) { CANNOT_COMPUTE } else { RUNTIME_ERROR }.into());
                     }
                     // PHONE-SPEED-1: the final chunk carries the
                     // server's timings; the first real delta is the
@@ -2218,6 +2273,7 @@ async fn qwen_chat_stream(
     let state = &*state;
     let emit = move |event: StreamEvent| { let _ = on_event.send(event); };
     looking(state, request.messages.iter().any(|m| m.image.is_some()));
+    let port = engine_port(state);
     let result = with_cancel(state, async {
         let connection = qwen_connection(state).await?;
         let (done, timings, cut) = local_qwen_stream(
@@ -2231,6 +2287,7 @@ async fn qwen_chat_stream(
         };
         Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call, stats, timings, quick: false, cut })
     }).await;
+    let result = end_when_broken(state, port, runner_log_path().as_deref(), result).await;
     looked(state, &result);
     result
 }
@@ -2712,7 +2769,8 @@ async fn quick_reply(
     emit: &(dyn Fn(StreamEvent) + Send + Sync),
 ) -> Result<ChatResponse, String> {
     let messages = prepare_quick(request)?;
-    with_cancel(state, async {
+    let (port, helper) = (engine_port(state), quick_helper(state).is_some());
+    let result = with_cancel(state, async {
         let (connection, model, context) = quick_connection(state).await?;
         let (mut gate, timings) = stream_body(
             &state.client, &connection, quick_body(&connection.model, &messages), emit).await?;
@@ -2726,7 +2784,13 @@ async fn quick_reply(
         };
         let stats = timings.as_ref().and_then(|t| reply_stats(t, context));
         Ok(ChatResponse { content, model, mode: request.mode.clone(), tool_call: None, stats, timings, quick: true, cut: false })
-    }).await
+    }).await;
+    // The second 4B is only let go: the window asks the full brain next.
+    if helper {
+        if matches!(&result, Err(why) if why == CANNOT_COMPUTE) { stop_quick_helper(state); }
+        return result;
+    }
+    end_when_broken(state, port, runner_log_path().as_deref(), result).await
 }
 
 fn stop_quick_helper(state: &AppState) {
@@ -2771,6 +2835,8 @@ async fn start_quick_helper(app: &AppHandle, state: &AppState) -> Result<&'stati
         port, &key, quick_lane::HELPER_CONTEXT_TOKENS, false,
         std::thread::available_parallelism().map_or(8, |n| n.get()), None);
     args.extend(["--parallel".to_string(), "1".to_string()]);
+    // BRAIN-CARD-1: it stays off a card that gave out, as the big one does.
+    args.extend(state.engine.lock().map_err(|_| "Runtime lock unavailable")?.cards.args());
     {
         let mut inner = state.quick.lock().map_err(|_| "Runtime lock unavailable")?;
         // The owner may have switched or stopped the brain meanwhile.
@@ -3401,15 +3467,15 @@ mod tests {
 
         let seeing = || Engine { vision: true, was_ready: true, ..Engine::default() };
         let mut brain = seeing();
-        brain.ended_by_itself();
+        brain.ended_by_itself("");
         assert!(!brain.vision_failed && !brain.vision && brain.stopped.unwrap().contains("stopped by itself"));
         // The next start has the photo file again, and ends again at once.
         brain.vision = true;
-        brain.ended_by_itself();
+        brain.ended_by_itself("");
         assert!(brain.vision_failed && brain.stopped.unwrap().contains("photo file"));
         // Without the photo file there is nothing to blame on it.
         let mut blind = Engine { looking: true, ..Engine::default() };
-        blind.ended_by_itself();
+        blind.ended_by_itself("");
         assert!(!blind.vision_failed && !blind.looking && blind.stopped.unwrap().contains("stopped by itself"));
 
         // A photo turn that broke off stays marked; one that came through does not.
@@ -3419,6 +3485,55 @@ mod tests {
             looked(&state, &result);
             assert_eq!(state.engine.lock().unwrap().looking, still);
         }
+    }
+
+    #[test]
+    fn a_brain_whose_card_gave_out_is_ended_and_starts_without_that_card() {
+        let log = std::env::temp_dir().join(format!("athena-broken-{}.log", Uuid::new_v4()));
+        std::fs::write(&log, "ggml_vulkan: device lost on Vulkan1\n").unwrap();
+        // It answers as llama-server b13636 does once a card is lost.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || for stream in listener.incoming().take(3) {
+            use std::io::Write;
+            let mut stream = stream.unwrap();
+            let _ = stream.read(&mut [0; 4096]);
+            let body = r#"{"error":{"code":500,"message":"Compute error.","type":"server_error"}}"#;
+            let _ = write!(stream, "HTTP/1.1 500 Error\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+        });
+        let running = || Engine { child: Some(Command::new("sleep").arg("600").spawn().unwrap()), port: Some(port), api_key: Some("k".into()), was_ready: true, ..Engine::default() };
+        let state = AppState::default();
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
+            let connection = || QwenConnection { endpoint: format!("http://127.0.0.1:{port}/v1"), model: "qwen-local".into(), api_key: None };
+            let failed = stream_body(&state.client, &connection(), json!({"messages":[]}), &|_| {}).await.err().unwrap();
+            assert_eq!(failed, CANNOT_COMPUTE);
+            assert_eq!(local_qwen_reply(&state.client, connection(), "athena", &[], thinking_off_controls()).await.err().unwrap(), CANNOT_COMPUTE);
+
+            *state.engine.lock().unwrap() = running();
+            assert!(diagnostics::brain_troubles(&state).is_empty());
+            // An answer from a server that was replaced since ends nothing.
+            assert_eq!(end_when_broken(&state, Some(1), Some(&log), Err(failed.clone())).await.err().unwrap(), RUNTIME_ERROR);
+            assert!(state.engine.lock().unwrap().running());
+            assert_eq!(end_when_broken(&state, Some(port), Some(&log), Err(failed.clone())).await.err().unwrap(), BROKE_OFF);
+            {
+                let inner = state.engine.lock().unwrap();
+                assert!(!inner.running() && inner.stopped.unwrap().contains("graphics card gave out"));
+                assert_eq!(inner.lost, ["Vulkan1"]);
+            }
+            let told = |state: &AppState| diagnostics::brain_troubles(state).iter().map(|check| (check.id, check.status)).collect::<Vec<_>>();
+            assert_eq!(told(&state), [("last_answer", "blocked")]);
+
+            // A silence counts only when the log names a card; other failures never do.
+            let quiet = std::env::temp_dir().join("athena-no-such.log");
+            *state.engine.lock().unwrap() = Engine { lost: vec!["Vulkan1".into()], cards: engine_cards::Cards::Only(vec!["Vulkan0".into()]), ..running() };
+            assert_eq!(told(&state), [("graphics_card", "info")]);
+            for (why, log) in [(STALLED, &quiet), (RUNTIME_ERROR, &quiet), ("Generation cancelled", &log)] {
+                assert_eq!(end_when_broken(&state, Some(port), Some(log), Err(why.into())).await.err().unwrap(), why);
+                assert!(state.engine.lock().unwrap().running(), "{why}");
+            }
+            assert_eq!(end_when_broken(&state, Some(port), Some(&log), Err(STALLED.into())).await.err().unwrap(), BROKE_OFF);
+        });
+        std::fs::remove_file(&log).unwrap();
     }
 
     #[test]

@@ -33,6 +33,10 @@ async function look(name, options, code) {
   assert.ok(await page.locator("#diagnostics-details li").first().evaluate(row => row.classList.contains("diagnostic-blocked")));
   await page.click("#diagnostics-filter"); assert.equal(await page.locator("#diagnostics-details li").count(), 1);
   await page.click("#diagnostics-details button"); assert.equal(await page.evaluate(() => document.getElementById("diagnostics-dialog").open), false); await page.waitForSelector("#settings-models:not([hidden])");
+  // BRAIN-CARD-1: her files are fine, and she has stopped or runs without a card.
+  const good = report("pass", platform), trouble = (id, status) => ({ ...good, checks: [...good.checks, check(id, "Technical name", status, "Lost Vulkan1.")] });
+  next = () => trouble("last_answer", "blocked"); await page.evaluate(() => document.getElementById("nav-diagnostics").click()); await page.click("#diagnostics-run"); await page.waitForFunction(() => /not started again|nicht wieder gestartet/.test(document.getElementById("diagnostics-details").textContent)); await settle("blocked"); if (!code) assert.equal(await verdict(), "One thing needs a look"); await fits("stopped");
+  next = () => trouble("graphics_card", "blocked"); await page.click("#diagnostics-run"); await page.waitForFunction(() => /processor|Prozessor/.test(document.getElementById("diagnostics-details").textContent)); await settle("blocked"); await fits("processor");
   assert.deepEqual(errors, []); await context.close(); console.log(`${name}: passed`);
 }
 try {

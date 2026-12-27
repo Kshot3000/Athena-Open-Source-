@@ -7,9 +7,10 @@ import { olympusState, plainRefusal } from "../ui/olympus-state.mjs";
 const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
 const reasons = [...lib.matchAll(/"(Athena's brain stopped [^"]+)"/g)].map(m => m[1]);
 test("she wakes herself for every way her brain can end by itself, in the app's own words", () => {
-  assert.equal(reasons.length, 2);
+  assert.equal(reasons.length, 3);
   for (const description of reasons) assert.equal(createSelfWake().may({ state: "error", description }), true, description);
   assert.match(wakeWords({ description: reasons.find(text => /photo/.test(text)) }, true), /photo file loaded\. She is waking up without it and will answer then\.$/);
+  assert.equal(wakeWords({ description: reasons.find(text => /graphics card gave/.test(text)) }, true), "Her brain stopped because a graphics card gave out. She is waking up again and will answer then.");
   assert.equal(wakeWords({ description: "Athena's brain stopped by itself." }, false), "Her brain stopped by itself. She is waking up again.");
 });
 test("twice in ten minutes, then the owner is told instead", () => {

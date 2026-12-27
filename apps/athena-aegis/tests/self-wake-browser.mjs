@@ -15,7 +15,7 @@ const init = () => {
     if (/^qwen_chat/.test(command)) { brain.asked++; if (brain.midway) { brain.midway = false; brain.state = "starting"; brain.why = "Loading"; setTimeout(brain.end, 1100); throw "Local model response interrupted"; } if (brain.state !== "ready") throw "Qwen did not respond on this device"; }
     return invoke(command, args);
   };
-  brain.end = () => { brain.state = "error"; brain.why = "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."; };
+  brain.end = () => { brain.state = "error"; brain.why = brain.card ? "Athena's brain stopped by itself because a graphics card gave out. Start it again. If it keeps stopping, close other programs that use the graphics card." : "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."; };
 };
 try {
   const { page, errors, shot, lastReply } = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, { init });
@@ -62,4 +62,12 @@ try {
   await brain(() => { globalThis.brain.blind = true; }); await ask("why do owls turn their heads"); await answered("turn their heads", 12);
   await page.evaluate(() => document.getElementById("nav-photos").click()); await page.waitForSelector("#photo-dialog[open]"); assert.match(await page.textContent("#photo-note"), /^She cannot look at photos right now: .* open her again\.$/); await shot("photos-off");
   assert.deepEqual(errors, []); console.log("Her brain stops, she wakes it herself, and the question gets its answer. ", (await lastReply()).slice(0, 40));
+
+  // BRAIN-CARD-1: a graphics card gave out under an answer. The same, on a fresh start, and she says why.
+  const second = await app.open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" }, { init }), card = second.page;
+  await card.evaluate(() => { globalThis.brain.midway = true; globalThis.brain.card = true; globalThis.brain.takes = 2500; });
+  await card.fill("#prompt", "why do leaves turn red"); await card.press("#prompt", "Enter");
+  await card.waitForFunction(() => /because a graphics card gave out\. She is waking up again and will answer then\./.test(document.querySelector("#composer-hint").textContent)); await second.shot("card");
+  await card.waitForFunction(() => document.querySelectorAll("#messages .message").length === 2 && /leaves turn red/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent), null, { timeout: 12_000 });
+  assert.equal(await card.evaluate(() => globalThis.brain.starts), 1); assert.equal(await card.inputValue("#prompt"), ""); assert.deepEqual(second.errors, []);
 } finally { await app.close(); }
