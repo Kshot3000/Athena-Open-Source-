@@ -371,6 +371,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-roomplan"
   },
   {
+    "name": "Habits",
+    "description": "What you want to keep up, ticked day by day, with your days in a row and a reminder when you want one",
+    "target": "nav-habits"
+  },
+  {
     "name": "Beat maker",
     "description": "A beat of drums, bass, chords and a tune in your style, changed by pressing squares and saved as a sound file",
     "target": "nav-beats"
