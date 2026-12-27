@@ -26,6 +26,12 @@ const DAY = /\b(tomorrow|today|tonight|(?:next |this )?(?:mon|tues|wednes|thurs|
 const OPENERS = /^(?:(?:i|we)(?:'ve| have|'ve got| have got| got) (?:an? |to )?|(?:i|we) (?:need|ought|want) to |(?:i|we) (?:must|should|gotta) |there(?:'s| is) (?:an? )?|it(?:'s| is) (?=\w))/i;
 const IT = /^(?:about )?(?:it|that|this)$/i;
 
+/** "My meeting is at 4, remind me ...": { lead, what, tail }, or null when the first half is no thing of its own. */
+export function headOf(said) {
+  const m = SHAPE.exec(said), lead = m?.[1].trim(); if (!m || ASKS.test(lead) || RUNS_ON.test(lead) || !m[2] && !m[3] && !STANDS.test(lead)) return null;
+  return { lead, tail: m[4], what: lead.replace(OPENERS, "").replace(/[\s,;:.]+$/, "").trim() };
+}
+
 /** When the thing before happens, as far as its words say: a Date, or null. */
 function happens(lead, now) {
   const clock = CLOCK.exec(lead); if (!clock) return null;
@@ -44,10 +50,8 @@ export function remindAbout(text, now = new Date(), { taken = () => false } = {}
   const said = typed.replace(/\s+((?:(?:and|so|please)[, ]+)*)(?:don't|do not) let me forget(?: (?:about )?(?:it|that|this))?$/i, " $1remind me"), later = said !== typed;
   // A message that is a reminder as it stands goes the usual way.
   if (!/\bremind me\b/i.test(said) || parseReminderCommand(said, now)) return null;
-  const m = SHAPE.exec(said); if (!m) return null;
-  const lead = m[1].trim(), tail = m[4];
-  if (ASKS.test(lead) || RUNS_ON.test(lead) || /^remind me of\b/i.test(tail) || !m[2] && !m[3] && !STANDS.test(lead) || taken(lead)) return null;
-  const what = lead.replace(OPENERS, "").replace(/[\s,;:.]+$/, "").trim(); if (what.length < 2) return null;
+  const half = headOf(said); if (!half) return null;
+  const { lead, tail, what } = half; if (/^remind me of\b/i.test(tail) || taken(lead) || what.length < 2) return null;
   if (/^remind me$/i.test(tail)) {
     // "I have to call the bank at 3, don't let me forget": the time stands with the thing.
     const whole = parseReminderCommand(`remind me to ${what}`, now);

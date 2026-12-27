@@ -38,7 +38,7 @@ By name, or "it" right after she spoke of one (CAL-TALK-3, `ui/calendar-change.m
 - **Another time.** "Push the dentist back an hour", "Move lunch to Thursday", "The meeting got moved to 4", "Make it 30 minutes", "It goes until 5". "Reschedule the dentist" makes her ask when, with three times to press.
 - **Off.** "Cancel the meeting", "The dentist was cancelled", "Lunch with Mara is off". "Clear my Friday" shows what is there and asks before anything goes. After "cancel the dentist" she says that telling them is still up to the owner.
 - **Its name and place.** "Rename it to Dr. Lee", "It's at Rosa's".
-- **A reminder before it.** "Remind me an hour before the dentist". It moves along when the dentist does.
+- **A reminder before it.** "Remind me an hour before the dentist", also "to brush my teeth" ([more](REMINDERS.md)). It moves along when the dentist does.
 
 When the name fits several, she asks which one, with a button for each. A name counts only when something on the calendar is called that: "move the file to Friday" is about a file.
 

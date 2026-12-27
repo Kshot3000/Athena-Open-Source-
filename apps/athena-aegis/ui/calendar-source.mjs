@@ -355,7 +355,7 @@ export function makeEvent({ title, when, place = "", every = null, skip = [] }, 
   const said = line(title, LIMITS.title); if (!said || !(when?.start instanceof Date) || !(when.end > when.start)) return null;
   return Object.freeze({ id, title: said, place: line(place, LIMITS.place), start: when.start, end: when.end, allDay: !!when.allDay, source: "own", write: true, ...(every && (every = tidyRule(every)) ? { every, skip: Object.freeze([...new Set(skip)].filter(key => /^\d{4}-\d\d-\d\d$/.test(key)).slice(-400)) } : {}) });
 }
-const localDate = dayKey;
+const localDate = date => dayKey(date); // asked for late: calendar-repeats may still be loading
 const fromDate = text => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; };
 export function loadOwn(storage) {
   try {

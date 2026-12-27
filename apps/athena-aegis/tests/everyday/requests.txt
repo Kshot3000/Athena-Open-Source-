@@ -232,6 +232,8 @@ reminder | remind me to call mom at 5
 reminder | Remind me to take out the trash tonight
 reminder | set a reminder for 3pm to check the oven
 reminder | remind me in 20 minutes to stretch
+reminder | remind me an hour before my flight tomorrow at 7am
+reminder | remind me 15 minutes before my 3pm call
 reminder | remind me tomorrow morning to email Dave
 reminder | what are my reminders
 due | do I have any reminders today
