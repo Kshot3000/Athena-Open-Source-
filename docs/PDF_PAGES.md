@@ -1,11 +1,13 @@
 # PDF pages
 
-Combine PDFs and photos, put their pages in order, turn or remove some, write on a page and sign it. Ask for it in the chat, by voice or by typing, or open **PDF pages** under **Files**. On the PC and on the phone.
+Combine PDFs and photos, put their pages in order, turn or remove some, write on a page, sign it, number the pages and lock the file with a password. Ask for it in the chat, by voice or by typing, or open **PDF pages** under **Files**. On the PC and on the phone.
 
 - "Combine two PDFs", "Turn my photos into a PDF"
 - "Sign a PDF", "I need to sign this contract"
 - "Fill in a PDF form", "Put the date on a PDF"
 - "Remove a page from my PDF", "Split a PDF"
+- "Put a password on this PDF", "Password protect a PDF"
+- "Add page numbers to my PDF"
 - "Make this PDF smaller", "Get this PDF under 5 MB", "My PDF is too big to email"
 
 To change the words that are in a PDF, press **Change the words** or say "turn this PDF into Word": it opens in [Writer](WRITER.md) as a Word document.
@@ -16,9 +18,13 @@ Press a page to choose it. With a mouse, pages can be dragged into order; **Move
 
 **Make smaller** works out up to three sizes and shows what each comes to before anything is saved. A limit in the question marks the clearest size that fits, or the page says that none does.
 
+**Page numbers** go at the bottom in the middle, at the bottom right or at the top right, as "2" or "2 / 9", with or without one on the first page. They follow when pages are moved, turned, added or removed, and Undo takes them off.
+
+**Lock with a password** saves a copy that opens only with the password that was typed twice. Whoever has it can also print and copy. To take a password off, open the file here with it and press **Save PDF**.
+
 ## What is kept
 
-Nothing on disk. Files are read into memory, the work stays there until **Start over** or until Athena closes, and what is saved is always a new file. Nothing is sent anywhere.
+Nothing on disk. Files are read into memory, the work stays there until **Start over** or until Athena closes, and what is saved is always a new file. Nothing is sent anywhere. A password is gone from the page as soon as the file is saved, and Athena cannot bring it back.
 
 ## Limits
 
@@ -26,6 +32,8 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - The fields of a form become part of the page, with what was filled in. Write on them with **Write**.
 - Links between pages, bookmarks and attachments of the old files are not carried over.
 - A file its maker locked against changes opens only with the maker's password. A file with an opening password is saved without one.
+- The lock is AES-256, as PDF 2.0 describes it. Acrobat Reader, Edge, Chrome, Firefox and Preview open it; a very old reader may not. It is as strong as the password.
+- A number is put on top of the page, so a page that already has one there shows both. Choose another place then. Numbers that are already in a file cannot be taken out.
 - Making a file smaller draws its pictures anew with fewer dots. Words stay words. Pictures in print colours (CMYK), JPEG 2000, black-and-white fax pictures and ones with a small palette are left as they are, and a file of words alone hardly shrinks. At the smallest size the small print of a scan can be hard to read.
 - Together at most 80 MB and 500 pages.
 
@@ -42,4 +50,5 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - `node --test tests/pdf.test.mjs`: the order of pages, where words land on a turned page, forms, passwords, sentences, translations. The files are read back with PDF.js.
 - `NODE_PATH=$(npm root -g) node tests/pdf-browser.mjs <folder>`: the real page on a PC and a phone. The files it saves can be opened with any reader.
 - `node --test tests/pdf-smaller.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-smaller-browser.mjs <folder>`: the same for smaller files, with a made scan whose colours are compared before and after.
+- `NODE_PATH=$(npm root -g) node tests/pdf-lock-browser.mjs <folder>`: a password and page numbers, by asking and by pressing, on a PC and a phone.
 - Not yet tried on a real Windows PC or phone, and not with a pen.

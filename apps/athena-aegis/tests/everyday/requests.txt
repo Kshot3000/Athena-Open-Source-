@@ -1411,6 +1411,9 @@ pdf | sign a PDF
 pdf | combine these two pdfs into one
 pdf | turn my photos into a pdf
 pdf | remove a page from my pdf
+pdf | put a password on my pdf
+pdf | how do I password protect a pdf
+pdf | add page numbers to my pdf
 qr | make a QR code for my wifi
 qr | turn example.com into a QR code
 qr | share my wifi with my guests

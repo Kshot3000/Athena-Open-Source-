@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { PDF_LIMITS, anchorOf, buildPdf, markPage, movePages, newName, newPage, openForWriting, photoPdf, shiftPages, turnPages, withoutPages } from "../ui/pdf-pages.mjs";
-import { parsePdfRequest, pdfAnswer } from "../ui/pdf-source.mjs";
+import { PDF_LIMITS, anchorOf, buildPdf, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, shiftPages, turnPages, withoutPages } from "../ui/pdf-pages.mjs";
+import { meansThatPdf, parsePdfRequest, pdfAnswer } from "../ui/pdf-source.mjs";
 import { routeOf } from "./everyday/route.mjs";
 import { formPdf, leasePdf } from "./pdf-files.mjs";
 import * as pdfjs from "../ui/vendor/pdfjs/pdf.min.mjs";
@@ -70,13 +70,43 @@ test("asked for in plain words", () => {
     join: ["combine two pdfs", "Can you merge these PDFs into one?", "put my PDFs together", "join pdf files", "add a page to my pdf", "PDFs zusammenfügen", "fusionner des PDF", "unisci due file pdf", "juntar pdfs", "unir varios pdf"],
     sign: ["sign a pdf", "I need to sign this contract", "sign my lease", "how do I sign a PDF?", "add my signature to a pdf", "help me sign a document", "firmar un PDF", "signer un pdf", "ein PDF unterschreiben", "firmare un pdf", "assinar um pdf"],
     fill: ["fill in a pdf form", "fill out this pdf", "write on a pdf", "put the date on a pdf"], photos: ["turn my photos into a pdf", "make a pdf from my photos", "convert a picture to pdf", "combine my scans into one pdf"],
-    pages: ["rotate a page in my pdf", "turn a pdf upright", "delete a page from a pdf", "remove page 3 from my pdf", "remove pages 2 to 4 from the pdf", "split a pdf", "split a pdf into two files", "extract pages from a pdf", "edit a pdf"], unlock: ["unlock a pdf", "remove the password from my pdf"], "": ["open PDF pages", "pdf editor"],
+    pages: ["rotate a page in my pdf", "turn a pdf upright", "delete a page from a pdf", "remove page 3 from my pdf", "remove pages 2 to 4 from the pdf", "split a pdf", "split a pdf into two files", "extract pages from a pdf", "edit a pdf"], unlock: ["unlock a pdf", "remove the password from my pdf"],
+    guard: ["password protect a pdf", "How do I password-protect a PDF?", "put a password on my pdf", "can you lock this pdf with a password so nobody else can open it", "encrypt a pdf", "add a password to a pdf file", "make a pdf password protected", "protect my pdf before I email it", "change the password on my pdf", "pon contraseña a un pdf", "mettre un mot de passe sur un pdf", "schütze mein PDF mit einem Passwort", "proteggi un pdf con password", "colocar senha no pdf"],
+    number: ["add page numbers to my pdf", "number the pages of a pdf", "put page numbers at the bottom of every page of my pdf", "how do I add page numbers to a pdf", "numerar las páginas de un pdf", "ajouter des numéros de page à un pdf", "Seitenzahlen in ein PDF einfügen", "numerare le pagine del pdf", "adicionar números de página no pdf"], "": ["open PDF pages", "pdf editor"],
   })) for (const ask of asks) { assert.deepEqual(parsePdfRequest(ask), { task }, ask); assert.match(routeOf(ask) ?? "", /^(?:pdf|screenname)$/, `${ask}: ${routeOf(ask)}`); }
 });
 
 test("reading, finding or writing one, and other signing, is not for this page", () => {
   for (const ask of ["sign up for the newsletter", "read this pdf", "make a pdf about Rome", "summarize this pdf", "find my lease pdf", "how do i save this as a pdf", "what is a pdf", "sign language", "sign me in", "is it safe to sign this contract", "turn this chat into a pdf", "make a pdf", "combine these pdfs and email them to Bob", "write a python script to merge pdfs", "turn my word document into a pdf",
-    "should I sign a lease", "what does my signature mean", "did i sign the lease", "sign", "what's a stop sign", "print a pdf"]) assert.equal(parsePdfRequest(ask), null, ask);
+    "should I sign a lease", "what does my signature mean", "did i sign the lease", "sign", "what's a stop sign", "print a pdf", "what is my pdf password", "lock the door", "password protect my phone", "add page numbers", "add numbers to this list", "añade un pdf", "ajoute un pdf", "mein PDF"]) assert.equal(parsePdfRequest(ask), null, ask);
+});
+
+test("with a PDF in the chat, a password and page numbers are meant for it", () => {
+  for (const ask of ["password protect this", "lock this file with a password", "put a password on it", "encrypt it"]) { assert.deepEqual(parsePdfRequest(ask, { here: true }), { task: "guard" }, ask); assert.equal(parsePdfRequest(ask), null, ask); assert.ok(meansThatPdf(ask)); }
+  for (const ask of ["add page numbers", "number the pages", "put page numbers on every page"]) assert.deepEqual(parsePdfRequest(ask, { here: true }), { task: "number" }, ask);
+  for (const ask of ["lock it", "protect it", "number this", "add numbers to this list"]) assert.equal(parsePdfRequest(ask, { here: true }), null, ask);
+});
+
+test("a locked copy opens with its password alone, in strong encryption, and whoever opens it may print", async () => {
+  const sources = new Map([["a", { bytes: await leasePdf({ pages: 2 }) }]]), pages = [newPage("a", 0), newPage("a", 1)], password = "Grün 1 olive", made = await buildPdf(pages, sources, null, { password });
+  const raw = new TextDecoder("latin1").decode(made); assert.match(raw, /\/CFM \/AESV3/); assert.doesNotMatch(raw, /Lease/);
+  await assert.rejects(openForWriting(made)); await assert.rejects(openForWriting(made, "grün 1 olive"));
+  const open = given => pdfjs.getDocument({ data: made.slice(), password: given, verbosity: 0, useWasm: false }).promise;
+  await assert.rejects(open(""), { name: "PasswordException" }); await assert.rejects(open("olive"), { name: "PasswordException" });
+  const file = await open(password), rights = await file.getPermissions(); assert.equal(file.numPages, 2); assert.match((await (await file.getPage(2)).getTextContent()).items.map(item => item.str).join(" "), /Page 2 of 2/);
+  // null is every right; a list has to hold printing (4), changing (8) and copying (16).
+  for (const right of [4, 8, 16]) assert.ok(!rights || [...rights].includes(right), String(right)); await file.loadingTask.destroy();
+  // The page opens its own copies again.
+  assert.equal((await buildPdf([newPage("b", 1)], new Map([["b", { bytes: made, password }]]))).length > 500, true);
+});
+
+test("page numbers stand where they were put, and follow the pages", async () => {
+  const put = page => ({ x: 306, y: 30, w: 20, h: 13, size: 11, up: page.turn }), ids = [0, 1, 2].map(at => newPage("a", at)), said = list => list.map(page => page.number?.text ?? "");
+  assert.equal(numbersOf(ids), null); assert.equal(numberPages(ids, null, put)[0], ids[0], "nothing to do leaves a page as it is");
+  const style = { place: "middle", of: true, skip: true }, some = numberPages(ids, style, put); assert.deepEqual(said(some), ["", "2 / 3", "3 / 3"]); assert.equal(numbersOf(some), style); assert.equal(some[0], ids[0]); assert.equal(numberPages(some, style, put)[1], some[1]);
+  assert.deepEqual(said(numberPages(shiftPages(some, new Set([some[2].id]), -1), style, put)), ["", "2 / 3", "3 / 3"]); assert.deepEqual(said(numberPages(some.slice(1), style, put)), ["", "2 / 2"]); assert.deepEqual(said(numberPages(some, null, put)), ["", "", ""]);
+  const { pages } = await look(await buildPdf(numberPages(ids, { place: "middle", of: false, skip: false }, put), new Map([["a", { bytes: await leasePdf() }]])));
+  pages.forEach((page, at) => { const item = page.items.at(-1); assert.equal(item.str, String(at + 1)); assert.ok(Math.abs(item.transform[4] - 296) < .01 && item.transform[5] < 35); });
 });
 
 test("nothing is stored or sent, and what it is built on ships as published", () => {
@@ -92,6 +122,6 @@ test("everything she and the page say has its translation", () => {
   const page = /<dialog id="pdf"[\s\S]*?<\/dialog>/.exec(read("index.html"))[0], packs = ["de", "es", "fr", "it", "pt"].map(code => [code, read(`lang/${code}.mjs`)]);
   const texts = new Set([...page.matchAll(/(?:>|aria-label="|placeholder=")([A-Z][^<"]+)[<"]/g)].map(([, text]) => text)); for (const [, text] of read("pdf-view.mjs").matchAll(/(?:say\(|plain\(|\? |: |= )"([A-Z][^"]{8,})"/g)) texts.add(text);
   for (const [, text] of read("pdf-view.mjs").matchAll(/`((?:\$\{[^}]+\} |The |That |Page )[^`]*)`/g)) if (!/turn|px/.test(text)) texts.add(text.replace(/\$\{[^}]+\}/g, "{}"));
-  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", "smaller", ""]) for (const here of [false, true]) texts.add(pdfAnswer(task, here)); assert.ok(texts.size > 60, String(texts.size));
+  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", "smaller", "guard", "number", ""]) for (const here of [false, true]) texts.add(pdfAnswer(task, here)); assert.ok(texts.size > 60, String(texts.size));
   for (const text of texts) if (!/^(?:Athena PDF|PasswordException|Backspace)/.test(text)) for (const [code, pack] of packs) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), `${code}: ${text}`);
 });

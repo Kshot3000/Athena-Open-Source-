@@ -4,7 +4,7 @@
  * writes. Files are read into memory only: nothing is stored or sent, and what is
  * saved is always a new file.
  */
-import { PDF_LIMITS, buildPdf, markPage, movePages, newName, newPage, openForWriting, photoPdf, shiftPages, turnPages, withoutPages } from "./pdf-pages.mjs";
+import { PDF_LIMITS, buildPdf, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, shiftPages, turnPages, withoutPages } from "./pdf-pages.mjs";
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
 
@@ -29,8 +29,13 @@ export function createPdfView(root, host) {
   const pageOf = id => pages.find(page => page.id === id), sizeOf = page => sources.get(page.source).sheets[page.index];
   const standing = page => (sizeOf(page).rotate + page.turn) % 360;
   const viewOf = (page, scale) => sizeOf(page).getViewport({ scale, rotation: standing(page) });
+  /** Page numbers follow when pages are moved, turned, added or removed. */
+  function settled(next, before = pages) {
+    const style = numbersOf(before) ?? numbersOf(next); if (!style || next.length === before.length && next.every((page, at) => page.id === before[at].id && page.turn === before[at].turn)) return next;
+    return numberPages(next, style, numberPlace);
+  }
   /** Every change goes through here, so every change can be taken back. */
-  function set(next, keep = true) { if (keep) { past.push(pages); if (past.length > 60) past.shift(); } pages = next; chosen = new Set([...chosen].filter(id => pageOf(id))); }
+  function set(next, keep = true) { if (keep) { past.push(pages); if (past.length > 60) past.shift(); } pages = settled(next); chosen = new Set([...chosen].filter(id => pageOf(id))); }
 
   /** A small window in the page: what is behind it waits. */
   function card(node, shown) { node.hidden = !shown; for (const part of root.querySelectorAll(".pdf-first,.pdf-all,.pdf-one")) part.inert = shown; }
@@ -85,14 +90,14 @@ export function createPdfView(root, host) {
         const bytes = new Uint8Array(await file.arrayBuffer()), isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
         const read = await readPdf(file.name, isPdf ? bytes : await readPhoto(file)); if (mine !== round) { void read?.loading.destroy(); return; }
         if (!read) continue;
-        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file }); pages = [...pages, ...read.sheets.map((_, at) => newPage(id, at))]; added += read.sheets.length;
+        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
       } catch (error) { trouble = error?.plain ? error.message : `${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.`; }
     }
     busy = false; if (added && before.length) past.push(before);
     say(trouble, trouble ? "error" : "");
     if (added && !before.length && (task === "sign" || task === "fill")) { openPage(task === "sign" ? pages.at(-1).id : pages[0].id); if (!trouble) say(task === "sign" ? "Go to the page that needs your name, then press Sign." : "Press Write, Today's date or Tick, then drag it to its place."); }
     else render();
-    if (added && !before.length && task === "smaller") void openLess();
+    if (added && !before.length) CARDS[task]?.();
     if (added) task = "";
   }
 
@@ -108,9 +113,9 @@ export function createPdfView(root, host) {
     const view = viewOf(page, scale), fresh = document.createElement("canvas"); fresh.width = Math.max(1, Math.round(view.width)); fresh.height = Math.max(1, Math.round(view.height));
     await sizeOf(page).render({ canvas: fresh, viewport: view, background: "#fff" }).promise;
     const pen = canvas.getContext("2d"); canvas.width = fresh.width; canvas.height = fresh.height; pen.drawImage(fresh, 0, 0);
-    if (marks) for (const each of page.marks) {
+    for (const each of [...marks ? page.marks : [], ...page.number ? [page.number] : []]) {
       const [x, y] = view.convertToViewportPoint(each.x, each.y); pen.save(); pen.translate(x, y); pen.rotate((standing(page) - each.up) * Math.PI / 180);
-      if (each.kind === "text") { pen.font = `${each.size * scale}px ${LETTERS}`; pen.fillStyle = INK; pen.textBaseline = "alphabetic"; pen.fillText(each.text, -each.w * scale / 2, each.h * scale * .29); }
+      if (each.kind === "text") { pen.font = `${each.size * scale}px ${LETTERS}`; pen.fillStyle = each.ink ?? INK; pen.textBaseline = "alphabetic"; pen.fillText(each.text, -each.w * scale / 2, each.h * scale * .29); }
       else pen.drawImage(await imageOf(each.url), -each.w * scale / 2, -each.h * scale / 2, each.w * scale, each.h * scale);
       pen.restore();
     }
@@ -133,12 +138,12 @@ export function createPdfView(root, host) {
   }
   function refresh() {
     const only = pages.length === 1, some = chosen.size > 0 || only;
-    root.dataset.state = !pages.length ? "none" : one ? "one" : "all"; root.toggleAttribute("aria-busy", busy);
+    root.dataset.state = !pages.length ? "none" : one ? "one" : "all"; root.toggleAttribute("aria-busy", busy); root.toggleAttribute("data-picked", chosen.size > 0);
     // Only what can be done now is there to be pressed.
     ui.turn.hidden = !some; ui.earlier.hidden = ui.later.hidden = ui.remove.hidden = !chosen.size || only; ui.undo.hidden = !past.length; ui.turn.disabled = ui.remove.disabled = busy;
     if (ui.undo.hidden && document.activeElement === ui.undo) ui.list.focus({ preventScroll: true });
     ui.earlier.disabled = busy || !chosen.size || shiftPages(pages, chosen, -1).every((page, at) => page === pages[at]); ui.later.disabled = busy || !chosen.size || shiftPages(pages, chosen, 1).every((page, at) => page === pages[at]);
-    for (const name of ["choose", "add", "write", "shrink", "save", "part", "over"]) ui[name].disabled = busy; ui.undo.disabled = busy;
+    for (const name of ["choose", "add", "write", "shrink", "number", "protect", "save", "part", "over"]) ui[name].disabled = busy; ui.undo.disabled = busy;
     ui.part.hidden = !chosen.size || chosen.size === pages.length;
     ui.count.textContent = chosen.size ? `${chosen.size} of ${pages.length} chosen` : pages.length === 1 ? "1 page" : `${pages.length} pages. Press one to choose it.`;
     pages.forEach((page, at) => { const thumb = thumbs.get(page.id); if (!thumb) return; const words = `Page ${at + 1}`; if (thumb.words.textContent !== words) thumb.words.textContent = words; thumb.button.setAttribute("aria-pressed", String(chosen.has(page.id))); });
@@ -190,7 +195,7 @@ export function createPdfView(root, host) {
     ui.where.textContent = `${at + 1} of ${pages.length}`; ui.before.disabled = at === 0; ui.after.disabled = at === pages.length - 1; ui.closer.setAttribute("aria-pressed", String(zoom > 1));
     scale = Math.max(.05, Math.min((box.width - 4) / full.width, (box.height - 4) / full.height)) * zoom;
     ui.sheet.style.width = `${full.width * scale}px`; ui.sheet.style.height = `${full.height * scale}px`; showMarks();
-    const want = `${page.id} ${page.turn} ${scale}`; if (painted === want) return; painted = want;
+    const want = `${page.id} ${page.turn} ${scale} ${JSON.stringify(page.number ?? "")}`; if (painted === want) return; painted = want;
     const sharp = Math.min(window.devicePixelRatio || 1, 4000 / (Math.max(full.width, full.height) * scale));
     if (!ui.paper.dataset.page || ui.paper.dataset.page !== page.id) { ui.paper.width = 1; ui.paper.dataset.page = page.id; }
     jobs.unshift(async () => { if (painted === want) await paint(ui.paper, page, scale * sharp, false); }); void work();
@@ -337,8 +342,43 @@ export function createPdfView(root, host) {
     catch (error) { closeLess(); say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; ui.least.disabled = false; refresh(); }
   }
 
+  // ── Page numbers, and a password (PDF-LOCK-1) ──────────────
+  const spots = [...root.querySelectorAll("[data-spot]")];
+  /** Where a number stands, on the page as it is seen. */
+  function numberPlace(page, text, { place }) {
+    const view = viewOf(page, 1), size = clamp(Math.min(view.width, view.height) / 55, 7, 40), room = roomFor(text, size), edge = size * 2.8;
+    const [x, y] = view.convertToPdfPoint(place === "middle" ? view.width / 2 : view.width - edge - room.w / 2, place === "top" ? edge : view.height - edge);
+    return { x, y, size, ...room, up: standing(page) };
+  }
+  function openNumbers() {
+    if (busy || !pages.length) return; const now = numbersOf(pages);
+    for (const row of spots) row.querySelector("input").checked = row.dataset.spot === (now?.place ?? "middle");
+    ui.of.checked = !!now?.of; ui.skipfirst.checked = !!now?.skip; ui.skipfirst.closest("label").hidden = pages.length < 2; ui.unnumber.hidden = !now;
+    card(ui.numbers, true); spots.find(row => row.querySelector("input").checked).querySelector("input").focus({ preventScroll: true });
+  }
+  function closeNumbers() { card(ui.numbers, false); ui.number.focus({ preventScroll: true }); }
+  async function putNumbers(style) {
+    // Measured with the letters they are drawn in, so that they stand in the middle.
+    if (style) await document.fonts?.load(`20px "Athena PDF"`).catch(() => {}); if (ui.numbers.hidden) return;
+    const next = numberPages(pages, style, numberPlace); closeNumbers(); if (next.some((page, at) => page !== pages[at])) { past.push(pages); pages = next; render(); }
+    say(style ? "The pages have their numbers. They follow when you move or remove pages." : "The numbers are gone.");
+  }
+  function openGuard() { if (busy || !pages.length) return; clearGuard(); card(ui.guard, true); ui.secret.focus({ preventScroll: true }); }
+  function clearGuard() { ui.secret.value = ui.again.value = ""; ui.see.checked = false; showSecret(); matchSecret(); }
+  function closeGuard() { clearGuard(); card(ui.guard, false); }
+  function showSecret() { ui.secret.type = ui.again.type = ui.see.checked ? "text" : "password"; }
+  function matchSecret() { const both = ui.secret.value && ui.again.value, same = ui.secret.value === ui.again.value; ui.match.textContent = both && !same ? "The two are not the same yet." : ""; ui.guarded.disabled = busy || !both || !same; }
+  async function saveGuarded() {
+    if (busy || ui.guarded.disabled) return; const list = pages, password = ui.secret.value.normalize("NFC"); busy = true; matchSecret(); ui.match.textContent = "Making your PDF…";
+    try {
+      const bytes = await buildPdf(list, sources, wordsAsPicture, { password }), name = await host.save(newName(sources.get(list[0].source).name, "locked"), bytes);
+      if (name) { if (list === pages) kept = pages; closeGuard(); say("Saved. That copy opens only with your password. Your own file is as it was."); }
+    } catch (error) { closeGuard(); say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; if (!ui.guard.hidden) matchSecret(); refresh(); }
+  }
+  const CARDS = { smaller: () => void openLess(), number: openNumbers, guard: openGuard };
+
   function startOver() {
-    round++; kept = null; closeLess(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
+    round++; kept = null; closeLess(); card(ui.numbers, false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
     pages = []; past = []; chosen.clear(); one = null; mark = null; zoom = 1; painted = null; strokes = []; signs = 0; ui.name.value = ""; ui.paper.width = 1; closePad(); say(""); render();
   }
 
@@ -351,6 +391,9 @@ export function createPdfView(root, host) {
   on("undo", () => { if (!past.length) return; pages = past.pop(); chosen = new Set([...chosen].filter(id => pageOf(id))); render(); }); on("over", startOver);
   on("save", () => void save(pages, "new")); on("part", () => void save(pages.filter(page => chosen.has(page.id)), "part"));
   on("word", () => void toWord()); on("shrink", () => { under = 0; void openLess(); }); on("keep", () => { closeLess(); ui.shrink.focus({ preventScroll: true }); }); on("least", () => void saveLess());
+  on("number", openNumbers); on("unmake", closeNumbers); on("unnumber", () => void putNumbers(null)); on("numbered", () => void putNumbers(Object.freeze({ place: spots.find(row => row.querySelector("input").checked).dataset.spot, of: ui.of.checked, skip: ui.skipfirst.checked && pages.length > 1 })));
+  on("protect", openGuard); on("unguard", () => { closeGuard(); ui.protect.focus({ preventScroll: true }); }); ui.see.addEventListener("change", showSecret);
+  for (const input of [ui.secret, ui.again]) input.addEventListener("input", matchSecret); ui.guard.addEventListener("submit", event => { event.preventDefault(); void saveGuarded(); });
   on("done", closePage); on("sign", () => void openPad()); on("text", () => void putText("")); on("date", () => void putText(new Date().toLocaleDateString(host.locale))); on("tick", () => void putTick()); on("away", takeAway);
   on("smaller", () => hold(resize(1 / 1.15))); on("larger", () => hold(resize(1.15)));
   ui.words.addEventListener("input", () => { const now = markOf(); if (now) hold({ text: ui.words.value, ...roomFor(ui.words.value, now.size) }, false); }); ui.words.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); ui.words.blur(); } });
@@ -362,8 +405,8 @@ export function createPdfView(root, host) {
   });
   on("close", () => root.close());
   // Escape goes one step back, not out of the page.
-  root.addEventListener("cancel", event => { if (!ui.lock.hidden) { event.preventDefault(); ui.skip.click(); } else if (!ui.less.hidden) { event.preventDefault(); ui.keep.click(); } else if (!ui.pad.hidden) { event.preventDefault(); ui.leave.click(); } else if (one) { event.preventDefault(); closePage(); } });
-  root.addEventListener("close", () => { closePad(); if (!ui.less.hidden) closeLess(); dropEmpty(); });
+  root.addEventListener("cancel", event => { if (!ui.lock.hidden) { event.preventDefault(); ui.skip.click(); } else if (!ui.less.hidden) { event.preventDefault(); ui.keep.click(); } else if (!ui.numbers.hidden) { event.preventDefault(); closeNumbers(); } else if (!ui.guard.hidden) { event.preventDefault(); ui.unguard.click(); } else if (!ui.pad.hidden) { event.preventDefault(); ui.leave.click(); } else if (one) { event.preventDefault(); closePage(); } });
+  root.addEventListener("close", () => { closePad(); if (!ui.less.hidden) closeLess(); card(ui.numbers, false); closeGuard(); dropEmpty(); });
   // The keyboard of a phone makes the window low for a moment: the page keeps its size then.
   let wide = 0; new window.ResizeObserver(() => { if (!one || !root.open || document.activeElement === ui.words && ui.stage.clientWidth === wide) return; wide = ui.stage.clientWidth; void showPage(); }).observe(ui.stage);
 
@@ -377,7 +420,7 @@ export function createPdfView(root, host) {
       if (request.file && pages.length && !same(request.file)) startOver();
       task = request.task ?? ""; under = request.under ?? 0; if (!root.open) root.showModal();
       if (!pages.length) { say(""); refresh(); ui.choose.focus({ preventScroll: true }); if (request.file) void add([request.file]); }
-      else if (task === "smaller") { if (one) closePage(); else render(); void openLess(); } else if (one) void showPage(); else render();
+      else if (CARDS[task]) { if (one) closePage(); else render(); CARDS[task](); } else if (one) void showPage(); else render();
     },
   };
 }
