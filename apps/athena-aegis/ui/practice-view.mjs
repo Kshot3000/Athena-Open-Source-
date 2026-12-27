@@ -11,7 +11,7 @@ const FINE = 6000, NEAR = 22, CLIMB = 5;
 
 /**
  * @param host.save(name, bytes) resolves to the file's name, or null when the owner changed their mind
- * @param host.example() resolves to a song to try: { name, song }  @param host.motion() whether pictures may move
+ * @param host.example() resolves to a song to try: { name, song }
  * @param host.quiet() stops her voice and other music  @param host.behind() whether it goes on while the window is away
  */
 export function createPracticeView(root, host) {

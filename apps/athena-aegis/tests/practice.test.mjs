@@ -59,7 +59,7 @@ test("which sentences are about it", () => {
 });
 test("what may be said while it plays", () => {
   for (const [said, want] of [["Pause.", { do: "stop" }], ["play", { do: "go" }], ["from the top", { do: "top" }], ["Athena, slower", { by: -10 }], ["a little faster", { by: 5 }], ["slow it down", { by: -10 }], ["half speed", { speed: 50 }], ["play it at 70 percent", { speed: 70 }], ["normal speed", { speed: 100 }], ["original key", { steps: 0 }], ["higher", { shift: 1 }], ["two half steps lower", { shift: -2 }], ["down a whole step", { shift: -2 }], ["start here", { do: "from" }], ["end here", { do: "to" }], ["loop that", { do: "loop" }], ["loop the last five seconds", { do: "loop", last: 5 }], ["whole song", { do: "whole" }], ["go back ten seconds", { jump: -10 }], ["back", { jump: -5 }], ["save it", { do: "save" }]]) assert.deepEqual(hearPractice(said), want, said);
-  for (const said of ["what's the weather", "stop the timer", "faster than light", "back to chat", "turn it up", ""]) assert.equal(hearPractice(said), null, said);
+  for (const said of ["what's the weather", "stop the timer", "faster than light", "back to chat", "go back", "turn it up", ""]) assert.equal(hearPractice(said), null, said);
 });
 test("she says what to do next and nothing she did not do", () => {
   assert.match(practiceAnswer({ speed: 50 }), /^Open your song here, and I play it at half speed/); assert.match(practiceAnswer({ steps: -2 }), /lower/); assert.match(practiceAnswer({ here: true, speed: 75 }, true), /^Here is your song/); assert.match(practiceAnswer({}), /practice page/); assert.match(practiceAnswer({ speed: 25, limits: true }), /25% to 150%/);
