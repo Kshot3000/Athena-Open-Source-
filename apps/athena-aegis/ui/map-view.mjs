@@ -13,7 +13,7 @@ import { restAfter } from "./rest.mjs";
 import { createEta, progressText, sizeText } from "./packs.mjs";
 import { parseFind } from "./world-place.mjs";
 import { inLanguage } from "./language.mjs";
-import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "./map-source.mjs";
+import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "./map-source.mjs";
 
 const HOME = new URL("./vendor/streets/", import.meta.url).href;
 const SIZES = [[5, "Center", "about 5 km around"], [15, "City", "about 15 km around"], [40, "Region", "about 40 km around"]];
@@ -135,7 +135,7 @@ export function createMap(root, host) {
       found = found.map(p => ({ ...p, from: { lat: from.lat, lon: from.lon } })); if (asked) { found.sort((a, b) => apart(from, a) - apart(from, b)); shown = found[0]; } if (going) closeWay(); places = found; drop(); await show(); if (mine !== turn) return "I stopped looking."; unmark();
       marks = found.map((p, i) => pin(p, String(i + 1), () => choose(p)));
       choose(found[0]); say(found[0].kind === "address_near" ? "The map does not know this house number. This is the nearest one on the street." : ""); const away = far(from, found[0]), label = near_ ? near_.town ? `the middle of ${near_.name}` : near_.name : "the middle of the map";
-      if (asked) return [found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found[0].name} is the closest, ${away} from ${label} in a straight line.`, ...others(found, from), mapGaps(asked), near_?.town ? "I only know your town. Tap your own street on the map and press “I'm here”, and I count from there." : ""].filter(Boolean).join(" ");
+      if (asked) return [mapUrgent(about), found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found[0].name} is the closest, ${away} from ${label} in a straight line.`, ...others(found, from), mapGaps(asked), near_?.town ? "I only know your town. Tap your own street on the map and press “I'm here”, and I count from there." : ""].filter(Boolean).join(" ");
       return found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found.length === 1 ? "Here it is" : `Here are ${found.length} places`} on the map. ${found[0].name} is ${near_ || found.length > 1 ? "the closest, " : ""}${away} from ${label} in a straight line.`;
     } catch (error) { if (mine === turn) say(wrong(error), "error"); return wrong(error); }
   }
@@ -223,10 +223,11 @@ export function createMap(root, host) {
   }
   /** Something was asked that needs a map which is not here. The town is filled in when it is known, its size is shown, and nothing downloads by itself. */
   async function mapFirst(request, later, me) {
+    const first = words => [mapUrgent(request.about), words].filter(Boolean).join(" ");
     wish = { request, later }; getting = true; target = plan = null; draw();
-    if (!me) { ui.where.focus(); say("Which town are you in?"); return "I look that up on a street map that is kept on this device, and there is none yet. Which town are you in? Type it in Maps. You will see its size before anything is downloaded."; }
+    if (!me) { ui.where.focus(); say("Which town are you in?"); return first("I look that up on a street map that is kept on this device, and there is none yet. Which town are you in? Type it in Maps. You will see its size before anything is downloaded."); }
     const town = me.area ?? me.name; ui.where.value = town; target = { name: town, region: me.region ?? "", lat: me.lat, lon: me.lon }; await measure();
-    return plan ? `For that I need the street map of ${town} on this device once, ${sizeText(plan.bytes)}. Press Download, and then I go on with what you asked. For another town, type its name.` : ui.status.textContent;
+    return first(plan ? `For that I need the street map of ${town} on this device once, ${sizeText(plan.bytes)}. Press Download, and then I go on with what you asked. For another town, type its name.` : ui.status.textContent);
   }
   async function remove(area) { if (removing !== area.id) { removing = area.id; draw(); return; } removing = ""; try { await host.invoke("map_remove", { id: area.id }); if (going) closeWay(); clear(); if (map) { map.remove(); map = loading = ownMark = null; } await refresh(); if (areas.length) await show(); else ui.canvas.replaceChildren(); } catch (error) { say(wrong(error), "error"); draw(); } }
 
@@ -255,7 +256,7 @@ export function createMap(root, host) {
     if (action === "show" && areas.length) { const own = areas.find(a => a.name.toLowerCase() === about.toLowerCase()); getting = false; draw(); await show().catch(() => {}); if (own) { fly(own); return `Here is ${own.name}, from the map on this device.`; } return find(about); }
     // With no town known, the middle of the newest area stands in for it.
     if (action === "find" && areas.length) { getting = false; draw(); return find(about, near || (me ?? { ...areas.at(-1), town: true }), request); }
-    if (action === "route" && areas.length) { getting = false; draw(); await show().catch(() => {}); return route(about, near, mode_, there); }
+    if (action === "route" && areas.length) { getting = false; draw(); await show().catch(() => {}); return [mapUrgent(about), await route(about, near, mode_, there)].filter(Boolean).join(" "); }
     if (action === "route") { wish = { request, later }; getting = true; draw(); ui.where.focus(); return "Directions need a map on this device. Tell me which town or city to keep. You will see its size before anything is downloaded."; }
     if (action === "get" || action === "show" || !areas.length) { getting = true; draw(); if (about) { await look(about); return plan ? `I can keep ${plan.area.name} on this device: every street and ${km} km around, ${sizeText(plan.bytes)}. Pick a size and press Download when you want it.` : ui.status.textContent; } ui.where.focus(); return "Tell me which town or city to keep. You will see its size before anything is downloaded."; }
     getting = false; draw(); await show().catch(() => {}); fly(areas.at(-1)); return "Your maps are open. They work with no internet.";

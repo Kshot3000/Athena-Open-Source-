@@ -10004,4 +10004,5 @@ export default {
   "I only know your town.": "Conosco solo la tua città.",
   "Tap your own street on the map and press “I'm here”, and I count from there.": "Tocca la tua via sulla mappa e premi «Sono qui», e conterò da lì.",
   "the middle of {}": "il centro di {}",
+  "In an emergency, call your emergency number right away.": "In caso di emergenza, chiama subito il numero di emergenza.",
 };

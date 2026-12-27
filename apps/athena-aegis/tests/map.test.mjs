@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, parseMapRequest, placeWord, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "../ui/map-source.mjs";
+import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, parseMapRequest, placeWord, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "../ui/map-source.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import * as kit from "../ui/vendor/streets/basemaps.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
@@ -39,6 +39,7 @@ test("the way to the place she just showed", () => {
 test("the spot near me counts from, and what a map does not know", () => {
   assert.deepEqual(readHere({ name: " 12 Main Street ", lat: 1, lon: 2, area: "Town", more: 1 }), { name: "12 Main Street", lat: 1, lon: 2, area: "Town" }); assert.deepEqual(readHere({ name: "Denver", lat: 1, lon: 2, town: true }), { name: "Denver", lat: 1, lon: 2, town: true });
   for (const bad of [null, {}, { name: "", lat: 1, lon: 2 }, { name: "x", lat: 91, lon: 2 }, { name: "x", lat: "1", lon: 2 }]) assert.equal(readHere(bad), null);
+  assert.match(mapUrgent("hospital"), /call your emergency number/); assert.equal(mapUrgent("pharmacy"), "");
   assert.equal(mapGaps(), ""); assert.match(mapGaps({ hours: true }), /no opening hours/); assert.match(mapGaps({ rated: true }), /closest ones, not the best/); assert.match(mapGaps({ hours: true, rated: true }), /hours and no ratings/);
   assert.match(read("../ui/privacy.mjs"), new RegExp(`"${MAP_HERE_KEY}"`), "named in Privacy, and deleted with the rest");
   // Every word the parser hands on is one the native search knows, except names of shops.

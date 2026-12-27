@@ -65,6 +65,7 @@ and so does the spot marked with **I'm here** (listed in Privacy under places yo
 - She cannot sense where you are: "near me" counts from the spot you marked or the middle
   of your town, and directions need a start that you mark, type or tap.
 - The map knows no opening hours, ratings or prices, and she says so when asked for them.
+  Asked for a hospital, she first says to call the emergency number in an emergency.
 - Directions know no traffic, no closed roads and no turn bans, and times are estimates.
   The map's squares carry none of that. Go by the signs.
 - A way must lie inside the saved areas. If part of it would leave them, she says so.
