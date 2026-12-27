@@ -19,6 +19,14 @@ The questions are in `ui/remind-ask.mjs`, the buttons in `ui/reminder-steps.mjs`
 
 Asked beside something else ("what's the weather today and remind me to take an umbrella at 5pm"), the reminder is set first and the rest is answered after it. The same goes for "remember that my…". If the reminder has no time, the rest is answered first, and then she asks when. The wording is read by `ui/two-asks.mjs`, never by the model. A sentence that could be one single reminder stays one.
 
+**Several times at once (SEVERAL-TIMES-1, 2026-12-27).** "Remind me at 9 and at 5 to take my pills" sets both and says each back. Before, she asked "When should I remind you of that?", and "set alarms for 6, 6:15 and 6:30" went to her model, which has no alarms.
+
+- Days, clocks, moments and spans: "Monday and Thursday at 6", "tomorrow morning and night", "after lunch and before bed", "in 10 and 20 minutes", "at 9 and 5 tomorrow". Up to five.
+- Two things at two times: "remind me to call Mom at 3 and Dad at 4" is one call at 3 and one at 4. It used to be a single reminder at 4.
+- "At 9 and at 5" is the morning and the afternoon, "at 2 and 4 pm" both the afternoon. "At 11 and 1" said in the evening is the night ahead.
+- Each is a reminder of its own, so "cancel that" right after takes back the last one only. "Every day at 9 and 5" is a [routine](ROUTINES.md). English only.
+- The rules are in `ui/times-apart.mjs`. Proofs: `tests/times-apart.test.mjs`, `tests/times-apart-browser.mjs` (the window of a PC and a phone). Not seen on a real PC or phone (PC_TEST 4.301).
+
 **The thing first, the time after (REMIND-ABOUT-1, 2026-12-23).** "Dinner is at 6, remind me at 5" sets a reminder for 5 that says "dinner is at 6". So do "pizza is in the oven, remind me in 15 minutes", "I have a dentist appointment at 2pm, remind me at 1" (it says "dentist appointment at 2pm") and "the game starts at 7:30 so remind me at 7". Before, a reminder had to begin with "remind me", so these went to her model, which has no reminders and answered with advice about dinner.
 
 - When the thing has a clock time and the reminder a bare hour, she takes the hour before the thing: "my flight is at 7am tomorrow, remind me at 5" is 5 in the morning, tomorrow. If that hour has gone by ("lunch is at 12, remind me at 11", said at half past eleven) she says so and sets nothing. An hour after the thing, or one said with am or pm, is taken as it is said.
