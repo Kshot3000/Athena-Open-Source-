@@ -152,7 +152,11 @@ function grade(said) {
   const weight = take(new RegExp(`\\bfinal(?: exam| test)?(?: is|'s)?(?: worth| counts(?: for)?| weighs)? ${G}`)) ?? take(new RegExp(`\\bfinal(?: exam| test)? (?:that's|that is|which is|worth|counting(?: for)?) ${G}`)) ?? take(new RegExp(`${G} (?:final|weight)`));
   const have = take(new RegExp(`\\b(?:i have|i've got|i got|i'm at|i am at|have|currently|current(?:ly)? (?:grade )?(?:is|at)|my (?:current )?grade is|grade is)(?: an?)? ${G}`)), want = take(new RegExp(`\\b(?:get|want|finish with|end (?:up )?with|keep|for|pass with|reach|have)(?: an?| to (?:get|have|keep) an?)? ${G}`));
   if (!weight || weight >= 100 || have === null || want === null || /\d/.test(rest) || have > 120 || want > 120) return null;
-  const need = (want - have * (1 - weight / 100)) / (weight / 100), lead = need <= 0 ? `Nothing more: even a 0 on the final leaves you at ${neat(have * (1 - weight / 100), 1)}%, and you want ${want}%.` : `You need ${bold(Math.ceil(Number((need * 10).toFixed(6))) / 10, 1, "%")} on the final to finish with ${want}%.`;
+  return finalWords(have, weight, want);
+}
+/** What the final has to be, in words. `letter` explains a grade that was asked for as a letter: " (an A at most schools)". */
+export function finalWords(have, weight, want, letter = "") {
+  const need = (want - have * (1 - weight / 100)) / (weight / 100), lead = need <= 0 ? `Nothing more: even a 0 on the final leaves you at ${neat(have * (1 - weight / 100), 1)}%, and you want ${want}%.` : `You need ${bold(Math.ceil(Number((need * 10).toFixed(6))) / 10, 1, "%")} on the final to finish with ${want}%${letter}.`;
   return `${lead}${need > 100 ? ` That is more than 100%, so it takes extra credit. With 100% on the final you would finish with ${neat(have * (1 - weight / 100) + weight, 1)}%.` : need > 0 ? ` That is ${have}% now, with the final worth ${weight}%.` : ""}`;
 }
 

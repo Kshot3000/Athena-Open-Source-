@@ -113,6 +113,11 @@ function spokenRun(text) {
     .replace(/\*(?=\S)([^*]+?)(?<=\S)\*/g, "$1")
     .replace(/(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, "$1")
     .replace(/\*/g, "")
+    // SCHOOL-MATH-1: in "2x + 3 = 11" the x is a letter, where "2x" alone is "two times"; the long minus and the brackets are said too.
+    .replace(/(\d)([abnxyz])(?=[²³⁴-⁹]|[)/]|\s*[+−=<>≤≥]|\s+-\s)/g, "$1 $2")
+    .replace(/\)\((?=[^)]*\))/g, ") times (")
+    .replace(/(?<![\w/])((?:\d+ )?[abnxyz]|\([^()]*\))\/(?=\d|\()/g, "$1 over ")
+    .replace(/\s*−\s*(?=[\w(√π])/g, " minus ")
     .replace(/^[ \t]*[#>]+[ \t]*/gm, "")
     .split(DEL_OPEN).join("struck through: ")
     .split(DEL_CLOSE).join("");
