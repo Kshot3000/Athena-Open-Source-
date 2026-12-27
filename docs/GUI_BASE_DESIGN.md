@@ -491,6 +491,9 @@ smaller things:
   a second they were hard to read. The orb goes pale while it is over the
   words (`overWords`, `PALE` in `olympus.mjs`) and has its light back when it
   is beside her. It is still seen all the way, which the owner asked for.
+  Since ORB-SEAT-1 the same holds on a phone and in a narrow window, where the
+  orb flies down into the Ask bar, across the whole answer (`aboveSeat`). Proof:
+  `tests/orb-seat-browser.mjs`.
 - **Asleep, the line over the Ask bar was the app's inner sentence** ("Qwen is
   not running. A verified bundled model and native runtime are required.").
   That sentence is given for every brain that is not running and is no news

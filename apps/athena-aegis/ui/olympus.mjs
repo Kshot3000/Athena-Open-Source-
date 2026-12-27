@@ -91,6 +91,8 @@ export function placeHome({ width, height, below = 0, u = 16, phone = false }) {
  * its place above her: 1 a whole width away or more, 0 where it belongs.
  */
 export const overWords = (spot, goal) => Math.max(0, Math.min(1, (goal.x - goal.across / 2 - spot.x + spot.across / 2) / Math.max(1, spot.across)));
+/** The same on its way down into the Ask bar, on a phone and in a narrow window: how much of it still stands above its seat. */
+export const aboveSeat = (spot, goal) => Math.max(0, Math.min(1, (goal.y - goal.across / 2 - spot.y + spot.across / 2) / Math.max(1, spot.across)));
 
 export function createOlympus(root, host) {
   const $ = id => document.getElementById("oly-" + id);
@@ -136,7 +138,7 @@ export function createOlympus(root, host) {
   // Where it is, and where it is going: its middle and width, in the middle part.
   const spot = { x: 0, y: 0, across: 0 }, goal = { x: 0, y: 0, across: 0 }, speed = { x: 0, y: 0, across: 0 };
   // PC test, 2026-12-23: on its way up beside her the orb lay behind the first words
-  // of the answer and made them hard to read. It goes pale while it crosses them.
+  // of the answer and made them hard to read. It goes pale while it crosses them, and also on its way down into the Ask bar.
   let pale = 0;
   const flying = () => Math.hypot(spot.x - goal.x, spot.y - goal.y) > 1 || Math.abs(spot.across - goal.across) > 1;
   // The words and stars of the home screen wait until the orb has flown to its place.
@@ -889,7 +891,9 @@ export function createOlympus(root, host) {
       const away = spot[edge] - goal[edge], push = (speed[edge] + pull * away) * time;
       speed[edge] = (speed[edge] - pull * push) * left; spot[edge] = goal[edge] + (away + push) * left;
     }
-    pale += ((root.dataset.orb === "above" ? overWords(spot, goal) : 0) - pale) * (1 - Math.exp(-time / .16));
+    // The way down is the shorter one, so it gives its light up twice as fast.
+    const { orb } = root.dataset, crossing = orb === "above" ? overWords(spot, goal) : orb === "seat" ? aboveSeat(spot, goal) : 0;
+    pale += (crossing - pale) * (1 - Math.exp(-time / (orb === "seat" ? .08 : .16)));
     if (arriving) arrive();
   }
 
