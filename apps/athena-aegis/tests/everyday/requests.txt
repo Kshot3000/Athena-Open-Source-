@@ -1837,3 +1837,25 @@ chat | i read today
 chat | i went for a walk
 routine | remind me every day at 8 to read
 track | i took my vitamins
+# BILLS-1: what has to be paid again and again
+bill | add netflix 15.49 a month to my bills
+bill | add a bill: electricity 90 dollars on the 15th
+bill | my rent is 1200 due on the 1st
+bill | my car insurance is $600 every six months, due march 3
+bill | add a subscription
+bill | open my bills
+bill | track my subscriptions
+bill | subscription tracker
+bill | what bills are due this week
+bill | what bills do i have left this month
+bill | how much are my bills a month
+bill | how much do i spend on subscriptions
+bill | what subscriptions do i have
+chat | my rent is 1200 a month
+chat | how can i lower my bills
+chat | why is my electric bill so high
+chat | who is bill gates
+chat | what bills did congress pass this week
+invoice | bill tom $250 for painting the fence
+routine | remind me on the 1st of every month to pay the rent
+track | i paid 1200 for rent

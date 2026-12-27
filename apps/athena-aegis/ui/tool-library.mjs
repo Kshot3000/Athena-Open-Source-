@@ -371,6 +371,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-roomplan"
   },
   {
+    "name": "Bills",
+    "description": "Your bills and subscriptions: what is due when, what is paid, and what they cost in a month and a year",
+    "target": "nav-bills"
+  },
+  {
     "name": "Habits",
     "description": "What you want to keep up, ticked day by day, with your days in a row and a reminder when you want one",
     "target": "nav-habits"
