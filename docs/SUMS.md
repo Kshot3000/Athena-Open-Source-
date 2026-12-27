@@ -1,6 +1,6 @@
 # Sums in the chat
 
-Ask in the chat, by voice or by typing, on the PC or the phone. The app works it out itself, offline, so the figures are exact and not a guess of her model (`ui/quick-answers.mjs`, `ui/sum-words.mjs`, `ui/next-sum.mjs`, `ui/time-work.mjs`, `ui/text-work.mjs`).
+Ask in the chat, by voice or by typing, on the PC or the phone. The app works it out itself, offline, so the figures are exact and not a guess of her model (`ui/quick-answers.mjs`, `ui/sum-words.mjs`, `ui/next-sum.mjs`, `ui/time-work.mjs`, `ui/text-work.mjs`, `ui/school-math.mjs`, `ui/algebra.mjs`).
 
 **The way people say them**
 
@@ -37,5 +37,15 @@ The answer names the figure it went on from. A message that could mean two thing
 - "Make this uppercase: ...", also lowercase, title case and sentence case
 
 The text is read exactly as it was typed. "Put these in order: breakfast, lunch, dinner" has an order only a person knows, so it goes to her model.
+
+**School math**
+
+- Equations, with every step and a check: "solve 2x + 3 = 11", "what is x if 3x - 7 = 20", "solve x squared minus nine equals zero", "solve 5x - 3 < 2x + 9", "solve for y: 2x + 3y = 10"
+- Two or three together: "x + y = 10 and x - y = 2". Also "factor x^2 - 5x + 6", "expand (x+2)(x-3)", "simplify (x^2-4)/(x-2)"
+- Shapes, in the units you say: "area of a circle with radius 5", "volume of a cylinder with a radius of 3 inches and a height of 1 foot", "hypotenuse of a 3 4 triangle", then "and the perimeter?" or "what about radius 10"
+- "Slope between (1, 2) and (3, 6)", also distance, midpoint and the equation of the line. "Cube root of 27"
+- Grades: "what's my GPA with A, B+, A-, C" (credits can be added: "A (4 credits)"), "what grade do I need on the final". If a figure is missing she asks for it
+
+All figures are exact fractions, and answers are put back into the equation before they are shown. An equation the app can't solve exactly, such as most fifth powers, a word problem, sines and logarithms go to her model.
 
 More: [money](MONEY.md), [how much to buy](HOW_MUCH.md).
