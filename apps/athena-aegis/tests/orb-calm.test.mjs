@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { overWords } from "../ui/olympus.mjs";
+import { aboveSeat, overWords } from "../ui/olympus.mjs";
 import { CORE_LOOKS, NOT_RUNNING, lookOf, olympusState } from "../ui/olympus-state.mjs";
 import { EASED_FPS, SLOW_FPS, createPace, meetCard, softwareCard } from "../ui/pace.mjs";
 
@@ -76,7 +76,8 @@ test("on its way up beside her the orb goes pale while it lies over the words of
   const screen = read("olympus.mjs"), [, share] = /const PALE = ([\d.]+);/.exec(screen).map(Number);
   assert.ok(share >= .6 && share <= .8, "pale enough to read over, and still there");
   // Only on the way to its place above her, with its own clock, and gone when it lands.
-  assert.match(screen, /pale \+= \(\(root\.dataset\.orb === "above" \? overWords\(spot, goal\) : 0\) - pale\) \* \(1 - Math\.exp\(-time \/ \.16\)\);/);
+  assert.match(screen, /orb === "above" \? overWords\(spot, goal\) : orb === "seat" \? aboveSeat\(spot, goal\) : 0;/);
+  assert.match(screen, /pale \+= \(crossing - pale\) \* \(1 - Math\.exp\(-time \/ \(orb === "seat" \? \.08 : \.16\)\)\);/);
   assert.match(screen, /core_\.style\.opacity = pale > \.004 \? \(1 - pale \* PALE\)\.toFixed\(3\) : "";/);
   assert.match(screen, /const land = \(\) => \{[^}]*\}\); pale = 0; arrive\(true\); \};/);
 });
@@ -107,4 +108,14 @@ test("from the first picture of a start she is waking up, not asleep for half a 
   assert.match(app, /\?startModel\(\):null;\s+opening=false;renderStatus\(\);\s+await starting;/);
   assert.equal(olympusState({ model: { state: "not_installed", description: NOT_RUNNING }, loading: true }).label, "Waking up");
   assert.equal(olympusState({ model: { state: "preview", description: "Checking native model…" }, loading: true }).label, "Waking up");
+});
+
+test("on its way down into the Ask bar of a phone it goes pale over the words too", () => {
+  const seat = { x: 279, y: 784, across: 37 }, home = { x: 195, y: 330, across: 260 };
+  assert.equal(aboveSeat(home, seat), 1, "all of it over the words");
+  assert.equal(aboveSeat(seat, seat), 0, "its own light in its seat");
+  const late = aboveSeat({ x: 260, y: 740, across: 80 }, seat);
+  assert.ok(late > .5 && late < 1, `near the bar ${late.toFixed(2)}`);
+  assert.equal(aboveSeat({ x: 279, y: 900, across: 37 }, seat), 0, "never from below");
+  assert.equal(aboveSeat({ x: 0, y: 0, across: 0 }, seat), 1, "no width yet, no fault");
 });
