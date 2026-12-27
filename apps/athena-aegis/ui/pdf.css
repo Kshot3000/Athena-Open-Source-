@@ -72,10 +72,16 @@ dialog.pulse button.pdf-thumb[aria-pressed=true] {background:var(--a-raised);bor
 .pdf-sizes small {font-size:var(--a-type-small);color:var(--a-ink-3)}
 .pdf-sizes output {color:var(--a-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 
+.pdf-check {display:flex;align-items:center;gap:calc(14*var(--a-px));min-height:var(--a-tap);padding-inline:calc(17*var(--a-px));color:var(--a-ink);line-height:1.4}
+.pdf-check input {flex:none;margin:0;width:calc(20*var(--a-px));height:calc(20*var(--a-px));accent-color:var(--a-light)}
+.pdf-check input:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+
 @media (max-width:820px) {
  .pdf-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
  dialog.pulse button.pdf-thumb {height:calc(210*var(--a-px))}
  .pdf .pdf-tools button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
+ /* With pages chosen, what is done to those pages comes first; the tools for the whole file wait. */
+ .pdf[data-picked] .pdf-tools [data-pdf=word],.pdf[data-picked] .pdf-tools [data-pdf=shrink],.pdf[data-picked] .pdf-tools [data-pdf=number],.pdf[data-picked] .pdf-tools [data-pdf=protect] {display:none}
  .pdf-card {padding:calc(18*var(--a-px))}
  .pdf-foot p {flex:1 1 auto}
  .pdf-one .pdf-foot p {flex:0 1 auto}

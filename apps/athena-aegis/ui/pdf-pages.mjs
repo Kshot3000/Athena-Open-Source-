@@ -40,6 +40,22 @@ export function newName(name, how = "new") {
   return `${stem || "PDF"} (${how}).pdf`;
 }
 
+// ── Page numbers (PDF-LOCK-1) ─────────────────────────────────
+/** How the pages are numbered now, or null: {place: "middle"|"right"|"top", of, skip}. The pages carry it, so Undo does too. */
+export const numbersOf = pages => pages.find(page => page.number)?.number.style ?? null;
+/**
+ * The list with each page's number where it now belongs, or without any. A
+ * page whose number stays the same stays the same page.
+ * @param put (page, text, style) => {x, y, w, h, size, up}, in the page's own measure
+ */
+export function numberPages(pages, style, put) {
+  return pages.map((page, at) => {
+    const text = !style || style.skip && at === 0 ? "" : style.of ? `${at + 1} / ${pages.length}` : String(at + 1);
+    const number = text ? Object.freeze({ kind: "text", ink: "#333333", text, style, ...put(page, text, style) }) : null;
+    return JSON.stringify(number) === JSON.stringify(page.number ?? null) ? page : change(page, { number });
+  });
+}
+
 // ── Files in ─────────────────────────────────────────────────
 /** Opens a file for writing. `password` "" also opens one that is only locked against changes. */
 export async function openForWriting(bytes, password = "") {
@@ -69,12 +85,14 @@ export function anchorOf({ x, y, w, h, up }) {
 /** From the lower left corner of a line of text to where its letters stand, as a part of its height. */
 export const BASELINE = .21;
 
+const OPEN_TO_ALL = Object.freeze({ printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true });
 /**
  * @param pages the list, in order
  * @param sources by name: {bytes, password}
  * @param picture (mark) => PNG bytes, for words the PDF's own letters cannot write
+ * @param password when given, the new file opens only with it (AES-256)
  */
-export async function buildPdf(pages, sources, picture) {
+export async function buildPdf(pages, sources, picture, { password = "" } = {}) {
   if (!pages.length) throw new Error("There are no pages to save.");
   const { PDFDocument, StandardFonts, degrees, rgb } = await pdfLibrary(), out = await PDFDocument.create(), files = new Map(), pictures = new Map();
   let letters, known, title;
@@ -92,7 +110,7 @@ export async function buildPdf(pages, sources, picture) {
   }
   for (const page of pages) {
     const sheet = out.addPage(copies.get(page.id)); if (page.turn) sheet.setRotation(degrees(turned(sheet.getRotation().angle + page.turn)));
-    for (const mark of page.marks) {
+    for (const mark of page.number ? [...page.marks, page.number] : page.marks) {
       const at = anchorOf(mark), rotate = degrees(mark.up); let written = false;
       if (mark.kind === "text") {
         if (!mark.text.trim()) continue;
@@ -101,7 +119,7 @@ export async function buildPdf(pages, sources, picture) {
         const text = mark.text.normalize("NFC");
         if ([...text].every(letter => known.has(letter.codePointAt(0)))) {
           const rise = mark.h * BASELINE, turn = mark.up * Math.PI / 180;
-          sheet.drawText(text, { x: at.x - Math.sin(turn) * rise, y: at.y + Math.cos(turn) * rise, size: mark.size, font: letters, rotate, color: rgb(.04, .1, .32) }); written = true;
+          sheet.drawText(text, { x: at.x - Math.sin(turn) * rise, y: at.y + Math.cos(turn) * rise, size: mark.size, font: letters, rotate, color: mark === page.number ? rgb(.2, .2, .2) : rgb(.04, .1, .32) }); written = true;
         }
       }
       if (written) continue;
@@ -111,5 +129,7 @@ export async function buildPdf(pages, sources, picture) {
     }
   }
   if (title) out.setTitle(title); out.setProducer("Athena"); out.setCreator("Athena");
+  // One password for everything: who can open the file may also print and copy. Some readers would say no to that otherwise.
+  if (password) out.encrypt({ userPassword: password, ownerPassword: password, algorithm: "AES-256", permissions: OPEN_TO_ALL });
   return out.save();
 }

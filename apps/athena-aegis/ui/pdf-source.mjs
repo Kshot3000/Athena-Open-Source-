@@ -17,6 +17,19 @@ const SAME = "(?: (?:in)?to (?:just )?(?:a|one|1|a single|the same|one single|on
 const LIMIT = "(?: (?:down )?(?:to|under|below|(?:to )?(?:less|smaller|lower) than|(?:to )?(?:at most|max(?:imum)?|around|about)|(?:to )?(?:under|below)) (?:about |around )?\\d+(?:[.,]\\d+)? ?(?:mb|megabytes?|megs?|kb|kilobytes?|k))";
 const WHY = "(?: (?:so(?: that)? (?:i|we|it|they) .{2,40}|(?:enough )?(?:to|for) (?:be )?(?:e-?mail(?:ing|ed)?|send(?:ing)?|sent|upload(?:ing|ed)?|attach(?:ing|ed)?|an? (?:e-?mail|upload|website|portal|form|application)|the (?:portal|website|form))(?: (?:it|them|by e-?mail|as an attachment))?))?";
 const LESS = "(?:(?:make|get) (?:it|them) (?:a (?:lot|bit|little) |much )?smaller|(?:compress|shrink|reduce) (?:it|them))", FILE_SIZE = "(?:file )?size";
+// PDF-LOCK-1. Why it is wanted may follow: "so nobody else can open it", "before I email it".
+const SO = "(?:,? (?:so(?: that)? .{4,70}|before (?:i|we) .{4,40}|because .{4,60}))?", A_WORD = "(?:password|passcode|pass ?word protection|password[- ]protection|encryption|pin(?: code)?)";
+const guard = what => [
+  `(?:(?:password|passcode)[- ]?protect|encrypt|(?:lock|secure|protect)(?: up)?) ${what}(?: up)?(?: with (?:an? |my |the |this )?(?:new |strong |good )?${A_WORD})?${SO}`,
+  `(?:put|add|set(?: up)?|give|create|make|use) (?:an? |the |my |some )?(?:new |strong |good )?${A_WORD} (?:on|onto|to|for|over|in) ${what}${SO}`,
+  `give ${what} an? (?:new |strong |good )?${A_WORD}${SO}`, `(?:change|replace) the ${A_WORD} (?:of|on|for) ${what}${SO}`,
+  `make ${what} (?:(?:password|passcode)[- ]?protected|(?:need|require|ask for|want) an? ${A_WORD}|(?:only )?open(?:able)? (?:only )?with an? ${A_WORD})${SO}`,
+];
+const THE_NUMBERS = "(?:the |some |my )?(?:page numbers?|page numbering|numbers|numbering)", ALL_PAGES = "(?:(?:the )?(?:bottom|top|corner|footer|header) of )?(?:(?:all|every|each)(?: of)?(?: the| my)? pages? (?:of|in|on) |the pages (?:of|in|on) )?";
+const number = what => [
+  `(?:add|put|insert|include|write|stamp|place) ${THE_NUMBERS} (?:to|on|in|into|onto|at|for) ${ALL_PAGES}${what}${SO}`,
+  `(?:number|paginate) ${ALL_PAGES}${what}(?:['’]s pages)?${SO}`,
+];
 /** With a PDF in the chat, "this file" is that one. */
 const THIS = "(?:this|it|that|(?:this|that|the|my) (?:file|document|attachment|scan))";
 const smaller = (what, limit) => [
@@ -43,6 +56,8 @@ const ASKS = [
   ["pages", `(?:delete|remove|take out|cut|drop|get rid of|move|reorder|rearrange|re-order|sort|swap|change the order of|extract|pull|pull out|take|save|keep|get|split off|split|separate) ${PART} (?:out )?${IN} ${ONE}`],
   ["pages", `(?:split|separate|reorder|rearrange|edit|reorganize|organize|tidy|cut|trim) (?:up )?${ONE}(?: (?:up|apart|into (?:pages|parts|separate (?:pages|files|pdfs)|two|two files)))?`],
   ["unlock", `(?:unlock|remove the password (?:from|on|of)|take the password off(?: of)?|get the password off(?: of)?) ${ONE}`],
+  ...guard(ONE).map(words => ["guard", words]), ["guard", "(?:pdf (?:password(?: protection)?|encryption|locker)|password[- ]?protected pdf)"],
+  ...number(ONE).map(words => ["number", words]), ["number", `(?:page numbers|pdf page numbers|page numbering)(?: (?:on|in|for|to) ${ONE})?`],
   ["", `(?:open|show(?: me)?|go to|pull up|start|use) (?:the |your |my )?(?:pdf (?:pages?|editor|tools?|page|maker|screen)|pdf)`], ["", "pdf (?:pages|editor|tools?)"],
 ].map(([task, words]) => [task, new RegExp(`^${words}$`, "i")]);
 // The five other languages of the app, in their short forms.
@@ -57,15 +72,28 @@ const TONGUES = [
   ["join", /^(?:füge |verbinde |vereine )?(?:(?:die|meine|diese|zwei|mehrere) )*pdfs?(?:-dateien)?(?: (?:zusammenfügen|zusammen|verbinden|vereinen|zusammenführen))$/i], ["sign", /^(?:unterschreibe |unterschreib |ich möchte |ich will )?(?:ein|eine|das|die|diese|dieses|mein|meine) pdf(?:-datei)?(?: unterschreiben| signieren)$/i],
   ["join", /^(?:unisci|unire|combina|combinare) (?:(?:i|miei|questi|due|più|dei) )*(?:file )?pdf(?: in uno(?: solo)?)?$/i], ["sign", /^(?:firma|firmare|voglio firmare) (?:un|il|questo|il mio)(?: (?:file|documento))? pdf$/i],
   ["join", /^(?:junte|juntar|una|unir|combine|combinar) (?:(?:meus|esses|estes|os|dois|vários) )*(?:arquivos )?pdfs?(?: em um(?: só)?)?$/i], ["sign", /^(?:assine|assinar|quero assinar) (?:um|o|este|esse|meu)(?: (?:arquivo|documento))? pdf$/i],
+  // PDF-LOCK-1: a password on it, and page numbers.
+  ["guard", /^(?:protege|proteger|bloquea|bloquear|cifra|cifrar|pon|poner|ponle|añade|añadir|agrega|agregar) (?:(?:una )?contraseña (?:a|en) )?(?:un|el|este|mi|al)(?: archivo)? pdf(?: con (?:una )?contraseña)?$/i, /contraseña|proteg|bloque|cifra/i],
+  ["guard", /^(?:protège|protéger|verrouille|verrouiller|chiffre|chiffrer|mets|mettre|ajoute|ajouter) (?:un mot de passe (?:à|sur|au) ?)?(?:(?:un|le|ce|mon) )?(?:fichier )?pdf(?: (?:par|avec) (?:un )?mot de passe)?$/i, /mot de passe|prot[èé]g|verrouill|chiffr/i],
+  ["guard", /^(?:schütze |sperre |verschlüssele )?(?:ein|das|dieses|mein) pdf(?:-datei)?(?: mit (?:einem )?passwort)?(?: schützen| sperren| verschlüsseln| versehen)?$/i, /passwort|schütz|sperr|verschlüssel/i],
+  ["guard", /^(?:proteggi|proteggere|blocca|bloccare|cifra|cifrare|metti|mettere|aggiungi|aggiungere) (?:(?:una )?password (?:a|su) ?)?(?:un|il|questo|il mio|al|sul)(?: file)? pdf(?: con (?:una )?password)?$/i, /password|protegg|blocca|cifra/i],
+  ["guard", /^(?:proteja|proteger|protege|bloqueie|bloquear|coloque|colocar|ponha|adicione|adicionar) (?:(?:uma )?senha (?:em|no|ao) ?)?(?:(?:um|o|este|esse|meu) )?(?:arquivo )?pdf(?: com (?:uma )?senha)?$/i, /senha|prote[jg]|bloque/i],
+  ["number", /^(?:numera|numerar) las páginas (?:de un|del|de este|de mi) pdf$|^(?:pon|poner|añade|añadir|agrega|agregar) números de página (?:a un|al|a este|a mi|en el|en un) pdf$/i],
+  ["number", /^(?:numérote|numéroter) les pages (?:d'un|du|de ce|de mon) pdf$|^(?:ajoute|ajouter|mets|mettre) (?:des|les) numéros de page (?:à un|au|à ce|à mon|sur le|sur un) pdf$/i],
+  ["number", /^(?:füge )?seitenzahlen (?:in|zu|auf) (?:ein|einem|das|dem|dieses|diesem|mein|meinem) pdf(?: einfügen| hinzufügen| hinzu| setzen| ein)?$|^(?:nummeriere )?die seiten (?:eines|des|dieses|meines) pdfs?(?: nummerieren)?$/i],
+  ["number", /^(?:numera|numerare) le pagine (?:di un|del|di questo|del mio) pdf$|^(?:aggiungi|aggiungere|metti|mettere|inserisci) (?:i )?numeri di pagina (?:a un|al|a questo|al mio|nel|sul) pdf$/i],
+  ["number", /^(?:numere|numerar) as páginas (?:de um|do|deste|desse|do meu) pdf$|^(?:adicione|adicionar|coloque|colocar|ponha) números de página (?:em um|no|neste|nesse|no meu|ao) pdf$/i],
 ];
 
-const ITS = smaller(THIS, LIMIT).map(words => new RegExp(`^${words}$`, "i")), BARE = /^(?!compress).*\b(?:it|this|that)\b(?! (?:file|document|attachment|scan)\b)/i;
+const whole = words => new RegExp(`^${words}$`, "i"), ITS = smaller(THIS, LIMIT).map(whole), BARE = /^(?!compress).*\b(?:it|this|that)\b(?! (?:file|document|attachment|scan)\b)/i;
+/** "Lock it" alone may be about the door: a password has to be meant, or a file. */
+const ITS_LOCK = guard(THIS).map(whole), LOCK_MEANT = /pass ?(?:word|code)|encrypt|\b(?:file|document|attachment|scan)\b/i, ITS_NUMBERS = [`(?:add|put(?: in)?|insert|include) ${THE_NUMBERS}`, ...number(`(?:${THIS}|(?:the |all (?:the )?|its |every |each )?pages?)`)].map(whole);
 /** "Under 5 MB" in bytes. A mail service counts a million to the megabyte or a little more, so this is the safe side. */
 const limitIn = text => { const [, count, unit] = /(\d+(?:[.,]\d+)?) ?(mb|megabytes?|megs?|kb|kilobytes?|k)\b/i.exec(text) ?? []; return count ? Math.round(parseFloat(count.replace(",", ".")) * (/^m/i.test(unit) ? 1e6 : 1e3)) : 0; };
 
 /**
  * @param here is there a PDF in the chat, which "compress this file" can mean?
- * @returns {{task: ""|"photos"|"join"|"sign"|"fill"|"pages"|"unlock"|"smaller", under?: number} | null}
+ * @returns {{task: ""|"photos"|"join"|"sign"|"fill"|"pages"|"unlock"|"smaller"|"guard"|"number", under?: number} | null}
  */
 export function parsePdfRequest(content, { here = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 200 || !here && !/\bpdf|\bsign(?:ature)?\b/i.test(raw)) return null;
@@ -73,8 +101,10 @@ export function parsePdfRequest(content, { here = false } = {}) {
   const smallerAsk = () => { const under = limitIn(plain); return under ? { task: "smaller", under } : { task: "smaller" }; };
   // "Make it smaller" may be about her answer. "Compress it", "this file" and "under 5 MB" are not.
   if (here && (limitIn(plain) || !BARE.test(plain)) && ITS.some(form => form.test(plain))) return smallerAsk();
+  if (here && LOCK_MEANT.test(plain) && ITS_LOCK.some(form => form.test(plain))) return { task: "guard" };
+  if (here && /page|number the/i.test(plain) && ITS_NUMBERS.some(form => form.test(plain))) return { task: "number" };
   for (const [task, form] of ASKS) if (form.test(plain)) return task === "smaller" ? smallerAsk() : { task };
-  for (const [task, form] of TONGUES) if (form.test(text)) return { task };
+  for (const [task, form, also] of TONGUES) if (form.test(text) && (!also || also.test(text))) return { task };
   return null;
 }
 
@@ -82,9 +112,11 @@ export function parsePdfRequest(content, { here = false } = {}) {
 export const meansThatPdf = content => !/\b(?:an?|another|some|several|two|three|four|five|multiple|many|other|different|these|those|un|une|ein|eine|um)(?: \w+)? pdf|\bpdfs\b|\b(?:photos?|pictures?|images?|scans)\b/i.test(String(content ?? ""));
 
 /** What she says. Whole sentences without the owner's words, so each has its translation. */
-export const pdfAnswer = (task, here = false) => here ? task === "smaller"
-  ? "Your PDF is on the page. Pick a size there and save it as a new file. Yours stays as it is."
-  : "Your PDF is open on the page. What you save there is a new file, so yours stays as it is." : ({
+export const pdfAnswer = (task, here = false) => here ? ({
+  smaller: "Your PDF is on the page. Pick a size there and save it as a new file. Yours stays as it is.",
+  guard: "Your PDF is on the page. Type the password there twice and save a locked copy. Yours stays as it is.",
+  number: "Your PDF is on the page. Choose where the numbers stand, then save it as a new file. Yours stays as it is.",
+})[task] ?? "Your PDF is open on the page. What you save there is a new file, so yours stays as it is." : ({
   smaller: "Here is the page. Choose the PDF, and I show you how small it can get before you save it.",
   join: "Here is the page. Choose the PDFs and photos that belong together, put the pages in order, and save them as one.",
   photos: "Here is the page. Choose your photos, put them in order, and save them as one PDF.",
@@ -92,4 +124,6 @@ export const pdfAnswer = (task, here = false) => here ? task === "smaller"
   fill: "Here is the page. Choose the PDF, then put words, a date or a tick where they belong.",
   pages: "Here is the page. Choose the PDF, then turn, move or remove its pages, or save only some of them.",
   unlock: "Here is the page. Choose the PDF and type its password there. What you save then has no password.",
+  guard: "Here is the page. Choose the PDF and type a password twice. The copy you save opens only with it.",
+  number: "Here is the page. Choose the PDF, then where the page numbers stand. They follow when you move or remove pages.",
 })[task] ?? "Here is the page for your PDFs. Put several together, change their pages, fill one in or sign it. The files stay on this device.";

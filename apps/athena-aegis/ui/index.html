@@ -2070,13 +2070,13 @@
   <section class="pdf-first start">
     <img class="start-art" src="./assets/start/pdf.webp" alt="" decoding="async">
     <h3>Put your PDF in order</h3>
-    <p class="start-words">Combine files, change the pages, fill one in, sign it or make it smaller. Your files stay on this device and are never changed: you save a new one.</p>
+    <p class="start-words">Combine files, change the pages, fill one in, sign it, lock it with a password or make it smaller. Your files stay on this device and are never changed: you save a new one.</p>
     <div class="pulse-actions"><button type="button" class="pdf-gold" data-pdf="choose">Choose PDFs or photos</button></div>
     <ol class="start-steps"><li>Choose one file or many</li><li>Put the pages in order</li><li>Write on a page or sign it</li><li>Save it as a new PDF</li></ol>
   </section>
   <section class="pdf-all" aria-label="The pages">
     <div class="pdf-tools" role="group" aria-label="Change the pages">
-      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="word">Change the words</button><button type="button" data-pdf="shrink">Make smaller</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
+      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" data-pdf="word">Change the words</button><button type="button" data-pdf="shrink">Make smaller</button><button type="button" data-pdf="number">Page numbers</button><button type="button" data-pdf="protect">Lock with a password</button><button type="button" data-pdf="turn">Turn</button><button type="button" data-pdf="earlier">Move earlier</button><button type="button" data-pdf="later">Move later</button><button type="button" data-pdf="remove">Remove</button><button type="button" data-pdf="undo">Undo</button><button type="button" data-pdf="over">Start over</button>
     </div>
     <ol class="pdf-list" data-pdf="list" tabindex="0" aria-label="The pages, in order"></ol>
     <div class="pdf-foot"><p data-pdf="count"></p><button type="button" data-pdf="part" hidden>Save chosen pages</button><button type="button" class="pdf-gold" data-pdf="save">Save PDF</button></div>
@@ -2107,6 +2107,26 @@
     <p class="pdf-hint" data-pdf="fits"></p>
     <div class="pdf-do"><button type="button" data-pdf="keep">Cancel</button><button type="button" class="pdf-gold" data-pdf="least">Save smaller PDF</button></div>
   </section>
+  <section class="pdf-card" data-pdf="numbers" role="group" aria-label="Page numbers" hidden>
+    <h3>Page numbers</h3>
+    <div class="pdf-sizes" role="radiogroup" aria-label="Where they stand">
+      <label data-spot="middle"><input type="radio" name="pdf-spot"><span><b>At the bottom, in the middle</b></span></label>
+      <label data-spot="right"><input type="radio" name="pdf-spot"><span><b>At the bottom right</b></span></label>
+      <label data-spot="top"><input type="radio" name="pdf-spot"><span><b>At the top right</b></span></label>
+    </div>
+    <label class="pdf-check"><input type="checkbox" data-pdf="of"><span>Say how many pages there are, like 2 / 9</span></label>
+    <label class="pdf-check"><input type="checkbox" data-pdf="skipfirst"><span>Leave the first page without a number</span></label>
+    <div class="pdf-do"><button type="button" data-pdf="unmake">Cancel</button><button type="button" data-pdf="unnumber" hidden>Remove numbers</button><button type="button" class="pdf-gold" data-pdf="numbered">Put them on</button></div>
+  </section>
+  <form class="pdf-card" data-pdf="guard" aria-label="Lock with a password" autocomplete="off" hidden>
+    <h3>Lock with a password</h3>
+    <p class="pdf-hint">Whoever opens the new file has to type this password. Keep it somewhere safe: Athena does not store it, and without it nobody can open the file.</p>
+    <label class="pdf-line"><span>Password</span><input type="password" data-pdf="secret" maxlength="40" autocomplete="new-password" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+    <label class="pdf-line"><span>The same password again</span><input type="password" data-pdf="again" maxlength="40" autocomplete="new-password" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label>
+    <label class="pdf-check"><input type="checkbox" data-pdf="see"><span>Show what I type</span></label>
+    <p class="pdf-hint" data-pdf="match" role="status"></p>
+    <div class="pdf-do"><button type="button" data-pdf="unguard">Cancel</button><button type="submit" class="pdf-gold" data-pdf="guarded" disabled>Save locked PDF</button></div>
+  </form>
   <form class="pdf-card" data-pdf="lock" aria-label="A locked PDF" autocomplete="off" hidden>
     <h3>This PDF is locked</h3>
     <p class="pdf-hint" data-pdf="why"></p>
