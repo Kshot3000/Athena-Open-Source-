@@ -6,9 +6,9 @@ import { PHONE, launch, tooWide } from "./view-harness.mjs";
 
 const app = await launch(process.argv[2] ?? "/tmp/plus-menu");
 const rows = page => page.$$eval(".oly-more-list button", all => all.filter(button => button.checkVisibility()).map(button => button.querySelector("strong").textContent));
-const FULL = ["Ask about a photo", "Ask about a document", "Look at my screen", "Share a folder", "Share a folder for writing", "Add text", "Add skill"];
+const FULL = ["Ask about a photo", "Ask about a document", "Look at my screen", "Share a folder", "Share a folder for writing", "Add text", "Add skill", "Change her brain"];
 try {
-  for (const [name, device, status, wanted] of [["pc", { viewport: { width: 1396, height: 889 } }, { vision: true }, FULL], ["low", { viewport: { width: 1000, height: 560 } }, { vision: true }, FULL], ["large", { viewport: { width: 2560, height: 1369 } }, {}, ["Photos", "Ask about a document", ...FULL.slice(3)]], ["phone", PHONE, {}, ["Photos", "Ask about a document", "Add text", "Add skill"]]]) {
+  for (const [name, device, status, wanted] of [["pc", { viewport: { width: 1396, height: 889 } }, { vision: true }, FULL], ["low", { viewport: { width: 1000, height: 560 } }, { vision: true }, FULL], ["large", { viewport: { width: 2560, height: 1369 } }, {}, ["Photos", "Ask about a document", ...FULL.slice(3)]], ["phone", PHONE, {}, ["Photos", "Ask about a document", "Add text", "Add skill", "Change her brain"]]]) {
     const { page, errors, shot, context } = await app.open({ ...device, reducedMotion: "reduce" }, { status });
     const summary = page.locator("#oly-more > summary"), active = () => page.evaluate(() => document.activeElement.querySelector("strong")?.textContent ?? document.activeElement.getAttribute("aria-label"));
     await summary.focus(); await page.keyboard.press("Enter"); assert.deepEqual(await rows(page), wanted, name); await shot(name);

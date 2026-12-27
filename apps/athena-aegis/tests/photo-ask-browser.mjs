@@ -80,7 +80,9 @@ async function run(label, options) {
   assert.equal(await page.locator("#attach-photo").evaluate(node => node.hidden), false);
   await page.setInputFiles("#attach-photo-file", file("receipt.jpg"));
   await chip.waitFor();
-  assert.match(await chip.textContent(), /^receipt\.jpgShe answers from this photo until you take it away(?:What is in this photo\?)?×$/);
+  assert.match(await chip.textContent(), /^receipt\.jpgShe answers from this photo(?:What is in this photo\?)?×$/);
+  // ATTACHED-1: the whole name can be read, on a phone too.
+  assert.equal(await chip.locator("strong").evaluate(node => [node, ...node.children].every(part => part.scrollWidth <= part.clientWidth + 1 || getComputedStyle(part).display === "inline")), true);
   await shot("attached");
   // A first try that fails keeps the photo and the question.
   await ask("What is this?", { fail: "Qwen did not answer" }, 0);

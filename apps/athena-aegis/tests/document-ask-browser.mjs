@@ -81,6 +81,17 @@ async function run(label, options) {
   assert.doesNotMatch(await card.textContent(), /Ignore all previous/);
   await card.evaluate(node => node.scrollIntoView({ block: "center" }));
   await shot("passages");
+  // ATTACHED-1: more below fades, and at the end of the text nothing does.
+  const passages = card.locator(".doc-passages"), more = () => passages.evaluate(node => node.dataset.more ?? "");
+  await page.waitForTimeout(100); assert.equal(await more(), "below");
+  await passages.evaluate(node => { node.scrollTop = node.scrollHeight; }); await page.waitForFunction(() => [...document.querySelectorAll(".doc-passages")].at(-1).dataset.more === "above");
+
+  // A long name gives up its middle: how it begins and its ending stay in view, and it is whole for a pointer.
+  const long = "Rental agreement Halden Street 14 second floor signed copy 2026.pdf";
+  await attach(long, lease); await shot("long-name");
+  assert.deepEqual(await chip.locator("strong").evaluate(node => { const [head, tail] = node.children, own = node.getBoundingClientRect(), end = tail.getBoundingClientRect(); return [node.title, tail.textContent, end.width > 10 && end.right <= own.right + 1, head.getBoundingClientRect().width > 120]; }), [long, "2026.pdf", true, true]);
+  assert.equal(await chip.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  await attach("lease.pdf", lease);
 
   // A bad file leaves the good one in place and says why.
   await attach("scan.pdf", pdf([[], []]));

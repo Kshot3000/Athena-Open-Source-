@@ -80,7 +80,7 @@ import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editabl
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
-import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
+import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
@@ -1048,7 +1048,7 @@ function messageNode(thread,m){
     read.addEventListener("click",()=>watchView.open(m.watch));right.append(read);
   }
   // DOCS-READ-1: the passages she was given, under the answer.
-  for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
+  for(const source of m.documents??[]){const card=documentCard(document,source,m.content);right.append(card);watchEdges(card.querySelector(".doc-passages"));}
   if(m.recalled?.length)right.append(recalledRow(m.recalled));
   if(m.web?.length)right.append(sourcesRow(document,m.web,openPage));
   if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
@@ -1724,8 +1724,12 @@ function renderAttached(){
   state.attachedShown=shown;
   box.replaceChildren();
   if(!label)return;
-  const name=document.createElement("strong");name.textContent=label;
+  // ATTACHED-1: what is short of room gives up the middle of a file's name, never its end.
+  const name=document.createElement("strong"),[start,end]=label===doc?.name?nameEnds(label):[label,""];name.textContent=start;name.title=label;
+  if(end){const tail=document.createElement("i");name.translate=false;name.textContent="";const head=document.createElement("i");head.textContent=start;tail.textContent=end;name.append(head,tail);}
+  if(label!==doc?.name)box.dataset.reading="";else delete box.dataset.reading;
   if(photo&&doc===photo)box.append(photoThumb(photo));
+  else box.append(sign(document,doc?.kind==="site"?"link":"word"));
   box.append(name);
   // Scanned pages take a few seconds each. What was read until then is kept.
   if(reading?.scan&&reading.thread===t){
@@ -1733,7 +1737,7 @@ function renderAttached(){
     stop.addEventListener("click",()=>{reading.scan.abort();stop.disabled=true;});box.append(stop);
   }
   if(!doc||reading&&reading.thread===t)return;
-  const detail=document.createElement("span");detail.textContent=doc===photo?"She answers from this photo until you take it away":describeDocument(doc);
+  const detail=document.createElement("span");detail.textContent=doc===photo?"She answers from this photo":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this chat.");});
