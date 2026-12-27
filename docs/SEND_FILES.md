@@ -13,7 +13,7 @@ The five other languages of the app open the page with their short forms: "Schic
 
 - **Athena on both.** Open Send files on both. Each shows the other around the orb. Choose the files, press the device. The other one asks its owner, and nothing is taken before **Take it**.
 - **The free LocalSend app on the other.** The same: Athena speaks LocalSend's protocol, so iPhones, Macs, Linux and Android devices with that app are found too.
-- **Nothing on the other.** Press **Let it get these files** or **Bring files here**. The other device scans the code with its camera and a page opens in its browser.
+- **Nothing on the other.** Press **Let it get files from here** (it asks for the files if none are chosen) or **Bring files here**. The other device scans the code with its camera and a page opens in its browser.
 
 What arrives is in the Downloads folder, on the phone in its Downloads. A file with the same name is never written over.
 
