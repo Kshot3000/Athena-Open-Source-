@@ -98,13 +98,30 @@
 .remind-add :is(input,select){width:100%;min-width:0;color-scheme:dark}
 .remind-status{min-height:1.55em;margin:var(--a-gap-3) 0 0!important}
 .remind-status[data-tone=error]{color:var(--a-gold)!important}
-@media (max-width:600px){.remind-add{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#reminders .remind-when{display:none}
+/* REMIND-PHONE-1: in a narrow window one line says when, beside Add; a press opens the three fields under it. */
+@media (max-width:600px){
+ .remind-add{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--a-gap-2)}
+ #reminders .remind-when{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:0 var(--a-gap-2);position:relative;min-width:0;padding:.35em 2.4em .35em .9em;border-radius:var(--a-round-m);text-align:left;line-height:1.3}
+ #reminders .remind-when strong{color:var(--a-gold);font-weight:600}
+ #reminders .remind-when small{color:var(--a-ink-2);font-weight:400}
+ #reminders .remind-when::after{content:"";position:absolute;right:1.1em;top:calc(50% - .32em);width:.42em;height:.42em;border:solid var(--a-ink-2);border-width:0 2px 2px 0;rotate:45deg}
+ .remind-add:not([data-open]){grid-template-columns:minmax(0,1fr) auto}
+ .remind-add:not([data-open]) label:not(.sr-only){display:none}
+ #reminders .remind-add[data-open] .remind-when{grid-column:1/-1}
+ #reminders .remind-add[data-open] .remind-when::after{top:calc(50% - .1em);rotate:225deg}
+}
 /* REMIND-LOOK-1: the day as a heading, the time first, and × at the end of the line. */
 #reminders [hidden]{display:none}
-#reminders .memory-list{max-height:none;overflow:visible}
+#reminders .memory-list{max-height:none;overflow:clip}
 #reminders .memory-list li>span{flex:1;min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
 #reminders .memory-list .remind-day{padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-1);color:var(--a-light);font-size:var(--a-type-small);font-weight:600}
-#reminders .remind-day+li{border-top:0}
+#reminders .remind-day+li{padding-top:0;border-top:0}
+#reminders .dialog-head h2{outline:none}
+/* A long one starts beside its time, and so does the cross. */
+#reminders .memory-list li{align-items:baseline}
+@media (prefers-reduced-motion:no-preference){:root[data-motion=running] #reminders .remind-new{animation:remind-new 2.4s ease-out}}
+@keyframes remind-new{0%,35%{background:color-mix(in srgb,var(--a-gold) 20%,transparent)}}
 #reminders .memory-list time{flex:none;width:5.2em;color:var(--a-gold);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 #reminders .memory-list small::first-letter{text-transform:uppercase}
 #reminders .memory-list .remind-cancel{flex:none;display:grid;place-items:center;width:var(--a-tap);height:var(--a-tap);min-width:0;padding:0;border-radius:50%;font-size:calc(var(--a-u)*1.5);font-weight:400}
@@ -115,7 +132,15 @@
 #reminders .remind-ideas small{color:var(--a-ink-2);font-weight:400}
 #reminders #routine-empty{margin-top:var(--a-gap-4)}
 #reminders .memory-keep{margin-top:var(--a-gap-4);padding-top:var(--a-gap-3);border-top:1px solid var(--a-line)}
-@media (max-width:600px){#reminders .remind-ideas{grid-template-columns:minmax(0,1fr)}#reminders .remind-ideas button{grid-template-columns:auto auto;justify-content:space-between;align-items:center;min-height:calc(var(--a-tap) + 4px)}#reminders .remind-ideas strong{text-align:left}#reminders .remind-ideas small{text-align:right;white-space:nowrap}#reminders .memory-list li{gap:var(--a-gap-2);padding-right:0}#reminders .memory-list time{width:4.6em}}
+@media (max-width:600px){#reminders .remind-ideas{grid-template-columns:minmax(0,1fr)}#reminders .remind-ideas button{grid-template-columns:auto auto;justify-content:space-between;align-items:center;min-height:calc(var(--a-tap) + 4px)}#reminders .remind-ideas strong{text-align:left}#reminders .remind-ideas small{text-align:right;white-space:nowrap}#reminders .memory-list li{gap:var(--a-gap-2);padding-right:0}
+ /* The time stands over the words, so the words have the whole width. The cross keeps its size and takes no height. */
+ #reminders .memory-list li:has(.remind-cancel){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 var(--a-gap-2)}
+ #reminders .memory-list li>span{display:contents}
+ #reminders .memory-list time{width:auto;font-size:var(--a-type-small)}
+ #reminders .memory-list strong{grid-area:2/1/auto/-1;padding-right:var(--a-gap-4);overflow-wrap:anywhere;text-wrap:pretty}
+ #reminders .memory-list small{grid-area:1/2}
+ #reminders #routine-list small{grid-column:1/span 2;color:var(--a-gold);font-weight:600}
+ #reminders .memory-list .remind-cancel{grid-area:1/3;margin-block:calc(var(--a-type-small)*.775 - var(--a-tap)/2)}}
 /* The place for what was just done is kept free, so the list below does not jump. */
 .memory-dialog .remind-status{min-height:1.55em;height:auto;margin:var(--a-gap-2) 0 0!important}
 .remind-status+h3{margin-top:0}

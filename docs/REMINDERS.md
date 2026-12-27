@@ -132,5 +132,7 @@ If the system refuses, timers inside the app do the work while it runs, and her 
 
 - An empty window has three things to press. They fill in the form and set nothing; *Add* sets it.
 - The cross at the end of a line cancels it, and *Put it back* stands above the list until something else is done. A reminder whose time has passed meanwhile stays away, and the window says so.
-- On a phone the form takes one row less, so the list begins higher.
-- Proofs: `tests/reminders-view.test.mjs`, `tests/reminders-look-browser.mjs` (the window of a PC and a phone, German). Not seen on a real PC or phone (PC_TEST 4.238).
+- **REMIND-PHONE-1, 2026-12-27.** In a narrow window the day, the time and the repeat stand as one line beside *Add*. It follows what you type ("Tomorrow, 8:00 AM, Every day"), and a press opens the three fields. The time stands over the words there, so a long reminder has the whole width.
+- On a touch screen the keyboard comes when you touch the line, not when the window opens.
+- A new reminder, and one put back, lights up for a moment in the list. With reduced motion it does not.
+- Proofs: `tests/reminders-view.test.mjs`, `tests/reminders-look-browser.mjs` (the window of a PC and a phone, German). Not seen on a real PC or phone (PC_TEST 4.238, 4.302).
