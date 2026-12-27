@@ -27,7 +27,8 @@ dialog.pulse.lists button.lists-new {color:var(--a-light)}
 .lists-head p {margin:0;flex:1;font-size:var(--a-type-small);color:var(--a-ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 dialog.pulse.lists button.lists-quiet {color:var(--a-ink-2);font-size:var(--a-type-small);padding-inline:calc(10*var(--a-px))}
 dialog.pulse.lists .pulse-form {order:0;flex:none;max-width:none;margin:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px)) 0}
-.lists-scroll {overflow:auto;min-height:0;margin-left:calc(-10*var(--a-px));padding:calc(4*var(--a-px)) calc(12*var(--a-px)) calc(4*var(--a-px)) calc(10*var(--a-px));}
+/* Positioned, so that the words for a screen reader scroll along and never make the whole window scroll. */
+.lists-scroll {position:relative;overflow:auto;min-height:0;margin-left:calc(-10*var(--a-px));padding:calc(4*var(--a-px)) calc(12*var(--a-px)) calc(4*var(--a-px)) calc(10*var(--a-px));}
 .lists-scroll:focus-visible {outline:2px solid var(--a-light);outline-offset:-2px;border-radius:var(--a-round-s)}
 .lists-items {list-style:none;margin:0;padding:0}
 [data-shelves]>.lists-items+.lists-items {margin-top:calc(10*var(--a-px))}
@@ -117,7 +118,21 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
  .lists-side ul {display:flex}.lists-side :is(.lists-name,.lists-new) {width:auto;margin:0;white-space:nowrap}
  .lists-side .lists-write {min-width:calc(190*var(--a-px))}
  .lists-sheet {padding:calc(12*var(--a-px)) 0 calc(8*var(--a-px)) calc(16*var(--a-px))}
- .lists-scroll {padding-right:calc(4*var(--a-px))}
+ .lists-scroll {padding-right:calc(12*var(--a-px))}
+ /* LISTS-PHONE-1: a shelf stands over its things as a small heading, so the words keep the whole row. */
+ [data-shelves]>.lists-items[aria-label]::before {content:attr(aria-label);content:attr(aria-label) / "";display:block;padding:calc(6*var(--a-px)) 0 0 calc(2*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
+ [data-shelves]>.lists-items+.lists-items {margin-top:calc(4*var(--a-px))}
+ [data-shelves]>.lists-items[data-over]::before {color:var(--a-light)}
+ [data-shelves] :is(.lists-shelf,.lists-shelf-name) {display:none}
+ dialog.pulse.lists button:is(.lists-star,.lists-grip,.lists-off) {height:var(--a-tap)}
+ /* What can be done with a list of their own stands on one line under its name. */
+ .lists-head:has([data-lists=rename]:not([hidden]))::before {content:"";order:1;flex:0 0 100%}
+ .lists-head:has([data-lists=rename]:not([hidden])) button {order:2}
+ .lists-head:has([data-lists=rename]:not([hidden])) {column-gap:calc(8*var(--a-px))}
+ .lists-head:has([data-lists=rename]:not([hidden])) [data-lists=count] {padding-left:calc(4*var(--a-px))}
+ .lists-head button {margin-left:calc(-10*var(--a-px))}
+ .lists-head button~button {margin-left:0}
+ .lists-head h3:has(form) {flex:1 0 100%}
  .lists-status {left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - calc(24*var(--a-px)))}
 }
 @media (prefers-reduced-motion:reduce) {.lists-star :is(svg,path),.lists .lists-text,.lists-sky g,.lists-sky path {transition:none}}

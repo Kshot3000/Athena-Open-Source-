@@ -40,7 +40,7 @@ A list with nothing on it shows a picture and a few things many people need (mil
 
 Drag a thing up or down, or onto the name of another list. On a phone, take it by the six dots. With the keyboard, go to the dots and press the up and down keys, or hold Alt and press them anywhere in the row. Esc puts back what you are dragging, and **Undo** puts back what you moved.
 
-The shopping list follows the shelves of an average shop. Drag a thing to another shelf, and she keeps that for next time: once the tortillas stand beside the bread in your shop, they always do on your list. "First" and "last" on the shopping list are for this time only, and end when the thing is crossed off and written again.
+The shopping list follows the shelves of an average shop. On a phone each shelf stands as a small heading over its things. Drag a thing to another shelf, and she keeps that for next time: once the tortillas stand beside the bread in your shop, they always do on your list. "First" and "last" on the shopping list are for this time only, and end when the thing is crossed off and written again.
 
 ## On your phone too
 
