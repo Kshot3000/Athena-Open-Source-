@@ -73,6 +73,7 @@ const MARKS = Object.freeze({
   "nav-habits": "habits",
   "nav-bills": "bills",
   "nav-prompter": "prompter",
+  "nav-practice": "practice",
   "nav-near": "near",
   "nav-writer": "writer",
   "nav-sheet": "sheet",

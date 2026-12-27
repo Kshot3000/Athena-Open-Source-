@@ -371,6 +371,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-roomplan"
   },
   {
+    "name": "Practice a song",
+    "description": "Your own song slower without changing its key, higher or lower to fit your voice, and one part round and round until you can play it",
+    "target": "nav-practice"
+  },
+  {
     "name": "Teleprompter",
     "description": "Your speech in large letters, rolling up the screen at your own pace while you talk to a camera or a room",
     "target": "nav-prompter"

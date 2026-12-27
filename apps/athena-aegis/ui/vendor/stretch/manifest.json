@@ -1,0 +1,7 @@
+{
+ "project": "Signalsmith Stretch, signalsmith-stretch 1.3.2",
+ "files": {
+  "stretch.wasm": "83869197b3c5ebf9fc8c517a1586aef1ecf77404842218d62b9c0e82882d8ca3",
+  "LICENSE": "ee2ef82481ffb445ecdd4b3a4c1f82c0cddb2da8fe39d8e8dc384fffb3e7f06f"
+ }
+}

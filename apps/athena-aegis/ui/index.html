@@ -86,6 +86,7 @@
 <link rel="stylesheet" href="./habits.css">
 <link rel="stylesheet" href="./bills.css">
 <link rel="stylesheet" href="./prompter.css">
+<link rel="stylesheet" href="./practice.css">
 <link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
@@ -231,6 +232,7 @@
           <button type="button" id="nav-scores" class="ability" aria-haspopup="dialog" aria-controls="scores"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-scores.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Score keeper</b></strong><span class="ability-line">For game night: who has how much, and who leads</span></span></button>
           <button type="button" id="nav-tuner" class="ability" aria-haspopup="dialog" aria-controls="tuner"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-tuner.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tuner</b></strong><span class="ability-line">Get your guitar, ukulele or violin in tune</span></span></button>
           <button type="button" id="nav-metronome" class="ability" aria-haspopup="dialog" aria-controls="metronome"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-metronome.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Metronome</b></strong><span class="ability-line">Keep a steady beat while you play</span></span></button>
+          <button type="button" id="nav-practice" class="ability" aria-haspopup="dialog" aria-controls="practice"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-practice.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Practice a song</b></strong><span class="ability-line">Slower, in your key, one part at a time</span></span></button>
           <button type="button" id="nav-jigsaw" class="ability" aria-haspopup="dialog" aria-controls="jigsaw"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jigsaw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Jigsaw</b></strong><span class="ability-line">Your own photo as a puzzle</span></span></button>
           <button type="button" id="nav-wheel" class="ability" aria-haspopup="dialog" aria-controls="wheel"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wheel.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Spinning wheel</b></strong><span class="ability-line">Put names or choices on it and let it decide</span></span></button>
           <button type="button" id="nav-songbook" class="ability" aria-haspopup="dialog" aria-controls="songbook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-songbook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sheet music</b></strong><span class="ability-line">Songs, hymns and carols she plays</span></span></button>
@@ -2770,6 +2772,31 @@
     <section><h3>Put something in</h3><div class="rp-chips" data-rp="groups" role="group" aria-label="What kind of thing"></div><div class="rp-things" data-rp="things"></div></section>
   </div>
   <div class="rp-acts" data-rp="acts"><button type="button" class="rp-gold" data-rp="see">See it in 3D</button><button type="button" data-rp="save">Save picture</button><button type="button" data-rp="undo">Undo</button></div>
+</dialog>
+<dialog id="practice" class="pulse pra" aria-labelledby="practice-title" data-state="new">
+  <header class="pulse-bar">
+    <h2 id="practice-title" tabindex="-1">Practice a song</h2>
+    <button type="button" class="pulse-close" data-pra="close" aria-label="Close Practice a song">×</button>
+  </header>
+  <input type="file" data-pra="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus" hidden>
+  <section class="pra-new" data-pra="new" aria-label="Open a song">
+    <img class="start-art" src="./assets/start/practice.webp" alt="" loading="lazy">
+    <h3>Which song do you want to learn?</h3>
+    <p class="start-words">Play it slower without changing its key, or higher and lower to fit your voice. Mark the hard part and it goes round and round.</p>
+    <div class="pra-row"><button type="button" class="pra-gold" data-pra="open">Open a song</button><button type="button" data-pra="example">Try it with Für Elise</button></div>
+    <p class="pra-said" data-pra="told" role="status"></p>
+  </section>
+  <section class="pra-song" data-pra="song" aria-label="The song" hidden>
+    <div class="pra-head"><h3 class="pra-name" data-pra="name" translate="no"></h3><button type="button" data-pra="other">Another song</button></div>
+    <div class="pra-wave"><canvas data-pra="wave" role="slider" tabindex="0" aria-label="Where in the song" aria-valuemin="0"></canvas></div>
+    <div class="pra-under"><span data-pra="at" translate="no"></span><p class="pra-said" data-pra="said" role="status"></p><button type="button" data-pra="closer" aria-pressed="false">Look closer</button><span data-pra="long" translate="no"></span></div>
+    <div class="pra-sets">
+      <section role="group" aria-label="Speed"><h4>Speed <output data-pra="pace" translate="no"></output></h4><input type="range" data-pra="speed" min="25" max="150" step="1" aria-label="Speed"><div class="pra-row" data-pra="quick"></div></section>
+      <section role="group" aria-label="Key"><h4>Key</h4><div class="pra-key"><button type="button" data-pra="lower">Lower</button><output data-pra="key"></output><button type="button" data-pra="higher">Higher</button></div><div class="pra-row"><button type="button" data-pra="recorded">Original key</button></div></section>
+      <section class="pra-round" role="group" aria-label="Repeat a part"><h4>Repeat a part <output data-pra="part" translate="no"></output></h4><p class="pra-how" data-pra="how">Press both while it plays, or draw over the song above.</p><div class="pra-row pra-ends"><button type="button" data-pra="from">Starts here</button><button type="button" data-pra="to">Ends here</button><button type="button" data-pra="whole">Whole song</button></div><label class="pra-climb"><input type="checkbox" data-pra="climb"><span>A little faster each round</span></label></section>
+    </div>
+    <div class="pra-acts"><button type="button" data-pra="back">5 seconds back</button><button type="button" class="pra-gold" data-pra="play">Play</button><button type="button" data-pra="save">Save as sound file</button></div>
+  </section>
 </dialog>
 <dialog id="prompter" class="pulse prm" aria-labelledby="prompter-title" data-page="write">
   <header class="pulse-bar">
