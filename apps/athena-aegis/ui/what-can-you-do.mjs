@@ -18,6 +18,7 @@ const LINES = [
   ["Combine PDFs, fill one in or sign it", ["nav-pdf"], "sign a PDF"],
   ["Cut a person, a pet or a thing out of a photo", ["nav-photos"], "remove the background from my photo"],
   ["Crop, turn, brighten or shrink a photo", ["nav-photos"], "crop my photo to a square"],
+  ["Hide the faces in a photo before you share it", ["nav-photos"], "blur the faces in my photo"],
   ["Copy the text from a photo of a letter, a receipt or a sign", ["nav-photos"], "copy the text from a photo"],
   ["Open and change a Word file", ["nav-writer"], "open a Word file"],
   ["Open and change an Excel file", ["nav-sheet"], "open an Excel file"],

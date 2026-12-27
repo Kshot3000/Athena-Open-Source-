@@ -1471,6 +1471,15 @@ fix | turn this photo black and white
 fix | my picture came out too dark
 fix | convert a png to jpg
 chat | how do I crop a photo in word
+face | blur the faces in my photo
+face | can you blur out everyone's face in this picture
+face | hide my son's face in a photo
+face | put a smiley over the kids' faces in my picture
+face | pixelate faces
+face | blur the license plate in this photo
+face | hide my address in this screenshot
+chat | how do I hide my face from cameras
+chat | cover your face when you sneeze
 text | copy the text from a photo
 text | can you get the words out of this picture
 text | turn my photo into text

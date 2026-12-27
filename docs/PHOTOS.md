@@ -69,9 +69,44 @@ opens that one, with all the pixels of the file it came from.
 - `node tests/photo-fix-browser.mjs` drives the page and looks into the saved
   files. Not yet seen on Windows or a real phone.
 
+## Hiding faces (HIDE-FACES-1)
+
+Say "blur the faces in my photo", "put a smiley over my son's face in this
+picture", "pixelate faces" or "blur everyone except me in this photo", or press
+**Hide faces** under a photo. She hides every face she finds. Tap one to show
+it again, tap anything else to hide a round spot there, or draw a box over a
+license plate, a name or an address. Choose **Blur**, **Squares** or
+**Smiley**, then **Save picture**. "Blur the license plate in this photo" opens
+the photo ready for the box. With a photo in the chat, "blur the faces" opens
+that one. By keyboard the arrows move the mark, Enter hides or shows and Escape
+goes back to the photo.
+
+- The new picture is named "... hidden" and has all the pixels of the photo, up
+  to 40 megapixels on a PC and 24 on a phone. It is drawn anew, so the place,
+  camera and date in the old file are not in it. The old file is never changed.
+- **It can't be undone from the saved picture.** Of a face only about 6 by 7
+  averaged colors are left, and the blur is made from those. Of a drawn box only
+  one color is left, because writing can be guessed from averaged squares.
+- The model is Google's BlazeFace full-range, 1.1 MB, in the app. It finds where
+  a face is and never says whose. `ui/face-worker.mjs` runs it on the processor
+  with the program hand control already uses, and is gone when it has looked.
+  The worker cannot reach the network. PC and phone.
+- The photo is looked at whole, then in halves, thirds and fifths, which finds
+  the small faces at the back. `ui/face-hide.mjs` does that sum and draws,
+  `ui/face-source.mjs` reads the words, `ui/face-view.mjs` is the page.
+- Limits: a face seen from the side, half covered, lying down or very small can
+  be missed, and now and then a hand is taken for a face. The page always asks to
+  check. "Except me" is not understood by itself: tap your own face to show it.
+  A person can still be known by their clothes, hair or the place. Photos only,
+  no videos. A child's profile does not have Photos, so not this either.
+- `node tests/face-hide-browser.mjs` drives the page with the real model and looks
+  into the saved files. In Chromium on Linux with four processor cores a photo was
+  done in about two seconds, loading included. Not yet seen on Windows or a real
+  phone.
+
 ## Copying the text (READ-TEXT-1)
 
-Say "copy the text from a photo", or press **Copy its text** under a photo of a
+Say "copy the text from a photo", or press **Copy text** under a photo of a
 letter, a receipt or a sign. The writing in the photo is lit, and its text
 stands beside it, or below it on a phone. Press a line on the photo to mark it
 in the text, correct what is wrong, then **Copy**, **Listen**, or **Ask her
