@@ -24,6 +24,13 @@ test("what is missing comes first, is counted, and has a way to mend it", () => 
   assert.notEqual(verdictOf(report([check("local_server", "info")], { ready_to_start: false })), "Everything she needs is here", "not claimed when her files were not looked at");
 });
 
+test("a brain that stopped is not passed over because her files are fine", () => {
+  const down = report([...GOOD, check("last_answer", "blocked")]);
+  assert.equal(verdictOf(down), "One thing needs a look"); assert.match(readinessRows(down)[0].says, /has not started again/);
+  assert.equal(verdictOf(report([...GOOD, check("graphics_card", "info")])), "Everything she needs is here");
+  assert.match(readinessRows(report([check("graphics_card", "blocked")]))[0].says, /processor, which is slower/);
+});
+
 test("a check with no words of its own is shown as it was sent, and never dropped when it failed", () => {
   const [first] = readinessRows(report([...GOOD, check("extras", "blocked")]));
   assert.deepEqual([first.name, first.says], ["Native extras", "Technical extras"]);

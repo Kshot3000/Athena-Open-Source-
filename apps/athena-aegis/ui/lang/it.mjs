@@ -10245,4 +10245,11 @@ export default {
   "Open your song here, and I play it lower. Its speed stays the same.": "Apri qui la tua canzone e la suono più bassa. La velocità resta la stessa.",
   "Here is the practice page. Open a song from this device, then play it slower, in another key, or one part round and round.": "Ecco la pagina per esercitarti. Apri una canzone da questo dispositivo, poi suonala più lenta, in un'altra tonalità, o ripeti un pezzo.",
   "Repeat a part": "Ripeti un pezzo",
+  "Her brain stopped because a graphics card gave out. She is waking up again.": "Il suo cervello si è fermato perché una scheda grafica ha ceduto. Si sta svegliando di nuovo.",
+  "Her brain stopped because a graphics card gave out. She is waking up again and will answer then.": "Il suo cervello si è fermato perché una scheda grafica ha ceduto. Si sta svegliando di nuovo e poi risponderà.",
+  "Her last answer": "La sua ultima risposta",
+  "Your graphics card": "La tua scheda grafica",
+  "Her brain stopped by itself and has not started again. Press Wake her up on the main screen.": "Il suo cervello si è fermato da solo e non è ripartito. Premi «Svegliala» nella schermata principale.",
+  "It gave out, so she runs on the processor, which is slower. Close what else uses the card, then close Athena and open her again.": "Ha ceduto, quindi Athena funziona sul processore, che è più lento. Chiudi ciò che usa la scheda, poi chiudi Athena e riaprila.",
+  "One card gave out, so she runs without it until you open Athena again. Another program may have filled it.": "Una scheda ha ceduto, quindi Athena funziona senza finché non la riapri. Forse un altro programma l’ha riempita.",
 };

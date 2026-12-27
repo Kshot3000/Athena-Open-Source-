@@ -52,6 +52,12 @@ fn cards() -> Option<Vec<Card>> {
 #[cfg(not(target_os = "windows"))]
 fn cards() -> Option<Vec<Card>> { None }
 
+/// BRAIN-CARD-1: the names of the cards with memory of their own.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn own_cards() -> Vec<String> {
+    cards().unwrap_or_default().into_iter().filter(|card| card.dedicated).map(|card| card.name).collect()
+}
+
 pub fn collect(downloads: &Path) -> PcFacts {
     // The folder may not exist before the first download.
     let place = downloads.ancestors().find(|p| p.is_dir());

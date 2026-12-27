@@ -8,6 +8,9 @@ const ROWS = Object.freeze({
   model: row("Her brain", { pass: "Complete, and exactly the file that belongs to her.", blocked: "It is missing or damaged. Get it again under Models." }, "models", { mend: "nav-model", press: "Open Models" }),
   chosen_brain: row("The brain you chose", { pass: "It is on this PC and is a file she can read.", blocked: "It is missing, or she cannot read the file. Get it again under Models." }, "models", { mend: "nav-model", press: "Open Models" }),
   runtime: row("The program that runs her brain", { pass: "Complete, and exactly the one that belongs to this version.", blocked: "It is missing or damaged. Install Athena again to mend it." }, "pc"),
+  // BRAIN-CARD-1: her files can be complete while she has stopped answering.
+  last_answer: row("Her last answer", { blocked: "Her brain stopped by itself and has not started again. Press Wake her up on the main screen." }, "readiness"),
+  graphics_card: row("Your graphics card", { blocked: "It gave out, so she runs on the processor, which is slower. Close what else uses the card, then close Athena and open her again.", info: "One card gave out, so she runs without it until you open Athena again. Another program may have filled it." }, "pace"),
   hexagon_last_result: row("Your phone's AI chip", { pass: "It worked the last time she used it.", blocked: "It did not start the last time. A smaller brain runs without it.", info: "It has not been used yet, or it did not start the last time." }, "pace", { mend: "nav-model", press: "Open Models" }),
   phone_variant: row("This copy of Athena", { blocked: "It does not say which phones it is made for. Install Athena again to mend it." }, "files"),
   local_server: row("Her brain", { info: "She answers through the model server this app was started with." }, "models"),

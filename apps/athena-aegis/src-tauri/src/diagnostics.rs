@@ -2,7 +2,7 @@
 //! hardware probing beyond logical CPU count, or unapproved file traversal.
 //! Resource integrity is checked only when the user explicitly requests it.
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 #[derive(Clone, Serialize)]
 pub struct Check {
@@ -27,6 +27,15 @@ pub fn summary_ready(checks: &[Check]) -> bool {
     ["model", "runtime"].iter().all(|required| {
         checks.iter().any(|item| item.id == *required && item.status == "pass")
     })
+}
+/// BRAIN-CARD-1: the brain stopped by itself and is still down, or it runs
+/// without a graphics card that gave out.
+pub fn brain_troubles(state: &super::AppState) -> Vec<Check> {
+    let Ok(inner) = state.engine.lock() else { return Vec::new() };
+    let mut troubles = Vec::new();
+    if let Some(why) = inner.stopped.filter(|_| !inner.running()) { troubles.push(check("last_answer", "Model process", "blocked", why)); }
+    if let Some((status, detail)) = super::engine_cards::told(&inner.cards, &inner.lost) { troubles.push(check("graphics_card", "Graphics card", status, detail)); }
+    troubles
 }
 pub fn collect(app: &AppHandle) -> Report {
     let platform = if cfg!(target_os = "android") { "android" } else { "windows" };
@@ -83,6 +92,9 @@ pub fn collect(app: &AppHandle) -> Report {
             }
         }
     }
+
+    // BRAIN-CARD-1: good files are not all. She may have stopped answering.
+    checks.extend(brain_troubles(&app.state::<super::AppState>()));
 
     // PHONE-LINEUP-1: standard shows the device/targetSdk, the
     // reason-coded last attempt, the probe log tail (Available

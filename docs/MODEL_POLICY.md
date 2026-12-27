@@ -339,6 +339,32 @@ photos, and any of them on a real PC, graphics card or phone.
 - The choice persists in `<app config>/pc-model.json`. The registry default stays `qwen3.5-4b`; this is an owner choice, not a promotion, and the larger models' scores stay null and unclaimed.
 - Every model runs in the same 4096-token window (the renderer's history budget is pinned to it).
 
+## Which graphics cards her brain runs on (BRAIN-CARD-1, 2026-12-27)
+
+llama.cpp shares a model out over every card. In the installed 0.1.6 one card,
+filled by another program, gave out in the middle of an answer ("device lost on
+Vulkan1"). The server kept running and answered every later question with
+"Compute error.", and System readiness said that all was well (issue 807).
+
+- A server that says so, or whose log names a lost card, is ended
+  (`end_when_broken` in `lib.rs`). Then she counts as stopped, wakes herself and
+  asks the lost question again, as after any other stop: twice in ten minutes
+  at most.
+- The next start leaves the lost card out (`src-tauri/src/engine_cards.rs`),
+  until Athena is opened again. An only card gets one more try, because the
+  computer may just have slept. After that she runs on the processor.
+- With two or more cards of their own memory, one that is more than half full
+  is left alone from the start, if her brain fits on the others. A PC with one
+  card starts exactly as before.
+- System readiness says when she stopped and did not start again, and when she
+  runs without a card.
+
+Tried with the pinned engine's Linux build (b13636) on a card drawn in software:
+what `--list-devices` prints is read, and it answers with `--device Vulkan0` and
+`--device none`. Not tried: a real card that gives out, two real cards, Windows.
+Whether Windows reports a card that another program filled as full is also open
+(PC_TEST 4.303). Phones only get the first point, and not on the AI chip.
+
 ## Quick replies (QUICK-REPLY-1, 2026-12-22)
 
 - Greetings, thanks and simple settled facts are answered by the bundled **Qwen3.5-4B** with thinking off, no tools and a short prompt. Plain rules in `ui/quick-lane.mjs` decide; anything unclear goes to the owner's chosen brain, and so does a quick reply that fails or runs past 200 tokens.
