@@ -25,7 +25,7 @@ export function createTrackView(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const part = (tag, set, className) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(set)) node.setAttribute(key, value); if (className) node.setAttribute("class", className); return node; };
   const locale = host.locale ?? "en-US", clock = when => new Date(when).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
-  const dayLabel = when => { const back = Math.round((dayStart(now()) - dayStart(when)) / 86_400_000), d = new Date(when); return back <= 0 ? "Today" : back === 1 ? "Yesterday" : d.toLocaleDateString(locale, back < 7 ? { weekday: "long" } : { month: "long", day: "numeric", ...(d.getFullYear() !== now().getFullYear() && { year: "numeric" }) }); };
+  const dayLabel = when => { const back = Math.round((dayStart(now()) - dayStart(when)) / 86_400_000), d = new Date(when); return back <= 0 ? "Today" : back === 1 ? "Yesterday" : d.toLocaleDateString(locale, back < 7 ? { weekday: "long" } : { month: "short", day: "numeric", ...(d.getFullYear() !== now().getFullYear() && { year: "numeric" }) }); };
   // On a narrow window the days are below the list, so the list starts short.
   const page = () => document.defaultView.innerWidth <= 1180 ? 8 : 60;
   let kind = "money", days = 30, shown = 0, writing = null, saying = 0;
@@ -80,11 +80,12 @@ export function createTrackView(root, host) {
   function drawLook() {
     const from = dayStart(now(), 1 - days).getTime(), rows = book().of(kind, from); ui.look.hidden = kind === "journal" || kind === "medicine" || !book().of(kind).length && !(kind === "money" && book().limits.length); root.toggleAttribute("data-wide", ui.look.hidden); if (ui.look.hidden) return;
     for (const each of spans) each.setAttribute("aria-pressed", String(Number(each.dataset.days) === days));
-    const newest = rows.at(-1), points = newest ? daily(book(), kind, days, now()) : [], full = points.filter(p => p.value !== null), unit = newest?.unit, adds = ADDS.has(kind);
+    const newest = rows.at(-1), points = newest ? daily(book(), kind, days, now()) : [], full = points.filter(p => p.value !== null), unit = newest?.unit, adds = ADDS.has(kind), alone = !adds && rows.length === 1;
     const mean = key => full.reduce((sum, p) => sum + p[key], 0) / full.length;
     ui.sum.textContent = !newest ? "Nothing" : kind === "sleep" ? hours(mean("value")) : adds ? sumOf(rows) : kind === "pressure" ? `${Math.round(mean("value"))} over ${Math.round(mean("low"))}` : amount({ ...newest, value: mean("value") });
-    ui.about.textContent = !newest ? `in the last ${days} days` : kind === "sleep" ? "a night, on average" : adds ? `in the last ${days} days` : "on average";
-    ui.chart.replaceChildren(...(newest ? chart(points, full, unit, adds) : []));
+    ui.about.textContent = !newest ? `in the last ${days} days` : kind === "sleep" ? "a night, on average" : adds ? `in the last ${days} days` : alone ? `only one entry in the last ${days} days` : "on average";
+    // One day of readings has no course to draw: the number says it all.
+    ui.chart.replaceChildren(...(newest && (adds || full.length > 1) ? chart(points, full, unit, adds) : []));
     const signs = new Set(rows.map(r => r.unit)), sorts = kind === "money" && signs.size === 1 ? bySort(rows) : [];
     ui.sorts.replaceChildren(...(sorts.length > 1 ? [bars(sorts, unit)] : [])); drawBudgets();
   }

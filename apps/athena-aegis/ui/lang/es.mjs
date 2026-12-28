@@ -5735,6 +5735,7 @@ export default {
   "7 days": "7 días",
   "30 days": "30 días",
   "in the last {} days": "en los últimos {} días",
+  "only one entry in the last {} days": "una sola anotación en los últimos {} días",
   "on average": "de media",
   "a night, on average": "por noche, de media",
   "Nothing": "Nada",
