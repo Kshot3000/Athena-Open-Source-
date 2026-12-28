@@ -1,11 +1,13 @@
 //! ATHENA-VOICE-1: Athena's own neural voice, offline.
 //!
 //! Kokoro-82M (Apache-2.0) run by sherpa-onnx (Apache-2.0), voice
-//! bf_isabella (speaker 22) chosen by Kyle on 2026-12-08. Built only
-//! with the `neural-voice` feature; without it, or when the voice files
-//! are not installed, `athena_voice_status` says so plainly and the
-//! renderer stays silent with that reason shown — Kokoro bf_isabella
-//! is the only voice that ever reads Athena's text (Kyle, 2026-12-12).
+//! bf_isabella (speaker 22) chosen by Kyle on 2026-12-08. Since
+//! HER-VOICES-1 the owner may pick another of Kokoro's voices; Isabella
+//! is what everyone starts with. Built only with the `neural-voice`
+//! feature; without it, or when the voice files are not installed,
+//! `athena_voice_status` says so plainly and the renderer stays silent
+//! with that reason shown. Kokoro is the only model that ever reads
+//! Athena's text (Kyle, 2026-12-12).
 //! Nothing here touches the
 //! network: the model is read from local files only.
 //!
@@ -17,6 +19,26 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 pub const ATHENA_SPEAKER: i32 = 22; // bf_isabella
+
+/// HER-VOICES-1: one voice she can speak in. All of them are in the
+/// `voices.bin` she already has, so choosing one downloads nothing.
+#[derive(Debug, PartialEq)]
+pub struct Speaker { pub name: &'static str, pub sid: i32, pub american: bool }
+const fn speaker(name: &'static str, sid: i32, american: bool) -> Speaker { Speaker { name, sid, american } }
+/// Kokoro's women's voices that its makers grade C or better, by their place
+/// in `voices.bin`. The same names stand in ui/her-voices.mjs.
+pub const SPEAKERS: [Speaker; 8] = [speaker("bf_isabella", ATHENA_SPEAKER, false), speaker("bf_emma", 21, false),
+    speaker("af_heart", 3, true), speaker("af_bella", 2, true), speaker("af_nicole", 6, true),
+    speaker("af_aoede", 1, true), speaker("af_kore", 5, true), speaker("af_sarah", 9, true)];
+/// The voice of this name, or her own when none or an unknown one is asked for.
+pub fn speaker_for(name: Option<&str>) -> &'static Speaker {
+    SPEAKERS.iter().find(|one| Some(one.name) == name).unwrap_or(&SPEAKERS[0])
+}
+/// British sounds as an American voice says them. Most words come from the
+/// American dictionary; this is for names and words only the British one has.
+pub fn american(sounds: &str) -> String {
+    sounds.replace("ɜː", "ɜɹ").replace("ɛː", "ɛɹ").replace('ː', "").replace('Q', "O").replace('ɒ', "ɑ").replace('a', "æ")
+}
 pub const ATHENA_SPEED: f32 = 1.0; // natural pace: 0.92 read slow on the Fold7 (2026-12-12)
 /// The owner may ask her to speak slower or faster. Beyond this words blur.
 pub fn speed_for(pace: Option<f32>) -> f32 { ATHENA_SPEED * pace.filter(|p| p.is_finite()).unwrap_or(1.0).clamp(0.7, 1.4) }
@@ -90,14 +112,18 @@ pub fn wav_bytes(samples: &[f32], sample_rate: u32) -> Vec<u8> {
 /// Everything she knows about pronouncing English: Athena's own list, the
 /// voice's dictionaries, then (NAMES-1) the names those lack and how to read
 /// any other word from its letters.
+#[cfg(all(test, feature = "neural-voice"))]
+pub fn lexicon(dir: &std::path::Path) -> Result<crate::speech_lexicon::Lexicon, String> { lexicon_of(dir, false) }
+
+/// The same with the dictionary of the voice's own accent first.
 #[cfg(feature = "neural-voice")]
-pub fn lexicon(dir: &std::path::Path) -> Result<crate::speech_lexicon::Lexicon, String> {
+pub fn lexicon_of(dir: &std::path::Path, american: bool) -> Result<crate::speech_lexicon::Lexicon, String> {
     use crate::speech_letters::{unpack, Letters};
     let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|_| format!("Could not read {f}"));
     let names = String::from_utf8(unpack(include_bytes!("../voice/names.txt.gz"))).unwrap_or_default();
+    let (own, other) = if american { ("lexicon-us-en.txt", "lexicon-gb-en.txt") } else { ("lexicon-gb-en.txt", "lexicon-us-en.txt") };
     Ok(crate::speech_lexicon::Lexicon::from_sources(&[
-        include_str!("../voice/athena-lexicon.txt"),
-        &read("lexicon-gb-en.txt")?, &read("lexicon-us-en.txt")?])
+        include_str!("../voice/athena-lexicon.txt"), &read(own)?, &read(other)?])
         .with_names(&names, Letters::load(&unpack(include_bytes!("../voice/letters.bin.gz")))))
 }
 
@@ -108,13 +134,14 @@ mod engine {
     use sherpa_onnx::{GenerationConfig, OfflineTts, OfflineTtsConfig, OfflineTtsKokoroModelConfig, OfflineTtsModelConfig};
     use std::sync::{Mutex, OnceLock};
 
-    pub struct Engine { tts: OfflineTts, lexicon: Lexicon }
+    /// The dictionary of one accent at a time; the other is read when it is asked for.
+    pub struct Engine { tts: OfflineTts, lexicon: Lexicon, american: bool }
     static ENGINE: OnceLock<Mutex<Option<Engine>>> = OnceLock::new();
 
-    fn load(dir: &std::path::Path) -> Result<Engine, String> {
+    fn load(dir: &std::path::Path, american: bool) -> Result<Engine, String> {
         let missing = missing_files(dir);
         if !missing.is_empty() { return Err(format!("Voice files not installed: {}", missing.join(", "))); }
-        let lexicon = super::lexicon(dir)?;
+        let lexicon = lexicon_of(dir, american)?;
         let path = |f: &str| Some(dir.join(f).to_string_lossy().into_owned());
         let config = OfflineTtsConfig {
             model: OfflineTtsModelConfig {
@@ -128,29 +155,36 @@ mod engine {
             ..Default::default()
         };
         let tts = OfflineTts::create(&config).ok_or("The voice model could not be loaded")?;
-        Ok(Engine { tts, lexicon })
+        Ok(Engine { tts, lexicon, american })
     }
 
-    pub fn synthesize(dir: &std::path::Path, text: &str, pace: Option<f32>) -> Result<Vec<u8>, String> { say(dir, text, None, pace) }
+    pub fn synthesize(dir: &std::path::Path, text: &str, pace: Option<f32>, who: &Speaker) -> Result<Vec<u8>, String> { say(dir, text, None, pace, who) }
 
     /// VOICE-WARM-1: her voice in memory before the first answer needs it. Loading
     /// took as long as saying two sentences, and the first answer waited for it.
     /// One word is made and thrown away, so the first real one is as quick as the
     /// rest. Once she is loaded this does nothing.
-    pub fn warm(dir: &std::path::Path) -> Result<(), String> {
+    pub fn warm(dir: &std::path::Path, who: &Speaker) -> Result<(), String> {
         let loaded = ENGINE.get_or_init(|| Mutex::new(None)).lock().map_err(|_| "Voice engine lock unavailable".to_string())?.is_some();
-        if loaded { Ok(()) } else { say(dir, "Yes.", None, None).map(|_| ()) }
+        if loaded { Ok(()) } else { say(dir, "Yes.", None, None, who).map(|_| ()) }
     }
 
     /// `sounds` replaces her English pronunciation, for other languages.
-    pub fn say(dir: &std::path::Path, text: &str, sounds: Option<String>, pace: Option<f32>) -> Result<Vec<u8>, String> {
+    pub fn say(dir: &std::path::Path, text: &str, sounds: Option<String>, pace: Option<f32>, who: &Speaker) -> Result<Vec<u8>, String> {
         let cell = ENGINE.get_or_init(|| Mutex::new(None));
         let mut guard = cell.lock().map_err(|_| "Voice engine lock unavailable".to_string())?;
-        if guard.is_none() { *guard = Some(load(dir)?); }
-        let engine = guard.as_ref().expect("engine just loaded");
-        let phonemes = sounds.unwrap_or_else(|| engine.lexicon.phonemize(text));
+        if guard.is_none() { *guard = Some(load(dir, who.american)?); }
+        let engine = guard.as_mut().expect("engine just loaded");
+        if sounds.is_none() && engine.american != who.american {
+            engine.lexicon = lexicon_of(dir, who.american)?;
+            engine.american = who.american;
+        }
+        let phonemes = sounds.unwrap_or_else(|| {
+            let said = engine.lexicon.phonemize(text);
+            if who.american { american(&said) } else { said }
+        });
         let config = GenerationConfig {
-            sid: ATHENA_SPEAKER, speed: speed_for(pace),
+            sid: who.sid, speed: speed_for(pace),
             phoneme_codepoints: Some(vec![phonemes.chars().map(|c| c as i32).collect()]),
             ..Default::default()
         };
@@ -163,17 +197,23 @@ mod engine {
 
 /// Loading her voice ahead, as the app does at its start (VOICE-WARM-1).
 #[cfg(all(test, feature = "neural-voice"))]
-pub fn warm_for_test(dir: &std::path::Path) -> Result<(), String> { engine::warm(dir) }
+pub fn warm_for_test(dir: &std::path::Path) -> Result<(), String> { engine::warm(dir, &SPEAKERS[0]) }
 
 /// Her real voice, for the recognizer's round-trip test (speech_in.rs).
 #[cfg(all(test, feature = "neural-voice"))]
 pub fn synthesize_for_test(dir: &std::path::Path, text: &str) -> Result<Vec<u8>, String> {
-    engine::synthesize(dir, text, None)
+    engine::synthesize(dir, text, None, &SPEAKERS[0])
+}
+
+/// The same line in one of her other voices.
+#[cfg(all(test, feature = "neural-voice"))]
+pub fn synthesize_as_for_test(dir: &std::path::Path, text: &str, who: &Speaker) -> Result<Vec<u8>, String> {
+    engine::synthesize(dir, text, None, who)
 }
 
 #[cfg(all(test, feature = "neural-voice"))]
 pub fn say_for_test(voice: &std::path::Path, lang: &str, text: &str) -> Result<Vec<u8>, String> {
-    engine::say(voice, text, Some(crate::speech_world::phonemize(lang, text).ok_or("no sounds")?), None)
+    engine::say(voice, text, Some(crate::speech_world::phonemize(lang, text).ok_or("no sounds")?), None, &SPEAKERS[0])
 }
 
 #[tauri::command]
@@ -195,38 +235,38 @@ pub fn athena_voice_status(app: AppHandle) -> VoiceStatus {
 }
 
 #[tauri::command]
-pub async fn athena_speak(app: AppHandle, text: String, pace: Option<f32>) -> Result<tauri::ipc::Response, String> {
+pub async fn athena_speak(app: AppHandle, text: String, pace: Option<f32>, voice: Option<String>) -> Result<tauri::ipc::Response, String> {
     let text = check_chunk(&text)?.to_string();
     #[cfg(feature = "neural-voice")]
     {
         #[cfg(target_os = "android")]
         ensure_voice_files();
         let dir = voice_dir(&app)?;
-        let wav = tauri::async_runtime::spawn_blocking(move || engine::synthesize(&dir, &text, pace))
+        let wav = tauri::async_runtime::spawn_blocking(move || engine::synthesize(&dir, &text, pace, speaker_for(voice.as_deref())))
             .await.map_err(|_| "Speech was interrupted".to_string())??;
         Ok(tauri::ipc::Response::new(wav))
     }
     #[cfg(not(feature = "neural-voice"))]
     {
-        let _ = (app, text, pace);
+        let _ = (app, text, pace, speaker_for(voice.as_deref()));
         Err("This build does not include Athena's neural voice".into())
     }
 }
 
 /// VOICE-WARM-1: load her voice ahead of the first answer that is read aloud.
 #[tauri::command]
-pub async fn athena_voice_warm(app: AppHandle) -> Result<(), String> {
+pub async fn athena_voice_warm(app: AppHandle, voice: Option<String>) -> Result<(), String> {
     #[cfg(feature = "neural-voice")]
     {
         #[cfg(target_os = "android")]
         ensure_voice_files();
         let dir = voice_dir(&app)?;
-        tauri::async_runtime::spawn_blocking(move || engine::warm(&dir))
+        tauri::async_runtime::spawn_blocking(move || engine::warm(&dir, speaker_for(voice.as_deref())))
             .await.map_err(|_| "Speech was interrupted".to_string())?
     }
     #[cfg(not(feature = "neural-voice"))]
     {
-        let _ = app;
+        let _ = (app, voice);
         Err("This build does not include Athena's neural voice".into())
     }
 }
@@ -240,22 +280,23 @@ pub fn spoken_languages(app: &AppHandle) -> Vec<&'static str> {
 
 /// Say text in another language, in her own voice.
 #[tauri::command]
-pub async fn athena_speak_in(app: AppHandle, text: String, lang: String, pace: Option<f32>) -> Result<tauri::ipc::Response, String> {
+pub async fn athena_speak_in(app: AppHandle, text: String, lang: String, pace: Option<f32>, voice: Option<String>) -> Result<tauri::ipc::Response, String> {
     let text = check_chunk(&text)?.to_string();
     if !spoken_languages(&app).contains(&lang.as_str()) { return Err("She cannot say that language aloud.".into()); }
     #[cfg(feature = "neural-voice")]
     {
         let dir = voice_dir(&app)?;
         let wav = tauri::async_runtime::spawn_blocking(move || {
-            if lang == "en" { return engine::synthesize(&dir, &text, pace); }
+            let who = speaker_for(voice.as_deref());
+            if lang == "en" { return engine::synthesize(&dir, &text, pace, who); }
             let sounds = crate::speech_world::phonemize(&lang, &text).ok_or("She could not read those words aloud.")?;
-            engine::say(&dir, &text, Some(sounds), pace)
+            engine::say(&dir, &text, Some(sounds), pace, who)
         }).await.map_err(|_| "Speech was interrupted".to_string())??;
         Ok(tauri::ipc::Response::new(wav))
     }
     #[cfg(not(feature = "neural-voice"))]
     {
-        let _ = (app, text, pace);
+        let _ = (app, text, pace, speaker_for(voice.as_deref()));
         Err("This build does not include Athena's neural voice".into())
     }
 }
@@ -269,7 +310,7 @@ mod tests {
     #[test]
     fn speaks_every_word_when_voice_files_are_installed() {
         let Some(dir) = std::env::var_os("ATHENA_VOICE_DIR") else { return };
-        let wav = engine::synthesize(std::path::Path::new(&dir), "The shield logged it. Aegis passes nothing.", None).unwrap();
+        let wav = engine::synthesize(std::path::Path::new(&dir), "The shield logged it. Aegis passes nothing.", None, &SPEAKERS[0]).unwrap();
         let seconds = (wav.len() - 44) as f32 / 2.0 / 24_000.0;
         assert!(seconds > 1.5 && seconds < 8.0, "{seconds}s of audio");
     }
@@ -282,8 +323,8 @@ mod tests {
         let (dir, line) = (std::path::Path::new(&dir), "Birds find their way in three ways.");
         let timed = |work: &dyn Fn()| { let began = std::time::Instant::now(); work(); began.elapsed().as_secs_f32() };
         let loading = timed(&|| warm_for_test(dir).unwrap());
-        let first = timed(&|| { engine::synthesize(dir, line, None).unwrap(); });
-        let later = timed(&|| { engine::synthesize(dir, line, None).unwrap(); });
+        let first = timed(&|| { engine::synthesize(dir, line, None, &SPEAKERS[0]).unwrap(); });
+        let later = timed(&|| { engine::synthesize(dir, line, None, &SPEAKERS[0]).unwrap(); });
         println!("loading ahead {loading:.2} s, her first words {first:.2} s, the same words again {later:.2} s");
         assert!(timed(&|| warm_for_test(dir).unwrap()) < 0.05, "asked again, it does nothing");
         assert!(first < later * 1.5 + 0.2, "her first words waited: {first:.2} s against {later:.2} s");
@@ -291,6 +332,18 @@ mod tests {
     #[test]
     fn her_pace_stays_where_words_are_clear() {
         assert_eq!([None, Some(0.87), Some(9.0), Some(0.1), Some(f32::NAN)].map(speed_for), [1.0, 0.87, 1.4, 0.7, 1.0]);
+    }
+    /// HER-VOICES-1: Isabella unless the owner picked another, and never a voice that is not in the list.
+    #[test]
+    fn she_speaks_in_the_voice_that_was_picked() {
+        assert_eq!((speaker_for(None).sid, speaker_for(Some("af_heart")).sid, speaker_for(Some("am_adam")).sid, speaker_for(Some("")).sid), (22, 3, 22, 22));
+        let sids: std::collections::HashSet<i32> = SPEAKERS.iter().map(|one| one.sid).collect();
+        assert_eq!(sids.len(), SPEAKERS.len());
+        for one in &SPEAKERS { assert_eq!(one.american, one.name.starts_with("af_"), "{}", one.name); }
+    }
+    #[test]
+    fn an_american_voice_gets_no_british_sounds() {
+        assert_eq!(american("əθˈiːnə kˈɒnfɪɡ pɹQɡɹˈɛsɪz kˈaɹiz wˈɜːd"), "əθˈinə kˈɑnfɪɡ pɹOɡɹˈɛsɪz kˈæɹiz wˈɜɹd");
     }
     #[test]
     fn chunks_are_bounded_and_secret_screened() {

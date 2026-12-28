@@ -2,15 +2,17 @@ import { meter } from "./portrait-audio.mjs";
 // ATHENA-VOICE-1: Athena's own neural voice in the renderer.
 //
 // The native core synthesises one approved speech chunk at a time
-// (src-tauri/src/speech_out.rs: Kokoro bf_isabella via sherpa-onnx,
+// (src-tauri/src/speech_out.rs: Kokoro via sherpa-onnx,
 // offline) and returns a WAV; this module plays it through Web Audio,
 // produces decoded chunks ahead of playback in plan order, and measures
 // the playing audio's loudness so her mouth can follow real sound
 // (the APP-FACE-2 rule: the mouth moves only from audio that is
 // actually playing).
 //
-// Kyle's rule (2026-12-12): Kokoro-82M bf_isabella is the ONLY
-// voice that ever reads Athena's text, on PC and phone.
+// Kyle's rule (2026-12-12): Kokoro-82M is the ONLY engine that
+// ever reads Athena's text, on PC and phone. She starts as its
+// bf_isabella; the owner may pick another of its voices
+// (HER-VOICES-1, ui/her-voices.mjs).
 // - If the native side does not report Kokoro installed, she stays
 //   silent and the status reason is shown — no other voice reads
 //   in its place.

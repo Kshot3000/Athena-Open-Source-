@@ -1,8 +1,8 @@
 // Athena's voice settings, speakable text, and cast-voice clips.
 //
-// Kyle's rule (2026-12-12): Athena reading text is her Kokoro-82M
-// bf_isabella voice ONLY, on PC and phone (ui/neural-voice.mjs +
-// the native core). This module deliberately contains no speech
+// Kyle's rule (2026-12-12): Athena reading text is Kokoro-82M ONLY,
+// on PC and phone (ui/neural-voice.mjs + the native core). Which of
+// its voices is the owner's choice (HER-VOICES-1), Isabella at first. This module deliberately contains no speech
 // engine of its own: if Kokoro is unavailable or fails, the caller
 // stays silent and shows the reason — no other voice ever reads
 // her answers. Aegis likewise has no text-reading voice; he is
@@ -26,11 +26,12 @@ function defaultStorage() {
 
 // Settings keep their v1 shape (autoSpeak / rate / voiceURI) so a
 // stored choice from an older build still loads cleanly. voiceURI
-// belonged to the removed engine and can never select a voice again:
-// Kokoro bf_isabella is the only reading voice. PACE-1: rate is how
-// fast she speaks, 1 unless the owner asked for something else.
+// belonged to the removed engine and can never select a voice again.
+// `who` is which of Kokoro's voices she speaks in (HER-VOICES-1).
+// PACE-1: rate is how fast she speaks, 1 unless the owner asked for
+// something else.
 export function defaultVoiceSettings() {
-  return { autoSpeak: false, rate: 1, voiceURI: null };
+  return { autoSpeak: false, rate: 1, voiceURI: null, who: HERS };
 }
 
 function cleanVoiceURI(value) {
@@ -46,6 +47,7 @@ export function loadVoiceSettings(storage = defaultStorage()) {
       autoSpeak: parsed?.autoSpeak === true,
       rate: clampRate(parsed?.rate),
       voiceURI: cleanVoiceURI(parsed?.voiceURI),
+      who: voiceOf(parsed?.who).id,
     };
   } catch {
     return defaultVoiceSettings();
@@ -57,6 +59,7 @@ export function saveVoiceSettings(settings, storage = defaultStorage()) {
     autoSpeak: settings?.autoSpeak === true,
     rate: clampRate(settings?.rate),
     voiceURI: cleanVoiceURI(settings?.voiceURI),
+    who: voiceOf(settings?.who).id,
   };
   try { storage?.setItem(VOICE_SETTINGS_KEY, JSON.stringify(clean)); } catch { /* storage unavailable */ }
   return clean;
@@ -80,6 +83,7 @@ function clampRate(rate) {
 // ("done:" / "not done:"), and struck-through text is marked
 // ("struck through:") instead of being read as current. Inline code
 // stays literal, tildes and all.
+import { HERS, voiceOf } from "./her-voices.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { parseMarkdown } from "./markdown.mjs";
 import { inLanguage } from "./language.mjs";

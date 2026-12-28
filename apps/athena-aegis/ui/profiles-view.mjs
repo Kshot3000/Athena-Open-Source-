@@ -3,7 +3,7 @@ import { OWNER, drawPeople, erasePerson, faceOf, readPeople } from "./who.mjs";
 
 /** Menu buttons a child keeps. A new screen stays closed until it is added here. */
 export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-flash", "nav-kids", "nav-coding", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-guess", "nav-crossword", "nav-scores", "nav-wheel", "nav-sudoku", "nav-solitaire", "nav-jigsaw", "nav-workout", "nav-tuner", "nav-metronome", "nav-practice", "nav-prompter", "nav-songbook", "nav-books", "nav-solar", "nav-physics", "nav-play", "nav-beats", "nav-places", "nav-water", "nav-draw", "nav-collage", "nav-poster", "nav-roomplan", "nav-writer", "nav-sheet", "nav-cards", "nav-qr", "nav-password", "nav-lists", "nav-habits",
-  "find-conversations", "new-chat", "nav-memory", "nav-reminders", "nav-access", "nav-language", "nav-profiles", "nav-voice", "voice-pace", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
+  "find-conversations", "new-chat", "nav-memory", "nav-reminders", "nav-access", "nav-language", "nav-profiles", "nav-voice", "voice-pace", "nav-voices", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
 /** Windows inside those screens that are not opened from the menu. */
 const CHILD_WINDOWS = Object.freeze(["mic-confirm", "about-dialog"]);
 export const CHILD_ANSWER = "I leave that to grown-ups. Shall we look at the stars, play chess or make a story instead?";

@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, mouthOpenness, createNeuralPlayer, NEURAL_BUFFER_AHEAD, NEURAL_VOICE } from "../ui/neural-voice.mjs";
+import { VOICES, voiceOf } from "../ui/her-voices.mjs";
 import { speechStreamTransition } from "../ui/speech-stream.mjs";
 
 const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
@@ -248,10 +249,16 @@ test("app wiring: Aegis Listen, the Voice card, and the voice-on clip stay hones
     "the closing notice overwrites the Kokoro silence reason");
 });
 
-test("native side: feature-gated, offline, bf_isabella, secret-screened", () => {
+test("native side: feature-gated, offline, Kokoro only, Isabella first, secret-screened", () => {
   assert.match(cargo, /neural-voice = \["dep:sherpa-onnx"\]/);
   assert.match(cargo, /sherpa-onnx = \{ version = "=2\.0\.3", optional = true \}/);
   assert.match(speechRs, /pub const ATHENA_SPEAKER: i32 = 22; \/\/ bf_isabella/);
+  assert.match(speechRs, /unwrap_or\(&SPEAKERS\[0\]\)/, "an unknown voice is Isabella");
+  // HER-VOICES-1: the page and the native side name the same voices, Isabella first.
+  const native = [...speechRs.matchAll(/speaker\("(\w+)", (ATHENA_SPEAKER|\d+), (true|false)\)/g)].map(([, name, , american]) => [name, american === "true"]);
+  assert.equal(native[0][0], NEURAL_VOICE.voice);
+  assert.deepEqual(native.map(([name]) => name).sort(), VOICES.map(({ id }) => id).sort());
+  for (const [name, american] of native) assert.equal(voiceOf(name).line.startsWith(american ? "American" : "British"), true, name);
   assert.match(speechRs, /pub const ATHENA_SPEED: f32 = 1\.0;/, "natural pace, not the slow 0.92");
   assert.match(speechRs, /contains_secret_shape\(text\)/);
   assert.doesNotMatch(speechRs, /reqwest|http:|https:/, "the voice never touches the network");
@@ -468,8 +475,8 @@ test("a new speed is heard from her next passage, and every passage still once",
 // VOICE-WARM-1: her voice was loaded by the first answer that needed it, and that
 // answer waited (3.7 s on four slow cores). Now it is loaded ahead.
 test("her voice is loaded ahead of the first answer that is read aloud", () => {
-  assert.match(speechRs, /pub fn warm\(dir: &std::path::Path\) -> Result<\(\), String>/);
-  assert.match(speechRs, /pub async fn athena_voice_warm\(app: AppHandle\)/);
+  assert.match(speechRs, /pub fn warm\(dir: &std::path::Path, who: &Speaker\) -> Result<\(\), String>/);
+  assert.match(speechRs, /pub async fn athena_voice_warm\(app: AppHandle, voice: Option<String>\)/);
   assert.match(libRs, /speech_out::athena_voice_warm/);
   const warm = appJs.slice(appJs.indexOf("function warmVoice()"), appJs.indexOf("\n}", appJs.indexOf("function warmVoice()")));
   assert.match(warm, /if\(voiceWarm\|\|!voiceAvailable\(\)\|\|!nativeAvailable\(\)\)return;/, "asked once, and only where she has a voice");

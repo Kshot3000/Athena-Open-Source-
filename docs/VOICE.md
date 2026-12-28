@@ -451,7 +451,7 @@ length of the sound are the proof.
 
 ## How fast she speaks (PACE-1)
 
-Her voice is always the same one. Its speed is the owner's: "speak slower",
+Her speed is the owner's: "speak slower",
 "speak faster" and "speak at normal speed" move it one step at a time, and so
 does the Speaking speed row in Settings, which says one line at the new speed.
 The five steps are `PACES` in `ui/settings-asks.mjs` (0.75 to 1.3). The page
@@ -463,6 +463,34 @@ A new speed in the middle of an answer is heard from her next passage (PACE-2):
 `remake` in `ui/neural-voice.mjs` throws away what was made ahead at the old
 speed and makes it again. The passage sounding at that moment ends as it began,
 because a voice that changes speed inside a sentence sounds broken.
+
+## Which voice she speaks in (HER-VOICES-1, 2026-12-28)
+
+She starts as Isabella, the voice Kyle chose. Under **Which voice** in Settings
+the owner can pick one of eight, and pressing one says a line in it. "Change
+your voice" opens that page; "speak with Emma's voice" and "use an American
+accent" pick one straight away.
+
+All eight are voices of Kokoro-82M, so his rule stands: nothing else ever reads
+her text. They are the women's voices that Kokoro's makers grade C or better,
+and all of them were in `voices.bin` from the start, so nothing is downloaded.
+The names stand in `ui/her-voices.mjs` and in `SPEAKERS` in `speech_out.rs`; a
+test compares the two. An unknown name is Isabella.
+
+An American voice gets the American dictionary first and Isabella the British
+one, so "tomato" sounds as each of them says it. One dictionary is in memory at
+a time. Words that only the British one or her own list has go through
+`american()`, which changes the few sounds an American voice does not know. In
+other languages every voice uses the same sounds.
+
+Checked with the real files: five sentences in each voice, written down by her
+own hearing. All eight were understood; a few names were spelled another way
+("Schopen" for Chopin). Run it again with `ATHENA_SAY_AS=af_heart` beside the
+settings above. The pitch in the short descriptions was measured. No person has
+judged the voices by ear yet, and other languages were tried only as Isabella.
+
+The short "voice on" recording is Isabella's, so with another voice she says a
+line of her own instead.
 
 ## How soon she begins (VOICE-WARM-1 and SPEAK-SOONER-1, 2026-12-23)
 
