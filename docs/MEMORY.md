@@ -30,6 +30,27 @@ Her model has no tool for notes, so the app itself reads these, in English:
 
 Proof: `tests/note-words.test.mjs`, `tests/note-words-browser.mjs`.
 
+### Politely, by pointing, and all at once (NOTE-SAY-1)
+
+`ui/note-say.mjs` reads these, after the wordings above:
+
+- **Politely:** "can you", "I need you to", "let me" and "hey Athena" may stand
+  before any of them. "Can you remember that I parked on level 3?" keeps it;
+  "can you remember my birthday?" is still a question to her.
+- **By pointing:** "save that as a note" and "add that to my notes" keep what
+  you said just before, or, when that was a question, her answer with the
+  question. "Save your answer as a note" always means her answer. When it is
+  too long for one note, its beginning waits in the Ask bar for you to change.
+- **Into the notes:** "add the gate code is 4411 to my notes". "Add a note: the
+  car needs oil" is a note and never lands on the shopping list.
+- **All at once:** "delete all my notes" says how many there are and asks first,
+  since they can't be brought back; "yes" right after it deletes them. It leaves
+  the chats alone, unlike "forget everything".
+- **Asking:** "what did I write about the plumber", "what's in my notes",
+  "notes from last week".
+
+Proof: `tests/note-say.test.mjs`, `tests/note-say-browser.mjs`.
+
 ## Finding and changing a note (NOTE-FIND-1)
 
 Her model is sent eight notes at most, without their days, so the app looks

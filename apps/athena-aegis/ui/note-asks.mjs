@@ -14,6 +14,8 @@ const ABOUT = `(?:about|regarding|concerning|with|for|on|(?:that|which) ${SAYS}|
 const THE = `the (?:${NOTES} (?:about|regarding|concerning|(?:that|which) ${SAYS}|mentioning|saying|containing)|${NOTE} with)`;
 const WHICH = `(?:${ANY} ${NOTES} ${ABOUT}|${THE})`, X = "(.{1,120}?)";
 const KEPT = "(?:write down|wrote down|jot(?:ted)? down|noted?(?: down)?|make a note of|made a note of|save a note|keep a note)";
+// NOTE-SAY-1: "what did I write about the plumber". "On" could be the paper it was written on.
+const WROTE = "(?:write|wrote|written|save|saved|put down)";
 const TOLD = "(?:(?:ask|tell|want|asked|told|wanted) you to (?:remember|keep|note|save|write down))";
 const rule = source => new RegExp(`${LEAD}${source}$`, "i");
 
@@ -29,6 +31,9 @@ const FIND = [
   rule(`what (?:do|does|did) (?:my|the|your|that) ${NOTES} (?:about|on|for) ${X} say`),
   rule(`what (?:do|does|did) ${MINE} notes say (?:about|on|for) ${X}`),
   rule(`what (?:did|have) i ${KEPT} (?:about|on|for|regarding) ${X}`),
+  rule(`what (?:did|have|do) i (?:have )?(?:${WROTE}|written down|noted(?: down)?|saved) (?:about|regarding) ${X}`),
+  rule(`(?:what's|what is|what was|what do i have|what have i got)(?: written| saved)? in ${MINE} notes (?:about|on|for) ${X}`),
+  rule(`(?:do (?:i|we) have |have (?:i|we) got )?(?:any|some) ${NOTES} (?:about|regarding|concerning|on) ${X}`),
   rule(`what (?:did|have) i ${TOLD} (?:about|on|for|regarding) ${X}`),
   rule(`${MINE} ${NOTES} (?:about|regarding|concerning) ${X}`),
 ];
@@ -38,7 +43,8 @@ const DAY = `(today|this morning|yesterday|last night|this week|last week|this m
 const BY_DAY = [
   rule(`(?:find|show|read|open|get|give|list|tell|see|go through)(?: me)? ${MINE} notes (?:from |of |i (?:made|took|wrote|saved) )?${DAY}`),
   rule(`(?:what|which|how many) notes (?:did i (?:make|take|write|save|keep|give you)|have i (?:made|taken|saved)|do i have)(?: from)? ${DAY}`),
-  rule(`what did i (?:${KEPT}|${TOLD}) ${DAY}`),
+  rule(`what did i (?:${KEPT}|${TOLD}|${WROTE}) ${DAY}`),
+  rule(`(?:(?:show|read|give|tell|get|find)(?: me)? )?(?:the |all (?:the )?)?notes (?:from|of) ${DAY}`),
   rule(`(?:do i have any|are there any|did i (?:make|take|save) any) notes (?:from )?${DAY}`),
 ];
 const NEWEST = "(?:last|latest|newest|most recent)";
@@ -46,7 +52,7 @@ const LAST = [
   rule(`(?:what(?:'s| is| was| were| are)|show(?: me)?|read(?: me)?|tell me|give me|repeat) ${MINE} ${NEWEST} (?:(two|three|four|five|six|seven|eight|nine|ten|\\d{1,2}) )?${NOTES}(?: say| about)?`),
   rule("what(?:'s| is| was) the (?:last|latest|newest) (?:thing i (?:asked|told) you to remember|note(?: i (?:made|took|saved|gave you))?)"),
 ];
-const ALL = rule(`(?:(?:what|which) notes (?:do i have|have i (?:got|made|taken|saved)|are there|do you have)|(?:show|see|list)(?: me)? (?:all )?(?:of )?(?:my|your) (?:saved )?notes|do i have (?:any )?(?:saved )?notes)`);
+const ALL = rule(`(?:(?:what|which) notes (?:do i have|have i (?:got|made|taken|saved)|are there|do you have)|(?:show|see|list)(?: me)? (?:all )?(?:of )?(?:my|your) (?:saved )?notes|do i have (?:any )?(?:saved )?notes|(?:what's|what is|what do i have|what have i got) in (?:my|your) (?:saved )?notes|what do my notes say|what (?:did|have) i (?:write|wrote|written|noted?|jot(?:ted)?) down(?: so far)?|where are my (?:saved )?notes|search (?:in |through )?my notes|(?:all )?my notes)`);
 
 const CHANGE = rule(`(?:change|update|edit|correct|fix|rewrite|reword|make) (?:my|the|your|that|our) ${NOTE} (?:about|on|for|with|(?:that|which) says|saying) (.{1,400}?)`);
 const INSIDE = rule(`(?:change|replace|correct) (.{1,120}?) (?:to|with|by) (.{1,200}?) in (?:my|the|your|that|our) ${NOTE} (?:about|on|for|with) ${X}`);
@@ -80,7 +86,7 @@ export function parseNoteAsk(text) {
     if ((m = INSIDE.exec(ask))) return { action: "change", query: bare(m[3]), was: bare(m[1]), now: bare(m[2]) };
     if ((m = ADD.exec(ask))) return { action: "add", query: bare(m[2]), more: bare(m[1]) };
   }
-  if (!/\bnotes?\b|\bmemos?\b|\bnoted?\b|\bremember\b|\bjot|\bwr(?:i|o)te down\b|\byou to (?:keep|save)\b/i.test(ask)) return null;
+  if (!/\bnotes?\b|\bmemos?\b|\bnoted?\b|\bremember\b|\bjot|\bwr(?:i|o)te down\b|\bi (?:have )?(?:write|written|saved?|put down)\b|\byou to (?:keep|save)\b/i.test(ask)) return null;
   if (ALL.test(ask)) return { action: "recall" };
   for (const shape of LAST) if ((m = shape.exec(ask))) return { action: "find", last: Math.max(1, NUMBER[m[1]?.toLowerCase()] ?? (Number(m[1]) || 1)) };
   for (const shape of BY_DAY) if ((m = shape.exec(ask))) return { action: "find", day: m.at(-1).toLowerCase().replace(/^(?:on|last) (?=\w+day$)/, "") };

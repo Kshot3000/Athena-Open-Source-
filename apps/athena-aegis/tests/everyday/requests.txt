@@ -1909,3 +1909,11 @@ pc | find the lease pdf
 pc | i cant find my resume
 chat | find me a pdf of the constitution
 chat | show me photos of cats
+memory | can you remember that I parked on level 3
+memory | hey athena, take a note: the car needs oil
+memory | add a note that the car needs oil
+memory | save that as a note
+memory | add that to my notes
+memory | delete all my notes
+memory | what did I write about the plumber
+memory | what's in my notes
