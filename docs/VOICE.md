@@ -555,7 +555,8 @@ that starts, ends or is cut is written down with its time and its words.
 | starts a new chat or opens another one | stops |
 | presses the button under another answer | stops, and reads that answer |
 | presses Stop, Stop speaking, or Escape | stops. Escape does only that on this press; a second Escape closes what is open |
-| types "stop" | stops, and the word is not sent to her as a question |
+| types "stop" | stops, and the word is not sent to her as a question; "go on" reads the rest |
+| says or types "slower", "wait", "turn it down" | see "What you can say to her voice" |
 | changes a question without sending it yet | goes on until it is sent |
 | types a question while she is still writing | finishes writing, then stops for the new answer |
 
@@ -568,6 +569,35 @@ once. On a PC it had stayed on the home screen for its eight seconds.
 A passage that was still being made when she was stopped is never heard: its
 sound is thrown away when it arrives. New chat while she is still writing an
 answer is refused with a line that says to press Stop first.
+
+## What you can say to her voice (VOICE-ASKS-1, 2026-12-28)
+
+"Slower", "speak up" and "one moment", said over her voice, were taken for a
+cough and nothing happened. "Wait" stopped her and then went to her model as a
+question, and so did "go on". Typed, "speak slower" ended the reading.
+
+Said or typed while she reads an answer in the chat, these are done where she
+is. Nothing is added to the chat; the line under the Ask bar says what changed.
+
+| The owner says | What happens |
+|---|---|
+| "slower", "slow down", "too fast", "faster" | her speed moves one step and she reads on |
+| "louder", "speak up", "turn it down", "too loud" | on a PC the volume of Windows moves and she reads on; while music plays it is the music's; a phone says that its own buttons do that |
+| "wait", "hold on", "one moment", "pause" | she stops and keeps her place |
+| "go on", "continue", "keep reading" | after a stop she goes on with the sentence she was in |
+| "say that again slower" | the last answer once more, slower only this once |
+
+Over her voice "go on" is a nod, so she just reads on. A bare "continue" is for
+her voice only within two minutes of the stop and with nothing newer in the
+chat; otherwise it goes to her model, for more of a story. Stopped while she is
+still writing, she reads on when the answer is written. In a quiet moment with
+her voice on, "slow down" is the setting "speak slower".
+
+`ui/voice-asks.mjs` holds the words, also in the languages of her menus, and
+`toHerVoice` in `ui/app.js` does them. Proofs: `tests/voice-asks.test.mjs`,
+`tests/voice-asks-browser.mjs` (typed and through a stand-in microphone, PC and
+phone size), part 13 of `tests/voice-turns-browser.mjs`. Not yet heard on a real
+PC or phone.
 
 ## Reading along, and going on after a stop (READ-ALONG-1 and READ-ON-1, 2026-12-23)
 

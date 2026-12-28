@@ -10264,4 +10264,7 @@ export default {
   "What day is {}?": "Che giorno è? ({})",
   "What time does work start?": "A che ora inizia il lavoro?",
   "What time does school start?": "A che ora inizia la scuola?",
+  "I wait. Say or type “go on”, and I read on.": "Aspetto. Di' o scrivi “continua” e riprendo a leggere.",
+  "I read on as soon as it is written.": "Riprendo a leggere appena è scritto.",
+  "The volume buttons on the side of your phone set how loud I am.": "I pulsanti del volume sul lato del telefono regolano quanto parlo forte.",
 };

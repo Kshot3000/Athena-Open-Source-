@@ -26,7 +26,7 @@ const SWITCHES = [
 const PICTURE = word => `(?:use |set |switch to |turn on |give me )?(?:the )?(?:${word}) graphics(?: (?:mode|quality|settings?))?|(?:turn|set|switch|change|put) (?:the |your )?graphics(?: quality)? (?:to|on) (?:${word})`;
 const SWAP = "(?:use|switch (?:back )?to|change (?:back )?to|go (?:back )?to|run|load) (?:an?|the|your)?(?: ?muse(?= glimmer))?";
 const SAID = [
-  ["aloud", true, "(?:always )?(?:read|say|speak)(?: me)? (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)(?: to me)?(?: (?:out loud|aloud))?|(?:talk|speak) to me(?: (?:out loud|aloud))|(?:answer|reply)(?: me)? (?:out loud|aloud|with your voice)"],
+  ["aloud", true, "(?:always )?(?:read|say|speak)(?: me)? (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)(?: to me)?(?: (?:out loud|aloud))?|(?:talk|speak) to me(?: (?:out loud|aloud))|(?:answer|reply)(?: me)? (?:out loud|aloud|with your voice)|(?:(?:you can )?(?:start )?(?:talk|speak|talking|speaking)|start reading)(?: to me)?(?: (?:out loud|aloud))? again|unmute yourself|(?:turn|switch) your voice back on"],
   ["aloud", false, "(?:stop|don't|do not|quit) (?:reading|read|speaking|speak|saying|say)(?: me)?(?:(?: (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)| everything)(?: to me)?(?: (?:out loud|aloud))?| (?:out loud|aloud))|mute yourself|(?:stay|be|keep) (?:silent|quiet)|stop talking(?: to me)?|(?:don't|do not) talk(?: to me)?|hush(?: now)?|shush|shut up|quiet|silence"],
   ["wake", true, "(?:listen|wait) for (?:your name|hey athena|the wake word)|wake up when i (?:say|call) your name"],
   ["wake", false, "(?:stop|don't) listen(?:ing)? (?:for your name|for the wake word|all the time)"],
@@ -132,6 +132,13 @@ const SAYS = {
   graphics: { light: "The graphics are light now. Everything is drawn more simply.", ultra: "The graphics are on ultra now. Everything is drawn as richly as I can.", auto: "The graphics follow what this device can do again." },
 };
 const CHOICES = new Set(["sounds", "quick", "notices", "think", "graphics"]);
+/** What she says of a new speed, given what nextPace gave for this step. */
+export function paceReply(next, step) {
+  if (next.end) return step < 0 ? "This is as slow as my voice stays clear." : "This is as fast as my voice stays clear.";
+  // At the last step there is no "again".
+  const last = next.rate === PACES[0] || next.rate === PACES.at(-1);
+  return !step ? "I speak at my normal speed again." : next.rate === 1 ? "I speak at my normal speed now." : step < 0 ? `I speak slower now. ${last ? "This is as slow as my voice stays clear." : "Say “speak slower” again for even slower."}` : `I speak faster now. ${last ? "This is as fast as my voice stays clear." : "Say “speak faster” again for even faster."}`;
+}
 /**
  * Does it and gives the words for it. `host` holds the app's own switches, so
  * what she says is read from what the switch shows afterwards.
@@ -158,10 +165,7 @@ export async function answerSetting({ set, to, name = "", kin = "" }, host) {
     case "pace": {
       const silent = host.voiceProblem(); if (silent) return silent;
       const next = nextPace(host.pace(), to); host.setPace(next.rate);
-      if (next.end) return to < 0 ? "This is as slow as my voice stays clear." : "This is as fast as my voice stays clear.";
-      // At the last step there is no "again".
-      const last = next.rate === PACES[0] || next.rate === PACES.at(-1);
-      return !to ? "I speak at my normal speed again." : next.rate === 1 ? "I speak at my normal speed now." : to < 0 ? `I speak slower now. ${last ? "This is as slow as my voice stays clear." : "Say “speak slower” again for even slower."}` : `I speak faster now. ${last ? "This is as fast as my voice stays clear." : "Say “speak faster” again for even faster."}`;
+      return paceReply(next, to);
     }
     case "voice": return "I have one voice, and it is always this one. I can speak slower or faster, if you like.";
     case "keep": {
