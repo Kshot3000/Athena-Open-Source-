@@ -1,6 +1,7 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { NEAR } from "./meaning.mjs";
 import { parseNoteAsk } from "./note-asks.mjs";
+import { parseNoteSay, politely } from "./note-say.mjs";
 
 // ATHENA-ALIVE-1: Athena's owner-directed memory — pure logic, no DOM.
 //
@@ -91,8 +92,9 @@ const NOT_FOR = String.raw`(?! (?:(?:on|in|into|to|for|at) (?:my|the|our|a|an|th
 const NOTE_OPEN = [
   String.raw`take (?:down )?${A_NOTE}${NOT_FOR}${NOTE_TAIL}`,
   String.raw`take note${NOTE_TAIL}(?= that\b|\s*:)`,
-  String.raw`(?:make|add|save|create|store)(?: me)? ${A_NOTE}${NOT_FOR}${NOTE_TAIL}`,
+  String.raw`(?:make|add|save|create|store|start)(?: me)? ${A_NOTE}${NOT_FOR}${NOTE_TAIL}`,
   String.raw`(?:note|memo|message) to (?:self|myself)`,
+  String.raw`write ${A_NOTE}(?= that (?!says?\b))`,
   String.raw`write (?:this|that|it) down`,
   String.raw`write down(?= that\b)`,
   String.raw`(?:jot|note) (?:(?:this|that|it) )?down`,
@@ -105,8 +107,8 @@ const NOTE_COLON = [
 ];
 const NOTE_SAVE = new RegExp(LEAD + String.raw`(?:(?:${NOTE_OPEN.join("|")})\s*[:,–—-]?|(?:${NOTE_COLON.join("|")})\s*:)\s+(?:that\s+)?([\s\S]{1,2000})$`, "i");
 // "Remember that." alone points at what the owner said just before.
-const NOTE_THAT = new RegExp(LEAD + String.raw`(?:remember (?:that|this|it)|(?:save|keep|note|store) (?:that|this|it)(?: for (?:me|later))?|write (?:that|this|it) down|(?:jot|note) (?:that|this|it) down|keep (?:that|this|it) in mind|(?:make|take) a note of (?:that|this|it)|(?:don'?t|do not) forget (?:that|this|it))(?:,? please)?\s*[.!]?$`, "i");
-const NOTE_BARE = new RegExp(LEAD + String.raw`(?:(?:take|make|add|save|create|write)(?: me)? ${A_NOTE}|(?:new )?note|(?:note|memo) to (?:self|myself)|(?:write|jot|note) (?:something )?down|take a memo)(?:,? please)?\s*[.:!]?$`, "i");
+const NOTE_THAT = new RegExp(LEAD + String.raw`(?:remember (?:that|this|it)(?: for (?:me|later))?|(?:save|keep|note|store) (?:that|this|it)(?: for (?:me|later))?|write (?:that|this|it) down|(?:jot|note) (?:that|this|it) down|keep (?:that|this|it) in mind|(?:make|take) a note of (?:that|this|it)|(?:don'?t|do not) forget (?:that|this|it))(?:,? please)?\s*[.!]?$`, "i");
+const NOTE_BARE = new RegExp(LEAD + String.raw`(?:(?:take|make|add|save|create|write|start)(?: me)? ${A_NOTE}|(?:new )?note|(?:note|memo) to (?:self|myself)|(?:write|jot|note) (?:something )?down|take a memo)(?: for me)?(?:,? please)?\s*[.:!]?$`, "i");
 const NOT_A_NOTE = /\bremind me\b|\b(?:don'?t|do not) let me forget\b/i;
 const NOTES_ASKED = new RegExp(LEAD + String.raw`(?:what did i (?:ask|tell|want) you to (?:remember|keep|note|save)|what have i (?:asked|told) you to (?:keep|note|save)|what have you (?:got )?(?:saved|kept|noted|stored|written down)(?: for me| about me)?|what (?:notes|memories) (?:do you (?:have|hold|keep)|have you (?:got|kept|saved))(?: for me| about me| of mine)?|what (?:are|were) my notes|what(?:'s| is) in your memory|(?:read|list|tell me|give me|recite|go through)(?: me)?(?: back)? (?:all )?(?:of )?(?:my|your|the) (?:saved )?notes(?: to me| out| back(?: to me)?| aloud| out loud)?|how many notes (?:do you (?:have|hold)|do i have|have i (?:got|saved)))(?:,? please)?\s*[?.!]?$`, "i");
 const REMOVE = String.raw`(?:forget|delete|remove|erase|drop|get rid of|throw away)`;
@@ -117,7 +119,7 @@ const NOTE_JUST = new RegExp(LEAD + String.raw`(?:forget (?:that|it|this)(?: one
 const NOTE_ABOUT = new RegExp(LEAD + String.raw`(?:delete|remove|erase|drop|get rid of|throw away) (?:the|my|that|your) (?:note|memo) (?:about|on|that says|saying|with|for)\s+([\s\S]{1,400})$`, "i");
 
 /** NOTE-WORDS-1: what to say when a note was asked for and no words came with it. */
-export const NOTHING_TO_KEEP = Object.freeze({ ok: false, reason: "empty", reply: "Tell me what to keep: say “take a note”, then the words." });
+export const NOTHING_TO_KEEP = Object.freeze({ ok: false, reason: "empty", reply: "Tell me what to keep: say “take a note”, then the words. To keep my last answer, say “save your answer as a note”." });
 const QUESTION = /\?\s*$|^(?:what|who|whom|whose|when|where|why|how|which|is|are|was|were|am|can|could|do|does|did|will|would|should|shall|may|have|has)\b/i;
 // Something asked of her ("write a poem about my cat") is not a fact to keep.
 const ASKED_OF_HER = /^(?:athena[,:]? )?(?:please |can you |could you |would you |will you |let'?s |i (?:want|need|would like|'d like) you to )*(?:write|tell|give|show|make|draw|find|open|play|search|look|explain|translate|summari[sz]e|read|create|help|plan|list|set|start|stop|turn|add|put|send|check|call|go|do|say|sing|describe|compare|calculate|convert|define|spell|teach|quiz|take|remind|run|build|fix|pick|flip|roll|count|name|suggest|recommend|generate|imagine|try|keep|save|delete|remove|forget|remember|note|thanks?|hello|hi|hey|ok|okay|yes|no|good)\b/i;
@@ -138,9 +140,17 @@ export function planForgetLast(notes, only) {
   return { ok: true, notes: notes.filter(n => n !== newest), reason: "forgotten", removed: newest, reply: `Forgotten. ${newest.text}` };
 }
 
+/** What a message asks of her notes, or null. NOTE-SAY-1: also behind "can you", "I need you to" and "hey Athena". */
 export function parseMemoryCommand(text) {
   const flat = flatten(text).replace(/’/g, "'");
   if (!flat) return null;
+  const rest = politely(flat);
+  return readCommand(flat) ?? (rest && readCommand(rest));
+}
+function readCommand(flat) {
+  // Before "forget ..." and "remember ...", which would take "all my notes" and "your answer" for words in a note.
+  const pointed = parseNoteSay(flat);
+  if (pointed) return pointed;
   if (RECALL.test(flat) || NOTES_ASKED.test(flat)) return { action: "recall" };
   if (FORGET_ALL.test(flat)) return { action: "forget_all" };
   if (NOTE_LAST.test(flat)) return { action: "forget_last" };
@@ -239,6 +249,14 @@ export function nearestNote(notes, meaning) {
 export function planForgetAll(notes) {
   return { ok: true, notes: [], reason: "forgotten_all",
     reply: notes.length ? `Forgotten. I no longer hold any of the ${notes.length} notes.` : "My memory is already empty." };
+}
+
+/** NOTE-SAY-1: all the notes and nothing else. They can't be brought back, so more than one is asked about first. */
+export function planForgetNotes(notes, sure = false) {
+  if (!notes.length) return { ok: true, notes, reply: "I hold no notes, so there is nothing to delete." };
+  if (notes.length === 1) return { ok: true, notes: [], reply: `Forgotten. ${notes[0].text} That was the only note.` };
+  return sure ? { ok: true, notes: [], reply: `Done. All ${notes.length} notes are deleted.` }
+    : { ok: true, notes, ask: true, reply: `You have ${notes.length} notes, and I can't bring them back once they are deleted. Say “yes, delete all my notes” if you are sure.` };
 }
 
 export function recallReply(notes, { shared = false } = {}) {

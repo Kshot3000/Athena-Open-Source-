@@ -6,7 +6,8 @@
  * when none has them all are the nearest shown, and then she says so. A note is
  * changed only when the words fit exactly one.
  */
-import { MEMORY_LIMITS, planRemember, recallTerms } from "./athena-memory.mjs";
+import { MEMORY_LIMITS, noteFromChat, planRemember, recallTerms } from "./athena-memory.mjs";
+import { answerText } from "./answer-keep.mjs";
 import { NEAR } from "./meaning.mjs";
 import { statementDate } from "./earlier-chats.mjs";
 import { keptOn } from "./memory-view.mjs";
@@ -150,4 +151,32 @@ export function planNoteChange(notes, command, { just = "", now = Date.now(), fi
   const next = words && newWords(old, words);
   if (!next) return { ok: true, unchanged: true, id: note.id, draft: `Change my note about ${named(query) || "this"} to: ${old}`, reply: `It says: “${note.text}” I put it in the Ask bar. Change the words there and send it.` };
   return replaceNote(notes, note, next, screened(next));
+}
+
+const ASKING = /^(?:(?:hey|ok|okay|please|athena)[,.!]? )*(?=(?:what|who|whose|when|where|why|how|which|is|are|was|were|do|does|did)(?:'s|'re)?\b)/i;
+/**
+ * NOTE-SAY-1: the words that "save that as a note" points at. "answer" is her
+ * last answer, "said" the owner's last sentence, "either" that sentence when it
+ * states something and else her answer. A short answer goes with its question,
+ * since "8,849 m" alone says nothing a month later.
+ * Returns {note}, {draft, reply} when the answer is too long for one note, or null.
+ */
+export function noteMeant(messages, from, isErrand = () => false) {
+  const own = from === "answer" ? null : noteFromChat(messages, isErrand);
+  if (own || from === "said") return own ? { note: own } : null;
+  const at = (messages ?? []).findLastIndex(m => m.role === "assistant"), said = messages?.[at];
+  // What she says about the notes themselves is no news to keep.
+  if (!said || said.cut || said.source === "memory") return null;
+  const flat = text => String(text ?? "").replace(/\s+/g, " ").trim(), answer = flat(answerText(said.content));
+  if (!answer) return null;
+  const before = flat(messages.slice(0, at).findLast(m => m.role === "user")?.content).replace(/’/g, "'"), asked = ASKING.test(before) ? before.replace(ASKING, "").replace(/[\s?.!]*$/, "?") : "";
+  const whole = asked ? `${asked[0].toUpperCase()}${asked.slice(1)} ${answer}` : answer;
+  const room = MEMORY_LIMITS.maxNoteChars - 1;
+  if (whole.length <= room) return { note: whole };
+  if (answer.length <= room) return { note: answer };
+  // Whole sentences as far as they go, or else whole words.
+  let start = "";
+  for (const [sentence] of answer.matchAll(/.+?(?:[.!?](?= |$)|$) ?/g)) { if ((start + sentence).trimEnd().length > room) break; start += sentence; }
+  start = start.trim() || answer.slice(0, room).replace(/\s+\S*$/, "");
+  return { draft: `Take a note: ${start}`, reply: "My answer is too long for one note. I put the beginning in the Ask bar: change it to what you want to keep and send it. To keep all of it, press Save under the answer." };
 }

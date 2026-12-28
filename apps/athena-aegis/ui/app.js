@@ -41,12 +41,13 @@ import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, NOTHING_TO_KEEP } from "./athena-memory.mjs";
+import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, planForgetNotes, NOTHING_TO_KEEP } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryView } from "./memory-view.mjs";
 import { noteFollow } from "./note-asks.mjs";
-import { findNotes, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
+import { saysYes } from "./note-say.mjs";
+import { findNotes, noteMeant, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations } from "./conversation-store.mjs";
@@ -3082,10 +3083,12 @@ const justKept=t=>noteKept.get(t?.messages.at(-1));
 // NOTE-FIND-1: the one note her last answer shows. "Change it to ..." and "forget
 // that note" mean this one; a bare "forget it" does not, as she was only asked to look.
 const noteShown=new WeakMap();
+// NOTE-SAY-1: she has just asked whether all the notes may go, so "yes" is the answer to that.
+const notesAsked=new WeakSet();
 const justShown=t=>noteShown.get(t?.messages.at(-1))??justKept(t);
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
-  let reply,kept,shown;
+  let reply,kept,shown,asks;
   if(command.action==="find"){
     const found=findNotes(state.memory,command,{score,said:state.statements});
     reply=found.reply;shown=found.only;
@@ -3098,12 +3101,19 @@ function handleMemoryCommand(command,content,t,options={},score=null){
     if(plan.draft)options={...options,keepDraft:plan.draft};
   }else if(command.action==="remember"){
     // "Remember that." alone keeps what the owner said just before.
-    const note=command.from?noteFromChat(t.messages,isLocalCommandText):command.note;
-    if(!note)return rejectLocalCommand(NOTHING_TO_KEEP,t,options);
-    const plan=planTold(state.memory,note,{findings:screenInput(note)});
-    if(!plan.ok)return rejectLocalCommand(plan,t,options);
-    state.memory=plan.notes;reply=plan.reply;
-    if(plan.reason==="stored")kept=plan.notes.at(-1).id;
+    // NOTE-SAY-1: "save that as a note" may mean her answer, which can be too long for one.
+    const meant=command.from&&command.from!=="last"?noteMeant(t.messages,command.from,isLocalCommandText):null;
+    if(meant?.draft){reply=meant.reply;options={...options,keepDraft:meant.draft};}
+    else{
+      const note=command.from==="last"?noteFromChat(t.messages,isLocalCommandText):command.from?meant?.note??state.memory.find(n=>n.id===justKept(t))?.text:command.note;
+      if(!note)return rejectLocalCommand(NOTHING_TO_KEEP,t,options);
+      const plan=planTold(state.memory,note,{findings:screenInput(note)});
+      if(!plan.ok)return rejectLocalCommand(plan,t,options);
+      state.memory=plan.notes;reply=plan.reply;
+      if(plan.reason==="stored")kept=plan.notes.at(-1).id;
+    }
+  }else if(command.action==="forget_notes"){
+    const plan=planForgetNotes(state.memory,command.sure);state.memory=plan.notes;reply=plan.reply;asks=plan.ask;
   }else if(command.action==="forget_last"){
     const plan=planForgetLast(state.memory,command.just?(command.loose?justKept(t):justShown(t))??"":undefined);
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
@@ -3125,7 +3135,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
-  t.messages.push(message);if(kept)noteKept.set(message,kept);if(shown)noteShown.set(message,shown);
+  t.messages.push(message);if(kept)noteKept.set(message,kept);if(shown)noteShown.set(message,shown);if(asks)notesAsked.add(message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
@@ -6239,7 +6249,7 @@ async function sendMessage(options={}){
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said):null;
   if(mailRequest&&(mail.account||!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
-  const noteChange=plainAsk&&justShown(current())?noteFollow(said):null;
+  const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
   const memoryCommand=!task&&parseMemoryCommand(said);
   if(memoryCommand){

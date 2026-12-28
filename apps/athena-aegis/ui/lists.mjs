@@ -264,6 +264,9 @@ const COPY = rule("(?:copy|share|send|text)(?: me)? (?:PLACE)(?: (?:to|with) .{2
 const OTHER_ASK = /^(?:what|how|who|whose|when|where|why|which|is|are|am|was|can|could|would|will|do|does|did|should|tell|show|read|play|open|set|remind|give|find|make|write|turn|start|stop|call me|the weather|then|now|if|that|this|it|a (?:note|reminder|joke|meeting|event|comma|picture|photo|line|column|row|slide|page|chart|file))\b/i;
 const LOOSE = /^(?:i|we|i've|we've|i have|we have)(?: just| already| finally| now| also)* (.+)$/i, FINISHED = /^(?:i'm |i am |we're |we are )?(?:all )?(?:done|finished) (?:with )?(.+)$|^(.+?) (?:is|are)(?: all| now| already)* (?:done|finished|bought|sorted|taken care of)$/i, GOT = /^(?:got|bought|picked up|grabbed)(?: the| some| my| our)? (.+)$/i, ERRAND = /^(?:buy|get|pick up|grab|fetch|order|purchase)(?: the| some| my| our| more| new)? /i;
 
+/** NOTE-SAY-1: "add a note: the car needs oil" is for her notes, though oil can be bought. A note pad can too. */
+const A_NOTE = /^(?:add|put|make|write)(?: down)? (?:a|another|one more) (?:new |quick )*(?:note|memo)(?! (?:pads?|books?|cards?|paper)\b)\b/i;
+
 /** Said the plain way: "to do list" is "to-do list". */
 function plain(content) {
   return flat(String(content ?? "").replace(/[’]/g, "'").replace(/\r?\n+/g, "\n").replace(/:\s*\n\s*/g, ": ").replace(/\n\s*(?:[-*•]\s+)?/g, ", ")).replace(LEAD, "").replace(/[.?!\s]+$/, "").replace(TAIL, "")
@@ -278,7 +281,7 @@ function plain(content) {
  */
 export function parseListRequest(content, book = createLists(), last = null, now = new Date(), named = null) {
   if (String(content ?? "").length > 2000) return null;
-  const text = plain(content); if (!text || asksDevices(text)) return null;
+  const text = plain(content); if (!text || asksDevices(text) || A_NOTE.test(text) && !/ lists?$/i.test(text)) return null;
   const several = /^((?:add|put) .+? (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list),? (?:and|also|plus)(?: (?:add|put))? (.+ (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list)$/iu.exec(text);
   if (several) { const asks = [several[1], `add ${several[2]}`].map(each => parseListRequest(each, book, last, now, named)); return asks.every(ask => ask?.do === "add") ? { do: "several", asks } : null; }
 
