@@ -12,6 +12,9 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 - "What's on my shopping list?", "Do we need milk?", "What do I have to do today?"
 - "I got the eggs", "I called the plumber", "Cross off the second one"
 - "Running low on dish soap", "Don't forget the butter", "Never mind the ham", "We have butter already", "I got everything", "What's left to buy?"
+- "They were out of milk", "I haven't called the plumber yet", "That's not done", "Uncheck everything", when something was crossed off too early
+- "Which list is the tent on?", "What did I already buy?", "What have I crossed off?", "Did I call the plumber?"
+- "Move everything from Costco to my shopping list", "Copy my camping list to my Costco list", "Merge my Costco list into my shopping list", "Rename eggs to brown eggs"
 - "Move call Sam to the top", "Put the tent before the lamp", "Put milk last", "Add pay the rent to the top of my to-do list", "Sort my to-do list alphabetically"
 - "Start a list called Camping with tent and lamp", "Rename my camping list to Lake trip", "Clear my shopping list", "Put it back"
 - "Add pay the rent tomorrow at 5pm to my to-do list" also sets a [reminder](REMINDERS.md)
@@ -54,6 +57,8 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 - "We're out of eggs" adds eggs. "We're out of time" does not: the last word has to be something a shop sells (`ui/list-aisles.mjs`).
 - "Eggs" and "2 large eggs" become one line that says how many. "200 g butter" and "50 g butter" stay two lines.
 - What people say in many ways, and the short sentences after an answer, are in `ui/list-talk.mjs`. It is asked last, so nothing the other rules understand can change. Without a list in the last answer only what is surely about one counts: "I need coffee", "make that shorter" and "we're done with the movie" go to her model.
+- What puts a list right is in `ui/list-mend.mjs`. "They were out of milk" opens the milk again when it is crossed off, and says that it is still there when it is not. With no milk on the list it stays a conversation. "I forgot the eggs" and "the rice isn't done" are said over a pan too, so those count only right after an answer about the shopping list.
+- A list whose things all move to another one stays, empty. "Undo" brings them back.
 - An answer about a list carries what it named (`named`) and what it asked (`asking`), so the next sentence can mean it. Another message in between ends that.
 - "Change the eggs to 3" keeps the eggs: "3 eggs". "Which one?" is asked when nothing, or more than one thing, was named.
 - "Got the milk and eggs", with no eggs on the list, crosses off the milk and says that the eggs were not on it.
