@@ -57,6 +57,14 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   assert.match(await page.textContent(".lessons-done"), /You finished Black Holes3 of 4 questions right.*tomorrow/); await shot(`${label}-finished`);
   assert.deepEqual(await page.locator(".lessons-star").evaluateAll(stars => stars.map(s => s.dataset.state)), ["seen", "gold", "gold", "gold"]);
   assert.deepEqual(await tooWide(page, "#lessons, #lessons .lessons-body, #lessons .pulse-bar, .lessons-options button"), []);
+  if (label === "phone") { // WORDS-FIRST-1: the title and the stars leave the screen to the lesson.
+    await page.click(".lessons-star >> nth=0"); const from = await page.evaluate(() => document.querySelector(".lessons-body").getBoundingClientRect().top); assert.ok(from < 190, `the words begin at ${from}`);
+    assert.ok(await page.evaluate(() => document.querySelector(".lessons-star").getBoundingClientRect().height) >= 44);
+  }
+  { // The frame's card for every button must not cover a star, nor its color be lost: a star answered right is gold.
+    const stars = await page.evaluate(() => [...document.querySelectorAll(".lessons-star")].map(star => [star.dataset.state, getComputedStyle(star).backgroundColor, getComputedStyle(star).getPropertyValue("--star").trim()]));
+    assert.ok(stars.some(([state]) => state === "gold")); for (const [state, card, color] of stars) { assert.equal(card, "rgba(0, 0, 0, 0)"); if (state === "gold") assert.equal(color, "#f7cf7a"); }
+  }
   await page.click("[data-lessons=close]"); await page.waitForTimeout(800);
   await say("what should I review?"); assert.match(await lastReply(), /Nothing to review today\. The next question comes back tomorrow/); await page.click("[data-lessons=close]");
   // The next day, in a new window: she brings the questions back herself.
@@ -70,7 +78,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.click("text=Back to my lessons"); await page.click("[data-lessons=close]"); await page.clock.runFor(1500);
   assert.equal(await page.textContent("#lessons-due"), "");
   await say("continue my lesson on black holes"); assert.match(await lastReply(), /You finished “Black Holes”/);
-  await page.click(".lessons-head button"); await page.click("text=Delete for good?"); assert.equal(await page.evaluate(() => localStorage.getItem("athena.lessons.v1")), null);
+  await page.click(".lessons-body .lessons-remove"); await page.click("text=Delete for good?"); assert.equal(await page.evaluate(() => localStorage.getItem("athena.lessons.v1")), null);
   assert.deepEqual(errors, []); await context.close();
 }
 await app.close();

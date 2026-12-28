@@ -14,3 +14,13 @@ export async function openAbility(page, id) {
   await openPage(page, GROUPS.find(({ abilities }) => abilities.includes(id)).id);
   await page.click(`#${id}`);
 }
+
+/** Leave a view the way a person does: on a phone each press of the one arrow leads a step up, and then to the chat. */
+export async function leaveView(page, id) {
+  for (let step = 0; step < 6; step++) {
+    const back = page.locator(`#${id} .pulse-bar [data-frame=back]`);
+    if (await back.isVisible()) { await back.click(); return; }
+    await page.click(`#${id} .pulse-bar .view-up`);
+  }
+  throw new Error(`no way out of ${id}`);
+}

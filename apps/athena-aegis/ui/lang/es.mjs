@@ -7413,6 +7413,7 @@ export default {
   "Test me on it": "Ponme a prueba",
   "Open Downloads": "Abrir Descargas",
   "Begun": "Empezada",
+  "Delete this lesson": "Borrar esta lección",
   "Remove this course": "Quitar este curso",
   "Delete it and its lessons?": "¿Borrarlo con sus lecciones?",
   "The lessons are written for you by the model on this device when you open them. It can be wrong, so check anything that matters.": "El modelo de este dispositivo escribe las lecciones para ti cuando las abres. Puede equivocarse, así que comprueba lo importante.",

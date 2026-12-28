@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { BESIDE, PICTURES, beside, frameViews, topView } from "../ui/view-frame.mjs";
+import { BESIDE, NARROW, PICTURES, beside, frameViews, topView } from "../ui/view-frame.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), css = read("view-frame.css");
@@ -31,7 +31,7 @@ test("the frame takes its colours and sizes from the design system", () => {
 test("the way back says where it leads: to the chat, or to Settings for a page opened there", () => {
   const words = { textContent: "" }, heard = { click: [], close: [] }, went = [];
   const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => words, addEventListener: (name, run) => heard[name]?.push(run) };
-  const bar = { querySelector: () => back, prepend() {} };
+  const bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {} };
   const view = { id: "privacy", dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
     querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back, addEventListener: (name, run) => heard[name]?.push(run) };
   const page = { defaultView: { matchMedia: () => ({ matches: true }) }, querySelectorAll: () => [view], querySelector: () => null, addEventListener() {} };
@@ -46,6 +46,13 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   // The app asks its tabs, each time a page opens.
   assert.match(read("app.js"), /\(\)=>\$\("olympus"\)\.dataset\.group==="settings"\?"Back to Settings":"",\s*createFlight\(/);
   for (const pack of ["de", "es", "fr", "it", "pt"]) assert.ok(read(`lang/${pack}.mjs`).includes('"Back to Settings"'), pack);
+});
+
+// WAY-UP-1: on a phone "back to the list" and "back to the chat" stood side by side as two arrows.
+test("a button for the way out of something inside a view belongs to the frame, in every view that has one", () => {
+  const ups = [...html.matchAll(/<button[^>]*class="[^"]*view-up[^"]*"[^>]*>/g)].map(([tag]) => tag); assert.equal(ups.length, 7);
+  for (const [tag] of html.matchAll(/<button[^>]*(?:class="[^"]*jobs-back[^"]*"|data-law="back")[^>]*>/g)) assert.match(tag, /view-up/);
+  assert.ok(css.includes(`@media ${NARROW.replace(": ", ":")}`), "the same width in the code and the styles");
 });
 
 // GOLD-1: a view's own file cannot make a button gold, because the frame's rule for every button outweighs a rule
@@ -83,7 +90,7 @@ test("the views that are a picture can have the whole page, and Escape gives the
     addEventListener(name, run, { capture = false } = {}) { (heard[name] ??= []).push({ run, capture }); },
     dispatchEvent(event) { let stopped = false; event.preventDefault ??= () => { event.defaultPrevented = true; }; event.stopImmediatePropagation = () => { stopped = true; }; for (const { run } of [...heard[event.type] ?? []].sort((a, b) => b.capture - a.capture)) { if (stopped) break; run(event); } return !event.defaultPrevented; }, ...more }; };
   let asked = 0; const window = { Event: class { constructor(type) { this.type = type; } }, dispatchEvent: event => { if (event.type === "resize") asked++; }, matchMedia: () => ({ matches: true }) };
-  const page = node({ defaultView: window, createElement: () => node() }), words = {}, back = node({ querySelector: () => words }), bar = node({ querySelector: () => back });
+  const page = node({ defaultView: window, createElement: () => node() }), words = {}, back = node({ querySelector: () => words }), bar = node({ querySelector: what => what === ".view-up" ? null : back });
   const view = node({ id: "chess", ownerDocument: page, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; this.dispatchEvent({ type: "close" }); }, querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back });
   page.querySelectorAll = () => [view]; let quit = 0; view.addEventListener("cancel", () => quit++);
   assert.equal(frameViews(page), 1); const [button] = bar.children, panel = { offsetWidth: 320 }, press = () => button.dispatchEvent({ type: "click" }), escape = () => page.dispatchEvent({ type: "keydown", key: "Escape" });

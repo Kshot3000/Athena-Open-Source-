@@ -545,7 +545,7 @@
 
 <dialog id="jobs" class="pulse jobs" aria-labelledby="jobs-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-jobs="back" aria-label="Back to all jobs">‹</button>
+    <button type="button" class="jobs-back view-up" data-jobs="back" aria-label="Back to all jobs"></button>
     <h2 id="jobs-title">Long jobs</h2>
     <form class="pulse-form" data-jobs="form">
       <label class="sr-only" for="jobs-topic">What should she work on?</label>
@@ -563,7 +563,7 @@
 </dialog>
 <dialog id="watch" class="pulse jobs watch" aria-labelledby="watch-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-watch="back" aria-label="Back to all watched pages">‹</button>
+    <button type="button" class="jobs-back view-up" data-watch="back" aria-label="Back to all watched pages"></button>
     <h2 id="watch-title">Page watch</h2>
     <form class="pulse-form" data-watch="form" novalidate>
       <label class="sr-only" for="watch-address">Address of the page</label>
@@ -581,7 +581,7 @@
 </dialog>
 <dialog id="workshop" class="pulse jobs" aria-labelledby="workshop-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-shop="back" aria-label="Back to everything she built">‹</button>
+    <button type="button" class="jobs-back view-up" data-shop="back" aria-label="Back to everything she built"></button>
     <h2 id="workshop-title">Workshop</h2>
     <form class="pulse-form" data-shop="form">
       <label class="sr-only" for="workshop-topic">What should she build?</label>
@@ -601,7 +601,7 @@
 </dialog>
 <dialog id="addons" class="pulse jobs" aria-labelledby="addons-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-addons="back" aria-label="Back to all add-ons">‹</button>
+    <button type="button" class="jobs-back view-up" data-addons="back" aria-label="Back to all add-ons"></button>
     <h2 id="addons-title">Add-ons</h2>
     <form class="pulse-form" data-addons="form">
       <label class="sr-only" for="addons-topic">Paste the address of an add-on</label>
@@ -628,7 +628,7 @@
 </dialog>
 <dialog id="links" class="pulse jobs" aria-labelledby="links-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-links="back" aria-label="Back to all connections">‹</button>
+    <button type="button" class="jobs-back view-up" data-links="back" aria-label="Back to all connections"></button>
     <h2 id="links-title">Connections</h2>
     <form class="pulse-form" data-links="form">
       <label class="sr-only" for="links-topic">Paste an address, a command or a settings block</label>
@@ -646,7 +646,7 @@
 </dialog>
 <dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-sites="back" aria-label="Back to all website tasks">‹</button>
+    <button type="button" class="jobs-back view-up" data-sites="back" aria-label="Back to all website tasks"></button>
     <h2 id="sites-title">Websites</h2>
     <form class="pulse-form" data-sites="form">
       <label class="sr-only" for="sites-topic">What should she do on a website?</label>
@@ -773,7 +773,7 @@
 <dialog id="law" class="pulse law" data-page="home" aria-labelledby="law-title">
   <header class="pulse-bar" data-law="bar">
     <h2 id="law-title" data-law="title" tabindex="-1" autofocus>Law</h2>
-    <button type="button" data-law="back" hidden>Back</button>
+    <button type="button" class="view-up" data-law="back" hidden><span>Back</span></button>
     <form class="pulse-form" data-law="form">
       <label class="sr-only" for="law-input">Ask about the law, or name a law or a case</label>
       <input id="law-input" data-law="input" maxlength="500" autocomplete="off" enterkeyhint="search" placeholder="Can my landlord keep my deposit?">

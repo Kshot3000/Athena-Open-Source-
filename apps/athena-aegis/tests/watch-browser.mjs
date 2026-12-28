@@ -4,7 +4,7 @@
 // Usage: NODE_PATH=$(npm root -g) node tests/watch-browser.mjs [folder]
 // ATHENA_LLM=http://127.0.0.1:8099 lets the real model answer from the website.
 import assert from "node:assert/strict";
-import { openAbility } from "./open-ability.mjs";
+import { leaveView, openAbility } from "./open-ability.mjs";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
 
 const SITE = {
@@ -53,12 +53,12 @@ try {
     price = 69; await look(); await page.waitForSelector("#watch .watch-price"); assert.match(await page.textContent("#watch .watch-price"), /89.*→.*69/); await fits("news"); await shot(`${size}-4-news`);
     assert.equal(calls.filter(([name]) => name === "watch_notice").length, 1);
     // 3. By the clock, with the page closed: she says it in the chat.
-    await page.click("[data-watch=close]"); price = 59;
+    await leaveView(page, "watch"); price = 59;
     await page.evaluate(() => { const kept = JSON.parse(localStorage.getItem("athena.watches.v1")); kept.watches[0].looked = "2020-01-01T00:00:00.000Z"; localStorage.setItem("athena.watches.v1", JSON.stringify(kept)); });
     if (size === "pc") {
       await page.addInitScript(() => { const every = globalThis.setInterval; globalThis.setInterval = (act, ms, ...rest) => every(act, ms === 30000 ? 1000 : ms, ...rest); });
       await page.reload(); await page.waitForFunction(() => /went down from \$69\.00 to \$59\.00/.test(document.querySelector("#messages").textContent)); await page.waitForTimeout(400); await shot(`${size}-5-told`);
-      await page.getByRole("button", { name: "See what is new" }).last().click(); await page.waitForSelector("#watch[open] .watch-price"); await page.click("[data-watch=close]");
+      await page.getByRole("button", { name: "See what is new" }).last().click(); await page.waitForSelector("#watch[open] .watch-price"); await leaveView(page, "watch");
     }
     if (size === "german") { assert.deepEqual(errors, []); await context.close(); continue; }
     // 4. A whole website, and a question about it in the same breath.

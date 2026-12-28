@@ -4,7 +4,7 @@
 // law-fixtures.mjs and her model with set words, one of them an invented case.
 // So this proves the page and its guard, not the live sources, Windows or
 // Android. ONLY=desktop, phone, german or states.
-import { openAbility } from "./open-ability.mjs";
+import { leaveView, openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -83,10 +83,10 @@ async function round(name, options) {
   await page.evaluate(() => document.querySelector("#law .law-found").scrollIntoView()); await shot("6b-found"); await page.fill("#law .law-found input", "Can I leave early?"); await page.locator("#law .law-found form button").click(); await has(page, "costs a fee"); assert.ok(await page.locator("#law .law-told blockquote").count()); assert.equal(asked.length, before, "a contract goes nowhere");
   // A letter.
   await page.fill("#law-input", "write a demand letter for my security deposit"); await page.press("#law-input", "Enter"); await page.waitForSelector("#law .law-letter"); await page.locator("#law .law-fields input").first().fill("Sam Sample"); assert.match(await page.inputValue("#law .law-letter"), /Sam Sample/); await shot("7-letter"); await fits(page);
-  await page.click("#law [data-law=close]"); assert.equal(await page.locator("dialog[open]").count(), 0);
+  await leaveView(page, "law"); assert.equal(await page.locator("dialog[open]").count(), 0);
   // Asked in the chat.
-  await say(page, "roe v wade"); await page.waitForSelector("#law[open]"); assert.match(await lastMessage(page), /overruled/); await page.click("#law [data-law=close]");
-  await say(page, "can a debt collector call me at work"); await page.waitForSelector("#law[open]"); await has(page, "may not keep calling"); await page.click("#law [data-law=close]"); assert.match(await lastMessage(page), /may not keep calling.*not a lawyer/s); assert.doesNotMatch(await lastMessage(page), /Nobody/); await page.waitForTimeout(300); await shot("8-chat");
+  await say(page, "roe v wade"); await page.waitForSelector("#law[open]"); assert.match(await lastMessage(page), /overruled/); await leaveView(page, "law");
+  await say(page, "can a debt collector call me at work"); await page.waitForSelector("#law[open]"); await has(page, "may not keep calling"); await leaveView(page, "law"); assert.match(await lastMessage(page), /may not keep calling.*not a lawyer/s); assert.doesNotMatch(await lastMessage(page), /Nobody/); await page.waitForTimeout(300); await shot("8-chat");
   assert.deepEqual(errors, []); await context.close();
 }
 const PC = { viewport: { width: 1396, height: 889 } }, PHONE = { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };

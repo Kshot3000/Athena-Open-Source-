@@ -2,7 +2,7 @@
 // Usage: node tests/jobs-browser.mjs [output folder]
 // The native layer, the web and the model's words are scripted: this proves the
 // screen and the order of things, not a real search engine or the real model.
-import { openAbility } from "./open-ability.mjs";
+import { leaveView, openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -102,13 +102,13 @@ async function run(label, options) {
   assert.match(await page.textContent(".team-helpers"), /ClioDone.*UraniaWriting.*ThaliaWaiting to write/s);
   assert.equal(await page.locator(".team-lines path.runs").count(), 1, "one line runs: from the helper who writes to the checker");
   assert.equal(await page.locator(".jobs-parts > li").count(), 1, "what is written stands below");
-  await press("Back to chat");
+  await leaveView(page, "jobs");
   assert.equal(await page.locator('.oly-orb[data-group="day"]').getAttribute("data-working"), "true", "My day lights up while her helpers work");
   assert.match(await page.textContent("#oly-presence"), /team is working/);
   await shot("team");
   await openAbility(page, "nav-jobs");
   await page.waitForSelector("#jobs[open]");
-  await press("Back to chat");
+  await leaveView(page, "jobs");
   await page.evaluate(() => { rig.hold = null; });
   await say("Should I ride to work tomorrow?");
   await answered("Tomorrow looks clear");

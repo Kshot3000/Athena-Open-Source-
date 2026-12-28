@@ -217,7 +217,8 @@ export function createWorkshopView(root, host) {
   }
   function begin(kind, ask) { const project = shop().make(kind, ask); if (project) { ui.topic.value = ""; open(project.id); } return project; }
   const close = () => { if (root.open) root.close(); };
-  root.addEventListener("close", () => { endPlay(); endBench(); fill(false); drawn = ""; });
+  // "close" arrives late: when the view was opened again meanwhile, what runs now stays.
+  root.addEventListener("close", () => { if (root.open) return; endPlay(); endBench(); fill(false); drawn = ""; });
   root.addEventListener("cancel", event => { if (root.dataset.big !== "true") return; event.preventDefault(); event.stopImmediatePropagation(); fill(false); }, true);
   narrow.addEventListener("change", () => { drawn = ""; render(); });
   ui.new.addEventListener("click", () => { select(null); ui.topic.focus(); });

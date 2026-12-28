@@ -158,7 +158,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
  .jobs[data-picked=true] .jobs-side>p {padding:0 2px}
  .jobs[data-picked=true] :is(.jobs-list,.jobs-top,.pulse-bar .pulse-form),.jobs:not([data-picked=true]):not([data-any=false]) .jobs-body {display:none}
  .jobs .jobs-top button {display:none}
- .jobs[data-picked=true] .jobs-back {display:block;order:-1;width:calc(44*var(--a-px));padding:0;font-size:var(--a-type-lead)}
+ .jobs[data-picked=true] .jobs-back {display:inline-flex}
  .jobs-sheet {padding:calc(6*var(--a-px)) 2px calc(40*var(--a-px))}
  .jobs-short {padding:calc(16*var(--a-px))}
  .jobs-plan li {grid-template-columns:minmax(0,1fr) calc(44*var(--a-px));gap:calc(8*var(--a-px));padding:calc(12*var(--a-px))}.jobs-plan .team-orb {display:none}
