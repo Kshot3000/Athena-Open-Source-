@@ -40,7 +40,7 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
     const coin = item.kind === "coin", money = value => priceText({ ...item, price: value }), fact = (name, value) => value === null || value === undefined ? [] : [[name, money(value)]];
     const last = item.line.length - 1;
     return {
-      kind, sky: null, title: item.name, note: item.type === "INDEX" || item.symbol === item.name ? "" : item.symbol, big: priceText(item),
+      kind, tell, sky: null, title: item.name, note: item.type === "INDEX" || item.symbol === item.name ? "" : item.symbol, big: priceText(item),
       under: item.change === null ? "" : `${changeText(item.change)} ${coin ? "in 24 hours" : "from the previous close"}`, way: item.change === null ? "" : direction(item.change),
       facts: [...fact(coin ? "24-hour high" : "High", item.high), ...fact(coin ? "24-hour low" : "Low", item.low), ...fact("Previous close", item.before || null)],
       source: `${from(item.source)}. Prices can be delayed. Not financial advice.`,

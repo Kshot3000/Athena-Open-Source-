@@ -209,7 +209,7 @@ export function parseCompany(text) {
   const hit = list(read(text, "Yahoo Finance")?.quotes, "Yahoo Finance").find(q => ["EQUITY", "ETF", "INDEX", "MUTUALFUND"].includes(q?.quoteType) && /^[A-Z0-9^][A-Z0-9.^=-]{0,11}$/.test(q.symbol));
   return hit ? hit.symbol : null;
 }
-const zoned = (ms, options) => new Intl.DateTimeFormat("en-US", options).format(ms);
+export const zoned = (ms, options) => new Intl.DateTimeFormat("en-US", options).format(ms);
 export const stamp = (ms, now = Date.now()) => {
   if (!ms) return "";
   const clock = zoned(ms, { hour: "numeric", minute: "2-digit" });
@@ -237,18 +237,25 @@ export function parseScores(text, league) {
     const done = state === "post" && status.type.completed === true, address = game.venue?.address ?? {};
     const recap = (Array.isArray(game.headlines) ? game.headlines : []).find(h => h?.type === "Recap");
     // ESPN names the channels in two shapes, and all of them are channels in the US.
-    const shown = (Array.isArray(game.broadcasts) ? game.broadcasts : []).flatMap(b => /^national$/i.test(b?.market?.type ?? b?.market) ? b.names ?? [b.media?.shortName] : []);
-    return [{ kind: "game", id: `${league}:${clean(e.id, 20)}`, league, time, tbd, tv: [...new Set(shown.map(name => clean(name, 24)).filter(Boolean))].slice(0, 2), live: state === "in", done, off: state === "post" && !done, detail: clean(status.type.shortDetail, 40), sides: sides.sort((a, b) => a.home - b.home), source: "ESPN",
+    const channels = national => [...new Set((Array.isArray(game.broadcasts) ? game.broadcasts : []).flatMap(b => /^national$/i.test(b?.market?.type ?? b?.market) === national ? b?.names ?? [b?.media?.shortName] : []).map(name => clean(name, 24)).filter(Boolean))];
+    return [{ kind: "game", id: `${league}:${clean(e.id, 20)}`, league, time, tbd, tv: channels(true).slice(0, 2), local: channels(false).slice(0, 4), live: state === "in", done, off: state === "post" && !done, detail: clean(status.type.shortDetail, 40), sides: sides.sort((a, b) => a.home - b.home), source: "ESPN",
       venue: { name: clean(game.venue?.fullName, 60), city: clean(address.city, 60), state: clean(address.state, 40), country: clean(address.country, 40) },
       recap: clean(recap?.shortLinkText, 160), url: pageUrl((Array.isArray(e.links) ? e.links : []).find(l => typeof l?.href === "string")?.href ?? "") }];
   });
+}
+/** A team's record and place, which its own schedule carries: { record: "10-5", place: "2nd in AFC West" }, or null. */
+export function parseStanding(text, league) {
+  const team = read(text, "ESPN")?.team, record = clean(team?.recordSummary, 12);
+  return /^\d{1,3}-\d{1,3}(?:-\d{1,3})?$/.test(record) ? { league, record, place: clean(team.standingSummary, 60), season: /^20\d\d(?:-\d\d)?$/.test(team.seasonSummary) ? team.seasonSummary : "" } : null;
 }
 /** ESPN's own list of a league's teams. */
 export function parseTeams(text) {
   return list(read(text, "ESPN")?.sports?.[0]?.leagues?.[0]?.teams, "ESPN").flatMap(({ team } = {}) => /^\d{1,7}$/.test(team?.id) ? [{ id: team.id, full: clean(team.displayName, 60), name: clean(team.shortDisplayName, 40), nick: clean(team.name, 40),
     color: hue(team.color), trim: hue(team.alternateColor) }] : []);
 }
-const isTeam = (side, { team, city }) => [side.nick, side.name, side.full].some(name => fold(name) === fold(team)) || fold(side.full).endsWith(` ${fold(team)}`) ? !city || fold(side.full).startsWith(city) : false;
+// The Clippers write their city "LA".
+const inCity = (full, city) => fold(full).replace(/^la /, "los angeles ").startsWith(city);
+export const isTeam = (side, { team, city }) => [side.nick, side.name, side.full].some(name => fold(name) === fold(team)) || fold(side.full).endsWith(` ${fold(team)}`) ? !city || inCity(side.full, city) : false;
 export const teamIn = (teams, want) => teams.find(team => isTeam(team, want)) ?? null;
 /** What is on now, the last few results and the next few games. */
 export function aroundNow(games, now = Date.now()) {
@@ -261,7 +268,7 @@ export function orderGames(games, now = Date.now()) {
   return [...games].sort((a, b) => rank(a) - rank(b) || (rank(a) === 3 ? b.time - a.time : a.time - b.time));
 }
 const daysOff = (ms, now) => Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
-const dayWords = (ms, now) => {
+export const dayWords = (ms, now) => {
   const days = daysOff(ms, now);
   return days === 0 ? "today" : days === 1 ? "tomorrow" : days === -1 ? "yesterday" : `on ${zoned(ms, { weekday: "long", month: "long", day: "numeric" })}`;
 };
@@ -285,9 +292,9 @@ export function untilWords(g, now = Date.now()) {
 }
 /** The game a team's page opens on: the one that is on, else the next, else the last. */
 export const mainGame = (games, now = Date.now()) => games.find(g => g.live) ?? comingGames(games, now)[0] ?? games.filter(g => g.done).sort((a, b) => b.time - a.time)[0] ?? null;
-const comingGames = (games, now) => games.filter(g => !g.done && !g.off && !g.live && g.time > now - 3 * 3_600_000).sort((a, b) => a.time - b.time);
+export const comingGames = (games, now) => games.filter(g => !g.done && !g.off && !g.live && g.time > now - 3 * 3_600_000).sort((a, b) => a.time - b.time);
 // "The Lakers", but "Arsenal" and "Duke".
-const called = (side, g) => ["nfl", "nba", "mlb", "nhl", "wnba"].includes(g.league) ? `the ${side.name}` : side.name;
+export const called = (side, g) => ["nfl", "nba", "mlb", "nhl", "wnba"].includes(g.league) ? `the ${side.name}` : side.name;
 const capital = text => text[0].toUpperCase() + text.slice(1);
 export function gameWords(g, now = Date.now()) {
   const [away, home] = g.sides, clock = zoned(g.time, { hour: "numeric", minute: "2-digit" }), pair = `${called(away, g)} at ${called(home, g)}`;
@@ -337,7 +344,7 @@ export const headlineSpeech = stories => stories.slice(0, 3).map(s => `From ${s.
 
 /** Drop whatever Aegis flags. `screen` returns findings; empty is clean. */
 export function admitNow(items, screen) {
-  const words = item => [item.title, item.outlet, item.name, item.detail, item.region, item.country, item.venue?.name, item.venue?.city, ...(item.tv ?? []), ...(item.sides ?? []).flatMap(s => [s.name, s.full, s.short])].filter(Boolean).join("\n");
+  const words = item => [item.title, item.outlet, item.name, item.detail, item.region, item.country, item.venue?.name, item.venue?.city, ...(item.tv ?? []), ...(item.local ?? []), item.place, ...(item.sides ?? []).flatMap(s => [s.name, s.full, s.short])].filter(Boolean).join("\n");
   const kept = items.filter(item => !screen(words(item)).length);
   return { items: kept, withheld: items.length - kept.length };
 }

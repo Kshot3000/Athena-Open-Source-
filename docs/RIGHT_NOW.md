@@ -75,6 +75,45 @@ topics and searches for the same topic again every minute while it is open.
 Browser proof: `tests/offline-views-browser.mjs`. Not yet seen on a real PC or
 phone with its Wi-Fi off.
 
+## Games and prices, asked in ordinary words (NOW-WORDS-1)
+
+She answers the thing that was asked first, then the game or the figure:
+
+- **A game that is on:** "who's winning the Lakers game", "is the Lakers game
+  over"
+- **Where to watch:** "what channel is the Cowboys game on", "where can I watch
+  the Bears". US channels, as ESPN names them. Without a national one she names
+  the channels in the teams' own areas, or says that none is listed.
+- **Two teams:** "did the Chiefs beat the Bills", "who won the Giants Cowboys
+  game", "when do the Lakers play the Celtics". Two teams also settle which
+  Giants are meant. This season's schedule only.
+- **The season:** "what's the Lakers' record", "how are the Bulls doing this
+  season", "Bears schedule"
+- **A day:** "do the Bears play this Sunday", "what NFL games are on Sunday",
+  "who plays Monday night football", "who won the NBA games yesterday"
+- **Then only the change:** "what channel is it on?", "who are they playing",
+  "what's their record", "what about the Bears?"
+- **Up or down:** "is Tesla up today", "are stocks down", "did bitcoin go up".
+  Yes or no first. On a day without trading she says so.
+- **What it is worth:** "how much is a share of Apple", "how much are 10 shares
+  of Apple", "how much is 0.5 bitcoin", "what did Apple close at"
+- **The market's hours:** "is the stock market open", "what time does it
+  close". A holiday has session times too, so she calls the market open only
+  when there has been a trade today.
+
+A sentence counts only when every word in it is understood. "Is Netflix down"
+asks whether it works, "what is bitcoin" wants an explanation, "are the
+dolphins smart" is about animals: those go to her model. College teams, national
+teams and a city alone ("did Dallas win") are not read. English only.
+
+Right now has no source for gas prices, mortgage rates, golf, tennis or who won
+the last Super Bowl. For these she searches the web first (`ui/look-up.mjs`)
+instead of answering from memory.
+
+`ui/teams.mjs` holds the names, `ui/game-ask.mjs` and `ui/price-ask.mjs` read the
+question, `ui/game-words.mjs` answers it. Tests: `tests/now-words.test.mjs`;
+browser proof: `tests/now-words-browser.mjs`.
+
 ## Weather questions (WEATHER-ASK-1)
 
 She answers the thing that was asked, first, and in one or two sentences:

@@ -6,13 +6,18 @@
  * message goes to Athena's model as usual. It never guesses: "the price of
  * milk" is not a stock and "how do I weather a storm" is not a forecast.
  */
+import { followGame, parseLeagueDay, parseTeamAsk } from "./game-ask.mjs";
 import { parseMoneyAbroad } from "./money-abroad.mjs";
+import { parsePriceAsk } from "./price-ask.mjs";
+import { LEAGUES, leagueNamed, LEAGUE_WORDS, teamNamed } from "./teams.mjs";
 import { followWeather, INDOORS, NOT_A_PLACE, parseWeatherAsk, PRONOUN } from "./weather-ask.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show|tell|give|get|find|read|check|look up|pull up)(?: me| us)?(?: up)? )?";
 const NOW = "(?: right now| now| today| currently| at the moment| this morning| this afternoon)?";
 const make = source => new RegExp(`^${LEAD}${source}$`, "i");
+
+export { LEAGUES, teamNamed };
 
 export const TOPICS = Object.freeze([
   ["all", "Everything"], ["weather", "Weather"], ["sports", "Sports"], ["markets", "Stocks"], ["crypto", "Crypto"],
@@ -51,7 +56,7 @@ const COMPANIES = new Map(Object.entries({
   coinbase: "COIN", robinhood: "HOOD", microstrategy: "MSTR", strategy: "MSTR", walmart: "WMT", target: "TGT", costco: "COST", "home depot": "HD", nike: "NKE", starbucks: "SBUX", mcdonalds: "MCD", "mcdonald's": "MCD",
   "coca cola": "KO", "coca-cola": "KO", coke: "KO", pepsi: "PEP", disney: "DIS", boeing: "BA", ford: "F", gm: "GM", "general motors": "GM", rivian: "RIVN", uber: "UBER", airbnb: "ABNB", spotify: "SPOT", shopify: "SHOP",
   exxon: "XOM", chevron: "CVX", pfizer: "PFE", "eli lilly": "LLY", moderna: "MRNA", "johnson & johnson": "JNJ", "lockheed martin": "LMT", caterpillar: "CAT", "john deere": "DE", verizon: "VZ", "at&t": "T", "t-mobile": "TMUS",
-  gamestop: "GME", amc: "AMC", reddit: "RDDT", snap: "SNAP", snapchat: "SNAP", roblox: "RBLX", crowdstrike: "CRWD", snowflake: "SNOW", spy: "SPY", qqq: "QQQ", silver: "SI=F",
+  gamestop: "GME", amc: "AMC", reddit: "RDDT", snap: "SNAP", snapchat: "SNAP", roblox: "RBLX", crowdstrike: "CRWD", snowflake: "SNOW", spy: "SPY", qqq: "QQQ",
 }));
 /** `how`: "stock" when the words said so, "company" when a known company name
  * is enough, "price" when only a coin, index or ticker is: "how much is
@@ -61,6 +66,7 @@ export function priced(raw, how) {
   const name = raw.trim().replace(/^(?:the|a) (?=\S)/i, "").replace(/'s$/i, "").replace(/^\$/, "");
   const index = INDEXES.find(item => item.words.test(name));
   if (index) return { kind: "quote", symbol: index.symbol };
+  if (/^silver$/i.test(name)) return { kind: "quote", symbol: "SI=F" };
   const coin = !sure && coinNamed(name);
   if (coin) return { kind: "coin", id: coin.id };
   const listed = how !== "price" && COMPANIES.get(name.toLowerCase());
@@ -68,39 +74,10 @@ export function priced(raw, how) {
   if (/^\$[A-Za-z]{1,5}$/.test(raw.trim())) return { kind: "quote", symbol: name.toUpperCase() };
   if (!sure) return /^[A-Z]{2,5}$/.test(name) && !/^(?:US|USA|UK|EU|TV|PC|AI|GPU|CPU|RAM|SSD|EV|NFT|CD|DVD)$/.test(name) ? { kind: "quote", symbol: name } : null;
   if (/^[A-Z]{1,5}(?:[.-][A-Z])?$/.test(name)) return { kind: "quote", symbol: name.replace(".", "-") };
-  return /^[\p{L}\p{N}&'. -]{2,40}$/u.test(name) && !/\b(?:my|your|our|in|out|of|best|good|hot|cheap|right|single|any|penny|this|that|any|which|what)\b/i.test(name) ? { kind: "company", name } : null;
+  return /^[\p{L}\p{N}&'. -]{2,40}$/u.test(name) && !/\b(?:my|your|our|in|out|of|best|good|hot|cheap|right|single|any|penny|this|that|any|which|what|how|is|are|much|one|did|share|shares|of|price|worth)\b/i.test(name) ? { kind: "company", name } : null;
 }
 
 // ---- Sports ---------------------------------------------------------------
-export const LEAGUES = Object.freeze([
-  ["nfl", "NFL", "nfl|pro football|football"], ["nba", "NBA", "nba|basketball"], ["mlb", "MLB", "mlb|baseball"], ["nhl", "NHL", "nhl|hockey"], ["wnba", "WNBA", "wnba"],
-  ["ncaaf", "College football", "college football|ncaa football|cfb"], ["ncaam", "College basketball", "college basketball|ncaa basketball|march madness"],
-  ["epl", "Premier League", "premier league|epl|soccer"], ["ucl", "Champions League", "champions league|ucl"], ["laliga", "La Liga", "la liga"], ["mls", "MLS", "mls"],
-].map(([id, label, words]) => Object.freeze({ id, label, words })));
-const TEAMS = {
-  nfl: "Cardinals,Falcons,Ravens,Bills,Panthers,Bears,Bengals,Browns,Cowboys,Broncos,Lions,Packers,Texans,Colts,Jaguars,Chiefs,Raiders,Chargers,Rams,Dolphins,Vikings,Patriots,Saints,Giants,Jets,Eagles,Steelers,49ers,Seahawks,Buccaneers,Titans,Commanders",
-  nba: "Hawks,Celtics,Nets,Hornets,Bulls,Cavaliers,Mavericks,Nuggets,Pistons,Warriors,Rockets,Pacers,Clippers,Lakers,Grizzlies,Heat,Bucks,Timberwolves,Pelicans,Knicks,Thunder,Magic,76ers,Suns,Trail Blazers,Kings,Spurs,Raptors,Jazz,Wizards",
-  mlb: "Diamondbacks,Braves,Orioles,Red Sox,Cubs,White Sox,Reds,Guardians,Rockies,Tigers,Astros,Royals,Angels,Dodgers,Marlins,Brewers,Twins,Mets,Yankees,Athletics,Phillies,Pirates,Padres,Giants,Mariners,Cardinals,Rays,Rangers,Blue Jays,Nationals",
-  nhl: "Ducks,Bruins,Sabres,Flames,Hurricanes,Blackhawks,Avalanche,Blue Jackets,Stars,Red Wings,Oilers,Panthers,Kings,Wild,Canadiens,Predators,Devils,Islanders,Rangers,Senators,Flyers,Penguins,Sharks,Kraken,Blues,Lightning,Maple Leafs,Mammoth,Canucks,Golden Knights,Capitals,Jets",
-  epl: "Arsenal,Aston Villa,Chelsea,Liverpool,Everton,Manchester City,Manchester United,Newcastle United,Tottenham Hotspur,West Ham United,Crystal Palace,Brighton",
-  laliga: "Real Madrid,Barcelona,Atletico Madrid", mls: "Inter Miami,LA Galaxy,Atlanta United,Seattle Sounders",
-};
-const NICK = { niners: "49ers", sixers: "76ers", cavs: "Cavaliers", mavs: "Mavericks", wolves: "Timberwolves", blazers: "Trail Blazers", bucs: "Buccaneers", pats: "Patriots", jags: "Jaguars", yanks: "Yankees", "d-backs": "Diamondbacks", dbacks: "Diamondbacks",
-  habs: "Canadiens", leafs: "Maple Leafs", "man city": "Manchester City", "man united": "Manchester United", "man utd": "Manchester United", spurs: "Spurs", tottenham: "Tottenham Hotspur", newcastle: "Newcastle United", "west ham": "West Ham United", barca: "Barcelona" };
-const TEAM_LEAGUES = new Map();
-for (const [league, names] of Object.entries(TEAMS)) for (const name of names.split(",")) TEAM_LEAGUES.set(name.toLowerCase(), { name, leagues: [...(TEAM_LEAGUES.get(name.toLowerCase())?.leagues ?? []), league] });
-/** A team by nickname, or by its full name ("Chicago Bears"), or null. */
-export function teamNamed(raw) {
-  const said = raw.trim().toLowerCase().replace(/^the /, "").replace(/'s?$/, ""), known = TEAM_LEAGUES.get(NICK[said]?.toLowerCase() ?? said);
-  if (known) return { team: known.name, city: "", leagues: [...known.leagues] };
-  for (const { name, leagues } of TEAM_LEAGUES.values()) {
-    const tail = ` ${name.toLowerCase()}`;
-    if (said.endsWith(tail) && /^[a-z. ]{3,20}$/.test(said.slice(0, -tail.length)) && !/\b(?:who|what|when|how|did|won|the|score|game)\b/.test(said)) return { team: name, city: said.slice(0, -tail.length), leagues: [...leagues] };
-  }
-  return null;
-}
-const LEAGUE_WORDS = LEAGUES.map(league => league.words).join("|");
-const leagueNamed = text => LEAGUES.find(league => new RegExp(`^(?:${league.words})$`, "i").test(text))?.id;
 const SCORES = make(`(?:the |any |today's |tonight's |yesterday's |last night's |latest |live )*(${LEAGUE_WORDS}|sports?)? ?(?:scores?|games?|results?|schedule|scoreboard)(?: today| tonight| last night| yesterday| this week| now| right now)?`);
 // "Who is playing tonight", "what games are on today".
 const WHO_PLAYS = make(`(?:(?:who(?:'s|s| is| all is|'s all)? (?:playing|plays|on)|(?:(?:what|which|any)|(?:are|is) there (?:any|a)) (?:big |good )?(${LEAGUE_WORDS}|sports?)? ?(?:games?|match(?:es)?)(?: are| is)?(?: on| playing| there)?)(?: (?:on )?(?:tv|the tv))?) (?:today|tonight|right now|this evening)`);
@@ -181,6 +158,9 @@ export function parseNowRequest(text) {
 
   if (make(`(?:how(?:'s| is| are| did) )?(?:the )?crypto(?:currency|currencies)?(?: market)?(?: prices?| do| doing| looking)?${NOW}`).test(ask) && /price|market|doing|looking|how/i.test(ask)) return { kind: "topic", topic: "crypto" };
   if (make(`(?:how(?:'s| is| are| did) |what(?:'s| is) )?(?:the )?(?:stock |us )?(?:markets?|stocks)(?: prices?| do| doing| looking| report| update| summary| up| down)*${NOW}`).test(ask) && !/^(?:the )?(?:markets?)$/i.test(ask)) return { kind: "topic", topic: "markets" };
+  // NOW-WORDS-1: "is Tesla up today", "how much is a share of Apple", "is the market open".
+  const dearly = parsePriceAsk(ask, priced);
+  if (dearly) return dearly;
   const dear = [
     [make(`(?:what(?:'s| is|s) )?(?:the )?(?:current |latest |live )?(?:stock|share) price (?:of|for) (.{1,40}?)${NOW}`), "stock"],
     [make(`(?:how(?:'s| is| are) |what(?:'s| is) )?(?:the )?(.{1,40}?)(?:'s?)? (?:stock|shares|share price|stock price)(?: price)?(?: at| doing| trading| trading at| looking| up| down)*${NOW}`), "stock"],
@@ -198,6 +178,9 @@ export function parseNowRequest(text) {
   }
   if (/^\$[A-Za-z]{1,5}$/.test(ask) || /^(?:btc|bitcoin|eth|ethereum|dogecoin|solana|xrp|nasdaq|dow jones|s&p 500)$/i.test(ask)) return priced(ask, "price");
 
+  // NOW-WORDS-1: "what channel is the Cowboys game on", "NFL games on Sunday".
+  const game = parseTeamAsk(ask, teamNamed) ?? parseLeagueDay(ask);
+  if (game) return game;
   const scores = SCORES.exec(ask);
   if (scores && (scores[1] || /score/i.test(ask))) return { kind: "topic", topic: "sports", ...(leagueNamed(scores[1] ?? "") ? { league: leagueNamed(scores[1]) } : {}) };
   const plays = WHO_PLAYS.exec(ask);
@@ -235,6 +218,10 @@ function weather(ask, place) {
 
 /** The weather question these messages end on, follow-ups read with the one before, or null. */
 export const weatherLast = asks => asks.slice(-12).reduce((last, said) => { const asked = parseNowRequest(said); return asked ? (asked.kind === "weather" ? asked : null) : followWeather(said, last); }, null);
+
+/** The question about a game that these messages end on, or null. Only the last few count: "they" goes stale. */
+export const gameLast = asks => asks.slice(-4).reduce((last, said) => { const asked = parseNowRequest(said); return asked ? (asked.kind === "team" ? asked : null) : followTeam(said, last); }, null);
+export const followTeam = (said, last) => followGame(said, last, parseNowRequest, teamNamed);
 
 /** The view's own box: anything typed there is a lookup, so a bare name counts. */
 export function parseNowQuery(text) {

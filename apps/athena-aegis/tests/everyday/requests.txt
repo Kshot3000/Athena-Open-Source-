@@ -1917,3 +1917,16 @@ memory | add that to my notes
 memory | delete all my notes
 memory | what did I write about the plumber
 memory | what's in my notes
+now | who's winning the lakers game
+now | what channel is the cowboys game on
+now | did the chiefs beat the bills
+now | what's the lakers record
+now | bears schedule
+now | do the bears play this sunday
+now | what nfl games are on sunday
+now | who plays monday night football
+now | how much is tesla stock
+now | is tesla up today
+now | is the stock market open today
+now | how did the market close
+now | how's bitcoin
