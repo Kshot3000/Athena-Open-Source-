@@ -279,7 +279,7 @@ export function createMeeting(root, badge, host) {
     return null;
   }
   ui.start.addEventListener("click", () => start()); ui.fresh.addEventListener("click", () => { shut(); start(); });
-  ui.form.addEventListener("submit", e => { e.preventDefault(); const words = ui.ask.value.trim(); if (!words || !work) return; if (host.screen(words)) return say("Aegis stopped that question. Ask it another way.", "aegis"); ui.ask.value = ""; shut(); root.dataset.show = "notes"; renderTabs(); void question(words); ui.notes.scrollTop = 0; });
+  ui.form.addEventListener("submit", e => { e.preventDefault(); const words = ui.ask.value.trim(); if (!words || !work) return; shut(); if (host.screen(words)) return say("Aegis stopped that question. Ask it another way.", "aegis"); ui.ask.value = ""; root.dataset.show = "notes"; renderTabs(); void question(words); ui.notes.scrollTop = 0; });
   for (const name of ["notes", "words"]) ui[`tab-${name}`].addEventListener("click", () => { root.dataset.show = name; renderTabs(); });
   ui.browse.addEventListener("click", () => ui.browse.setAttribute("aria-pressed", String(root.toggleAttribute("data-browse"))));
   ui.close.addEventListener("click", () => root.close());
