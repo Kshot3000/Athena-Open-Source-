@@ -21,6 +21,32 @@ If the other device is not found, type the address shown under the code.
 On a PC, Windows may ask whether Athena may use private networks; without
 that, show the code on the phone and type it, with its address, on the PC.
 
+## The phone thinks with the PC (PC-BRAIN-1)
+
+A PC has a bigger, faster brain than a phone. Once the two are connected:
+
+1. On the PC, **Memory**, "Let my other devices use her brain on this PC".
+2. On the phone, **Memory**, "Think with the brain on" and the PC's name.
+
+Or ask: "use my PC's brain". Both are off until the owner switches them on.
+
+- Her instructions, notes, tools and the Aegis gate stay on the phone. The
+  finished request goes to the PC over the link below, and what the PC's model
+  writes comes back as it is written. Stop on the phone stops the PC's model.
+- The phone also gets what the PC's brain can do: longer answers, a longer
+  memory for the chat, and photos when the PC's brain can see them.
+- While the PC thinks, the phone does not load its own brain. When the PC is
+  out of reach the phone's own brain wakes, and a question that was under way
+  goes to it. Back at home the PC takes over again within half a minute.
+- A phone without a brain of its own can use the PC's at home.
+- A child's profile never uses it. PCs only lend; phones only borrow.
+- On both devices Athena has to be open. Nothing works through the internet.
+- In `src-tauri/src/pc_brain.rs`: on the phone, a door on 127.0.0.1 with its own
+  key stands where the phone's model server would be, and passes only the chat
+  request on. The PC gives it to its own model server. A request has at most 8 MB.
+- A photo or document asked about goes to the PC with the question. The app
+  says "on your own devices" there.
+
 ## What is shared
 
 Memory notes and lists, and the fact that a note was forgotten or something was
@@ -92,6 +118,10 @@ written on. Only the first profile on a device shares.
   side, one crossing off while the other writes.
 - `python3 tests/memory-share-app.py`: two copies of the real app on two
   separate network machines, driven through the real screens (Linux).
+
+- `cargo test --lib pc_brain`: two devices, both switches, a long question, Stop,
+  a program without the key, and lending switched off. `node tests/pc-brain-browser.mjs`:
+  the switches, and a phone that leaves in the middle of a question.
 
 Still owed: a real Windows PC and Android phone on real Wi-Fi. Some
 routers' guest networks block devices from reaching each other, and

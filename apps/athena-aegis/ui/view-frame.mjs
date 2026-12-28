@@ -33,6 +33,21 @@ function fullView(view, bar) {
   bar.append(button);
 }
 
+/** WAY-UP-1: a view that opens one thing inside itself marks its button for the way out of it with "view-up". On a
+ *  phone two arrows stood side by side. There the one arrow leads a step up, and to the chat from the view's first page. */
+export const NARROW = "(max-width: 760px)";
+function wayUp(view, bar, back) {
+  const up = bar.querySelector(".view-up");
+  if (!up) return;
+  const window = view.ownerDocument.defaultView;
+  up.insertAdjacentHTML("afterbegin", ARROW); bar.prepend(up);
+  const shown = () => up.getClientRects().length > 0;
+  // Heard on the bar, so after the view itself has taken the step.
+  bar.addEventListener("click", event => { if (up.contains(event.target) && !shown() && back.getClientRects().length) back.focus({ preventScroll: true }); });
+  // Android's back gesture and Escape take the same step as the arrow. A view that puts away a smaller part first has said so.
+  view.addEventListener("cancel", event => { if (event.target !== view || event.defaultPrevented || !window.matchMedia(NARROW).matches || !shown()) return; event.preventDefault(); up.click(); });
+}
+
 /** Give one view the common frame. */
 export function frameView(view) {
   const bar = view.querySelector(":scope > .pulse-bar, :scope > .w-bar"), close = bar?.querySelector(".pulse-close, [data-w=close]");
@@ -47,6 +62,7 @@ export function frameView(view) {
     if (first) { if (/^H/.test(first.tagName)) first.tabIndex = -1; first.setAttribute("autofocus", ""); }
   }
   bar.prepend(close);
+  wayUp(view, bar, close);
   if (PICTURES.has(view.id)) fullView(view, bar);
   return true;
 }

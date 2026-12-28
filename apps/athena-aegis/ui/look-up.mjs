@@ -80,12 +80,24 @@ const FRESH = [
 ];
 const changes = said => said.length <= 160 && FRESH.some(form => form.test(said));
 
+// NOW-WORDS-1: figures and winners that Right now has no source for, and that
+// no model can know: gas prices, mortgage rates, who won the last Super Bowl.
+const EVENT = String.raw`super ?bowl|world series|stanley cup|nba (?:finals|championship|title)|(?:fifa )?world cup|champions league|masters|us open|wimbledon|french open|australian open|ryder cup|kentucky derby|daytona 500|indy 500|(?:last|latest) (?:grand prix|f1 race|ufc fight|nascar race)|heisman(?: trophy)?|oscars?|grammys?|(?:nba|nfl|mlb|nhl) mvp|(?:nba|nfl|mlb|nhl) draft`;
+const NO_SOURCE = [
+  new RegExp(String.raw`^who won (?:the )?(?:(?:last|latest|most recent|this|20\d\d)(?: year['’]?s)? )?(?:${EVENT})(?: (?:last|this) (?:year|night|week|weekend|season)| in 20\d\d| 20\d\d| yesterday| today)?[\s.?!]*$`, "i"),
+  /^(?:what(?:['’]?s| is| are) )?(?:the )?(?:current |average |latest |today['’]?s )?(?:gas(?:oline)?|diesel|egg) prices?(?: (?:in|near|for) [\p{L} ,]{2,40}?)?(?: today| right now| now| this week)?[\s.?!]*$/iu,
+  /^(?:what(?:['’]?s| is| are) )?(?:the )?(?:current |average |latest |today['’]?s )?(?:30[- ]year |15[- ]year )?(?:mortgage|interest|federal funds|fed|inflation|unemployment) rates?(?: (?:in|for) (?:the )?[\p{L} ,]{2,40}?)?(?: today| right now| now| this week)?[\s.?!]*$/iu,
+  /^(?:(?:show|give|tell) me )?(?:the )?(?:latest |live |today['’]?s )?(?:golf|pga|tennis|atp|wta|f1|formula (?:1|one)|nascar|ufc|boxing|cricket|rugby) (?:scores?|results?|standings|leaderboard|rankings?)(?: today| right now| this week| this weekend)?[\s.?!]*$/i,
+];
+const noSource = said => said.length <= 120 && NO_SOURCE.some(form => form.test(said));
+
 /**
  * What to search for, or null when the message asks for no look-up.
  *   { query, kind: "asked" }   the owner said "look up", "search for", "google"
  *   { query, kind: "again" }   "look it up", about the question before (`before`)
  *   { query, kind: "record" }  a record of the world, searched without being asked to;
- *                              with `fresh`, also what changes: who holds an office, prices, hours
+ *                              also what only the web knows today: gas prices, who won the
+ *                              Super Bowl; with `fresh`, also what changes: who holds an office, prices, hours
  */
 export function lookUpAsk(said, { before = "", code = "en", fresh = false } = {}) {
   const text = String(said ?? "").trim().replace(/\s+/g, " ");
@@ -107,7 +119,7 @@ export function lookUpAsk(said, { before = "", code = "en", fresh = false } = {}
     const query = searchWords(what);
     return query ? { query, kind: "asked" } : null;
   }
-  if ((asksForRecord(text) || fresh && changes(text)) && !own(text, code) && !HERE.test(text)) {
+  if ((asksForRecord(text) || noSource(text) || fresh && changes(text)) && !own(text, code) && !HERE.test(text)) {
     const query = searchWords(text);
     return query ? { query, kind: "record" } : null;
   }

@@ -49,6 +49,7 @@ import { noteFollow } from "./note-asks.mjs";
 import { saysYes } from "./note-say.mjs";
 import { findNotes, noteMeant, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
+import { asksPcBrain, pcBrainAnswer } from "./pc-brain.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations } from "./conversation-store.mjs";
 import { conversationTitle, givenTitle, chatName } from "./chat-title.mjs";
@@ -105,7 +106,7 @@ import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
 import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
-import { parseNowRequest, weatherLast } from "./now-ask.mjs";
+import { followTeam, gameLast, parseNowRequest, weatherLast } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
 import { NOW_PLACE_KEY, createNow } from "./now-view.mjs";
@@ -1814,7 +1815,7 @@ function attachPhoto(photo){
   if(!t||!state.model.vision)return photoBlind(state.model);
   if(answering()||state.readingDocument)return "Wait for the current step to finish, then add the photo.";
   photo.since=t.messages.length;delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
-  info("Ask anything about this photo. It stays on this device.");
+  info("Ask anything about this photo. It stays on your own devices.");
   return "";
 }
 // A question typed right after the photo waits for it, see sendMessage: without
@@ -1856,7 +1857,7 @@ async function lookAtScreen(onlyWindow=false){
     if(current()!==t||el.prompt.value!==draft)return false;
     const refusal=attachPhoto(photo);
     info(refusal||(look.covered?"She looked once. This Windows cannot leave Athena's own window out, so move it aside if it covers something."
-      :"She looked once. The picture stays on this device."));
+      :"She looked once. The picture stays on your own devices."));
     return !refusal;
   }catch(error){info(error?.message||String(error));return false;}
   finally{looking=false;}
@@ -1885,7 +1886,7 @@ async function attachDocument(file){
     const scan=new AbortController(),doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
       scans:createTextReader,signal:scan.signal,onScan:(page,total)=>{Object.assign(reading,{scan,page,total});renderAttached();}});
     doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});
-    info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
+    info(`Ask anything about ${doc.name}. It stays on your own devices.`+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
   }finally{state.readingDocument=null;renderComposer();}
@@ -1958,10 +1959,12 @@ function renderStatus(){
   const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
   const server=m.runtime_source==="local_server";
   el.aboutModel.textContent=m.model;
-  el.composerModel.textContent=m.model+" · "+(ready?"on-device ready":"on-device not ready")
+  // PC-BRAIN-1: said wherever her model is named.
+  el.composerModel.textContent=m.model+" · "+(m.brain_on?`on ${m.brain_on}`:ready?"on-device ready":"on-device not ready")
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
   $("about-runtime").textContent=server
     ?"She answers through the model server this app was started with."
+    :m.brain_on?`She is thinking on ${m.brain_on}. Your words go only there, encrypted, over your own Wi-Fi.`
     :ready?"Her model is running on this device.":"Her model is not running yet. System readiness shows what is missing.";
   renderPanel();
   renderComposer();
@@ -2737,7 +2740,12 @@ async function runModelActionFromUi(action,targetId){
 // MODEL-CHOICE-1: the Models page. ui/models-page.mjs draws it; every button
 // still goes through runModelActionFromUi, which decides again at that moment.
 let modelsPage=null,packDesk=null,freshBrain=null;
-function renderModels(){modelsPage?.draw();}
+const MODELS_HINT=$("model-catalog-hint").textContent;
+function renderModels(){
+  modelsPage?.draw();
+  const on=state.model.brain_on,hint=on?`She is thinking on ${on}. Your words go only there, encrypted, over your own Wi-Fi.`:MODELS_HINT;
+  if(state.modelsOn!==(on??"")){state.modelsOn=on??"";$("model-catalog-hint").textContent=hint;}
+}
 /** What the page draws from: this device's brains, what is here, and the one in use. */
 function readBrains(){
   const phone=platform==="android",model=state.model;
@@ -2749,7 +2757,7 @@ function readBrains(){
   }catch{/* The shipped list cannot be read; the page still shows what is on this device. */}
   if(!phone)ids=[...ids,...state.pcModels.filter(m=>m.hub).map(m=>m.id)];
   return {ids,phone,packs:packDesk?.packs??[],pcModels:state.pcModels,pc:state.pc,fresh:freshBrain,
-    model:{id:activeId,state:model.state==="ready"?"ready":modelLoading()?"waking":"off"}};
+    model:{id:model.brain_on?null:activeId,on:model.brain_on??"",state:model.state==="ready"?"ready":modelLoading()?"waking":"off"}};
 }
 /** The registry the gates read, with the owner's own file in it once they picked one. */
 async function readPcModels(read=listPcModels){
@@ -2923,6 +2931,7 @@ const share=createMemoryShare({
   notes:()=>state.memory,lists:()=>lists,
   receive:notes=>{state.memory=notes;const saved=saveMemory(notes);renderMemory();renderGreeting();syncMeaning();return saved;},
   notify:text=>{if(!state.busy&&!state.pendingSend)info(text);},
+  phone:platform==="android",thinksOn:()=>state.model.brain_on??null,brainChanged:()=>void refreshStatus(true),
 });
 // REMINDERS-1: the window that shows them and makes one from a line and a time.
 let stopped=[];
@@ -3159,6 +3168,8 @@ const withSayInNote=(messages,question,before)=>withSayIn(messages,question,aske
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
 const weatherAsked=t=>weatherLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>plainView(asTyped(m.content))));
+// NOW-WORDS-1: "what channel is it on?" goes with the game before it.
+const gameAsked=t=>gameLast((t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>plainView(asTyped(m.content))));
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
 function handleQuickRequest({answer,source="exact",urgent=false},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})},asked={role:"user",content,mode,ts:new Date()};
@@ -4248,6 +4259,13 @@ function handleAppRequest(request,content,t,options={}){
       :on.length?`Your notes and lists are on ${names} too. ${on[0].line} What you add, cross off or remove goes across by itself while both are open on the same Wi-Fi.`
       :"Connect them once, and both have the same notes and lists. Press Show a code here under Your devices. Then open Memory on the other one, press Enter a code and type it. It all stays on your own Wi-Fi, with no cloud.","access",options);
     if(here&&!on.length){$("nav-memory").click();$("memory-share").scrollIntoView({block:"start"});$("share-show-code").focus({preventScroll:true});}
+    return true;
+  }
+  if(request.do==="pcBrain"){
+    const here=who.active.id===OWNER;
+    answerLocally(t,content,here?pcBrainAnswer({phone:platform==="android",devices:share.devices(),status:share.brain(),on:state.model.brain_on})
+      :"Only the first profile on this device can connect to other devices.","access",options);
+    if(here&&!state.model.brain_on){$("nav-memory").click();$("memory-share").scrollIntoView({block:"start"});(share.connected()?$("share-brain").querySelector("input"):$(platform==="android"?"share-enter-code":"share-show-code"))?.focus({preventScroll:true});}
     return true;
   }
   if(request.do==="call"){answerLocally(t,content,"I can't make calls. Your phone can.","access",options);return true;}
@@ -5783,9 +5801,12 @@ function flushPendingSend(){
 async function refreshStatus(force=false){
   if(((unseen()||stay.resting)&&!force)||state.loading||state.startingModel||state.busy)return;
   state.loading=true;
+  const thoughtOn=state.model.brain_on;
   try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
   finally{
+    if(state.model.brain_on)leftPc="";else if(thoughtOn)leftPc=thoughtOn;
+    if(state.model.brain_on!==thoughtOn)void share.look();
     state.loading=false;if(!wakeAgain())renderStatus();renderModels();prepareModel();
     clearTimeout(state.poll);
     state.poll=setTimeout(()=>void refreshStatus(),state.model.state==="starting"?STARTING_POLL_MS:IDLE_POLL_MS);
@@ -5796,13 +5817,18 @@ async function refreshStatus(force=false){
 // question that lost its answer goes out once more if it still stands there.
 const selfWake=createSelfWake();
 let lostTurn=null;
+// The name of the PC that thought for this phone until it went out of reach.
+let leftPc="";
 const standsThere=lost=>!!lost&&lost.thread===current()&&lost.draft===el.prompt.value&&!state.editing&&!state.pendingSend;
 function wakeAgain(){
   // Just after it ended, her brain can still look as if it were loading.
   // The question is kept until it is clear which of the two it is.
   if(state.busy||state.startingModel||state.model.state==="starting")return false;
   const lost=lostTurn;
-  if(!nativeAvailable()||!selfWake.may(state.model)){
+  const left=leftPc;leftPc="";
+  if(!nativeAvailable()||!selfWake.may(state.model,left)){
+    // The brain on this phone was awake already: the question goes to it.
+    if(left&&state.model.state==="ready"&&standsThere(lost)){lostTurn=null;state.pendingSend={thread:lost.thread,draft:lost.draft};info(wakeWords(state.model,false,left));return false;}
     // Still awake: then something else went wrong, and that is said.
     if(state.model.state==="ready"){lostTurn=null;if(lost?.message)failTurn(lost.message);}
     return false;
@@ -5810,7 +5836,7 @@ function wakeAgain(){
   lostTurn=null;
   const again=standsThere(lost);
   if(again)state.pendingSend={thread:lost.thread,draft:lost.draft};
-  info(wakeWords(state.model,again));
+  info(wakeWords(state.model,again,left));
   void startModel().then(()=>{if(!again&&state.model.state==="ready")infoBriefly("She is awake again.");});
   return true;
 }
@@ -6370,7 +6396,7 @@ async function sendMessage(options={}){
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
   const marketsRequest=!task&&!seeing&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMarketsRequest(asked):null;
   if(marketsRequest){const mt=current();if(mt&&handleMarketsRequest(marketsRequest,content,mt,options))return;}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current())):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
@@ -7646,7 +7672,7 @@ async function autoLoadModel(){
   // Her brain can take a while to load and the home screen says "You can ask already": the welcome
   // stays away once a question is typed, waiting or sent, and while another window is open.
   const untouched=()=>state.lastSeenAt===null&&!state.threads.some(t=>t.messages.length)&&!state.busy&&!state.pendingSend&&!el.prompt.value.trim()&&!document.querySelector("dialog[open]");
-  if(state.model.runtime_source!=="local_server"){await firstRun?.offer({first:untouched});renderStatus();}
+  if(state.model.runtime_source!=="local_server"&&!state.model.brain_on){await firstRun?.offer({first:untouched});renderStatus();}
 }
 void autoLoadModel();
 void refreshShared();

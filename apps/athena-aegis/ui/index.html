@@ -545,7 +545,7 @@
 
 <dialog id="jobs" class="pulse jobs" aria-labelledby="jobs-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-jobs="back" aria-label="Back to all jobs">‹</button>
+    <button type="button" class="jobs-back view-up" data-jobs="back" aria-label="Back to all jobs"></button>
     <h2 id="jobs-title">Long jobs</h2>
     <form class="pulse-form" data-jobs="form">
       <label class="sr-only" for="jobs-topic">What should she work on?</label>
@@ -563,7 +563,7 @@
 </dialog>
 <dialog id="watch" class="pulse jobs watch" aria-labelledby="watch-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-watch="back" aria-label="Back to all watched pages">‹</button>
+    <button type="button" class="jobs-back view-up" data-watch="back" aria-label="Back to all watched pages"></button>
     <h2 id="watch-title">Page watch</h2>
     <form class="pulse-form" data-watch="form" novalidate>
       <label class="sr-only" for="watch-address">Address of the page</label>
@@ -581,7 +581,7 @@
 </dialog>
 <dialog id="workshop" class="pulse jobs" aria-labelledby="workshop-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-shop="back" aria-label="Back to everything she built">‹</button>
+    <button type="button" class="jobs-back view-up" data-shop="back" aria-label="Back to everything she built"></button>
     <h2 id="workshop-title">Workshop</h2>
     <form class="pulse-form" data-shop="form">
       <label class="sr-only" for="workshop-topic">What should she build?</label>
@@ -601,7 +601,7 @@
 </dialog>
 <dialog id="addons" class="pulse jobs" aria-labelledby="addons-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-addons="back" aria-label="Back to all add-ons">‹</button>
+    <button type="button" class="jobs-back view-up" data-addons="back" aria-label="Back to all add-ons"></button>
     <h2 id="addons-title">Add-ons</h2>
     <form class="pulse-form" data-addons="form">
       <label class="sr-only" for="addons-topic">Paste the address of an add-on</label>
@@ -628,7 +628,7 @@
 </dialog>
 <dialog id="links" class="pulse jobs" aria-labelledby="links-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-links="back" aria-label="Back to all connections">‹</button>
+    <button type="button" class="jobs-back view-up" data-links="back" aria-label="Back to all connections"></button>
     <h2 id="links-title">Connections</h2>
     <form class="pulse-form" data-links="form">
       <label class="sr-only" for="links-topic">Paste an address, a command or a settings block</label>
@@ -646,7 +646,7 @@
 </dialog>
 <dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
   <header class="pulse-bar">
-    <button type="button" class="jobs-back" data-sites="back" aria-label="Back to all website tasks">‹</button>
+    <button type="button" class="jobs-back view-up" data-sites="back" aria-label="Back to all website tasks"></button>
     <h2 id="sites-title">Websites</h2>
     <form class="pulse-form" data-sites="form">
       <label class="sr-only" for="sites-topic">What should she do on a website?</label>
@@ -773,7 +773,7 @@
 <dialog id="law" class="pulse law" data-page="home" aria-labelledby="law-title">
   <header class="pulse-bar" data-law="bar">
     <h2 id="law-title" data-law="title" tabindex="-1" autofocus>Law</h2>
-    <button type="button" data-law="back" hidden>Back</button>
+    <button type="button" class="view-up" data-law="back" hidden><span>Back</span></button>
     <form class="pulse-form" data-law="form">
       <label class="sr-only" for="law-input">Ask about the law, or name a law or a case</label>
       <input id="law-input" data-law="input" maxlength="500" autocomplete="off" enterkeyhint="search" placeholder="Can my landlord keep my deposit?">
@@ -1678,6 +1678,7 @@
       <input id="share-address-input" type="text" maxlength="24" autocomplete="off" inputmode="url" spellcheck="false" placeholder="192.168.1.20">
       <button type="submit" id="share-connect" class="runtime-action">Connect</button>
     </form>
+    <div id="share-brain" class="share-brain" role="group" aria-label="Her brain on your PC" hidden></div>
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
   <h3>Your chats</h3>
@@ -1746,7 +1747,7 @@
 </dialog>
 <dialog id="document-dialog" class="about-dialog document-dialog text-dialog" aria-labelledby="document-title">
   <div class="dialog-head"><h2 id="document-title">Add text</h2><button type="button" id="document-close" aria-label="Close documents">×</button></div>
-  <p>Paste a longer text, or open a text file. Then ask anything about it in the chat. It stays on this device.</p>
+  <p>Paste a longer text, or open a text file. Then ask anything about it in the chat. It stays on your own devices.</p>
   <textarea id="document-text" autofocus rows="9" maxlength="524288" placeholder="Paste your text here" aria-label="Your text"></textarea>
   <div class="text-row"><label for="document-file">Or open a file</label><input id="document-file" type="file" accept=".txt,.md,.csv,.json,.log,.py,.js,.rs,.vtt,.srt,text/plain,text/csv,text/vtt"><span id="document-note" role="status"></span></div>
   <section id="transcript-panel" aria-label="Ask this transcript" hidden>

@@ -112,8 +112,14 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.pulse .pulse-info {width:calc(280*var(--a-px))} dialog.pulse .pulse-side {width:calc(270*var(--a-px))}
  dialog.pulse .pulse-caption {width:calc(var(--view-w) - 80px);min-width:0}
 }
+.view-up svg {display:none}
 /* On a narrow screen the arrow is enough; a screen reader still hears the words. */
 @media (max-width:760px) {
+ /* WAY-UP-1: one arrow. Inside something it leads a step up, and takes the place of the way to the chat. */
+ dialog.pulse .view-up {order:-1;flex:none;width:var(--a-tap);padding:0;align-items:center;justify-content:center}
+ dialog.pulse .view-up:not([hidden],.jobs-back) {display:inline-flex}
+ .view-up svg {display:block}.view-up span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ dialog.pulse:is(.jobs[data-picked=true]:has(.jobs-back),:has(.pulse-bar>.view-up:not([hidden],.jobs-back))) [data-frame=back] {display:none!important}
  dialog button[data-frame=back]:is(.pulse-close,.w-close) {width:var(--a-tap);padding:0;justify-content:center}
  dialog [data-frame=back] span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font-size:calc(21*var(--a-px))}

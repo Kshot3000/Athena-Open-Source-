@@ -11,8 +11,12 @@ const visit = (host, address, more = {}) => ({ first: 1, last: 2, host, address,
 test("every native sender lists its request first", () => {
   // The model's own server on 127.0.0.1 is the only thing these two talk to.
   // Sharing notes stays between the owner's own devices on their network.
-  const local = new Set(["lib.rs", "local_server.rs", "memory_share.rs"]), senders = [];
+  const local = new Set(["lib.rs", "local_server.rs", "memory_share.rs", "pc_brain.rs"]), senders = [];
   assert.match(read("../src-tauri/src/memory_share.rs"), /if !is_own_network\(/);
+  // PC-BRAIN-1: the PC asks its own server; the phone reaches the PC only over that link.
+  const brain = read("../src-tauri/src/pc_brain.rs").split("#[cfg(test)]\nmod tests")[0];
+  assert.deepEqual(brain.match(/client\.\w+\([^)]*\)/g), ['client.post(format!("{}/chat/completions", lent.endpoint)']); assert.doesNotMatch(brain, /https?:|TcpStream::connect|UdpSocket/);
+  assert.match(read("../src-tauri/src/lib.rs"), /async fn lent_brain[\s\S]{0,200}own_connection\(/);
   for (const file of readdirSync(at("../src-tauri/src/")).filter(f => f.endsWith(".rs") && !f.endsWith("_tests.rs"))) {
     const code = read(`../src-tauri/src/${file}`).split("#[cfg(test)]\nmod tests")[0].replace(/^\s*\/\/.*$/gm, "");
     if (local.has(file)) continue;

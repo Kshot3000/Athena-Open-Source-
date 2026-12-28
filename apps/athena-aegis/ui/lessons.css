@@ -19,11 +19,13 @@
 .lessons-top {grid-column:2;min-width:0}
 .lessons-head {display:flex;align-items:center;justify-content:space-between;gap:calc(16*var(--a-px));max-width:calc(1040*var(--a-px));margin:0 auto}
 .lessons-head h3 {margin:0;font:500 clamp(calc(20*var(--a-px)),2vw,calc(28*var(--a-px)))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0;overflow-wrap:anywhere}
-.lessons-head button {font-weight:400;font-size:var(--a-type-small);color:#a9c0cf;border-color:#62e5ff2e;background:none}
+dialog.pulse.lessons .lessons-head button {font-weight:400;font-size:var(--a-type-small);color:var(--a-ink-2);background:none}
 .lessons-sky {position:relative;height:clamp(calc(150*var(--a-px)),24vh,calc(230*var(--a-px)));max-width:calc(1040*var(--a-px));margin:calc(10*var(--a-px)) auto 0}
 .lessons-sky svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .lessons-sky line {stroke:#62e5ff70;stroke-width:1.2;stroke-dasharray:3 7}
 .lessons-sky line[data-lit] {stroke:#f7dda4;stroke-width:2;stroke-dasharray:none;filter:drop-shadow(0 0 5px #f7dda4aa)}
+/* The frame draws a card under every button; a star has none. */
+dialog.pulse.lessons button.lessons-star {min-height:0;border:0;background:none;border-radius:50%}
 .lessons .lessons-star {position:absolute;width:calc(44*var(--a-px));height:calc(44*var(--a-px));min-height:0;margin:calc(-22*var(--a-px)) 0 0 calc(-22*var(--a-px));padding:0;border:0;background:none;border-radius:50%;--star:#7d97a8;--size:calc(11*var(--a-px))}
 .lessons-star i {position:absolute;inset:0;display:block}
 .lessons-star i::before {content:"";position:absolute;left:50%;top:50%;width:calc(var(--size)*3.6);height:calc(var(--size)*3.6);transform:translate(-50%,-50%);background:var(--star);clip-path:polygon(50% 0,54% 46%,100% 50%,54% 54%,50% 100%,46% 54%,0 50%,46% 46%)}
@@ -78,8 +80,11 @@
  .lessons-status,.lessons-top,.lessons-body,.lessons-start {grid-column:1}
  .lessons .pulse-side {display:none}
  .lessons[data-browse] .pulse-side {display:flex;position:absolute;inset:calc(124*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));margin:0;max-height:none;z-index:4;background:var(--a-panel)}
- .lessons-sky {height:calc(104*var(--a-px))}.lessons-star span {display:none}
- .lessons-page {padding-inline:4px}.lessons-words {font-size:var(--a-type)}
+ /* The words come first: the title is one row, and the stars a low band under it. */
+ .lessons-head {flex-flow:row nowrap;gap:calc(10*var(--a-px))}.lessons-head h3 {flex:1;min-width:0;font-size:var(--a-type-lead)}
+ dialog.pulse.lessons .lessons-head button {padding:0 calc(12*var(--a-px))}
+ .lessons-sky {height:calc(66*var(--a-px));margin-top:calc(2*var(--a-px))}.lessons-star span {display:none}
+ .lessons-page {padding:calc(14*var(--a-px)) 4px max(calc(40*var(--a-px)),env(safe-area-inset-bottom))}.lessons-words {font-size:var(--a-type)}
  .lessons-question {padding:calc(18*var(--a-px)) calc(16*var(--a-px))}
  .lessons[data-any=false] [data-lessons=browse] {display:none}
 }
@@ -104,10 +109,10 @@ dialog.pulse button.lessons-card {position:relative;overflow:hidden;padding:calc
 .lessons-row [data-state=done] b {background:var(--a-gold);border-color:var(--a-gold);color:#101a26}
 .lessons-row [data-state=next] b {border-color:var(--a-light);color:var(--a-light)}
 .lessons-row span {flex:1;min-width:0;overflow-wrap:anywhere}.lessons-row small {font-size:var(--a-type-small);color:var(--a-ink-3)}
-.lessons .lessons-remove {background:none;font-size:var(--a-type-small);color:var(--a-ink-3)}
+dialog.pulse.lessons button.lessons-remove {margin-top:calc(28*var(--a-px));background:none;border-color:transparent;font-weight:400;font-size:var(--a-type-small);color:var(--a-ink-3)}
 .lessons-page h4 .md-math,.lessons-words .md-math {white-space:normal}
 .lessons-page :is(.md-math-wide,.katex-display) {display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0}
-.lessons-code {margin:0 0 calc(16*var(--a-px))}
+.lessons-code {margin:0 0 calc(16*var(--a-px))}.lessons-code .md-code-bar>:first-child {margin-right:auto}
 .lessons-phrase {display:flex;align-items:center;gap:calc(14*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));margin-bottom:calc(8*var(--a-px));border-radius:var(--a-round-m);border:1px solid var(--a-line);background:var(--a-panel)}
 .lessons-page .lessons-phrase p {margin:0;display:grid;gap:2px;line-height:1.4}
 .lessons-phrase strong {font-weight:600;color:#fff}.lessons-phrase em {font-size:var(--a-type-small);color:#f7dda4}.lessons-phrase span {font-size:var(--a-type);color:var(--a-ink-2)}
@@ -119,6 +124,5 @@ dialog.pulse button.lessons-card {position:relative;overflow:hidden;padding:calc
 .lessons[data-any=false] :is(.lessons-body,.lessons-top) {grid-column:1/-1}
 .lessons-head [data-lessons=tools] {display:flex;flex:none;gap:calc(8*var(--a-px))}
 @media (max-width:760px) {
- .lessons-head {flex-direction:column;align-items:flex-start;gap:calc(8*var(--a-px))}
  .lessons:not([data-page=welcome],[data-page=subject]) .pulse-bar .pulse-form,.lessons:not([data-page=welcome]):not([data-browse]) [data-lessons=browse] {display:none}
 }

@@ -2,6 +2,7 @@
 // Usage: node tests/workshop-browser.mjs [output folder]
 // The model's replies are scripted, so this proves the sandbox, the testing
 // and the view. It does not prove WebView2 or what the real model writes.
+import { leaveView } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -146,7 +147,7 @@ async function view(label, options) {
     await press("Show the code"); await page.waitForFunction(() => document.querySelector(".shop-code .hl-name")); await page.locator(".shop-code").scrollIntoViewIfNeeded(); await shot("code"); await press("Hide the code");
   }
   // 2. What the app keeps is there when it is opened again.
-  await press("Back to chat"); await page.locator(".workshop-frame").waitFor({ state: "detached" });
+  await leaveView(page, "workshop"); await page.locator(".workshop-frame").waitFor({ state: "detached" });
   await page.evaluate(() => document.querySelector("#nav-workshop").click());
   await app().locator("#each", { hasText: "$37.09" }).waitFor();
   // 3. A change that comes back in no usable form is asked for again, whole.

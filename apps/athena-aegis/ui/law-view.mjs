@@ -5,6 +5,7 @@
  * what it may name). A question can be private, so only the search words shown
  * on the page go out, and nothing asked here is kept but the state.
  */
+import { NARROW } from "./view-frame.mjs";
 import { AMENDMENTS, CASES, STATES, TOPICS } from "./law-guide.mjs";
 import { NOT_A_LAWYER, OFFICIAL, answerPrompt, caseCite, caseNamed, casePrompt, fileOf, fits, gaveUp, keepSourced, lawCite, parseCase, parseCode, parseCourts, parseLawRequest, parseOpinions, parseRule, parseRules, parseSlip, parseSupreme, placeOf, readCaseReply, searchWords, sourcesFor, stateIn, topicOf, withKnown, written } from "./law-source.mjs";
 import { LETTERS, contractPrompt, contractSummary, isContract, letterOf, readContract, readContractReply, writeLetter } from "./law-papers.mjs";
@@ -30,12 +31,15 @@ export function createLaw(root, host) {
   function load() { try { const raw = JSON.parse(host.storage()?.getItem(LAW_KEY)); return STATES.includes(raw?.state) ? raw.state : ""; } catch { return ""; } }
   function keep() { try { state ? host.storage()?.setItem(LAW_KEY, JSON.stringify({ state })) : host.storage()?.removeItem(LAW_KEY); } catch { /* It lasts until the app closes. */ } }
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
-  const native = () => host.native();
+  const native = () => host.native(), narrow = () => !!root.ownerDocument.defaultView?.matchMedia?.(NARROW).matches;
   const get = async (kind, query, parse) => parse(await host.feed(kind, query));
 
   /** Shows one page of the view. `draw` can be called again for "Back". */
   function go(name, title, draw, { fresh = false } = {}) {
-    if (!fresh && here) back.push(here); here = { name, title, draw }; show();
+    if (!fresh && here) back.push(here);
+    // On a phone the arrow is the only way out: the first page and the last three stay on it, however much was read.
+    if (back.length > 4 && narrow()) back.splice(1, back.length - 4);
+    here = { name, title, draw }; show();
   }
   function show() {
     const mine = ++run; host.stopAsking(mine); host.hush(); pending = null; ui.consent.hidden = true; say("");

@@ -7,13 +7,14 @@
  * filled in. Nothing here waits for the model.
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
-import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
+import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
   placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { WITHOUT, besideOthers, plainReason, reachOf, reachWords } from "./now-reach.mjs";
+import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gameAnswer, hoursWords, marketsMoved, moveWords, nearestLeague, onAskedDay, oneLeague, underDay } from "./game-words.mjs";
 import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
@@ -49,7 +50,7 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
   const many = async jobs => {
     const settled = await Promise.allSettled(jobs.map(job => job.run())), good = settled.flatMap(s => s.status === "fulfilled" ? [s.value] : []);
     if (!good.length) throw settled[0].reason;
-    return { items: good.flatMap(g => g.items), at: Math.min(...good.map(g => g.at)), stale: good.some(g => g.stale), withheld: good.reduce((n, g) => n + g.withheld, 0), missing: [...jobs.filter((_, i) => settled[i].status === "rejected").map(job => job.name), ...good.flatMap(g => g.missing ?? [])] };
+    return { items: good.flatMap(g => g.items), at: Math.min(...good.map(g => g.at)), stale: good.some(g => g.stale), withheld: good.reduce((n, g) => n + g.withheld, 0), standings: good.flatMap(g => g.standings ?? []), missing: [...jobs.filter((_, i) => settled[i].status === "rejected").map(job => job.name), ...good.flatMap(g => g.missing ?? [])] };
   };
   const api = {
     async place(text) {
@@ -70,10 +71,12 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
     async search(query) { const got = await get("search", query, text => parseHeadlines(text, now())); return screened(got, got.value); },
     async slate(kind, query, id) { const got = await get(kind, query, text => parseScores(text, id)); return screened(got, got.value); },
     /** The current slate, and last night's for leagues that play daily. */
-    async league(id) {
-      const jobs = [{ name: leagueLabel(id), run: () => api.slate("scores", id, id) }, ...(WEEKLY.includes(id) ? [] : [{ name: `yesterday's ${leagueLabel(id)} games`, run: () => api.slate("yesterday", id, id) }])];
+    async league(id, want = null) {
+      // NOW-WORDS-1: a day by its name has a scoreboard of its own. Today's is the current one, which has the scores as they change.
+      const other = want?.day && String(daysToAsk(want, now())) !== String(daysToAsk({ day: "today" }, now()));
+      const jobs = other ? daysToAsk(want, now()).map(day => ({ name: `${leagueLabel(id)} games`, run: () => api.slate("day", `${id}:${day}`, id) })) : [{ name: leagueLabel(id), run: () => api.slate("scores", id, id) }, ...(WEEKLY.includes(id) ? [] : [{ name: `yesterday's ${leagueLabel(id)} games`, run: () => api.slate("yesterday", id, id) }])];
       const all = await many(jobs), seen = new Set();
-      return { ...all, items: orderGames(all.items.filter(g => !seen.has(g.id) && seen.add(g.id)), now()) };
+      return { ...all, items: orderGames((want?.day ? onAskedDay(all.items, want, now()) : all.items).filter(g => !seen.has(g.id) && seen.add(g.id)), now()) };
     },
     /** A team's own schedule, with the live score from the scoreboard. */
     async teamGames(id, want) {
@@ -85,9 +88,13 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
       const fresh = board.status === "fulfilled" ? board.value.items.filter(g => g.sides.some(s => s.team === team.id)) : [], seen = new Set();
       const items = [...fresh, ...past.value.items, ...(ahead.value?.items ?? [])].filter(g => !seen.has(g.id) && seen.add(g.id));
       for (const g of items) { g.mine = team.id; for (const s of g.sides) { const own = teams.find(t => t.id === s.team); s.color ||= own?.color ?? ""; s.trim ||= own?.trim ?? ""; } }
-      return { ...past.value, items: aroundNow(items, now()) };
+      // NOW-WORDS-1: the game that is meant may be months away, and a schedule is more than the next few.
+      const asked = aroundNow(askedGames(items, want, now()), now()), near = aroundNow(items, now()); for (const g of asked) g.asked = true;
+      let standings = [];
+      if (want.about === "record") { const { value } = await get("schedule", `${id}:${team.id}`, text => parseStanding(text, id)); standings = value ? admitNow([value], screenInput).items : []; }
+      return { ...past.value, standings, items: [...asked, ...near.filter(g => !asked.includes(g))] };
     },
-    async leagues(ids) { const all = await many(ids.map(id => ({ name: leagueLabel(id), run: () => api.league(id) }))); // Out of season a league answers with next season's opener.
+    async leagues(ids, want = null) { const all = await many(ids.map(id => ({ name: leagueLabel(id), run: () => api.league(id, want) }))); // Out of season a league answers with next season's opener.
       return { ...all, items: orderGames(all.items.filter(g => Math.abs(g.time - now()) < 10 * 86_400_000), now()) }; },
     async crypto() { const got = await get("crypto", "", parseCoins); return screened(got, got.value); },
     async coin(id) {
@@ -134,25 +141,35 @@ export function planCards(request, look, place) {
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
   const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
-  const sports = (league, more = {}) => ({ id: "sports", title: league ? leagueLabel(league) : "Scores", kind: "games", load: () => league ? look.league(league) : look.leagues(MAIN_LEAGUES),
-    say: d => { const games = d.items.slice(0, 3); return games.length ? `${league ? leagueLabel(league) : "Scores"}. ${games.map(g => gameWords(g)).join(" ")}` : `${league ? leagueLabel(league) : "The main leagues"}: no games close to today.`; },
-    write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
+  const sports = (league, more = {}) => ({ id: "sports", title: league ? leagueLabel(league) : "Scores", kind: "games", load: () => league ? look.league(league, more.asked) : look.leagues(MAIN_LEAGUES, more.asked),
+    say: d => { if (more.asked) { const label = league ? leagueLabel(league) : "Games", rest = d.items.length - 4; return d.items.length ? `${dayHeading(label, more.asked)}: ${d.items.slice(0, 4).map(g => underDay(g)).join(" ")}${rest > 0 ? ` And ${rest} more.` : ""}` : `${dayHeading(`No ${league ? `${label} ` : ""}games`, more.asked)}.`; } const games = d.items.slice(0, 3); return games.length ? `${league ? leagueLabel(league) : "Scores"}. ${games.map(g => gameWords(g)).join(" ")}` : `${league ? leagueLabel(league) : "The main leagues"}: no games close to today.`; },
+    write: d => more.asked && !d.items.length ? `${dayHeading(`No ${league ? `${leagueLabel(league)} ` : ""}games`, more.asked)}. Source: ESPN.` : d.items.length ? `${more.asked ? dayHeading(league ? leagueLabel(league) : "Games", more.asked) : league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, more.asked ? 16 : 8).map(g => `- ${more.asked ? underDay(g) : gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
+  // NOW-WORDS-1: "is it up" and "how much are 10 shares" are answered as asked.
+  const priceSaid = q => request.hours ? hoursWords(q) : request.moved ? moveWords(q, request.moved) : request.amount ? amountWords(q, request.amount) : priceWords(q);
   switch (request.kind) {
     case "weather": if (AIR_ASKS.includes(request.about)) return { topic: "weather", cards: [air(request)] };
       return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: request.wear }), ...(request.hour !== undefined && { hour: request.hour }), ...(request.sun && { sun: request.sun }), ...((request.about || request.part || request.hour !== undefined && !request.wear) && { asked: request }) })] };
-    case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
+    case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceSaid(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "fx": return { topic: "markets", cards: [{ id: "answer", title: "Exchange rate", kind: "fx", big: true, load: () => look.abroad(request), say: d => moneyWords(d.items[0], stamp(d.items[0].time)), write: d => `${moneyWords(d.items[0], stamp(d.items[0].time))} Banks and card companies usually give a little less.` }, markets()] };
-    case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
-    case "team": { const about = games => request.ahead ? aheadWords(request.team, games, { today: request.ahead === "today" }) : teamWords(request.team, games); return { topic: "sports", cards: [
-      { id: "answer", title: request.team, kind: "games", big: true, team: true, load: () => look.team(request), say: d => request.leagues.length > 1 && !request.city
-        ? request.leagues.map(id => [id, d.items.filter(g => g.league === id)]).filter(([, games]) => games.length).map(([id, games]) => `${leagueLabel(id)}: ${about(games)}`).join(" ") || about([]) : about(d.items) },
-      search(`${request.team} ${request.leagues.length === 1 ? leagueLabel(request.leagues[0]) : ""}`.trim(), { limit: 8 })] }; }
+    case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceSaid(d.items[0]) }, markets()] };
+    case "team": {
+      const about = (games, id) => asksMore(request) ? gameAnswer(request, games, { standing: said.standings?.find(s => s.league === id) }).words : request.ahead ? aheadWords(request.team, games, { today: request.ahead === "today" }) : teamWords(request.team, games);
+      let said = {};
+      const say = d => {
+        said = d; const only = oneLeague(request) && nearestLeague(d.items);
+        const parts = request.leagues.filter(id => !only || id === only).map(id => [id, d.items.filter(g => g.league === id)]).filter(([, games]) => games.length);
+        return parts.length > 1 && !request.city ? parts.map(([id, games]) => `${leagueLabel(id)}: ${about(games, id)}`).join(" ") : request.leagues.length > 1 && !request.city && parts.length && !only ? `${leagueLabel(parts[0][0])}: ${about(parts[0][1], parts[0][0])}` : about(only ? parts[0]?.[1] ?? [] : d.items, d.items[0]?.league ?? request.leagues[0]);
+      };
+      const main = games => asksMore(request) && gameAnswer(request, oneLeague(request) ? games.filter(g => g.league === nearestLeague(games)) : games, {}).game;
+      return { topic: "sports", cards: [{ id: "answer", title: request.team, kind: "games", big: true, team: true, main, load: () => look.team(request), say },
+        search(`${request.team} ${request.leagues.length === 1 ? leagueLabel(request.leagues[0]) : ""}`.trim(), { limit: 8 })] };
+    }
     case "search": return { topic: "", cards: [search(request.query, { big: true })] };
     default:
       if (request.topic === "weather") return { topic: "weather", cards: [weather("now", { big: true })] };
-      if (request.topic === "sports") return { topic: "sports", league: request.league ?? "", cards: [sports(request.league, { big: true, limit: 24 }), news("sports", { title: "Sports news", limit: 8 })] };
-      if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true }), { ...stocks, big: true }, news("business", { limit: 6 })] };
+      if (request.topic === "sports") return { topic: "sports", league: request.league ?? "", cards: [sports(request.league, { big: true, limit: 24, ...(request.day && { asked: { day: request.day, past: request.past, night: request.night } }) }), news("sports", { title: "Sports news", limit: 8 })] };
+      if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true, ...(request.moved && { say: d => marketsMoved(d.items, request.moved), write: d => `${marketsMoved(d.items, request.moved)}` }) }), { ...stocks, big: true }, news("business", { limit: 6 })] };
       if (request.topic === "crypto") return { topic: "crypto", cards: [crypto({ big: true, limit: 20 }), search("cryptocurrency", { title: "Crypto news", limit: 8 })] };
       if (NEWS_TOPICS.includes(request.topic)) return { topic: request.topic, cards: [news(request.topic, { big: true })] };
       return { topic: "all", cards: [weather(), sports("", { limit: 4, more: "sports" }), news("top", { limit: 5, more: "top" }), markets({ more: "markets" }), news("politics", { limit: 4, more: "politics" }), crypto({ limit: 5, more: "crypto" }), news("war", { limit: 4, more: "war" })] };
@@ -289,7 +306,7 @@ export function createNow(root, host) {
       const list = (items, more) => { const out = make("ul", "now-games"); out.append(...items.map(g => gameRow(g, { mixed, ...more }))); return out; };
       const under = (title, node) => { const part = make("section", "now-day"); part.append(make("h4", "", title), node); return part; };
       if (!card.big) return list(games);
-      const out = make("div", "now-slate"), main = card.team ? mainGame(games) : null;
+      const out = make("div", "now-slate"), main = card.team ? card.main?.(games) || mainGame(games) : null;
       if (!card.team) { out.append(...byDay(games).map(day => under(day.title, list(day.items, { dated: true })))); return out; }
       if (main) out.append(matchup(main, mixed));
       // A team's page: the game that matters most, what comes after it, and how the last ones went.
@@ -456,7 +473,7 @@ export function createNow(root, host) {
     (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
   async function answer(next) {
     const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
-    try { const data = await card.load(); return { kind: card.kind, when: card.when, asked: card.asked, tell: card.kind === "air" || card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.hour !== undefined || /^next /.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
+    try { const data = await card.load(); return { kind: card.kind, when: card.when, asked: card.asked, tell: card.kind === "air" || card.kind === "price" && Boolean(next.moved || next.hours || next.amount) || card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.hour !== undefined || /^next /.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
     catch (error) { const text = written({ card, error: reasonOf(error) }); return { kind: card.kind, data: null, spoken: text, text }; }
   }
 

@@ -330,8 +330,7 @@ export function createLessons(root, host) {
     if (page === "welcome") { renderLibrary(); return; }
     if (page === "lesson") {
       ui.title.textContent = lesson.title;
-      const drop = button(confirming ? "Delete for good?" : "Delete", () => { if (confirming) { stopTalk(); confirming = false; const gone = lesson; lesson = null; teacher.remove(gone); render(true); } else { confirming = true; render(true); ui.tools.querySelector("button:last-child")?.focus(); setTimeout(() => { if (confirming) { confirming = false; render(true); } }, 4000); } });
-      const held = ui.tools.contains(document.activeElement); ui.tools.replaceChildren(...(lesson.course ? [button(lesson.course.name, () => enterCourse(courseOf(lesson.course.id)))] : []), drop); if (held) drop.focus();
+      ui.tools.replaceChildren(...(lesson.course ? [button(lesson.course.name, () => enterCourse(courseOf(lesson.course.id)))] : []));
       renderSky();
     }
     const field = ui.body.querySelector("[data-keep=ask]"), typed = field && { step: field.dataset.step, words: field.value, on: field === document.activeElement, from: field.selectionStart }, top = ui.body.scrollTop;
@@ -341,9 +340,19 @@ export function createLessons(root, host) {
     else if (page === "course") shown = coursePage(place);
     else if (!lesson.steps.length) { shown = make("article", "lessons-page"); shown.append(lesson.problem ? problem(() => teacher.resume(lesson)) : wait(lesson.reason || (lesson.source ? `Reading ${lesson.source} and planning your lesson` : "Planning your lesson"))); }
     else shown = at < 0 ? donePage() : stepPage();
+    const removing = document.activeElement?.matches(".lessons-body .lessons-remove");
+    if (page === "lesson") shown.append(removeLesson());
     ui.body.replaceChildren(shown); ui.body.scrollTop = top;
+    if (removing) ui.body.querySelector(".lessons-remove")?.focus({ preventScroll: true });
     const again = ui.body.querySelector("[data-keep=ask]");
     if (again && typed?.step === again.dataset.step) { again.value = typed.words; if (typed.on) { again.focus({ preventScroll: true }); again.setSelectionRange(typed.from, typed.from); } }
+  }
+  /** Last on the page, as in a course: it is seldom wanted, and above the words it took a row from them on a phone. */
+  function removeLesson() {
+    return button(confirming ? "Delete for good?" : "Delete this lesson", () => {
+      if (confirming) { stopTalk(); confirming = false; const gone = lesson; lesson = null; teacher.remove(gone); render(true); return; }
+      confirming = true; render(true); setTimeout(() => { if (confirming) { confirming = false; render(true); } }, 4000);
+    }, "lessons-remove");
   }
   function go(i) {
     stopTalk(); const now = lesson.steps[i];

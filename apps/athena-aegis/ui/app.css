@@ -838,6 +838,8 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 .memory-share button.runtime-action{margin:0;min-height:44px}
 .share-code,.share-join{margin-top:12px;padding:14px;border:1px solid #eec96f55;border-radius:10px;background:#0b1626;font-size:14px;color:#dfe6ef}
 .share-code p{margin:0}
+.share-brain{margin-top:12px}
+.share-brain .memory-keep{min-height:44px}
 .share-code-value{display:block;margin:12px 0;font:600 clamp(21px,6.4vw,32px)/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#eec96f;white-space:nowrap;user-select:all}
 .share-code button.runtime-action{margin-top:12px}
 .share-join:not([hidden]){display:grid;gap:8px}

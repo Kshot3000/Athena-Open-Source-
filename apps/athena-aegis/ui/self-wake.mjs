@@ -18,7 +18,10 @@ export function createSelfWake({ now = Date.now } = {}) {
   let times = [];
   return {
     /** May she wake herself now? Counts it when she may. */
-    may(model) {
+    may(model, left = "") {
+      // PC-BRAIN-1: the PC that thought for this phone is out of reach. That is
+      // no fault, so it does not count.
+      if (left && model?.state === "not_installed") return true;
       if (model?.state !== "error" || model.runtime_source === "local_server" || !ENDED.test(String(model.description ?? ""))) return false;
       times = times.filter(at => now() - at < WITHIN_MS);
       if (times.length >= WAKES) return false;
@@ -27,6 +30,6 @@ export function createSelfWake({ now = Date.now } = {}) {
   };
 }
 /** What she says about it, in one line. */
-export const wakeWords = (model, again) => `${/photo file/.test(String(model.description)) ? "Her brain stopped with its photo file loaded. She is waking up without it" : /graphics card gave out/.test(String(model.description)) ? "Her brain stopped because a graphics card gave out. She is waking up again" : "Her brain stopped by itself. She is waking up again"}${again ? " and will answer then." : "."}`;
+export const wakeWords = (model, again, left = "") => `${left ? `${left} is out of reach. She goes on with the brain on this phone` : /photo file/.test(String(model.description)) ? "Her brain stopped with its photo file loaded. She is waking up without it" : /graphics card gave out/.test(String(model.description)) ? "Her brain stopped because a graphics card gave out. She is waking up again" : "Her brain stopped by itself. She is waking up again"}${again ? " and will answer then." : "."}`;
 /** Did a turn fail because her brain was gone? Then asking again is worth it. */
 export const brainGone = message => /Qwen (?:did not respond|has not started)|Local model response interrupted/i.test(String(message ?? ""));

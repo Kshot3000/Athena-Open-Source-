@@ -38,7 +38,7 @@ export function dropWords(types) {
   if (all("audio/")) return ["Drop your music", "It starts playing right away."];
   if (types.length > 1) return ["Drop your files", "They stay on this device, and you choose what I read."];
   if (all("image/")) return ["Drop your photo", "I will look at it, and you can ask me about it."];
-  return ["Drop it here", "I will read it, and you can ask me about it. It stays on this device."];
+  return ["Drop it here", "I will read it, and you can ask me about it. It stays on your own devices."];
 }
 
 const MOST = 400, DEEP = 6;
