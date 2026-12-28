@@ -9,6 +9,8 @@
 // This module decides what was heard. It never opens the microphone, sends a
 // message or approves anything: the host does that, after Aegis.
 
+import { steersHerVoice } from "./voice-asks.mjs";
+
 export const WAKE_KEY = "athena.wake-word.v1";
 export function wakeWordOn(storage) { try { return storage?.getItem(WAKE_KEY) === "on"; } catch { return false; } }
 export function saveWakeWord(on, storage) { try { storage?.setItem(WAKE_KEY, on ? "on" : "off"); } catch { /* lasts until the app closes */ } }
@@ -38,7 +40,7 @@ export function withoutName(text) {
   return said;
 }
 
-const STOP = /^(?:(?:ok|okay|please|now|no) )*(?:stop|stop it|stop talking|stop speaking|stop listening|be quiet|quiet|hush|shush|shut up|enough|thats enough|thats all|never ?mind|cancel|cancel that|goodbye|bye)(?: (?:please|now|thanks|thank you|stop))*$/;
+const STOP = /^(?:(?:ok|okay|please|now|no) )*(?:stop|stop it|stop talking|stop speaking|stop listening|be quiet|quiet|hush|shush|s+h+|shut up|enough|thats enough|thats all|never ?mind|cancel|cancel that|goodbye|bye)(?: (?:please|now|thanks|thank you|stop))*$/;
 /** True when the owner only wants her to stop. */
 // LANG-1: the same in the languages of her menus.
 const STOP_ELSEWHERE = /^(?:(?:athena|por favor|s il vous plaît|bitte|per favore) )*(?:para|para ya|basta|silencio|cállate|detente|arrête|arrêtez|silence|tais toi|ça suffit|stopp|hör auf|genug|ruhe|ferma|fermati|silenzio|pare|chega|silêncio)(?: (?:athena|por favor|s il vous plaît|bitte|per favore))*$/u;
@@ -65,6 +67,8 @@ export function judgeOver(heard, saying, { ending = false } = {}) {
   const hers = new Set(words(saying));
   if (said.filter(word => hers.has(word)).length / said.length >= .6) return "echo";
   if (all(said, NOISE)) return "aside";
+  // "Slower" and "one moment" are short, and meant for her all the same.
+  if (steersHerVoice(heard)) return "cut";
   // At the end of an answer a "yes" may be the reply to her question.
   if (ending) return "cut";
   if (said.length <= 4 && said.every(word => NOISE.has(word) || NOD.has(word))) return "aside";
@@ -165,7 +169,7 @@ export function createHandsFree(host) {
         let asked = called ? withoutName(text) : "";
         // Over her voice the name itself is often misheard: "Tina, stop".
         const rest = words(asked).slice(1).join(" ");
-        if (turn.under && isStop(rest)) asked = rest;
+        if (turn.under && (isStop(rest) || steersHerVoice(rest))) asked = rest;
         // Called over her voice: what is left may be only her own last words.
         const noise = turn.under && asked && !isStop(asked) && judgeOver(asked, turn.under) !== "cut";
         end();

@@ -24,6 +24,8 @@ const PIN = whole(`pin ${THIS_CHAT}(?: (?:to|at) the top)?|(?:keep|put|leave) ${
 const CHAT_WORD = whole(`(?:export|download|save) ${THIS_CHAT}(?: (?:as|to|in|into) (?:an? )?(?:word(?: (?:doc(?:ument)?|file))?|document|docx?|file))?|(?:put|turn) ${THIS_CHAT} (?:in|into) (?:an? )?(?:word(?: (?:doc(?:ument)?|file))?|document)`);
 const CHAT_PRINT = whole(`print(?: out| off)? ${THIS_CHAT}(?: out| off)?|(?:export|download|save) ${THIS_CHAT} (?:as|to) (?:an? )?pdf(?: file)?`);
 const AGAIN = whole("(?:say|repeat|read)(?: me)? (?:that|it|this|your (?:last )?answer|the (?:last )?answer)(?: (?:again|once more|out ?loud|aloud|to me))*|(?:say|read)(?: that| it)? (?:out ?loud|aloud)|what did you (?:just )?say|come again|one more time");
+// VOICE-ASKS-1: "say that again slower". Only this once, so her usual speed stays.
+const AGAIN_AT = whole("(?:(?:say|repeat|read)(?: me)? (?:that|it|this|your (?:last )?answer|the (?:last )?answer)|(?:once more|(?:one more time|again)),?)(?: (?:again|once more|one more time))?,?(?: but)?(?: (?:a )?(?:bit|little|lot|much))? (slower|slowly|more slowly|faster|quicker|more quickly)");
 const COPY = whole("copy (?:that|it|this|your (?:last )?answer|the (?:last )?answer)(?: (?:to|on) (?:my |the )?clipboard)?");
 const WINDOW = whole("(?:close|quit|exit|minimi[sz]e|maximi[sz]e|shut (?:down|off)|turn (?:yourself )?off|restart|go)(?: (?:yourself|athena|the app|this app|the window|this window|the program))?(?: (?:to )?(?:full ?screen))?|(?:make (?:the window|yourself|it) )?full ?screen|exit full ?screen");
 
@@ -70,6 +72,8 @@ export function parseAppRequest(content) {
   if (about) return { do: "chats", about: about[1] };
   if (OLD.test(text)) return { do: "chats", about: "" };
   if (AGAIN.test(text)) return { do: "again" };
+  const at = AGAIN_AT.exec(text);
+  if (at) return { do: "again", pace: /slow/i.test(at[1]) ? -1 : 1 };
   if (COPY.test(text)) return { do: "copy" };
   // "Go" and "restart" alone are said to her, not to the window.
   const sms = TEXT.exec(text);

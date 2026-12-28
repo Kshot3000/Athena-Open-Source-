@@ -301,7 +301,8 @@ import { remindAbout } from "./remind-about.mjs";
 import { createRecall, recallInto } from "./ask-again.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
-import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./settings-asks.mjs";
+import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
+import { PHONE_VOLUME, parseVoiceAsk } from "./voice-asks.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { groupOf } from "./groups.mjs";
@@ -469,8 +470,10 @@ const tongues=createTongues((name,args)=>globalThis.__TAURI__.core.invoke(name,a
 // SAY-IN-1: words of another language in an answer of hers, said in that language by the same player.
 const saidInTongue=new Map();
 const hearWords=audio=>tongues.hear(audio,packSound);
+/** VOICE-ASKS-1: the answer that is read at another speed this once: { of, rate }. */
+let onceAt=null;
 const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>{
-  const pace=PACES[paceAt(state.voice.rate)],lang=saidInTongue.get(words.text);
+  const pace=onceAt?.of===state.speechMessage?onceAt.rate:PACES[paceAt(state.voice.rate)],lang=saidInTongue.get(words.text);
   return lang?nativeInvoke("athena_speak_in",{text:words.text,lang,pace}):tongues.speak(command,{...words,pace});
 }});
 // ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
@@ -2050,7 +2053,7 @@ const ear=createEar({
 });
 const speakingAloud=()=>state.speechStream==="speaking"||!!worldSaying;
 const nativeInvoke=(name,args)=>globalThis.__TAURI__.core.invoke(name,args);
-let wokenByName=false,floorSession=0,spokenAsk=null;
+let wokenByName=false,floorSession=0,spokenAsk=null,overHer=false;
 // An ask that was done without a line in the chat, such as "go home". Its words are not put back in the Ask bar.
 let acted=false;
 const handsFree=createHandsFree({
@@ -2064,6 +2067,7 @@ const handsFree=createHandsFree({
   soften:on=>neuralPlayer?.soften(on),
   floor(){
     stay.wake();
+    overHer=state.speechStream==="speaking"&&!!state.speechMessage;
     if(!talking()){
       voiceSession++;wokenByName=true;
       state.aegisBlock=0;state.turnError="";state.hearingError="";state.voiceError="";
@@ -2096,6 +2100,8 @@ async function takeFloorWords(text){
   }
   // A voice, perhaps not the owner's, never answers an approval.
   if(state.approval)return again("Answer the request on the screen first. It can't be approved by voice.");
+  // "Slower" and "go on" are for her voice: what she is writing goes on, and so does the conversation.
+  if(toHerVoice(text,overHer)){state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");renderVoiceIn();return;}
   if(state.busy||state.pendingSend){
     // A new question replaces the one she is still working on.
     const session=voiceSession;
@@ -2385,7 +2391,7 @@ function speakNextChunk(){
   if(waits)return;
   if(!chunk){
     state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
-    state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+    state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;onceAt=null;
     const next=afterSpeech;afterSpeech=null;
     if(next?.of===m&&startSpeechStream(next.say))return;
     renderSpeechStream();renderMessages();
@@ -2513,7 +2519,7 @@ function readEarly(){
   if(!startSpeechStream(e.message,e.growing.plan)){e.over=true;e.message=null;}
 }
 /** Nothing of this answer has been read yet. */
-function beginEarly(e){if(e)Object.assign(e,{growing:createGrowingPlan(),message:null,looked:0,over:false});}
+function beginEarly(e){if(e)Object.assign(e,{growing:createGrowingPlan(),message:null,looked:0,over:false,goOn:false});}
 /** Her plan has grown: go on if she was waiting for it, or have it ready in time. */
 function readOn(){if(state.speechWaits)speakNextChunk();else neuralPlayer?.more();}
 /** The answer is finished. False when it still has to be read from its start. */
@@ -2523,6 +2529,7 @@ function finishEarly(e,reply){
   // Read on stand under it, and it is lit where it is written.
   const hers=state.speechMessage===e.message;
   if(hers){state.speechMessage=reply;if(state.speaking===e.message)state.speaking=reply;e.message=reply;renderMessages();}
+  if(hers&&e.goOn&&state.speechStream==="interrupted"){startSpeechStream(reply,null,state.speechLeft);return true;}
   if(!hers||state.speechStream!=="speaking")return true;
   if(!e.growing.finish(reply.content)){stopSpeech();return false;}
   readOn();return true;
@@ -2541,6 +2548,57 @@ function dropEarly(e,gently=false){
 // (startSpeechStream's owner_replay path). Playback state is
 // cleared either way, so the goddess presence never claims
 // speaking once playback has stopped.
+/** What stood in the chat when she was stopped, and when. */
+let held=null;
+// VOICE-ASKS-1: "slower", "wait", "go on", "turn it down", said or typed while she reads
+// an answer or just after she was stopped. They are done where she is, without a
+// line in the chat, and she goes on with the sentence she was in. `over` when the
+// words were heard over her voice, which has stopped her already. False when
+// they are about something else, so they go the usual way.
+const NOW_HELD=120_000;
+function toHerVoice(content,over=false){
+  const m=state.speechMessage,reads=state.speechStream==="speaking",still=state.speechStream==="interrupted",writes=!!early?.message&&early.message===m&&state.busy;
+  if(!m||!reads&&!still||topDialog(document)||!writes&&!current()?.messages.includes(m))return false;
+  const ask=parseVoiceAsk(content);
+  if(!ask)return false;
+  const goOn=()=>{
+    if(!over)return;
+    // Stopped while she writes: what is written so far is only a part of it.
+    if(writes)early.goOn=true;else startSpeechStream(m,null,state.speechLeft);
+  };
+  if(ask.does==="wait"){
+    if(reads)interruptSpeech("barge_in");
+    if(writes)early.goOn=false;
+    infoBriefly("I wait. Say or type “go on”, and I read on.");
+    return true;
+  }
+  if(ask.does==="on"){
+    if(reads)return ask.sure;
+    // "Continue", typed long after or under something newer, asks for more of the story.
+    if(!writes&&!ask.sure&&(current().messages.at(-1)!==m&&current().messages.length!==held?.length||Date.now()-(held?.at??0)>NOW_HELD))return false;
+    if(writes){early.goOn=true;info("I read on as soon as it is written.");}
+    else{info("");startSpeechStream(m,null,state.speechLeft);}
+    return true;
+  }
+  if(!reads&&!over)return false;
+  if(ask.does==="pace"){
+    const next=nextPace(state.voice.rate,ask.to);
+    setPace(next.rate);goOn();infoBriefly(paceReply(next,ask.to));
+    return true;
+  }
+  // While music plays, "turn it down" is for the music.
+  if(music.player.playing||platform!=="android"&&!onPc())return false;
+  if(platform==="android"){goOn();infoBriefly(PHONE_VOLUME);return true;}
+  goOn();
+  void pcVolume({by:16*ask.to}).then(volumeReply,error=>String(error?.message??error)).then(infoBriefly);
+  return true;
+}
+/** The same words in a quiet moment: a setting, as "speak slower" is. */
+function voiceSetting(said){
+  const ask=parseVoiceAsk(said),last=current()?.messages.at(-1)?.source;
+  if(ask?.does==="pace"&&(state.voice.autoSpeak||talking()||state.speechStream==="interrupted"))return {set:"pace",to:ask.to};
+  return ask?.does==="volume"&&!music.player.playing&&last!=="home"?{set:"volume",to:ask.to}:null;
+}
 function interruptSpeech(event){
   const m=state.speechMessage;
   // What a view or the home screen said has no answer in the chat to press Replay under.
@@ -2555,6 +2613,7 @@ function interruptSpeech(event){
   state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechLeft=left;
   state.speechStream=speechStreamTransition(state.speechStream,event);
   if(event!=="barge_in"){state.speechMessage=null;}
+  held=event==="barge_in"?{length:current()?.messages.length,at:Date.now()}:null;
   infoBriefly(decision.reason);
   renderSpeechStream();renderMessages();
   return m;
@@ -2633,7 +2692,7 @@ observeAthenaClip(audio=>{
   }catch{ void context?.close().catch(()=>{}); }
 });
 function stopSpeech(){
-  stopClip();neuralPlayer?.stop();state.speaking=null;
+  stopClip();neuralPlayer?.stop();state.speaking=null;onceAt=null;
   // Keep the speech-stream state honest when a new send silences
   // playback: a speaking stream is owner-stopped, an interrupted
   // partial is dismissed — never left claiming a live state.
@@ -4184,7 +4243,11 @@ function handleAppRequest(request,content,t,options={}){
   if(request.do==="window"){answerLocally(t,content,"The buttons at the top right of my window do that. I can't press them myself.","access",options);return true;}
   if(!last)return false;
   done();
-  if(request.do==="copy")void copyFrom(last);else{stopSpeech();startSpeechStream(last);}
+  if(request.do==="copy")void copyFrom(last);else{
+    stopSpeech();
+    onceAt=request.pace?{of:last,rate:nextPace(state.voice.rate,request.pace).rate}:null;
+    startSpeechStream(last);
+  }
   return true;
 }
 /** The answer at `at` as a printed page: as it stands on the screen, with its formulas, but without "Here is your letter:". */
@@ -4219,6 +4282,7 @@ async function handleThisPc(request,content,t,options={}){
     else printAnswer(t,at,answerName(t.messages,at));
     return true;
   }
+  if(request.do==="volume"&&platform==="android")return say(PHONE_VOLUME);
   if(!onPc())return false;
   try{
     if(request.do==="volume")return say(volumeReply(await pcVolume(request)));
@@ -5883,11 +5947,17 @@ async function sendMessage(options={}){
   bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}
   // "Next" and "stop", said while she shows someone around, are for the tour.
   if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
+  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!options.cook&&toHerVoice(content)){acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();return;}
   if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
   // "Stop" typed while she reads aloud is for her voice.
   // "Cancel that", said of the reminder or the event she just set, takes that away as well.
   if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)&&takesBack(content))stopSpeech();
-  else if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
+  else if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){
+    el.prompt.value="";syncComposerDraft();renderComposer();
+    // Her place is kept, so "go on" and the button under the answer read the rest.
+    if(state.speechStream==="speaking"&&state.speechMessage)interruptSpeech("barge_in");else{stopSpeech();infoBriefly("Okay.");}
+    return;
+  }
   if(photoComing?.thread===current()&&photoComing){
     const photo=photoComing;info("One moment, she is still opening the photo.");
     await photo.done;
@@ -6196,7 +6266,7 @@ async function sendMessage(options={}){
   if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(said,knownPacks)){await packAsk(content,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(said):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
-  const settingAsk=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSettingAsk(said,addedBrains()):null;
+  const settingAsk=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSettingAsk(said,addedBrains())??voiceSetting(said):null;
   if(settingAsk){const at=current();if(at&&await handleSettingAsk(settingAsk,content,at,options))return;}
   const anywhereRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAnywhereRequest(said):null;
   if(anywhereRequest){const at=current();if(at)await handleAnywhereRequest(anywhereRequest,content,at,options);return;}
@@ -6863,7 +6933,7 @@ $("nav-voice").addEventListener("click",()=>{
 });
 // PACE-1: how fast she speaks. The next words she says are at the new speed.
 // PACE-2: also in the middle of an answer, from her next sentence on.
-function setPace(rate){state.voice=saveVoiceSettings({...state.voice,rate});renderVoice();if(state.speechStream==="speaking")neuralPlayer?.remake();}
+function setPace(rate){onceAt=null;state.voice=saveVoiceSettings({...state.voice,rate});renderVoice();if(state.speechStream==="speaking")neuralPlayer?.remake();}
 $("voice-pace").addEventListener("click",()=>{
   setPace(PACES[(paceAt(state.voice.rate)+1)%PACES.length]);
   void sayPace();

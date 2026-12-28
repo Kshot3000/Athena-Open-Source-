@@ -195,6 +195,16 @@ try {
   const silent = parts[1].at - parts[0].at - parts[0].text.length * 65;
   assert.ok(silent < 1000, `After "No." she goes on within a second: ${Math.round(silent)} ms of silence`); console.log(`After "No.": ${Math.round(silent)} ms until her next words`);
 
+  // 13. VOICE-ASKS-1: "wait" and "go on" while she is still writing. She writes on, stays quiet, and
+  // reads the rest once it is all there, from the sentence she was in.
+  await fresh(); await page.evaluate(() => { globalThis.rig.every = 120; }); from = (await rig()).heard.length;
+  await type("how do tides work, slowly once more", TIDES); await page.waitForFunction(from => globalThis.rig.heard.length >= from + 2, from, { timeout: 30_000, polling: 10 });
+  assert.ok(await page.isVisible("#cancel-chat"), "She is still writing");
+  at = await now(); await type("wait"); const paused = await cutWithin(at, "Wait"); await staysQuiet(600, "While she waits"); await type("go on"); await written(); await speaking(true); await speaking(false);
+  await page.evaluate(() => { globalThis.rig.every = 25; });
+  r = await rig(); const before13 = join(r.heard.slice(from, paused)), after13 = join(r.heard.slice(paused));
+  assert.ok(said(TIDES).startsWith(before13) && said(TIDES).endsWith(after13) && said(TIDES).indexOf(after13) <= before13.length + 1, `Nothing is left out after "go on": ${before13} || ${after13}`);
+
   assert.equal(warmed.length, 1, "Her voice is asked to load once");
   assert.ok(r.overlap < 60, `She never speaks with two voices: ${Math.round(r.overlap)} ms of overlap`);
   assert.deepEqual(errors, []);
