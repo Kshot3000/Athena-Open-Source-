@@ -108,7 +108,7 @@ export function createMeeting(root, badge, host) {
   function start(meeting = null) {
     if (live) { show(live); return false; }
     const reason = host.cannotHear(); if (reason) { say(reason, "error"); render(); return false; }
-    if (thinking) halt();
+    if (thinking) halt(); root.removeAttribute("data-more");
     if (!meeting) { meeting = newMeeting(Date.now(), window.crypto.randomUUID()); meetings.unshift(meeting); meetings = meetings.filter((m, i) => i < LIMITS.meetings); }
     live = meeting; live.done = false; answer = null; host.quiet(); void host.warm();
     openEar(); show(live); say("Listening. Let everyone know that notes are being taken."); render(); tick(); return true;
@@ -175,9 +175,11 @@ export function createMeeting(root, badge, host) {
     }
     if (!meeting.items.length && !meeting.summary) ui.notes.append(make("p", "meeting-none", meeting === live ? "Decisions, things to do and open questions appear here while you talk." : thinking === meeting || meeting.closing ? "She is reading what was said." : meeting.done ? "She found nothing that needed noting." : "She has not written notes for this meeting yet."));
   }
+  /** Put the list of meetings away on a narrow screen. */
+  function shut() { root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); }
   function renderList() {
     ui.list.replaceChildren(...meetings.map(meeting => {
-      const item = make("li"), open = button("", () => { show(meeting); root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); }, "pulse-story");
+      const item = make("li"), open = button("", () => { show(meeting); shut(); }, "pulse-story");
       open.setAttribute("aria-pressed", String(meeting === work)); open.append(make("strong", "", nameOf(meeting)), make("small", "", meeting === live ? ear ? "Listening now" : "Paused" : `${new Date(meeting.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${lasted(meeting.seconds)}`));
       item.append(open); return item;
     }));
@@ -189,14 +191,16 @@ export function createMeeting(root, badge, host) {
     ui.time.textContent = time; ui.behind.textContent = waiting > 1 ? `Writing down ${waiting} more` : "";
     tag("state").textContent = state; tag("time").textContent = time; badge.dataset.on = ear ? "" : "off"; if (!ear) delete badge.dataset.on;
   }
+  /** A phone shows what comes next, and the rest behind this button. */
+  function more() { const node = button("More", () => node.setAttribute("aria-expanded", String(root.toggleAttribute("data-more"))), "meeting-more"); node.setAttribute("aria-expanded", String(root.hasAttribute("data-more"))); return node; }
   function renderFoot() {
     const mine = work && work === live;
     ui.live.hidden = !mine; ui.live.dataset.on = ear ? "" : "off";
     ui.tools.replaceChildren(...(mine
       ? [button("Mark this", mark), button(ear ? "Pause" : "Go on listening", pause), button("Finish", () => void finish(), "meeting-gold")]
       : !work ? [] : [
-        ...(thinking === work || work.closing ? [button("Stop", halt)] : [work.done ? button("Write notes again", () => again(work)) : button("Write notes", () => write(work), "meeting-gold")]),
-        button("Carry on listening", () => start(work)), button("Copy", () => void copy()), button("Save as text", () => void store("md")), button("Save as Word", () => void store("docx"), work.done ? "meeting-gold" : ""), button("Delete", sure)]));
+        ...(thinking === work || work.closing ? [button("Stop", halt)] : [work.done ? button("Write notes again", () => again(work), "meeting-rest") : button("Write notes", () => write(work), "meeting-gold")]),
+        button("Carry on listening", () => start(work), "meeting-rest"), button("Copy", () => void copy()), more(), button("Save as text", () => void store("md"), "meeting-rest"), button("Save as Word", () => void store("docx"), work.done ? "meeting-gold" : "meeting-rest"), button("Delete", sure, "meeting-rest")]));
     for (const node of ui.tools.children) if (saving || live && !mine && /^(?:Write|Carry)/.test(node.textContent)) node.disabled = true;
   }
   /** Deleting cannot be undone, so it asks once. */
@@ -264,7 +268,7 @@ export function createMeeting(root, badge, host) {
     return box.parts.map(part => typeof part === "string" ? part : ` (${clock(meeting.lines[part.line].t)})`).join("");
   }
 
-  function show(meeting) { if (work !== meeting) { work = meeting; if (!live) say(""); } render(); }
+  function show(meeting) { if (work !== meeting) { work = meeting; root.removeAttribute("data-more"); if (!live) say(""); } render(); }
   function open(request = null) {
     if (!root.open) root.showModal();
     if (!work || live) work = live ?? meetings[0] ?? null;
@@ -274,8 +278,8 @@ export function createMeeting(root, badge, host) {
     if (request?.do === "stop") { void finish(); }
     return null;
   }
-  ui.start.addEventListener("click", () => start()); ui.fresh.addEventListener("click", () => { root.removeAttribute("data-browse"); start(); });
-  ui.form.addEventListener("submit", e => { e.preventDefault(); const words = ui.ask.value.trim(); if (!words || !work) return; if (host.screen(words)) return say("Aegis stopped that question. Ask it another way.", "aegis"); ui.ask.value = ""; root.dataset.show = "notes"; renderTabs(); void question(words); ui.notes.scrollTop = 0; });
+  ui.start.addEventListener("click", () => start()); ui.fresh.addEventListener("click", () => { shut(); start(); });
+  ui.form.addEventListener("submit", e => { e.preventDefault(); const words = ui.ask.value.trim(); if (!words || !work) return; if (host.screen(words)) return say("Aegis stopped that question. Ask it another way.", "aegis"); ui.ask.value = ""; shut(); root.dataset.show = "notes"; renderTabs(); void question(words); ui.notes.scrollTop = 0; });
   for (const name of ["notes", "words"]) ui[`tab-${name}`].addEventListener("click", () => { root.dataset.show = name; renderTabs(); });
   ui.browse.addEventListener("click", () => ui.browse.setAttribute("aria-pressed", String(root.toggleAttribute("data-browse"))));
   ui.close.addEventListener("click", () => root.close());
