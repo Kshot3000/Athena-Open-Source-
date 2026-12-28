@@ -5,3 +5,9 @@
 .language label:has(:focus-visible) {outline:2px solid var(--a-light);outline-offset:2px}
 .language>button {padding:0 20px;margin:8px 0}
 .language input {width:20px;height:20px;margin:0;accent-color:var(--a-gold)}
+/* HER-VOICES-1: the same cards with a line under each name. */
+.voices label {padding-block:9px}
+.voices input {flex:none}
+.voices label span {display:grid;gap:2px;min-width:0}
+.voices label strong {font-weight:600}
+.voices label small {font-size:14px;line-height:1.35;color:var(--a-ink-2)}

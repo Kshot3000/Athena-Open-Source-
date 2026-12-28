@@ -4,6 +4,7 @@
  * said it had. Whole sentences only, so a question about a setting still goes
  * to her. Pure logic, no DOM.
  */
+import { parseVoiceAsk, voiceOf } from "./her-voices.mjs";
 import { BRAINS, brainNamed, isUncensored } from "./model-catalog.mjs";
 
 const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please |just )*(?:i want you to |i'd like you to |i want to |let me )?(?:please )?";
@@ -103,6 +104,7 @@ export function parseSettingAsk(content, added = []) {
   const text = tidy(content);
   if (text.length < 4 || text.length > 100) return null;
   for (const [set, on, off] of SWITCHES) { if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
+  const voice = parseVoiceAsk(text); if (voice) return voice;
   for (const { set, to, form } of SAID) if (form.test(text)) return { set, to };
   const brain = brainAsk(text, added);
   if (brain) return brain;
@@ -111,7 +113,7 @@ export function parseSettingAsk(content, added = []) {
   return null;
 }
 
-// How fast she speaks. 1 is her natural pace; her voice itself is always the same one.
+// How fast she speaks. 1 is her natural pace. Which voice it is: her-voices.mjs.
 export const PACES = Object.freeze([.75, .87, 1, 1.15, 1.3]);
 export const PACE_NAMES = Object.freeze(["Much slower", "Slower", "Normal", "Faster", "Much faster"]);
 export const paceAt = rate => PACES.reduce((best, pace, at) => Math.abs(pace - rate) < Math.abs(PACES[best] - rate) ? at : best, 2);
@@ -167,7 +169,12 @@ export async function answerSetting({ set, to, name = "", kin = "" }, host) {
       const next = nextPace(host.pace(), to); host.setPace(next.rate);
       return paceReply(next, to);
     }
-    case "voice": return "I have one voice, and it is always this one. I can speak slower or faster, if you like.";
+    case "voice": {
+      const silent = host.voiceProblem(); if (silent) return silent;
+      if (!to || to === "none") { host.voices(); return `${to ? "All my voices are women's voices. " : ""}Press a voice here to hear it. I speak in the one you leave marked.`; }
+      const { name } = voiceOf(to), same = host.voiceNow() === to; host.setVoice(to);
+      return same ? `I speak with ${name}'s voice already.` : `I speak with ${name}'s voice now. Say “change your voice” to hear the others.`;
+    }
     case "keep": {
       const kept = host.keepsChats();
       if (to && kept) return "I keep your chats on this device already.";

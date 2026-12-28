@@ -30,7 +30,7 @@
 //   interrupted/done/error present as "idle" — the figure never
 //   claims to be speaking when playback has stopped.
 // - NO ENGINE IS CHOSEN HERE. The caller reads the plan in
-//   Athena's Kokoro-82M bf_isabella voice only (Kyle, 2026-12-12)
+//   Athena's Kokoro-82M voice only (Kyle, 2026-12-12)
 //   or stays silent with the reason shown; a Kokoro failure or
 //   absence ends the stream through playback_error below, never
 //   in another voice. This layer stays engine-free.

@@ -449,8 +449,10 @@ mod tests {
     #[test]
     fn writes_down_what_she_says_aloud() {
         let (Some(voice), Some(hearing), Some(say)) = (std::env::var_os("ATHENA_VOICE_DIR"), std::env::var_os("ATHENA_HEARING_DIR"), std::env::var_os("ATHENA_SAY")) else { return };
+        // ATHENA_SAY_AS names one of her voices, "af_heart"; without it she speaks as Isabella.
+        let who = crate::speech_out::speaker_for(std::env::var("ATHENA_SAY_AS").ok().as_deref());
         for (at, line) in say.to_string_lossy().lines().filter(|line| !line.trim().is_empty()).enumerate() {
-            let wav = crate::speech_out::synthesize_for_test(Path::new(&voice), line).unwrap();
+            let wav = crate::speech_out::synthesize_as_for_test(Path::new(&voice), line, who).unwrap();
             if let Some(out) = std::env::var_os("ATHENA_SAY_OUT") { std::fs::write(Path::new(&out).join(format!("{}.wav", at + 1)), &wav).unwrap(); }
             // Her hearing takes half a minute at most, so a long one is heard in parts.
             let sound = to_16k_for_test(&wav);

@@ -68,6 +68,7 @@ import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove,
 import { createReminders } from "./reminders-view.mjs";
 import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
+import { HERS, createVoicesPage, voiceOf } from "./her-voices.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
@@ -455,8 +456,8 @@ const state = {
   hearing:{available:false,reason:"Checking for speech recognition on this device…"},
   neuralVoice:{available:false,checking:true,reason:"Checking for Athena's Kokoro voice… She stays silent until it is ready."},neuralFailed:false
 };
-// Kyle's rule (2026-12-12): Kokoro-82M bf_isabella is the only
-// voice that reads Athena's text, PC and phone. No Kokoro means
+// Kyle's rule (2026-12-12): Kokoro-82M is the only thing that
+// reads Athena's text, PC and phone. No Kokoro means
 // silence with the reason shown — never another voice.
 const voiceAvailable=()=>state.neuralVoice.available;
 // VOICE-WARM-1: her voice is loaded before the first answer that is read aloud,
@@ -465,8 +466,10 @@ let voiceWarm=false;
 function warmVoice(){
   if(voiceWarm||!voiceAvailable()||!nativeAvailable())return;
   voiceWarm=true;
-  void globalThis.__TAURI__.core.invoke("athena_voice_warm").catch(()=>{voiceWarm=false;});
+  void globalThis.__TAURI__.core.invoke("athena_voice_warm",{...inVoice()}).catch(()=>{voiceWarm=false;});
 }
+/** HER-VOICES-1: the voice she speaks in, for the native side. Isabella needs no name there. */
+const inVoice=()=>state.voice.who===HERS?{}:{voice:state.voice.who};
 let neuralPlayer=null;
 const tongues=createTongues((name,args)=>globalThis.__TAURI__.core.invoke(name,args));
 // SAY-IN-1: words of another language in an answer of hers, said in that language by the same player.
@@ -476,7 +479,7 @@ const hearWords=audio=>tongues.hear(audio,packSound);
 let onceAt=null;
 const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>{
   const pace=onceAt?.of===state.speechMessage?onceAt.rate:PACES[paceAt(state.voice.rate)],lang=saidInTongue.get(words.text);
-  return lang?nativeInvoke("athena_speak_in",{text:words.text,lang,pace}):tongues.speak(command,{...words,pace});
+  return lang?nativeInvoke("athena_speak_in",{text:words.text,lang,pace,...inVoice()}):tongues.speak(command,{...words,pace,...inVoice()});
 }});
 // ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
 const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
@@ -1975,11 +1978,11 @@ function renderVoice(){
   $("nav-voice").classList.toggle("selected",on&&supported);
   $("nav-voice").setAttribute("aria-pressed",String(on));
   renderPlaybackControl();
-  // There is no voice to pick: Kokoro bf_isabella or silence. The card says
-  // which one, or the native reason she cannot speak.
+  // One of Kokoro's voices or silence, with the native reason she cannot speak.
   const line=$("nav-voice").querySelector(".ability-line");
   setWords(line,supported?"Read her answers aloud":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}));
   $("voice-pace").hidden=!supported;setWords($("pace-now"),PACE_NAMES[paceAt(state.voice.rate)]);
+  $("nav-voices").hidden=!supported;$("voice-now").textContent=voiceOf(state.voice.who).name;
 }
 // APP-FACE-1 slice 2: the composer Voice-in control, wired to the
 // voice-in.mjs decision layer (slice 1). The button is the owner's
@@ -5077,7 +5080,7 @@ function handleLessonRequest(request,content,t,options={}){
 // TRANSLATE-1: Athena between two people who speak different languages. She
 // says each line in her own voice, through a player of its own.
 let translateLang="en",translateStop=0,translatePace=1;
-const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang,...(translatePace!==1&&{pace:translatePace})})});
+const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang,...(translatePace!==1&&{pace:translatePace}),...inVoice()})});
 let languagePlaying=false;
 function mixSpeech(){
   music.player.duck(languagePlaying||state.speechStream==="speaking"||clipPlaying);
@@ -6966,6 +6969,9 @@ $("nav-voice").addEventListener("click",()=>{
   if(state.voice.autoSpeak && state.speechStream==="speaking"){
     // Keep the current answer in control of both sound and lip motion.
     infoBriefly("Voice on. Athena will read future answers aloud.");
+  }else if(state.voice.autoSpeak&&state.voice.who&&state.voice.who!==HERS){
+    // The clip below was recorded in the voice she starts with.
+    info("");void sayVoice();
   }else if(state.voice.autoSpeak){
     // Athena confirms in her own cast clip. A clip that cannot
     // play stays silent with this visible notice — the line is
@@ -6990,6 +6996,19 @@ async function sayPace(){
   await player().speakChunk([{text:inLanguage("This is how fast I speak now."),index:0}],0).catch(()=>{});
 }
 let paceAsked=0;
+// HER-VOICES-1: which voice she speaks in. As with her speed, the next passage is in the new one.
+function setVoice(who){state.voice=saveVoiceSettings({...state.voice,who});renderVoice();if(state.speechStream==="speaking")neuralPlayer?.remake();}
+/** One line in the chosen voice. Pressed one after the other, only the last is said. */
+async function sayVoice(){
+  const mine=++paceAsked;
+  await new Promise(done=>setTimeout(done,250));
+  if(mine!==paceAsked||talkingNow()||state.voiceIn!=="off"||mustBeQuiet())return;
+  // German she cannot say yet, so there the line is English.
+  const line="Hello, I am Athena. This is how I sound when I read to you.";
+  await player().speakChunk([{text:language==="de"?line:inLanguage(line),index:0}],0).catch(error=>{if(mine===paceAsked)info(`I could not say a line in this voice: ${String(error?.message??error)}`);});
+}
+const voicesPage=createVoicesPage($("voices"),{current:()=>state.voice.who,choose(who){setVoice(who);if(!talkingNow())neuralPlayer?.stop();void sayVoice();},hush(){paceAsked++;if(!talkingNow())neuralPlayer?.stop();}});
+$("nav-voices").addEventListener("click",()=>{closeMenu();voicesPage.open();});
 // What the owner had chosen before asking her to think more or less; a choice by hand ends it.
 let thoughtBefore=null;
 $("reasoning-select").addEventListener("change",event=>{
@@ -7189,6 +7208,7 @@ const settingsHost={
   voiceProblem:()=>voiceAvailable()?"":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}),
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
   pace:()=>state.voice.rate,setPace,
+  voiceNow:()=>state.voice.who,setVoice,voices(){voicesPage.open();},
   async wake(on){
     if($("nav-wake").hidden)return state.hearing?.reason||"My hearing is not on this device yet. You can get it under Downloads.";
     if(state.wake===on&&(!on||state.wakeReady))return "";

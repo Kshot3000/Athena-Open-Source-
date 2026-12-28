@@ -47,7 +47,7 @@ try {
 
   // Asking about her voice, or for its page, never turns it over.
   assert.equal(await pressed("nav-voice"), "false");
-  await ask("change your voice", /one voice/); assert.equal(await pressed("nav-voice"), "false");
+  await ask("change your voice", /Press a voice here/); assert.equal(await pressed("nav-voice"), "false"); await page.click("[data-voices=close]");
   await ask("open voice settings", /Voice is in Settings/); assert.equal(await pressed("nav-voice"), "false");
   assert.equal(await page.evaluate(() => document.activeElement.id), "nav-voice"); assert.ok(await page.isVisible("#voice-pace")); assert.equal(await text("pace-now"), "Normal"); await shot("settings");
 

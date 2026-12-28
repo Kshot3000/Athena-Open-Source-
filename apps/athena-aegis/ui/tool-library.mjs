@@ -491,6 +491,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-voice"
   },
   {
+    "name": "Which voice",
+    "description": "Choose one of eight voices for Athena, British or American",
+    "target": "nav-voices"
+  },
+  {
     "name": "Mic motion",
     "description": "React to nearby sound without saving or transcribing it",
     "target": "mic-motion"

@@ -245,7 +245,8 @@ pretend to include a native speech engine or lip-synced avatar yet.
 KOKORO-BOTH-APPS-1, Kyle 2026-12-12).** Every app build script and
 release packer enables `--features neural-voice` and requires the
 five pinned voice files: the native core speaks Athena's answers in
-the Kokoro-82M voice `bf_isabella` through sherpa-onnx, fully offline,
+a Kokoro-82M voice through sherpa-onnx, fully offline
+(`bf_isabella`, unless the owner picks another of the eight in Settings),
 and there is no system-voice build. The voice files go in
 `voice/kokoro/` under the app's resource directory (Windows) or
 inside the signed APK (Android, extracted to the private bundle

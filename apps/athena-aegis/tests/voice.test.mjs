@@ -1,5 +1,5 @@
 // Kyle's rule (2026-12-12): Athena reading text is Kokoro-82M
-// bf_isabella ONLY, PC and phone. ui/voice.mjs keeps settings,
+// ONLY, PC and phone. ui/voice.mjs keeps settings,
 // speakable text, and the cast clips — and no speech engine at
 // all, so nothing in the UI can read in another voice.
 import test from "node:test";
@@ -66,12 +66,12 @@ test("speechText strips code fences and caps long answers", () => {
 
 test("settings round-trip through storage, defaults when absent or corrupt", () => {
   const storage = fakeStorage();
-  assert.deepEqual(loadVoiceSettings(storage), { autoSpeak: false, rate: 1, voiceURI: null });
+  assert.deepEqual(loadVoiceSettings(storage), { autoSpeak: false, rate: 1, voiceURI: null, who: "bf_isabella" });
   saveVoiceSettings({ autoSpeak: true, rate: 1.4 }, storage);
-  assert.deepEqual(loadVoiceSettings(storage), { autoSpeak: true, rate: 1.4, voiceURI: null });
+  assert.deepEqual(loadVoiceSettings(storage), { autoSpeak: true, rate: 1.4, voiceURI: null, who: "bf_isabella" });
   assert.ok(storage.getItem(VOICE_SETTINGS_KEY).includes("autoSpeak"));
   storage.setItem(VOICE_SETTINGS_KEY, "{not json");
-  assert.deepEqual(loadVoiceSettings(storage), { autoSpeak: false, rate: 1, voiceURI: null });
+  assert.deepEqual(loadVoiceSettings(storage), { autoSpeak: false, rate: 1, voiceURI: null, who: "bf_isabella" });
   saveVoiceSettings({ autoSpeak: false, rate: 99 }, storage);
   assert.equal(loadVoiceSettings(storage).rate, 2);
 });
@@ -83,7 +83,7 @@ test("a stored v1 voice choice still loads, but selects nothing", () => {
   const storage = fakeStorage();
   saveVoiceSettings({ autoSpeak: true, rate: 1, voiceURI: "Some Old Voice" }, storage);
   assert.deepEqual(loadVoiceSettings(storage),
-    { autoSpeak: true, rate: 1, voiceURI: "Some Old Voice" });
+    { autoSpeak: true, rate: 1, voiceURI: "Some Old Voice", who: "bf_isabella" });
   saveVoiceSettings({ autoSpeak: true, rate: 1, voiceURI: "  " }, storage);
   assert.equal(loadVoiceSettings(storage).voiceURI, null);
 });

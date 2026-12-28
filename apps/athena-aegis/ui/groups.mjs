@@ -12,7 +12,7 @@ export const GROUPS = Object.freeze([
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-flash", "nav-kids", "nav-coding", "nav-books", "nav-law", "nav-wiki", "nav-words", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-guess", "nav-crossword", "nav-sudoku", "nav-solitaire", "nav-jigsaw", "nav-scores", "nav-wheel", "nav-songbook", "nav-tuner", "nav-practice", "nav-metronome", "nav-music", "nav-water", "nav-room", "nav-hands"]),
   group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-track", "nav-bills", "nav-habits", "nav-workout", "nav-reps", "nav-cook", "nav-mail", "nav-meeting", "nav-recorder", "nav-prompter", "nav-jobs", "nav-watch", "nav-sites", "nav-home"]),
-  group("settings", "Settings", "settings", ["nav-voice", "voice-pace", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
+  group("settings", "Settings", "settings", ["nav-voice", "voice-pace", "nav-voices", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
     "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-stay", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
 ]);
@@ -98,7 +98,7 @@ export const WORDS = Object.freeze({
   "nav-reps": "rep reps repetitions counter count counting push-ups pushups squats sit-ups situps lunges jumping jacks plank exercise fitness gym camera pose trainer coach form chair physical therapy",
   "nav-jobs": "research agent background task report team helpers automate", "nav-watch": "watch page website price drop alert monitor track change notify stock sale deal shop",
   "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
-  "nav-voice": "speak talk sound kokoro mute", "voice-pace": "slow slower fast faster rate tempo voice", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
+  "nav-voice": "speak talk sound kokoro mute", "voice-pace": "slow slower fast faster rate tempo voice", "nav-voices": "accent british american change other sound isabella emma heart bella sarah aoede kore nicole speaker", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
   "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",
   "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer gemma gpt openai google meta ai llm gguf download faster smarter brain",
   "nav-skills": "teach instructions prompt custom", "nav-links": "mcp server github integration connector",
