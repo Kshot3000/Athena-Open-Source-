@@ -2358,6 +2358,7 @@ export default {
   "I took {} off {}.": "Ich habe {} von {} genommen.",
   "Your {} list is ready. Tell me what to add.": "Deine Liste {} ist bereit. Sag mir, was drauf soll.",
   "There is nothing to take back.": "Es gibt nichts zurückzunehmen.",
+  "Nothing is planned on this day.": "An diesem Tag ist nichts geplant.",
   "Nothing is planned this week.": "Diese Woche ist nichts geplant.",
   "Add this?": "Das hinzufügen?",
   "Change this?": "Das ändern?",

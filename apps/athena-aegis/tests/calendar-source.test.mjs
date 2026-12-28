@@ -111,7 +111,7 @@ test("entries that share an hour get more room for words, and the whole name on 
   assert.deepEqual(lanes([lunch, call, concert]).map(([event, lane, of]) => [event === lunch ? "lunch" : event === call ? "call" : "concert", lane, of]), [["lunch", 0, 2], ["call", 1, 2], ["concert", 0, 1]]);
   const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8"), view = read("calendar-view.mjs"), css = read("calendar.css");
   assert.match(view, /if \(of > 1\) block\.dataset\.lanes = String\(of\);/, "the view says which entries stand side by side");
-  assert.match(css, /\.calendar \.cal-event\[data-lanes\] \{padding-left:calc\(6\*var\(--a-px\)\);padding-right:calc\(3\*var\(--a-px\)\)\}/, "less of their width goes to the edges");
+  assert.match(css, /dialog\.pulse\.calendar button\.cal-event\[data-lanes\] \{padding-left:calc\(6\*var\(--a-px\)\);padding-right:calc\(3\*var\(--a-px\)\)\}/, "less of their width goes to the edges");
   // The whole name and time stand beside a cut entry under the mouse or the keyboard's focus, and never take a press.
   assert.match(view, /cut = name\.scrollWidth > name\.clientWidth \+ 1 \|\| name\.offsetTop \+ name\.offsetHeight > block\.clientHeight \+ 1 \|\| block\.dataset\.short === "true";\s*if \(!cut\) return;/);
   assert.match(view, /if \(event\.pointerType === "mouse"\) tell\(/, "not on a touch, where a tap opens the entry"); assert.match(view, /block\?\.matches\(":focus-visible"\)\) tell\(block\)/);
