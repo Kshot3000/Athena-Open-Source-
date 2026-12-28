@@ -141,10 +141,23 @@ try {
   assert.equal(await last(), "Opened Boiler letter.txt.");
   await page.locator(".found-files").first().getByText("Open", { exact: true }).click();
   await page.waitForFunction(() => /Opened Lease agreement\.pdf/.test(document.querySelector("#composer-hint").textContent));
+  // FIND-WORDS-1: "where is it", its folder, and a listing of what came in.
+  await say("find the letter about the boiler"); await page.waitForFunction(() => document.querySelectorAll(".found-files").length === 3); await settled();
+  await say("where is it"); await settled(); assert.match(await last(), /“Boiler letter\.txt” is in Documents\/Home/);
+  await say("open its folder"); await card.waitFor(); assert.match(await preview(), /^HomeIn Documents$/);
+  await card.getByText("Allow once").click(); await settled(); assert.equal(await last(), "Opened Home.");
+  await say("show my downloads"); await page.waitForFunction(() => document.querySelectorAll(".found-files").length === 4); await settled();
+  assert.match(await last(), /I found 11 files, the newest first/); assert.equal(await page.locator(".found-files").last().locator("li").count(), 8);
+  await shot("downloads");
+  await say("show me the rest"); await page.waitForFunction(() => [...document.querySelectorAll(".found-files")].at(-1).children.length === 11);
+  await page.locator(".found-files").last().getByText("Folder", { exact: true }).first().click();
+  await page.waitForFunction(() => /Opened Downloads/.test(document.querySelector("#composer-hint").textContent));
+  await say("what's taking up space on my computer"); await page.waitForFunction(() => document.querySelectorAll(".found-files").length === 5); await settled();
+  assert.match(await last(), /the largest first\. The top 8 take up/);
   await say("open calculator"); await card.waitFor(); await card.getByText("Allow once").click(); await settled();
   assert.equal(await last(), "Opened Calculator.");
   // Several fit: she asks instead of guessing, and opens nothing.
-  await say("open the lease"); await page.waitForFunction(() => document.querySelectorAll(".found-files").length === 3); await settled();
+  await say("open the lease"); await page.waitForFunction(() => document.querySelectorAll(".found-files").length === 6); await settled();
   assert.equal(await page.locator(".found-files").last().locator("li").count(), 2);
   await say("open setup.exe"); await page.waitForFunction(() => /can run code/.test(document.querySelector("#messages").textContent)); await settled();
   assert.equal(await card.isVisible(), false);
@@ -165,7 +178,7 @@ try {
   await openAbility(page, "nav-pc"); await shot("panel");
   await page.fill("#pc-open-text", "Spotify"); await page.click("#pc-open button"); await card.waitFor();
   await page.click("#cancel-chat"); await settled();
-  assert.equal(await page.evaluate(() => rig.calls.filter(c => c === "pc_open").length), 3, "Stop opens nothing");
+  assert.equal(await page.evaluate(() => rig.calls.filter(c => c === "pc_open").length), 5, "Stop opens nothing");
   assert.deepEqual(desk.errors, []);
   await desk.context.close();
 

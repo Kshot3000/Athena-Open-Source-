@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileSign, dayOf, describeFind, doneText, findReply, parsePcRequest, pcCall, planPcStep } from "../ui/pc-work.mjs";
+import { fileSign, dayOf, describeFind, doneText, findReply, parsePcRequest, pcCall, phoneFiles, planPcStep, runFind, sizeOf, whereReply } from "../ui/pc-work.mjs";
 import { planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "../ui/agent-tools.mjs";
 import { planTeach } from "../ui/taught-tasks.mjs";
 import { agentInvoke } from "../ui/model-bridge.js";
@@ -122,4 +122,84 @@ test("the app offers this on Windows only, and the file code cannot delete", asy
 test("papers of a household are files too", () => {
   for (const said of ["find my tax return", "find my 2024 w2", "find the pdf from the bank", "where is my report card", "where's the warranty for my dishwasher"]) assert.equal(parsePcRequest(said)?.action, "find", said);
   for (const said of ["where is my passport", "find the manual for a whirlpool dishwasher", "find me a recipe", "where are my keys"]) assert.equal(parsePcRequest(said), null, said);
+});
+
+// FIND-WORDS-1: the ways people ask for a file that reached nobody.
+test("everyday ways of asking for a file reach the finder", () => {
+  for (const said of ["show my downloads", "what's in my downloads folder", "what did I download today", "where did my download go", "find my last download",
+    "find the newest file in my downloads", "show me my recent files", "what files did I work on yesterday", "what files do I have on my desktop",
+    "find big files", "find the biggest files on my computer", "what's taking up space on my computer", "which files take up the most space", "find large videos",
+    "find photos from last summer", "find photos from December 25", "find the lease", "find the lease pdf", "find a file called budget", "find budget.xlsx",
+    "find files with the word plumber", "find a pdf about insurance", "search my computer for insurance", "look in my documents for the lease",
+    "do I have any pdfs from last week", "do I have a copy of my lease", "show me all my pdfs", "I can't find my resume", "find files from last tuesday", "find zip files"])
+    assert.equal(parsePcRequest(said, {}, now)?.action, "find", said);
+});
+
+test("what only sounds like a file goes on to her", () => {
+  for (const said of ["find me a pdf of the constitution", "show me a pdf reader", "show me how to find files in linux", "find files in python", "how do I find big files on windows",
+    "find the total in the pdf", "find the total in this file", "find a photo of Paris", "show me photos of cats", "show me pictures from the moon landing", "find pictures of last summer's Olympics",
+    "show me videos from 1969", "show me the latest news", "list files I should bring to the tax office", "what takes up the most space in the body", "what's taking up space on my phone",
+    "do I have any files due today", "do I have time for a movie", "what is the largest file ever made", "what are the newest videos on youtube", "what files do I need for a passport",
+    "search the computer for viruses", "find duplicate files", "find old files I don't need", "I can't find my keys", "give me a file name for my essay", "show more", "where is it"])
+    assert.equal(parsePcRequest(said, {}, now), null, said);
+});
+
+test("a description knows days, spans, sizes and what came last", () => {
+  const read = text => { const f = describeFind(text, now); return [f.words.map(w => w[0]).join(" "), f.after && day(f.after), f.before && day(f.before), f.place, f.order]; };
+  // Today is Tuesday 22 December 2026.
+  assert.deepEqual(read("photos from July 4th"), ["", "2026-7-4", "2026-7-5", null, null]);
+  assert.deepEqual(read("photos from december 25"), ["", "2025-12-25", "2025-12-26", null, null], "the last one that has been");
+  assert.deepEqual(read("the letter from the 3rd of May 2024"), ["letter", "2024-5-3", "2024-5-4", null, null]);
+  assert.deepEqual(read("files from last tuesday"), ["", "2026-12-15", "2026-12-16", null, null]);
+  assert.deepEqual(read("files from last weekend"), ["", "2026-12-19", "2026-12-21", null, null]);
+  assert.deepEqual(read("my files from the last 30 days"), ["", "2026-11-22", null, null, null]);
+  assert.deepEqual(read("pdfs from the past week"), ["", "2026-12-15", null, null, null]);
+  assert.deepEqual(read("pdfs from last week"), ["", "2026-12-14", "2026-12-21", null, null], "still the week before this one");
+  assert.deepEqual(read("the biggest files on my computer"), ["", null, null, null, "largest"]);
+  assert.deepEqual(read("videos bigger than 1.5 gb"), ["", null, null, null, "largest"]);
+  assert.deepEqual(read("my downloads by size"), ["", null, null, "Downloads", "largest"]);
+  assert.deepEqual(read("the file I just downloaded"), ["", null, null, "Downloads", "arrived"]);
+  assert.deepEqual(read("my latest resume"), ["resume", null, null, null, "newest"]);
+  assert.deepEqual(read("my packing list"), ["packing list", null, null, null, null]);
+});
+
+test("after a search, its folder, its place and the rest can be asked for", () => {
+  const found = [{ path: "Documents/Home/a.pdf", name: "a.pdf", folder: "Documents/Home" }, { path: "Downloads/b.pdf", name: "b.pdf", folder: "Downloads" }];
+  const ask = (text, more = {}) => parsePcRequest(text, { found, ...more }, now);
+  for (const said of ["open its folder", "open the folder it's in", "open the containing folder", "show it in its folder", "open file location"])
+    assert.deepEqual(ask(said), { action: "open", what: "Documents/Home", sure: true }, said);
+  assert.equal(ask("show the second one in its folder").what, "Downloads");
+  assert.equal(whereReply(ask("where is it saved").file), "The file “a.pdf” is in Documents/Home. Say “open its folder” to see it there.");
+  assert.equal(ask("where is the second one").file.name, "b.pdf");
+  assert.equal(ask("show me more"), null, "nothing is held back");
+  assert.equal(ask("show me the rest", { hidden: 3 }).action, "more");
+  assert.deepEqual(ask("open the file I just downloaded"), { action: "open", what: "the file I just downloaded", sure: false, file: true });
+  for (const said of ["open the pdf", "open a file", "open Spotify", "open the latest news"]) assert.equal(ask(said).file, undefined, said);
+});
+
+test("a downloaded file that was moved is still found, and the answer fits the question", async () => {
+  const file = (name, more = {}) => ({ path: `Documents/${name}`, name, folder: "Documents", modified: now.getTime() - 9 * 86_400_000, created: now.getTime(), size: 5 * 1024 * 1024, ...more });
+  const asked = [], invoke = reply => async (_, { request }) => { asked.push(request); return reply(request); };
+  const moved = await runFind(invoke(r => r.place ? { files: [], total: 0, complete: true, looked: ["Downloads"] } : { files: [file("lease.pdf")], total: 1, complete: true, exact: true, looked: ["Desktop", "Documents"] }), { description: "the lease pdf I downloaded" }, now);
+  assert.deepEqual(asked.map(r => [r.place, r.order]), [["Downloads", null], [null, null]]);
+  assert.ok(!("loose" in asked[0])); assert.equal(findReply(moved).startsWith("I found it."), true);
+
+  const list = (n, size = 5 * 1024 * 1024) => async () => ({ files: Array.from({ length: Math.min(n, 40) }, (_, i) => file(`f${i}.bin`, { size })), total: n, complete: true, exact: true, looked: ["Desktop", "Downloads"] });
+  const big = await runFind(list(60, 1024 ** 3), { description: "the biggest files" }, now);
+  assert.match(findReply(big), /^I found 60 files, the largest first\. The top 8 take up 8\.0 GB\. Programs and Windows itself are not counted\. I can show the first 40\./);
+  const came = await runFind(list(12), { description: "everything in my downloads" }, now);
+  assert.match(findReply(came), /^I found 12 files, the newest first\. Say/);
+  assert.equal(came.files[0].came, now.getTime(), "an old file that arrived today says so");
+  assert.equal((await runFind(list(12), { description: "my pdfs" }, now)).files[0].came, undefined);
+  const none = await runFind(async () => ({ files: [], total: 0, complete: true, looked: ["Desktop", "Documents", "Downloads"] }), { description: "the lease" }, now);
+  assert.match(findReply(none), /^I looked in Desktop, Documents and Downloads, and nothing fits that\. Try/);
+  const text = (await runAgentTool(list(12), planAgentToolCall(call("find_files", { description: "pdfs" }), {}), false, {})).text;
+  assert.equal(text.match(/f\d+\.bin/g).length, 8, "her model reads the first eight only");
+  assert.deepEqual([0, 300, 5 * 1024 ** 2, 1.25 * 1024 ** 3, 1023.9 * 1024].map(sizeOf), ["empty", "1 KB", "5.0 MB", "1.3 GB", "1.0 MB"]);
+  assert.equal(planAgentToolCall(call("tidy_folder", { folder: "Downloads", how: "match", files: "the biggest files", into: "Big" }), {}).ok, false, "a tidy never gathers by size");
+});
+
+test("on a phone she says that she cannot look, and only about files", () => {
+  for (const said of ["show my downloads", "find my resume", "tidy my downloads", "open the file I just downloaded"]) assert.match(phoneFiles(said), /can't look through the files on this phone/, said);
+  for (const said of ["open Spotify", "find me a recipe", "show me photos of cats", "where are my keys"]) assert.equal(phoneFiles(said), "", said);
 });

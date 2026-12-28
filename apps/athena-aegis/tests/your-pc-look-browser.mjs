@@ -6,7 +6,9 @@ import { launch, tooWide } from "./view-harness.mjs";
 
 const day = n => Date.now() - n * 86_400_000;
 const FOUND = [["Lease agreement 2026.pdf", "Documents/Home", 3], ["Budget for the new flat.xlsx", "Documents", 9], ["Hallway.jpg", "Pictures", 12], ["Moving plan.pptx", "Desktop", 20], ["Boiler letter.txt", "Documents/Home", 31, true], ["Notes", "Desktop", 40]]
-  .map(([name, folder, ago, inside]) => ({ path: `${folder}/${name}`, name, folder, modified: day(ago), inside: !!inside }));
+  .map(([name, folder, ago, inside]) => ({ path: `${folder}/${name}`, name, folder, modified: day(ago), created: day(ago), size: (ago + 1) * 700_000, inside: !!inside }));
+// FIND-WORDS-1: more than one card shows at once.
+const MANY = Array.from({ length: 23 }, (_, n) => ({ path: `Downloads/Holiday clip ${n + 1}.mp4`, name: `Holiday clip ${n + 1}.mp4`, folder: "Downloads", modified: day(n), created: day(n), size: (23 - n) * 310_000_000, inside: false }));
 const LONG = "a very long name that somebody gave to one single scanned document without a thought for its reader.pdf";
 const TIDY = { ticket: "t1", folder: "Downloads", count: 14, left: 2, more: 0, groups: [
   { folder: "Documents", files: ["Electric bill.pdf", "Lease scan.pdf", "Letter to school.docx", LONG] }, { folder: "Installers", files: ["setup.exe"] },
@@ -21,7 +23,7 @@ async function look(name, options, code) {
     if (["shared_folders", "pc_folders"].includes(command)) return list();
     if (command === "writable_folders") return [];
     if (command === "pc_allow") { folders = args?.pick ? [...folders, "Taxes"] : ["Desktop", "Documents", "Downloads"]; return list(); }
-    if (command === "tool_find_files") return { files: FOUND, total: 6, complete: true, exact: true };
+    if (command === "tool_find_files") return args.request.order === "largest" ? { files: MANY, total: 23, complete: true, exact: true, looked: ["Desktop", "Downloads"] } : { files: FOUND, total: 6, complete: true, exact: true, looked: ["Desktop"] };
     if (command === "pc_plan_tidy") return TIDY;
     if (command === "pc_plan_undo") return UNDO;
     if (command === "pc_plan_open") return { ticket: "t3", name: "Boiler letter.txt", kind: "file", place: "Documents/Home" };
@@ -64,7 +66,25 @@ async function look(name, options, code) {
 
     await open(); await page.fill("#pc-open-text", "boiler letter"); await page.press("#pc-open-text", "Enter"); await card.waitFor();
     assert.equal(await page.textContent(".pc-one strong"), "Boiler letter.txt"); assert.match(await page.textContent(".pc-one small"), /Documents\/Home$/); await fits(".pc-plan"); await shot(`${name}-open`); await answer(1);
-    assert.equal(asked("pc_open").length, 0); assert.deepEqual(errors, []); await context.close(); console.log(`${name}: passed`);
+    assert.equal(asked("pc_open").length, 0);
+
+    // FIND-WORDS-1: asked in the chat, sizes on every line, and the rest behind one button.
+    await page.fill("#prompt", "what's taking up space on my computer"); await page.press("#prompt", "Enter");
+    const box = page.locator(".found-box").last(), rows = box.locator("li"); await box.locator(".found-more").waitFor();
+    assert.equal(await rows.count(), 8); assert.match(await rows.first().textContent(), /6\.6 GB/); await fits(".found-box"); await page.waitForTimeout(300); await shot(`${name}-largest`);
+    await box.locator(".found-more").click(); assert.equal(await rows.count(), 23); assert.equal(await box.locator(".found-more").count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.closest("li")?.querySelector("strong").textContent), "Holiday clip 9.mp4", "the keyboard goes on where the list went on");
+    assert.deepEqual(errors, []); await context.close(); console.log(`${name}: passed`);
   } finally { await app.close(); }
 }
-await Promise.all([look("wide", { viewport: { width: 1396, height: 889 } }), look("narrow", { viewport: { width: 390, height: 844 } }), look("german", { viewport: { width: 1396, height: 889 } }, "de")]);
+// A phone gives her no files: she says so, and nothing is looked for.
+async function phone() {
+  const app = await launch(process.argv[2] ?? "/tmp/your-pc-look", { native: command => { if (["shared_folders", "writable_folders"].includes(command)) return []; throw new Error("Not in this stand-in"); } });
+  try {
+    const { page, errors, calls, shot, context } = await app.open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce", userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36" }, { storage: { "athena.sounds.v1": "off" } });
+    await page.fill("#prompt", "show my downloads"); await page.press("#prompt", "Enter");
+    await page.waitForFunction(() => /can't look through the files on this phone/.test(document.querySelector("#messages").textContent)); await page.waitForTimeout(400); await shot("phone-answer");
+    assert.equal(calls.some(([name]) => /tool_find_files|qwen_chat_stream/.test(name)), false); assert.deepEqual(errors, []); await context.close(); console.log("phone: passed");
+  } finally { await app.close(); }
+}
+await Promise.all([phone(), look("wide", { viewport: { width: 1396, height: 889 } }), look("narrow", { viewport: { width: 390, height: 844 } }), look("german", { viewport: { width: 1396, height: 889 } }, "de")]);

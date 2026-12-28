@@ -1897,3 +1897,15 @@ practice | transpose a song down two steps
 practice | i want to practice a guitar solo
 chat | how do i slow down a song
 music | play a slow song
+# FIND-WORDS-1: files on the PC
+pc | show my downloads
+pc | what did i download today
+pc | where did my download go
+pc | whats taking up space on my computer
+pc | find the biggest files on my computer
+pc | find photos from last summer
+pc | do i have any pdfs from last week
+pc | find the lease pdf
+pc | i cant find my resume
+chat | find me a pdf of the constitution
+chat | show me photos of cats

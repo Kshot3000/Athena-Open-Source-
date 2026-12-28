@@ -125,9 +125,12 @@ pub fn plan(roots: &[PathBuf], apps: &[App], asked: &str, search: &FindRequest) 
     if let Some(app) = match_app(apps, asked) {
         return Ok((Some(Target::App(app.clone())), OpenView { kind: "app".into(), name: app.name.clone(), ..Default::default() }));
     }
-    if !roots.is_empty() && !asked.contains(['/', '\\']) && !search.words.is_empty() {
-        let out = find(roots, search)?;
+    // "The file I just downloaded" names nothing, and still means one file.
+    let described = !search.words.is_empty() || search.order.is_some() || search.after.is_some() || search.before.is_some();
+    if !roots.is_empty() && !asked.contains(['/', '\\']) && described {
+        let mut out = find(roots, search)?;
         if out.exact {
+            if search.order.is_some() { out.files.truncate(1); }
             // Prefer a name match over a mention inside some other file.
             let named: Vec<&Found> = out.files.iter().filter(|f| !f.inside).collect();
             let fits = if named.is_empty() { out.files.iter().collect() } else { named };
@@ -290,6 +293,12 @@ mod tests {
         assert_eq!(plan(&roots, &[], "the lease", &ask("lease")).unwrap().1.name, "lease.pdf");
         let (target, view) = plan(&roots, &[], "trip", &ask("trip")).unwrap();
         assert!(target.is_none() && view.kind == "choose" && view.choices.len() == 2);
+        std::fs::File::options().write(true).open(roots[0].join("trip rome.jpg")).unwrap().set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_500_000_000)).unwrap();
+        // "My last download" is one file, not a list to choose from.
+        let mut last = FindRequest { types: vec!["jpg".into()], place: Some("Downloads".into()), order: Some("newest".into()), ..Default::default() };
+        assert_eq!(plan(&roots, &[], "my last picture", &last).unwrap().1.name, "trip oslo.jpg");
+        last.order = None;
+        assert!(plan(&roots, &[], "a picture", &last).is_err(), "a kind alone names no file");
         for bad in ["Downloads/game.exe", "run.bat", "page.html", "sheet.xlsm"] { assert!(plan(&roots, &[], bad, &none).unwrap_err().starts_with("Aegis refused"), "{bad}"); }
         assert!(plan(&roots, &[], "../out.pdf", &none).is_err());
         assert!(plan(&[], &[], "lease", &ask("lease")).is_err());

@@ -9,6 +9,8 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 
 const DAY = 86_400_000;
+/** How many files a card shows before "Show more". */
+export const SHOWN = 8;
 const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const quiet = text => screenInput(text).length > 0 || looksSecret(text);
@@ -28,6 +30,7 @@ const TYPES = [
   [/^(?:songs?|audio|mp3s?|recordings?)$/, ["mp3", "wav", "flac", "m4a", "ogg", "aac", "wma"]],
   [/^(?:zips?|archives?)$/, ["zip", "rar", "7z", "tar", "gz"]],
   [/^(?:installers?)$/, ["exe", "msi", "msix"]],
+  [/^(?:ebooks?|epubs?)$/, ["epub", "mobi", "azw3"]],
 ];
 const WORD_DOC = /\bword (?:docs?|documents?|files?)\b/;
 const SCREENSHOT = /^screen(?:shots?|grabs?)$/;
@@ -37,11 +40,13 @@ const FILLER = new Set(("a an the my our your his her their i we you it its me u
   "file files document documents doc docs paper papers folder folders thing things copy version pc computer laptop machine " +
   "called named titled name labeled labelled where when put save saved made make wrote written created create downloaded got get sent " +
   "took taken signed used opened edited worked working last recent recently latest newest new old ago since around during back time " +
-  "there here somewhere think thought just ever may might must should talks says mentions containing contains inside show find look locate search open tell").split(" "));
+  "there here somewhere think thought just ever may might must should talks says mentions containing contains inside show find look locate search open tell " +
+  "just anything something everything stuff item items word words go went").split(" "));
 const SYNONYMS = [["resume", "cv", "curriculum"], ["photo", "picture"], ["invoice", "bill"], ["contract", "agreement"], ["lease", "rental", "tenancy"],
   ["insurance", "policy"], ["tax", "1040", "w2"], ["passport"], ["budget", "expenses"], ["recipe", "recipes"], ["screenshot", "screen shot", "snip"]];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, couple: 2, few: 4 };
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const SEASONS = { spring: 2, summer: 5, fall: 8, autumn: 8, winter: 11 };
 
 /** "taxes" and "tax", "photos" and "photo" are one word; names match by prefix. */
@@ -65,7 +70,34 @@ function dates(text, now) {
     const made = m && make(m);
     if (made) { range = made; text = text.replace(m[0], " "); }
   };
-  take(/\btoday\b/, () => [day.getTime(), null]);
+  const names = MONTHS.map(name => `${name}|${name.slice(0, 3)}`).join("|") + "|sept";
+  // "July 4th", "the 4th of July 2024": one day, the last time it came round.
+  const onDay = (name, date, said) => {
+    const month = MONTHS.findIndex(full => full.startsWith(name.slice(0, 3))), d = Number(date);
+    let y = Number(said) || Y;
+    if (!said && at(y, month, d) > now.getTime()) y--;
+    return d >= 1 && new Date(y, month, d).getMonth() === month ? [at(y, month, d), at(y, month, d + 1)] : null;
+  };
+  take(new RegExp(String.raw`\b(?:(?:on|from) )?(${names})\.? (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (20\d\d|19\d\d))?\b`), m => onDay(m[1], m[2], m[3]));
+  take(new RegExp(String.raw`\b(?:(?:on|from) )?(?:the )?(\d{1,2})(?:st|nd|rd|th)? (?:of )?(${names})(?:,? (20\d\d|19\d\d))?\b`), m => onDay(m[2], m[1], m[3]));
+  take(/\b(?:today|tonight|this (?:morning|afternoon|evening))\b/, () => [day.getTime(), null]);
+  take(/\blast night\b/, () => [shift(day, -1) + DAY / 2, shift(day, 0) + DAY / 4]);
+  // A named day is the last one before today.
+  take(/\b(?:on|from|last|this|this past) (sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/, m => {
+    const back = (now.getDay() - WEEKDAYS.indexOf(m[1]) + 6) % 7 + 1;
+    return [shift(day, -back), shift(day, 1 - back)];
+  });
+  take(/\b(this|last|over the) weekend\b/, m => {
+    const saturday = shift(week, m[1] === "last" || now.getDay() % 6 ? -2 : 5);
+    return [saturday, shift(new Date(saturday), 2)];
+  });
+  // "The last 30 days" runs up to now; "last week" is the week before this one.
+  take(/\b(?:the |these )?(?:last|past) (?:(\d{1,3}|two|three|four|five|six|(?:a )?couple(?: of)?|(?:a )?few) )?(hour|day|week|month|year)s?\b/, m => {
+    if (!m[1] && !/past|the |hour/.test(m[0])) return null;
+    const n = m[1] ? Number(m[1]) || NUMBER[m[1].replace(/^a (?=c|f)| of$/g, "")] : 1;
+    const span = { hour: 1 / 24, day: 1, week: 7, month: 30, year: 365 }[m[2]];
+    return m[2] === "hour" ? [now.getTime() - n * span * DAY, null] : [shift(day, -Math.round(n * span)), null];
+  });
   take(/\byesterday\b/, () => [shift(day, -1), day.getTime()]);
   take(/\bthis week\b/, () => [week.getTime(), null]);
   take(/\blast week\b/, () => [shift(week, -7), week.getTime()]);
@@ -88,7 +120,6 @@ function dates(text, now) {
     if (!m[3] && m[1] === "last" && at(y, start + 3) > now.getTime()) y--;
     return [at(y, start), at(y, start + 3)];
   });
-  const names = MONTHS.map(name => `${name}|${name.slice(0, 3)}`).join("|") + "|sept";
   take(new RegExp(String.raw`\b(?:(last|in|from|since|around|during|of|this) )?(${names})(?: (?:of )?(20\d\d|19\d\d))?\b`), m => {
     // "may" and "mar" are ordinary letters unless something makes them a month.
     if (!m[1] && !m[3] && m[2].length < 4) return null;
@@ -101,17 +132,30 @@ function dates(text, now) {
   return { text, after: range?.[0] ?? null, before: range?.[1] ?? null, year };
 }
 
+const THINGS = "files?|documents?|docs|downloads?|pdfs?|photos?|pictures?|pics|images?|videos?|movies?|clips?|songs?|folders?|things?|stuff|spreadsheets?|presentations?|powerpoints?|zips?|ones?|items?|programs?";
+const LARGEST = new RegExp([String.raw`(?:the )?(?:biggest|largest|heaviest)`, String.raw`(?:really |very )?(?:big|large|huge) (?=(?:\w+ )?(?:${THINGS})\b)`,
+  String.raw`(?:sorted |ordered )?by size`, String.raw`(?:bigger|larger|more|over) (?:than )?\d+(?:\.\d+)? ?(?:mb|gb|megabytes?|gigabytes?|megs?|gigs?)`,
+  String.raw`(?:(?:that|which) )?(?:(?:is|are) )?(?:tak|us|eat|fill)(?:e|es|s|ing)?(?: up)? (?:(?:all|so much|too much|the most|most of|a lot of|much) )?(?:(?:of )?(?:my|the) )?(?:(?:disk|drive|hard drive) )?(?:space|storage)`].map(one => String.raw`\b${one}\b`).join("|"), "g");
+const NEWEST = /\b(?:newest|latest|recent(?:ly)?|last|just)\b/;
+const DOWNLOADED = /\b(?:downloads?|downloaded)\b(?: folder)?/g;
+
 /**
  * "the lease pdf from March" as a native search: words with their synonyms,
- * file types, a date range and one place.
+ * file types, a date range, one place and what comes first. `loose` marks a
+ * place that was only implied: a downloaded file may have been moved since.
  */
 export function describeFind(description, now = new Date()) {
   let text = flat(description).toLowerCase().replace(/\b([a-z])-(\d{1,2})\b/g, "$1$2").replace(/[’']s\b/g, "").replace(/[’']/g, "").slice(0, 300);
   let place = null;
   text = text.replace(/\b(?:in|on|from|inside) (?:my |the )?(desktop|downloads?|documents|pictures|videos|music)(?: folder)?\b/, (_, name) => { place = PLACES[name]; return " "; });
+  let order = null, loose = false;
+  text = text.replace(LARGEST, () => { order = "largest"; return " "; });
+  text = text.replace(/\b(?:(?:sorted |ordered )?by date|(?:newest|latest) first)\b/, () => { order ??= "newest"; return " "; });
   const types = new Set(), words = [];
-  text = text.replace(WORD_DOC, () => { ["docx", "doc"].forEach(t => types.add(t)); return " "; });
+  text = text.replace(/\bmusic files?\b/g, "songs").replace(WORD_DOC, () => { ["docx", "doc"].forEach(t => types.add(t)); return " "; });
   const when = dates(text, now);
+  if (!order && NEWEST.test(when.text)) order = "newest";
+  if (!place) when.text = when.text.replace(DOWNLOADED, () => { place = PLACES.downloads; loose = true; return " "; });
   for (const raw of when.text.match(/[\p{L}\p{N}]+/gu) ?? []) {
     if (FILLER.has(raw)) continue;
     const type = TYPES.find(([pattern]) => pattern.test(raw))?.[1];
@@ -122,9 +166,11 @@ export function describeFind(description, now = new Date()) {
     const options = [...new Set([word, ...same.map(w => w.replace(/ /g, ""))])];
     if (!words.some(known => known[0] === word)) words.push(options);
   }
-  return { words: words.slice(0, 12), types: [...types], after: when.after, before: when.before, year: when.year, place };
+  // What came into Downloads last is what "newest" means there.
+  if (place === "Downloads" && (order === "newest" || !order && !words.length)) order = "arrived";
+  return { words: words.slice(0, 12), types: [...types], after: when.after, before: when.before, year: when.year, place, order, loose };
 }
-const says = find => find.words.length || find.types.length || find.after !== null || find.before !== null;
+const says = find => find.words.length || find.types.length || find.after !== null || find.before !== null || find.place !== null || find.order !== null;
 
 // ------------------------------------------------------------ plain words
 
@@ -139,11 +185,62 @@ const OPEN = re(String.raw`(?:open|launch|start|run)(?: up)? (.+?)`);
 const FIND = re(String.raw`(?:help me )?(?:find|locate|look for|search for|where(?:[’']s| is| are| did i (?:put|save|leave))) (.+?)`);
 const FILE_NOUN = /\b(?:files?|documents?|docs?|papers?|pdfs?|spreadsheets?|excel|word doc\w*|presentations?|powerpoints?|slides|decks?|photos?|pictures?|images?|screenshots?|videos?|recordings?|resume|cv|invoices?|receipts?|contracts?|lease|essay|letter|notes|report|zip|tax(?:es| returns?| forms?)|w-?2s?|1099s?|(?:bank )?statements?|warrant(?:y|ies)|manuals?|report cards?|transcripts?|certificates?|diplomas?|(?:insurance )?polic(?:y|ies)|budget)\b/i;
 const MINE = /\b(?:my|did i (?:put|save|leave)|that i|i (?:saved|downloaded|made|wrote|signed|got|took|put|had|was)|on (?:my|this|the) (?:pc|computer|laptop|desktop)|in (?:my )?(?:downloads|documents|pictures))\b|^(?:please )?(?:help me )?(?:find|locate|look for) the (?:pdf|file|document|spreadsheet|photo|picture|screenshot|letter|invoice|receipt|contract)s? (?:from|with|about|i)\b/i;
+// Nothing but a file on this PC is called one of these.
+const HEAD = String.raw`^(?:(?:me|all|any|some|of|the|that|those|my|an?|every) )*(?:(?!(?:in|of|from|on|with|to|about|for|at|by|i|and|how|why|what|this)\b)[\w'’-]+ ){0,3}?`;
+const TAIL = String.raw`(?=$| (?:from|about|with|called|named|i|we|in|on|that|which|of|for|since|to|by|and|or|bigger|larger|over|modified|changed|edited|created|made|saved|downloaded|today|yesterday|this|last|tak\w+)\b)`;
+const SURE = new RegExp(`${HEAD}(?:files?|pdfs?|spreadsheets?|powerpoints?|word (?:docs?|documents?)|screenshots?|downloads?|zips?|ebooks?|[\\w-]+\\.(?:pdf|docx?|xlsx?|pptx?|csv|txt|jpe?g|png|mp[34]|mov|zip))${TAIL}`, "i");
+const MEDIA = new RegExp(`${HEAD}(?:photos?|pictures?|pics|images?|videos?|recordings?|songs?)${TAIL}`, "i");
+const PAPER = /^(?:me )?(?:my|the|a copy of (?:my|the)) (?:[\w-]+ )?(?:resume|cv|lease|contracts?|invoices?|receipts?|essay|tax(?:es| returns?| forms?)|w-?2s?|1099s?|transcripts?|certificates?|diplomas?|warrant(?:y|ies))(?=$| (?:from|for|with|i)\b)/i;
+// Somewhere she cannot look, a question about files, or a kind of file she cannot tell apart.
+const ELSEWHERE = /\b(?:online|(?:on|from) (?:the )?(?:web|internet|net|github|google|youtube|my (?:phone|iphone|ipad|tablet|usb|flash drive|camera))|github|google (?:drive|docs)|dropbox|icloud|websites?|(?:in|with|using|on) (?:python|linux|bash|powershell|cmd|java|javascript|node|git|windows|mac(?:os)?|android)|this (?:file|pdf|document|spreadsheet|photo|picture|video)|duplicates?|duplicated|identical|unused|unneeded|temp|temporary|empty|corrupt(?:ed)?|deleted|infected|hidden|virus(?:es)?|malware|errors?|updates?|don[’']?t|do not|never|i (?:should|could|need|must|would))\b/i;
+const FOLDERS = "downloads?|desktop|documents|pictures|videos|music";
+const ON_PC = String.raw`(?: (?:on|in) (?:my|this|the) (?:pc|computer|laptop|machine|hard drive|drive|disk))?`;
+const SHOW = re(String.raw`(?:show|list|pull up|bring up|give|get)(?: me)? (.+?)`);
+const HAVE = re(String.raw`do i (?:still |already )?have (.+?)`);
+const LOST = re(String.raw`(?:sorry,? )?i (?:can[’']?t|cannot|can not|couldn[’']?t) (?:seem to )?(?:find|locate|remember where i (?:put|saved)) ((?:my|the) .+?)`);
+const WITHIN = re(String.raw`(?:search|look (?:in|through)|go through) (?:(?:all )?my |this |the )?(pc|computer|laptop|files|${FOLDERS})(?: folder)? for (.+?)`);
+const CONTENTS = re(String.raw`(?:what(?:[’']s| is| do i have| files (?:are|do i have))(?: saved| sitting)? (?:in|on)|(?:show|list)(?: me)? (?:what[’']?s|everything|all the files|the files|the contents|my files) (?:in|on|of)) (?:my |the )(${FOLDERS})(?: folder)?`);
+const LISTED = re(String.raw`(?:show|list|see)(?: me)? (?:my |the )(?:(downloads|desktop)|(${FOLDERS}) folder|downloads folder)`);
+const GOT = re(String.raw`(?:what(?: files?| stuff)? (?:did|have) i (?:just |last |recently )?download(?:ed)?|what(?:[’']s| is| was) (?:my|the) (?:last|latest) (?:(?:thing|file) i downloaded|download)|where (?:did|do|have|has) (?:all )?(?:my |the )(?:last |latest )?(?:downloads?|downloaded files?|file i (?:just )?downloaded)(?: just)? (?:go|gone|end up|land)|where(?:[’']s| is| are) (?:my |the )(?:last |latest )?downloads?)(?: (.+?))?`);
+const WORKED = re(String.raw`what (?:files?|documents?|docs) (?:did|have) i (?:just |last |recently )?(?:work(?:ed)? on|open(?:ed)?|used?|edit(?:ed)?|changed?|saved?|made?|make|created?)(?: (.+?))?`);
+const HOGS = re(String.raw`(?:what|which)(?: files?| things?)?(?:[’']s| is| are)?(?: (?:all|the ones))? ((?:that )?(?:tak|us|eat|fill)\w+(?: up)? .*?(?:space|storage))(?: (?:in|on) (?:my|the|this) (?:(${FOLDERS})(?: folder)?|(?:pc|computer|laptop|machine|hard drive|drive|disk)))?`);
+const MOST = re(String.raw`(?:what|which) (?:is|are) (?:my|the) ((?:biggest|largest|newest|latest|most recent) (?:files?|documents?|downloads?|photos?|pictures?|videos?)(?: (?:in|on|from) .+?)?)`);
+const IN_FOLDER = re(String.raw`(?:(?:open|show(?: me)?|take me to|go to) (?:(?:the|its|that) )?(?:(?:containing |file )?(?:folder|location)|folder (?:it[’']?s|it is|that[’']?s|that is|that file is)(?: saved| stored)? in|folder (?:of|for|with) (.+?))|(?:show|open)(?: me)? (.+?) in (?:its|the|a|file) (?:folder|explorer))`);
+const WHERE = re(String.raw`(?:(?:where(?:[’']s| is)|what folder is|which folder is|where (?:did|do) (?:you|i) (?:find|have)) (it|that|that one|that file|the file|the (?:first|second|third|fourth|fifth|last) (?:one|file))(?: saved| stored| at| in)?)`);
+const MORE = re(String.raw`(?:(?:show|list|give|see)(?: me)? )?(?:more|the rest|the others|all(?: of them)?|them all|more (?:files|results))`);
+
+/** The words to look with, or "" when this is not about files on this PC. */
+function wanted(text, now) {
+  if (ELSEWHERE.test(text)) return "";
+  let m = text.match(CONTENTS) ?? text.match(LISTED);
+  if (m) return `everything in my ${m[1] ?? m[2] ?? "downloads"}`;
+  // What follows "did I download" is a day; anything else is a story.
+  const days = (words, rest = "") => describeFind(rest, now).words.length ? "" : `${words} ${rest}`.trim();
+  if (m = text.match(GOT)) return days("last downloads", m[1]);
+  if (m = text.match(WORKED)) return days(m[1] ? "files from" : "newest files", m[1]);
+  m = text.match(HOGS);
+  if (m && (/^(?:what|which) files?\b/i.test(text) || /\b(?:my|this|the) (?:pc|computer|laptop|machine|hard drive|drive|disk|storage|space)\b/i.test(text) || m[2])) return `biggest files${m[2] ? ` in my ${m[2]}` : ""}`;
+  if (m = text.match(MOST)) return days(m[1], m[1]) && m[1];
+  if (m = text.match(WITHIN)) return new RegExp(`^(?:${FOLDERS})$`, "i").test(m[1]) ? `${m[2]} in my ${m[1]}` : m[2];
+  m = text.match(LOST);
+  if (m) return FILE_NOUN.test(m[1]) ? m[1] : "";
+  if ((m = text.match(HAVE)) && (SURE.test(m[1]) || PAPER.test(m[1]))) return m[1];
+  const found = text.match(FIND), said = (found ?? text.match(SHOW))?.[1];
+  if (!said) return "";
+  // "Find me a pdf of the constitution" and "show me a spreadsheet for a
+  // budget" ask for something new.
+  if (SURE.test(said) && !(found ? /^me an? |^an? .* of /i : /^an? /i).test(said)) return said;
+  if (PAPER.test(said)) return said;
+  if (!MEDIA.test(said) || /^an? /i.test(said)) return "";
+  if (/^(?:all )?my /i.test(said)) return said;
+  const seen = describeFind(said, now);
+  return !seen.words.length && !seen.year && (seen.after !== null || seen.place || seen.order === "largest") ? said : "";
+}
 const ORDINAL = { first: 1, top: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, last: -1 };
 
 /** "it", "the second one" or "number 3" as an index into the last results. */
 function pick(what, count) {
-  const m = what.toLowerCase().match(/^(?:(it|that|that one|that file|the file)|(?:the )?(first|top|second|third|fourth|fifth|sixth|seventh|eighth|last)(?: (?:one|file|result))?|(?:number |no\.? |#)?(\d))$/);
+  const m = what.toLowerCase().match(/^(?:(it|this|that|that one|that file|the file)|(?:the )?(first|top|second|third|fourth|fifth|sixth|seventh|eighth|last)(?: (?:one|file|result))?|(?:number |no\.? |#)?(\d{1,2}))$/);
   if (!m || !count) return -1;
   const n = m[1] ? 1 : m[2] ? ORDINAL[m[2]] : Number(m[3]);
   const index = n < 0 ? count - 1 : n - 1;
@@ -153,9 +250,10 @@ function pick(what, count) {
 /**
  * What the owner asked for in plain words, or null for ordinary chat.
  * @param {object} ctx { folders: names she may work in, found: last results,
- *   tidied: the last answer was a tidy }
+ *   hidden: how many of them wait behind "Show more", tidied: the last answer
+ *   was a tidy }
  */
-export function parsePcRequest(content, { folders = [], found = [], tidied = false } = {}) {
+export function parsePcRequest(content, { folders = [], found = [], tidied = false, hidden = 0 } = {}, now = new Date()) {
   const text = flat(content);
   if (!text || text.length > 200 || /\n/.test(String(content).trim())) return null;
   if (UNDO.test(text) || tidied && UNDO_BARE.test(text)) return { action: "undo" };
@@ -166,15 +264,30 @@ export function parsePcRequest(content, { folders = [], found = [], tidied = fal
   let m = text.match(TIDY);
   if (m && folder(m[1])) return { action: "tidy", folder: folder(m[1]), how: /^(?:month|date)/i.test(m[2] ?? "") ? "month" : "type" };
   m = text.match(GATHER);
-  if (m && folder(m[2]) && says(describeFind(m[1]))) return { action: "tidy", folder: folder(m[2]), how: "match", files: m[1], into: tidyName(m[3]) };
+  if (m && folder(m[2]) && says(describeFind(m[1])) && describeFind(m[1]).order !== "largest") return { action: "tidy", folder: folder(m[2]), how: "match", files: m[1], into: tidyName(m[3]) };
+  if (found.length) {
+    m = text.match(IN_FOLDER);
+    let index = m ? pick(m[1] ?? m[2] ?? "it", found.length) : -1;
+    if (index >= 0 && found[index].folder) return { action: "open", what: found[index].folder, sure: true };
+    m = text.match(WHERE);
+    index = m ? pick(m[1], found.length) : -1;
+    if (index >= 0) return { action: "where", file: found[index] };
+    if (hidden > 0 && MORE.test(text)) return { action: "more" };
+  }
   m = text.match(OPEN);
   if (m && m[1].length <= 80) {
     const index = pick(m[1], found.length);
     if (index >= 0) return { action: "open", what: found[index].path, sure: true };
-    return { action: "open", what: folder(m[1]) ?? m[1], sure: false };
+    const named = folder(m[1]), search = describeFind(m[1], now);
+    // "The file I just downloaded" can only be a file, so she looks for it
+    // and says so when it is not there.
+    const file = !named && SURE.test(m[1]) && !ELSEWHERE.test(m[1]) && !/^an? /i.test(m[1]) && (search.order !== null || search.after !== null || search.words.length > 0);
+    return { action: "open", what: named ?? m[1], sure: false, ...(file ? { file } : {}) };
   }
   m = text.match(FIND);
   if (m && MINE.test(text) && FILE_NOUN.test(m[1]) && says(describeFind(m[1]))) return { action: "find", description: m[1] };
+  const description = wanted(text, now);
+  if (description && says(describeFind(description, now))) return { action: "find", description };
   return null;
 }
 const tidyName = raw => { const name = flat(raw).replace(/[.]+$/, ""); return name.charAt(0).toUpperCase() + name.slice(1); };
@@ -187,6 +300,13 @@ export function pcCall(request, id = "pc") {
   return call("tidy_folder", { folder: request.folder, how: request.how, ...(request.how === "match" ? { files: request.files, into: request.into } : {}) });
 }
 
+/** On a phone she reaches no files. What to say to someone who asks for one, or "". */
+export function phoneFiles(content) {
+  const ask = parsePcRequest(content);
+  if (!ask || !(ask.action === "find" || ask.action === "tidy" || ask.file)) return "";
+  return "I can't look through the files on this phone. Its own Files app finds them by name and shows your downloads. I can read a file you add to our chat, and on a PC I look for files myself.";
+}
+
 // ------------------------------------------------------------ native steps
 
 /** Refusals that need no disk. Returns a reason, or "". */
@@ -195,18 +315,35 @@ export function pcRefusal(name, args) {
     return "Aegis refused: the request matches a known injection or secret pattern.";
   if (name === "find_files" && !says(describeFind(args.description)))
     return "Describe the file with a word from its name, its kind or when it was used.";
-  if (name === "tidy_folder" && args.how === "match" && !(args.into?.trim() && args.files?.trim() && says(describeFind(args.files))))
+  if (name === "tidy_folder" && args.how === "match" && !(args.into?.trim() && args.files?.trim() && says(describeFind(args.files)) && describeFind(args.files).order !== "largest"))
     return "To gather files, say which files and the name of the folder they go into.";
   return "";
 }
 
 export async function runFind(invoke, args, now = new Date()) {
-  const find = describeFind(args.description, now);
-  const out = await invoke("tool_find_files", { request: find });
+  const { loose, ...find } = describeFind(args.description, now);
+  const look = request => invoke("tool_find_files", { request });
+  let out = await look(find), place = find.place;
+  // Downloaded, but moved since: the other folders may have it.
+  if (loose && !out?.files?.length && (find.words.length || find.types.length)) { place = null; out = await look({ ...find, place, order: find.order === "arrived" ? "newest" : find.order }); }
   const files = (Array.isArray(out?.files) ? out.files : []).filter(f => typeof f?.path === "string" && typeof f.name === "string")
     // A name can carry an instruction as easily as a page can.
-    .filter(f => !quiet(f.path)).map(f => Object.freeze({ path: f.path, name: f.name, folder: String(f.folder ?? ""), modified: Number(f.modified) || 0, inside: f.inside === true }));
-  return Object.freeze({ files: Object.freeze(files), total: Math.max(Number(out?.total) || 0, files.length), complete: out?.complete === true, exact: out?.exact === true });
+    .filter(f => !quiet(f.path)).map(f => {
+      const modified = Number(f.modified) || 0, created = Number(f.created) || 0, came = place && find.order === "arrived" && created > modified + DAY;
+      return Object.freeze({ path: f.path, name: f.name, folder: String(f.folder ?? ""), modified, size: Number(f.size) || 0, inside: f.inside === true, ...(came ? { came: created } : {}) });
+    });
+  return Object.freeze({ files: Object.freeze(files), total: Math.max(Number(out?.total) || 0, files.length), complete: out?.complete === true, exact: out?.exact === true,
+    order: find.order, place, plain: !find.words.length, whole: !find.words.length && !find.types.length && find.after === null && find.before === null,
+    looked: Object.freeze((Array.isArray(out?.looked) ? out.looked : []).map(String).filter(name => !quiet(name))) });
+}
+
+/** "4.2 GB", as Windows counts it. */
+export function sizeOf(bytes) {
+  if (!(bytes > 0)) return "empty";
+  const units = ["KB", "MB", "GB", "TB"];
+  let size = bytes / 1024, unit = 0;
+  while (size >= 999.5 && unit < units.length - 1) { size /= 1024; unit++; }
+  return `${size >= 10 || unit === 0 ? Math.max(1, Math.round(size)) : size.toFixed(1)} ${units[unit]}`;
 }
 
 export function dayOf(ms, now = new Date()) {
@@ -222,22 +359,33 @@ const partial = found => found.complete ? "" : " There was too much to look thro
 export function findText(found, now = new Date()) {
   if (!found.files.length) return `No file fits that description.${partial(found)}`;
   return [`${plural(found.total, "file")} fit${found.total === 1 ? "s" : ""}${found.exact ? "" : " only part of the description"}. Best first. Use the path with read_file or open_on_pc.`,
-    ...found.files.map(f => `${f.path} (changed ${dayOf(f.modified, now)}${f.inside ? ", the words are inside it" : ""})`)].join("\n") + partial(found);
+    ...found.files.slice(0, SHOWN).map(f => `${f.path} (${sizeOf(f.size)}, changed ${dayOf(f.modified, now)}${f.inside ? ", the words are inside it" : ""})`)].join("\n") + partial(found);
 }
+const names = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
 /** For the owner. The files themselves are on the card under the answer. */
 export function findReply(found) {
-  if (!found.files.length) return `I looked, and nothing fits that.${partial(found)} Try a word from its name, what kind of file it is, or roughly when you used it.`;
-  const more = found.total > found.files.length ? ` These are the best ${found.files.length} of ${found.total}.` : "";
-  const lead = !found.exact ? `Nothing fits all of that, but ${found.files.length === 1 ? "this is" : "these are"} close.`
-    : found.files.length === 1 ? "I found it." : `I found ${found.total} that fit, best match first.`;
-  return `${lead}${more}${partial(found)} Say “open ${found.files.length === 1 ? "it" : "the first one"}”, or press Open.`;
+  const { files, total, looked = [], order = null } = found;
+  if (!files.length) {
+    if (found.whole && found.place) return `There is nothing in ${found.place} that I can show.${partial(found)}`;
+    return `I looked${looked.length ? ` in ${names(looked)}` : ""}, and nothing fits that.${partial(found)} Try a word from its name, what kind of file it is, or roughly when you used it.`;
+  }
+  const one = files.length === 1, top = files.slice(0, SHOWN), many = plural(total, "file");
+  const lead = !found.exact ? `Nothing fits all of that, but ${one ? "this is" : "these are"} close.`
+    : one ? found.whole ? "There is one file." : "I found it."
+    : order === "largest" ? `I found ${many}, the largest first. The top ${top.length} take up ${sizeOf(top.reduce((sum, f) => sum + f.size, 0))}.${found.whole && !found.place ? " Programs and Windows itself are not counted." : ""}`
+    : order || found.plain ? `I found ${many}, the newest first.`
+    : `I found ${total} that fit, best match first.`;
+  const more = total > files.length ? ` I can show the first ${files.length}.` : "";
+  return `${lead}${more}${partial(found)} Say “open ${one ? "it" : "the first one"}”, or press Open.`;
 }
+/** Where a found file is, for "where is it". */
+export const whereReply = file => `The file “${file.name}” is in ${file.folder}. Say “open its folder” to see it there.`;
 
 /** Plan a tidy, an undo or an open: what the card shows, and its ticket. */
 export async function planPcStep(invoke, name, args, now = new Date()) {
   if (name === "open_on_pc") {
-    const { place, ...search } = describeFind(args.what, now);
-    const view = await invoke("pc_plan_open", { what: args.what, search: { ...search, place } });
+    const { loose, ...search } = describeFind(args.what, now);
+    const view = await invoke("pc_plan_open", { what: args.what, search });
     if (view?.kind === "choose") {
       const found = await runFind(async () => ({ files: view.choices, total: view.choices?.length, complete: true, exact: true }), { description: args.what }, now);
       return { choose: found };
@@ -327,19 +475,34 @@ export function planLook(document, look) {
   box.append(list); return box;
 }
 
-/** The files she found, each with its own Open button. */
-export function foundCard(document, files, open, now = new Date()) {
-  const list = document.createElement("ul");
-  list.className = "found-files"; list.setAttribute("aria-label", "Files she found");
-  for (const file of files) {
-    const row = document.createElement("li"), words = document.createElement("span"), name = real(document, "strong", file.name), where = document.createElement("small");
-    where.textContent = `${file.folder} · changed ${dayOf(file.modified, now)}${file.inside ? " · words found inside" : ""}`;
-    words.append(name, where);
-    const button = document.createElement("button");
-    button.type = "button"; button.className = "message-action"; button.textContent = "Open";
-    button.setAttribute("aria-label", `Open ${file.name}`);
-    button.addEventListener("click", () => open(file));
-    row.append(sign(document, file.name), words, button); list.append(row);
+/**
+ * The files she found, each with its own Open button and one for its folder.
+ * The first few show; the rest wait behind a button, which calls `opened`.
+ */
+export function foundCard(document, files, open, { now = new Date(), all = false, opened = () => {} } = {}) {
+  const box = document.createElement("div"), list = document.createElement("ul");
+  box.className = "found-box"; list.className = "found-files"; list.setAttribute("aria-label", "Files she found");
+  const button = (text, label, press) => {
+    const node = document.createElement("button"); node.type = "button"; node.className = "message-action"; node.textContent = text;
+    node.setAttribute("aria-label", label); node.addEventListener("click", press); return node;
+  };
+  const line = file => {
+    const row = document.createElement("li"), words = document.createElement("span"), where = document.createElement("small");
+    where.textContent = `${file.folder} · ${sizeOf(file.size)} · ${file.came ? `arrived ${dayOf(file.came, now)}` : `changed ${dayOf(file.modified, now)}`}${file.inside ? " · words found inside" : ""}`;
+    words.append(real(document, "strong", file.name), where);
+    const ways = document.createElement("div"); ways.className = "found-ways";
+    if (file.folder) ways.append(button("Folder", `Open the folder of ${file.name}`, () => open(file, true)));
+    ways.append(button("Open", `Open ${file.name}`, () => open(file)));
+    row.append(sign(document, file.name), words, ways); return row;
+  };
+  const shown = all ? files.length : SHOWN;
+  list.append(...files.slice(0, shown).map(line)); box.append(list);
+  if (files.length > shown) {
+    const rest = files.length - shown, more = button(`Show ${rest} more`, `Show ${rest} more files`, () => {
+      const first = list.children.length; list.append(...files.slice(shown).map(line)); more.remove(); opened();
+      list.children[first]?.querySelector("button")?.focus();
+    });
+    more.classList.add("found-more"); box.append(more);
   }
-  return list;
+  return box;
 }
