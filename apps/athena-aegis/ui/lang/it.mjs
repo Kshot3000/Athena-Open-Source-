@@ -2257,6 +2257,7 @@ export default {
   "Sum it up": "Riassumi",
   "She is reading it.": "Lo sta leggendo.",
   "Mark unread": "Segna come da leggere",
+  "New letter": "Nuovo messaggio",
   "Send this?": "Inviare questo?",
   "Send this answer?": "Inviare questa risposta?",
   "Send": "Invia",

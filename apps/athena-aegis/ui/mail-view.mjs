@@ -86,7 +86,7 @@ export function createMailView(root, host) {
   }
 
   // ── One letter ──────────────────────────────────────────────
-  function sheet(...nodes) { ui.sheet.replaceChildren(...nodes); ui.sheet.scrollTop = 0; root.dataset.sheet = "true"; }
+  function sheet(...nodes) { ui.sheet.replaceChildren(...nodes); ui.sheet.scrollTop = 0; root.dataset.sheet = "letter"; }
   function close() { const was = waiting; if (draft) keepDraft(); open = null; draft = null; waiting = false; delete root.dataset.sheet; if (!account) ui.sheet.replaceChildren(); render(); if (was) host.answered(null); }
   const back = () => { const node = button("‹ Letters", close, "mail-back"); return node; };
   /** Fetch one letter. It stays unread unless the owner opened it here. */
@@ -106,10 +106,11 @@ export function createMailView(root, host) {
     for (const warning of [from && falseName(from) ? `The name shown is an address, but this letter came from ${from.address}.` : "", to.odd]) if (warning) first.append(make("p", "mail-warn", warning));
     sum.hidden = !sums.has(key(head)); sum.textContent = sums.get(key(head)) ?? ""; sum.translate = sum.hidden; sum.setAttribute("role", "status");
     const summing = button("Sum it up", async () => { summing.disabled = true; sum.hidden = false; sum.dataset.busy = "true"; sum.translate = true; sum.textContent = "She is reading it."; try { const said = await sumUp(letter, head); own(sum).textContent = said; render(); } catch (error) { sum.textContent = String(error?.message ?? error); } delete sum.dataset.busy; summing.disabled = false; });
-    tools.append(button("Reply", () => reply(letter), "jobs-main"), summing, ...letter.text && host.canSpeak() ? [listen(letter)] : [], button("Mark unread", async () => { try { await host.call("mark", { account: account.id, folder: head.folder, uid: head.uid, seen: false }); head.unread = true; ++count; tally(); close(); } catch (error) { wrong(error); } }));
+    tools.append(button("Reply", () => reply(letter), "jobs-main"), summing, ...letter.text && host.canSpeak() ? [listen(letter)] : []);
+    first.prepend(button("Mark unread", async () => { try { await host.call("mark", { account: account.id, folder: head.folder, uid: head.uid, seen: false }); head.unread = true; ++count; tally(); close(); } catch (error) { wrong(error); } }, "mail-mark"));
     const words = ownWords(letter.text), text = letter.text ? own(make("div", "mail-words", words)) : make("div", "mail-words", "This letter has no words in it.");
     page.append(first, sum, text); if (letter.text.trim().length > words.length + 20) { const older = make("details", "mail-older"); older.append(make("summary", "", "Show the letters under it"), own(make("div", "mail-words", letter.text))); page.append(older); } if (letter.files.length) page.append(make("p", "mail-files", `${letter.files.length === 1 ? "One file came" : `${letter.files.length} files came`} with it: ${letter.files.join(", ")}. Open ${letter.files.length === 1 ? "it" : "them"} in your mail app.`)); if (letter.cut) page.append(make("p", "mail-files", "This letter is longer than what is shown here."));
-    if (host.modelReady() && to.to && !noAnswer(to.to)) { const ways = make("div", "mail-answers"); ways.append(make("small", "", "She writes the answer, you send it")); for (const [label, brief] of ANSWERS) ways.append(button(label, () => reply(letter, inLanguage(brief)))); page.append(ways); }
+    if (host.modelReady() && to.to && !noAnswer(to.to)) { const ways = make("div", "mail-answers"); const row = make("div", "mail-ways"); row.append(...ANSWERS.map(([label, brief]) => button(label, () => reply(letter, inLanguage(brief))))); ways.append(make("small", "", "She writes the answer, you send it"), row); page.append(ways); }
     tools.classList.add("mail-tools"); sheet(back(), page, tools);
   }
   const listen = letter => { const pick = button("Listen", async () => { if (pick.dataset.on) { host.hush(); return; } pick.dataset.on = "true"; pick.textContent = "Stop reading"; try { await host.speak(ownWords(letter.text) || letter.text); } finally { delete pick.dataset.on; pick.textContent = "Listen"; } }); return pick; };
@@ -127,7 +128,7 @@ export function createMailView(root, host) {
   function card(start, fromChat = false) {
     if (draft) keepDraft(); if (waiting) { waiting = false; host.answered(null); } waiting = fromChat; const form = make("form", "mail-card"), values = { to: "", cc: "", subject: "", text: "", answers: "", thread: [], ...start }; kept = null;
     const to = input("text", values.to, { maxLength: 1000, spellcheck: false, inputMode: "email" }), cc = input("text", values.cc, { maxLength: 1000, spellcheck: false, inputMode: "email" }), subject = input("text", values.subject, { maxLength: LIMITS.subject }), text = Object.assign(make("textarea"), { value: values.text, maxLength: LIMITS.body, rows: 9 });
-    const problem = make("p", "jobs-problem"), brief = input("text", values.brief ?? "", { maxLength: LIMITS.words, placeholder: "Tell her what to say" }), write = button("Write it for me", () => void compose()), help = make("div", "mail-brief"), send = make("button", "jobs-main", "Send"), actions = make("div", "pulse-actions"), people = make("div", "mail-people"); problem.setAttribute("role", "alert"); send.type = "submit"; brief.setAttribute("aria-label", "What should the letter say?"); people.hidden = true;
+    const problem = make("p", "jobs-problem"), brief = input("text", values.brief ?? "", { maxLength: LIMITS.words, placeholder: "Tell her what to say" }), write = button("Write it for me", () => void compose()), help = make("div", "mail-brief"), paper = make("div", "mail-paper"), send = make("button", "jobs-main", "Send"), actions = make("div", "pulse-actions mail-tools"), people = make("div", "mail-people"); problem.setAttribute("role", "alert"); send.type = "submit"; text.placeholder = "Letter"; text.setAttribute("aria-label", "Letter"); people.hidden = true;
     let sure = "", dead = false, turn = 0;
     const said = () => ({ to: to.value, cc: cc.value, subject: subject.value, text: text.value, answers: values.answers, thread: values.thread, note: values.note, letter: values.letter, brief: brief.value });
     const mine = { live: () => !dead && !!(text.value.trim() || subject.value.trim() && !values.answers), values: said }; draft = mine;
@@ -147,10 +148,13 @@ export function createMailView(root, host) {
       try { const note = await host.call("send", { account: account.id, letter: { to: a.good, cc: b.good, subject: subject.value, text: text.value, answers: values.answers, thread: values.thread } }); const done = `Sent to ${[...a.good, ...b.good].join(", ")}.${note ? ` ${note}` : ""}`; dead = true; const told = waiting; waiting = false; draft = null; kept = null; close(); say(done); if (told) host.answered(done); }
       catch (error) { send.disabled = false; say(""); problem.textContent = String(error?.message ?? error); } finally { busy = false; }
     });
-    help.append(brief, write); const from = make("p", "mail-as", `From ${account.address}`); actions.append(send, button("Not now", close));
+    help.append(field("What should the letter say?", brief), write); const from = make("p", "mail-as", `From ${account.address}`); actions.append(send, button("Not now", close));
     const more = make("details", "mail-cc"); more.open = !!values.cc; more.append(make("summary", "", "Add a copy to someone"), field("Copy to", cc));
-    form.append(make("h3", "", values.answers ? "Send this answer?" : "Send this?"), from); if (values.note) form.append(make("p", "mail-warn", values.note)); form.append(field("To", to), people, more, field("Subject", subject), help, field("Letter", text), problem, actions);
-    open = null; sheet(back(), form); render(); say(""); if (values.choices) choose(values.choices, values.wanted); if (values.brief && !values.text) void compose(); else (to.value ? text : to).focus();
+    // A letter with words in it asks to be sent. One not written yet says what it is.
+    const title = values.text || values.brief ? values.answers ? "Send this answer?" : "Send this?" : values.answers ? "Your answer" : "New letter";
+    form.append(make("h3", "", title), from); if (values.note) form.append(make("p", "mail-warn", values.note));
+    paper.append(field("To", to), people, more, field("Subject", subject), help, text); form.append(paper, problem, actions);
+    open = null; sheet(back(), form); root.dataset.sheet = "card"; render(); say(""); if (values.choices) choose(values.choices, values.wanted); if (values.brief && !values.text) void compose(); else (to.value ? text : to).focus();
   }
 
   // ── Accounts ────────────────────────────────────────────────
