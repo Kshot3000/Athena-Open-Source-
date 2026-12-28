@@ -236,6 +236,14 @@ reminder | remind me an hour before my flight tomorrow at 7am
 reminder | remind me 15 minutes before my 3pm call
 reminder | remind me tomorrow morning to email Dave
 reminder | what are my reminders
+mend | rename my dentist reminder to call Dr Lee
+mend | change my dentist reminder to say call Dr Lee
+mend | add bring the x-rays to my dentist reminder
+mend | skip my workout reminder tomorrow
+mend | don't remind me to take my pills tomorrow
+mend | pause my water reminder until Monday
+mend | turn off my alarm for tomorrow
+mend | turn my water reminder back on
 due | do I have any reminders today
 due | what's due tomorrow
 due | what do I have to do on Friday

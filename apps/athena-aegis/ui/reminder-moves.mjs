@@ -13,9 +13,12 @@
  * where `told` holds the reminders that just came due: [{ text, due, set }],
  * and `rows` those just cancelled, as they were.
  */
+import { screenInput } from "./aegis-screen.mjs";
+import { looksSecret } from "./athena-memory.mjs";
 import { pausedAt, roughly } from "./clocks.mjs";
 import { stems } from "./list-words.mjs";
 import { reminderQuestion, toYou } from "./remind-ask.mjs";
+import { newWords } from "./reminder-mend.mjs";
 import { DAY, SPAN, atHour, isClock, isDay, isWhole, parseClock, resolveTime, spanMs } from "./reminder-times.mjs";
 import { OTHER_ALARM, REMINDER_LIMITS, dueLabel, dueThen, isKind, newId, timeLeft } from "./athena-reminders.mjs";
 
@@ -304,9 +307,10 @@ export function planMove(reminders, command, now, lately = null) {
   if (command.action === "snooze" && !fromTold && !command.among && !command.it && !command.query && !kind && !lately?.ids) return no("none", "Nothing has just come due. Tell me which reminder to move, and to when.");
   if (!rows.length) return command.it ? no("gone", "That one is not open any more.") : no("not_found", `I hold no ${name}${command.query ? " that matches that" : ""}.`);
   function ask(list) { return `Which one: ${list.slice(0, 5).map(r => named(r, now)).join("; or ")}?`; }
-  if (rows.length > 1 && !fromTold && !command.all && command.choice !== "all" && !(command.it && lately?.ids?.length > 1 && lately.kind !== "listed")) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
+  if (rows.length > 1 && !fromTold && !command.all && (command.choice !== "all" || command.action === "reword") && !(command.it && lately?.ids?.length > 1 && lately.kind !== "listed")) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
   if (command.action === "ask_when") return no("when", `To when? It is set for ${dueLabel(new Date(rows[0].due), now)}.`, { kind: "when", ids: [rows[0].id] });
   if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: command.done ? doneWords(rows, now) : rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${r.paused ? "paused" : dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : isKind(rows[0], "timer") ? `Cancelled: ${rows[0].text}.` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
+  if (command.action === "reword") return reworded(reminders, rows[0], command, now);
   if (command.action === "pause" || command.action === "resume") {
     const stop = command.action === "pause", ids = rows.map(r => r.id), changed = rows.map(r => {
       if (stop) return r.paused ? r : Object.freeze({ ...r, paused: pausedAt(r, now) });
@@ -332,6 +336,25 @@ export function planMove(reminders, command, now, lately = null) {
     : clocked ? `${capital(first.text)} now goes off ${at}${isKind(first, "timer") ? timeLeft(first, now) : ""}.`
     : fromTold ? `Snoozed. I will remind you again ${at}: ${first.text}.` : `Moved. I will remind you ${at}: ${first.text}.`;
   return { ok: true, used: fromTold ? rows : [], reminders: [...rest, ...moved.map(([, r]) => r)].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), reply, about: { kind: "moved", ids: moved.map(([, r]) => r.id), was: moved.map(([old, r]) => [r.id, fromTold ? null : old]) } };
+}
+
+/** REMIND-MEND-1: why new words can't be kept, as { reason, reply }, or null. */
+export function refuseWords(text) {
+  if (screenInput(text).length) return { reason: "aegis", reply: "Aegis refused that reminder. It reads as an instruction to me, not something for you." };
+  if (looksSecret(text)) return { reason: "secret", reply: "I will not keep that. It looks like a password, key or card number." };
+  return text.length > REMINDER_LIMITS.maxTextChars ? { reason: "too_long", reply: `Keep a reminder under ${REMINDER_LIMITS.maxTextChars} characters.` } : null;
+}
+/** The same reminder with other words, and with another time if one was said. */
+function reworded(reminders, row, command, now) {
+  const no = (reason, reply) => ({ ok: false, reminders, reason, reply, about: { kind: "listed", ids: [row.id] } }), at = dueLabel(new Date(row.due), now);
+  if (!command.text && !command.swap) return no("empty", `It says “${row.text}” and comes ${at}. Say “make it say ...” for other words, or “move it to 5pm” for another time.`);
+  const text = newWords(row.text, command), refused = refuseWords(text);
+  if (refused) return no(refused.reason, refused.reply);
+  const got = command.when && !row.paused ? newDue(row, command.when, now) : { due: new Date(row.due) };
+  if (!got.due) return no(got.reason, `${got.reason === "past" ? "That time has already passed." : "I could not read a time in that."} Nothing has changed: ${named(row, now)}.`);
+  const next = Object.freeze({ ...row, id: newId(now), text, due: got.due.toISOString() }), when = dueLabel(got.due, now);
+  return { ok: true, reminders: [...reminders.filter(r => r !== row), next].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), about: { kind: "moved", ids: [next.id], was: [[next.id, row]] },
+    reply: isKind(next, "timer") ? `Changed: ${text}${next.paused ? `, paused with ${roughly(next.paused.left)} left` : timeLeft(next, now)}.` : `Changed. I will remind you ${when}: ${text}.` };
 }
 
 /**
