@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import shutil
 import re
+import struct
 import subprocess
 import sys
 import tarfile
@@ -388,7 +389,7 @@ def set_test_copy(config, on):
     return config + (TEST_ID if on else "")
 
 
-def stage(runtime, runtime_fast=None, variant="standard", test_copy=False):
+def stage(runtime, runtime_fast=None, variant="standard", test_copy=False, store=False):
     if variant not in VARIANTS:
         raise ValueError(f"Unknown phone variant: {variant}")
     check_runner(runtime)
@@ -453,10 +454,19 @@ def stage(runtime, runtime_fast=None, variant="standard", test_copy=False):
     # REMIND-CLOSED-1: a reminder or timer rings on the minute with Athena
     # closed. Android 13+ gives calendar and reminder apps the first one;
     # Android 12 knows only the second. Without them it can be minutes late.
-    if "android.permission.USE_EXACT_ALARM" not in masked(xml):
+    # PLAY-ALARM-1: Google Play keeps the first for apps whose main purpose is an
+    # alarm clock or a calendar, so the store's copy asks the owner for the second
+    # (MainActivity.askExactAlarms).
+    xml = re.sub(r'\s*<uses-permission\b[^>]*android\.permission\.(?:USE|SCHEDULE)_EXACT_ALARM["\'][^>]*>', "", xml)
+    if store:
+        additions.append('<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />')
+    else:
         additions.append('<uses-permission android:name="android.permission.USE_EXACT_ALARM" />')
-    if "android.permission.SCHEDULE_EXACT_ALARM" not in masked(xml):
         additions.append('<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />')
+    # PLAY-1: the template also offers the app to televisions, which Google Play
+    # reviews apart and only with a banner. She was never made for one.
+    xml = re.sub(r'\s*(?:<!--[^>]*TV[^>]*-->\s*)?<uses-feature\b[^>]*android\.software\.leanback["\'][^>]*>', "", xml)
+    xml = re.sub(r'\s*(?:<!--[^>]*TV[^>]*-->\s*)?<category\b[^>]*android\.intent\.category\.LEANBACK_LAUNCHER["\'][^>]*>', "", xml)
     # MEMORY-SHARE-1: "no cloud" has to hold for Android's own backup too,
     # which would copy the owner's notes and this phone's sharing key to
     # their Google account. An existing answer is replaced, not doubled.
@@ -494,12 +504,124 @@ def stage(runtime, runtime_fast=None, variant="standard", test_copy=False):
     # with the PC without a word. Until Athena asks, target Android 16.
     config = re.sub(r"targetSdk = 3[7-9]\b", "targetSdk = 36", config)
     config = set_test_copy(config, test_copy)
+    # Copied in by sherpa-onnx-sys during the build and never used (see UNUSED_SHERPA_JNI).
+    if "libsherpa-onnx-jni.so" not in config:
+        config += 'android.packaging.jniLibs { excludes.add("**/libsherpa-onnx-jni.so") }\n'
     if config != build.read_text():
         build.write_text(config)
+    # Only a bundle carries these from the start; pack() refuses to find them.
+    shutil.rmtree(bundle_assets(src), ignore_errors=True)
     if variant == "standard":
         stage_hexagon(src, activity)
     else:
         clear_stale_hexagon(src, activity)
+
+# PLAY-1: Google Play takes a bundle (.aab) and makes the phone's packages out of
+# it, so nothing can be put in afterwards the way pack() does. What pack() adds is
+# laid into the project before the build, and checked in the finished bundle.
+BUNDLE_NOTICES = "licenses/"
+
+def bundle_assets(src):
+    return src / "assets" / PREFIX.removeprefix("assets/").rstrip("/")
+
+def stage_bundle(src, notices, variant="standard"):
+    """Lay the variant word, the digests and the licences into the project."""
+    libs, dest = src / "jniLibs/arm64-v8a", bundle_assets(src)
+    shutil.rmtree(dest, ignore_errors=True)
+    (dest / BUNDLE_NOTICES).mkdir(parents=True)
+    def digest(name):
+        with (libs / name).open("rb") as f:
+            return sha(f)
+    (dest / "phone-variant").write_text(variant + "\n")
+    (dest / "runtime.sha256").write_text(digest("libathena_runner.so"))
+    if (libs / "libathena_runner_fast.so").is_file():
+        (dest / "runtime-fast.sha256").write_text(digest("libathena_runner_fast.so"))
+    if variant == "standard":
+        names = (*HEXAGON_LIB_SHA, *HEXAGON_COMPILED)
+        for name in HEXAGON_LIB_SHA:
+            if digest(name) != HEXAGON_LIB_SHA[name]:
+                raise ValueError(f"Staged Hexagon library differs from its pin: {name}")
+        (dest / "hexagon.sha256").write_text("".join(f"{digest(name)}  {name}\n" for name in names))
+    for i, notice in enumerate(notices):
+        shutil.copyfile(notice, dest / BUNDLE_NOTICES / f"{i}-{notice.name}")
+
+def page_size(data):
+    """The smallest alignment of a 64-bit ARM library's parts, from its ELF header."""
+    if data[:6] != b"\x7fELF\x02\x01" or data[18:20] != b"\xb7\x00":
+        return None  # The Hexagon processor's own files: no phone processor loads them.
+    at, size, count = struct.unpack_from("<Q", data, 32)[0], *struct.unpack_from("<HH", data, 54)
+    return min(struct.unpack_from("<Q", data, at + i * size + 48)[0] for i in range(count)
+               if struct.unpack_from("<I", data, at + i * size)[0] == 1)
+
+def check_bundle(path, variant="standard"):
+    """What pack() proves about a package, for a finished bundle."""
+    with ZipFile(path) as bundle:
+        names = bundle.namelist()
+        def read(name):
+            try:
+                return bundle.read("base/" + name)
+            except KeyError:
+                raise ValueError(f"The bundle lacks {name}")
+        if any(re.fullmatch(r"META-INF/.+\.(SF|RSA|EC|DSA)", n) for n in names):
+            raise ValueError("The bundle is signed already; only the owner's key signs it")
+        libs = [n for n in names if re.match(r"base/lib/", n)]
+        if other := [n for n in libs if not n.startswith("base/lib/arm64-v8a/")]:
+            raise ValueError("The bundle carries another processor's libraries: " + ", ".join(other))
+        if f"base/{UNUSED_SHERPA_JNI}" in names:
+            raise ValueError("The bundle carries the unused sherpa JNI bridge")
+        for name in VOICE_LIBS:
+            read(f"lib/arm64-v8a/{name}")
+        if read(PREFIX + "phone-variant") != (variant + "\n").encode():
+            raise ValueError("The bundle does not name its phone variant")
+        def same(asset, lib):
+            if hashlib.sha256(read(lib)).hexdigest() != read(asset).decode().strip():
+                raise ValueError(f"The bundle's {lib} is not the staged one")
+        same(PREFIX + "runtime.sha256", RUNNER)
+        if f"base/{RUNNER_FAST}" in names:
+            same(PREFIX + "runtime-fast.sha256", RUNNER_FAST)
+        if variant == "standard":
+            listed = dict(reversed(line.split("  ")) for line in read(PREFIX + "hexagon.sha256").decode().splitlines())
+            if set(listed) != set(HEXAGON_LIB_SHA) | set(HEXAGON_COMPILED):
+                raise ValueError("The bundle's Hexagon list is not whole")
+            for name, digest in listed.items():
+                if hashlib.sha256(read(f"lib/arm64-v8a/{name}")).hexdigest() != digest or HEXAGON_LIB_SHA.get(name, digest) != digest:
+                    raise ValueError(f"The bundle's Hexagon library is not the staged one: {name}")
+        if not any(n.startswith("base/" + PREFIX + BUNDLE_NOTICES) for n in names):
+            raise ValueError("The bundle carries no licences")
+        # Google Play refuses libraries that phones with 16 KB pages cannot load.
+        small = [n for n in libs if (page_size(bundle.read(n)) or 1 << 14) < 1 << 14]
+        if small:
+            raise ValueError("Not made for 16 KB pages: " + ", ".join(small))
+        manifest = read("manifest/AndroidManifest.xml")
+        for word in (b"USE_EXACT_ALARM", b"LEANBACK", b"REQUEST_INSTALL_PACKAGES", b"com.kshot.athenaaegissystems.qa"):
+            if word in manifest:
+                raise ValueError(f"The bundle's manifest says {word.decode()}")
+
+def reports_go_somewhere():
+    """Google Play wants a way to report an answer; src/report.rs needs its form."""
+    source = (APP / "src-tauri/src/report.rs").read_text(encoding="utf-8")
+    return all(re.search(rf'pub const {name}: &str = "[\w-]+";', source) for name in ("FORM", "ENTRY"))
+
+def make_bundle(args):
+    if args.out.exists():
+        raise ValueError("Choose a new output filename")
+    if not args.without_reports and not reports_go_somewhere():
+        raise ValueError("Google Play asks for a way to report an answer: fill in FORM and ENTRY in src-tauri/src/report.rs, or use --without-reports for a trial that is never uploaded")
+    cli = APP/"node_modules/.bin"/("tauri.cmd" if os.name=="nt" else "tauri")
+    if not PROJECT.exists():
+        subprocess.run([str(cli),"android","init","--ci"],cwd=APP,check=True)
+    stage(args.runtime, args.runtime_fast, args.variant, store=True)
+    stage_bundle(PROJECT/"app/src/main", args.notice, args.variant)
+    more = ["--config", json.dumps({"bundle": {"android": {"versionCode": args.version_code}}})] if args.version_code else []
+    built = PROJECT/"app/build/outputs/bundle/universalRelease/app-universal-release.aab"
+    built.unlink(missing_ok=True)
+    subprocess.run([str(cli),"android","build","--ci","--aab","--target","aarch64","--features","neural-voice,google-play",*more],cwd=APP,check=True)
+    check_bundle(built, args.variant)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(built, args.out)
+    with args.out.open("rb") as f:
+        print(json.dumps({"bundle_sha256": sha(f), "bundle_bytes": args.out.stat().st_size, "variant": args.variant,
+                          "reports": reports_go_somewhere()}))
 
 def write_model(archive, source, expected_bytes, expected_digest, chunk_size):
     digest = hashlib.sha256()
@@ -714,9 +836,19 @@ def main(argv=None):
         command.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
         command.add_argument("--alias",help="The key inside the keystore")
         command.add_argument("--notice",type=Path,action="append",required=True)
+    bundle_p=sub.add_parser("bundle",help="The unsigned .aab for Google Play")
+    for name in ("runtime","out"):
+        bundle_p.add_argument("--"+name,type=Path,required=True)
+    bundle_p.add_argument("--runtime-fast",type=Path)
+    bundle_p.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
+    bundle_p.add_argument("--notice",type=Path,action="append",required=True)
+    bundle_p.add_argument("--version-code",type=int,help="Google Play takes each number once; default: from the version")
+    bundle_p.add_argument("--without-reports",action="store_true",help="A trial build before the report form exists; never upload it")
     args=parser.parse_args(argv)
     if args.action=="stage":
         stage(args.runtime, args.runtime_fast, args.variant, args.test_copy)
+    elif args.action=="bundle":
+        make_bundle(args)
     else:
         if args.sign_later == bool(args.keystore and args.alias):
             parser.error("give --keystore and --alias, or --sign-later")

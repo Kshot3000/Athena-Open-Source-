@@ -60,6 +60,7 @@ import { afterRoutine, changeRoutine, endRoutine, missingThing, parseRoutineComm
 import { isClock, isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
+import { createReport } from "./report.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
 import { newWords, parseMendAsk, planOff } from "./reminder-mend.mjs";
@@ -1375,6 +1376,12 @@ function answerPager(thread,m){
   });
   box.append(before,place,after);return box;
 }
+// PLAY-REPORT-1: only a phone copy that has somewhere to send a report shows the button.
+let reports=null;
+if(platform==="android"&&!childHere&&nativeAvailable())globalThis.__TAURI__.core.invoke("report_ready").then(ready=>{
+  if(ready!==true)return;
+  reports=createReport(document,one=>globalThis.__TAURI__.core.invoke("report_answer",one));renderMessages();
+}).catch(()=>{});
 // Listen, Copy and Save or send for every answer; Try again for the newest one,
 // which asks Qwen the same message again. The answer it had stays one press away.
 function messageActions(thread,m){
@@ -1402,6 +1409,13 @@ function messageActions(thread,m){
     keep.setAttribute("aria-haspopup","menu");keep.setAttribute("aria-expanded","false");
     keep.addEventListener("click",()=>answerWays.show(keep,ways(),way=>useAnswer(way,thread,m)));
     bar.append(keep);
+  }
+  if(reports&&m.content){
+    const report=document.createElement("button");
+    report.type="button";report.className="message-action message-report";report.append(sign(document,"report"),"Report");
+    report.setAttribute("aria-label","Report this answer");
+    report.addEventListener("click",()=>reports.open(m.content));
+    bar.append(report);
   }
   const rang=m.source==="reminder"||m.source==="routine"?reminderAbout.get(m):null;
   if(rang?.mine?.text&&rang.told.includes(rang.mine)&&Date.now()-m.ts<TOLD_FOR_MS){
@@ -2981,7 +2995,20 @@ function reachChanged(message,reach){
   reachSaid=now;const was=inLanguage(reach),next=inLanguage(now);message.content=message.content.includes(was)?message.content.replace(was,next):`${message.content} ${next}`;persistConversations();renderAll();
 }
 const reminderReach=()=>whenLabel({enabled:state.reminderNotices,permission:state.noticesPermission,whenClosed:state.noticesClosed});
+// PLAY-ALARM-1: Android lets the owner decide whether an app may ring on the exact minute.
+let exactAlarms=null;
+async function readExactAlarms(){
+  if(platform!=="android"||!nativeAvailable()||childHere)return;
+  const before=exactAlarms,told=await globalThis.__TAURI__.core.invoke("exact_alarms").catch(()=>null);
+  exactAlarms=typeof told==="boolean"?told:null;
+  if(before===false&&exactAlarms)syncReminderNotices();
+  renderNoticeHint();
+}
+$("exact-alarms-ask").addEventListener("click",()=>void globalThis.__TAURI__.core.invoke("ask_exact_alarms").catch(()=>{}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void readExactAlarms();});
+void readExactAlarms();
 function renderNoticeHint(){
+  $("exact-alarms").hidden=!(state.reminderNotices&&exactAlarms===false);
   $("reminder-notices").checked=state.reminderNotices;
   $("reminder-notices").disabled=!nativeAvailable();
   $("reminder-notices-hint").textContent=noticeHint({enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission,whenClosed:state.noticesClosed});

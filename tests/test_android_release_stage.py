@@ -18,6 +18,7 @@ import shutil
 from pathlib import Path
 import tempfile
 import unittest
+import xml.etree.ElementTree
 from unittest.mock import patch
 from zipfile import ZipFile
 
@@ -169,6 +170,31 @@ class StageValidation(unittest.TestCase):
         for permission in ("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"):
             self.assertEqual(self.manifest.read_text().count(f'"android.permission.{permission}"'), 1)
         self.assertEqual(self.manifest.read_text().count("android.permission.SCHEDULE_EXACT_ALARM"), 1)
+
+    def test_the_copy_for_the_store_asks_for_the_other_alarm_and_no_television(self):
+        self.manifest.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <!-- AndroidTV support -->\n'
+            '    <uses-feature android:name="android.software.leanback" android:required="false" />\n'
+            '    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n'
+            '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n'
+            '    <application android:label="Athena"><activity android:configChanges="locale" android:name=".MainActivity"><intent-filter>\n'
+            '        <category android:name="android.intent.category.LAUNCHER" />\n'
+            '        <!-- AndroidTV support -->\n'
+            '        <category android:name="android.intent.category.LEANBACK_LAUNCHER" />\n'
+            '    </intent-filter></activity></application>\n</manifest>\n')
+        self.runtime.write_bytes(elf())
+        for _ in range(2):
+            module.stage(self.runtime, store=True)
+            text = self.manifest.read_text()
+            for word in ("USE_EXACT_ALARM", "leanback", "LEANBACK", "maxSdkVersion"):
+                self.assertNotIn(word, text)
+            self.assertEqual(text.count("SCHEDULE_EXACT_ALARM"), 1)
+            self.assertEqual(text.count("category.LAUNCHER"), 1)
+            xml.etree.ElementTree.fromstring(text)
+        module.stage(self.runtime)
+        self.assertEqual(self.manifest.read_text().count("USE_EXACT_ALARM"), 1, "the website's copy gets its own back")
 
     def test_the_home_network_stays_open_until_the_app_asks_for_it(self):
         self.runtime.write_bytes(elf())

@@ -51,14 +51,15 @@ const VERDICTS={
   looking:"One moment",current:"Athena is up to date",found:"There is an update",earlier:"There is an update",
   coming:"An update is on its way",ready:"The update is ready",updating:"Updating Athena",done:"All done",
   browser:"Your browser has it",failed:"Your version stays as it is",trouble:"Could not look just now",
-  hand:"Updates come by hand",stale:"It has been a while",never:"Not looked yet",
+  hand:"Updates come by hand",store:"Google Play does this",stale:"It has been a while",never:"Not looked yet",
 };
 function stateNow(){
   if(busy)return busy==="install"?"updating":"looking";
   if(autoChecking)return "looking";
   if(outcome)return outcome;
   if(!capabilities)return capabilityPending?"looking":"trouble";
-  if(!capabilities.enabled)return "hand";
+  // PLAY-1: a phone copy from the store is brought up to date by the store.
+  if(!capabilities.enabled)return onPhone()&&capabilities.message.startsWith("Google Play")?"store":"hand";
   if(heldVersion)return "ready";
   if(coming)return "coming";
   if(available?.available)return "found";

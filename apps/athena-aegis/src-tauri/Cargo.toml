@@ -12,6 +12,9 @@ default = []
 windows-msix = []
 # Opt-in only for verified, signed Windows releases with a pinned key.
 signed-updates = ["dep:tauri-plugin-updater"]
+# PLAY-1: the phone copy for Google Play. The store alone may update it, and it
+# leaves out the uncensored brain. The download from the website keeps both.
+google-play = []
 # ATHENA-VOICE-1: Athena's offline neural voice (Kokoro via sherpa-onnx).
 # KOKORO-BOTH-APPS-1 (Kyle, 2026-12-12: Kokoro in both apps, never the
 # bland standard PC voice; "KOKORO must work"): every app build script

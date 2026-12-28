@@ -56,8 +56,13 @@ impl PhoneVariant {
     /// PHONE-2B-1 (Kyle, 2026-12-23, "Its way to slow on 4b", then "Qwen3.5 2B"
     /// on a card): the 2B comes first. It runs on Hexagon, or on the CPU runner
     /// where Hexagon does not start.
-    pub fn brains(self) -> &'static [PhoneVariant] {
+    pub fn brains(self) -> &'static [PhoneVariant] { self.brains_in(cfg!(feature = "google-play")) }
+
+    /// PLAY-BRAINS-1: Google Play holds an app answerable for what its AI writes, so
+    /// the copy from the store leaves the uncensored 4B out.
+    fn brains_in(self, store: bool) -> &'static [PhoneVariant] {
         match self {
+            PhoneVariant::Standard if store => &[PhoneVariant::Middle, PhoneVariant::Lite, PhoneVariant::Standard],
             PhoneVariant::Standard => &[PhoneVariant::Middle, PhoneVariant::Lite, PhoneVariant::Standard, PhoneVariant::StandardFree],
             _ => &[PhoneVariant::Lite],
         }
@@ -153,6 +158,14 @@ pub fn parse_variant(text: &str) -> Result<PhoneVariant, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_copy_from_the_store_has_no_uncensored_brain() {
+        use PhoneVariant::{Lite, Standard};
+        assert!(Standard.brains_in(false).contains(&PhoneVariant::StandardFree));
+        assert!(!Standard.brains_in(true).contains(&PhoneVariant::StandardFree) && Standard.brains_in(true).len() == 3);
+        assert_eq!(Lite.brains_in(true), Lite.brains_in(false));
+    }
 
     #[test]
     fn only_the_two_known_words_select_a_variant() {

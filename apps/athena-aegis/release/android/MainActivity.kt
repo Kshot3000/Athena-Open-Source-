@@ -1,7 +1,12 @@
 package com.kshot.athenaaegissystems
 
+import android.app.AlarmManager
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebView
@@ -61,6 +66,22 @@ class MainActivity : TauriActivity() {
         runOnUiThread {
             if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    // PLAY-ALARM-1: from Android 12 on the owner decides whether an app may ring
+    // on the exact minute. Without it a reminder can come a few minutes late.
+    // Both are called by name from Rust (android_bundle.rs).
+    @Keep
+    fun exactAlarms(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    @Keep
+    fun askExactAlarms() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        runOnUiThread {
+            val page = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+            runCatching { startActivity(page) }
         }
     }
 

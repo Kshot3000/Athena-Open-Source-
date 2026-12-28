@@ -60,6 +60,14 @@ service made for programs (`src-tauri/src/search_key.rs`, `ui/search-key.mjs`).
 - A child's profile cannot see, change or use the key.
 - **Remove key** deletes the file. So does **Delete everything**.
 
+## Reporting an answer
+
+On a phone, **Report** under an answer opens a window that shows everything it
+will send: the reason, your own words, and her answer while its box is ticked,
+with the version of the app. It goes to a Google Form of the makers when you
+press Send, never before. Your question and the rest of the chat are not sent
+(`src-tauri/src/report.rs`, `ui/report.mjs`). The PC has no such button.
+
 ## What she remembers
 
 Each kind of thing the app stores has a line with its count, its own screen

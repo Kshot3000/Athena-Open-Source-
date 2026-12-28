@@ -239,3 +239,10 @@
 .skill-dialog textarea{resize:vertical}
 #skill-remove{margin-left:auto}
 #skill-status:empty{display:none}
+/* PLAY-REPORT-1: report an answer. */
+.report-dialog fieldset{margin:0 0 var(--a-gap-4);padding:0;border:0}
+.report-dialog legend{margin-bottom:var(--a-gap-1);color:var(--a-ink);font-weight:600}
+.report-dialog h2{font-size:calc(var(--a-u)*1.5)}
+.report-dialog label:has(input){display:flex;align-items:center;gap:var(--a-gap-2);min-height:44px;margin:0;font-weight:400;cursor:pointer}
+.report-dialog blockquote{box-sizing:border-box;max-height:calc(var(--a-u)*7);margin:0 0 var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-3);overflow:auto;border-left:2px solid var(--a-light);background:var(--a-card);color:var(--a-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.report-dialog [role=status]:empty{display:none}

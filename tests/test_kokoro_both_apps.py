@@ -59,6 +59,7 @@ class CliRequirementTests(unittest.TestCase):
     def test_android_build_enables_the_engine_and_checks_voice_first(self):
         source = (APP / "release/build_android.py").read_text()
         self.assertIn('"--features","neural-voice"', source)
+        source = source[source.index("def main("):]  # the bundle for the store carries no voice files
         self.assertLess(source.index("check_voice_dir(args.voice)"),
                         source.index('"android","build"'))
 

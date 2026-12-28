@@ -182,7 +182,7 @@ export async function answerSetting({ set, to, name = "", kin = "" }, host) {
     case "rename": return "Tell me the name too, like this: call this chat Garden.";
     case "models": {
       if (to === "delete") return host.toModels(`You can delete ${BRAINS[name]?.name ?? name} under Models in Settings.`);
-      if (to === "free") return host.toModels("The uncensored versions are under Models in Settings. They are for adults only.");
+      if (to === "free") return host.phone ? host.toModels("Where this copy has uncensored versions, they are under Models in Settings. They are for adults only.") : host.toModels("The uncensored versions are under Models in Settings. They are for adults only.");
       if (to === "far") return host.toModels(kin && !host.phone ? `${name} runs only on its maker's computers, so I can't think with it. ${BRAINS[kin].name} is by the same maker and runs on this device.` : `${name} runs only on its maker's computers, so I can't think with it. The ones that run on this device are under Models in Settings.`);
       if (to === "unlisted") return host.phone ? host.toModels(`${name} does not run in this phone app.`) : host.toModels(`${name} is not on my list. I can look for it on Hugging Face, where people share free models.`, null, name);
       if (to === "hub") return host.phone ? host.toModels("Looking for more models works on a PC. The brains for this phone are under Models in Settings.")

@@ -279,6 +279,9 @@ id with `-uncensored` behind it.
   They are never a default, never "best for this PC", never offered during set-up,
   and never downloaded from the chat. A child's profile always gets the ordinary
   brain (`brain_for` in `pc_models.rs`, `brain_of` in `phone_variant.rs`).
+- **Not in the phone copy from Google Play** (PLAY-BRAINS-1, 2026-12-28), whose rules
+  hold an app answerable for what its AI writes. `brains_in` in `phone_variant.rs`
+  leaves it out there; the PC and the phone download from the website keep it.
 - **`kin`** maps each one to its ordinary brain, so prompts, tools, sampling and
   Hexagon treat the two the same. Her approvals, folder limits and native checks do
   not depend on the brain.

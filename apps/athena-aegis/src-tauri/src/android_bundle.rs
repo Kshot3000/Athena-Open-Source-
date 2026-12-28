@@ -48,6 +48,25 @@ pub fn keep_awake(on: bool) {
     }
 }
 
+/// PLAY-ALARM-1: whether reminders may ring on the exact minute. None when the
+/// phone does not say.
+pub fn exact_alarms() -> Option<bool> {
+    let screen = SCREEN.lock().ok()?;
+    let (vm, activity) = screen.as_ref()?;
+    let mut env = vm.attach_current_thread().ok()?;
+    let told = env.call_method(activity, "exactAlarms", "()Z", &[]).and_then(|answer| answer.z());
+    if told.is_err() { let _ = env.exception_clear(); }
+    told.ok()
+}
+
+/// Opens Android's own page for it. The owner decides there.
+pub fn ask_exact_alarms() {
+    let Ok(screen) = SCREEN.lock() else { return };
+    let Some((vm, activity)) = screen.as_ref() else { return };
+    let Ok(mut env) = vm.attach_current_thread() else { return };
+    if env.call_method(activity, "askExactAlarms", "()V", &[]).is_err() { let _ = env.exception_clear(); }
+}
+
 /// PHONE-SMALL-1: a full package carries this file of a pack; the small one
 /// carries none, and the app downloads them instead.
 pub fn carries(kind: &str, name: &str) -> bool {

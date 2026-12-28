@@ -47,6 +47,7 @@ mod map_route;
 mod maps;
 mod maps_shelf;
 mod reply_text;
+mod report;
 mod stream_gate;
 mod agent_tools;
 mod tool_runner;
@@ -430,6 +431,20 @@ fn verify_engine(runtime: &Path) -> Result<(), String> {
     #[cfg(not(target_os = "android"))]
     if let Some(checked) = packs::verify_runtime(runtime) { return checked; }
     verify_file(runtime, &expected_artifact_hash("runtime_sha256")?)
+}
+
+/// PLAY-ALARM-1: None on a PC, where Windows keeps the time itself.
+#[tauri::command]
+fn exact_alarms() -> Option<bool> {
+    #[cfg(target_os = "android")]
+    { android_bundle::exact_alarms() }
+    #[cfg(not(target_os = "android"))]
+    { None }
+}
+#[tauri::command]
+fn ask_exact_alarms() {
+    #[cfg(target_os = "android")]
+    android_bundle::ask_exact_alarms();
 }
 
 #[cfg(target_os = "android")]
@@ -3210,6 +3225,7 @@ pub fn run() {
             let _ = (window, event);
         })
         .invoke_handler(profiles::guarded(tauri::generate_handler![
+            report::report_ready, report::report_answer, exact_alarms, ask_exact_alarms,
             profiles::profile_list, profiles::profile_switch, profiles::profile_add, profiles::profile_remove, profiles::profile_pin, profiles::profile_rename,
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,

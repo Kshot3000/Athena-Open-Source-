@@ -20,7 +20,7 @@ pub struct UpdateCapability {
 #[tauri::command]
 pub fn app_update_capability(app: AppHandle) -> UpdateCapability {
     #[cfg(target_os = "android")]
-    let enabled = phone::is_public(&app);
+    let enabled = !cfg!(feature = "google-play") && phone::is_public(&app);
     #[cfg(not(target_os = "android"))]
     let enabled = cfg!(all(target_os = "windows", feature = "signed-updates"));
     UpdateCapability {
@@ -34,12 +34,19 @@ pub fn app_update_capability(app: AppHandle) -> UpdateCapability {
             "Athena can keep herself up to date. Every update must carry the signature this copy was built to trust."
         } else if cfg!(all(target_os = "windows", feature = "windows-msix")) {
             "Open the newer signed PC installer supplied with your installation access. Windows App Installer verifies the publisher and offers to update this installation."
+        } else if cfg!(all(target_os = "android", feature = "google-play")) && !test_copy(&app) {
+            "Google Play keeps Athena up to date. Turn automatic updates on there and nothing is left for you to do."
         } else if cfg!(target_os = "android") {
             "This is a test copy. Newer test copies are installed by hand."
         } else {
             "This copy does not update itself. It was built without an update key, so newer versions are installed by hand."
         },
     }
+}
+
+/// Test copies have an app id of their own and never become the public app.
+fn test_copy(app: &AppHandle) -> bool {
+    app.path().app_data_dir().map_or(true, |dir| dir.components().any(|part| part.as_os_str() == "com.kshot.athenaaegissystems.qa"))
 }
 
 /// ANDROID-RELEASE-1: a phone reads which version is newest, and its own browser
@@ -101,13 +108,12 @@ pub mod phone {
 
         static FOUND: Mutex<Option<String>> = Mutex::new(None);
 
-        /// Test copies have an app id of their own and never become the public app.
-        pub fn is_public(app: &AppHandle) -> bool {
-            app.path().app_data_dir().is_ok_and(|dir| !dir.components().any(|part| part.as_os_str() == "com.kshot.athenaaegissystems.qa"))
-        }
+        pub fn is_public(app: &AppHandle) -> bool { !crate::updates::test_copy(app) }
 
         #[tauri::command]
         pub async fn check_app_update(app: AppHandle) -> Result<Available, String> {
+            // Google Play's rules: an app from the store is updated by the store alone.
+            if cfg!(feature = "google-play") { return Err("Google Play keeps Athena up to date.".into()); }
             if !is_public(&app) { return Err("This is a test copy.".into()); }
             let failed = |_| "Athena's release page did not answer.".to_string();
             let feed = reqwest::Url::parse(FEED).map_err(|_| "Athena's release page did not answer.")?;
