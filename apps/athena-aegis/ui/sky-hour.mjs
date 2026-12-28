@@ -25,7 +25,7 @@ const BLUSH = { morning: [.225, .11, .195], evening: [.245, .075, .16], violet: 
 const HIGH = { violet: [.018, .012, .050], day: [.008, .040, .085] };
 
 /** The sky as it has always been: deep night with no Moon. */
-export const PLAIN = Object.freeze({ low: [0, 0, 0], blush: [0, 0, 0], high: [0, 0, 0], sun: .8, stars: 1, moon: 0 });
+export const PLAIN = Object.freeze({ low: [0, 0, 0], blush: [0, 0, 0], high: [0, 0, 0], sun: .8, stars: 1, moon: 0, aurora: 0, river: 0 });
 
 /**
  * The light in the sky for a height of the Sun in degrees.
@@ -62,6 +62,8 @@ export function hourOf(sky, near, morning) {
     ...lightOf(sky.sunAlt, morning),
     // Up, and no longer in the haze. By day it is as pale as it is outside.
     moon: rise(-.5, 5, Moon.alt) * (1 - .55 * rise(-6, 6, sky.sunAlt)),
+    // As bright as it is in a dark sky, for the skies of skies.mjs.
+    full: rise(-.5, 5, Moon.alt),
     face: [near.east, near.pole, near.prime].flatMap(turn), sunward: turn(near.sun),
     lit: Moon.lit, alt: Moon.alt, az: Moon.az, south: sky.place.lat < 0, phase: sky.moonPhase
   };
@@ -85,7 +87,7 @@ export function moonSpot({ alt, az, south = false }, room, radius) {
 export function easeSky(now, next, much) {
   const to = (a, b) => a + (b - a) * much;
   const mix = name => now[name].map((n, i) => to(n, next[name][i]));
-  return { ...next, low: mix("low"), blush: mix("blush"), high: mix("high"), sun: to(now.sun, next.sun), stars: to(now.stars, next.stars), moon: to(now.moon, next.moon) };
+  return { ...next, low: mix("low"), blush: mix("blush"), high: mix("high"), sun: to(now.sun, next.sun), stars: to(now.stars, next.stars), aurora: to(now.aurora ?? 0, next.aurora ?? 0), river: to(now.river ?? 0, next.river ?? 0), moon: to(now.moon, next.moon) };
 }
 
 /**

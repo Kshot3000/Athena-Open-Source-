@@ -491,6 +491,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-voice"
   },
   {
+    "name": "Home sky",
+    "description": "Choose the sky behind the home screen: the real one, stars, the Milky Way, northern lights, dawn or sunset",
+    "target": "nav-skies"
+  },
+  {
     "name": "Which voice",
     "description": "Choose one of eight voices for Athena, British or American",
     "target": "nav-voices"
