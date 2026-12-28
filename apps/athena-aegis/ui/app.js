@@ -56,12 +56,13 @@ import { splitAsks } from "./two-asks.mjs";
 import { timersApart } from "./timer-words.mjs";
 import { timesApart } from "./times-apart.mjs";
 import { afterRoutine, changeRoutine, endRoutine, missingThing, parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
-import { isDay } from "./reminder-times.mjs";
+import { isClock, isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
-import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
+import { newWords, parseMendAsk, planOff } from "./reminder-mend.mjs";
+import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, refuseWords, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
 import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
@@ -119,7 +120,7 @@ import { createTones } from "./tones.mjs";
 import { createBell, parseStopwatchAsk, planWatch, splitPaused, withPaused } from "./clocks.mjs";
 import { createClocks } from "./clocks-view.mjs";
 import { remindOffer, takesOffer } from "./remind-offer.mjs";
-import { whenHere } from "./routine-words.mjs";
+import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
@@ -1413,7 +1414,8 @@ function messageActions(thread,m){
     if(step.thing)go.translate=false;
     go.addEventListener("click",()=>{
       const options={keepDraft:el.prompt.value};
-      if(step.move)handleMoveRequest(step.move,step.said,thread,options);
+      if(step.off)handleMend(step.off,step.said,thread,options);
+      else if(step.move)handleMoveRequest(step.move,step.said,thread,options);
       else if(step.once)handleRoutineCommand({action:"once",id:step.once},step.said,thread,options);
       else carryOut(step.order,step.said,thread,options);
     });
@@ -1633,7 +1635,7 @@ function cancelEdit(announce){
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
 const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseChangeAsk(text,new Date(),book.events(),calendarLately())||parseEntryAsk(text,new Date())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
-const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),openReminders())||(stopwatchAsk(text)?{action:"stopwatch"}:null)||timersApart(text)||timesApart(text,new Date())||toOpenAsk(text)||parseDueAsk(text,new Date())||doneSaid(text);
+const listOrMove=text=>parseMendAsk(text,new Date(),mendHere())||parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),openReminders())||(stopwatchAsk(text)?{action:"stopwatch"}:null)||timersApart(text)||timesApart(text,new Date())||toOpenAsk(text)||parseDueAsk(text,new Date())||doneSaid(text);
 // Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
 const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
 const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks)||reminderInTongue(raw,new Date(),language));};
@@ -2866,7 +2868,7 @@ const share=createMemoryShare({
 let stopped=[];
 const reminders=createReminders($("reminders"),{
   now:()=>new Date(),reminders:()=>state.reminders,
-  routines:()=>state.routines.map(routine=>({id:routine.id,when:whenHere(routine),what:whatWords(routine)})),
+  routines:()=>state.routines.map(routine=>({id:routine.id,when:whenHere(routine)+offHere(routine),what:whatWords(routine)})),
   add(command){
     const now=new Date(),reach=reminderReach();
     const plan=command.action==="set"?planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach})
@@ -3204,9 +3206,48 @@ function nextOf(open,repeating,kind,now){
   const [next]=[...once,...again].sort((a,b)=>+new Date(a.due)-+new Date(b.due));
   return next&&{...next,reply:`Your next ${kind||"reminder"} is ${dueLabel(new Date(next.due),now)}: ${next.text}.${next.routine?` It comes ${whenWords(next.routine)}.`:""}`};
 }
+/** REMIND-MEND-1: what "it" means and which ones she holds, for "make it say call dad" and "skip it tomorrow". */
+function mendHere(){
+  const routine=routineLately();
+  // After a calendar answer "it" may be the entry.
+  return {open:openReminders(),repeats:state.routines.filter(r=>r.kind==="say"),routine:routine?.kind==="say"?routine:null,lately:calendarLately()?null:reminderLately()};
+}
+/** Her answer about one that repeats: "it" means that one next, and "undo" brings back `was`. */
+function tellRoutine(content,reply,{about=null,routine=null,was=null},t,options){
+  const message=answerReminder(content,reply,about,t,options);
+  if(routine)routineAbout.set(message,routine.id);
+  if(was)routineWas.set(message,{routine:was});
+  sayReminder(message);
+}
+function handleMend(command,content,t,options={}){
+  if(command.action==="reword"){
+    if(command.id)rewordRoutine(state.routines.find(r=>r.id===command.id),command,content,t,options);
+    else handleMoveRequest(command,content,t,options);
+    return;
+  }
+  const now=new Date(),plan=planOff(state.routines,openReminders(now),command,now);
+  // One that comes a single time on that very day is cancelled, and can be put back.
+  if(plan.once){handleMoveRequest({action:"drop",among:plan.once.map(r=>r.id),...(command.all?{choice:"all"}:{})},content,t,options);return;}
+  if(plan.ok){state.routines=plan.routines;void persistRoutines();}
+  tellRoutine(content,plan.reply,plan,t,options);
+}
+/** Other words for one that repeats. A habit's reminder keeps the habit's name, by which the habit finds it. */
+function rewordRoutine(routine,command,content,t,options){
+  if(!routine)return tellRoutine(content,"That one is gone already.",{},t,options);
+  if(bellIsHabit(routine))return tellRoutine(content,`That reminder belongs to your habit “${routine.text}”. Give the habit another name under Habits, and the reminder goes along.`,{routine},t,options);
+  if(!command.text&&!command.swap)return tellRoutine(content,`It says “${routine.text}” and comes ${whenWords(routine)}. Say “make it say ...” for other words, or “make it 5pm” for another time.`,{routine},t,options);
+  // "Take my vitamins at 9": a clock is its new time, any other day stays in the words.
+  const now=new Date(),clocked=command.when&&isClock(command.when.to)&&routine.times.length===1,words=newWords(routine.text,command.when&&!clocked?{...command,text:`${command.text} ${command.when.to}`}:command),refused=refuseWords(words);
+  if(refused)return ["aegis","secret"].includes(refused.reason)?rejectLocalCommand(refused,t,options):tellRoutine(content,refused.reply,{routine},t,options);
+  const due=clocked?newDue({text:routine.text,due:nextTimes(routine,now,1)[0]},command.when,now).due:null;
+  const plan=changeRoutine(state.routines,routine,{text:words,...(due?{times:[due.getHours()*60+due.getMinutes()]}:{})},now);
+  if(plan.ok){state.routines=plan.routines;void persistRoutines();}
+  tellRoutine(content,plan.reply,{routine:plan.routine,was:plan.ok?routine:null},t,options);
+}
 function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)){
   const now=new Date(),known=command.action==="snooze"&&!command.it&&!lately?.told?{...lately,told:toldJust(t)}:lately;
   const plan=planMove(openReminders(now),command,now,known);
+  if(command.action==="reword"&&["aegis","secret"].includes(plan.reason))return rejectLocalCommand(plan,t,options);
   let {reply,about}=plan;
   if(plan.ok){
     keepOpen(plan.reminders);
@@ -3215,6 +3256,10 @@ function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)
   }else if(plan.reason==="not_found"){
     // One that repeats keeps its days and gets another time of day.
     const say=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)),picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},routine=picked.routine;
+    if(command.action==="reword"&&(routine||picked.reply&&command.query)){
+      if(routine)rewordRoutine(routine,command,content,t,options);else tellRoutine(content,picked.reply,{},t,options);
+      return;
+    }
     if(routine){
       const got=command.when&&routine.times.length===1?newDue({text:routine.text,due:nextTimes(routine,now,1)[0]},command.when,now):{},same=got.due&&command.when.to&&isDay(command.when.to);
       if(!got.due||same)reply=`That one repeats ${whenWords(routine)}. ${routine.times.length>1?"Cancel it and tell me the new times.":"Tell me another time of day for it."}`;
@@ -5131,6 +5176,7 @@ const habits=createHabits({storage:deviceStorage(),changed(before,after){
   for(const {id} of after){const bell=habitBells.get(id);if(!bell||before.some(was=>was.id===id))continue;habitBells.delete(id);if(!state.routines.some(r=>r.id===bell.id)){state.routines=[...state.routines,bell];moved=true;}}
   if(moved)void persistRoutines();
 }});
+function bellIsHabit(routine){return habits.list.some(habit=>bellOf(habit.name)===routine);}
 const habitsView=createHabitsView($("habits"),{habits,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,reminder:habit=>bellOf(habit.name)?.times[0]??null,
   remind(habit,minutes){
     const old=bellOf(habit.name),others=state.routines.filter(r=>r!==old);
@@ -6063,6 +6109,9 @@ async function sendMessage(options={}){
   if(watchAsk){const wt=current();if(wt)handleStopwatch(watchAsk,content,wt,options);return;}
   // Before one-time reminders, which would only say that they can't repeat.
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
+  // REMIND-MEND-1: "don't remind me to take my pills tomorrow" skips one day, before it could read as "never again".
+  const mendAsk=task||about||state.editing||options.replaceTail||options.restoreOnFailure||filled?null:parseMendAsk(said,new Date(),mendHere());
+  if(mendAsk){const nt=current();if(nt)handleMend(mendAsk,content,nt,options);return;}
   const routineCommand=!task&&(repeatThat(said,spoken)??(options.replaceTail||options.restoreOnFailure||state.editing?null:afterRoutine(said,routineLately(),new Date(),{was:routineWas.get(current()?.messages.at(-1)),told:!!reminderLately()?.told}))??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
@@ -7581,7 +7630,7 @@ mountModelsPage();
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
-  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
+  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,

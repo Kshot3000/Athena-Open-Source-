@@ -99,6 +99,17 @@ A line under the Ask bar that says why something could not be done ("That time h
 
 The rules are in `ui/reminder-moves.mjs`. Her model has no part in it.
 
+## Other words, a day off, a pause (REMIND-MEND-1, 2026-12-27)
+
+"Change my dentist reminder to say call Dr Lee" was answered with "I could not read a time in that", and "don't remind me to take my pills tomorrow" with "I hold no reminder like that".
+
+- **Its words:** "rename my dentist reminder to call Dr Lee", "add bring the x-rays to my dentist reminder", "rename my laundry timer to towels". The time stays, unless a new one is said along: "change it to call Dr Lee tomorrow at 3". Right after she spoke of one, "make it say call dad" and "dad, not mom" mean that one. "Undo" brings the old words back. A habit's reminder keeps the habit's name.
+- **A day off, for one that repeats:** "skip my pill reminder tomorrow", "don't remind me to take my pills today", "turn off my alarm for tomorrow", "no water reminders this weekend". She says when it comes next. One that comes a single time, on that very day, is cancelled instead, with *Put it back*.
+- **A pause:** "pause my water reminder until Monday", "pause my reminders for a week". It comes back by itself. Without an end she asks until when. "Turn my water reminder back on" ends it early. "My reminders" leaves the alarms ringing and names the single ones still set for those days.
+- The Reminders window and "what are my reminders" say which ones rest and until when.
+
+English only. The rules are in `ui/reminder-mend.mjs`, the days off are kept with the [routine](ROUTINES.md) as `off`. Proofs: `tests/reminder-mend.test.mjs`, `tests/reminder-mend-browser.mjs` (PC and phone size). Not seen on a real PC or phone (PC_TEST 4.309).
+
 ## Timers and the stopwatch
 
 What counts stands above the Ask bar, on the main screen and in every chat: each timer with the time it has left, and the stopwatch. Two signs beside it pause it and stop it. The row is only there while something counts.

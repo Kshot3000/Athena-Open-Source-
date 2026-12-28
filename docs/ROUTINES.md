@@ -42,6 +42,8 @@ The rules for what repeats are in `ui/routine-rules.mjs`. Proofs: `tests/routine
 
 She repeats the days, the time and what she will do. "What are my routines?" lists them, "run my morning routine" does one now, "cancel the routine about the news" ends one. "Remind me to take my antibiotic twice a day for 10 days" and "every day at 8 until sunday" end by themselves after the last day. Right after she took one on, "only till sunday" gives it a last day and "cancel that" drops it. They are also under **Memory**, and each is an orb in the Constellation.
 
+"Skip my pill reminder tomorrow" and "pause my water reminder until Monday" leave days out: [a day off, a pause](REMINDERS.md#other-words-a-day-off-a-pause-remind-mend-1-2026-12-27).
+
 ## When the time comes
 
 - **A look-up** needs Athena running: open, minimized or [by the clock](STAY_READY.md). She goes through the parts one after the other in a chat called "Your routines", and speaks if her voice is on. Views she opens for one part are put away before the next.

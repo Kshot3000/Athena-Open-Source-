@@ -395,7 +395,7 @@ function safeStep(ask, now) {
   const memory = parseMemoryCommand(ask), reminder = parseReminderCommand(ask, now), routine = NEVER.test(ask) || CANCEL.test(ask) || CANCEL_ALL.test(ask) || RUN.test(ask) || NO_MORE.test(ask);
   return !routine && (!memory || !/remember|forget/.test(memory.action)) && (!reminder || reminder.action === "list");
 }
-function dayWords(at, now) {
+export function dayWords(at, now) {
   const start = date => new Date(date.getFullYear(), date.getMonth(), date.getDate()), away = Math.round((start(at) - start(now)) / 86_400_000);
   const far = away > 7 ? `, ${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", ...(away > 300 ? { year: "numeric" } : {}) }).format(at)}` : "";
   return `${away === 0 ? "today" : away === 1 ? "tomorrow" : `on ${DAYS[at.getDay()]}${far}`} at ${clock(at.getHours() * 60 + at.getMinutes())}`;
@@ -407,10 +407,12 @@ export function findRoutines(routines, query, only) {
   return routines.filter(routine => {
     if (only && routine.kind !== only) return false;
     const about = `${whatWords(routine)} ${routine.steps.map(step => step.ask).join(" ")} ${whenWords(routine)} ${routine.times.map(partOf).join(" ")} daily`.toLowerCase();
-    return words.every(word => about.includes(word));
+    // "My workout reminder" is the one to "work out", "my pills" the one to "take a pill".
+    const joined = about.replace(/[^\p{L}\p{N}]/gu, "");
+    return words.every(word => about.includes(word) || word.length > 5 && joined.includes(word) || word.length > 3 && /s$/.test(word) && about.includes(word.slice(0, -1)));
   });
 }
-export const routineLine = routine => `${whenWords(routine)[0].toUpperCase()}${whenWords(routine).slice(1)}: ${whatWords(routine)}`;
+export const routineLine = (routine, now = new Date()) => `${whenWords(routine)[0].toUpperCase()}${whenWords(routine).slice(1)}: ${whatWords(routine)}${offWords(routine, now) && ` (${offWords(routine, now)})`}`;
 export function routineListReply(routines) {
   if (!routines.length) return `You have no routines yet. ${HELP}`;
   return [`You have ${routines.length} ${routines.length === 1 ? "routine" : "routines"}, kept on this device:`, ...routines.map(routine => `- ${routineLine(routine)}`)].join("\n");
@@ -423,13 +425,42 @@ export function pickRoutine(routines, { query, only }) {
   return { reply: hits.length ? `Which one do you mean?\n${hits.map(routine => `- ${routineLine(routine)}`).join("\n")}` : `I have no routine like that. ${routineListReply(routines)}` };
 }
 
+// ---- days off ----
+// REMIND-MEND-1: `off` holds the days on which one that repeats does not come, as
+// [first, last]. It is only there while such days are ahead or not yet told over,
+// and a copy that does not know it simply reminds on those days too.
+const MOST_OFF = 12, isOff = (off, key) => off.some(([first, last]) => key >= first && key <= last);
+const lengthOf = ([first, last]) => Math.round((dayFrom(last) - dayFrom(first)) / 86_400_000) + 1;
+const tidyOff = (off, last) => (Array.isArray(off) ? off : []).filter(days => Array.isArray(days) && days.length === 2 && days.every(day => typeof day === "string" && DAY_KEY.test(day)) && days[0] <= days[1] && lengthOf(days) <= 400 && days[1] >= last).slice(-MOST_OFF);
+const withOff = (routine, off) => { const { off: old, ...kept } = routine; return freeze(off.length ? { ...kept, off } : kept); };
+/** The routine without its times on those days: { routine }, { over } when none would be left, or {} when it does not come then. */
+export function setOff(routine, days, now) {
+  // From now on, so that one that is just due is still told.
+  const start = new Date(Math.max(now, dayFrom(days[0]))), at = nextTimes(routine, new Date(start.getTime() - (start > now ? 1 : 0)), 1)[0];
+  if (!at || dayKey(at) > days[1]) return {};
+  const next = withOff(routine, [...tidyOff(routine.off, dayKey(new Date(routine.last))), days].slice(-MOST_OFF));
+  return nextTimes(next, now, 1).length ? { routine: next } : { over: true };
+}
+/** Back to all its days. What it would have said meanwhile is over. */
+export const clearOff = (routine, now) => withOff({ ...routine, last: now.toISOString() }, []);
+/** The days off that come first, today's too, or null. */
+export const nextOff = (routine, now) => { const today = dayKey(now); return (routine.off ?? []).filter(([, last]) => last >= today).sort((a, b) => (a[0] < b[0] ? -1 : 1))[0] ?? null; };
+/** "not tomorrow" and "paused until Monday, January 4" for the days off that come first, or "". `named` says which ones. */
+export function offWords(routine, now = new Date(), named = null) {
+  const today = dayKey(now), days = named ?? nextOff(routine, now); if (!days) return "";
+  const tomorrow = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), say = date => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(date), [first, last] = days, end = dayFrom(last), back = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
+  if (first === last) return first === today ? "not today" : first === tomorrow ? "not tomorrow" : `not on ${say(end)}`;
+  return first <= today ? `paused until ${say(back)}` : `not from ${say(dayFrom(first))} to ${say(end)}`;
+}
+
 // ---- time ----
 function occurrences(routine, now, step, count) {
-  const found = [], first = routine.every ? dayFrom(routine.from) : null, from = step > 0 && first > now ? first : now;
-  for (let day = 0, most = daysFor(routine, count); day < most && found.length < count; day++) {
+  const found = [], first = routine.every ? dayFrom(routine.from) : null, from = step > 0 && first > now ? first : now, off = routine.off ?? [];
+  // REMIND-MEND-1: past the days off as far as it takes to find the next ones.
+  for (let day = 0, most = daysFor(routine, count + off.length) + off.reduce((sum, days) => sum + lengthOf(days), 0); day < most && found.length < count; day++) {
     const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + day * step);
     if (step < 0 && date < first) break;
-    if (!fallsOn(routine, date) || routine.until && dayKey(date) > routine.until) continue;
+    if (!fallsOn(routine, date) || routine.until && dayKey(date) > routine.until || isOff(off, dayKey(date))) continue;
     const times = step > 0 ? routine.times : routine.times.toReversed();
     for (const minutes of times) {
       const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60);
@@ -481,7 +512,7 @@ export function routineNotices(routines, now) {
 }
 
 // ---- storage ----
-const freeze = routine => Object.freeze({ ...routine, steps: Object.freeze(routine.steps.map(Object.freeze)), days: Object.freeze([...routine.days]), times: Object.freeze([...routine.times]) });
+const freeze = routine => Object.freeze({ ...routine, ...(routine.off ? { off: Object.freeze(routine.off.map(days => Object.freeze([...days]))) } : {}), steps: Object.freeze(routine.steps.map(Object.freeze)), days: Object.freeze([...routine.days]), times: Object.freeze([...routine.times]) });
 const text = (value, most) => typeof value === "string" && Boolean(value.trim()) && value.length <= most;
 const sorted = (list, most, top) => Array.isArray(list) && list.length > 0 && list.length <= most && list.every((item, index) => Number.isInteger(item) && item >= 0 && item < top && (!index || item > list[index - 1]));
 const DAY_KEY = /^20\d\d-[01]\d-[0-3]\d$/;
@@ -493,8 +524,8 @@ function readRoutine(raw, now) {
   const words = [raw.kind === "say" ? raw.text : "", ...steps.flatMap(step => [step.label, step.ask])];
   if (words.some(word => screenInput(word).length || looksSecret(word))) return null;
   // A clock that was once wrong must not silence a routine for good.
-  const last = Math.min(Date.parse(raw.last), now.getTime());
-  return freeze({ id: raw.id, kind: raw.kind, text: raw.kind === "say" ? raw.text : "", steps: steps.map(({ label, ask }) => ({ label, ask })), days: raw.days, times: raw.times, made: raw.made, last: new Date(last).toISOString(), ...(raw.until ? { until: raw.until } : {}), ...(raw.every ? { every: tidyRule(raw.every), from: raw.from } : {}) });
+  const last = Math.min(Date.parse(raw.last), now.getTime()), off = tidyOff(raw.off, dayKey(new Date(last)));
+  return freeze({ id: raw.id, kind: raw.kind, text: raw.kind === "say" ? raw.text : "", steps: steps.map(({ label, ask }) => ({ label, ask })), days: raw.days, times: raw.times, made: raw.made, last: new Date(last).toISOString(), ...(raw.until ? { until: raw.until } : {}), ...(raw.every ? { every: tidyRule(raw.every), from: raw.from } : {}), ...(off.length ? { off } : {}) });
 }
 export function decodeRoutines(raw, now = new Date()) {
   if (raw == null) return { routines: [], problem: null };

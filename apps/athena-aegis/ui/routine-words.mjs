@@ -5,6 +5,7 @@
  */
 import { LOCALE, inLanguage, language } from "./language.mjs";
 import { dayFrom, dayKey, gapOf, whenWords } from "./routine-rules.mjs";
+import { nextOff } from "./routines.mjs";
 
 // Which weekday of a month. The ending follows the day: "ultima domenica", "último sábado".
 const WHICH = {
@@ -30,3 +31,9 @@ export function whenShort({ days, times, every, from, until, made }, say = inLan
 }
 /** What the window shows. */
 export const whenHere = routine => (WHICH[language] ? whenShort(routine) : whenWords(routine));
+/** REMIND-MEND-1: " · paused until Monday, January 4" after it in the window, or "" while it comes as always. */
+export function offHere(routine, now = new Date(), say = inLanguage, locale = LOCALE) {
+  const days = nextOff(routine, now); if (!days) return "";
+  const day = (key, add = 0) => { const at = dayFrom(key); at.setDate(at.getDate() + add); return at.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }); }, [first, last] = days, today = dayKey(now);
+  return ` · ${first <= today ? (last === today ? say("not today") : say(`paused until ${day(last, 1)}`)) : first === last ? say(`not on ${day(first)}`) : say(`not from ${day(first)} to ${day(last)}`)}`;
+}
