@@ -4,6 +4,7 @@
  * said it had. Whole sentences only, so a question about a setting still goes
  * to her. Pure logic, no DOM.
  */
+import { parseSkyAsk, skyNamed } from "./skies.mjs";
 import { parseVoiceAsk, voiceOf } from "./her-voices.mjs";
 import { BRAINS, brainNamed, isUncensored } from "./model-catalog.mjs";
 
@@ -94,7 +95,7 @@ function brainAsk(text, added) {
 const TONGUE = whole("(?:change|switch|set) (?:the |your |my )?(?:app(?:'s)? |menu |display )?(?:language|menus?)(?: of (?:the app|athena|this app))?(?: (?:to|into) (\\p{L}+))?|(?:other|different|more) languages|(?:put|show) (?:the )?(?:menus?|app|everything) in (\\p{L}+)");
 const CODES = { english: "en", spanish: "es", español: "es", espanol: "es", french: "fr", français: "fr", francais: "fr", german: "de", deutsch: "de", italian: "it", italiano: "it", portuguese: "pt", português: "pt", portugues: "pt", brazilian: "pt" };
 /** Settings a child's own profile may change by asking. */
-export const FOR_A_CHILD = new Set(["sounds", "contrast", "captions", "aloud", "pace", "volume", "voice", "graphics", "slow", "who", "brain", "rename"]);
+export const FOR_A_CHILD = new Set(["sounds", "contrast", "captions", "aloud", "pace", "volume", "voice", "sky", "graphics", "slow", "who", "brain", "rename"]);
 
 /**
  * Which setting the owner means, and what it should be: { set, to }, or null.
@@ -105,6 +106,7 @@ export function parseSettingAsk(content, added = []) {
   if (text.length < 4 || text.length > 100) return null;
   for (const [set, on, off] of SWITCHES) { if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
   const voice = parseVoiceAsk(text); if (voice) return voice;
+  const sky = parseSkyAsk(text); if (sky) return sky;
   for (const { set, to, form } of SAID) if (form.test(text)) return { set, to };
   const brain = brainAsk(text, added);
   if (brain) return brain;
@@ -174,6 +176,11 @@ export async function answerSetting({ set, to, name = "", kin = "" }, host) {
       if (!to || to === "none") { host.voices(); return `${to ? "All my voices are women's voices. " : ""}Press a voice here to hear it. I speak in the one you leave marked.`; }
       const { name } = voiceOf(to), same = host.voiceNow() === to; host.setVoice(to);
       return same ? `I speak with ${name}'s voice already.` : `I speak with ${name}'s voice now. Say “change your voice” to hear the others.`;
+    }
+    case "sky": {
+      const without = host.skyProblem(); if (without) return without;
+      if (!to) { host.skies(); return "Press a sky here to put it behind the temple."; }
+      host.setSky(to); return to === "outside" ? "The sky on the home screen follows your real day again." : `The sky on the home screen is “${skyNamed(to).name}” now. Say “change the sky” to see the others.`;
     }
     case "keep": {
       const kept = host.keepsChats();

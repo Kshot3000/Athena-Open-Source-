@@ -61,6 +61,7 @@ const PLACES = [
   ["Chats", "chats?|conversations|chat history|history|old chats|past chats", "show my chats"],
   ["Settings", "settings?|preferences|options", "open settings"],
   ["Voice", "voices?|voice settings?", "open voice"],
+  ["Home sky", "home sky|skies|(?:background|backdrop|wallpaper)s?", "open home sky"],
   ["Which voice", "which voice|(?:other|different|all) voices|voice (?:picker|choices|options)|accents?", "open which voice"],
   ["Models", "models?|brains?", "open models"],
   ["Language", "languages?", "open language"],

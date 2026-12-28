@@ -21,6 +21,8 @@ out vec4 paint;uniform sampler2D picture,depth,grain,lunar;
 uniform vec2 size,look;uniform vec3 orb,tint;uniform float time,energy,shown;
 // The hour (sky-hour.mjs): the light low in the sky and where along it the Sun is, the air above, the stars.
 uniform vec4 dusk;uniform vec3 blush,high;uniform float starry;
+// SKIES-1: how much of the northern lights and of the Milky Way there is.
+uniform vec2 rare;
 // The Moon: its middle, half its width, how much of it shows; how it is turned, and where its light comes from.
 uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -33,6 +35,29 @@ float stars(vec2 at,float cell){
  vec2 g=at/cell,i=floor(g),f=fract(g)-.5;float a=hash(i),b=hash(i+17.3);
  vec2 d=f-(vec2(a,b)-.5)*.8;float on=step(.90,hash(i+5.1));
  return on*exp(-dot(d,d)*cell*cell*1.1)*(.35+.65*b)*(.55+.45*sin(time*(.4+1.3*a)+b*40.));}
+// The northern lights: three curtains that hang in folds, sharp below and fading upward. y is counted down from the top.
+vec3 aurora(vec2 at){
+ vec3 sum=vec3(0.);
+ for(int i=0;i<3;i++){
+  float k=float(i),x=at.x*(1.+k*.18)+k*2.7;
+  float fold=sin(x*2.6+time*.050+k*1.9)*.060+sin(x*6.3-time*.036+k)*.026+(texture(grain,vec2(x*.13+time*.0011,k*.31)).r-.5)*.20;
+  float up=.545-k*.150+fold-at.y,lean=x+up*.10;
+  float ray=.30+.70*smoothstep(.25,.75,texture(grain,vec2(lean*2.1+fold*2.,.17+k*.23+time*.0016)).g*.55+texture(grain,vec2(lean*6.5+fold*5.,.61+time*.0026)).r*.45);
+  float edge=smoothstep(-.014,.016,up),hang=edge*(exp(-max(up,0.)*(6.4+k*1.5))+.55*exp(-max(up,0.)*34.));
+  float here=.22+.78*smoothstep(.28,.62,texture(grain,vec2(x*.085-time*.0009,k*.41+.2)).b);
+  sum+=mix(vec3(.022,.330,.190),vec3(.170,.085,.330),smoothstep(.02,.24,up))*hang*ray*here*(1.-k*.17);}
+ // Where curtains cross, the words over them must still be easy to read.
+ return sum/(1.+max(0.,max(sum.r,max(sum.g,sum.b))-.22)*2.2);}
+// The Milky Way: a leaning band of faint light with dark lanes in it, and many more stars.
+vec3 river(vec2 at,vec2 dot_){
+ vec2 way=normalize(vec2(.80,-.60)),from=at-vec2(.98,.30);float off=dot(from,vec2(-way.y,way.x)),on=dot(from,way);
+ off+=(texture(grain,vec2(on*.30,.37)).r-.5)*.12;
+ float dust=texture(grain,vec2(on*.75,off*1.8+.2)).g*.55+texture(grain,vec2(on*2.3,off*4.1)).r*.30+texture(grain,vec2(on*5.9,off*8.3)).b*.15;
+ float band=exp(-off*off*24.),heart=exp(-off*off*110.),lane=smoothstep(.44,.66,dust)*exp(-pow((off+.022)*12.,2.));
+ vec3 glow=mix(vec3(.120,.185,.350),vec3(.640,.470,.430),heart*(.45+.55*exp(-on*on*3.)));
+ vec3 light=glow*band*(.22+1.35*dust)*(1.-.86*lane);
+ light+=vec3(.80,.90,1.)*(1.15*stars(dot_,size.y*.0105)+stars(dot_+37.,size.y*.0066))*band*.70*(1.-.7*lane);
+ return light/(1.+max(0.,max(light.r,max(light.g,light.b))-.34)*1.6);}
 // The real Moon as it stands outside: its own map, lit from where the Sun is.
 void moonlight(vec2 at,inout vec3 c){
  vec2 d=(at-moon.xy)/moon.z;d.y=-d.y;float far=length(d);
@@ -63,6 +88,11 @@ void main(){
  vec3 hour=dusk.rgb*glow*(.72+.40*cloud)+blush*over*(.50+.80*cloud);
  // It takes the place of the blue instead of lying on it, or gold on blue turns to mud.
  c=c*(1.-.85*clamp(max(hour.r,hour.b)*1.35,0.,1.))+hour+high*above;
+ // Neither reaches down to the hill, and neither stands on the Moon.
+ if(rare.x+rare.y>.004){
+  float clear=1.-moon.w*(1.-smoothstep(.96,1.02,length(at-moon.xy)/moon.z)),lift=1.-smoothstep(.52,.80,unit.y);
+  if(rare.x>.002)c+=aurora(unit-look*.010)*rare.x*clear*(1.-smoothstep(.60,.86,unit.y));
+  if(rare.y>.002)c+=river(unit-look*.006,far)*rare.y*clear*lift;}
  if(moon.w>.004)moonlight(at,c);
  // The hill. Each dot is looked up where it would be, seen from the side.
  vec2 uv=vec2((at.x-(size.x-wide))/wide,1.-(size.y-at.y)/(wide*1.5));
@@ -79,6 +109,8 @@ void main(){
  // Fire: every hearth on its own.
  float flame=.72+.38*texture(grain,vec2(floor(v.x*16.)*.13,time*.31)).g+.22*texture(grain,vec2(v.x*2.,time*.9)).b;
  hill=mix(hill,hill*flame*1.25+vec3(.10,.045,.0)*flame,kind.b);
+ // Green light from above lies on the stone.
+ hill+=hill*vec3(.02,.42,.26)*rare.x*(1.-smoothstep(.30,.75,uv.y));
  // The orb is a lamp: its light reaches the stone that faces it.
  vec2 to=(mid-at)/size.y;float reach=length(to);
  hill+=hill*tint*(.55+energy*1.3)*exp(-reach*1.9)*1.25;
@@ -135,7 +167,7 @@ export function createNight(canvas) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(program);
     ["picture", "depth", "grain", "lunar"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
-    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "moon", "face", "sunward"].map(name => [name, gl.getUniformLocation(program, name)]));
+    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "moon", "face", "sunward"].map(name => [name, gl.getUniformLocation(program, name)]));
   }).catch(() => { lost = true; canvas.hidden = true; });
   return {
     canvas,
@@ -161,6 +193,7 @@ export function createNight(canvas) {
       gl.uniform3f(tell.blush, ...sky.blush);
       gl.uniform3f(tell.high, ...sky.high);
       gl.uniform1f(tell.starry, sky.stars);
+      gl.uniform2f(tell.rare, sky.aurora ?? 0, sky.river ?? 0);
       const there = moon && sky.face ? moon.shown * sky.moon : 0;
       gl.uniform4f(tell.moon, (moon?.x ?? 0) * scale, (moon?.y ?? 0) * scale, Math.max(1, (moon?.radius ?? 1) * scale), there);
       if (there) { gl.uniformMatrix3fv(tell.face, false, sky.face); gl.uniform4f(tell.sunward, ...sky.sunward, sky.lit); }

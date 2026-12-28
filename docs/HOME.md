@@ -38,3 +38,20 @@ window, a fan and a player. Not tried with real devices, on Windows or on a phon
 
     cd apps/athena-aegis/src-tauri
     ATHENA_LIVE_HOME="localhost:8123 <token>" cargo test --lib live_home -- --ignored
+
+## Other skies (SKIES-1, 2026-12-28)
+
+As it comes, the sky follows the owner's real day. **Home sky** in Settings
+offers five more: clear night, Milky Way, northern lights, dawn and sunset.
+"Change the sky" opens the page, "put the northern lights behind you" picks one.
+
+A chosen sky takes the place of the hour's light and nothing else: `under()` in
+`ui/skies.mjs` changes what `sky-hour.mjs` read, and `night.mjs` draws it. The
+Moon stays the real one. The northern lights and the Milky Way are drawn in the
+shader, not pictures, and cost nothing while another sky is shown.
+
+Every word on the home screen must have a contrast of 4.5 or more on every sky;
+`tests/skies-browser.mjs` measures it (4.7 or more on 2026-12-28). With
+`pictures` as its last word it also draws the small pictures of the page again.
+A phone keeps its still night and does not show the row. Not yet seen on a real
+PC with a graphics card (row 4.320 in PC_TEST.md).

@@ -68,6 +68,7 @@ import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove,
 import { createReminders } from "./reminders-view.mjs";
 import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
+import { HOME_SKY_KEY, createSkiesPage, skyNamed } from "./skies.mjs";
 import { HERS, createVoicesPage, voiceOf } from "./her-voices.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown, tickTask } from "./markdown.mjs";
@@ -7209,6 +7210,7 @@ const settingsHost={
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
   pace:()=>state.voice.rate,setPace,
   voiceNow:()=>state.voice.who,setVoice,voices(){voicesPage.open();},
+  skyNow:()=>homeSky,setSky:setHomeSky,skies(){skiesPage.open();},skyProblem:()=>platform==="android"?"The sky behind the orb can be changed on a PC. On a phone it stays a still night.":olympus.hasSky?"":"This device cannot draw the living sky, so it stays a still night.",
   async wake(on){
     if($("nav-wake").hidden)return state.hearing?.reason||"My hearing is not on this device yet. You can get it under Downloads.";
     if(state.wake===on&&(!on||state.wakeReady))return "";
@@ -7327,6 +7329,17 @@ function setGraphics(choice){
 }
 $("drawer-graphics").addEventListener("click",()=>setGraphics(GRAPHICS[(GRAPHICS.indexOf(graphics)+1)%GRAPHICS.length]));
 renderGraphics();
+// SKIES-1: the sky behind the home screen. A phone keeps its still night, so it has no row there.
+let homeSky=skyNamed(deviceStorage()?.getItem(HOME_SKY_KEY)).id;
+const renderSky=()=>{$("nav-skies").hidden=platform==="android";setWords($("sky-now"),skyNamed(homeSky).name);};
+function setHomeSky(id){
+  homeSky=skyNamed(id).id;
+  try{deviceStorage()?.setItem(HOME_SKY_KEY,homeSky);}catch{/* It holds until the app closes. */}
+  renderSky();olympus.changeSky();
+}
+const skiesPage=createSkiesPage($("skies"),{current:()=>homeSky,choose:setHomeSky});
+$("nav-skies").addEventListener("click",()=>{closeMenu();skiesPage.open();});
+renderSky();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
 /** The passage she is reading aloud and how far her voice is in it, for the Talk screen. */
@@ -7378,7 +7391,7 @@ const olympus=createOlympus($("olympus"),{
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   closeUp:()=>deviceStorage()?.getItem("athena.portrait.v1")!=="whole",
   keepCloseUp:close=>{try{deviceStorage()?.setItem("athena.portrait.v1",close?"close":"whole");}catch{/* She stays as chosen until the app closes. */}},
-  graphics:()=>graphics,
+  graphics:()=>graphics,homeSky:()=>homeSky,
   pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
   // The words she is saying aloud right now, so her face can fit them.
   saying:spokenWords,telling:tellingNow,asked:askedNow,
