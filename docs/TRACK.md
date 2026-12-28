@@ -45,7 +45,7 @@ A budget is for a week or a month, for one thing or for everything: "Set a groce
 **Set a budget** is below the chart of Spending. Each budget shows what is left. Press one to change it and × to take it out.
 
 
-Press an entry to change it and × to take it out. **Undo** takes the last change back. The chart draws only what was written down: a day without an entry is a gap, not a zero. **Save as a table** writes a CSV file that any spreadsheet opens. A kind with nothing written down yet shows a picture and how to say it to her. Nothing is written into a log by a press on an example: what is in it is what you wrote or said.
+The day stands beside what was written down that day, with the sum below it when there is more than one. A single reading of weight, blood pressure or blood sugar is shown as a number, without a chart. Press an entry to change it and × to take it out. **Undo** takes the last change back. The chart draws only what was written down: a day without an entry is a gap, not a zero. **Save as a table** writes a CSV file that any spreadsheet opens. A kind with nothing written down yet shows a picture and how to say it to her. Nothing is written into a log by a press on an example: what is in it is what you wrote or said.
 
 ## Where it is kept
 
