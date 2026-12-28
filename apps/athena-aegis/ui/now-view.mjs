@@ -7,7 +7,7 @@
  * filled in. Nothing here waits for the model.
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
-import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
+import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, dayShort, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
   placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
@@ -19,6 +19,7 @@ import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
 import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
+import { LOCALE } from "./language.mjs";
 import { weatherAnswer } from "./weather-words.mjs";
 import { AIR_ASKS, AIR_SOURCE, airAnswer, airPicture, parseAir } from "./air.mjs";
 
@@ -226,7 +227,7 @@ export function createNow(root, host) {
       main.append(top, ...(look.care ? [make("p", "now-said", look.care)] : []), facts);
       if (look.line) { const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...look.line.ends.map(text => make("span", "", text))); main.append(lineChart(look.line.values, look.line), axis); }
       main.append(airDoors(look.title === "Pollen" ? "pollen" : "air"));
-      for (const day of look.days) { const row = make("li"); row.append(make("span", "", day.name), make("b", "", day.value), make("span", "", day.word)); row.toggleAttribute("data-asked", day.asked); days.append(row); }
+      for (const day of look.days) { const row = make("li"), name = make("span", "", day.name); name.translate = day.name === "Today"; row.append(name, make("b", "", day.value), make("span", "", day.word)); row.toggleAttribute("data-asked", day.asked); days.append(row); }
       side.append(days, cityForm()); out.append(main, side); return out;
     },
     weather(data, card) {
@@ -244,7 +245,8 @@ export function createNow(root, host) {
         const row = make("li"), bar = make("span", "now-range"), mark = make("i"), rain = make("small", "", day.rain ? `${Math.round(day.rain)}%` : "");
         bar.setAttribute("aria-hidden", "true"); mark.style.left = `${(day.low - low) / range * 100}%`; mark.style.right = `${100 - (day.high - low) / range * 100}%`; bar.append(mark);
         const sr = make("span", "sr-only", `${skyFor(day.code).label}${day.rain ? `, ${Math.round(day.rain)}% chance of rain or snow` : ""}`); rain.setAttribute("aria-hidden", "true");
-        row.append(make("span", "", i ? placeTime(day.time, w.offset, { weekday: "short" }) : "Today"), skyMark(skyFor(day.code).icon), sr, rain, make("span", "now-low", degrees(day.low, f)), bar, make("span", "", degrees(day.high, f)));
+        const name = make("span", "", i ? dayShort(day.time, w.offset, LOCALE) : "Today"); name.translate = !i;
+        row.append(name, skyMark(skyFor(day.code).icon), sr, rain, make("span", "now-low", degrees(day.low, f)), bar, make("span", "", degrees(day.high, f)));
         row.toggleAttribute("data-asked", !!i && about.includes(i)); days.append(row);
       });
       const main = make("div", "now-main"); main.append(top, facts, hours, axis);
@@ -280,23 +282,24 @@ export function createNow(root, host) {
       out.append(make("small", "now-note", "Prices can be delayed. Not financial advice.")); return out;
     },
     fx(data) {
-      const item = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name"), row = make("p", "now-row"), facts = make("dl", "now-facts");
+      const item = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name"), row = make("p", "now-row"), facts = make("dl", "now-facts now-pairs");
       name.append(make("strong", "", inWords(item.amount, item.from))); row.append(make("span", "now-money", moneyName(item.to, item.value)));
       out.append(name, make("b", "now-big", figure(item.value, item.to)), row);
       for (const [one, other] of [...bothWays(item), ["As of", stamp(item.time)]]) { const pair = make("div"); pair.append(make("dt", "", one), make("dd", "", other)); facts.append(pair); }
       out.append(facts);
       // The same sum with other numbers, without asking again.
-      const form = make("form", "now-place now-convert"), amount = make("input"), swap = button("Swap", () => ask({ kind: "fx", amount: item.amount, from: item.to, to: item.from })), go = make("button", "", "Convert");
+      const form = make("form", "now-place now-convert"), amount = make("input"), swap = button("Swap", () => convert(to.value, from.value)), go = make("button", "", "Convert");
       const pick = (label, code) => { const list = make("select"); list.setAttribute("aria-label", label); list.append(...MONEY.map(money => ({ code: money.code, name: moneyName(money.code) })).sort((a, b) => a.name.localeCompare(b.name)).map(money => { const option = make("option", "", money.name); option.value = money.code; option.selected = money.code === code; return option; })); return list; };
       const from = pick("From", item.from), to = pick("To", item.to);
-      amount.type = "text"; amount.inputMode = "decimal"; amount.maxLength = 15; amount.autocomplete = "off"; amount.value = String(item.amount); amount.setAttribute("aria-label", "Amount"); go.type = "submit"; form.append(amount, from, to, go, swap);
-      form.addEventListener("submit", event => {
-        event.preventDefault();
+      amount.type = "text"; amount.inputMode = "decimal"; amount.maxLength = 15; amount.autocomplete = "off"; amount.value = String(item.amount); amount.setAttribute("aria-label", "Amount"); go.type = "submit"; form.append(amount, from, swap, to, go);
+      // Swap turns round what stands in the boxes now, also when it was just changed.
+      const convert = (one, other) => {
         const value = Number(amount.value.replaceAll(",", ""));
         if (!(value > 0 && value <= 1e12)) return say("Type an amount above zero, such as 50.", "error");
-        if (from.value === to.value) return say("Choose two different currencies.", "error");
-        document.activeElement?.blur?.(); ask({ kind: "fx", amount: value, from: from.value, to: to.value });
-      });
+        if (one === other) return say("Choose two different currencies.", "error");
+        document.activeElement?.blur?.(); ask({ kind: "fx", amount: value, from: one, to: other });
+      };
+      form.addEventListener("submit", event => { event.preventDefault(); convert(from.value, to.value); });
       out.append(form);
       if (item.line.length > 1) out.append(lineChart(item.line, { name: `${moneyName(item.one, 1)} in ${moneyName(item.other)}`, format: v => figure(v, item.other), label: i => i === item.line.length - 1 ? "Latest" : "This session" }), make("small", "now-note", `1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}, latest session`));
       out.append(make("small", "now-note", `${sharedWords(item)} Banks and card companies usually give a little less.`.trim())); return out;

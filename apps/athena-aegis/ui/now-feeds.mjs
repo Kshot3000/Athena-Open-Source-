@@ -84,6 +84,9 @@ export function parseWeather(text) {
 /** Clock and day names where the weather is, not where the device is. */
 export const placeTime = (ms, offset, options) => new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(ms + offset * 1000);
 
+/** A day's short name in the owner's language. Put it on the page with translate off: a word list reads "Sun" as the sun. */
+export const dayShort = (ms, offset, locale = "en-US") => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(ms + offset * 1000);
+
 const dayName = (d, offset) => placeTime(d.time, offset, { weekday: "long" });
 /** The days a question is about, as places in `days`: tomorrow, a day by its name, or what is left of the weekend. */
 export function daysAsked(w, when) {
