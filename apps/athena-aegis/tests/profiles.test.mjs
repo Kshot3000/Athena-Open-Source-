@@ -55,7 +55,8 @@ test("the child's screens exist, and native code holds the same line", () => {
   assert.match(lib, /invoke_handler\(profiles::guarded\(tauri::generate_handler!\[/);
   assert.match(lib, /photos == 0 && !profiles::child\(\)/);
   assert.match(read("../src-tauri/src/pc_models.rs"), /brain_for\(ACTIVE\.load\(Ordering::SeqCst\), super::profiles::child\(\)\)/);
-  assert.match(lib, /async fn qwen_connection[\s\S]{0,700}may_answer\(inner\.brain, profiles::child\(\)\)/);
+  assert.match(lib, /async fn own_connection[\s\S]{0,700}may_answer\(inner\.brain, profiles::child\(\)\)/);
+  assert.match(read("../src-tauri/src/pc_brain.rs"), /pub fn in_use\(\)[^}]*profiles::child\(\) \|\|[^}]*return None/, "a child never thinks with the PC's larger brain");
   assert.equal(read("../src-tauri/src/went_online.rs").match(/if crate::profiles::child\(\) \{ return Err/g).length, 2);
   assert.match(rust, /emergency number/);
   for (const [, name] of read("../ui/profiles-view.mjs").matchAll(/\bui\.([a-z]+)/g)) assert.ok(html.includes(`data-profiles="${name}"`), name);

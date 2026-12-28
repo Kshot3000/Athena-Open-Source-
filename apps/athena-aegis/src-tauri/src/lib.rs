@@ -105,6 +105,7 @@ mod reminder_notice;
 #[cfg(desktop)]
 mod site_window;
 mod memory_share;
+mod pc_brain;
 mod near_share;
 #[cfg(target_os = "windows")]
 mod obelisk_window;
@@ -339,9 +340,17 @@ struct ModelStatus {
     vision: bool,
     /// EYES-BACK-1: it could, but its photo file took it down, so it runs without.
     photos_off: bool,
+    /// PC-BRAIN-1: the name of the owner's PC that is thinking for this device.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    brain_on: Option<String>,
+}
+
+impl ModelStatus {
+    fn on(self, device: String) -> Self { Self { brain_on: Some(device), ..self } }
 }
 
 fn current_model() -> &'static str {
+    if let Some(far) = pc_brain::in_use() { return far.model; }
     // Android names the brain this phone runs (android_bundle::brain); an
     // unreadable variant asset names no model size at all (status carries
     // the error), never a guessed one.
@@ -371,6 +380,7 @@ fn view(state: &'static str, description: impl Into<String>) -> ModelStatus {
         context_tokens: None,
         vision: false,
         photos_off: false,
+        brain_on: None,
     }
 }
 
@@ -378,11 +388,13 @@ fn view(state: &'static str, description: impl Into<String>) -> ModelStatus {
 /// local server runs the base window; the bundled runtime runs the one
 /// it was launched with.
 fn serving_context(state: &AppState) -> usize {
+    if let Some(far) = pc_brain::in_use() { return far.about.context.clamp(LOCAL_CONTEXT_TOKENS, context_plan::MAX_CONTEXT_TOKENS); }
     if local_server_mode() { return LOCAL_CONTEXT_TOKENS; }
     state.engine.lock().ok().and_then(|inner| inner.context_tokens).unwrap_or(LOCAL_CONTEXT_TOKENS)
 }
 
 fn sees_photos(state: &AppState) -> bool {
+    if let Some(far) = pc_brain::in_use() { return far.about.vision; }
     !local_server_mode() && state.engine.lock().is_ok_and(|inner| inner.vision)
 }
 
@@ -475,6 +487,12 @@ async fn qwen_status(state: State<'_, AppState>) -> Result<ModelStatus, String> 
                 ..view("ready", format!("Connected to the local Qwen server serving {}.", current_model())) },
             Err(message) => view("disconnected", message),
         });
+    }
+    pc_brain::look().await;
+    if let Some(far) = pc_brain::in_use() {
+        return Ok(ModelStatus { context_tokens: Some(serving_context(&state)), vision: far.about.vision,
+            ..view("ready", format!("Thinking on {} with {}. Your words go only to that PC, encrypted, over your own network.", far.device, far.model)) }
+            .on(far.device));
     }
     let status = bundled_qwen_status(&state).await?;
     let context_tokens = matches!(status.state, "ready" | "starting").then(|| serving_context(&state));
@@ -829,6 +847,10 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     // Single-flight: auto-load, a double tap, and a catalog select
     // share one probe + prep + start instead of racing the engine.
     let _start_guard = state.start_lock.clone().lock_owned().await;
+    // PC-BRAIN-1: while the owner's PC thinks for it, a phone keeps its memory
+    // and battery. Its own brain starts when the PC is out of reach.
+    pc_brain::look().await;
+    if pc_brain::in_use().is_some() { return qwen_status(state).await; }
     // Copy the running flag out of the guard before any .await;
     // Tauri requires command futures to be Send on Windows.
     let already_running = {
@@ -847,7 +869,10 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     // PHONE-SMALL-1: the small phone app has no brain until it is downloaded.
     #[cfg(target_os = "android")]
     if android_bundle::variant().is_ok() && !android_bundle::has_model() {
-        return Err("Athena's brain is not on this phone yet. Download it first.".into());
+        return Err(match pc_brain::why_not() {
+            Some(why) => format!("{} She has no brain of her own on this phone yet: download one, or bring the PC back.", why.replace(", so she thinks on this device", "")),
+            None => "Athena's brain is not on this phone yet. Download it first.".into(),
+        });
     }
     // The phone's 4B is Hexagon-or-error, and the probe runs before
     // the expensive model hashing/reconstruction below. The 0.8B skips it
@@ -1054,7 +1079,7 @@ const PHOTO_COST: usize = 1_100;
 /// What this turn may write beyond MAX_OUTPUT_TOKENS. `messages` are already
 /// fitted, so a full window leaves nothing extra and the old cap stands.
 fn extra_output_tokens(messages: &[Value], tool_cost: usize, context: usize) -> i64 {
-    if cfg!(target_os = "android") { return 0; }
+    if small_brain_here() { return 0; }
     let used: usize = messages.iter().map(|m| match &m["content"] {
         Value::Array(parts) => parts.iter()
             .map(|part| part["text"].as_str().map_or(PHOTO_COST, message_cost)).sum(),
@@ -1361,9 +1386,12 @@ fn trusted_prompt(mode: &str) -> Result<String, String> {
         return Ok(SMALL_BRAIN_PROMPT.to_owned() + if profiles::child() { profiles::CHILD_PROMPT } else { "" });
     }
     // PROFILE-1: one Athena for a child, whichever persona was asked for.
-    if profiles::child() { return Ok(trusted_prompt_for("athena", cfg!(target_os = "android"))? + profiles::CHILD_PROMPT); }
-    trusted_prompt_for(mode, cfg!(target_os = "android"))
+    if profiles::child() { return Ok(trusted_prompt_for("athena", small_brain_here())? + profiles::CHILD_PROMPT); }
+    trusted_prompt_for(mode, small_brain_here())
 }
+
+/// A phone thinking for itself gets the short prompt and the short answers.
+fn small_brain_here() -> bool { cfg!(target_os = "android") && pc_brain::in_use().is_none() }
 
 struct QwenConnection {
     endpoint: String,
@@ -1381,6 +1409,27 @@ impl QwenConnection {
 }
 
 async fn qwen_connection(state: &AppState) -> Result<QwenConnection, String> {
+    if let Some(far) = pc_brain::in_use() {
+        let (port, key) = pc_brain::endpoint().await?;
+        return Ok(QwenConnection { endpoint: format!("http://127.0.0.1:{port}/v1"), model: far.wire.into(), api_key: Some(key) });
+    }
+    own_connection(state).await
+}
+
+/// PC-BRAIN-1: what this PC lends, once her brain here is awake.
+pub(crate) async fn lent_brain(app: &AppHandle) -> Option<pc_brain::Lent> {
+    let state = app.state::<AppState>();
+    let connection = own_connection(&state).await.ok()?;
+    if !local_server_mode() {
+        let port = state.engine.lock().ok()?.port?;
+        if !server_ready(&state.client, port, connection.api_key.as_deref().unwrap_or_default()).await { return None; }
+    }
+    let about = pc_brain::About { model: current_model().into(), wire: connection.model.clone(), context: serving_context(&state), vision: sees_photos(&state) };
+    Some(pc_brain::Lent { endpoint: connection.endpoint, api_key: connection.api_key, about })
+}
+
+/// The brain that runs on this device.
+async fn own_connection(state: &AppState) -> Result<QwenConnection, String> {
     #[cfg(target_os = "windows")]
     if local_server_mode() {
         return local_server::connect(&state.client).await;
@@ -1427,7 +1476,7 @@ fn chat_request_body(
     messages: &[Value],
     reasoning: &ReasoningControls,
 ) -> Value {
-    chat_request_body_for(model, mode, messages, reasoning, cfg!(target_os = "android"))
+    chat_request_body_for(model, mode, messages, reasoning, small_brain_here())
 }
 
 fn chat_request_body_for(
@@ -1750,7 +1799,7 @@ async fn end_when_broken(state: &AppState, port: Option<u16>, log: Option<&Path>
     }
     if why == CANNOT_COMPUTE { Err(RUNTIME_ERROR.into()) } else { result }
 }
-fn engine_port(state: &AppState) -> Option<u16> { state.engine.lock().ok().and_then(|inner| inner.port) }
+fn engine_port(state: &AppState) -> Option<u16> { if pc_brain::in_use().is_some() { return None; } state.engine.lock().ok().and_then(|inner| inner.port) }
 
 /// Validate a chat request and fit it to the local window: the trusted
 /// system prompt first, user/assistant turns only, current user turn last.
@@ -1996,6 +2045,7 @@ async fn qwen_chat(mut request: ChatRequest, state: State<'_, AppState>) -> Resu
     request.tools = false;
     request.web_tools = false;
     request.views = false;
+    pc_brain::look().await;
     let context = serving_context(&state);
     photo_door(&request, &state)?;
     let (messages, reasoning, _) = prepare_chat(&request, &[], &[], context)?;
@@ -2039,6 +2089,7 @@ async fn qwen_recap(request: RecapRequest, state: State<'_, AppState>) -> Result
         }
         turns.push((m.role.clone(), m.content.clone()));
     }
+    pc_brain::look().await;
     let messages = recap::recap_messages(request.previous.as_deref(), &turns)?;
     let state = &*state;
     with_cancel(state, async {
@@ -2263,6 +2314,7 @@ async fn qwen_chat_stream(
     on_event: tauri::ipc::Channel<StreamEvent>,
     state: State<'_, AppState>,
 ) -> Result<ChatResponse, String> {
+    pc_brain::look().await;
     if request.quick {
         return quick_reply(&request, &state, &move |event| { let _ = on_event.send(event); }).await;
     }
@@ -3252,7 +3304,7 @@ pub fn run() {
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
             memory_share::memory_share_join, memory_share::memory_share_set_notes, memory_share::memory_share_now,
-            memory_share::memory_share_remove,
+            memory_share::memory_share_remove, pc_brain::memory_share_lend_brain, pc_brain::memory_share_borrow_brain,
             near_share::near_open, near_share::near_close, near_share::near_find, near_share::near_pick, near_share::near_add, near_share::near_remove,
             near_share::near_files, near_share::near_send, near_share::near_answer, near_share::near_stop, near_share::near_link, near_share::near_link_close,
             reminder_notice::job_ready_notice, reminder_notice::watch_notice,

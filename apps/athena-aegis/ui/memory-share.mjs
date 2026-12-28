@@ -159,5 +159,6 @@ export function readShareStatus(raw) {
     devices: raw.devices.filter(d => text(d?.id) && text(d?.name))
       .map(d => ({ id: d.id, name: d.name, last_shared_ms: Number(d.last_shared_ms) || 0, problem: text(d.problem) })),
     code, problem: text(raw.problem),
+    lendsBrain: raw.lends_brain === true, brainFrom: text(raw.brain_from), brainProblem: text(raw.brain_problem),
   };
 }

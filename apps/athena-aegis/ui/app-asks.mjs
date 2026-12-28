@@ -1,6 +1,7 @@
 // APP-ASKS-1: "new chat", "open settings", "say that again", "open YouTube".
 // The model cannot press her own buttons, and said it had. Whole sentences
 // only, so a question about a chat or a setting still goes to her.
+import { asksPcBrain } from "./pc-brain.mjs";
 
 const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:i want to |let me |let's )?";
 const TAIL = "(?:,? (?:please|now|for me|athena|thanks))*";
@@ -78,6 +79,7 @@ export function parseAppRequest(content) {
   // "Go" and "restart" alone are said to her, not to the window.
   const sms = TEXT.exec(text);
   if (sms) return { do: "text", words: `${sms[1].charAt(0).toUpperCase()}${sms[1].slice(1)}.` };
+  if (asksPcBrain(text)) return { do: "pcBrain" };
   if (asksDevices(text)) return { do: "devices" };
   if (CALL.test(text)) return { do: "call" };
   if (WINDOW.test(text) && !/^(?:go|restart|shut (?:down|off)|turn (?:yourself )?off)$/i.test(text)) return { do: "window" };

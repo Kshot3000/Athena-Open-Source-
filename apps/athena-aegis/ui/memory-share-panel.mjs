@@ -3,17 +3,24 @@ import {
   deviceLine, loadForgotten, mergeNotice, mergeShared, readShareStatus, recordForgotten, saveForgotten, shareDocument, sharedLists,
 } from "./memory-share.mjs";
 import { listsNotice, mergeLists } from "./lists-share.mjs";
+import { brainSwitches } from "./pc-brain.mjs";
 
 // MEMORY-SHARE-1: the "Your devices" part of the Memory panel, and the
 // hand-over between the app's notes and lists and the native link.
-export function createMemoryShare({ root, native, invoke, listen, notes, receive, lists, screen, notify, storage = deviceStorage() }) {
+export function createMemoryShare({ root, native, invoke, listen, notes, receive, lists, screen, notify, phone = false, thinksOn = () => null, brainChanged = () => {}, storage = deviceStorage() }) {
   const $ = id => root.querySelector("#" + id);
   const list = $("share-devices"), codeBox = $("share-code"), join = $("share-join"), line = $("share-status");
   const rows = new Map();
   let forgotten = loadForgotten(storage);
   let known = notes();
-  let status = { devices: [], code: null, problem: null };
+  let status = { devices: [], code: null, problem: null, lendsBrain: false, brainFrom: null, brainProblem: null };
   let ready = false, busy = false, message = "", codeEnds = 0, ticking = 0, handOver = 0;
+
+  // PC-BRAIN-1: lent on a PC, used on a phone.
+  const brain = brainSwitches({ box: $("share-brain"), phone, choose: async (id, on) => {
+    await run(() => phone ? invoke("memory_share_borrow_brain", { id: on ? id : "" }) : invoke("memory_share_lend_brain", { on }), "", phone && on ? "Looking for your PC…" : "");
+    brainChanged();
+  } });
 
   const connected = () => status.devices.length > 0;
 
@@ -58,6 +65,7 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
     }
     const usable = native();
     for (const id of ["share-show-code", "share-enter-code", "share-now", "share-connect", "share-hide-code"]) $(id).disabled = busy || !usable;
+    brain.draw({ status, busy: busy || !usable, on: status.brainFrom ? thinksOn() : null });
     $("share-show-code").hidden = !!status.code;
     $("share-now").hidden = !connected();
     line.textContent = usable ? message || status.problem || "" : "Connecting devices needs the installed app.";
@@ -134,6 +142,9 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
     connected,
     /** Each connected device as { name, line }. */
     devices: () => status.devices.map(device => ({ name: device.name, line: deviceLine(device) })),
+    /** The switches as they stand, and a fresh look after her brain changed place. */
+    brain: () => status,
+    async look() { if (!native()) return; try { take(await invoke("memory_share_status")); } catch { /* the switches stay as they are */ } },
     /** Call after the owner's notes changed here. */
     notesChanged() {
       const next = recordForgotten(forgotten, known, notes());

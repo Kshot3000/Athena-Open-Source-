@@ -1678,6 +1678,7 @@
       <input id="share-address-input" type="text" maxlength="24" autocomplete="off" inputmode="url" spellcheck="false" placeholder="192.168.1.20">
       <button type="submit" id="share-connect" class="runtime-action">Connect</button>
     </form>
+    <div id="share-brain" class="share-brain" role="group" aria-label="Her brain on your PC" hidden></div>
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
   <h3>Your chats</h3>
@@ -1746,7 +1747,7 @@
 </dialog>
 <dialog id="document-dialog" class="about-dialog document-dialog text-dialog" aria-labelledby="document-title">
   <div class="dialog-head"><h2 id="document-title">Add text</h2><button type="button" id="document-close" aria-label="Close documents">×</button></div>
-  <p>Paste a longer text, or open a text file. Then ask anything about it in the chat. It stays on this device.</p>
+  <p>Paste a longer text, or open a text file. Then ask anything about it in the chat. It stays on your own devices.</p>
   <textarea id="document-text" autofocus rows="9" maxlength="524288" placeholder="Paste your text here" aria-label="Your text"></textarea>
   <div class="text-row"><label for="document-file">Or open a file</label><input id="document-file" type="file" accept=".txt,.md,.csv,.json,.log,.py,.js,.rs,.vtt,.srt,text/plain,text/csv,text/vtt"><span id="document-note" role="status"></span></div>
   <section id="transcript-panel" aria-label="Ask this transcript" hidden>

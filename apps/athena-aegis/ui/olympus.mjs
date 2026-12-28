@@ -730,7 +730,7 @@ export function createOlympus(root, host) {
     const { file } = entity.ref;
     const ask = () => action("Ask about this", () => void host.attachDocument(file));
     if (isDocumentPath(file.name)) {
-      showCard(entity, "Attach it to your chat and ask anything about it. It stays on this device.", ask());
+      showCard(entity, "Attach it to your chat and ask anything about it. It stays on your own devices.", ask());
       return;
     }
     try {

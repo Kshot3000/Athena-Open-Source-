@@ -142,13 +142,13 @@ test("status lines are plain and a malformed status is ignored", () => {
   assert.equal(deviceLine({ last_shared_ms: now - 5 * 60_000, problem: "Not reached." }, now), "Shared 5 minutes ago. Not reached.");
   assert.equal(readShareStatus(null), null); assert.equal(readShareStatus({ devices: 4 }), null);
   assert.deepEqual(readShareStatus({ devices: [{ id: "k", name: "Phone" }, { id: 3 }], code: { code: "" } }),
-    { devices: [{ id: "k", name: "Phone", last_shared_ms: 0, problem: null }], code: null, problem: null });
+    { devices: [{ id: "k", name: "Phone", last_shared_ms: 0, problem: null }], code: null, problem: null, lendsBrain: false, brainFrom: null, brainProblem: null });
 });
 
 test("the app wires every native command, and forgets are recorded before saving", () => {
   const app = read("../ui/app.js"), panel = read("../ui/memory-share-panel.mjs"), lib = read("../src-tauri/src/lib.rs");
   const used = [...panel.matchAll(/"(memory_share_\w+)"/g)].map(m => m[1]);
-  assert.equal(new Set(used).size, 7);
-  for (const command of new Set(used)) assert.ok(lib.includes(`memory_share::${command}`), command);
+  assert.equal(new Set(used).size, 9);
+  for (const command of new Set(used)) assert.ok(lib.includes(`${/brain/.test(command) ? "pc_brain" : "memory_share"}::${command}`), command);
   assert.match(app, /function persistMemory\(\)\{[\s\S]{0,200}share\.notesChanged\(\);\s*if\(!saveMemory/);
 });

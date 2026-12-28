@@ -47,6 +47,8 @@ const QUERY: &[u8; 5] = b"ATHQ1";
 const REPLY: &[u8; 5] = b"ATHR1";
 const PAIR: u8 = b'P';
 const SHARE: u8 = b'S';
+/// PC-BRAIN-1: a connected device asks for the brain of this one (pc_brain.rs).
+const BRAIN: u8 = b'B';
 const PAIR_PATTERN: &str = "Noise_XXpsk3_25519_ChaChaPoly_BLAKE2s";
 const SHARE_PATTERN: &str = "Noise_XX_25519_ChaChaPoly_BLAKE2s";
 /// 500 notes of 200 characters plus forget records fit well inside this.
@@ -93,6 +95,12 @@ struct Saved {
     private_key: String,
     public_key: String,
     devices: Vec<Device>,
+    /// PC-BRAIN-1: the owner lets connected devices use the brain here.
+    #[serde(default)]
+    lends_brain: bool,
+    /// The key of the device whose brain this one uses, or empty.
+    #[serde(default)]
+    brain_from: String,
 }
 
 struct Pairing {
@@ -112,6 +120,8 @@ struct Inner {
     private_key: Vec<u8>,
     public_key: Vec<u8>,
     devices: Vec<Device>,
+    lends_brain: bool,
+    brain_from: String,
     document: Option<Arc<String>>,
     pairing: Option<Pairing>,
     running: Option<Running>,
@@ -138,6 +148,10 @@ pub struct ShareStatus {
     pub devices: Vec<DeviceView>,
     pub code: Option<CodeView>,
     pub problem: Option<String>,
+    /// PC-BRAIN-1: lent out here; whose is used here; why it is not used now.
+    pub lends_brain: bool,
+    pub brain_from: Option<String>,
+    pub brain_problem: Option<&'static str>,
 }
 
 pub enum ShareEvent {
@@ -155,6 +169,7 @@ pub struct ShareCore {
     // at once even while an absent device is being looked for.
     opening: tokio::sync::Mutex<()>,
     listener: Listener,
+    lender: std::sync::OnceLock<crate::pc_brain::Lender>,
     name: String,
     tcp_port: u16,
     udp_port: u16,
@@ -284,6 +299,7 @@ fn save(file: &Path, inner: &Inner, devices: &[Device]) -> std::io::Result<()> {
     if let Some(dir) = file.parent() { std::fs::create_dir_all(dir)?; }
     let text = serde_json::to_string(&Saved {
         v: 1, private_key: hex(&inner.private_key), public_key: hex(&inner.public_key), devices: devices.to_vec(),
+        lends_brain: inner.lends_brain, brain_from: inner.brain_from.clone(),
     })?;
     let next = file.with_extension("tmp");
     let _ = std::fs::remove_file(&next);
@@ -300,9 +316,9 @@ fn save(file: &Path, inner: &Inner, devices: &[Device]) -> std::io::Result<()> {
 
 // ---- the encrypted link ----
 
-struct Link { stream: TcpStream, noise: TransportState }
+pub(crate) struct Link { pub(crate) stream: TcpStream, noise: TransportState }
 
-type LinkResult<T> = Result<T, ()>;
+pub(crate) type LinkResult<T> = Result<T, ()>;
 
 async fn write_frame(stream: &mut TcpStream, frame: &[u8]) -> LinkResult<()> {
     let size = u16::try_from(frame.len()).map_err(|_| ())?;
@@ -333,7 +349,7 @@ async fn shake_read(stream: &mut TcpStream, noise: &mut HandshakeState) -> LinkR
 }
 
 impl Link {
-    async fn send(&mut self, message: &[u8]) -> LinkResult<()> {
+    pub(crate) async fn send(&mut self, message: &[u8]) -> LinkResult<()> {
         if message.len() > MAX_DOCUMENT_BYTES + 4096 { return Err(()); }
         let mut frame = vec![0u8; NOISE_MAX];
         let mut first = (message.len() as u32).to_be_bytes().to_vec();
@@ -356,7 +372,7 @@ impl Link {
         Ok(plain)
     }
 
-    async fn read(&mut self) -> LinkResult<Vec<u8>> {
+    pub(crate) async fn read(&mut self) -> LinkResult<Vec<u8>> {
         let first = self.part().await?;
         let (size, body) = first.split_at_checked(4).ok_or(())?;
         let size = u32::from_be_bytes(size.try_into().map_err(|_| ())?) as usize;
@@ -371,11 +387,11 @@ impl Link {
         Ok(message)
     }
 
-    async fn send_json<T: Serialize>(&mut self, value: &T) -> LinkResult<()> {
+    pub(crate) async fn send_json<T: Serialize>(&mut self, value: &T) -> LinkResult<()> {
         self.send(&serde_json::to_vec(value).map_err(|_| ())?).await
     }
 
-    async fn read_json<T: for<'a> Deserialize<'a>>(&mut self) -> LinkResult<T> {
+    pub(crate) async fn read_json<T: for<'a> Deserialize<'a>>(&mut self) -> LinkResult<T> {
         serde_json::from_slice(&self.read().await?).map_err(|_| ())
     }
 
@@ -424,9 +440,9 @@ impl ShareCore {
         Self::with_ports(file, listener, own_name(), PORT, PORT)
     }
 
-    fn with_ports(file: Option<PathBuf>, listener: Listener, name: String, tcp_port: u16, udp_port: u16) -> Arc<Self> {
+    pub(crate) fn with_ports(file: Option<PathBuf>, listener: Listener, name: String, tcp_port: u16, udp_port: u16) -> Arc<Self> {
         let mut inner = Inner {
-            file, private_key: vec![], public_key: vec![], devices: vec![], document: None,
+            file, private_key: vec![], public_key: vec![], devices: vec![], lends_brain: false, brain_from: String::new(), document: None,
             pairing: None, running: None, problem: None,
         };
         match inner.file.as_deref().map(load) {
@@ -434,6 +450,7 @@ impl ShareCore {
                 inner.private_key = unhex(&saved.private_key).unwrap_or_default();
                 inner.public_key = unhex(&saved.public_key).unwrap_or_default();
                 inner.devices = saved.devices;
+                (inner.lends_brain, inner.brain_from) = (saved.lends_brain, saved.brain_from);
             }
             Some(Load::Unreadable) => inner.problem = Some(
                 "This device could not read its sharing settings. Connect your devices again.".into()),
@@ -442,7 +459,7 @@ impl ShareCore {
         }
         Arc::new(Self {
             inner: Mutex::new(inner), outgoing: tokio::sync::Mutex::new(()), opening: tokio::sync::Mutex::new(()),
-            listener, name, tcp_port, udp_port,
+            listener, lender: Default::default(), name, tcp_port, udp_port,
         })
     }
 
@@ -464,6 +481,8 @@ impl ShareCore {
     }
 
     pub fn status(&self) -> ShareStatus {
+        // Asked first: it takes the same lock.
+        let brain_problem = crate::pc_brain::why_not();
         let mut inner = self.lock();
         Self::drop_old_code(&mut inner);
         let port = inner.running.as_ref().map(|r| r.port);
@@ -478,8 +497,84 @@ impl ShareCore {
                 seconds_left: p.expires.saturating_duration_since(Instant::now()).as_secs(),
             }),
             problem: inner.problem.clone(),
+            lends_brain: inner.lends_brain,
+            brain_from: inner.devices.iter().find(|d| d.key == inner.brain_from).map(|d| d.key.clone()),
+            brain_problem,
         }
     }
+
+    // ---- PC-BRAIN-1: lending and using a brain ----
+
+    pub fn lender(&self, lender: crate::pc_brain::Lender) { let _ = self.lender.set(lender); }
+
+    /// The connected device whose brain is used here, while it is connected.
+    pub fn borrows_from(&self) -> Option<String> {
+        let inner = self.lock();
+        inner.devices.iter().find(|d| d.key == inner.brain_from).map(|d| d.key.clone())
+    }
+
+    pub fn lend_brain(&self, on: bool) -> Result<ShareStatus, String> {
+        self.choose(|inner| inner.lends_brain = on)?;
+        Ok(self.status())
+    }
+
+    pub fn borrow_brain(&self, id: &str) -> Result<ShareStatus, String> {
+        if !id.is_empty() && !self.lock().devices.iter().any(|d| d.key == id) { return Err("That device is not connected.".into()); }
+        self.choose(|inner| inner.brain_from = id.to_owned())?;
+        Ok(self.status())
+    }
+
+    /// On disk first, as in `keep`. What could not be saved is not changed.
+    fn choose(&self, change: impl FnOnce(&mut Inner)) -> Result<(), String> {
+        let mut inner = self.lock();
+        let before = (inner.lends_brain, inner.brain_from.clone());
+        change(&mut inner);
+        let done = inner.file.clone().ok_or(()).and_then(|file| save(&file, &inner, &inner.devices).map_err(|_| ()));
+        if done.is_err() { (inner.lends_brain, inner.brain_from) = before; return Err(SAVE_FAILED.into()); }
+        Ok(())
+    }
+
+    /// A private line to that device for one question, and the device's name.
+    pub(crate) async fn brain_link(&self, key: &str) -> LinkResult<(Link, String)> {
+        let device = self.lock().devices.iter().find(|d| d.key == key).cloned().ok_or(())?;
+        let link = self.reach(device.address.parse().map_err(|_| ())?, BRAIN, &device).await?;
+        Ok((link, device.name))
+    }
+
+    /// Lent only to a connected device, and only while the owner allows it.
+    async fn answer_brain(self: Arc<Self>, stream: TcpStream) -> LinkResult<()> {
+        let mut link = timeout(TALK_TIMEOUT, self.meet(stream, BRAIN)).await.map_err(|_| ())??;
+        let key = hex(&link.other_key()?);
+        let (known, lends) = { let inner = self.lock(); (inner.devices.iter().any(|d| d.key == key), inner.lends_brain) };
+        if !known { return link.send_json(&crate::pc_brain::Word::NotConnected).await; }
+        crate::pc_brain::lend(link, self.lender.get().filter(|_| lends)).await
+    }
+
+    /// The answering side's part of the handshake.
+    async fn meet(&self, mut stream: TcpStream, mode: u8) -> LinkResult<Link> {
+        let private_key = self.identity().map_err(|_| ())?;
+        let mut noise = handshake(mode, &private_key, None, false)?;
+        shake_read(&mut stream, &mut noise).await?;
+        shake_send(&mut stream, &mut noise).await?;
+        shake_read(&mut stream, &mut noise).await?;
+        Ok(Link { stream, noise: noise.into_transport_mode().map_err(|_| ())? })
+    }
+
+    /// The calling side's part. Anyone but the exact device the owner connected
+    /// is dropped here, before this side says who it is or sends a word.
+    async fn reach(&self, address: SocketAddr, mode: u8, device: &Device) -> LinkResult<Link> {
+        let private_key = self.identity().map_err(|_| ())?;
+        let mut stream = Self::open(address, mode).await?;
+        let mut noise = handshake(mode, &private_key, None, true)?;
+        shake_send(&mut stream, &mut noise).await?;
+        shake_read(&mut stream, &mut noise).await?;
+        if noise.get_remote_static().map(hex).as_deref() != Some(&device.key) { return Err(()); }
+        shake_send(&mut stream, &mut noise).await?;
+        Ok(Link { stream, noise: noise.into_transport_mode().map_err(|_| ())? })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn port_here(&self) -> u16 { self.lock().running.as_ref().unwrap().port }
 
     fn tell(&self) { (self.listener)(ShareEvent::Status(self.status())); }
 
@@ -568,7 +663,7 @@ impl ShareCore {
                 let core = core.clone();
                 tokio::spawn(async move {
                     let _seat = seat;
-                    let _ = timeout(TALK_TIMEOUT, core.answer(stream, from)).await;
+                    let _ = core.answer(stream, from).await;
                 });
             }
         });
@@ -621,11 +716,13 @@ impl ShareCore {
 
     async fn answer(self: Arc<Self>, mut stream: TcpStream, from: SocketAddr) -> LinkResult<()> {
         let mut opening = [0u8; 6];
-        stream.read_exact(&mut opening).await.map_err(|_| ())?;
+        timeout(TALK_TIMEOUT, stream.read_exact(&mut opening)).await.map_err(|_| ())?.map_err(|_| ())?;
         if &opening[..5] != MAGIC { return Err(()); }
         match opening[5] {
-            PAIR => self.answer_pairing(stream, from).await,
-            SHARE => self.answer_share(stream, from).await,
+            PAIR => timeout(TALK_TIMEOUT, self.answer_pairing(stream, from)).await.map_err(|_| ())?,
+            SHARE => timeout(TALK_TIMEOUT, self.answer_share(stream, from)).await.map_err(|_| ())?,
+            // An answer may take minutes; its own steps have their limits.
+            BRAIN => self.answer_brain(stream).await,
             _ => Err(()),
         }
     }
@@ -678,13 +775,8 @@ impl ShareCore {
         done
     }
 
-    async fn answer_share(self: Arc<Self>, mut stream: TcpStream, from: SocketAddr) -> LinkResult<()> {
-        let private_key = self.identity().map_err(|_| ())?;
-        let mut noise = handshake(SHARE, &private_key, None, false)?;
-        shake_read(&mut stream, &mut noise).await?;
-        shake_send(&mut stream, &mut noise).await?;
-        shake_read(&mut stream, &mut noise).await?;
-        let mut link = Link { stream, noise: noise.into_transport_mode().map_err(|_| ())? };
+    async fn answer_share(self: Arc<Self>, stream: TcpStream, from: SocketAddr) -> LinkResult<()> {
+        let mut link = self.meet(stream, SHARE).await?;
         let key = hex(&link.other_key()?);
         let (device, document, port) = {
             let inner = self.lock();
@@ -892,20 +984,11 @@ impl ShareCore {
     }
 
     async fn share_once(self: &Arc<Self>, address: SocketAddr, device: &Device) -> LinkResult<()> {
-        let private_key = self.identity().map_err(|_| ())?;
         let (document, port) = {
             let inner = self.lock();
             (inner.document.clone().ok_or(())?, inner.running.as_ref().ok_or(())?.port)
         };
-        let mut stream = Self::open(address, SHARE).await?;
-        let mut noise = handshake(SHARE, &private_key, None, true)?;
-        shake_send(&mut stream, &mut noise).await?;
-        shake_read(&mut stream, &mut noise).await?;
-        // Anyone but the exact device the owner connected is dropped here,
-        // before this side says who it is or sends a word.
-        if noise.get_remote_static().map(hex).as_deref() != Some(&device.key) { return Err(()); }
-        shake_send(&mut stream, &mut noise).await?;
-        let mut link = Link { stream, noise: noise.into_transport_mode().map_err(|_| ())? };
+        let mut link = self.reach(address, SHARE, device).await?;
         let theirs = match link.read_json().await? {
             Turn::Notes { document, .. } if check_document(&document) => document,
             Turn::NotConnected => { self.mark(&device.key, None, Some(NOT_CONNECTED)); return Ok(()); }
@@ -936,13 +1019,21 @@ pub fn manage(app: &tauri::AppHandle) {
     // Local, not roaming: a device's private key never follows the owner's account.
     let file = app.path().app_local_data_dir().ok().map(|dir| dir.join("memory-share.json"));
     let handle = app.clone();
-    app.manage(MemoryShare(ShareCore::new(file, Box::new(move |event| {
+    let core = ShareCore::new(file, Box::new(move |event| {
         let _ = match event {
             ShareEvent::Status(status) => handle.emit_to("main", "memory-share-status", status),
             ShareEvent::Received { device, document } => handle.emit_to("main", "memory-share-received",
                 serde_json::json!({ "device": device, "document": document })),
         };
-    }))));
+    }));
+    // PC-BRAIN-1: the brain here, for a device the owner lets use it.
+    let handle = app.clone();
+    core.lender(Box::new(move || {
+        let handle = handle.clone();
+        Box::pin(async move { crate::lent_brain(&handle).await })
+    }));
+    crate::pc_brain::open(core.clone());
+    app.manage(MemoryShare(core));
 }
 
 #[tauri::command]
