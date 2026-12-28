@@ -50,7 +50,11 @@
 .found-files li {display:flex;align-items:center;gap:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
 .found-files span {flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
 .found-files small {font-size:var(--a-type-small);color:var(--a-ink-3)}
-.found-files li .message-action.message-action {flex:none;padding-inline:var(--a-gap-4);border:1px solid var(--a-line-strong);color:var(--a-ink)}
+.found-ways {flex:none;display:flex;gap:var(--a-gap-2)}
+.found-box .message-action.message-action {flex:none;padding-inline:var(--a-gap-4);border:1px solid var(--a-line-strong);color:var(--a-ink)}
+.found-box .found-more.found-more {display:block;margin:var(--a-gap-2) auto 0}
+.found-files li .message-action.message-action:not(:last-child) {border-color:transparent;color:var(--a-ink-2)}
+@media (max-width:640px) {.found-files li {flex-wrap:wrap}.found-files li>span {flex-basis:calc(100% - var(--a-u)*5)}.found-ways {margin-inline-start:auto}}
 
 .pc-plan {color:var(--a-ink)}
 .oly-aegis .pc-plan p {margin:var(--a-gap-1) 0 var(--a-gap-3)}

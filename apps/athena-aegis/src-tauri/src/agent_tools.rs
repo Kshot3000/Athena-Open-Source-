@@ -109,7 +109,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
     if set.read {
         tools.push(json!({"type":"function","function":{
             "name":"find_files",
-            "description":"Find files from a description: words in the name or inside, the kind of file, and when it was used.",
+            "description":"Find files from a description: words in the name or inside, the kind of file, when it was used, and which are the largest or newest.",
             "parameters":{"type":"object","properties":{
                 "description":{"type":"string","description":"The owner's own words, for example: the lease pdf from March"}},"required":["description"]}}}));
     }

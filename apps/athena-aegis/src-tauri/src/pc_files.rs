@@ -32,7 +32,8 @@ const MAX_CONTENT_FILES: usize = 1_500;
 const MAX_CONTENT_BYTES: u64 = 1024 * 1024;
 const MAX_OFFICE_BYTES: u64 = 20 * 1024 * 1024;
 const FIND_TIME: Duration = Duration::from_secs(8);
-const MAX_FOUND: usize = 8;
+/// The card shows the first few and has the rest behind one button.
+const MAX_FOUND: usize = 40;
 /// Every move is listed on the approval card, so a tidy stays readable.
 pub const MAX_MOVES: usize = 300;
 const JOURNAL_KEEP: usize = 10;
@@ -86,6 +87,10 @@ pub struct FindRequest {
     /// Name of one allowed folder to stay in.
     #[serde(default)]
     pub place: Option<String>,
+    /// "largest", "newest" or "arrived" (last to come into its folder)
+    /// first; otherwise the best match first.
+    #[serde(default)]
+    pub order: Option<String>,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -94,6 +99,8 @@ pub struct Found {
     pub name: String,
     pub folder: String,
     pub modified: u64,
+    /// When it came into this folder; a download keeps the date it was made.
+    pub created: u64,
     pub size: u64,
     /// True when some words were only found inside the file.
     pub inside: bool,
@@ -106,6 +113,8 @@ pub struct FindOutput {
     pub complete: bool,
     /// Every described word was found for the first file.
     pub exact: bool,
+    /// The folders that were looked through, by name.
+    pub looked: Vec<String>,
 }
 
 fn tokens(text: &str) -> Vec<String> {
@@ -192,14 +201,20 @@ pub fn find(roots: &[PathBuf], ask: &FindRequest) -> Result<FindOutput, String> 
     }
     let types: Vec<String> = ask.types.iter().map(|t| t.to_ascii_lowercase()).collect();
     let dated = ask.after.is_some() || ask.before.is_some();
-    if words.is_empty() && types.is_empty() && !dated {
+    let bare = words.is_empty() && types.is_empty() && !dated;
+    if bare && ask.place.is_none() && ask.order.is_none() {
         return Err("Tell me something about the file: a word in its name, its kind, or when you last used it.".into());
     }
     let mut starts: Vec<&PathBuf> = match ask.place.as_deref() {
         Some(place) => roots.iter().filter(|r| r.file_name().is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(place))).collect(),
         None => Vec::new(),
     };
+    if let (true, true, Some(place)) = (bare, starts.is_empty(), ask.place.as_deref()) {
+        // "What is in my Music" must not be answered with every other folder.
+        return Err(format!("I may not look in {} yet. You can add that folder under Your PC.", place.chars().take(60).collect::<String>()));
+    }
     if starts.is_empty() { starts = roots.iter().collect(); }
+    let looked = starts.iter().filter_map(|r| r.file_name()).map(|n| n.to_string_lossy().into_owned()).collect();
 
     let started = Instant::now();
     let mut stack: Vec<(PathBuf, PathBuf, usize)> = starts.iter().rev().map(|r| ((*r).clone(), (*r).clone(), 0)).collect();
@@ -226,17 +241,17 @@ pub fn find(roots: &[PathBuf], ask: &FindRequest) -> Result<FindOutput, String> 
                 continue;
             }
             if !types.is_empty() && !types.contains(&extension(&path)) { continue; }
-            let modified = millis(meta.modified().ok());
+            let (modified, created) = (millis(meta.modified().ok()), millis(meta.created().ok()));
             if dated {
                 let within = |t: u64| t > 0 && ask.after.is_none_or(|a| t >= a) && ask.before.is_none_or(|b| t < b);
                 let named = ask.year.as_deref().is_some_and(|y| y.len() == 4 && name.contains(y));
-                if !named && !within(modified) && !within(millis(meta.created().ok())) { continue; }
+                if !named && !within(modified) && !within(created) { continue; }
             }
             let name_tokens = tokens(&name);
             let in_name: Vec<bool> = words.iter().map(|w| names_word(&name_tokens, w)).collect();
             let matched: Vec<bool> = words.iter().zip(&in_name).map(|(w, hit)| *hit || names_word(&folder_tokens, w)).collect();
             hits.push(Hit {
-                found: Found { path: display(&root, &path), name, folder: folder.clone(), modified, size: meta.len(), inside: false },
+                found: Found { path: display(&root, &path), name, folder: folder.clone(), modified, created, size: meta.len(), inside: false },
                 real: path, matched, in_name: in_name.iter().filter(|h| **h).count(),
             });
         }
@@ -263,9 +278,16 @@ pub fn find(roots: &[PathBuf], ask: &FindRequest) -> Result<FindOutput, String> 
     let best = hits.iter().map(count).max().unwrap_or(0);
     // Once something fits every word, weaker guesses only distract.
     if best == words.len() { hits.retain(|h| count(h) == best); }
-    hits.sort_by(|a, b| count(b).cmp(&count(a)).then(b.in_name.cmp(&a.in_name)).then(b.found.modified.cmp(&a.found.modified)));
+    // How well it fits comes first; then the order that was asked for.
+    let asked = |h: &Hit| match ask.order.as_deref() {
+        Some("largest") => h.found.size,
+        Some("newest") => h.found.modified,
+        Some("arrived") => h.found.modified.max(h.found.created),
+        _ => h.in_name as u64,
+    };
+    hits.sort_by(|a, b| count(b).cmp(&count(a)).then(asked(b).cmp(&asked(a))).then(b.found.modified.cmp(&a.found.modified)));
     let total = hits.len();
-    Ok(FindOutput { total, complete, exact: total > 0 && best == words.len(), files: hits.into_iter().take(MAX_FOUND).map(|h| h.found).collect() })
+    Ok(FindOutput { total, complete, exact: total > 0 && best == words.len(), looked, files: hits.into_iter().take(MAX_FOUND).map(|h| h.found).collect() })
 }
 
 // ---------------------------------------------------------------- tidy
@@ -653,6 +675,42 @@ mod tests {
         assert_eq!(find(&roots, &a).unwrap().total, 0);
         (a.after, a.before) = (Some(now - 60_000), None);
         assert_eq!(find(&roots, &a).unwrap().total, 2);
+    }
+
+    #[test]
+    fn a_folder_can_be_listed_newest_or_largest_first() {
+        let (d, roots, _) = pc();
+        for (name, size) in [("Downloads/small.pdf", 10), ("Downloads/film.mp4", 9_000), ("Documents/middle.txt", 500)] { fs::write(d.0.join(name), "x".repeat(size)).unwrap(); }
+        // Written long ago, but it came into the folder just now.
+        let file = fs::File::options().write(true).open(d.0.join("Downloads/small.pdf")).unwrap();
+        file.set_modified(UNIX_EPOCH + Duration::from_secs(1_500_000_000)).unwrap();
+        let names = |a: &FindRequest| find(&roots, a).unwrap().files.into_iter().map(|f| f.name).collect::<Vec<_>>();
+        let largest = FindRequest { order: Some("largest".into()), ..Default::default() };
+        assert_eq!(names(&largest), ["film.mp4", "middle.txt", "small.pdf"]);
+        let place = FindRequest { place: Some("Downloads".into()), ..Default::default() };
+        assert_eq!(names(&place), ["film.mp4", "small.pdf"]);
+        assert_eq!(find(&roots, &place).unwrap().looked, ["Downloads"]);
+        let old = find(&roots, &place).unwrap().files.pop().unwrap();
+        assert!(old.modified < 1_600_000_000_000);
+        // Some file systems do not keep when a file was made.
+        if old.created > 0 {
+            std::thread::sleep(Duration::from_millis(20));
+            fs::write(d.0.join("Downloads/unpacked.pdf"), "x").unwrap();
+            fs::File::options().write(true).open(d.0.join("Downloads/unpacked.pdf")).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_400_000_000)).unwrap();
+            assert_eq!(names(&FindRequest { place: Some("Downloads".into()), order: Some("arrived".into()), ..Default::default() })[0], "unpacked.pdf");
+            assert_eq!(names(&FindRequest { place: Some("Downloads".into()), order: Some("newest".into()), ..Default::default() })[0], "film.mp4");
+        }
+        // A folder she was not given is said, not swapped for the others.
+        let music = FindRequest { place: Some("Music".into()), order: Some("newest".into()), ..Default::default() };
+        assert!(find(&roots, &music).unwrap_err().contains("may not look in Music yet"));
+        // Fitting every word still counts for more than being large.
+        fs::write(d.0.join("Documents/lease.txt"), "x").unwrap();
+        let lease = FindRequest { words: vec![vec!["lease".into()]], order: Some("largest".into()), ..Default::default() };
+        assert_eq!(names(&lease), ["lease.txt"]);
+        // Everything that fits is handed over, up to what one card can hold.
+        for n in 0..60 { fs::write(d.0.join(format!("Downloads/note {n}.txt")), "x").unwrap(); }
+        let many = find(&roots, &ask(&["note"])).unwrap();
+        assert_eq!((many.total, many.files.len()), (60, MAX_FOUND));
     }
 
     #[test]

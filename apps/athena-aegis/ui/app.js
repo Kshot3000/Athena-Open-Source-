@@ -84,7 +84,7 @@ import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
-import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
+import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountFirstRun, readPc } from "./first-run.mjs";
@@ -1044,7 +1044,7 @@ function messageNode(thread,m){
     linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
   }
   // PC-WORK-1: the files she found, each with an Open button.
-  if(m.found?.length)right.append(foundCard(document,m.found,openFound));
+  if(m.found?.length)right.append(foundCard(document,m.found,openFound,{all:m.foundAll,opened:()=>{m.foundAll=true;}}));
   if(m.job&&jobRunner.jobs.some(job=>job.id===m.job)){
     const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="Open the report";
     read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
@@ -4186,7 +4186,9 @@ function handleNowRequest(request,content,t,options={}){
 const onPc=()=>nativeAvailable()&&platform==="windows";
 function pcContext(){
   const last=current()?.messages.findLast(m=>m.role==="assistant");
-  return {folders:state.pcFolders.map(f=>f.name),found:last?.found??[],tidied:last?.source==="pc"&&last.tidied===true};
+  // A file she just opened or placed is still "it"; one behind "Show more" is not the last one yet.
+  const all=last?.found??last?.opened??[],found=last?.foundAll?all:all.slice(0,SHOWN);
+  return {folders:state.pcFolders.map(f=>f.name),found,hidden:all.length-found.length,tidied:last?.source==="pc"&&last.tidied===true};
 }
 function handleCare(kind,content,t,options={}){
   // What to do with your hands until help comes stands below it.
@@ -4364,7 +4366,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
   if(screenInput(content).length)return false;
   if(state.recapping){state.busy=true;try{await cancelQwen();}catch{}try{await state.recapping;}catch{}state.busy=false;}
   const id=++state.requestSeq,live=()=>id===state.requestSeq&&!state.agentCancelled;
-  const userMessage={role:"user",content,mode:"athena",ts:new Date()},steps=[];
+  const userMessage={role:"user",content,mode:"athena",ts:new Date()},steps=[],was=request.sure&&pcContext().found.find(f=>f.path===request.what);
   let shown=false,extra={},reply="";
   const show=()=>{
     if(shown)return;
@@ -4379,8 +4381,8 @@ async function handlePcRequest(request,content,t,keepDraft=""){
   state.busy=true;state.agentCancelled=false;state.turnError="";lostTurn=null;syncHeroMotion();syncMotion();
   try{
     // "open the window" may be ordinary chat, so nothing shows until it fits.
-    if(request.action!=="open"||request.sure)show();
-    const needs=request.action==="open"?false:request.action==="find"?!state.shared.length:!state.pcFolders.length;
+    if(request.action!=="open"||request.sure||request.file)show();
+    const needs=request.action==="open"?request.file&&!state.shared.length:request.action==="find"?!state.shared.length:!state.pcFolders.length;
     if(needs){
       setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
@@ -4411,6 +4413,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
           if(outcome.found){reply=findReply(outcome.found);extra={found:outcome.found.files};}
           else reply=outcome.said??outcome.text;
           if(outcome.ok&&request.action==="tidy")extra.tidied=true;
+          if(outcome.ok&&was)extra.opened=[was];
         }
       }
     }
@@ -4436,13 +4439,13 @@ async function handlePcRequest(request,content,t,keepDraft=""){
   return true;
 }
 // Pressing Open beside one named file is the owner's yes for that file.
-async function openFound(file){
+async function openFound(file,folder=false){
   if(answering()){info("Wait for the current step to finish.");return;}
   try{
-    const plan=planAgentToolCall(pcCall({action:"open",what:file.path}),state.toolPermissions);
+    const what=folder?file.folder:file.path,plan=planAgentToolCall(pcCall({action:"open",what}),state.toolPermissions);
     if(!plan.ok){info(plan.reason);return;}
-    const step=await planPcStep(agentInvoke,"open_on_pc",{what:file.path});
-    if(step.kind!=="file"||step.name!==file.name){info("That file has moved. Ask me to find it again.");return;}
+    const step=await planPcStep(agentInvoke,"open_on_pc",{what});
+    if(folder?step.kind!=="folder":step.kind!=="file"||step.name!==file.name){info("That file has moved. Ask me to find it again.");return;}
     info(doneText(await agentInvoke("pc_open",{ticket:step.ticket})));
   }catch(error){info(String(error?.message??error));}
 }
@@ -6402,6 +6405,11 @@ async function sendMessage(options={}){
   if(nowhere){const nt=current();if(nt){answerLocally(nt,content,`I heard “${nowhere}”, and I have no page with that name. Say “open Explore” to see them all, or “fly to” and a place for the globe.`,undefined,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(said,pcContext());
+  if(pcRequest?.action==="where"){const xt=current();answerLocally(xt,content,whereReply(pcRequest.file),"pc",options);xt.messages.at(-1).opened=[pcRequest.file];return;}
+  if(pcRequest?.action==="more"){const xt=current();el.prompt.value=options.keepDraft??"";xt.draft=el.prompt.value;xt.messages.findLast(m=>m.role==="assistant").foundAll=true;renderAll();return;}
+  // The phone gives her no files, and her small brain would say that it looked.
+  const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said):"";
+  if(noFiles){const xt=current();if(xt){answerLocally(xt,content,noFiles,"access",options);return;}}
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
   if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){

@@ -5,6 +5,9 @@ Windows only. Ask in the chat, or open **Your PC** from the menu or its orb.
 | Say | What happens |
 | --- | --- |
 | "find the lease pdf from March" | She looks by name, folder, kind, date and the words inside text and Office files, then lists the best matches with an Open button. |
+| "show my downloads", "what did I download today" | The files in that folder, the last to arrive first. |
+| "what's taking up space on my computer", "find the biggest videos" | The largest files in the folders she may use, with their sizes. |
+| "where is it", "open its folder", "show me the rest" | After a search: where the file is, its folder behind the same card, and the results after the first eight. |
 | "tidy my downloads", "organize my desktop by month" | A card lists every move. After a yes, loose files go into subfolders. |
 | "put all the screenshots on my desktop into a Screenshots folder" | The same card, for matching files only. |
 | "undo that tidy" | A card lists what goes back, then the files return. Works after a restart too. |
@@ -12,6 +15,20 @@ Windows only. Ask in the chat, or open **Your PC** from the menu or its orb.
 
 These work without the model. The model can also ask for them, with the tools
 `find_files`, `tidy_folder` and `open_on_pc`, behind the same cards.
+
+On the phone she reaches no files, and says so instead of leaving it to her model.
+
+## How a request is read (FIND-WORDS-1)
+
+- `wanted` in `ui/pc-work.mjs` decides whether a sentence is about files on this PC. A word that can only be a
+  file ("pdf", "spreadsheet", "budget.xlsx") is enough. "Photos" or "videos" also need "my", a day, a folder or
+  a size, so "show me photos of cats" still goes to her. "Find me a pdf of the constitution" asks for something new.
+- `describeFind` reads days ("last Tuesday", "July 4th", "the last 30 days"), and what comes first: `largest`,
+  `newest`, or in Downloads `arrived`, which also counts the day a file came into the folder.
+- "The pdf I downloaded" is looked for in Downloads, then everywhere else, because it may have been moved.
+- The native side returns at most 40 files. The card shows eight, and her model reads eight.
+- "What's in my Music" is refused, not answered with other folders, when she was not given Music.
+- Not understood: duplicates, files nobody uses, and deleting or renaming. Those go to her model.
 
 ## Rules
 
