@@ -14,6 +14,7 @@ import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createFirstLight } from "./first-light.mjs";
 import { createNight } from "./night.mjs";
+import { under } from "./skies.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, gestureOf, goddessFrame, headPose, statuePose } from "./statue.mjs";
@@ -158,9 +159,9 @@ export function createOlympus(root, host) {
   };
   if (!simple) { rekindle(sky, wakeNight); wakeNight(); }
   // SKY-HOUR-1: the light of the owner's real hour and tonight's Moon, read again every minute.
-  let hour = PLAIN, hourNow = null, moon = null;
+  let hour = PLAIN, hourNow = null, moon = null, skyAgain = () => {};
   function readHour(read) {
-    hourNow = read();
+    hourNow = under(read(), host.homeSky?.() ?? "outside");
     // Without a running picture the sky changes at once, in one still frame.
     if (!running() || graphicsNow() === "light") { hour = hourNow; painted = false; if (!frame) draw(); }
     const words = `${hourNow.name[0].toUpperCase()}${hourNow.name.slice(1)}. See it up close`;
@@ -171,7 +172,7 @@ export function createOlympus(root, host) {
   moonlit.hidden = true;
   her.append(moonlit);
   if (!simple) void readSky({ place: host.skyPlace ?? (() => null) }).then(read => {
-    readHour(read);
+    readHour(read); skyAgain = () => readHour(read);
     const again = () => { if (!document.hidden) readHour(read); };
     setInterval(again, 60_000); document.addEventListener("visibilitychange", again);
   }, () => {});
@@ -934,7 +935,7 @@ export function createOlympus(root, host) {
     if (statue && !form) host.tone("awaken");
     if (statue) form = Math.min(1, form + passed / GATHER);   // a slow PC forms her just as soon
     heat += elapsed / 1000 * look.churn;
-    if (hourNow && hour !== hourNow) hour = Math.abs(hour.moon - hourNow.moon) + Math.abs(hour.stars - hourNow.stars) + Math.abs(hour.low[0] - hourNow.low[0]) < .002 ? hourNow : easeSky(hour, hourNow, 1 - Math.exp(-elapsed / HOURS));
+    if (hourNow && hour !== hourNow) hour = Math.abs(hour.moon - hourNow.moon) + Math.abs(hour.stars - hourNow.stars) + Math.abs(hour.low[0] - hourNow.low[0]) + Math.abs((hour.aurora ?? 0) - hourNow.aurora) + Math.abs((hour.river ?? 0) - hourNow.river) < .002 ? hourNow : easeSky(hour, hourNow, 1 - Math.exp(-elapsed / HOURS));
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!simple) lookAbout(now, elapsed);
     for (const axis of ["x", "y"]) gaze[axis] += (aim[axis] - gaze[axis]) * (1 - Math.exp(-elapsed / 420));
@@ -1156,5 +1157,7 @@ export function createOlympus(root, host) {
     const card = id && document.querySelector(`.ability[aria-controls="${id}"]`);
     over = card ? groupOf(`app:${card.id}`) ?? "" : ""; show();
   }
-  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home, lookAt, suggest, take, expect };
+  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home, lookAt, suggest, take, expect,
+    /** Another sky was chosen (SKIES-1). */
+    changeSky: () => skyAgain(), get hasSky() { return Boolean(night) && !night.lost; } };
 }

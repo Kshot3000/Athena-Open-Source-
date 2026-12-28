@@ -305,6 +305,7 @@
             <div class="oly-abilities">
               <button type="button" id="nav-access" class="ability" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Accessibility</b></strong><span class="ability-line">Bigger text, captions and contrast</span></span></button>
               <button type="button" id="drawer-graphics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphics</b> <small id="graphics-choice" role="status">Automatic</small></strong><span class="ability-line">How richly Olympus is drawn</span></span></button>
+              <button type="button" id="nav-skies" class="ability" aria-haspopup="dialog" aria-controls="skies" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skies.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Home sky</b> <small id="sky-now">Like outside</small></strong><span class="ability-line">What shines behind the temple</span></span></button>
               <button type="button" id="drawer-motion" class="ability" aria-pressed="true"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Motion</b></strong><span class="ability-line">Everything on the screen moves</span></span></button>
               <button type="button" id="drawer-sounds" class="ability" aria-pressed="true"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sounds</b></strong><span class="ability-line">Soft sounds when something happens</span></span></button>
               <button type="button" id="mic-motion" class="ability" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Mic motion</b></strong><span class="ability-line">She moves with the sound in the room</span></span></button>
@@ -1461,6 +1462,11 @@
   <p>Press one and she says a line in it. She speaks in the one you leave marked.</p>
   <fieldset data-voices="list" aria-labelledby="voices-title"></fieldset>
   <p>All of them are on this device already. Nothing is downloaded, and she speaks without the internet.</p>
+</dialog>
+<dialog id="skies" class="about-dialog access-dialog language skies" aria-labelledby="skies-title" closedby="any">
+  <div class="dialog-head"><h2 id="skies-title" tabindex="-1" autofocus>Home sky</h2><button type="button" data-skies="close" aria-label="Close skies">×</button></div>
+  <fieldset data-skies="list" aria-labelledby="skies-title"></fieldset>
+  <p>The Moon is the real one in every sky, when it is up where you are.</p>
 </dialog>
 <dialog id="profiles" class="about-dialog access-dialog backup profiles" aria-labelledby="profiles-title">
   <div class="dialog-head"><h2 id="profiles-title" data-profiles="title" tabindex="-1">Profiles</h2><button type="button" data-profiles="close" aria-label="Close profiles">×</button></div>
