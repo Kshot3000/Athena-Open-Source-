@@ -643,16 +643,15 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-scene>*{flex:none;animation:oly-scene-in .9s cubic-bezier(.2,.8,.2,1) both}
 .oly-scene>:nth-child(3){animation-delay:.1s}.oly-scene>:nth-child(4){animation-delay:.2s}.oly-scene>:nth-child(n+5){animation-delay:.3s}
 @keyframes oly-scene-in{from{opacity:0;translate:0 22px;filter:blur(6px)}}
-.oly-scene header{display:flex;align-items:baseline;gap:12px}
+.oly-scene header{display:flex;align-items:center;gap:12px}
 .oly-scene h2{font:500 26px/1.2 "Cinzel",Georgia,serif;letter-spacing:.04em}
-.oly-scene header small{flex:1}
-.oly-scene header .oly-round{align-self:center}
+.oly-scene header small{flex:1;padding-top:.3em}
 .oly-scene small,.oly-scene dt{color:var(--soft);font-size:14px}
 .oly-scene .scene-big{font-size:clamp(64px,min(9vw,14.5vh),140px);line-height:1.02;font-weight:300;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 60px #62e5ff59,0 2px 20px #020811}
 .oly-scene .scene-under{font-size:clamp(19px,1.7vw,25px)}
 .oly-scene .scene-big[data-word]{font-size:clamp(44px,min(5vw,9vh),84px)}
 .scene-under:empty{display:none}
-.scene-said{margin:6px 0 18px;max-width:60ch;font-size:clamp(17px,1.4vw,21px);line-height:1.45;text-wrap:pretty}
+.oly-scene .scene-said{margin:6px 0 18px;max-width:60ch;font-size:clamp(17px,1.4vw,21px);line-height:1.45;text-wrap:pretty}
 .scene-under[data-way=up]{color:#7fe0b2}
 .scene-under[data-way=down]{color:#ffb3a1}
 .scene-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 36px}
@@ -695,19 +694,32 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 @media (max-width:1120px){.olympus::after{opacity:.2}}
 @media (max-width:820px){
  .oly-scene{padding:4px 18px 10px}
+ /* A note such as "Air quality" goes under the title, in the height the close button has anyway. */
+ .oly-scene header{display:grid;margin-bottom:4px;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:0 12px}
+ .oly-scene header small{grid-area:2/1;padding:0}
+ .oly-scene header small:empty{display:none}
+ .oly-scene header .oly-round{grid-area:1/2/span 2}
+ .oly-scene header:has(small:empty) .oly-round{grid-area:1/2}
  .oly-scene h2{font-size:20px}
- .oly-scene .scene-big{font-size:62px}
+ /* A long price gets smaller figures, so all of it stays on the screen. */
+ .oly-scene .scene-big{font-size:min(62px,170vw/var(--figures,1))}
  .oly-scene .scene-big[data-word]{font-size:44px}
  .oly-scene .scene-under{font-size:18px}
- .scene-top{gap:2px 24px}
- .scene-top>div{flex:1 1 170px}
- .scene-facts{gap:4px 20px;margin-top:8px}
+ .oly-scene .scene-said{margin:4px 0 12px}
+ /* The number and what it is share a line; the facts get the whole width under them. */
+ .scene-top{gap:2px 16px;align-items:baseline}
+ .scene-top>div{display:contents}
+ .scene-facts{flex:1 0 100%;gap:4px 20px;margin-top:6px}
+ .scene-facts[data-pairs]{display:grid;gap:0}
+ .scene-facts[data-pairs] div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 0;border-top:1px solid var(--a-line)}
  .scene-facts dd{font-size:16px}
- .scene-days{gap:6px;margin-top:12px}
- .scene-days li{padding:8px 2px 6px;border-radius:14px}
+ .scene-days{gap:4px;margin-top:12px}
+ .scene-days li{padding:8px 0 6px;border-radius:14px}
  .scene-days li{font-size:14px}
  .scene-days b{display:block;text-align:center;font-size:16px}
- .oly-scene footer{margin-top:6px}
+ .oly-scene footer{flex-wrap:wrap;margin-top:12px}
+ .oly-scene footer small{flex:1 0 100%;text-wrap:pretty}
+ .oly-scene footer .oly-button{flex:1 1 auto;padding:0 12px}
  .scene-days .now-mark{width:24px;height:24px}
  .oly-scene .now-chart{height:84px;margin-top:12px}
 }

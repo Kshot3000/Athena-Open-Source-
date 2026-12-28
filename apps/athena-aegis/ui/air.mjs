@@ -6,7 +6,8 @@
  * forecast for Europe only, and only in its season: anywhere else the answer
  * says so instead of guessing.
  */
-import { daysAsked, placeLabel, placeTime } from "./now-feeds.mjs";
+import { dayShort, daysAsked, placeLabel, placeTime } from "./now-feeds.mjs";
+import { LOCALE } from "./language.mjs";
 import { span } from "./weather-words.mjs";
 
 const finite = value => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
@@ -62,7 +63,7 @@ export function parseAir(text) {
   return { aqi, main: parts[0]?.[0] ?? "", smoke: parts.find(([id]) => id === "pm2_5")?.[1] ?? null, fine: finite(now.pm2_5), ozone: finite(now.ozone), offset, hours: ahead.slice(0, 24), ahead, days };
 }
 
-const weekday = (w, day, style = "long") => placeTime(day.time, w.offset, { weekday: style });
+const weekday = (w, day) => placeTime(day.time, w.offset, { weekday: "long" });
 const tooFar = (w, when, what) => `The ${what} forecast reaches ${w.days.length} days, so it does not cover ${when === "weekend" ? "the weekend" : capital(when.replace(/\w+$/, capital))} yet.`.replace("cover Next", "cover next").replace("cover Tomorrow", "cover tomorrow");
 /** The days asked about: today unless another was named; none when it is too far ahead. */
 const asked = (w, when) => (when === "week" ? w.days : when === "now" ? w.days.slice(0, 1) : daysAsked(w, when).map(i => w.days[i]));
@@ -124,7 +125,7 @@ export const airAnswer = (place, w, said = {}) => (said.about === "pollen" ? pol
 /** What to draw for it, the same for her own screen and for Right now. */
 export function airPicture(w, said = {}) {
   const { about = "air", when = "now", plant = "" } = said, days = asked(w, when), day = when === "now" || days.length !== 1 ? null : days[0], label = i => placeTime(w.hours[i].time, w.offset, { hour: "numeric" });
-  const name = (d, i) => (i ? weekday(w, d, "short") : "Today"), mark = d => d !== w.days[0] && when !== "now" && days.includes(d);
+  const name = (d, i) => (i ? dayShort(d.time, w.offset, LOCALE) : "Today"), mark = d => d !== w.days[0] && when !== "now" && days.includes(d);
   if (about === "pollen" && hasPollen(w, plant)) {
     const shown = day && pollenOf(day, plant).length ? day : w.days.find(d => pollenOf(d, plant).length), all = pollenOf(shown, plant), [top] = all;
     return {

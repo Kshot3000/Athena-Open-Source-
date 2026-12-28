@@ -30,7 +30,7 @@ async function answer(kind, query, lat, lon) {
 }
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-async function open(options, permission) {
+async function open(options, permission, language) {
   const context = await browser.newContext({ timezoneId: "America/Denver", ...options });
   await context.route("**/*", async route => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname);
@@ -51,6 +51,7 @@ async function open(options, permission) {
       return got;
     } } };
   }, permission);
+  if (language) await page.addInitScript(language => localStorage.setItem("athena.language.v1", language), language);
   await page.goto("http://localhost/");
   await page.waitForTimeout(1500);
   return { context, page, errors, shot: async name => page.screenshot({ path: join(out, `${name}.png`) }) };
@@ -67,14 +68,30 @@ async function scene(page, name, words) {
   if (!live) assert.match(await page.textContent("#oly-scene"), { tomorrow: /Denver, Colorado.*39°.*Tomorrow: cloudy.*Low.*21°.*Right now.*28°/s, weather: /Denver, Colorado.*28°.*Light snow.*Open-Meteo/s, coin: /Bitcoin.*\$100,000\.00.*2\.50%.*CoinGecko/s, stock: /AAPL Test Co.*previous close/s }[name]);
   assert.equal(await page.getAttribute("#oly-weather", "data-on"), String(["weather", "tomorrow"].includes(name)), "only a forecast changes the sky");
   await page.waitForTimeout(live ? 3200 : 1000);
-  const cut = await page.evaluate(() => [...document.querySelectorAll("#oly-scene, #oly-scene *")].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== "inline" && !node.closest(".sr-only,.now-chart")).map(node => node.className || node.tagName));
-  assert.deepEqual(cut, [], `${name} fits its width`);
+  await roomy(page, name);
+}
+// ANSWER-ROOM-1: on a phone the source has a line of its own, also on a small one, and her sentence keeps off the big number.
+async function roomy(page, name, small) {
+  const big = page.viewportSize(), sizes = big.width < 760 ? [big, { width: 360, height: 640 }] : [big];
+  for (const size of sizes) {
+    await page.setViewportSize(size); await page.waitForTimeout(150);
+    const at = await page.evaluate(() => {
+      const box = what => document.querySelector(`#oly-scene ${what}`)?.getBoundingClientRect(), said = box(".scene-said"), number = box(".scene-big");
+      return { source: box("footer small").width, all: box("footer").width, gap: said ? number.top - said.bottom : 99,
+        cut: [...document.querySelectorAll("#oly-scene, #oly-scene *")].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== "inline" && !node.closest(".sr-only,.now-chart")).map(node => node.className || node.tagName) };
+    });
+    assert.deepEqual(at.cut, [], `${name} fits ${size.width} px`);
+    assert.ok(at.gap >= 8, `${name}: her sentence is ${at.gap} px from the number`);
+    if (size.width < 760) assert.ok(at.source > at.all - 1, `${name}: the source has the whole line at ${size.width} px`);
+    if (size !== big && small) await small();
+  }
+  await page.setViewportSize(big); await page.waitForTimeout(150);
 }
 const settled = page => page.waitForFunction(() => { const cards = [...document.querySelectorAll("#now .now-card")]; return cards.length && cards.every(card => card.dataset.state !== "loading"); });
 const line = page => page.textContent("[data-now=line]");
 const lastReply = page => page.evaluate(() => [...document.querySelectorAll("#messages .message")].at(-1)?.textContent ?? "");
 
-for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
+for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]].filter(([label]) => !process.env.ONLY || process.env.ONLY === label)) {
   const { context, page, errors, shot } = await open({ deviceScaleFactor: process.env.NOW_SCALE ? Number(process.env.NOW_SCALE) : 1, ...options });
   await openAbility(page, "nav-now"); await settled(page); await page.waitForTimeout(300);
   assert.equal(await page.locator("#now .now-card").count(), 7);
@@ -82,7 +99,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   for (const [name, words] of [["tomorrow", "whats the weather in Denver, CO tomorrow and what should i wear"], ["weather", "what's the weather in Denver, CO"], ["team", "did the Lakers win?"], ["coin", "bitcoin price"], ["stock", "Apple stock"], ["war", "war news"], ["scores", "nba scores"]]) {
     await page.click("[data-now=close]");
     if (SCENES.includes(name)) {
-      await scene(page, name, words); await shot(`${label}-scene-${name}`);
+      await scene(page, name, words); await shot(`${label}-scene-${name}`); if (label === "phone") await roomy(page, name, () => shot(`small-scene-${name}`));
       if (name === "weather") { await page.keyboard.press("Escape"); assert.equal(await page.isVisible("#oly-scene"), false); await scene(page, name, words); }
       if (name === "coin") { await page.click("#oly-scene >> text=Back to the chat"); assert.deepEqual([await page.isVisible("#oly-scene"), await page.isVisible("#oly-talk")], [false, true]); assert.match(await lastReply(page), /Source: CoinGecko/); await scene(page, name, words); }
       await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]");
@@ -118,7 +135,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     if (["snow", "wind"].includes(name)) { const words = page.locator("#oly-scene .scene-said"); assert.ok(await words.isVisible()); if (!live) assert.match(await words.textContent(), want); }
   }
   // AIR-POLLEN-1: beside her, then in Right now, with a door from one to the other.
-  await say(page, "how's the air quality in Denver, CO"); count += 2; await page.waitForFunction(() => /US index/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); await page.waitForTimeout(1000); await shot(`${label}-scene-air`);
+  await say(page, "how's the air quality in Denver, CO"); count += 2; await page.waitForFunction(() => /US index/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); await page.waitForTimeout(1000); await shot(`${label}-scene-air`); await roomy(page, "air", () => shot("small-scene-air"));
   if (!live) { assert.match(await lastReply(page), /moderate right now, 72 on the US index.*Source: Open-Meteo, CAMS/s); assert.match(await page.textContent("#oly-scene"), /Denver, Colorado.*Air quality.*72.*Moderate/s); }
   await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open] .now-air .now-chart"); await settled(page); await page.waitForTimeout(1200); await shot(`${label}-air`);
   assert.ok(await page.evaluate(() => { const card = document.querySelector("#now .now-air"); return card.scrollWidth <= card.clientWidth + 1; }), "nothing runs over the side");
@@ -130,13 +147,14 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await page.click("[data-now=close]"); await say(page, "how much is 50 dollars in pesos");
   await page.waitForFunction(() => /Mexican pesos/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); await page.waitForTimeout(live ? 3200 : 1000);
   if (!live) assert.match(await page.textContent("#oly-scene"), /50 US dollars.*1,000.*Mexican pesos.*0\.05 US dollars.*Yahoo Finance.*I took pesos/s);
-  await shot(`${label}-scene-money`);
+  await shot(`${label}-scene-money`); await roomy(page, "money", () => shot("small-scene-money"));
   await say(page, "and in yen?"); await page.waitForFunction(() => /Japanese yen/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? ""));
   if (!live) assert.match(await lastReply(page), /50 US dollars is 8,000 Japanese yen, at 160 to the US dollar, as of .*Source: Yahoo Finance/);
-  await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open] .now-convert"); await settled(page); await page.waitForTimeout(250); await shot(`${label}-money`);
+  await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open] .now-convert"); await settled(page); await page.waitForTimeout(label === "desktop" ? 1500 : 250); await shot(`${label}-money`);
   await page.fill("#now .now-convert input", "1,200"); await page.selectOption("#now .now-convert select >> nth=1", "EUR"); await page.click("#now .now-convert >> text=Convert"); await settled(page);
   if (!live) assert.match(await line(page), /^1,200 US dollars is 960 euros, at 1\.25 to the euro/);
   await page.click("#now .now-convert >> text=Swap"); await page.waitForFunction(() => /^1,200 euros/.test(document.querySelector("[data-now=line]").textContent)); await settled(page);
+  await page.fill("#now .now-convert input", "70"); await page.click("#now .now-convert >> text=Swap"); await page.waitForFunction(() => /^70 US dollars/.test(document.querySelector("[data-now=line]").textContent)); await settled(page);
   await page.fill("#now .now-convert input", "lots"); await page.click("#now .now-convert >> text=Convert"); assert.match(await line(page), /amount above zero/);
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card, .now-convert")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className)), [], `${label} money fits its width`);
   if (!live) {
@@ -174,6 +192,17 @@ if (!live) for (const permission of ["ask", "deny"]) {
   await shot(`permission-${permission}`);
   if (permission === "ask") { await page.click("[data-now=agree]"); await settled(page); assert.match(await line(page), /^Bitcoin/); } else assert.match(await line(page), /set to Deny/);
   await context.close();
+}
+if (!live && (process.env.ONLY ?? "phone") === "phone") {
+  // Longer words: the same answers in German.
+  const { context, page, errors, shot } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, undefined, "de");
+  for (const [name, words, there] of [["weather", "what's the weather in Denver, CO", "28°"], ["stock", "Apple stock", "$210.00"], ["money", "how much is 50 dollars in pesos", "1,000"]]) {
+    await say(page, words); await page.waitForFunction(there => document.querySelector("#oly-scene:not([hidden]) .scene-big")?.textContent === there, there); await page.waitForTimeout(1000);
+    if (name === "weather") assert.deepEqual(await page.locator("#oly-scene .scene-days li > span:first-child").allTextContents(), ["Heute", "Mi", "Do", "Fr", "Sa", "So", "Mo"]);
+    await shot(`german-scene-${name}`); await roomy(page, name, () => shot(`german-small-${name}`));
+  }
+  await page.click("#oly-scene footer button:last-child"); await page.waitForSelector("#now[open] .now-convert"); await settled(page); await page.waitForTimeout(300); await shot("german-money");
+  assert.deepEqual(errors, []); await context.close();
 }
 await browser.close();
 console.log(`Right now: every check passed. Captures in ${out}`);
