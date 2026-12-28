@@ -18,6 +18,7 @@ import { AISLES, aisleOf, apart, isGrocery } from "./list-aisles.mjs";
 import { THAT, fromPaper, linesOf, readBefore, toBuy } from "./list-from-answer.mjs";
 import { capital, flat, inWords, noAmount, sameThing, several, splitItems as split, stems, tidyItem } from "./list-words.mjs";
 import { CHORE, IT, NOT_THE_THING, answerOffer, listTalk, takesIt, thatIsAll, undoes, withAmount } from "./list-talk.mjs";
+import { listMend } from "./list-mend.mjs";
 import { parseClock } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 
@@ -376,6 +377,8 @@ export function parseListRequest(content, book = createLists(), last = null, now
     return got.missing.length || !got.ids.length && !got.unsure.length ? named && !spot.step ? { do: "place", list, ids: got.ids, spot, lost: got.missing, unsure: got.unsure } : null : { do: "place", list: from ?? list, ids: got.ids, spot, lost: [], unsure: got.unsure };
   };
   const moved = toItsPlace(); if (moved) return moved;
+  // LIST-MEND-1: crossed off too early, which list, and from one list to another.
+  const mended = listMend(text, { book, last, those, pick }); if (mended) return mended;
 
   // Before "add ... to my list tomorrow at 5" is read as anything else.
   if (m = ADD.exec(text)) return withClock(put(m[1], place(m.slice(2, 6), true)));
@@ -547,7 +550,25 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
   if (ask.do === "move") {
     if (!ask.ids.length) return say(lost(ask, null));
     const rows = book.names().flatMap(l => book.things(l.id)).filter(i => ask.ids.includes(i.id)), from = rows[0]?.list, to = ask.list ?? book.start(ask.fresh).list; if (!to) return say(`You have ${LIST_LIMITS.lists} lists, and that is the most I can keep. Delete one first.`);
-    const names = inWords(rows.map(r => lower(r.text))); return say(from === to ? `${capital(names)} ${several(rows.map(r => r.text), to === TODO) ? "are" : "is"} on ${book.called(to)} already.` : book.move(ask.ids, to) ? `I moved ${names} from ${book.called(from)} to ${book.called(to)}. ${lost(ask, null)}`.trim() : `${capital(book.called(to))} is full.`, to);
+    const names = rows.length > 6 ? count(rows.length) : inWords(rows.map(r => lower(r.text))); return say(from === to ? `${capital(names)} ${several(rows.map(r => r.text), to === TODO) ? "are" : "is"} on ${book.called(to)} already.` : book.move(ask.ids, to) ? `I moved ${names} from ${book.called(from)} to ${book.called(to)}. ${lost(ask, null)}`.trim() : `${capital(book.called(to))} is full.`, to);
+  }
+  if (ask.do === "copy") { const rows = ask.ids.map(id => book.names().flatMap(l => book.things(l.id)).find(i => i.id === id)).filter(Boolean); return rows.length ? put({ list: ask.list }, rows.map(r => lower(r.text)), ask.lost?.length ? { after: ` ${lost({ lost: ask.lost }, rows[0].list)}` } : {}) : say(lost(ask, null)); }
+  // LIST-MEND-1: said about one thing, wherever it is. A thing to do stands in quotes, as it is a sentence of its own.
+  const told = row => row.list === TODO ? `“${row.text}”` : capital(lower(row.text)), areThey = rows => rows.length > 1 || several([rows[0].text], rows[0].list === TODO), tell = rows => capital(inWords(rows.map(r => r.list === TODO ? told(r) : lower(r.text)))), rowOf = id => book.names().flatMap(l => book.things(l.id)).find(i => i.id === id);
+  if (ask.do === "still") { const rows = ask.ids.map(rowOf).filter(Boolean); return say(`${tell(rows)} ${areThey(rows) ? "are" : "is"} still on ${book.called(rows[0].list)}.`, rows[0].list); }
+  if (ask.do === "did") { const row = rowOf(ask.id); named.push(row.id); return say(row.done ? `Yes, ${told(row)} is crossed off on ${book.called(row.list)}.` : `Not that I know of: ${told(row)} is still open on ${book.called(row.list)}.`, row.list); }
+  if (ask.do === "crossed") {
+    const from = ask.list ? [ask.list] : book.names().filter(l => l.done).map(l => l.id), rows = from.flatMap(list => book.things(list).filter(i => i.done)); if (!rows.length) return say(`Nothing on ${ask.list ? book.called(ask.list) : "your lists"} is crossed off.`, ask.list);
+    if (rows.length === 1) named.push(rows[0].id);
+    return say(from.map(list => { const done = book.things(list).filter(i => i.done).sort((a, b) => b.done - a.done), more = done.length - LIST_LIMITS.said; return [`Crossed off on ${book.called(list)}:`, ...done.slice(0, LIST_LIMITS.said).map(i => `- ${i.text}`), ...(more > 0 ? [`and ${more} more.`] : [])].join("\n"); }).join("\n\n"), from.length === 1 ? from[0] : null);
+  }
+  if (ask.do === "where") {
+    let at = null; const none = [], lines = ask.items.flatMap(item => {
+      const hits = book.names().map(l => { const rows = book.things(l.id), open = matching(rows.filter(i => !i.done), item); return open.length ? open : matching(rows.filter(i => i.done), item); }).filter(rows => rows.length); if (!hits.length) none.push(item);
+      return hits.map(rows => { at ??= rows[0].list; if (hits.length === 1) named.push(...rows.map(i => i.id)); return `${tell(rows)} ${areThey(rows) ? "are" : "is"} on ${book.called(rows[0].list)}${rows[0].done ? `, and ${areThey(rows) ? "they are" : "it is"} crossed off` : ""}.`; });
+    });
+    const offer = none.length && !lines.length && none.every(isGrocery), many = none.length > 1 || none.length === 1 && several(none);
+    return say([...lines, none.length && `${capital(inWords(none))} ${many ? "are" : "is"} on none of your lists.${offer ? ` Shall I put ${many ? "them" : "it"} on your shopping list?` : ""}`].filter(Boolean).join(" "), at ?? (offer ? SHOPPING : null), offer ? { asking: { offer: "add", list: SHOPPING, items: none } } : {});
   }
   if (ask.do === "change") named.push(ask.id);
   if (ask.do === "change") { const why = refusal([ask.text], screen); if (why) return refuse(why); const was = book.things(ask.list).find(i => i.id === ask.id)?.text ?? ""; return say(book.edit(ask.id, tidyItem(ask.text, ask.list === SHOPPING)) ? `I changed ${lower(was)} to ${lower(flat(ask.text))} on ${book.called(ask.list)}.` : `It already says ${was} on ${book.called(ask.list)}.`, ask.list); }
@@ -607,7 +628,7 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
   if (ask.do === "drop") { const called = book.called(ask.list), own = book.names().find(l => l.id === ask.list).own; book.drop(ask.list); return say(`${capital(called)} is ${own ? "gone" : "empty now"}. Say “put it back” if you want it back.`, own ? TODO : ask.list, { back: true }); }
   if (ask.do === "place") return toItsPlace();
   // Crossing off, putting back and taking away.
-  if (!ask.ids.length) return say(lost(ask, some) || `Nothing is open on ${some ? book.called(some) : "your lists"}.`, some);
+  if (!ask.ids.length) return say(lost(ask, some) || (ask.do === "undone" ? `Nothing on ${some ? book.called(some) : "your lists"} is crossed off.` : "") || `Nothing is open on ${some ? book.called(some) : "your lists"}.`, some);
   const rows = ask.do === "remove" ? book.remove(ask.ids) : book.done(ask.ids, ask.do === "done"), list = rows[0]?.list ?? some, names = inWords(rows.map(r => lower(r.text))), left = book.open(list).length;
   const what = rows.length > 6 ? count(rows.length) : names;
   const first = ask.do === "remove" ? `I took ${what} off ${book.called(list)}.` : ask.do === "undone" ? `${capital(what)}: open again on ${book.called(list)}.` : `Done: ${what}. ${left ? `${capital(count(left))} left on ${book.called(list)}.` : `That was the last thing on ${book.called(list)}.`}`;

@@ -52,6 +52,17 @@ const room = async (options, more) => {
   await context.close();
 }
 {
+  // LIST-MEND-1: crossed off too early, which list, and from one list to another, also on a phone.
+  for (const [name, options] of [["5-mend", { viewport: { width: 1396, height: 889 } }], ["6-mend-phone", PHONE]]) {
+    const { context, page, errors, told, hers, left, shot } = await room(options);
+    await told("add milk, eggs and bread to my shopping list", /^I put/); await told("start a list called Costco with paper towels and batteries", /^I started/); await told("I got the milk and eggs", /^Done: milk and eggs/);
+    await told("they were out of milk", /^Milk: open again on your shopping list\.$/); assert.deepEqual(await left("shopping"), ["Milk", "Bread"]); await told("undo", /done again/);
+    await told("what did I already buy?", /^Crossed off on your shopping list:\s*(?:Eggs\s*Milk|Milk\s*Eggs)$/); await told("which list are the batteries on?", /^Batteries are on your Costco list\.$/);
+    await told("move everything from Costco to my shopping list", /^I moved paper towels and batteries from your Costco list to your shopping list\.$/); assert.deepEqual((await left("shopping")).sort(), ["Batteries", "Bread", "Paper towels"]);
+    await shot(name); await hers("the store was out of patience"); assert.deepEqual(await tooWide(page, "#messages *"), []); assert.deepEqual(errors, []); await context.close();
+  }
+}
+{
   // In the kitchen the recipe comes first, also right after a list.
   const { context, page, errors, say, told } = await room({ viewport: { width: 1396, height: 889 } }), ui = key => `#cook [data-cook="${key}"]`;
   await say("cook pancakes with me"); await page.waitForSelector("#cook[data-page=ready]"); if (await page.getAttribute(ui("voice"), "aria-pressed") === "true") await page.click(ui("voice")); await page.click(ui("next"));
