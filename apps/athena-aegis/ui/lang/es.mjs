@@ -2358,6 +2358,7 @@ export default {
   "I took {} off {}.": "He quitado {} de {}.",
   "Your {} list is ready. Tell me what to add.": "Tu lista {} está lista. Dime qué añado.",
   "There is nothing to take back.": "No hay nada que deshacer.",
+  "Nothing is planned on this day.": "No hay nada previsto este día.",
   "Nothing is planned this week.": "No hay nada previsto esta semana.",
   "Add this?": "¿Añadir esto?",
   "Change this?": "¿Cambiar esto?",

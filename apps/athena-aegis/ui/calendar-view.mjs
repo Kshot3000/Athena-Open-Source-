@@ -55,20 +55,27 @@ export function createCalendarView(root, host) {
   function paint() { const [problem] = book().problems, [text, tone] = note[0] ? note : problem ? [problem, "error"] : [book().reading ? "Reading your linked calendars." : "", ""]; if (ui.status.textContent !== text) ui.status.textContent = text; ui.status.dataset.tone = tone; }
 
   // ── The week ────────────────────────────────────────────────
+  // A narrow window shows one day of the week at a time (CAL-LOOK-1).
+  const narrow = document.defaultView.matchMedia("(max-width: 760px)"); narrow.addEventListener("change", () => render());
   function render() {
     if (!root.open) return;
     const days = Array.from({ length: 7 }, (_, i) => dayStart(start, i)), end = dayStart(start, 7), here = now(), month = d => d.toLocaleDateString(LOCALE, { month: "long" });
     const year = days[6].getFullYear() === here.getFullYear() ? "" : `, ${days[6].getFullYear()}`;
-    ui.range.textContent = language !== "en" ? new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", ...(year && { year: "numeric" }) }).formatRange(days[0], days[6]) : `${month(days[0])} ${days[0].getDate()} to ${month(days[0]) === month(days[6]) ? "" : `${month(days[6])} `}${days[6].getDate()}${year}`;
+    ui.range.textContent = narrow.matches ? chosen.toLocaleDateString(LOCALE, { day: "numeric", month: "long", ...(chosen.getFullYear() !== here.getFullYear() && { year: "numeric" }) }) : language !== "en" ? new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", ...(year && { year: "numeric" }) }).formatRange(days[0], days[6]) : `${month(days[0])} ${days[0].getDate()} to ${month(days[0]) === month(days[6]) ? "" : `${month(days[6])} `}${days[6].getDate()}${year}`;
     const events = book().events(start, end);
-    ui.days.replaceChildren(...days.map(day => {
-      const head = button("", () => { chosen = day; render(); }, "cal-day"), count = events.filter(e => e.start < dayStart(day, 1) && e.end > day).length;
+    ui.days.replaceChildren(...days.map((day, at) => {
+      const head = button("", () => { chosen = day; render(); scrollToHour(); ui.days.children[at].focus({ preventScroll: true }); }, "cal-day"), count = events.filter(e => e.start < dayStart(day, 1) && e.end > day).length;
       head.append(make("span", "", day.toLocaleDateString(LOCALE, { weekday: "short" })), make("strong", "", String(day.getDate())), make("i", count ? "cal-has" : ""));
       head.append(make("span", "sr-only", `${month(day)}, ${count ? `${count} planned` : "nothing planned"}`)); head.setAttribute("aria-pressed", String(sameDay(day, chosen)));
       if (sameDay(day, here)) head.dataset.today = "true"; return head;
     }));
-    ui.allday.replaceChildren(...days.map(day => { const box = make("div", "cal-all"); mark(box, day); box.append(...events.filter(e => e.allDay && e.start < dayStart(day, 1) && e.end > day).map(e => pill(e))); return box; }));
-    ui.allday.hidden = !events.some(e => e.allDay);
+    // An entry over several days is one bar across them; on a phone it stands once on each of its days.
+    const whole = events.filter(e => e.allDay && e.start < end && e.end > start).map(event => ({ event, start: event.start < start ? start : event.start, end: event.end > end ? end : event.end }));
+    ui.allday.replaceChildren(...lanes(whole).map(([part, lane]) => {
+      const bar = pill(part.event), held = days.flatMap((day, at) => part.start < dayStart(day, 1) && part.end > day ? [at + 1] : []);
+      bar.style.gridArea = `${lane + 1} / ${held[0]} / auto / ${held.at(-1) + 1}`; bar.dataset.chosen = String(held.some(at => sameDay(days[at - 1], chosen))); return bar;
+    }));
+    ui.allday.hidden = !whole.some(({ event }) => !narrow.matches || covers(event, chosen));
     ui.columns.replaceChildren(...days.map(day => {
       const column = make("div", "cal-column"); mark(column, day); column.dataset.past = String(dayStart(day, 1) <= here);
       column.addEventListener("click", event => { if (event.target !== column) return; const minutes = Math.floor(event.offsetY / HOUR_PX * 2) * 30; const from = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, Math.min(minutes, 1410)); edit({ kind: "add", title: "", place: "", when: { start: from, end: new Date(from.getTime() + 3_600_000), allDay: false } }); });
@@ -82,11 +89,15 @@ export function createCalendarView(root, host) {
       if (sameDay(day, here)) { const line = make("div", "cal-now"); line.style.top = `${(here.getHours() * 60 + here.getMinutes()) / 60 * HOUR_PX}px`; line.setAttribute("aria-hidden", "true"); column.append(line); }
       return column;
     }));
-    ui.free.hidden = events.length > 0 || !!panel;
+    ui.free.hidden = events.some(event => !narrow.matches || covers(event, chosen)) || !!panel;
+    ui.free.textContent = narrow.matches ? "Nothing is planned on this day." : "Nothing is planned this week.";
     ui.links.textContent = book().links.length ? `Linked (${book().links.length})` : "Link a calendar";
     paint();
+    // The scroll bar takes room from the columns only, so the days above leave the same room free.
+    root.style.setProperty("--bar", `${ui.grid.offsetWidth - ui.grid.clientWidth}px`);
     if (panel?.live) renderPanel();
   }
+  const covers = (event, day) => event.start < dayStart(day, 1) && event.end > day;
   function mark(node, day) { node.dataset.chosen = String(sameDay(day, chosen)); if (sameDay(day, now())) node.dataset.today = "true"; }
   function pill(event, timed = false) {
     const node = button("", () => look(event), "cal-event"); node.style.setProperty("--of", event.source === "own" ? "#62e5ff" : sound(event.color)); if (event.end <= now()) node.dataset.over = "true";
@@ -109,7 +120,11 @@ export function createCalendarView(root, host) {
   ui.columns.addEventListener("pointerleave", () => tell(null));
   ui.columns.addEventListener("focusin", event => { const block = event.target.closest?.(".cal-column .cal-event"); if (block?.matches(":focus-visible")) tell(block); });
   ui.columns.addEventListener("focusout", () => tell(null));
-  function scrollToHour() { const day = chosen ?? now(), first = book().events(start, dayStart(start, 7)).find(e => !e.allDay && sameDay(e.start, day)); ui.grid.scrollTop = Math.max(0, Math.min(first ? first.start.getHours() : 24, sameDay(day, now()) ? now().getHours() : 8) - 1) * HOUR_PX; }
+  /** The day's first entry near the top; today, what is on now or comes next. A little above the hour, so its name is not cut. */
+  function scrollToHour() {
+    const day = chosen ?? now(), today = sameDay(day, now()), first = book().events(start, dayStart(start, 7)).find(e => !e.allDay && sameDay(e.start, day) && (!today || e.end > now()));
+    ui.grid.scrollTop = Math.max(0, (Math.min(first ? first.start.getHours() : 24, today ? now().getHours() : 8) - 1) * HOUR_PX - 14);
+  }
   function go(day) { note = ["", ""]; chosen = dayStart(day); start = monday(day); render(); scrollToHour(); void book().need(start, dayStart(start, 7)).then(render, () => {}); }
 
   // ── The panel ───────────────────────────────────────────────
@@ -223,7 +238,7 @@ export function createCalendarView(root, host) {
   }
 
   // ── The bar ─────────────────────────────────────────────────
-  ui.prev.addEventListener("click", () => go(root.ownerDocument.defaultView.innerWidth <= 760 ? dayStart(chosen, -1) : dayStart(chosen, -7))); ui.next.addEventListener("click", () => go(root.ownerDocument.defaultView.innerWidth <= 760 ? dayStart(chosen, 1) : dayStart(chosen, 7)));
+  ui.prev.addEventListener("click", () => go(narrow.matches ? dayStart(chosen, -1) : dayStart(chosen, -7))); ui.next.addEventListener("click", () => go(narrow.matches ? dayStart(chosen, 1) : dayStart(chosen, 7)));
   ui.today.addEventListener("click", () => go(now())); ui.links.addEventListener("click", () => linking()); ui.close.addEventListener("click", () => root.close());
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); const text = ui.quick.value.trim(); if (!text) return;

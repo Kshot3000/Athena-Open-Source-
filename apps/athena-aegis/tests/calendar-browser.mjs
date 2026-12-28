@@ -39,6 +39,21 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   assert.match(await page.textContent("#calendar .jobs-problem"), /not accepted/); await page.fill("#calendar .cal-form input[type=password]", "app-pass"); await press("Link it"); await wait(500); assert.match(await status(), /kay is linked: Home/); await page.click("#calendar .cal-panel .pulse-close"); await wait(300);
   if (label === "phone") await page.locator("#calendar .cal-day").nth(2).click(); await wait(300);
   assert.equal((await events()).filter(t => t === "Team standup").length, 5); assert.ok((await events()).includes("Concert")); assert.match(await page.textContent("#calendar .cal-allday"), /Grandma visits/); await shot(`${label}-week`);
+  // CAL-LOOK-1: an entry wears its calendar's color, what is over is dimmed, and a stay of three days is one bar.
+  const edge = name => page.evaluate(name => getComputedStyle([...document.querySelectorAll("#calendar .cal-event")].find(node => node.textContent.includes(name) && !node.dataset.over)).borderLeftColor, name);
+  assert.equal(await edge("Dentist"), "rgb(98, 229, 255)", "her own calendar"); assert.equal(await edge("Concert"), "rgb(255, 159, 90)", "the linked one");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#calendar .cal-event[data-over]")).boxShadow), "none");
+  assert.equal(await page.locator("#calendar .cal-allday .cal-event", { hasText: "Grandma visits" }).count(), 1);
+  const stay = await page.evaluate(() => { const at = node => { const r = node.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }; return { bar: at(document.querySelector("#calendar .cal-allday .cal-event")), days: [...document.querySelectorAll("#calendar .cal-day")].map(at) }; });
+  if (label === "desktop") { assert.ok(Math.abs(stay.bar[0] - stay.days[3][0]) <= 5 && Math.abs(stay.bar[1] - stay.days[5][1]) <= 5, `from Thursday to Saturday: ${JSON.stringify(stay)}`); assert.equal(await page.textContent("#calendar [data-cal=range]"), "December 21 to 27"); }
+  else {
+    // A phone shows one day: its name, its first entry in sight, the all-day bar on its own days only, and a word when it is empty.
+    const day = n => page.locator("#calendar .cal-day").nth(n), range = () => page.textContent("#calendar [data-cal=range]"), inSight = name => page.evaluate(name => { const grid = document.querySelector("#calendar .cal-grid").getBoundingClientRect(), box = [...document.querySelectorAll("#calendar .cal-column[data-chosen=true] .cal-event")].find(node => node.textContent.includes(name)).getBoundingClientRect(); return box.top >= grid.top && box.bottom <= grid.bottom; }, name);
+    assert.equal(await range(), "December 23"); assert.ok(await inSight("Team standup"), "the day opens at its first entry"); assert.equal(await page.isVisible("#calendar .cal-allday"), false);
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains("cal-day")), true, "the pressed day keeps the focus");
+    await day(4).click(); await wait(200); assert.equal(await range(), "December 25"); assert.equal(await page.isVisible("#calendar .cal-allday .cal-event"), true); await shot("phone-friday");
+    await day(6).click(); await wait(200); assert.equal(await page.textContent("#calendar [data-cal=free]"), "Nothing is planned on this day."); assert.ok(await page.isVisible("#calendar [data-cal=free]")); await shot("phone-empty"); await day(1).click(); await wait(200); await shot("phone-today"); await day(2).click(); await wait(200);
+  }
   assert.deepEqual(await tooWide(page, "#calendar .cal-week, #calendar .cal-nav, #calendar .pulse-bar, #calendar .cal-days"), []);
   if (label === "desktop") {
     // CAL-SHARED-1: lunch and a call share the hour after noon and stand side by side. The call is short and narrow, so its name is cut.
