@@ -39,7 +39,7 @@ export function createMovieView(root, host) {
     ui.strip.children[at]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
   function render() {
-    const has = cuts.length > 0; root.dataset.state = has ? "cut" : "new"; ui.new.hidden = has; ui.work.hidden = !has; ui.get.hidden = !host.offered() || !host.missing();
+    const has = cuts.length > 0; root.dataset.state = has ? "cut" : "new"; ui.new.hidden = has; ui.work.hidden = !has; ui.get.hidden = !host.offered() || !host.missing(); ui.open.classList.toggle("mov-gold", ui.get.hidden);
     for (const node of [ui.open, ui.add]) node.disabled = Boolean(busy); if (!has) return;
     at = Math.min(at, cuts.length - 1); const cut = cuts[at]; renderStrip();
     ui.name.textContent = cut.name; for (const end of ["from", "to"]) { const slide = ui[end]; slide.max = String(cut.seconds); slide.value = String(cut[end]); slide.style.setProperty("--full", `${cut[end] / cut.seconds * 100}%`); slide.setAttribute("aria-valuetext", moment(cut[end])); if (document.activeElement !== ui[`${end}at`]) ui[`${end}at`].value = moment(cut[end]); }
@@ -47,7 +47,7 @@ export function createMovieView(root, host) {
     ui.earlier.disabled = busy || at === 0; ui.later.disabled = busy || at === cuts.length - 1;
     for (const key of ["remove", "half", "from", "to", "fromat", "toat", "song", "piece", "words", "speak", "shape", "size", "soft", "again", "nosong", "novoice", "loud", "voiceat"]) ui[key].disabled = Boolean(busy);
     ui.songname.textContent = music ? music.name : ""; ui.songset.hidden = !music; ui.loud.style.setProperty("--full", `${((music?.volume ?? 5) - 5) / .95}%`); ui.voiceset.hidden = !voice; if (voice) { ui.voiceat.max = String(Math.max(1, Math.floor(lengthOf(cuts)))); ui.voiceat.value = String(voice.at); ui.voiceat.style.setProperty("--full", `${voice.at / Number(ui.voiceat.max) * 100}%`); ui.voicewhen.textContent = moment(voice.at); }
-    ui.shape.value = shape; ui.total.textContent = moment(lengthOf(cuts)); ui.make.textContent = busy === "make" ? "Stop" : made ? "Make it again" : "Make the video"; ui.make.disabled = Boolean(busy) && busy !== "make"; ui.only.disabled = Boolean(busy); ui.make.classList.toggle("mov-gold", !made); root.toggleAttribute("data-film", Boolean(made && url && made.kind === "mp4"));
+    ui.shape.value = shape; ui.total.textContent = moment(lengthOf(cuts)); ui.make.textContent = busy === "make" ? "Stop" : made ? "Make it again" : "Make the video"; ui.make.disabled = Boolean(busy) && busy !== "make"; ui.only.disabled = Boolean(busy); ui.make.classList.toggle("mov-gold", !made); if (made && url) root.dataset.film = made.kind === "mp4" ? "video" : "sound"; else delete root.dataset.film;
     ui.save.hidden = !made; ui.save.disabled = Boolean(busy); ui.save.textContent = made?.kind === "mp3" ? "Save the sound" : "Save the video"; ui.done.hidden = !made || !url; ui.bar.hidden = busy !== "make";
   }
   /** The two ends, as soon as the slider rests a moment. */
@@ -105,7 +105,7 @@ export function createMovieView(root, host) {
   return {
     get isOpen() { return root.open; }, get running() { return busy === "make"; }, forget: clear, refresh: render,
     /** @param wish from parseMovieRequest */
-    open(wish = {}) { if (!root.open) root.showModal(); if (!busy) say(host.missing(), host.missing() ? "error" : ""); render(); if (wish.focus === "voice" && cuts.length) ui.words.focus(); else if (wish.focus === "music" && cuts.length) ui.song.focus(); else root.querySelector("h2")?.focus({ preventScroll: true }); },
+    open(wish = {}) { if (!root.open) root.showModal(); if (!busy) say(host.missing()); render(); if (wish.focus === "voice" && cuts.length) ui.words.focus(); else if (wish.focus === "music" && cuts.length) ui.song.focus(); else root.querySelector("h2")?.focus({ preventScroll: true }); },
     /** One of her own films, sent over from the Studio. */
     async bring({ id, scene, name }) { this.open(); if (!ready()) return; await during("open", "Opening…", async mine => { const clip = await host.call("movie_made", { id, scene, name }); if (!mine()) return; take([clip]); say(""); }); },
   };
