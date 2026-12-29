@@ -150,6 +150,12 @@ words or no picture. Do not add a star or a tab without asking the owner.
   heavy for that, so a phone does not offer them and she says so when asked.
   A new view takes `pixelsFor(phone, …)` and draws only when something changed;
   `SIZES=fold-closed,fold-open node tests/views-browser.mjs` checks it.
+- **Picture views on a phone** (VIEW-ROOM-1). The card under a picture ends where
+  the buttons begin. `view-frame.mjs` measures that and sets `--foot-room`, since
+  the rows depend on the language and the size of the type: a view sets the `top`
+  of its card and never its `bottom`. A list opened with Browse or Examples has
+  the whole height. A name she does not have opens that list with her answer above
+  it. Proof: `tests/view-room-browser.mjs`.
 - **The phone's home screen** is only the orb over a still Olympus, on Android
   (`data-simple`). Do not add moving things to it.
 

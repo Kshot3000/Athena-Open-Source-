@@ -145,7 +145,7 @@ export function createBody(root, host) {
   function go(request) {
     asked = request; if (!scene) return true; if (request.journey) { void walk(request.journey); return true; } if (request.quiz) { startQuiz(request.quiz === "any" ? "organs" : request.quiz); return true; }
     const stop = STOPS.find(s => s.id === request.stop), found = stop ? { id: stop.id, name: stop.name, about: stop.about, items: partsOf(body, stop) } : request.name ? findInBody(body, request.name, { loose: true }) : null;
-    if (request.name && !found) { if (!only) setLook(look); status(bodyAnswer({ unknown: request.name })); return false; }
+    if (request.name && !found) { if (!only) setLook(look); status(bodyAnswer({ unknown: request.name })); if (root.clientWidth <= 760) browse(true); return false; } // on a phone the answer stands above the list
     if (found) single(found); else setLook(request.look ?? look, { apart: Boolean(request.apart) }); return true;
   }
   /** Open on a request from parseBodyRequest; returns the words that stay

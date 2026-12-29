@@ -87,10 +87,10 @@ dialog.pulse.graphs .graph-places button:hover {border-color:var(--energy)}
  .graphs :is([data-graph=flat],[data-graph=solid],[data-graph=deep]),.graph-labels {top:calc(116*var(--a-px));height:calc(54dvh - calc(116*var(--a-px)));bottom:auto}
  .graphs .pulse-side,.graphs[data-browse] .pulse-info {display:none}
  .graphs[data-browse] .pulse-side {display:flex}
- dialog.pulse.graphs :is(.pulse-info,.pulse-side) {top:54dvh;bottom:calc(calc(126*var(--a-px)) + env(safe-area-inset-bottom));max-height:none;width:auto}
+ dialog.pulse.graphs :is(.pulse-info,.pulse-side) {top:54dvh;max-height:none;width:auto}
  .graphs .pulse-foot {gap:calc(6*var(--a-px))}
  .graphs .pulse-tools {flex-basis:100%;margin:0;gap:calc(6*var(--a-px))}
  .graphs .pulse-tools:first-child {margin:0}
- .graphs .pulse-tools button {padding:calc(6*var(--a-px));font-size:var(--a-type-small)}
+ dialog.pulse.graphs .pulse-tools button {padding:calc(3*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.25;text-wrap:balance}
  .graphs .pulse-caption {bottom:calc(46dvh + calc(6*var(--a-px)))}
 }

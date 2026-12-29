@@ -105,3 +105,16 @@ test("the views that are a picture can have the whole page, and Escape gives the
   assert.match(css, /@media \(min-width:761px\) \{\n dialog\.pulse\[data-full\]>:is\(\.pulse-side,\.physics-toys,\.physics-worlds\),dialog\.pulse\[data-full\]:not\(\[data-quiz\]\)>\.pulse-info>:not\(h3,\.chess-words,\.graph-key\) \{display:none\}/, "never on a window where the button is not there to bring them back");
   for (const pack of ["de", "es", "fr", "it", "pt"]) for (const text of ["Full view", "Show only the picture", "Show the panels again"]) assert.ok(read(`lang/${pack}.mjs`).includes(`"${text}": "`), `${pack}: ${text}`);
 });
+
+// VIEW-ROOM-1: on a phone Universe guessed how tall its buttons were, and the date stood on the list of worlds.
+test("on a phone the card of a picture view ends where its buttons begin, and no view guesses that by itself", () => {
+  assert.match(css, /dialog\.pulse:is\(\.solar,\.sky,\.chess,\.graphs,\.molecules,\.body\) :is\(\.pulse-side,\.pulse-info\) \{bottom:calc\(var\(--foot-room\)/);
+  for (const file of ["solar", "sky", "chess", "graph", "molecule", "body"]) for (const [rule] of read(`${file}.css`).slice(read(`${file}.css`).indexOf("@media (max-width:760px)")).matchAll(/^ [^\n{]*\.pulse-(?:info|side)[^\n{]*\{[^}]*\}/gm)) assert.doesNotMatch(rule, /[;{]bottom:/, `${file}: ${rule}`);
+  let measure = null; const set = [], foot = { offsetHeight: 90, offsetTop: 700 }, gone = { textContent: "" };
+  const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => gone, addEventListener() {} }, bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {}, append() {}, addEventListener() {} };
+  const view = { id: "solar", dataset: {}, clientHeight: 800, style: { setProperty: (...one) => set.push(one) }, showModal() {}, close() {}, addEventListener() {}, querySelector: what => what === ":scope > .pulse-foot" ? foot : what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back };
+  view.ownerDocument = { createElement: () => ({ setAttribute() {}, addEventListener() {} }), defaultView: { ResizeObserver: class { constructor(run) { measure = run; } observe(node) { assert.equal(node, foot); } } } };
+  frameViews({ defaultView: { matchMedia: () => ({ matches: false }) }, querySelectorAll: () => [view], addEventListener() {} });
+  measure(); assert.deepEqual(set, [["--foot-room", "100px"]]);
+  foot.offsetHeight = 0; measure(); assert.equal(set.length, 1, "a view that is closed is not measured");
+});

@@ -66,9 +66,11 @@ dialog.pulse.chess[data-over=true] [data-chess=next] {border-color:var(--a-gold)
  dialog.pulse.chess .pulse-info {max-height:calc(100dvh - calc(100*var(--a-px)))}
 }
 @media (max-width:760px) {
- .chess [data-chess=canvas] {top:calc(112*var(--a-px));height:calc(60dvh - calc(112*var(--a-px)));bottom:auto}
- .chess .pulse-info {top:60dvh;bottom:calc(calc(76*var(--a-px)) + env(safe-area-inset-bottom))}
+ .chess [data-chess=canvas] {top:calc(112*var(--a-px));height:calc(56dvh - calc(112*var(--a-px)));bottom:auto}
+ .chess .pulse-info {top:56dvh}
  .chess .pulse-foot {gap:calc(6*var(--a-px))}
  .chess .pulse-tools {flex:1;margin:0;gap:calc(6*var(--a-px))}
- .chess .pulse-tools button {padding:calc(6*var(--a-px));font-size:var(--a-type-small)}
+ dialog.pulse.chess .pulse-tools button {padding:calc(3*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.25;text-wrap:balance}
+ /* Six steps through a game: two rows of three. */
+ .chess[data-mode=review] .pulse-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 }

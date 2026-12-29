@@ -33,6 +33,13 @@ function fullView(view, bar) {
   bar.append(button);
 }
 
+/** VIEW-ROOM-1: on a phone the card of a picture view ends where the buttons begin. How many rows they take depends on
+ *  the view, the language and the size of the type, so it is measured. view-frame.css reads --foot-room. */
+function footRoom(view) {
+  const foot = view.querySelector(":scope > .pulse-foot"), { ResizeObserver } = view.ownerDocument.defaultView;
+  if (foot && ResizeObserver) new ResizeObserver(() => { if (foot.offsetHeight) view.style.setProperty("--foot-room", `${view.clientHeight - foot.offsetTop}px`); }).observe(foot);
+}
+
 /** WAY-UP-1: a view that opens one thing inside itself marks its button for the way out of it with "view-up". On a
  *  phone two arrows stood side by side. There the one arrow leads a step up, and to the chat from the view's first page. */
 export const NARROW = "(max-width: 760px)";
@@ -63,7 +70,7 @@ export function frameView(view) {
   }
   bar.prepend(close);
   wayUp(view, bar, close);
-  if (PICTURES.has(view.id)) fullView(view, bar);
+  if (PICTURES.has(view.id)) { fullView(view, bar); footRoom(view); }
   return true;
 }
 
