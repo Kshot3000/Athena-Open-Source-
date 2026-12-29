@@ -1,12 +1,14 @@
 // WRITER-1 browser proof, with the real engine under the app's own security policy: asked for
 // in the chat, a real Word file with a picture, a table, a link and a header opened, changed by
 // typing and by the buttons, her wording for chosen words taken and undone, saved and read
-// back; kept over a restart; files that are none told apart; the same with a finger on a phone.
+// back; kept over a restart; files that are none told apart; the same with a finger on a phone, where the words are large and wrap.
 // Usage: NODE_PATH=$(npm root -g) node tests/writer-browser.mjs [folder]
 // ONLY=pc,phone,window,small,german does some of them.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { inflateRawSync } from "node:zlib";
+import { listZip } from "../ui/sheet-repair.mjs";
 import { readDocument } from "../ui/document-text.mjs";
 import { leaseFile } from "./fixtures/word-file.mjs";
 import { openAbility } from "./open-ability.mjs";
@@ -33,6 +35,13 @@ async function round([size, options]) {
   await open(DOCX); await holds(/12 Harbor Street/); assert.equal(await page.textContent(on("title")), "Lease"); await inside("open"); await shot(`${size}-open`);
   assert.ok(await page.evaluate(() => { const picture = document.querySelector("#writer .docx-page img, #writer .docx-page image"); return picture && (picture.naturalWidth ?? 1) > 0; }), "the picture is shown"); assert.match(await page.textContent(on("pages")), /^Page 1 of [4-9]$/);
   if (touch) assert.ok(await page.evaluate(() => { const words = [...document.querySelectorAll("#writer .docx-page-content")][0].getBoundingClientRect(), stage = document.querySelector("#writer .wr-stage").getBoundingClientRect(); return words.left >= stage.left - 1 && words.right <= stage.right + 1 && words.width > stage.width * .85; }), "the words fill the phone, without the empty edges");
+  if (touch) {
+    // WRITER-PHONE-1: words of normal size that wrap at the phone's edge, and the page as it is on paper one tap away.
+    const letters = () => page.evaluate(() => { const walk = document.createTreeWalker(document.querySelector("#writer .docx-pages"), 4); for (let node; (node = walk.nextNode());) if (/landlord/.test(node.data)) { const range = document.createRange(); range.selectNodeContents(node); return range.getClientRects()[0].height; } }), over = () => page.evaluate(() => { const stage = document.querySelector("#writer .wr-stage"); return stage.scrollWidth - stage.clientWidth; });
+    const large = await letters(); assert.ok(large >= 16, `${size}: lines are ${large} pixels high`); assert.ok(await over() <= 1, "nothing runs off the screen"); assert.equal(await page.isVisible(on("pages")), false, "no page numbers that are not those of the paper");
+    await press("nearer"); assert.ok(await letters() > large * 1.1); assert.ok(await over() <= 1, "larger words wrap too"); await press("farther");
+    await press("asPage"); assert.ok(await letters() < large * .7); assert.match(await page.textContent(on("pages")), /^Page 1 of [4-9]$/); assert.equal(await page.textContent(on("asPage")), "Large words"); await inside("as a page"); await shot(`${size}-page`); await press("asPage"); assert.ok(Math.abs(await letters() - large) < 1);
+  }
   // Typing, a style, a list, undone and redone.
   await into("tenant"); await page.keyboard.press("Home"); await page.keyboard.type("Hello. "); await holds(/Hello\. The tenant/); await press("undo"); await holds(/(?<!Hello\. )The tenant/); await press("redo"); await holds(/Hello\. The tenant/);
   await page.selectOption(on("style"), { label: "Smaller heading" }); await rest(); assert.equal(await page.evaluate(() => document.querySelector("#writer [data-wr=style]").selectedOptions[0].textContent), "Smaller heading"); await press("center"); assert.equal(await page.getAttribute(on("center"), "aria-pressed"), "true"); await press("bullet"); assert.equal(await page.getAttribute(on("bullet"), "aria-pressed"), "true"); for (let go = 0; go < 3; go++) await press("undo"); assert.equal(await page.getAttribute(on("bullet"), "aria-pressed"), "false");
@@ -49,6 +58,7 @@ async function round([size, options]) {
   }
   // Saved, and read back by the reader of the chat: what was changed is in it, and what was not is still there.
   await press("save"); await told(/Saved as a Word file/); const file = saved.at(-1); assert.equal(file.name, "Lease.docx"); const bytes = new Uint8Array(Buffer.from(file.data, "base64")), read = (await readDocument("Lease.docx", bytes)).parts.map(({ text }) => text).join("\n"); assert.match(read, /Hello\. The tenant/); assert.match(read, /Pets are allowed/); assert.match(read, /Heating/); assert.match(read, /Rule 120/); assert.match(Buffer.from(bytes).toString("latin1"), /word\/media\/|word\/header/);
+  const sizes = data => { const part = listZip(new Uint8Array(data)).find(({ name }) => name === "word/document.xml"); return (part.method ? inflateRawSync(part.data) : Buffer.from(part.data)).toString().match(/<w:(?:pgSz|pgMar|gridCol|ind|cols)\b[^>]*>|<wp:extent[^>]*>/g).map(tag => [...tag.matchAll(/[\w:]+(?:="[^"]*")?/g)].map(([part]) => part).sort().join(" ")); }; assert.deepEqual(sizes(bytes), sizes(DOCX.buffer), `${size}: the page, the table and the picture in the file keep their sizes`);
   // Another one, and back; then a restart.
   await press("other"); await inside("again"); assert.match(await page.textContent(on("goon")), /Lease/); await press("letter"); await holds(/Dear \[name\],/); await inside("letter"); await shot(`${size}-letter`); await press("other"); assert.match(await page.textContent(on("back")), /Lease/); await press("goon"); await rest(1600); await press("close"); await page.reload(); await rest(1200);
   await say("open my word document"); await page.waitForSelector("#writer[open]"); await page.waitForSelector(on("goon")); await press("goon"); await holds(/Dear \[name\],/);

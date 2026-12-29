@@ -50,7 +50,8 @@ dialog.pulse.writer .wr-ways input {flex:1;min-width:0;box-sizing:border-box;min
 .wr-foot {display:flex;align-items:center;justify-content:space-between;gap:calc(14*var(--a-px));flex:none;color:var(--a-ink-2)}
 .wr-foot span+span {margin-left:calc(12*var(--a-px))}
 .wr-foot div {display:flex;align-items:center;gap:calc(4*var(--a-px))}
-.wr-foot button {width:var(--a-tap);padding:0}
+.wr-foot div button {width:var(--a-tap);padding:0}
+dialog.pulse.writer .wr-foot>button {flex:0 1 auto;min-width:0;padding:calc(4*var(--a-px)) calc(14*var(--a-px));line-height:1.15}
 .wr-foot output {min-width:calc(48*var(--a-px));text-align:center}
 .wr-said {grid-area:said;margin:0;text-align:center;text-wrap:balance;color:var(--a-ink);min-height:1.45em;line-height:1.45;overflow-wrap:anywhere}
 .wr-said:has([data-tone=error]) {color:var(--a-gold)}
@@ -63,6 +64,14 @@ dialog.pulse.writer .wr-ways input {flex:1;min-width:0;box-sizing:border-box;min
  .wr-file h3 {flex:1 0 100%}
  dialog.pulse.writer .wr-file button {flex:1 1 0;min-width:0;padding:0 calc(6*var(--a-px));line-height:1.15;white-space:normal}
  .wr-sheet {margin:calc(8*var(--a-px)) auto}
+ /* WRITER-PHONE-1: large words lie on paper that fills the frame. */
+ .writer[data-words=large] .wr-stage {background:#fff}
+ .writer[data-words=large] .wr-sheet {margin:0}
+ .writer[data-words=large] .docx-page {box-shadow:none}
+ .wr-foot {gap:calc(8*var(--a-px))}
+ .wr-foot p {white-space:nowrap}
+ .wr-foot output {display:none}
+ .wr-foot [hidden]+span {margin-left:0}
  .wr-ways button {flex:1 1 auto}
  .wr-said:not(:has([data-wr=said]:not(:empty))) {display:none}
 }
