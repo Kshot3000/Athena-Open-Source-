@@ -14,6 +14,14 @@ press the button. After that it works with no internet.
   distance, then the next two. "How do I get there" is the way to the one she named.
   With no map of your town yet, she shows its size, and once you press Download she goes
   on with the question by herself. The five other languages know the plain wordings.
+  The same without the words "near me": "find me a gas station", "where can I eat".
+- **A town by name**: "restaurants in Chicago" and "show me a map of Chicago" use the map of
+  Chicago when it is on this device. Without it, places are searched on the web and a map is
+  the globe of World.
+- **How far**: "how far is Denver", "how long does it take to drive to Dallas", "how do I get
+  to Miami". Measured on the device from the spot or town "near me" counts from
+  (`ui/how-far.mjs`), about 1,450 larger cities. The road is an estimate and is called one.
+  With no town known she says so and guesses nothing.
 - **I'm here** on a place's card marks the spot that "near me" and directions start from.
   Press it again to forget it. Until then she counts from the middle of your town (the one
   kept for the weather, or the one you type) and says so.

@@ -149,7 +149,7 @@ test("the everyday requests that ask for a look-up are all read", () => {
 test("the chat makes the search her first step, and no quick reply goes around it", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(app, /answer=step===0&&searchFirst\?\{content:"",tool_call:lookUpCall\(lookUp\.query\)\}:await chatWithQwenStream\(/);
-  assert.match(app, /const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state\.toolPermissions\["web-fetch"\]!=="deny"&&\(lookUp\.kind!=="record"\|\|planAgentToolCall\(lookUpCall\(lookUp\.query\),state\.toolPermissions,content\)\.autoSearch===true\);/);
+  assert.match(app, /const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state\.toolPermissions\["web-fetch"\]!=="deny"&&\(!\["record","places"\]\.includes\(lookUp\.kind\)\|\|planAgentToolCall\(lookUpCall\(lookUp\.query\),state\.toolPermissions,content\)\.autoSearch===true\);/);
   assert.match(app, /takesQuickLane\(\{[^}]*\|\|searchFirst\|\|webOff\)/);
   // A list, a recipe, a document, a photo, a marked text or a text to translate keeps its own way.
   assert.match(app, /const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&!translates&&mode==="athena"\?lookUpAsk\(content,/);

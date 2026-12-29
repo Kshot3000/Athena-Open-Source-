@@ -324,7 +324,7 @@ import { watchMenu } from "./menu-fits.mjs";
 import { createHints } from "./hints.mjs";
 import { tabForKey } from "./tab-keys.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
-import { withWayHint } from "./how-far.mjs";
+import { farFromHome, parseFarRequest, withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { WEB_OFF_SEEN, lookUpAsk, lookUpCall, withWebOffHint } from "./look-up.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
@@ -5068,6 +5068,8 @@ const streets=createMap($("map"),{
   storage:deviceStorage,home:homeTown,
 });
 $("nav-map").addEventListener("click",()=>{closeMenu();void streets.open();});
+/** Where distances count from: the spot marked in Maps, else the town kept for the weather. Never a guess. */
+function homeSpot(){const me=streets.me;return me&&(me.town?me:{...me,name:me.area??"the spot you marked in Maps"});}
 async function handleMapRequest(request,content,t,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -6448,6 +6450,10 @@ async function sendMessage(options={}){
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse()):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
+  // MAP-TALK-1: "how far is Chicago", measured from the owner's own town.
+  const farRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseFarRequest(said):null;
+  // Directions to a city whose map is here are worked out on that map.
+  if(farRequest&&!(farRequest.how==="turns"&&farRequest.to.spots.some(streets.holds))){const ft=current();if(ft){answerLocally(ft,content,farFromHome(farRequest,homeSpot()),"exact",options);return;}}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(said);
   // "Teach me Ode to Joy" is an instrument, not a course.
@@ -6473,7 +6479,7 @@ async function sendMessage(options={}){
     const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}
   const drawRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseDrawRequest(asked):null;
   if(drawRequest){const kt=current();if(kt){await handleDrawRequest(drawRequest,content,kt,options);return;}}
-  const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved,current()?.messages.at(-1)?.source==="map"?streets.found:null):null;
+  const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved,current()?.messages.at(-1)?.source==="map"?streets.found:null,streets.names):null;
   if(mapRequest){const kt=current();if(kt){await handleMapRequest(mapRequest,content,kt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
   if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
@@ -6681,7 +6687,7 @@ async function sendMessage(options={}){
     if(webOff){steps.push({label:"Search the web",state:"skipped",summary:WEB_OFF_SEEN});state.progress.steps=steps;}
     // The app makes the search her first step, through the same gate as one she asks for.
     // A record of the world was not asked to be searched, so it never brings up a card: it is searched only when that needs no asking.
-    const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state.toolPermissions["web-fetch"]!=="deny"&&(lookUp.kind!=="record"||planAgentToolCall(lookUpCall(lookUp.query),state.toolPermissions,content).autoSearch===true);
+    const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state.toolPermissions["web-fetch"]!=="deny"&&(!["record","places"].includes(lookUp.kind)||planAgentToolCall(lookUpCall(lookUp.query),state.toolPermissions,content).autoSearch===true);
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
     let answer,ran=null,shown=null,found=[];herView=null;
@@ -7884,7 +7890,7 @@ mountModelsPage();
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseQuickRequest,parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,

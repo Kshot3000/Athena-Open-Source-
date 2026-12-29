@@ -23,7 +23,7 @@ import { holidayAnswer } from "./holidays.mjs";
 import { howFar } from "./how-far.mjs";
 import { homeWorkout, packingList } from "./family-help.mjs";
 import { formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./home-facts.mjs";
-import { driveTime, gasCost, flightRights, passportFor, planeItem } from "./trip-sums.mjs";
+import { driveTime, gasCost, flightRights, paceTime, passportFor, planeItem } from "./trip-sums.mjs";
 import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
@@ -327,7 +327,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
+  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
   const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);

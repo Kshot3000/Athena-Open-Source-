@@ -3,6 +3,8 @@
  * answers are read, and how the map is drawn (colors and buildings).
  * Fetching, tiles and place search are native (src-tauri/src/maps.rs).
  */
+import { citiesCalled, townInState } from "./world-cities.mjs";
+import { countryCalled } from "./world-places.mjs";
 const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 
 /** { action: "open"|"get"|"show"|"find", about, near } or null. `saved` says
@@ -10,8 +12,10 @@ const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").rep
  *  Directions are { action: "route", about: where to, near: where from, mode }.
  *  NEAR-ME-1: "restaurants near me" is ours with or without a map: without
  *  one the map of the owner's town is offered. An empty `near` is "near me".
- *  `found` is the place the last answer showed, for "how do I get there". */
-export function parseMapRequest(content, saved = false, found = null) {
+ *  `found` is the place the last answer showed, for "how do I get there".
+ *  MAP-TALK-1: `areas` are the names of the maps here. "Hotels in Denver" and
+ *  "a map of Denver" are ours when Denver is one of them. */
+export function parseMapRequest(content, saved = false, found = null, areas = []) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 200) return null;
   const plain = raw.replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/ (?:please|for me)$/i, "").replace(/[’]/g, "'"), text = fold(plain);
   const is = pattern => new RegExp(`^(?:${pattern})$`).test(text), parts = pattern => new RegExp(`^(?:${pattern})$`, "i").exec(plain)?.slice(1).map(p => p?.trim() ?? "");
@@ -22,9 +26,12 @@ export function parseMapRequest(content, saved = false, found = null) {
   if (hit && !/^(?:the )?(?:world|earth|mars|moon)$/i.test(hit[0])) return act("get", hit[0]);
   hit = parts(`(?:open|show me|show) (?:an? |the )?(?:offline |street )+map (?:of|for) (.+)`) ?? parts("(?:open|show me|show|find) (.+?) on (?:the|my|your) (?:offline |street |saved )+maps?") ?? parts("/maps? (.+)");
   if (hit) return act("show", hit[0]);
+  const kept = name => areas.find(area => fold(area) === fold(name).replace(/^the /, ""));
+  hit = parts(MAP_OF); if (hit && kept(hit[0])) return act("show", kept(hit[0]));
+  const inside = areas.length ? placesIn(plain) : null; if (inside && kept(inside.near)) return { action: "find", about: inside.about, near: kept(inside.near), ...(inside.hours && { hours: true }), ...(inside.rated && { rated: true }) };
   if (found && THERE.test(text)) return { ...act("route", found.name), mode: HOW.find(([, word]) => word.test(text))?.[0] ?? "", there: true };
   const way = parseWay(plain, saved) ?? parseWayThere(text); if (way) return way;
-  const around = parseNearMe(text); if (around) return around;
+  const around = parseNearMe(text) ?? parseSeeking(text); if (around) return around;
   if (!saved) return null;
   hit = parts(`(?:where(?:'s| is| are) |find |show |show me |look for )(?:me )?the (?:nearest|closest) (.+?)(?: (?:to|near|by) (.+))?`) ?? parts(`(?:find|show me|look for|are there(?: any)?|is there an?) (?:an? |any |some |the )?(${PLACES})(?: (?:near|around|close to|by|next to) (.+))?`);
   return hit && !/\b(?:star|planet|galaxy|earthquake|hurricane|storm|volcano|satellite)\b/i.test(hit[0]) ? act("find", hit[0], /^(?:me|here|us|my location|where i am)$/i.test(hit[1]) ? "" : hit[1]) : null;
@@ -66,6 +73,41 @@ function parseNearMe(text) {
   said = said.replace(/^(?:places? (?:for|with|that (?:sells?|has|serves?|do(?:es)?)) |(?:local|public|other|open) )/, "").replace(/ (?:is|are|located|there)$/, "").replace(/,$/, "").trim();
   const about = placeWord(said); return about ? { action: "find", about, near: "", ...(hours && { hours }), ...(rated && { rated }) } : foreign(text);
 }
+// MAP-TALK-1: "find me a gas station", "I need gas", "where can I eat". Nobody says "near me", and everybody means it.
+// Left out: what is looked for in another town (hotels, sights, airports) or is mostly said about something else.
+const ELSEWHERE = /^(?:hotel|sight|museum|zoo|beach|university|school|kindergarten|airport|golf course|theater|sam'?s club|target|shell|bp)$/, URGENT = /^(?:gas station|toilet|atm|pharmacy|parking|mechanic|vet|dentist|hospital|urgent care|laundromat)$/;
+const BARE_DISH = new RegExp(`^${DISH}$`);
+const SEEKS = [
+  [/^(?:where(?:'s| is| are)? (?:can|could|should|do) (?:i|we) (?:find|get|buy|go for|grab|have|go to get)|where to (?:get|buy|find)) (?:some |an? |any |the |my )?(.+)$/, true], [/^where (?:can|could|should|do) (?:i|we) (?:go )?(?:to )?(eat|park|park my car|park the car)$/, true], [/^(?:(?:please )?(?:find|show)(?: me| us)? |is there |i need |we need |i want )?((?:somewhere|anywhere|a place) to (?:eat|park|get gas|get coffee|charge my car))$/, true],
+  [/^(?:please )?(?:(?:help me )?find(?: me| us)?|look for|i(?:'m| am) looking for|we(?:'re| are) looking for|i (?:need|want|have) to find|we need to find|is there|locate) (?:an? |some |any |somewhere )(?:good |nice |cheap |open )?(.+)$/, false],
+  [/^(?:i|we) (?:really |badly )?need (?:to use )?(?:an? |some |any |the )?(.+)$/, "need"],
+];
+/** The place somebody is after without saying where: { action: "find", about, near: "" }, or null. */
+function parseSeeking(text) {
+  const said = text.replace(/,? (?:athena|please|thanks|thank you|right now|now|today|tonight|somewhere|quickly|fast|asap)$/, "");
+  for (const [form, sure] of SEEKS) {
+    const what = form.exec(said)?.[1]?.replace(/^park$/, "parking").replace(/^(?:anywhere|a place) to /, "somewhere to ").replace(/^somewhere to get (?=gas)/, ""), about = what && placeWord(what); if (!about || ELSEWHERE.test(about)) continue;
+    // "Find me some chicken" may be a recipe; "find me a chicken place" is not.
+    if (sure === "need" ? URGENT.test(about) && !/^(?:er|emergency)$/.test(what) : sure || !BARE_DISH.test(what) && !/^(?:eat|food|lunch|dinner|supper|drinks|movies|flowers|laundry)$/.test(what)) return { action: "find", about, near: "" };
+  }
+  return null;
+}
+/** "Show me a map of Denver": where. */
+export const MAP_OF = "(?:(?:show|give|get|bring|pull)(?: me| us)?(?: up)? |open |see |display |let me see |can i see |i want to see |i want )?(?:an? |the )?maps? of (?:the city of |the town of |downtown )?(.+)";
+const IN_TOWN = /^(.+?),? (?:in|around|near) (?:the )?(?:city of |downtown |central )?(\p{L}[\p{L}.' ,-]{1,38})$/iu;
+const NO_TOWN = /^(?:me|us|here|there|my|our|this|that|town|the area|the world|general|it|them|minecraft|gta|the sims|space|history|english|spanish|french|[\p{L} ]*\b(?:my|our|your|this|that|today|tomorrow|tonight|now|morning|evening|week|weekend|month|year|summer|winter|spring|fall|autumn|january|february|march|april|may|june|july|august|september|october|november|december|christmas)\b.*)$/iu;
+/** "Best pizza in New York": { about, near: "New York", hours, rated }, or null. A town the app does not know counts when it is written as a name. */
+export function placesIn(said) {
+  let text = String(said ?? "").replace(/\s+/g, " ").replace(/[’]/g, "'").trim().replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?/i, "").replace(/ (?:please|for me|right now|now|tonight|today|tomorrow|(?:this|next) (?:week|weekend|month))$/i, ""), hours = false, rated = false;
+  if (text.length > 120) return null; if (OPEN_NOW.test(text.toLowerCase())) { hours = true; text = text.replace(new RegExp(OPEN_NOW, "i"), "").trim(); }
+  const hit = IN_TOWN.exec(text); if (!hit || NO_TOWN.test(hit[2])) return null;
+  let what = fold(hit[1]).replace(/^(?:can|could|would) you /, "").replace(/^where (?:to|should (?:i|we)|can (?:i|we)) (?:go (?:to |for )?)?(?=(?:eat|stay|drink)\b)/, "somewhere to ").replace(/^(?:somewhere to eat)$/, "food").replace(/^what (?:to|can (?:i|we)|should (?:i|we)) (?:do|see|visit)$/, "things to do").replace(LOOK, "");
+  for (let more; (more = RATED.exec(what));) { rated = true; what = what.slice(more[0].length); }
+  const about = placeWord(what.replace(/^places? (?:for|with|that (?:sells?|has|serves?)) /, "").replace(/ (?:are|is|are there|there)$/, "")), town = hit[2].replace(/,$/, "").trim(); if (!about) return null;
+  const known = citiesCalled(town.replace(/ city$/i, "")).length || citiesCalled(town).length || SHORT_TOWNS.test(town) || townInState(town) || countryCalled(town), written = town.split(/[ -]/).every(word => /^\p{Lu}/u.test(word));
+  return known || written && (rated || !BARE_DISH.test(what)) ? { about, near: town, hours, rated } : null;
+}
+const SHORT_TOWNS = /^(?:nyc|la|l\.a\.|sf|dc|d\.c\.|vegas|philly|nola|san fran|brooklyn|manhattan|queens|the bronx|bronx)$/i;
 // The same in the five other languages: the search knows these words itself.
 const KIND_WORDS = "(?:restaurantes?|restaurants?|ristoranti|ristorante|cafes?|cafés?|caff[eè]|kaffee|cafeter[ií]as?|farmacias?|farm[aá]cias?|farmacie|pharmacies?|apotheken?|hospital(?:es)?|hospitais|hôpital|hôpitaux|ospedal[ei]|krankenh(?:aus|äuser)|supermercados?|supermercati|supermercato|supermarch[eé]s?|supermärkte|supermarkt|gasolineras?|stations?-service|tankstellen?|benzinai[oa]?|postos?|cajeros?|distributeurs?|geldautomat(?:en)?|bancomat|bancos?|banques?|banken|banche|hotel(?:es|s)?|hoteles|hôtels?|hotéis|baños?|toilettes?|toiletten|bagni|banheiros?|aparcamientos?|parkings?|parkplätze|parkplatz|parcheggio|parcheggi|estacionamentos?|panader[ií]as?|boulangeries?|bäckerei(?:en)?|panifici[o]?|padarias?|parques?|parcs?|parchi|parks?|museos?|musées?|museen|musei|museus?|dentistas?|dentistes?|zahnärzte|zahnarzt|médicos?|médecins?|ärzte|arzt|medici|bares|bars?|kneipen|pizzer[ií]as?|pizzerien|pizzerie)";
 const TONGUES = [`^(?:(?:busca(?:me)?|encuentra|muéstrame|dónde hay|hay|dónde está|où est|où sont|trouve(?:-moi)?|cherche|montre-moi|où trouver|y a-t-il|finde|zeig(?:e)? mir|wo ist|wo sind|wo gibt es|gibt es|suche|trova(?:mi)?|dov'è|dove sono|cerca|c'è|ci sono|encontre|mostre|onde fica|onde tem|onde há|tem) )?(?:(?:un|una|unos|unas|una|el|la|los|las|algún|alguna|une|des|le|les|l'|ein|eine|einen|die|der|das|den|il|lo|i|gli|le|dei|delle|um|uma|o|a|os|as|algum) ?)?`,

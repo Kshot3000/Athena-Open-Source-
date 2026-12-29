@@ -4,7 +4,7 @@
  * on it. The straight line is worked out from the city table on this device.
  * The road is an estimate from it, and is called one.
  */
-import { citiesCalled, citiesIn, isState } from "./world-cities.mjs";
+import { citiesCalled, citiesIn, cityArticles, isState } from "./world-cities.mjs";
 import { distanceKm } from "./world-place.mjs";
 
 const MILE = 1.609344;
@@ -115,6 +115,54 @@ export function howFar(text) {
   if (flying) return m.flight ? `${line} A direct flight takes ${m.flight} in the air. Look at the airline's page for the real times.` : `${line} That is too short for a normal flight.`;
   if (!m.road) return `${line}${m.flight ? ` A direct flight takes ${m.flight} in the air.` : ""}`;
   return `${line} By road it is roughly ${m.road}, so about ${m.time} of driving without breaks. That is my estimate from the map. Mountains, water and traffic add to it, so check the route in a map app before you leave.`;
+}
+
+// MAP-TALK-1: "how far is Chicago", asked from where the owner is. Her model has no
+// map and does not know the owner's town, so it gave a figure from nowhere.
+const FROM_ME = "(?: from (?:here|me|us|home|where (?:i am|im|we are|i live|we live)|my (?:house|home|place|town|city|location|area)))?";
+const BEFORE = "^(?:(?:so|and|ok|okay|hey|athena|please|tell me|do you know|can you tell me)[, ]+)*", GO = "(?:get|go|drive|fly|travel|make it)";
+const FROM_HOME = [
+  `how (?:far|many (?:miles|kms?|kilomet(?:er|re)s))(?: away)?(?: (?:is it|is|would it be|am i|are we))?(?: away)?${FROM_ME}(?: (?:to|from))?`,
+  `how (?:long|many hours)(?: (?:is it|is the (?:drive|flight|trip|ride|road trip)|does it take|would it take|will it take))?(?: me| us)?${FROM_ME}(?: to ${GO})?${FROM_ME} to`,
+  `(?:whats |what is )?(?:the )?(?:driving |flying )?(?:distance|drive|drive time|driving time|flight time)${FROM_ME} to`,
+  `(?:how (?:do|can|could|would|should) (?:i|we) ${GO}|(?:whats |what is )?(?:the )?(?:best|fastest|quickest|shortest) way(?: to ${GO})?)${FROM_ME} to`,
+  `(?:give me |get me |show me |i need |what are )?(?:the )?(?:driving )?(?:directions|route)(?: by car)?${FROM_ME} to`,
+].map(form => new RegExp(`${BEFORE}${form} (.+)$`));
+const AFTER = new RegExp(`,?(?:${FROM_ME.slice(0, -1)}| away| by (?:car|road|plane|air)| in (?:a|the|my) car| driving| flying| right now| please)$`);
+/** A city the owner wants to get to from home, or null: { to, flying, how }. `how` is "way"
+ *  for "how do I get to Denver" and "turns" for "directions to Denver", else "". */
+export function parseFarRequest(text) {
+  const said = plain(text).replace(/[?!.\s]+$/, ""); if (!said || said.length > 120) return null;
+  for (const [at, form] of FROM_HOME.entries()) {
+    let place = form.exec(said)?.[1]; if (!place) continue;
+    while (AFTER.test(place)) place = place.replace(AFTER, "");
+    const to = cityAt(place);
+    if (to && to.words === place) return { to: { name: to.name, spots: to.spots }, flying: FLYING.test(said), how: ["", "", "", "way", "turns"][at] };
+  }
+  return null;
+}
+// Home on an island: its roads end at the sea.
+const ISLES = /\b(?:hawai|alaska|puerto rico|guam|newfoundland|prince edward|tasmania|northern ireland|sicil|sardi|cr[eè]t|balear|canar|corsica|corse|madeira|azores|a[çc]ores)/i;
+// Names people also use for a town the table does not hold, so the answer says which one was measured.
+const TWINS = /^(?:portland|columbia|jackson|lexington|charleston|rochester|wilmington|albany|athens|bloomington|burlington|lafayette|fayetteville|greenville|peoria|concord|florence|charlotte|augusta|madison|lincoln|dover|naples|rome|venice|moscow|melbourne|toledo|syracuse)$/i;
+/** The answer, measured from `home`: { name, region, code, lat, lon }, or null when it is not known. */
+export function farFromHome({ to, flying, how }, home) {
+  if (!home) return `I don't know which town you are in, so I can't measure it from there. Name both places, such as “how far is ${to.name} from ${to.name === "Boston" ? "Chicago" : "Boston"}”. Or say “weather”, set your city there, and I count from it.`;
+  const away = spot => distanceKm(home, spot), sure = by(to.spots, ALWAYS[to.name.toLowerCase()]), spot = sure ?? to.spots.toSorted((a, b) => away(a) - away(b))[0];
+  // Several cities of one name: the nearest, and which one it is.
+  const name = (to.spots.length > 1 || TWINS.test(to.name)) && !sure ? cityArticles(to.name, spot)[1] ?? to.name : to.name, km = away(spot);
+  if (km < 8) return `You are in ${name} already, as far as I know.`;
+  // The nearest city of the table says which country this is, and whether a road can lead there.
+  const close = citiesNear(home), code = /^[A-Z]{2}$/.test(home.code ?? "") ? home.code : close?.code ?? "";
+  const m = measure({ from: { ...home, code: ISLES.test(home.region ?? "") || close && ISLAND.test(close.name) ? "" : code }, to: { ...spot, name: to.name } }), line = `${name} is about ${m.line} (${m.other}) from ${home.name} in a straight line.`, turns = how ? " My maps know the turns only inside the areas you keep in Maps, so use a map app for the way there." : "";
+  if (flying) return m.flight ? `${line} A direct flight takes ${m.flight} in the air. Look at the airline's page for the real times.` : `${line} That is too short for a normal flight.`;
+  if (!m.road) return `${line}${m.flight ? ` A direct flight takes ${m.flight} in the air.` : ""}`;
+  return `${line} By road it is roughly ${m.road}, so about ${m.time} of driving without breaks.${how && m.flight ? ` A direct flight takes ${m.flight} in the air.` : ""}${turns || " That is my estimate. Mountains, water and traffic add to it, so check the route in a map app before you leave."}`;
+}
+/** The city of the table a spot lies closest to, or null when none is within 700 km. */
+function citiesNear(at) {
+  const [best] = citiesIn().map(p => ({ ...p, km: distanceKm(at, p) })).sort((a, b) => a.km - b.km);
+  return best?.km <= 700 ? best : null;
 }
 /** Goes to the model with a message about a trip between two cities, so it plans on real figures. */
 export function withWayHint(messages, question) {
