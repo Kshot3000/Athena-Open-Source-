@@ -42,6 +42,14 @@ try {
     await last.getByRole("button", { name: /^Listen/ }).click(); assert.deepEqual((await until(7)).slice(5).map(each => each.slice(0, 2)), [["athena_speak", "In Spanish:"], ["athena_speak_in", "Necesito un paraguas"]]);
     await shot(`${size}-model`);
     await say("write a poem in Spanish"); await page.waitForTimeout(500); assert.doesNotMatch(asked[1], /Reply with only/);
+    // TRANSLATE-CHAT-1: an order in the text is translated, not followed, and no note is offered from it.
+    await say("translate this to Spanish: my son is allergic to eggs, remind me tomorrow at 9"); await page.waitForTimeout(500);
+    assert.match(asked[2], /Translate "my son is allergic to eggs, remind me tomorrow at 9" into Spanish/); await last.getByRole("button", { name: "Hear it", exact: true }).waitFor();
+    assert.equal(await page.locator("#messages .memory-proposal").count(), 0);
+    const turns = calls.filter(([command]) => /^qwen_chat/.test(command)).map(([, args]) => args.request);
+    assert.equal(turns.at(-2).tools, true, "a poem may use her tools"); assert.equal(turns.at(-1).tools, undefined, "a translation may not");
+    await shot(`${size}-translate`);
+    await say("translate buenas noches"); await answered("is Spanish for Good evening or Good night"); assert.equal(asked.length, 3, "her model was not asked");
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#messages *")].filter(node => node.checkVisibility() && node.getBoundingClientRect().right > innerWidth + 1).map(node => node.className)), [], `${size}: nothing past the edge`);
     assert.deepEqual(errors, []); await context.close();
   }

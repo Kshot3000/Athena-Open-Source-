@@ -554,6 +554,9 @@ translate | I need a translator for Italian
 translate | start the live translator
 sayin | how do you say thank you in Japanese
 sayin | translate where is the bathroom to French
+sayin | translate this to Spanish: where is the bathroom
+sayin | what language is buenas noches
+chat | translate this to Spanish: remind me to call the dentist tomorrow at 9
 lesson | teach me how photosynthesis works
 lesson | I want to learn Spanish
 lesson | help me study for my biology test

@@ -1,7 +1,7 @@
 // SAY-IN-1: "how do you say thank you in Japanese" and what goes with it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, withSayIn } from "../ui/say-in.mjs";
+import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, translatesText, withSayIn } from "../ui/say-in.mjs";
 import { FOR_A_MAN, GOOD_TO_KNOW, IN_OUR_LETTERS, MORE, MORE_MEANINGS } from "../ui/say-in-words.mjs";
 import { MEANINGS, PHRASES } from "../ui/lesson-phrases.mjs";
 import { routeOf } from "./everyday/route.mjs";
@@ -54,6 +54,40 @@ test("what is no phrase stays with her model, with a note only when it is a tran
   assert.equal(note("how do you say cheers in Greek"), "", "no surer than her model is");
   assert.match(parseSayInRequest("how do you say I'm allergic to peanuts in Spanish").answer, /\*\*Soy alérgica al maní\*\*[\s\S]*No native speaker has checked them/);
   assert.equal(note(`translate ${"a long letter home ".repeat(9)}to Spanish`), "", "a paragraph is only translated");
+});
+
+test("a text to translate, before or under the order", () => {
+  for (const ask of ["translate this to Spanish: where is the bathroom", "Translate to Spanish: Where is the bathroom?", "can you translate this sentence into Spanish: \"Where is the bathroom?\"", "how do I say this in Spanish: where is the bathroom", "Translate this into Spanish\nWhere is the bathroom?", "Where is the bathroom?\ntranslate to Spanish please", "translate to Spanish where is the bathroom", "Spanish translation of: where is the bathroom"])
+    assert.equal(words(ask), "¿Dónde está el baño?", ask);
+  assert.match(note("translate this to Spanish: I will be ten minutes late"), /Translate "I will be ten minutes late" into Spanish/);
+  assert.equal(words("translate that to French", ["how do you say thank you in Spanish"]), "Merci");
+  assert.equal(words("what is Spanish for good night"), "Buenas noches"); assert.equal(words("Spanish for good night"), "Buenas noches");
+  assert.equal(words("how do you say it in French", ["translate this to Spanish: thank you"]), "Merci");
+  assert.deepEqual(sayingIn("**Llegaré diez minutos tarde**", "translate this to Spanish: I will be ten minutes late"), { words: "Llegaré diez minutos tarde", code: "es" });
+  for (const ask of ["Spanish for beginners", "what is Spanish for kids", "translate this to Spanish and French", "put this on my list: milk", "summarize this in French: hello there", "translate to Spanish: https://example.com/page"]) { assert.equal(words(ask), null, ask); assert.equal(note(ask), "", ask); }
+  assert.match(note("how do you say me in Spanish"), /Translate "me"/);
+});
+
+test("a longer text goes to her model apart from the order", () => {
+  const letter = "Hi Maria,\nThe sink is leaking again. Can you send someone?\nThank you, Tom", ask = `Translate this to Spanish:\n${letter}`;
+  const sent = text => withSayIn([{ role: "user", content: text }], text)[0].content;
+  assert.match(sent(ask), /^Translate the text between <text> and <\/text> into Spanish/); assert.ok(sent(ask).endsWith(`<text>\n${letter}\n</text>`));
+  assert.ok(sent(`${letter}\ntranslate to Spanish`).endsWith(`<text>\n${letter}\n</text>`));
+  assert.match(sent("translate this to English: el fontanero va el viernes"), /into English[\s\S]*<text>\nel fontanero va el viernes\n<\/text>$/);
+  // Dollar signs in the text stay as they are.
+  assert.ok(sent("translate this to English:\nCuesta $& y $1").includes("Cuesta $& y $1"));
+});
+
+test("what is in the text is for nobody but the translator", () => {
+  for (const ask of ["translate this to Spanish: remind me to call the dentist tomorrow at 9", "translate to French: turn off the lights", "translate this: my son is allergic to eggs", "Translate this into Greek:\nset a timer for 5 minutes", "translate this to Spanish: I need milk and eggs"]) {
+    assert.ok(translatesText(ask), ask); assert.equal(routeOf(ask), null, ask);
+  }
+  for (const ask of ["translate my resume to Spanish", "how do you say thank you in Japanese", "remind me: call mom", "remind me to translate this to Spanish: the letter", "what's the weather", "translate this to Spanish", "Tell me a joke.\nTranslate that joke to Spanish"]) assert.equal(translatesText(ask), false, ask);
+});
+
+test("a foreign phrase with no language named", () => {
+  for (const ask of ["translate buenas noches", "translate this: buenas noches", "translate from Spanish: buenas noches", "what language is buenas noches", "what language is this: buenas noches?", "translate buenas noches from Spanish"]) assert.match(parseSayInRequest(ask)?.answer ?? "", /“Buenas noches” is Spanish for .*\*\*Good night\*\*/, ask);
+  for (const ask of ["translate chat", "translate this: no", "what language is Java", "translate it", "what language is this"]) assert.equal(parseSayInRequest(ask), null, ask);
 });
 
 test("the words to hear are found in an answer, and only there", () => {
