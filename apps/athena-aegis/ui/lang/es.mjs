@@ -8592,6 +8592,7 @@ export default {
   "Shared costs": "Gastos compartidos",
   "Hours and pay": "Horas y paga",
   "Everything happens on this device. Your file itself stays as it is until you save over it.": "Todo ocurre en este dispositivo. Tu archivo queda como está hasta que guardes encima de él.",
+  "Show the page": "Ver la página", "Large words": "Letra grande",
   "Open another": "Abrir otra",
   "Save as Excel": "Guardar como Excel",
   "What to do with these cells": "Qué hacer con estas celdas",

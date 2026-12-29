@@ -1,0 +1,2 @@
+/*! DOCX Editor core 2.46.0 | Apache-2.0 | Copyright 2026 Eigenpal, Inc. | https://github.com/eigenpal/docx-editor | bundled and changed in a few places by scripts/build-docxedit.mjs | see LICENSE */
+import"./part-6HTRRJ5C.js";function t(){let e=globalThis.process;if(typeof e?.getBuiltinModule=="function")return e.getBuiltinModule("module")}function r(e){let i=t();if(!i)throw new Error("createRequire is unavailable: this build reaches Node's `module` through process.getBuiltinModule, which needs Node 20.16+ or 22.3+.");return i.createRequire(e)}export{r as createRequire};

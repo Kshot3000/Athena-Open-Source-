@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { phonePage } from "../ui/writer-phone.mjs";
 import { bareName, changePrompt, checkChange, chosenWords, countWords, firstZoom, isLocked, isZip, nextZoom, pictureSize, starter, stylesOf, writerKind, ZOOMS } from "../ui/writer-logic.mjs";
 import { parseWriterRequest, writerAnswer } from "../ui/writer-source.mjs";
 import { readDocument } from "../ui/document-text.mjs";
@@ -47,6 +48,16 @@ test("what she is asked, and what of her answer may stand in the page", () => {
   assert.match(changePrompt("teh cat", "fix"), /Correct the spelling[\s\S]*Text:\nteh cat$/); assert.match(changePrompt("Hello", "say it in Spanish"), /say it in Spanish .*unless another one is asked for/); assert.ok(changePrompt("a", "x".repeat(900)).length < 700);
   assert.equal(checkChange('Here is the text: "The **cat**"', "teh cat"), "The cat"); assert.equal(checkChange('"Yes," she said.', "yes she said"), '"Yes," she said.'); assert.equal(checkChange("same", "same "), null); assert.equal(checkChange("", "a"), null); assert.equal(checkChange("long ".repeat(200), "short"), null); assert.equal(checkChange("one\ntwo", "x"), "one two");
   assert.equal(countWords(["Don't pay $1,200.50 twice", "", "Grüße an Zoë"]), 7);
+});
+test("on a phone the page is as wide as the phone, and what was made for paper gives way", () => {
+  const phone = phonePage(264), real = { width: 612, height: 792, margin: { left: 72 }, evenPageMargin: {} }, page = phone.page(real); assert.equal(phone.room, 240); assert.equal(page.width - page.margin.left - page.margin.right, 240); assert.ok(!("evenPageMargin" in page)); assert.equal(real.width, 612);
+  const least = () => [30, 60, 40], small = [100, 100]; assert.equal(phone.table(small, 240, least), small, "a table that fits is left alone");
+  const fits = phone.table([156, 156, 156], 240, least); assert.ok(Math.abs(fits.reduce((a, b) => a + b) - 240) < .01); assert.ok(fits.every((one, at) => one >= least()[at])); assert.equal(phone.wide, 0);
+  assert.deepEqual(phone.table([200, 200, 200], 240, () => [100, 100, 90]), [100, 100, 90], "no word is cut in two"); assert.equal(phone.wide, 50); assert.equal(phonePage(264, 50).page(real).width, 314);
+  const photo = { picture: {}, extentEmu: { cx: 480 * 12700, cy: 120 * 12700 } }, shown = phone.picture(photo); assert.deepEqual(shown.extentEmu, { cx: 240 * 12700, cy: 60 * 12700 }); assert.equal(phone.picture(photo), shown); const drawing = { ...photo, picture: null }; assert.equal(phone.picture(drawing), drawing);
+  const levels = [36, 72, 108, 252].map(left => phone.indent({ left, right: 0, hanging: 18, firstLine: 0 }, 240)); assert.equal(levels[0].left, 36); assert.ok(levels.every(({ left }, at) => !at || left > levels[at - 1].left)); assert.ok(levels.at(-1).left <= 96.01); assert.ok(phone.indent({ left: -30, right: 0, hanging: 0, firstLine: 0 }, 240).left === 0);
+  const item = { indent: { left: 252, right: 0, hanging: 18, firstLine: 0 } }, words = phone.indent(item.indent, 240, item), mark = phone.item(item); assert.equal(mark.indent.left, words.left, "the bullet stays with its words"); assert.equal(phone.item(mark), mark); assert.equal(item.indent.left, 252);
+  const tabs = { stops: [{ positionPt: 234 }, { positionPt: 468 }] }; assert.deepEqual(phone.tabs(tabs, 240).stops.map(({ positionPt }) => Math.round(positionPt)), [120, 240]); const near = { stops: [{ positionPt: 36 }] }; assert.equal(phone.tabs(near, 240), near);
 });
 test("every text of the page is there in all five languages", () => {
   const page = read("index.html"), html = page.slice(page.indexOf('id="writer"'), page.indexOf("</dialog>", page.indexOf('id="writer"'))), code = read("writer-view.mjs") + read("writer-source.mjs");

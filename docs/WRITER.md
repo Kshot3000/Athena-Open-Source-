@@ -21,7 +21,9 @@ happens on the device, with no account and without Word.
   friendlier, more formal, or in your own words. Her wording is shown first and goes into the
   page only after **Use this**. Undo brings your words back.
 - **Save as Word**, and on a PC **Print**.
-- On a phone the page is a little larger while you write, and the title steps aside for the keyboard.
+- On a phone the words have their normal size and wrap at its edge, for reading and for writing. **−**
+  and **+** change how large they are. **Show the page** shows it as it is on paper, **Large words** goes
+  back. The title steps aside for the keyboard.
 
 What is not touched stays as it was in the file. The original is only changed when it is
 saved over. The open document is kept on the device (`athena.writer.v1`, up to 400 KB) and is
@@ -50,6 +52,10 @@ reader; a page she cannot read comes as a picture, so nothing is silently left o
   save those as `.docx` first.
 - Fonts that a file asks for and the device does not have are replaced on the screen, so a line
   may break elsewhere than in Word. The file keeps its own fonts.
+- With large words on a phone there are no page numbers, because the pages are not those of the paper.
+  Columns of a newspaper stand under each other, and far indents come closer. A table whose words
+  need more room is pushed aside with a finger. A large picture that floats beside the words can be cut
+  at the edge: **Show the page** has all of it. Choosing a picture to change its size needs a mouse.
 - Her changes work in one paragraph at a time, and not across a picture or a note.
 - Never tried yet: a saved file in Microsoft Word itself, a real PC, a real phone.
 
@@ -58,11 +64,14 @@ reader; a page she cannot read comes as a picture, so nothing is silently left o
 The engine is the core of [DOCX Editor](https://github.com/eigenpal/docx-editor) 2.46.0
 (Apache-2.0), 6.9 MB in `ui/vendor/docxedit`, loaded when a document is first opened. Only the free core
 is used, none of the project's Pro, PDF or telemetry packages. `scripts/build-docxedit.mjs` fetches it
-again, checks it and changes two things: pictures are shown as data addresses, and a link is
-handed to the app, which asks before it opens a website.
+again, checks it and changes a few things: pictures are shown as data addresses, a link is
+handed to the app, which asks before it opens a website, and on a phone the drawing asks
+`ui/writer-phone.mjs` how wide the page, a table, a picture and an indent may be. That is only for the
+screen; the document knows nothing of it, and the browser test compares the sizes in the saved file.
 
 - `ui/writer-source.mjs`: when it is asked for, and what she says.
 - `ui/writer-logic.mjs`: files, sizes, the ready pages, what she is asked about chosen words.
+- `ui/writer-phone.mjs`: large words on a phone.
 - `ui/writer-view.mjs`, `ui/writer.css`: the page.
 - `ui/pdf-layout.mjs`: from places on a page to paragraphs, lists and tables. `ui/pdf-word.mjs`: reads
   the PDF with PDF.js and writes the Word file with the Studio's docx library.

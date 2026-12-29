@@ -5,6 +5,7 @@
  * the buttons, her suggestions for chosen words, saving, printing and keeping.
  */
 import { KEEP_BYTES, MOST_BYTES, MOST_WORDS, bareName, changePrompt, checkChange, chosenWords, countWords, firstZoom, isLocked, isZip, nextZoom, pictureSize, starter, stylesOf, writerKind } from "./writer-logic.mjs";
+import { phonePage } from "./writer-phone.mjs";
 
 export const WRITER_KEY = "athena.writer.v1";
 const INKS = [["000000", "Black"], ["1F4E9E", "Blue"], ["C00000", "Red"], ["2E7D32", "Green"], ["B45F06", "Brown"], ["6A3FA0", "Purple"], ["6B7280", "Gray"]];
@@ -19,24 +20,36 @@ let engine = null; const loadEngine = document => engine ??= (document.querySele
  */
 export function createWriterView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-wr]")].map(node => [node.dataset.wr, node])), make = (tag, name, text) => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; return node; };
-  let editor = null, paper = null, name = "", opened = false, changed = false, tooBig = false, before = null, waiting = 0, keeping = 0, frame = 0, saying = 0, saving = false, chosenZoom = false, panel = "", asking = 0, goal = null, styled = "", link = "", counted = 0;
+  let editor = null, paper = null, name = "", opened = false, changed = false, tooBig = false, before = null, waiting = 0, keeping = 0, frame = 0, saying = 0, saving = false, chosenZoom = false, panel = "", asking = 0, goal = null, styled = "", link = "", counted = 0, reading = true, phone = null, letters = 1;
   const seen = () => editor?.snapshot(), on = command => { try { return !!editor?.isActive(command); } catch { return false; } };
 
   function say(text = "", tone = "", { stays = false, open = "" } = {}) { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; link = open; ui.follow.hidden = !open; if (text && !stays) saying = setTimeout(() => say(""), open ? 15000 : 9000); }
 
   /* The pages. */
+  const small = () => ui.stage.clientWidth < 700, textScale = () => (Number.parseFloat(view.getComputedStyle(ui.stage).fontSize) || 16) / 16;
+  /** On a phone the words are as large as anywhere and wrap at its edge (writer-phone.mjs). Off for the page as it is on paper. */
+  function wrap(width, beside = 0) {
+    const same = width ? phone && Math.abs(phone.width - width) < 1 && phone.beside >= beside : !phone; if (same) return false;
+    phone = width ? phonePage(width, beside) : null; if (phone) view.athenaPhonePage = phone; else delete view.athenaPhonePage;
+    // The engine has no order to lay out again. Choosing which marked changes are shown is one, and every one stays shown.
+    if (editor) { editor.setTrackedChangesFilter(() => true); editor.setTrackedChangesFilter(null); } return true;
+  }
+  /** A table whose words need more gets paper beside the text, to be pushed aside with a finger. */
+  const widen = () => { if (phone && phone.wide > phone.beside) wrap(phone.width, phone.wide); };
   function fit() {
-    if (!editor || chosenZoom || !ui.stage.clientWidth) return; const setup = editor.getPageSetup(); if (!setup) return;
-    const page = setup.pageWidthTwips / 15, left = setup.marginsTwips.left / 15, content = page - left - setup.marginsTwips.right / 15, narrow = ui.stage.clientWidth < 700, zoom = firstZoom({ room: ui.stage.clientWidth, page, content, narrow, scale: (Number.parseFloat(view.getComputedStyle(ui.stage).fontSize) || 16) / 16 });
+    if (!editor || !ui.stage.clientWidth) return; root.dataset.words = small() && reading ? "large" : "page";
+    if (small() && reading) { const zoom = letters * textScale(); wrap(ui.stage.clientWidth * .75 / zoom, phone?.beside); widen(); if (Math.abs(zoom - editor.getZoom()) > .004) editor.setZoom(zoom); return; }
+    wrap(null); if (chosenZoom) return; const setup = editor.getPageSetup(); if (!setup) return;
+    const page = setup.pageWidthTwips / 15, left = setup.marginsTwips.left / 15, content = page - left - setup.marginsTwips.right / 15, narrow = small(), zoom = firstZoom({ room: ui.stage.clientWidth, page, content, narrow, scale: textScale() });
     if (Math.abs(zoom - editor.getZoom()) > .004) editor.setZoom(zoom); if (narrow) view.requestAnimationFrame(() => { ui.stage.scrollLeft = Math.max(0, left * zoom - 12); });
   }
-  /** On a phone the page is shown whole across, and comes closer once somebody writes. */
+  /** The real page is shown whole across on a phone, and comes closer once somebody writes. */
   function closer() {
-    if (!editor || chosenZoom || ui.stage.clientWidth >= 700 || editor.getZoom() >= .8) return; chosenZoom = true; editor.setZoom(.85); let tries = 0;
+    if (!editor || phone || chosenZoom || !small() || editor.getZoom() >= .8) return; chosenZoom = true; editor.setZoom(.85); let tries = 0;
     const bring = () => { const caret = editor?.getCaretRect(), box = ui.stage.getBoundingClientRect(); if (!caret) { if (tries++ < 10) view.requestAnimationFrame(bring); return; } const x = caret.left ?? caret.x, y = caret.top ?? caret.y; ui.stage.scrollBy(x - box.left - Math.min(box.width * .4, x - paper.getBoundingClientRect().left - (editor.getPageSetup()?.marginsTwips.left ?? 1440) / 15 * .85 + 12), y - box.top - box.height * .35); }; view.requestAnimationFrame(bring);
   }
   function around() {
-    frame = 0; if (!editor || !opened) return; const now = seen(), formatting = editor.getSelectionFormatting() ?? {};
+    frame = 0; if (!editor || !opened) return; widen(); const now = seen(), formatting = editor.getSelectionFormatting() ?? {};
     ui.undo.disabled = !now.canUndo; ui.redo.disabled = !now.canRedo;
     for (const mark of ["bold", "italic", "underline"]) ui[mark].setAttribute("aria-pressed", String(formatting[mark] ?? on({ type: "toggleMark", mark })));
     for (const align of ["left", "center", "right"]) ui[align].setAttribute("aria-pressed", String((formatting.alignment ?? "left") === align)); ui.bullet.setAttribute("aria-pressed", String(on({ type: "toggleList", kind: "bullet" }))); ui.numbers.setAttribute("aria-pressed", String(on({ type: "toggleList", kind: "ordered" })));
@@ -45,7 +58,7 @@ export function createWriterView(root, host) {
     ui.size.textContent = formatting.fontSizeHalfPoints ? String(formatting.fontSizeHalfPoints / 2) : "–";
     const picture = editor.getSelectedImage(), table = !picture && editor.getSelectedTable(); ui.inTable.hidden = !table; ui.inPicture.hidden = !picture;
     for (const [node, name] of [[ui.colors, "inks"], [ui.more, "parts"], [ui.ask, "asking"]]) { node.setAttribute("aria-expanded", String(panel === name)); ui[name].hidden = panel !== name; }
-    ui.title.textContent = name; ui.zoom.textContent = `${Math.round(now.zoom * 100)}%`; const pages = editor.getTotalPages(), page = Math.min(pages, editor.getCurrentPage("viewport") || 1); ui.pages.textContent = host.translate(`Page ${page} of ${pages}`);
+    ui.title.textContent = name; ui.zoom.textContent = `${Math.round(now.zoom * 100)}%`; const pages = editor.getTotalPages(), page = Math.min(pages, editor.getCurrentPage("viewport") || 1); ui.pages.textContent = host.translate(`Page ${page} of ${pages}`); ui.pages.hidden = !!phone; ui.count.hidden = small() && !phone; ui.asPage.hidden = !small(); ui.asPage.textContent = phone ? "Show the page" : "Large words";
     clearTimeout(counted); counted = setTimeout(() => { if (editor) ui.count.textContent = `${countWords(editor.getParagraphs().map(({ acceptedText }) => acceptedText)).toLocaleString(host.locale)} ${host.translate("words")}`; }, 250);
   }
   const later = () => { frame ||= view.requestAnimationFrame(around); };
@@ -79,7 +92,7 @@ export function createWriterView(root, host) {
     } catch (error) { made?.destroy(); sheet.remove(); throw error; }
   }
   function take(made, title, quiet = false) {
-    stopAsking(); editor?.destroy(); paper?.remove(); ({ editor, sheet: paper } = made); name = title; changed = false; tooBig = false; panel = ""; styled = ""; chosenZoom = false; opened = !quiet; ui.stage.scrollTo(0, 0); ui.count.textContent = "";
+    stopAsking(); editor?.destroy(); paper?.remove(); ({ editor, sheet: paper } = made); name = title; phone = null; delete view.athenaPhonePage; changed = false; tooBig = false; panel = ""; styled = ""; chosenZoom = false; opened = !quiet; ui.stage.scrollTo(0, 0); ui.count.textContent = "";
     editor.on("change", touched); editor.on("selectionChange", later); editor.on("error", error => console.warn("writer:", error)); editor.setHyperlinkChrome({ onPopover: ({ link: one }) => { if (one.kind === "external" && one.href && host.openPage) say(one.href.replace(/^mailto:/, "").slice(0, 120), "", { open: one.href }); } });
   }
   async function begin(how) {
@@ -138,10 +151,10 @@ export function createWriterView(root, host) {
   }
   /** Every page as it is drawn. Only those near the screen are, so the paper walks past all of them. */
   async function print() {
-    if (!editor || !host.print || root.dataset.busy) return; const setup = editor.getPageSetup(), was = editor.getZoom(), { scrollLeft, scrollTop } = ui.stage, pages = [], total = editor.getTotalPages(), rest = () => new Promise(done => view.requestAnimationFrame(() => view.requestAnimationFrame(done)));
+    if (!editor || !host.print || root.dataset.busy) return; const setup = editor.getPageSetup(), was = editor.getZoom(), { scrollLeft, scrollTop } = ui.stage, pages = [], large = phone, rest = () => new Promise(done => view.requestAnimationFrame(() => view.requestAnimationFrame(done)));
     root.dataset.busy = "true"; say("Getting the pages ready…", "", { stays: true });
-    try { editor.setZoom(1); await rest(); for (let at = 0; at < total; at++) { let node = null; for (let go = 0; go < 20; go++) { node = paper.querySelector(`.docx-page[data-page-index="${at}"]`); if (node?.dataset.materialized === "true") break; node = null; editor.scrollToPage(at + 1); await rest(); } if (node) pages.push(node.cloneNode(true)); } }
-    finally { editor.setZoom(was); await rest(); ui.stage.scrollTo(scrollLeft, scrollTop); delete root.dataset.busy; say(""); }
+    let total = 0; try { wrap(null); editor.setZoom(1); await rest(); total = editor.getTotalPages(); for (let at = 0; at < total; at++) { let node = null; for (let go = 0; go < 20; go++) { node = paper.querySelector(`.docx-page[data-page-index="${at}"]`); if (node?.dataset.materialized === "true") break; node = null; editor.scrollToPage(at + 1); await rest(); } if (node) pages.push(node.cloneNode(true)); } }
+    finally { if (large) wrap(large.width, large.beside); editor.setZoom(was); await rest(); ui.stage.scrollTo(scrollLeft, scrollTop); delete root.dataset.busy; say(""); }
     if (pages.length === total) host.print(pages, { title: name, width: setup.pageWidthTwips / 1440, height: setup.pageHeightTwips / 1440 }); else say("The pages could not be made ready. Save it as a Word file and print that.", "error");
   }
 
@@ -155,7 +168,8 @@ export function createWriterView(root, host) {
   for (const [value, label] of INKS) { const node = make("button"); node.type = "button"; node.dataset.ink = value; node.setAttribute("aria-label", label); node.title = label; node.style.setProperty("--ink", `#${value}`); node.addEventListener("pointerdown", event => { if (event.pointerType === "mouse") event.preventDefault(); }); node.addEventListener("click", () => act({ type: "setMarkAttr", mark: "color", attr: "val", value })); ui.inks.append(node); }
   ui.style.addEventListener("change", () => act({ type: "setParagraphStyle", styleId: ui.style.value }));
   press("bigger", () => resize(1.2)); press("tinier", () => resize(1 / 1.2));
-  for (const [part, way] of [["nearer", 1], ["farther", -1]]) press(part, () => { if (!editor) return; chosenZoom = true; editor.setZoom(nextZoom(editor.getZoom(), way)); later(); });
+  for (const [part, way] of [["nearer", 1], ["farther", -1]]) press(part, () => { if (!editor) return; if (phone) { letters = Math.min(2, Math.max(.75, nextZoom(letters, way))); fit(); later(); return; } chosenZoom = true; editor.setZoom(nextZoom(editor.getZoom(), way)); later(); });
+  press("asPage", () => { const at = ui.stage.scrollTop / (ui.stage.scrollHeight || 1); reading = !reading; chosenZoom = false; fit(); around(); view.requestAnimationFrame(() => { ui.stage.scrollTop = at * ui.stage.scrollHeight; }); });
   ui.ways.addEventListener("click", event => { const way = event.target.closest("[data-way]")?.dataset.way; if (way) void change(way); });
   ui.wishes.addEventListener("submit", event => { event.preventDefault(); const wish = ui.wish.value.trim(); if (wish) void change(wish); else ui.wish.focus(); });
   ui.halt.addEventListener("click", () => { stopAsking(); quote(); }); ui.use.addEventListener("click", useIt); ui.mine.addEventListener("click", () => { stopAsking(); quote(); });
