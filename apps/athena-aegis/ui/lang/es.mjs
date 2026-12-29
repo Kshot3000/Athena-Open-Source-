@@ -4571,6 +4571,7 @@ export default {
   "Her brain is not loaded yet. Load it first.": "Su cerebro aún no está cargado. Cárgalo primero.",
   "She could not sum that up.": "No pudo resumirlo.",
   "What should the letter say?": "¿Qué debe decir el correo?",
+  "Say “remember that”, the name and the address in the chat, and I will know it next time.": "Di en el chat “remember that”, el nombre y la dirección, y la próxima vez la sabré.",
   "I found no address for “{}” in your letters. Type it above.": "No encontré ninguna dirección para “{}” en tus correos. Escríbela arriba.",
   "“{}” is not an email address.": "“{}” no es una dirección de correo.",
   "Sent to {}.{}": "Enviado a {}.{}",

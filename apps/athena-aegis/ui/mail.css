@@ -100,7 +100,7 @@ dialog.pulse.mail :is(.mail-paper>.sites-field input,.mail-cc input,.mail-paper 
 /* Her help: say it in a few words, and she writes the letter below. */
 .mail-brief {display:flex;align-items:flex-end;gap:calc(10*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px)) calc(14*var(--a-px));background:var(--a-panel);border-bottom:1px solid var(--a-line)}
 .mail-brief .sites-field {flex:1}.mail-brief button {flex:none}
-.mail-people {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px));border-bottom:1px solid var(--a-line)}.mail-people p {flex-basis:100%;margin:0;font-size:var(--a-type-small);color:#ffd7a0}
+.mail-people {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px));border-bottom:1px solid var(--a-line)}.mail-people p {flex-basis:100%;margin:0;font-size:var(--a-type-small);color:#ffd7a0}.mail-people small {flex-basis:100%;font-size:var(--a-type-small);color:#a9c0cf}
 .mail .cal-form .jobs-problem {margin:0}
 .mail .jobs-problem {margin:calc(14*var(--a-px)) 0 0;color:#ffd7a0;font-size:var(--a-type)}.mail .jobs-problem:empty {display:none}
 .mail .pulse-note {font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf;margin-top:calc(16*var(--a-px))}
