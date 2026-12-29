@@ -151,6 +151,6 @@ test("the chat makes the search her first step, and no quick reply goes around i
   assert.match(app, /answer=step===0&&searchFirst\?\{content:"",tool_call:lookUpCall\(lookUp\.query\)\}:await chatWithQwenStream\(/);
   assert.match(app, /const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state\.toolPermissions\["web-fetch"\]!=="deny"&&\(lookUp\.kind!=="record"\|\|planAgentToolCall\(lookUpCall\(lookUp\.query\),state\.toolPermissions,content\)\.autoSearch===true\);/);
   assert.match(app, /takesQuickLane\(\{[^}]*\|\|searchFirst\|\|webOff\)/);
-  // A list, a recipe, a document, a photo or a marked text keeps its own way.
-  assert.match(app, /const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&mode==="athena"\?lookUpAsk\(content,/);
+  // A list, a recipe, a document, a photo, a marked text or a text to translate keeps its own way.
+  assert.match(app, /const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&!translates&&mode==="athena"\?lookUpAsk\(content,/);
 });

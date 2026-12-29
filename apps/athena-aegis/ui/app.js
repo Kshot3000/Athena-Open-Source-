@@ -279,7 +279,7 @@ import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
 import { parseTextWork } from "./text-work.mjs";
-import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, withSayIn } from "./say-in.mjs";
+import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, translatesText, withSayIn } from "./say-in.mjs";
 import { createBook } from "./words-book.mjs";
 import { createWordsView } from "./words-view.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
@@ -3184,7 +3184,7 @@ function handleQuickRequest({answer,source="exact",urgent=false},content,t,optio
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})},asked={role:"user",content,mode,ts:new Date()};
   state.aegisBlock=0;
   // "My son is allergic to eggs" is worth keeping whoever answers, but nothing is offered under an emergency.
-  const proposal=urgent?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
+  const proposal=urgent||translatesText(content)?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
   if(proposal)asked.memoryProposal={...proposal,state:"open"};
   t.messages.push(asked,message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -6100,6 +6100,12 @@ async function sendMessage(options={}){
   // CARE-1: before anything else, and without the model or the internet.
   const care=!state.editing&&!options.replaceTail&&!options.restoreOnFailure?careNeeded(options.shown??content,current()?.messages):"";
   if(care){const ct=current();if(ct){handleCare(care,options.shown??content,ct,options);return;}}
+  // TRANSLATE-CHAT-1: "translate this to Spanish: remind me tomorrow at 9". Nothing below may read the text as said to her.
+  const toTranslate=!about&&!reshape&&!options.replaceTail&&!options.restoreOnFailure&&(!current()?.photo||!!current().photo.message)&&translatesText(content);
+  if(toTranslate){
+    const at=current(),knows=parseSayInRequest(content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
+    said="";
+  }
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
     const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
     if(ct&&button&&!button.disabled){openNamed(button,line=>answerLocally(ct,content,line??"That is open.","access",options));return;}
@@ -6265,7 +6271,7 @@ async function sendMessage(options={}){
   const textWork=!about&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo?parseTextWork(content,textHere(current())):null;
   if(textWork){const xt=current();if(xt)handleQuickRequest(textWork,content,xt,options);return;}
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
-  const parts=!about&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(content,new Date()):null;
+  const parts=!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(content,new Date()):null;
   if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
@@ -6586,14 +6592,16 @@ async function sendMessage(options={}){
   const recipeAsked=recipeWanted||recipeChanged;
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),question),question),question,baseMessages),question),question),question),photo);
+  // TRANSLATE-CHAT-1: what stands behind "translate this to Spanish:" is a text, so no tool, no search and no note is made of it.
+  const translates=!task&&!about&&!photo&&!reshape&&translatesText(content);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),translates?"":question),question),question,baseMessages),question),question),question),photo);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // LOOK-UP-1: "look up", "search for" and "google" are a search, not a wish she may pass over.
-  const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
+  const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&!translates&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const reasoning=reshape?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
+  const reasoning=reshape||translates?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
@@ -6609,13 +6617,13 @@ async function sendMessage(options={}){
   const ownAsk=options.shown??content,userMessage={role:"user",content:ownAsk,mode,ts:new Date()};
   if(photo&&!photoSeen){userMessage.photo=photo;photo.message=userMessage;}
   if(about){userMessage.about=about;delete t.about;}
-  const proposal=proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
+  const proposal=translates?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
   if(proposal) userMessage.memoryProposal={...proposal,state:"open"};
   t.messages.push(userMessage);
   t.draft="";
   startProgress(t,mode);
   // BOXES-1: tick boxes that were asked for are there, also while she writes.
-  state.progress.draft="";state.progress.recipe=recipeAsked;const boxes=state.progress.boxes=!task&&!about&&wantsBoxes(question);
+  state.progress.draft="";state.progress.recipe=recipeAsked;const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
   let reading=null;
@@ -6634,7 +6642,7 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=platform!=="android"||!!lookUp||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&!about&&!reshape&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!photo&&!about&&!reshape&&!translates&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
     // Asked to look something up with web access off: the owner reads why no search stands here.
     if(webOff){steps.push({label:"Search the web",state:"skipped",summary:WEB_OFF_SEEN});state.progress.steps=steps;}

@@ -40,6 +40,14 @@ Asked in the chat, this needs no translator screen (SAY-IN-1).
 - **Hear it** and **Slower** stand under an answer in Spanish, French, Italian or Portuguese. **Listen** says those words in their own language too. For the other languages she says that the words are on the screen; she never reads them with English sounds.
 - **Anything else goes to her model**, which is asked for the words and nothing more. Asked how they sound, the 4B made it up, so she does not write that. In languages the app holds no phrases of, such as Greek, she can be wrong: the 4B gave "good morning" for "cheers".
 
+### "Translate this to Spanish: ..."
+
+A text goes behind the colon, on the next lines, or above "translate to Spanish" (TRANSLATE-CHAT-1). It can be as long as a letter, up to 4,000 characters, and into English as well.
+
+- **The text is only translated, whatever it says.** "Translate this to Spanish: remind me to call the dentist" sets no reminder: for such a message she gets no tools, makes no search and offers to remember nothing.
+- What the app knows is answered at once, also "translate buenas noches", "what language is buenas noches" and "what's Spanish for good night".
+- She does not think first. Tried on the real 4B with three texts of two to four lines, thinking made them slower (7 to 22 seconds against 54 to 73 with six at a time on 4 processor cores, no graphics card) and worse: twice she wrote something around the translation. A small slip in grammar is still possible, so have someone read what matters.
+
 Checks: `tests/say-in.test.mjs`, and `tests/say-in-browser.mjs` on both sizes with a stand-in voice.
 
 ## The microphone
