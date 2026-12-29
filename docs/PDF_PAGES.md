@@ -14,7 +14,7 @@ To change the words that are in a PDF, press **Change the words** or say "turn t
 
 With a PDF attached in the chat, "this PDF" is that one and opens on the page by itself. Pages of another file that were not saved yet are never thrown away for it; then the page stays as it is.
 
-Press a page to choose it. With a mouse, pages can be dragged into order; **Move earlier** and **Move later** do the same with a finger or the keyboard. **Write or sign** opens one page large. What is put there can be dragged, made larger or smaller, and moved with the arrow keys.
+Press a page to choose it. With a mouse, pages can be dragged into order; **Move earlier** and **Move later** do the same with a finger or the keyboard. What is done to the chosen pages stands below them. On a phone, the tools for the whole file wait behind the three dots at the top. **Write or sign** opens one page large. What is put there can be dragged, made larger or smaller, and moved with the arrow keys.
 
 **Make smaller** works out up to three sizes and shows what each comes to before anything is saved. A limit in the question marks the clearest size that fits, or the page says that none does.
 
