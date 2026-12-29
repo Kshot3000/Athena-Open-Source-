@@ -75,6 +75,7 @@ mod made_file;
 mod music_folder;
 mod blender;
 mod movie;
+mod programs;
 mod pictures;
 mod screen_look;
 mod window_frame;
@@ -3216,6 +3217,7 @@ pub fn run() {
         .manage(pictures::Painter::default())
         .manage(blender::Builder::default())
         .manage(movie::Cutter::default())
+        .manage(programs::Shop::default())
         .manage(encyclopedia_shelf::Shelf::default())
         .manage(maps_shelf::Shelf::default())
         .setup(move |app| {
@@ -3285,6 +3287,7 @@ pub fn run() {
             music_folder::music_folder, music_folder::music_read, music_folder::music_forget,
             blender::blender_status, blender::make_scene, blender::stop_scene, blender::read_scene, blender::remove_scene, blender::open_scene,
             movie::movie_ready, movie::movie_pick, movie::movie_made, movie::movie_sound, movie::movie_frame, movie::make_movie, movie::stop_movie, movie::read_movie, movie::save_movie, movie::clear_movie,
+            programs::program_list, programs::program_get, programs::program_stop, programs::program_open,
             pictures::make_picture, pictures::make_video, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
             wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,

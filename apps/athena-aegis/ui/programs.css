@@ -1,0 +1,24 @@
+/* PROGRAMS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.prg {background:radial-gradient(ellipse 70% 60% at 50% 34%,var(--a-glow),var(--a-night));-webkit-tap-highlight-color:transparent}
+.prg h2:focus {outline:none}
+.prg :is(p,h3,ul) {margin:0}
+.prg[open] {display:grid;grid-template:"bar" auto "page" minmax(max-content,1fr)/minmax(0,1fr);gap:calc(12*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
+dialog.pulse.prg .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.prg-page {grid-area:page;justify-self:center;width:min(100%,calc(1180*var(--a-px)));display:grid;align-content:center;gap:calc(20*var(--a-px))}
+.prg-lead {color:var(--a-ink-2);font-size:var(--a-type-lead);line-height:1.4;text-align:center;text-wrap:balance}
+.prg-list {list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(330*var(--a-px))),1fr));gap:calc(16*var(--a-px))}
+.prg-one {display:grid;grid-template:"icon name" auto "icon note" auto "does does" 1fr "bar bar" auto "acts acts" auto/auto minmax(0,1fr);align-items:center;gap:calc(4*var(--a-px)) calc(14*var(--a-px));padding:calc(20*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#0a1c3a99;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.4}
+.prg-chosen {border-color:var(--a-gold)}
+.prg-one .oly-glyph {grid-area:icon;width:calc(40*var(--a-px));height:calc(40*var(--a-px));color:var(--a-light)}
+.prg-one h3 {grid-area:name;font:500 calc(25*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
+.prg-one p {grid-area:does;align-self:start;margin-block:calc(10*var(--a-px))}
+.prg-one .prg-note {grid-area:note;margin:0;font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
+.prg-note[data-here] {color:var(--a-gold)}
+.prg-acts {grid-area:acts;display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));min-height:var(--a-tap)}
+dialog.pulse.prg .prg-acts button {flex:1 1 auto;padding:0 calc(14*var(--a-px))}
+.prg-acts button:disabled {opacity:.45}
+.prg progress {grid-area:bar;appearance:none;-webkit-appearance:none;width:100%;height:calc(6*var(--a-px));margin-bottom:calc(8*var(--a-px));border:0;border-radius:9px;overflow:hidden;background:#ffffff24}
+.prg progress::-webkit-progress-bar {background:#ffffff24}
+.prg progress::-webkit-progress-value {background:var(--a-gold)}
+.prg-said {min-height:1.4em;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.4;text-align:center;text-wrap:balance}
+.prg-said[data-tone=error] {color:var(--a-bad)}
