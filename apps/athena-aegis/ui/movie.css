@@ -18,7 +18,7 @@ dialog.pulse.mov .mov-new button {min-height:calc(52*var(--a-px));padding:0 calc
 
 .mov-work {grid-area:page;justify-self:center;width:min(100%,calc(1360*var(--a-px)));min-height:0;display:grid;grid-template:"strip strip" auto "cut side" minmax(0,1fr) "done side" auto "acts acts" auto/minmax(0,1fr) calc(400*var(--a-px));gap:calc(16*var(--a-px)) calc(24*var(--a-px))}
 .mov-strip {grid-area:strip;display:flex;align-items:center;gap:calc(14*var(--a-px));min-width:0}
-.mov-clips {display:flex;gap:calc(10*var(--a-px));min-width:0;overflow-x:auto;padding:calc(3*var(--a-px));scrollbar-width:thin}
+.mov-clips {display:flex;gap:calc(10*var(--a-px));min-width:0;overflow-x:auto;padding:calc(3*var(--a-px))}
 .mov-strip>button {flex:none}
 dialog.pulse.mov .mov-clip {flex:none;position:relative;display:grid;grid-template:auto auto/minmax(0,1fr) auto;gap:calc(4*var(--a-px)) calc(8*var(--a-px));align-items:center;width:calc(172*var(--a-px));height:auto;min-height:0;padding:calc(6*var(--a-px)) calc(6*var(--a-px)) calc(8*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#0a1c3a99;color:var(--a-ink-2);text-align:start}
 dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-shadow:0 0 0 1px var(--a-gold);color:var(--a-ink)}
@@ -43,7 +43,7 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-sh
 .mov-check input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;accent-color:var(--a-gold)}
 .mov-cut .mov-check {margin-inline-end:auto}
 
-.mov-side {grid-area:side;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(12*var(--a-px));scrollbar-width:thin}
+.mov-side {grid-area:side;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(12*var(--a-px))}
 .mov-part {display:grid;gap:calc(10*var(--a-px));padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#0a1c3a99}
 .mov-part h4 {font:500 calc(21*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
 .mov-part .mov-row>* {flex:1 1 calc(130*var(--a-px));min-width:0}

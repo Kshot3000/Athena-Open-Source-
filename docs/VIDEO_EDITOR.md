@@ -49,7 +49,7 @@ before October 2028.**
 
 - `cargo test movie` with `ATHENA_FFMPEG=<folder with ffmpeg and ffprobe>` cuts,
   joins and mixes real files, stops, and refuses a disguised playlist.
-  `ATHENA_FFMPEG_PACK=<the Windows zip>` checks the unpacking.
+  `ATHENA_FFMPEG_PACK=<folder with the Windows zip>` checks the unpacking.
 - `node --test tests/movie.test.mjs`; `node tests/movie-browser.mjs` for the page.
 - Not yet tried on a real Windows PC: `h264_mf`, the file and save windows, and a
   video straight from an iPhone. Row 4.324 of [PC_TEST.md](PC_TEST.md).
