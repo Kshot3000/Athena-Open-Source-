@@ -27,7 +27,7 @@ const app = await launch(process.argv[2] ?? "/tmp/mail-talk", { native, answer }
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]].filter(([name]) => !process.env.ONLY || process.env.ONLY === name)) {
   seen = new Set(); sent = []; marks = []; linked = true;
   const { page, errors, shot, say, lastReply } = await app.open(options);
-  const told = async (text, pattern) => { await say(text); await page.waitForFunction(p => new RegExp(p, "s").test([...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? ""), pattern.source).catch(async () => assert.fail(`${text}: ${await lastReply()}`)); return lastReply(); };
+  const settled = async (pattern, text = "") => { await page.waitForFunction(p => new RegExp(p, "s").test([...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? ""), pattern.source).catch(async () => assert.fail(`${text}: ${await lastReply()}`)); return lastReply(); }, told = async (text, pattern) => { await say(text); return settled(pattern, text); };
   const value = nth => page.locator("#mail .mail-card input").nth(nth).inputValue(), card = async words => { await page.waitForSelector("#mail .mail-card"); await page.waitForFunction(w => document.querySelector("#mail textarea")?.value.includes(w), words); }, leave = async () => { const back = page.locator("#mail .mail-back"); if (label === "phone" && await back.isVisible()) await back.click(); await page.click("#mail [data-mail=close]"); await page.waitForSelector("#mail[open]", { state: "detached" }).catch(() => {}); };
   // Before anything is asked, "the second one" and "delete it" are ordinary words.
   const today = await told("who emailed me today?", /came today/); assert.match(today, /2 letters came today, all unread/); assert.doesNotMatch(today, /Banana/); await shot(`${label}-today`);
@@ -36,7 +36,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]].filter((
   await told("delete it", /can't delete letters, so nothing was deleted/); await shot(`${label}-cannot`); await told("forward it to Bob", /can't forward/);
   // Ana, not Banana; and a letter from last week is no yes for today.
   const ana = await told("did Ana email me today?", /Nothing came from “Ana” today/); assert.match(ana, /Photos from the lake/); assert.doesNotMatch(ana, /Banana/); await told("read it", /The one with the dog/);
-  await say("tell her I love them all"); await card("I love them all"); assert.equal(await value(0), "ana@example.org"); assert.equal(await value(2), "Re: Photos from the lake"); assert.equal(sent.length, 0); await shot(`${label}-reply`); await leave(); assert.match(await lastReply(), /did not send/);
+  await say("tell her I love them all"); await card("I love them all"); assert.equal(await value(0), "ana@example.org"); assert.equal(await value(2), "Re: Photos from the lake"); assert.equal(sent.length, 0); await shot(`${label}-reply`); await leave(); await settled(/did not send/);
   // An address she was told, and two people at once.
   await told("remember that mom's email is rosa@example.org", /./); await told("what's mom's email address?", /rosa@example\.org/);
   await say("email mom and Sam I'm running late"); await card("I'm running late"); assert.equal(await value(0), "rosa@example.org, sam@example.org"); await shot(`${label}-two`); assert.deepEqual(await tooWide(page, "#mail .mail-sheet, #mail .mail-card"), []);
