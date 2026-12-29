@@ -39,6 +39,7 @@ export function createScanner(make = () => new Worker(new URL("./scan-worker.mjs
 export function createScanView(root, host, scanner = createScanner()) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-scan]")].map(node => [node.dataset.scan, node]));
   const looks = [...root.querySelectorAll("[data-scan-look]")], corners = [...root.querySelectorAll("[data-scan-corner]")];
+  const tools = ui.undo.parentNode;
   let pages = [], at = 0, look = "clean", busy = 0, gone = null, saying = 0, names = 0, stay = 0, asked = -Infinity;
   let stream = null, timer = 0, live = 0, seen = null, taking = false, edge = null;
 
@@ -47,9 +48,13 @@ export function createScanView(root, host, scanner = createScanner()) {
   const now = () => pages[at];
   /** The four parts of the page: the start, the camera, the pages, and the edges of one. */
   function show(state) {
-    root.dataset.state = state; root.toggleAttribute("aria-busy", busy > 0);
+    root.dataset.state = state; root.toggleAttribute("aria-busy", busy > 0); rest(false);
+    // The last page can be brought back too, from the start.
+    const place = pages.length ? tools : ui.start; if (ui.undo.parentNode !== place) place.append(ui.undo); ui.undo.hidden = !gone;
     if (state === "pages") render();
   }
+  /** On a phone, what is needed now and then waits behind the dots. */
+  function rest(open) { root.toggleAttribute("data-rest", open); ui.dots.setAttribute("aria-expanded", String(open)); }
   const home = () => show(pages.length ? "pages" : "none");
 
   // ── Pages in ───────────────────────────────────────────────
@@ -150,14 +155,14 @@ export function createScanView(root, host, scanner = createScanner()) {
       button.setAttribute("aria-label", "Page {}".replace("{}", index + 1)); if (index === at) button.setAttribute("aria-current", "true"); if (!each.sure) button.dataset.unsure = "";
       button.addEventListener("click", () => { at = index; render(); ui.strip.children[index].focus({ preventScroll: true }); }); return button;
     }));
-    const here = ui.strip.children[at]; if (here && many) ui.strip.scrollTo({ left: here.offsetLeft - (ui.strip.clientWidth - here.offsetWidth) / 2 });
+    const here = ui.strip.children[at]; if (here && many) ui.strip.scrollTo({ left: here.offsetLeft - (ui.strip.clientWidth - here.offsetWidth) / 2, top: here.offsetTop - (ui.strip.clientHeight - here.offsetHeight) / 2 });
     void drawPage();
   }
   async function change(page, what) {
     Object.assign(page, what); render(); try { await (page.work = develop(page)); } catch { say("That did not work. Try once more.", "error"); return; }
     if (root.dataset.state === "pages") render();
   }
-  function remove() { if (busy || !pages.length) return; gone = { page: pages[at], at }; pages = pages.filter((_, index) => index !== at); home(); if (!pages.length) { at = 0; drawnOf = null; } }
+  function remove() { if (busy || !pages.length) return; gone = { page: pages[at], at }; pages = pages.filter((_, index) => index !== at); home(); if (!pages.length) { at = 0; drawnOf = null; ui.undo.focus({ preventScroll: true }); } }
   /** Many pages are a lot of work to lose to one slip, so that takes a second press. */
   function startOver() {
     if (busy) return; const time = window.performance.now(); if (pages.length > 1 && time - asked > 6000) { asked = time; say("Press Start over once more to remove all pages.", "note"); return; }
@@ -168,6 +173,15 @@ export function createScanView(root, host, scanner = createScanner()) {
     if (busy || !pages.length) return; busy++; render(); say("Writing the PDF…", "wait");
     try { await Promise.all(pages.map(({ work }) => work)); say(await over(scanName(), await pdf()) ? "Saved as a PDF." : ""); } catch { say("That could not be saved.", "error"); } finally { busy--; if (root.dataset.state === "pages") render(); }
   }
+
+  /** One page on or back. */
+  function leaf(step) { const next = at + step; if (next < 0 || next >= pages.length) return false; at = next; render(); return true; }
+  ui.strip.addEventListener("keydown", event => { const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]; if (!step) return; event.preventDefault(); if (leaf(step)) ui.strip.children[at].focus({ preventScroll: true }); });
+  // A finger that wipes over the page leafs through them.
+  let wipe = null;
+  ui.sheet.addEventListener("pointerdown", event => { wipe = event.pointerType === "touch" && event.isPrimary ? [event.clientX, event.clientY] : null; });
+  ui.sheet.addEventListener("pointerup", event => { if (!wipe) return; const x = event.clientX - wipe[0], y = event.clientY - wipe[1]; wipe = null; if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) * 1.5) leaf(x < 0 ? 1 : -1); });
+  ui.sheet.addEventListener("pointercancel", () => { wipe = null; });
 
   // ── The edges of one page ──────────────────────────────────
   function openEdges() {
@@ -201,10 +215,13 @@ export function createScanView(root, host, scanner = createScanner()) {
   for (const name of ["choose", "more"]) press(name, () => ui.files.click());
   for (const name of ["camera", "another"]) press(name, () => void camera());
   ui.files.addEventListener("change", () => { const files = [...ui.files.files]; ui.files.value = ""; void add(files); });
+  press("dots", () => { const open = !root.hasAttribute("data-rest"); rest(open); if (open) ui.more.focus({ preventScroll: true }); });
+  // Another press anywhere puts the small list away; "Start over" asks once more, so it stays for that.
+  root.addEventListener("click", event => { if (!event.target.closest("[data-scan=dots],[data-scan=over]")) rest(false); });
   press("shoot", () => void shoot()); press("finish", finish); press("edges", openEdges);
   press("turn", () => { const page = now(); if (page) void change(page, { turn: (page.turn + 1) % 4 }); });
   press("earlier", () => { pages = shiftPage(pages, at, -1); at--; render(); }); press("later", () => { pages = shiftPage(pages, at, 1); at++; render(); });
-  press("remove", remove); press("undo", () => { if (!gone) return; pages.splice(gone.at, 0, gone.page); at = gone.at; gone = null; home(); }); press("over", startOver);
+  press("remove", remove); press("undo", () => { if (!gone) return; pages.splice(gone.at, 0, gone.page); at = gone.at; gone = null; home(); ui.remove.focus({ preventScroll: true }); }); press("over", startOver);
   // The look that was chosen last is the one new pages get.
   for (const each of looks) each.addEventListener("click", () => { const page = now(); look = each.dataset.scanLook; if (page && LOOKS.includes(look) && page.look !== look) void change(page, { look }); });
   press("save", () => void hand((name, bytes) => host.save(name, bytes)));
@@ -212,7 +229,7 @@ export function createScanView(root, host, scanner = createScanner()) {
   press("whole", () => { edge.corners = WHOLE; drawEdges(); }); press("back", () => closeEdges(false)); press("set", () => closeEdges(true));
   press("close", () => root.close());
   if (host.phone) { ui.choose.before(ui.camera); ui.camera.classList.add("scan-gold"); ui.choose.classList.remove("scan-gold"); }
-  root.addEventListener("cancel", event => { if (event.target !== root) return; if (edge) { event.preventDefault(); closeEdges(false); } else if (stream) { event.preventDefault(); finish(); } });
+  root.addEventListener("cancel", event => { if (event.target !== root) return; if (root.hasAttribute("data-rest")) { event.preventDefault(); rest(false); ui.dots.focus({ preventScroll: true }); } else if (edge) { event.preventDefault(); closeEdges(false); } else if (stream) { event.preventDefault(); finish(); } });
   root.addEventListener("close", () => { stay++; stopCamera(); if (edge) { edge.picture?.close(); edge = null; } ui.loupe.hidden = true; say(""); show(pages.length ? "pages" : "none"); if (!busy && !pages.length) scanner.end(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && stream) { stopCamera(); home(); say("The camera stopped because the app was hidden.", "note"); } });
   const pictures = list => [...list ?? []].filter(({ type }) => type.startsWith("image/")), takes = () => root.open && !stream && !edge;
