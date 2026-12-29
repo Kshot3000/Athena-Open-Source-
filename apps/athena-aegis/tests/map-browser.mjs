@@ -2,6 +2,7 @@
 // the download, the drawn map, finding places, and taking the area away.
 // MAP-2: the way to a place with every turn, and what is within ten minutes.
 // Usage: NODE_PATH=$(npm root -g) node tests/map-browser.mjs <outdir>
+// ONLY=desktop or ONLY=phone does one of them.
 // MAP_SERVER=<program> answers from a real saved area: one JSON line { c, args }
 // in, one JSON line out. Without it the squares are empty.
 import assert from "node:assert/strict";
@@ -30,7 +31,7 @@ const native = (command, args) => {
   throw new Error("Not in this stand-in");
 };
 const app = await launch(process.argv[2] ?? "/tmp/map-browser", { native, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
+for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]].filter(([each]) => !process.env.ONLY || process.env.ONLY === each)) {
   here = false;
   const view = await app.open(options, { init: () => { globalThis.matchMedia = (real => q => /reduced-motion/.test(q) ? Object.assign(new EventTarget(), { matches: true, media: q, addListener() {}, removeListener() {} }) : real.call(globalThis, q))(globalThis.matchMedia); } }), { page: p } = view, calls = () => view.calls.map(c => c[0]);
   p.setDefaultTimeout(120_000);
@@ -68,6 +69,12 @@ for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await p.click("[data-map=close]"); await view.say("how do I get there on foot"); await p.waitForFunction(() => /On foot from 201 East Randolph Street to CVS Pharmacy it is/.test(document.getElementById("messages").textContent)); await p.click("[data-map=close]");
   await view.say("take me to the nearest pharmacy"); await p.waitForFunction(() => /to CVS Pharmacy it is/.test(document.getElementById("messages").textContent.split("take me to the nearest pharmacy")[1] ?? "")); await p.click("[data-map=close]");
   await view.say("where is the nearest pharmacy?"); await p.waitForFunction(() => /the closest, .+ in a straight line/.test(document.getElementById("messages").textContent));
+  // MAP-TALK-1: the same without "near me"; a town whose map is here; and that map by its name.
+  const last = () => p.evaluate(() => [...document.querySelectorAll("#messages .message.assistant, #messages .assistant")].at(-1)?.textContent ?? document.getElementById("messages").textContent.slice(-600));
+  for (const [ask, want] of [["find me a pharmacy", /CVS Pharmacy is the closest, .+ from 201 East Randolph Street in a straight line/], ["best pharmacies in Chicago", /is the closest, .+ from the middle of Chicago in a straight line/], ["show me a map of Chicago", /Here is Chicago, from the map on this device/]]) {
+    await p.click("[data-map=close]"); await view.say(ask); await p.waitForFunction(([asked, source]) => new RegExp(source).test(document.getElementById("messages").textContent.split(asked).at(-1)), [ask, want.source]); assert.doesNotMatch((await last()).split(ask).at(-1), /I only know your town/, ask); }
+  await p.click("[data-map=close]"); await view.say("how far is Denver"); await p.waitForFunction(() => /Denver is about 900 miles \(1,\d{3} km\) from Chicago in a straight line\. By road/.test(document.getElementById("messages").textContent)); assert.ok(!(await p.isVisible("#map[open]")), "a distance opens nothing");
+  await view.say("find me a pharmacy"); await p.waitForSelector(".map-pin[data-on]");
   if (process.env.MAP_SERVER) { await p.click("[data-map=world]"); await p.waitForTimeout(6000); await view.shot(`${name}-world`); }
   if (name === "phone") await p.click("[data-map=browse]"); await p.click("[data-map=clear]"); await p.click(".map-gone"); await p.click(".map-gone"); await p.waitForSelector("#map[data-stage=get]"); assert.ok(calls().includes("map_remove"));
   assert.deepEqual(view.errors, []); await view.context.close();

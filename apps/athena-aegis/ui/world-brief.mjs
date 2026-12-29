@@ -8,6 +8,8 @@ import { isPlace } from "./where-to.mjs";
 import { DAY, LAYERS, ago } from "./world-feeds.mjs";
 import { HERE, parseLayerAsk, parseSafetyAsk } from "./world-asks.mjs";
 import { gameLine, parseGamesAsk, topGame } from "./world-live.mjs";
+import { MAP_OF } from "./map-source.mjs";
+import { townInState } from "./world-cities.mjs";
 import { countryCalled, countryNamed, spokenCountry } from "./world-places.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[\s?.!]+$/, "").replace(/\s+/g, " ");
@@ -90,6 +92,10 @@ export function parseWorldRequest(text) {
   const place = PLACE.exec(ask), country = place && countryNamed(place[1].replace(/ (?:right now|today|now)$/i, ""));
   if (country) return { action: "brief", country };
   if (OPEN.test(ask) || /^\/world$/i.test(ask)) return { action: "open" };
+  // MAP-TALK-1: "show me a map of Denver". A map kept on this device comes first (map-source.mjs).
+  const mapped = new RegExp(`^${LEAD}${MAP_OF}$`, "i").exec(ask)?.[1];
+  if (mapped && /^(?:the )?(?:world|earth|globe|planet)$/i.test(mapped)) return { action: "open" };
+  if (mapped && (isPlace(mapped, true) || countryCalled(mapped) || townInState(mapped))) return { action: "command", text: `fly me to ${mapped}` };
   // Scores belong to Right now unless the owner says where to show them.
   const onGlobe = /^(.{3,60}?) on (?:the |your )?(?:globe|world|map|god'?s eye)$/i.exec(ask);
   if (onGlobe && parseGamesAsk(onGlobe[1])) return { action: "command", text: onGlobe[1] };

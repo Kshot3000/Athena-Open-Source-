@@ -14,6 +14,7 @@
  * permission, the same approval card when the words hold something private.
  * Only the search words are made here, and only from what the owner typed.
  */
+import { placesIn } from "./map-source.mjs";
 import { webSearchUrl } from "./search-service.mjs";
 
 // What may stand before the asking: "hey Athena, could you please".
@@ -98,6 +99,8 @@ const noSource = said => said.length <= 120 && NO_SOURCE.some(form => form.test(
  *   { query, kind: "record" }  a record of the world, searched without being asked to;
  *                              also what only the web knows today: gas prices, who won the
  *                              Super Bowl; with `fresh`, also what changes: who holds an office, prices, hours
+ *   { query, kind: "places" }  MAP-TALK-1: "hotels in Denver", with no map of Denver here:
+ *                              her model would make up names and addresses
  */
 export function lookUpAsk(said, { before = "", code = "en", fresh = false } = {}) {
   const text = String(said ?? "").trim().replace(/\s+/g, " ");
@@ -123,6 +126,7 @@ export function lookUpAsk(said, { before = "", code = "en", fresh = false } = {}
     const query = searchWords(text);
     return query ? { query, kind: "record" } : null;
   }
+  if (text.length <= 120 && placesIn(text)) { const query = searchWords(text); return query ? { query, kind: "places" } : null; }
   return null;
 }
 

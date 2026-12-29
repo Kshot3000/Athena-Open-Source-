@@ -688,6 +688,22 @@ map | what's the nearest pharmacy that's open now
 map | best pizza near me
 map | is there a Starbucks nearby
 map | how do I get to the airport
+# MAP-TALK-1
+map | find me a gas station
+map | I need gas
+map | where can I eat
+map | find me somewhere to eat
+map | where can we park
+far | how far is Chicago
+far | how long does it take to drive to Dallas
+far | how do I get to Denver
+far | directions to Denver
+quick | how long does it take to walk 3 miles
+world | show me a map of Denver
+web | best pizza in New York
+web | hotels in Miami
+web | things to do in Paris this weekend
+chat | find me some chicken
 map | where can I get gas around here
 map | directions from Navy Pier to Wrigley Field
 map | directions on foot from Navy Pier to Wrigley Field

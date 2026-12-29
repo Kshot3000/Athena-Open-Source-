@@ -297,8 +297,8 @@ export function cityArticles(name, at) {
   const inside = !spot ? "" : spot.code === "US" ? titled(STATE_NAMES[spot.region]) : new Intl.DisplayNames("en", { type: "region" }).of(spot.code);
   return inside ? [town, `${town}, ${inside}`] : [town];
 }
-/** Every city of these countries: { name, code, region, lat, lon }. */
-export function citiesIn(codes) { rowsOf(""); return [...index].flatMap(([name, spots]) => spots.filter(p => codes.includes(p.code)).map(p => ({ ...p, name }))); }
+/** Every city of these countries, or of the whole table: { name, code, region, lat, lon }. */
+export function citiesIn(codes = null) { rowsOf(""); return [...index].flatMap(([name, spots]) => spots.filter(p => !codes || codes.includes(p.code)).map(p => ({ ...p, name }))); }
 /** Where a city is, or null when it is not in the table or could be more than
  *  one place. A bare name counts only outside the United States, where so many
  *  cities share one. */

@@ -135,7 +135,7 @@ export function createMap(root, host) {
       found = found.map(p => ({ ...p, from: { lat: from.lat, lon: from.lon } })); if (asked) { found.sort((a, b) => apart(from, a) - apart(from, b)); shown = found[0]; } if (going) closeWay(); places = found; drop(); await show(); if (mine !== turn) return "I stopped looking."; unmark();
       marks = found.map((p, i) => pin(p, String(i + 1), () => choose(p)));
       choose(found[0]); say(found[0].kind === "address_near" ? "The map does not know this house number. This is the nearest one on the street." : ""); const away = far(from, found[0]), label = near_ ? near_.town ? `the middle of ${near_.name}` : near_.name : "the middle of the map";
-      if (asked) return [mapUrgent(about), found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found[0].name} is the closest, ${away} from ${label} in a straight line.`, ...others(found, from), mapGaps(asked), near_?.town ? "I only know your town. Tap your own street on the map and press “I'm here”, and I count from there." : ""].filter(Boolean).join(" ");
+      if (asked) return [mapUrgent(about), found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found[0].name} is the closest, ${away} from ${label} in a straight line.`, ...others(found, from), mapGaps(asked), near_?.town && !near_.named ? "I only know your town. Tap your own street on the map and press “I'm here”, and I count from there." : ""].filter(Boolean).join(" ");
       return found[0].unnamed ? `Here ${found.length === 1 ? "it is" : `are ${found.length} places`} on the map. The closest is ${away} from ${label} in a straight line.` : `${found.length === 1 ? "Here it is" : `Here are ${found.length} places`} on the map. ${found[0].name} is ${near_ || found.length > 1 ? "the closest, " : ""}${away} from ${label} in a straight line.`;
     } catch (error) { if (mine === turn) say(wrong(error), "error"); return wrong(error); }
   }
@@ -255,11 +255,13 @@ export function createMap(root, host) {
     if (needs && !near && !there && (me ? !covers(me) : !areas.length)) return mapFirst(request, later, me);
     if (action === "show" && areas.length) { const own = areas.find(a => a.name.toLowerCase() === about.toLowerCase()); getting = false; draw(); await show().catch(() => {}); if (own) { fly(own); return `Here is ${own.name}, from the map on this device.`; } return find(about); }
     // With no town known, the middle of the newest area stands in for it.
-    if (action === "find" && areas.length) { getting = false; draw(); return find(about, near || (me ?? { ...areas.at(-1), town: true }), request); }
+    // "Hotels in Denver", with the map of Denver here: from the middle of it, not from a place called Denver.
+    const city = near && areas.find(a => a.name.toLowerCase() === near.toLowerCase());
+    if (action === "find" && areas.length) { getting = false; draw(); return find(about, city ? { name: city.name, lat: city.lat, lon: city.lon, town: true, named: true } : near || (me ?? { ...areas.at(-1), town: true }), request); }
     if (action === "route" && areas.length) { getting = false; draw(); await show().catch(() => {}); return [mapUrgent(about), await route(about, near, mode_, there)].filter(Boolean).join(" "); }
     if (action === "route") { wish = { request, later }; getting = true; draw(); ui.where.focus(); return "Directions need a map on this device. Tell me which town or city to keep. You will see its size before anything is downloaded."; }
     if (action === "get" || action === "show" || !areas.length) { getting = true; draw(); if (about) { await look(about); return plan ? `I can keep ${plan.area.name} on this device: every street and ${km} km around, ${sizeText(plan.bytes)}. Pick a size and press Download when you want it.` : ui.status.textContent; } ui.where.focus(); return "Tell me which town or city to keep. You will see its size before anything is downloaded."; }
     getting = false; draw(); await show().catch(() => {}); fly(areas.at(-1)); return "Your maps are open. They work with no internet.";
   }
-  draw(); return Object.freeze({ open, refresh, get saved() { return known && areas.length > 0; }, get found() { return areas.length ? shown : null; }, get drawing() { return map; } });
+  draw(); return Object.freeze({ open, refresh, get saved() { return known && areas.length > 0; }, get names() { return known ? areas.map(area => area.name) : []; }, get me() { return whereMe(); }, holds: covers, get found() { return areas.length ? shown : null; }, get drawing() { return map; } });
 }

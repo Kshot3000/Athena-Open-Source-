@@ -14,6 +14,17 @@ const span = minutes => { const m = Math.round(minutes / 5) * 5, h = Math.floor(
 const WAY = /\b(\d{1,4}(?:\.\d)?) ?(miles?|mi|km|kms|kilomet(?:er|re)s?)\b(?! (?:an|per|a) (?:hour|gallon)| ?per ?gallon)/, DRIVES = /\b(?:driv\w*|drove|road ?trip|car|truck|van|trip|highway|leave|leaving|set off|head(?:ing)? out|get there|be there|arrive)\b/;
 const way = said => { const m = WAY.exec(said); return m && Number(m[1]) ? { n: Number(m[1]), unit: /^k/.test(m[2]) ? "km" : Number(m[1]) === 1 ? "mile" : "miles" } : null; };
 
+// MAP-TALK-1: everyday paces in miles an hour, a slow one and a quick one.
+const PACES = [["walk", "walking", 2.8, 3.4], ["run|jog", "running", 5, 7.5], ["bike|cycle|ride (?:a|my) bike", "cycling", 9, 13]];
+/** "How long does it take to walk 3 miles", or null. */
+export function paceTime(text) {
+  const hit = /^(?:(?:hey|ok|so|and|athena)[, ]+)*how (?:long|much time|many minutes)(?: (?:does|would|will|should|might|do) (?:it|i) (?:usually )?(?:take|need))?(?: me| us| you| someone| a person)?(?: to| for)? (walk|run|jog|bike|cycle|ride (?:a|my) bike) (?:about )?(an?|half a|\d{1,3}(?:\.\d{1,2})?) ?(miles?|mi|kms?|k|kilomet(?:er|re)s?)$/.exec(plain(text)); if (!hit) return null;
+  const n = /^an?$/.test(hit[2]) ? 1 : hit[2] === "half a" ? .5 : Number(hit[2]), metric = /^k/.test(hit[3]), [, name, slow, quick] = PACES.find(([words]) => new RegExp(`^(?:${words})$`).test(hit[1])); if (!(n > 0) || n > 200) return null;
+  const minutes = pace => Math.max(1, (metric ? n / 1.609344 : n) / pace * 60), round = m => m < 20 ? Math.round(m) : Math.round(m / 5) * 5, [low, high] = [round(minutes(quick)), round(minutes(slow))];
+  const time = high < 60 ? low === high ? `${low} minutes` : `${low} to ${high} minutes` : `${low < 60 ? `${low} minutes` : span(low)} to ${span(high)}`;
+  return `${hit[2] === "half a" ? "Half a" : n} ${metric ? "km" : n <= 1 ? "mile" : "miles"} ${n <= 1 ? "is" : "are"} about **${time}** of ${name} at an everyday pace. Hills and stops add to it.`;
+}
+
 /** "Driving 300 miles, when should we leave to be there by 2". */
 export function driveTime(text) {
   const said = plain(text), far = way(said); if (!far || said.length > 200 || !DRIVES.test(said) || /\b(?:run|walk|bike|cycl\w*|fly|flight|plane|train|bus|mpg|gallon|gas|fuel|calories|tesla|charge|ev|range|light ?years?)\b/.test(said)) return null;

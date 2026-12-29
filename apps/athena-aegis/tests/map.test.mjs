@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, parseMapRequest, placeWord, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "../ui/map-source.mjs";
+import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, parseMapRequest, placeWord, placesIn, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "../ui/map-source.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import * as kit from "../ui/vendor/streets/basemaps.mjs";
+import { lookUpAsk } from "../ui/look-up.mjs";
+import { parseWorldRequest } from "../ui/world-brief.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -26,6 +28,24 @@ test("places near me are understood the way people ask for them", () => {
     for (const saved of [false, true]) assert.deepEqual(parseMapRequest(plainView(text), saved), saved && ["find a gas station near me"].includes(text) ? { action: "find", about, near: "" } : { action: "find", about, near: "", ...more }, text);
   for (const [text, about, mode = ""] of [["how do I get to the airport", "airport"], ["take me to the nearest hospital", "hospital"], ["how long does it take to walk to the nearest park", "park", "walk"], ["how do I get to 233 S Wacker Dr by bike", "233 s wacker dr", "bike"]]) assert.deepEqual(parseMapRequest(plainView(text)), { action: "route", about, near: "", mode }, text);
   for (const text of ["planes near me", "earthquakes near me", "events near me", "jobs near me", "houses for sale near me", "news near me", "what's playing near me", "gas prices near me", "nearest whole number to 4.6", "how do I get to sleep", "how do I get to 100 followers", "how do I get to 10000 steps", "how do I get to Chicago", "who is near me", "near me", "nearest", "I want pizza", "pizza dough recipe", "is it safe near me"]) assert.equal(parseMapRequest(plainView(text)), null, text);
+});
+
+// MAP-TALK-1
+test("a place somebody is after is looked for around them, also without \"near me\"", () => {
+  for (const [text, about] of [["find me a gas station", "gas station"], ["Find a coffee shop please", "coffee"], ["I need gas", "gas station"], ["I need a bathroom", "toilet"], ["where can I eat?", "food"], ["find me somewhere to eat", "food"], ["where can we park", "parking"], ["where can I get a haircut", "hairdresser"], ["I'm looking for a mechanic", "mechanic"], ["find me a pizza place", "pizza"], ["where can I buy flowers", "florist"]]) assert.deepEqual(parseMapRequest(plainView(text)), { action: "find", about, near: "" }, text);
+  for (const text of ["find me some chicken", "I need a haircut", "I need coffee", "I need a doctor", "find the library", "find me a hotel", "find a recipe", "where can I find my photos", "I need to go to the bank", "I need food", "I need a break", "find my car", "find a target", "I need the er"]) assert.equal(parseMapRequest(plainView(text)), null, text);
+});
+test("places in a town: from its map when that is here, else a web search", () => {
+  for (const [text, about, near] of [["best pizza in new york", "pizza", "new york"], ["restaurants in Naperville", "restaurant", "Naperville"], ["find a hotel in miami", "hotel", "miami"], ["where can I eat in austin?", "food", "austin"], ["things to do in Paris this weekend", "sight", "Paris"], ["where should we stay in Tokyo", "hotel", "Tokyo"]]) {
+    const hit = placesIn(text); assert.deepEqual([hit?.about, hit?.near], [about, near], text); assert.equal(parseMapRequest(text, true, null, ["Denver"]), null, text); assert.equal(lookUpAsk(text)?.kind, "places", text);
+  }
+  for (const text of ["chicken in the oven", "jobs in denver", "parks in trouble", "schools in our town", "bars in my area", "flowers in spring", "gym in the morning", "food in the fridge", "best time to visit museums in rome", "banks in monopoly", "turkey in the oven", "restaurants near me", "coffee in the morning"]) { assert.equal(placesIn(text), null, text); assert.equal(lookUpAsk(text), null, text); }
+  assert.deepEqual(parseMapRequest("best tacos in denver", true, null, ["Chicago", "Denver"]), { action: "find", about: "tacos", near: "Denver", rated: true }); assert.deepEqual(parseMapRequest("Show me a map of Denver", true, null, ["Denver"]), { action: "show", about: "Denver", near: "" });
+});
+test("a map of a place that is not kept here is the globe", () => {
+  for (const text of ["show me a map of Denver", "map of Paris", "can you pull up a map of Japan"]) { assert.equal(parseMapRequest(plainView(text)), null); assert.match(parseWorldRequest(plainView(text))?.text ?? "", /^fly me to /, text); }
+  assert.deepEqual(parseWorldRequest("show me a map of the world"), { action: "open" });
+  for (const text of ["draw a map of my garden", "map of the human genome", "make a map of the story", "show me a map of my route"]) assert.equal(parseWorldRequest(plainView(text)), null, text);
 });
 
 test("the way to the place she just showed", () => {
