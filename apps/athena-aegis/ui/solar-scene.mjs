@@ -62,7 +62,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
           vec3 colour=mix(uAir,vec3(1.0,0.63,0.32),0.32*(1.0-day));
           gl_FragColor=vec4(colour*g*uHaze*0.58,1.0); ${FINISH} }` })); item.air.matrixAutoUpdate = false; system.add(item.air);
     }
-    item.tag.className = "solar-tag"; item.tag.dataset.kind = b.kind; item.tag.textContent = b.name; labels.append(item.tag); return item;
+    item.tag.className = "solar-tag"; item.tag.hidden = true; /* until it has a place */ item.tag.dataset.kind = b.kind; item.tag.textContent = b.name; labels.append(item.tag); return item;
   });
   const by = Object.fromEntries(bodies.map(b => [b.id, b])), sun = by.sun, saturn = by.saturn;
   // Sharp pictures, clouds and city lights come when she flies close, on a PC.
