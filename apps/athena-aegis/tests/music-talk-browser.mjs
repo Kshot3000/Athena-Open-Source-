@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 
-const asked = [], app = await launch(process.argv[2] ?? "/tmp/music-talk-browser", { args: ["--autoplay-policy=no-user-gesture-required"], answer: prompt => { asked.push(prompt); return "The model answered."; } });
+const asked = [], opened = [], app = await launch(process.argv[2] ?? "/tmp/music-talk-browser", { native: (command, args) => { if (command !== "page_open") throw new Error("Not in this stand-in"); opened.push(args.url ?? args.address); return null; }, args: ["--autoplay-policy=no-user-gesture-required"], answer: prompt => { asked.push(prompt); return "The model answered."; } });
 const listen = () => { const connect = AudioNode.prototype.connect; globalThis.ears = []; AudioNode.prototype.connect = function (to, ...rest) { if (to instanceof AudioDestinationNode) { const ear = this.context.createAnalyser(); connect.call(this, ear); globalThis.ears.push(ear); } return connect.call(this, to, ...rest); }; };
 const loud = page => page.evaluate(() => Math.max(0, ...globalThis.ears.map(ear => { const row = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(row); return Math.sqrt(row.reduce((sum, v) => sum + v * v, 0) / row.length); })));
 await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([name, options]) => {
@@ -22,7 +22,7 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([name, opt
   await tell("play Beethoven", /^Here is Für Elise/); await playing(); if (name === "desktop") await p.click("[data-music=close]");
   await tell("skip ahead 30 seconds", /^It is at 0:3\d of \d:\d\d\.$/); await tell("play that again", /^From the beginning\.$/); await tell("repeat this song", /^Für Elise repeats until/); await tell("what's the next song", /^This one again/); await tell("stop repeating", /^It no longer repeats/); await tell("what's next", /^Next comes Ode to Joy, by Ludwig van Beethoven/);
   await tell("play something else", /^Next comes Ode to Joy/); if (name === "desktop") await view.shot(`${name}-said`); await tell("that's enough", /^I stopped the music/);
-  await tell("play Hello by Adele", /^I cannot play Hello by Adele.*YouTube/); await view.shot(`${name}-wanted`); await tell("yes", /press Open|YouTube is open/); await p.waitForTimeout(400); await view.shot(`${name}-youtube`);
+  await tell("play Hello by Adele", /^I cannot play Hello by Adele.*YouTube/); await view.shot(`${name}-wanted`); await tell("yes", /press Open|YouTube is open/); await p.waitForTimeout(400); await view.shot(`${name}-youtube`); if (name === "desktop") assert.deepEqual(opened, ["https://www.youtube.com/results?search_query=Hello%20by%20Adele"]);
   assert.deepEqual(view.errors, []); await view.context.close();
 }));
 assert.deepEqual(asked, [], "her model was never asked"); await app.close(); console.log("Music: louder, softer, muted, again, repeated, another one, and YouTube offered.");
