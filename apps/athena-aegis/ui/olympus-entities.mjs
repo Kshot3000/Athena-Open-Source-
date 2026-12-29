@@ -70,6 +70,7 @@ const MARKS = Object.freeze({
   "nav-wallcal": "wallcal",
   "nav-roomplan": "roomplan",
   "nav-beats": "beats",
+  "nav-movie": "movie",
   "nav-habits": "habits",
   "nav-bills": "bills",
   "nav-prompter": "prompter",

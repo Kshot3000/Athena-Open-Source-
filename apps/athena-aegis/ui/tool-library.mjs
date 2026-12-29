@@ -391,6 +391,12 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-habits"
   },
   {
+    "name": "Edit videos",
+    "description": "Your own videos cut, put in order and joined, with music, her voice and soft changes, saved as one MP4",
+    "target": "nav-movie",
+    "platform": "windows"
+  },
+  {
     "name": "Beat maker",
     "description": "A beat of drums, bass, chords and a tune in your style, changed by pressing squares and saved as a sound file",
     "target": "nav-beats"

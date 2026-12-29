@@ -1,0 +1,89 @@
+/* MOVIE-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
+.mov {background:radial-gradient(ellipse 70% 60% at 50% 34%,var(--a-glow),var(--a-night));-webkit-tap-highlight-color:transparent}
+.mov [hidden] {display:none!important}
+.mov h2:focus {outline:none}
+.mov :is(p,h3,h4) {margin:0}
+.mov[open] {display:grid;grid-template:"bar" auto "page" minmax(0,1fr)/minmax(0,1fr);gap:calc(12*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
+dialog.pulse.mov .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
+.mov :is(button,select,input,textarea):disabled {opacity:.45}
+.mov-row {display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px))}
+.mov-said {min-height:1.4em;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.4;text-wrap:balance;overflow-wrap:anywhere}
+.mov-said[data-tone=error] {color:var(--a-bad)}
+
+.mov-new {grid-area:page;display:grid;align-content:center;justify-items:center;gap:calc(16*var(--a-px));text-align:center}
+.mov-new .start-art {width:min(100%,calc(420*var(--a-px)));height:auto;margin:0}
+.mov-new h3 {font:500 calc(36*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
+.mov-new .mov-row {justify-content:center}
+dialog.pulse.mov .mov-new button {min-height:calc(52*var(--a-px));padding:0 calc(26*var(--a-px))}
+
+.mov-work {grid-area:page;justify-self:center;width:min(100%,calc(1360*var(--a-px)));min-height:0;display:grid;grid-template:"strip strip" auto "cut side" minmax(0,1fr) "done side" auto "acts acts" auto/minmax(0,1fr) calc(400*var(--a-px));gap:calc(16*var(--a-px)) calc(24*var(--a-px))}
+.mov-strip {grid-area:strip;display:flex;align-items:center;gap:calc(14*var(--a-px));min-width:0}
+.mov-clips {display:flex;gap:calc(10*var(--a-px));min-width:0;overflow-x:auto;padding:calc(3*var(--a-px));scrollbar-width:thin}
+.mov-strip>button {flex:none}
+dialog.pulse.mov .mov-clip {flex:none;position:relative;display:grid;grid-template:auto auto/minmax(0,1fr) auto;gap:calc(4*var(--a-px)) calc(8*var(--a-px));align-items:center;width:calc(172*var(--a-px));height:auto;min-height:0;padding:calc(6*var(--a-px)) calc(6*var(--a-px)) calc(8*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#0a1c3a99;color:var(--a-ink-2);text-align:start}
+dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-shadow:0 0 0 1px var(--a-gold);color:var(--a-ink)}
+.mov-clip img {grid-column:1/-1;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:calc(8*var(--a-px));background:#02081a}
+.mov-clip-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--a-type-small)}
+.mov-clip small {font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
+
+.mov-cut {grid-area:cut;min-width:0;display:grid;align-content:center;gap:calc(14*var(--a-px))}
+.mov-cut h3 {font:500 calc(26*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mov-ends {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(18*var(--a-px))}
+.mov-end {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(4*var(--a-px)) calc(10*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type)}
+.mov-end img {grid-column:1/-1;width:100%;aspect-ratio:16/9;max-height:calc(300*var(--a-px));object-fit:contain;border-radius:var(--a-round-s);background:#02081a}
+.mov-end input[type=range] {grid-column:1/-1}
+.mov-end input[type=text] {grid-area:2/2;width:6.5em;min-height:var(--a-tap);text-align:center;font-variant-numeric:tabular-nums}
+.mov :is(input[type=text],textarea,select) {box-sizing:border-box;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#061430;color:var(--a-ink);font:400 var(--a-type)/1.35 var(--a-face);padding-inline:calc(12*var(--a-px))}
+.mov textarea {width:100%;resize:vertical;padding-block:calc(10*var(--a-px));min-height:calc(72*var(--a-px))}
+.mov select {min-height:var(--a-tap);max-width:100%}
+.mov input[type=range] {appearance:none;-webkit-appearance:none;width:100%;height:var(--a-tap);margin:0;background:none;cursor:pointer;--rail:linear-gradient(90deg,var(--a-light) var(--full,0%),#ffffff38 var(--full,0%))}
+.mov input[type=range]::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:var(--rail)}
+.mov input[type=range]::-webkit-slider-thumb {-webkit-appearance:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:calc(-8.5*var(--a-px));border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009}
+.mov-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink);font-size:var(--a-type);cursor:pointer}
+.mov-check input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;accent-color:var(--a-gold)}
+.mov-cut .mov-check {margin-inline-end:auto}
+
+.mov-side {grid-area:side;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(12*var(--a-px));scrollbar-width:thin}
+.mov-part {display:grid;gap:calc(10*var(--a-px));padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#0a1c3a99}
+.mov-part h4 {font:500 calc(21*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
+.mov-part .mov-row>* {flex:1 1 calc(130*var(--a-px));min-width:0}
+.mov-set {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(2*var(--a-px)) calc(10*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type)}
+.mov-set strong {color:var(--a-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mov-set label {grid-column:1}
+.mov-set input {grid-column:1/-1}
+.mov-set[data-mov=voiceset] {grid-template-columns:auto minmax(0,1fr) auto}
+.mov-set output {color:var(--a-gold);font-weight:600;font-variant-numeric:tabular-nums}
+
+.mov-done {grid-area:done;display:grid;justify-items:center;gap:calc(8*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type)}
+.mov-done video {width:100%;max-height:calc(380*var(--a-px));border-radius:var(--a-round-s);background:#02081a}
+.mov-done video.mov-sound {height:calc(64*var(--a-px))}
+.mov-acts {grid-area:acts;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(18*var(--a-px));padding-top:calc(12*var(--a-px));border-top:1px solid var(--a-line)}
+.mov-long {color:var(--a-ink-2);font-size:var(--a-type)}
+.mov-long output {color:var(--a-gold);font-weight:600;font-variant-numeric:tabular-nums}
+.mov-now {display:grid;gap:calc(6*var(--a-px))}
+.mov progress {appearance:none;-webkit-appearance:none;width:100%;height:calc(6*var(--a-px));border:0;border-radius:9px;overflow:hidden;background:#ffffff24}
+.mov progress::-webkit-progress-bar {background:#ffffff24}
+.mov progress::-webkit-progress-value {background:var(--a-gold)}
+dialog.pulse.mov .mov-acts .mov-gold {min-height:calc(50*var(--a-px));padding:0 calc(24*var(--a-px))}
+.mov-part select[data-mov=shape] {flex-basis:100%}
+/* The finished video takes the place of the two pictures until something changes. */
+.mov[data-film] .mov-end img {display:none}
+.mov[data-film] .mov-end input[type=text] {grid-row:1}
+.mov[data-film] .mov-work {grid-template-rows:auto auto minmax(0,1fr) auto}
+.mov[data-film] .mov-done {grid-template-rows:minmax(0,1fr);min-height:calc(160*var(--a-px))}
+.mov[data-film] .mov-done video {height:100%;max-height:none}
+
+@media (max-width:1000px),(max-aspect-ratio:1/1),(max-height:700px) {
+ .mov[open] {grid-template-rows:auto minmax(max-content,1fr)}
+ .mov-work {grid-template-rows:auto auto auto auto;align-content:start}
+ .mov-side {overflow:visible}
+ .mov[data-film] .mov-done video {height:auto;max-height:calc(380*var(--a-px))}
+ .mov[data-film] .mov-work {grid-template-rows:auto}
+ .mov-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));padding-bottom:max(var(--view-gap),env(safe-area-inset-bottom));z-index:1;background:#050f22}
+ .mov[open] {scroll-padding-bottom:calc(150*var(--a-px))}
+}
+@media (max-width:1000px),(max-aspect-ratio:1/1) {
+ .mov-new h3 {font-size:calc(28*var(--a-px))}
+ .mov-work {grid-template:"strip" auto "cut" auto "side" auto "done" auto "acts" auto/minmax(0,1fr)}
+ .mov-acts {grid-template-columns:minmax(0,1fr)}
+}

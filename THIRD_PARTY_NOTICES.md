@@ -643,6 +643,18 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   work under Apache-2.0, which the GPL version 3 accepts. What Blender makes
   belongs to the person who made it.
 
+## FFmpeg 9.0 (editing video and sound)
+
+- Project: https://ffmpeg.org; Windows build by the FFmpeg-Builds project,
+  https://github.com/FFmpeg-Builds/FFmpeg-Builds (`win64-lgpl`)
+- License: LGPL-3.0-or-later for this build, which leaves out the GPL parts. Its
+  text is in the archive. Source: https://github.com/FFmpeg/FFmpeg at the commit
+  in the file's name (7adfbe40dc); the build scripts are in the project above.
+- Use: cutting, joining and mixing the owner's videos on the PC. FFmpeg is not in
+  this repository or in the installer, and no code of Athena is linked to it. The
+  owner downloads it, unchanged, from the address pinned in
+  `apps/athena-aegis/src-tauri/packs.json`. It runs as a program of its own.
+
 ## Wake word model (HANDS-FREE-1)
 
 - Project: sherpa-onnx keyword spotting models, by the k2-fsa / Next-gen Kaldi
