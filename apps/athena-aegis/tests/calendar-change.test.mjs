@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { amountIn, changeSteps, changedTime, completeChange, parseChangeAsk, pickedOf, toClear } from "../ui/calendar-change.mjs";
 import { madeWith, parseEntryAsk } from "../ui/calendar-add.mjs";
-import { eventWords, makeEvent, movedTo } from "../ui/calendar-source.mjs";
-import { about } from "../ui/calendar-talk.mjs";
+import { eventWords, lookReply, makeEvent, movedTo } from "../ui/calendar-source.mjs";
+import { about, aboutReply, hourReply, parseCalendarAsk } from "../ui/calendar-talk.mjs";
 import { spread } from "../ui/calendar-repeats.mjs";
 import { beforeThing } from "../ui/before-thing.mjs";
 
@@ -67,3 +67,34 @@ test("amounts and times", () => {
   assert.deepEqual(amountIn("an hour and a half"), { ms: 5_400_000 }); assert.deepEqual(amountIn("half an hour"), { ms: 1_800_000 }); assert.deepEqual(amountIn("two weeks"), { days: 14 }); assert.deepEqual(amountIn("a couple of days"), { days: 2 }); assert.equal(amountIn("a while"), null);
   const day = makeEvent(parseEntryAsk("vacation january 5 to 9", now), "v"); assert.equal(changedTime(day, { shift: { ms: 3_600_000, days: 0 } }), null); assert.equal(changedTime(day, { shift: { ms: 0, days: 7 } }).start.getDate(), 12); assert.equal(changedTime(just, { length: 60_000 }), null); assert.equal(changedTime(just, { more: -7_200_000 }), null);
 });
+// CAL-HOUR-1: called by the hour, told who moved it, more time.
+{
+  // Two things today and one tomorrow at the same hour: taking the wrong one off is the fault this is about.
+  const at = (id, title, day, hour, minute = 0) => ({ id, title, start: new Date(2026, 11, day, hour, minute), end: new Date(2026, 11, day, hour + 1, minute), allDay: false, source: "own" });
+  const held = [at("a", "Dentist", 23, 15), at("b", "Meeting with Bob", 23, 17), at("c", "Haircut", 24, 15), at("d", "Lunch with Ana", 24, 12), at("e", "Flight to Denver", 26, 9, 30), at("f", "Gym", 26, 18)];
+  const turns = (said, it = null) => {
+    const r = parseChangeAsk(said, now, held, it); if (!r) return null; const found = r.event ? [r.event] : about(held, r.what, now, r.day, r.span, r.at), e = found[0]; if (!e) return `${r.do}: ${r.at ? hourReply(held, r, now).say : "nothing"}`;
+    const time = r.do === "move" ? r.when ? movedTo(e, r.when) : changedTime(e, r) : e; return `${r.do} ${e.title}${r.do === "drop" || r.do === "ask" ? "" : `, ${eventWords({ ...e, ...time, title: r.title ?? e.title, place: r.place ?? "" }, now)}`}${found.length > 1 ? `, one of ${found.length}` : ""}`;
+  };
+  const each = rows => { for (const [said, want] of Object.entries(rows)) assert.equal(turns(said), want, said); };
+  test("called by its hour, and never another one", () => each({
+    "cancel my 3pm meeting": "drop Dentist", "cancel my 3pm": "drop Dentist", "cancel my 5pm meeting": "drop Meeting with Bob", "cancel my 3 o'clock appointment": "drop Dentist", "cancel my meeting at 5": "drop Meeting with Bob", "cancel tomorrow's 3pm": "drop Haircut", "cancel my 3pm tomorrow": "drop Haircut", "cancel my saturday 6pm": "drop Gym", "my 3pm got cancelled": "drop Dentist", "skip my 3pm": "drop Dentist",
+    "move my 3pm meeting to 4": "move Dentist, Dentist, today from 4 pm to 5 pm", "move my 3 o'clock to 4": "move Dentist, Dentist, today from 4 pm to 5 pm", "push my 3pm back an hour": "move Dentist, Dentist, today from 4 pm to 5 pm", "push the 3 back 30 minutes": "move Dentist, Dentist, today from 3:30 pm to 4:30 pm", "move the meeting at 5 to 6": "move Meeting with Bob, Meeting with Bob, today from 6 pm to 7 pm", "my 3pm is now at 4": "move Dentist, Dentist, today from 4 pm to 5 pm", "make my 3pm 30 minutes": "move Dentist, Dentist, today from 3 pm to 3:30 pm", "move my noon to 1": "move Lunch with Ana, Lunch with Ana, tomorrow from 1 pm to 2 pm", "reschedule my 3pm": "ask Dentist", "rename my 3pm to checkup": "name Dentist, Checkup, today from 3 pm to 4 pm",
+    "cancel my 4pm": "drop: There is nothing at 4 pm on your calendar today or tomorrow.", "cancel my 9:30": "drop: There is nothing at 9:30 on your calendar today or tomorrow. The next thing at that hour is Flight to Denver, on Saturday from 9:30 am to 10:30 am.", "cancel my 3pm call": "drop: There is no call at 3 pm on your calendar today or tomorrow. The next thing at that hour is Dentist, today from 3 pm to 4 pm.",
+    "cancel the 3pm train": null, "change the 3 to 4": null, "move the 7 to 8": null, "the 8pm is off": null, "move my 3 day trip to friday": null, "cancel my 3pm reminder": null, "move my 7am alarm to 8": null,
+  }));
+  test("tomorrow's is not today's", () => { const two = [at("x", "Meeting with Bob", 23, 17), at("y", "Meeting with Eve", 24, 10)], r = parseChangeAsk("cancel tomorrow's meeting", now, two); assert.deepEqual(about(two, r.what, now, r.day, r.span).map(e => e.id), ["y"]); });
+  test("told who moved it, and that it is late", () => each({
+    "the dentist moved my appointment to thursday": "move Dentist, Dentist, tomorrow from 3 pm to 4 pm", "the dentist pushed my appointment back an hour": "move Dentist, Dentist, today from 4 pm to 5 pm", "they pushed the meeting to 6": "move Meeting with Bob, Meeting with Bob, today from 6 pm to 7 pm", "I moved my haircut to monday": "move Haircut, Haircut, on Monday from 3 pm to 4 pm",
+    "my flight is delayed by 2 hours": "move Flight to Denver, Flight to Denver, on Saturday from 11:30 am to 12:30 pm", "my flight got pushed back an hour": "move Flight to Denver, Flight to Denver, on Saturday from 10:30 am to 11:30 am", "the meeting is running 30 minutes late": "move Meeting with Bob, Meeting with Bob, today from 5:30 pm to 6:30 pm", "the meeting was moved up an hour": "move Meeting with Bob, Meeting with Bob, today from 4 pm to 5 pm",
+    "add 30 minutes to my meeting": "move Meeting with Bob, Meeting with Bob, today from 5 pm to 6:30 pm", "bump gym to 7": "move Gym, Gym, on Saturday from 7 pm to 8 pm", "move the haircut an hour": "ask Haircut", "the meeting is at Joe's Cafe": "name Meeting with Bob, Meeting with Bob, today from 5 pm to 6 pm, at Joe's Cafe",
+    "Bob moved the file to friday": null, "she moved it to friday": null, "my package is delayed by 2 days": null, "add 20 minutes to the recipe": null, "add 30 minutes to my timer": null, "my dentist is in Denver": null, "the traffic is moving an hour late": null,
+  }));
+  test("asked about by its hour, and a reminder before it", () => {
+    const asks = said => { const r = parseCalendarAsk(said, now, held); return !r ? null : r.do === "look" ? lookReply(held, r.span, now) : aboutReply(about(held, r.what, now, r.day, r.span, r.at), r, now); };
+    for (const said of ["when is my 3pm", "what's my 3pm", "who is my 3pm with", "what is the 3 o'clock about"]) assert.equal(asks(said), "Dentist, today from 3 pm to 4 pm.", said);
+    assert.equal(asks("is my 5pm still on"), "Yes. Meeting with Bob, today from 5 pm to 6 pm."); assert.equal(asks("how long until my 3pm"), "3 hours and 30 minutes until Dentist, today from 3 pm to 4 pm."); assert.match(asks("what's at 3 tomorrow"), /Haircut/);
+    for (const said of ["what's at 4", "what is at stake", "is the game still on", "what time is 3pm in Tokyo", "what's the 3 day rule", "what is my name"]) assert.equal(parseCalendarAsk(said, now, held), null, said);
+    assert.match(beforeThing("remind me 10 minutes before my 3pm", held, now).text, /^Dentist \(/);
+  });
+}
