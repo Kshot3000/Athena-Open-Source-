@@ -71,14 +71,14 @@ const DROP = rule(`^(?:delete|remove|cancel|clear|drop|stop|erase|forget|get rid
 
 // ---- one expense, by its name ----
 const OUT = "(?:delete|remove|undo|erase|scratch|take out|take back)", ONE = "(?:expense|purchase|payment)";
-function takingOut(text, now, lately) {
+function takingOut(text, now, lately, book) {
   if (rule(`^${OUT} (?:that|this|the)(?: last)? ${ONE}$`).test(text)) return { do: "drop", kind: "money", that: true };
   if (!rule(`^${OUT} `).test(text)) return null;
   const { rest: whole, day } = withoutDay(text, now), rest = whole.replace(/ from$/i, ""), more = day ? { on: dayStart(pastDay(day, now)).getTime() } : {};
   const paid = rule(`^${OUT}(?: the| my| that| this)? (${PAID}) (?:for|on) ${W}$`).exec(rest), named = !paid && rule(`^${OUT}(?: the| my| that| this)?(?: (${PAID}))? ${W} (${ONE})$`).exec(rest);
   // "Delete the coffee" is about spending only right after an answer about it.
   const bare = !paid && !named && lately?.kind === "money" && rule(`^${OUT} (?:the|my|that) ${W}$`).exec(rest), hit = paid || named || bare; if (!hit) return null;
-  const what = tidyWhat(hit[bare ? 1 : 2]), got = !bare && hit[1] ? moneyOf(hit[1]) : null; if (!fits(what) || /^(?:last|latest|first|budget)$/i.test(what) || paid && !got?.unit && lately?.kind !== "money") return null;
+  const what = tidyWhat(hit[bare ? 1 : 2]), got = !bare && hit[1] ? moneyOf(hit[1]) : null; if (!fits(what) || /^(?:last|latest|first|budget)$/i.test(what) || paid && !got?.unit && lately?.kind !== "money" && !book?.last("money")) return null;
   return { do: "drop", kind: "money", what, ...(got && { value: got.value }), ...more, ...(!/expense|purchase/i.test(hit[3] ?? "") && { soft: true, casual: true }) };
 }
 
@@ -99,7 +99,7 @@ function looking(text, now) {
 }
 
 /** What is asked about a budget or about spending as a whole, or null. */
-export function parseSpending(said, now = new Date(), { lately = null } = {}) {
+export function parseSpending(said, now = new Date(), { lately = null, book = null } = {}) {
   if (typeof said !== "string" || said.length > 200 || /[\n\r]/.test(said)) return null;
   const text = plain(said); if (!text) return null;
   // "Make it 500", right after a budget.
@@ -110,7 +110,7 @@ export function parseSpending(said, now = new Date(), { lately = null } = {}) {
   // Before an expense by its name: "remove my grocery budget".
   const gone = DROP.exec(withoutEach(text).rest);
   if (gone) { const what = nameOf(gone[1], gone[3]); return what === null ? null : { do: "nolimit", what, all: !what && (!!gone[2] || /^\w+ all\b/i.test(text)) }; }
-  const out = takingOut(text, now, lately); if (out) return out;
+  const out = takingOut(text, now, lately, book); if (out) return out;
   if (!/\b(?:budgets?|spend|spent|spending|left|remaining|expense|purchase|payment)\b/i.test(text)) return null;
   return setting(text, /\?\s*$/.test(said)) ?? asking(text, now) ?? looking(text, now);
 }

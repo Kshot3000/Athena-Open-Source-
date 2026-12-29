@@ -13,13 +13,23 @@ Money, water, weight, blood pressure, blood sugar, medicine, sleep, exercise and
 - "Set a grocery budget of $400 a month", "How much is left in my grocery budget?", "Am I over budget?"
 - "No, it was 15", "Undo", "Delete my last expense", "Delete the coffee expense"
 
+Once you keep something with her, fewer words do (`ui/track-talk.mjs`):
+
+- "Groceries 85", "coffee 4.50", "lunch was 14 dollars", "yesterday's dinner was $55", "filled up the car for 45"
+- "I weigh 180 pounds", "I'm down to 178 pounds", "I slept 7 hours", "slept from 11 to 6:30", "I ran 3 miles", "I walked 8000 steps"
+- "What do I spend the most on?", "How much was the rent?", "When did I last buy gas?", "How is my weight doing?", "How have I been sleeping?", "How much water do I drink a day?"
+- "That was wrong, it was 15", "No, that was yesterday", "Change the gas to 45 dollars", "The gas was 45, not 40"
+
 These sentences, and the amounts, are in English for now. The rest of the screen is in every language of the menus.
 
 ## How it understands
 
 The app reads these sentences itself (`ui/track-words.mjs`), so they work at once and while no model is loaded. A model that is only told "I spent 12 dollars on lunch" can say it wrote that down, and nothing would be kept. If her model still claims so, the claim is not shown (`ui/true-done.mjs`).
 
-- Only a whole sentence counts. "I spent $50 on a game that doesn't work" stays a conversation. So does "I slept 4 hours": say "log" for sleep.
+- Only a whole sentence counts. "I spent $50 on a game that doesn't work" stays a conversation. So does "I slept 4 hours" from somebody who has never written down any sleep: say "log" the first time.
+- The short ways count only for what you have written down in the last 120 days: "I weigh 180 pounds" is written down when there is an earlier weight, and only when it is within a fifth of the last one. "Lunch 12" could be a time of day, so a price without cents or a currency has to be over 12, unless the answer before was about money. "Got tickets for 4" is about people.
+- "How much was the rent?" is answered from the log only when the rent is in it. Otherwise her model answers.
+- "Did I drink enough water?" is answered with what you drank. She does not say what is enough.
 - "I spent $300 on food this month" is a sum of many days and is not written down as something of today.
 - A number without a unit takes the one used last time. At first that is dollars, and pounds or kilograms by the language of the device. Two currencies are never added up.
 - A week begins on Monday. A glass or a cup counts as 240 ml and a bottle as 500 ml, but only once different measures have to be added up.
@@ -53,5 +63,6 @@ On this device, under `athena.track.v1`, one log for each profile, up to 6,000 e
 
 ## Checking it
 
-- `node --test tests/track.test.mjs`
+- `node --test tests/track.test.mjs tests/track-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/track-browser.mjs` (chat and screen, on two PC sizes, a narrow window and a phone)
+- `NODE_PATH=$(npm root -g) node tests/track-talk-browser.mjs` (the short ways, typed into the page on a PC and a phone)
