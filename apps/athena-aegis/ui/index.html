@@ -87,6 +87,7 @@
 <link rel="stylesheet" href="./bills.css">
 <link rel="stylesheet" href="./prompter.css">
 <link rel="stylesheet" href="./practice.css">
+<link rel="stylesheet" href="./movie.css">
 <link rel="stylesheet" href="./near.css">
 <link rel="stylesheet" href="./recorder.css">
 <link rel="stylesheet" href="./odds.css">
@@ -189,6 +190,7 @@
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
           <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
+          <button type="button" id="nav-movie" class="ability" aria-haspopup="dialog" aria-controls="movie" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-movie.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Edit videos</b></strong><span class="ability-line">Cut and join your videos, add music and her voice</span></span></button>
           <button type="button" id="nav-beats" class="ability" aria-haspopup="dialog" aria-controls="beats"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-beats.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Beat maker</b></strong><span class="ability-line">Drums, bass and a tune: press the squares and hear it</span></span></button>
           <button type="button" id="nav-collage" class="ability" aria-haspopup="dialog" aria-controls="collage"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-collage.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photo collage</b></strong><span class="ability-line">Your photos together in one picture</span></span></button>
           <button type="button" id="nav-resume" class="ability" aria-haspopup="dialog" aria-controls="resume"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-resume.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Resume maker</b></strong><span class="ability-line">Fill in what you did, save a finished page</span></span></button>
@@ -2788,6 +2790,53 @@
     <section><h3>Put something in</h3><div class="rp-chips" data-rp="groups" role="group" aria-label="What kind of thing"></div><div class="rp-things" data-rp="things"></div></section>
   </div>
   <div class="rp-acts" data-rp="acts"><button type="button" class="rp-gold" data-rp="see">See it in 3D</button><button type="button" data-rp="save">Save picture</button><button type="button" data-rp="undo">Undo</button></div>
+</dialog>
+<dialog id="movie" class="pulse mov" aria-labelledby="movie-title" data-state="new">
+  <header class="pulse-bar">
+    <h2 id="movie-title" tabindex="-1">Edit videos</h2>
+    <button type="button" class="pulse-close" data-mov="close" aria-label="Close Edit videos">×</button>
+  </header>
+  <section class="mov-new" data-mov="new" aria-label="Choose videos">
+    <img class="start-art" src="./assets/start/movie.webp" alt="" loading="lazy">
+    <h3>Which videos do you want to work on?</h3>
+    <div class="mov-row"><button type="button" class="mov-gold" data-mov="open">Choose videos</button><button type="button" data-mov="get" hidden>Open Downloads</button></div>
+    <p class="mov-said" data-mov="told" role="status" aria-live="polite"></p>
+  </section>
+  <div class="mov-work" data-mov="work" hidden>
+    <section class="mov-strip" aria-label="Your clips, in order">
+      <div class="mov-clips" data-mov="strip"></div>
+      <button type="button" data-mov="add">Add videos</button>
+    </section>
+    <section class="mov-cut" aria-labelledby="movie-clip">
+      <h3 id="movie-clip" data-mov="name" translate="no"></h3>
+      <div class="mov-ends">
+        <div class="mov-end"><img data-mov="first" alt="The first picture of this clip"><label for="movie-from">Starts at</label><input id="movie-from" type="range" data-mov="from" min="0" max="1" step="0.1" value="0"><input type="text" data-mov="fromat" inputmode="decimal" autocomplete="off" aria-label="Starts at, in minutes and seconds"></div>
+        <div class="mov-end"><img data-mov="last" alt="The last picture of this clip"><label for="movie-to">Ends at</label><input id="movie-to" type="range" data-mov="to" min="0" max="1" step="0.1" value="1"><input type="text" data-mov="toat" inputmode="decimal" autocomplete="off" aria-label="Ends at, in minutes and seconds"></div>
+      </div>
+      <div class="mov-row"><label class="mov-check"><input type="checkbox" data-mov="sound"><span data-mov="soundwords">Keep its own sound</span></label><button type="button" data-mov="earlier">Move earlier</button><button type="button" data-mov="later">Move later</button><button type="button" data-mov="half">Cut in two</button><button type="button" data-mov="remove">Leave out</button></div>
+    </section>
+    <section class="mov-side" aria-label="Music, voice and shape">
+      <div class="mov-part"><h4>Music</h4>
+        <div class="mov-row"><button type="button" data-mov="song">Choose a song</button><select data-mov="piece" aria-label="Music she plays"><option value="">Music she plays…</option></select></div>
+        <div class="mov-set" data-mov="songset" hidden><strong data-mov="songname" translate="no"></strong><button type="button" data-mov="nosong">No music</button><label for="movie-loud">How loud</label><input id="movie-loud" type="range" data-mov="loud" min="5" max="100" step="5" value="45"></div>
+      </div>
+      <div class="mov-part"><h4>Her voice</h4>
+        <textarea data-mov="words" rows="2" aria-label="What she says in the video" placeholder="What should she say?"></textarea>
+        <div class="mov-row"><button type="button" data-mov="speak">Say it in the video</button></div>
+        <div class="mov-set" data-mov="voiceset" hidden><label for="movie-voice">She starts at</label><output data-mov="voicewhen" for="movie-voice"></output><button type="button" data-mov="novoice">No voice</button><input id="movie-voice" type="range" data-mov="voiceat" min="0" max="10" step="1" value="0"></div>
+      </div>
+      <div class="mov-part"><h4>Shape</h4>
+        <div class="mov-row"><select data-mov="shape" aria-label="Shape"></select><select data-mov="size" aria-label="Size"><option value="normal">Normal size</option><option value="large">Large, sharper</option></select></div>
+        <label class="mov-check"><input type="checkbox" data-mov="soft"><span>Soft changes between clips</span></label>
+      </div>
+    </section>
+    <section class="mov-done" data-mov="done" aria-label="The finished video" hidden><video data-mov="film" controls playsinline></video></section>
+    <footer class="mov-acts">
+      <p class="mov-long"><span>Length</span> <output data-mov="total"></output></p>
+      <div class="mov-now"><p class="mov-said" data-mov="said" role="status" aria-live="polite"></p><progress data-mov="bar" max="1" value="0" aria-label="How far it is" hidden></progress></div>
+      <div class="mov-row"><button type="button" data-mov="again">Start over</button><button type="button" data-mov="only">Only the sound</button><button type="button" class="mov-gold" data-mov="make">Make the video</button><button type="button" class="mov-gold" data-mov="save" hidden>Save the video</button></div>
+    </footer>
+  </div>
 </dialog>
 <dialog id="practice" class="pulse pra" aria-labelledby="practice-title" data-state="new">
   <header class="pulse-bar">

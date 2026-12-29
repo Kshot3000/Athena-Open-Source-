@@ -23,8 +23,8 @@ test("every voice has a name and a line of its own, and Isabella stands first", 
   for (const { id, line } of VOICES) { assert.match(id, /^[ab]f_[a-z]+$/, "Kokoro's women's voices"); assert.equal(voiceOf(id).id, id); assert.ok(line); }
 });
 test("every way she speaks carries the voice", () => {
-  assert.equal([...app.matchAll(/"athena_speak(?:_in)?"/g)].length, 2, "a new way of speaking needs inVoice() too");
-  assert.equal([...app.matchAll(/\.\.\.inVoice\(\)/g)].length, 4);
+  assert.equal([...app.matchAll(/"athena_speak(?:_in)?"/g)].length, 3, "a new way of speaking needs inVoice() too");
+  assert.equal([...app.matchAll(/\.\.\.inVoice\(\)/g)].length, 5);
 });
 test("asked for by name she changes it, and says what is so", async () => {
   let who = HERS; const opened = [], host = { voiceProblem: () => "", voiceNow: () => who, setVoice(id) { who = id; }, voices() { opened.push(1); } };

@@ -52,6 +52,7 @@ const NAMES = Object.freeze({
   practice: ["Practice a song · on this device", "nav-practice"],
   prompter: ["Teleprompter · on this device", "nav-prompter"],
   bills: ["Bills · on this device", "nav-bills"],
+  movie: ["Edit videos · on this device", "nav-movie"],
   beats: ["Beat maker · on this device", "nav-beats"],
   roomplan: ["Room planner · on this device", "nav-roomplan"],
   cards: ["Greeting cards · on this device", "nav-cards"],

@@ -114,6 +114,7 @@ This round also supersedes round five's skip of Blender/Kdenlive and its "later-
 | Playwright framework | Apache-2.0 | (a) clean | PC Dev pack; its browser binaries carry their own licenses — audited before they ride a pack, else first-run download on the owner's machine |
 | Lighthouse | Apache-2.0 (per project repo; not re-fetched this round) | (a) clean, provisional | PC Dev pack |
 | Blender | GPL (binaries GPLv3-or-later) | (b) obligations | Optional download or the owner's own copy, in use since BLENDER-1 ([BLENDER.md](BLENDER.md)) |
+| FFmpeg | LGPL-3.0-or-later (the build used) | (b) obligations | Optional download, in use since MOVIE-1 ([VIDEO_EDITOR.md](VIDEO_EDITOR.md)) |
 | Godot engine + export templates | MIT | (a) clean | PC pack |
 | Penpot | MPL-2.0 | (b) obligations (light, file-level) | owner-run (server stack) |
 | Audacity / LMMS / MuseScore | GPL family | (b) obligations | not bundled — hand-off (no integration) |

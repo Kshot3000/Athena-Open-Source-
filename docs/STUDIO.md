@@ -24,6 +24,8 @@ device: the local model writes, the app draws and saves.
   formulas. Figures nobody gave her are left empty for you.
   **Go on in Spreadsheets** opens it to work on ([SPREADSHEETS.md](SPREADSHEETS.md)).
 - **3D scene** builds in Blender ([BLENDER.md](BLENDER.md)).
+- A finished video or 3D film goes on to **Edit videos** ([VIDEO_EDITOR.md](VIDEO_EDITOR.md))
+  for cutting, music and her voice.
 - The last 12 are kept on this device until you delete them.
 
 ## How it works

@@ -580,6 +580,7 @@ pub fn remove(root: &Path, pack: &Pack) -> Result<(), String> {
     let folder = root.join(&pack.folder);
     // Unpacked from the archive, so it goes with it.
     if pack.id == crate::blender::PACK { crate::blender::forget(&folder)?; }
+    if pack.id == crate::movie::PACK { crate::movie::forget(&folder)?; }
     for file in &pack.files {
         for path in [folder.join(&file.name), part_path(&folder, file)] {
             if path.exists() {
@@ -765,8 +766,8 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "videos", "blender", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
-            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.id == crate::blender::PACK && p.license == "GPL-3.0-or-later" || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "videos", "blender", "video-editor", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
+            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.id == crate::blender::PACK && p.license == "GPL-3.0-or-later" || p.id == crate::movie::PACK && p.license == "LGPL-3.0-or-later" || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
                 assert_eq!(url.scheme(), "https");
@@ -778,6 +779,11 @@ mod tests {
                 }
                 if p.id == crate::blender::PACK {
                     assert!(f.url.starts_with("https://download.blender.org/release/Blender5.3/blender-5.3.1-") && p.pc_only && p.room > 0);
+                    continue;
+                }
+                if p.id == crate::movie::PACK {
+                    // The build without the GPL parts.
+                    assert!(f.url.starts_with("https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-") && f.name.contains("-lgpl-") && p.pc_only);
                     continue;
                 }
                 assert_eq!(url.host_str(), Some("huggingface.co"));

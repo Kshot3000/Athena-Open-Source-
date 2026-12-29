@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
 
 const real = process.env.ATHENA_BLENDER, script = fileURLToPath(new URL("../src-tauri/blender/scene.py", import.meta.url)), work = mkdtempSync(join(tmpdir(), "athena-scene-"));
-const saved = [], made = [], removed = [], opened = [], asked = [], files = new Map();
+const brought = [], saved = [], made = [], removed = [], opened = [], asked = [], files = new Map();
 let there = true, wait = null, brush;
 const SIZE = { wide: [960, 540], square: [720, 720], tall: [540, 960] };
 /** What blender.rs does with a request: write the list down, start Blender, keep its files. */
@@ -26,7 +26,8 @@ async function blender(id, request) {
 const app = await launch(process.argv[2] ?? "scene-captures", {
   answer: prompt => { asked.push(prompt); return /famous singer/.test(prompt) ? "NO" : /as it stands/.test(prompt) ? "Look: sunset\nLawn | cylinder | 200 x 200 x 6 | ground | #5f9e46 | matte\nCat | cat | normal | on Lawn | own | own\nTree | christmas tree | normal | right of Cat | own | own\nGifts | gift | small | 3 around Tree | own | own" : "Here is the list:\nLook: studio\nLawn | cylinder | 200 x 200 x 6 | ground | #5f9e46 | matte\nCat | cat | normal | on Lawn | own | own\nTree | christmas tree | normal | right of Cat | own | own"; },
   native: async (command, args) => {
-    if (command === "pack_list") return [];
+    if (command === "pack_list") return []; if (command === "movie_ready") return true; if (command === "clear_movie") return null;
+    if (command === "movie_made") { brought.push(args); return { id: "m1", name: args.name, seconds: 5, width: 960, height: 540, sound: false }; }
     if (command === "blender_status") return { from: there ? "installed" : "", version: there ? "5.3" : "" };
     if (command === "make_scene") { made.push(args.request); if (wait) await wait; const id = `00000000-0000-4000-8000-${String(made.length).padStart(12, "0")}`; files.set(id, await blender(id, args.request)); return { id, width: 960, height: 540, seconds: 12 }; }
     if (command === "read_scene") { const bytes = files.get(args.id)?.[args.kind]; if (!bytes) throw new Error("gone"); return [...bytes]; }
@@ -53,6 +54,8 @@ assert.deepEqual(await tooWide(page, "#studio, #studio .pulse-info"), []);
 await page.fill("[aria-label='How to change this scene']", "make it blue"); await side("Change it").click(); await settled("^Done"); assert.equal(asked.length, 0); assert.equal(made.at(-1).groups[0].parts[0].color, "#2c6fc4"); await drawn();
 await side("Make a film of it").click(); await settled("^Done"); assert.equal(made.at(-1).film, true); assert.equal(await page.locator(".studio-strip button").count(), 3);
 if (real) { await page.waitForFunction(() => document.querySelector(".studio-canvas video")?.videoWidth > 0); await page.waitForTimeout(500); } await shot("film");
+// MOVIE-1: the film goes on to Edit videos, by its id and nothing else.
+await page.click("#studio button:text-is('Cut it, add music')"); await page.waitForSelector("#movie .mov-clip"); assert.deepEqual([brought.length, brought[0].scene, files.has(brought[0].id)], [1, true, true]); assert.equal(await page.evaluate(() => document.querySelector("#studio").open), false); await page.click("#movie [data-mov=close]"); await page.evaluate(() => document.querySelector("#nav-studio").click()); await page.waitForSelector("#studio[open]");
 await page.click("[data-studio=tools] .studio-gold"); await settled("^Saved"); assert.equal(saved.at(-1)[0], "Red mug.webm");
 await side("Save the Blender file").click(); await settled("^Saved Red mug.blend"); await side("Save the 3D model").click(); await settled("^Saved Red mug.glb"); assert.equal(saved.at(-1)[1].subarray(0, 4).toString(), "glTF");
 await side("Open in Blender").click(); await settled("Blender is opening"); assert.equal(opened.length, 1);

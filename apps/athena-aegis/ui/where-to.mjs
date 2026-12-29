@@ -104,6 +104,7 @@ const PLACES = [
   ["Teleprompter", "tele ?prompters?|auto ?cues?|prompter", "open the teleprompter"],
   ["Bills", "(?:bills?|subscriptions?)(?: ?(?:trackers?|lists?|calendar))?", "open my bills"],
   ["Habits", "habits?(?: ?(?:trackers?|lists?|log))?|streaks?", "open my habits"],
+  ["Edit videos", "(?:edit videos?|video ?(?:edit(?:or|ing)|cutter|trimmer|joiner|converter)s?|movie (?:editor|maker))", "edit my video"],
   ["Beat maker", "beat ?(?:maker|machine|builder|studio)s?|drum ?(?:machine|computer|sequencer)s?|(?:step )?sequencers?|groove ?box", "open the beat maker"],
   ["Metronome", "metronomes?|tempo tapper", "open the metronome"],
   ["Tuner", "(?:(?:guitar|bass|ukulele|violin|instrument|chromatic) )?tuners?", "open the tuner"],

@@ -16,6 +16,8 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("jpg", "Photo", "image/jpeg"),
     ("ged", "Family tree (GEDCOM)", "text/vnd.familysearch.gedcom"),
     ("webm", "Video", "video/webm"),
+    ("mp4", "Video", "video/mp4"),
+    ("mp3", "Sound", "audio/mpeg"),
     ("blend", "Blender scene", "application/x-blender"),
     ("glb", "3D model", "model/gltf-binary"),
     ("wav", "Sound", "audio/wav"),
@@ -29,10 +31,10 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("athena-backup", "Athena backup", "application/octet-stream"),
 ];
 
-type Kind = (&'static str, &'static str, &'static str);
+pub(crate) type Kind = (&'static str, &'static str, &'static str);
 
 /// A bare file name with a known type, safe on Windows and Android.
-fn checked_name(name: &str) -> Result<(String, Kind), String> {
+pub(crate) fn checked_name(name: &str) -> Result<(String, Kind), String> {
     let bad = || "Aegis refused: that file name cannot be used.".to_string();
     if name.chars().count() > 120 || name.starts_with('.') || name.trim() != name
         || name.chars().any(|c| c.is_control() || "<>:\"/\\|?*".contains(c)) {
