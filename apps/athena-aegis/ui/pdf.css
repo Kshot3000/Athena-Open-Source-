@@ -10,6 +10,12 @@
 .pdf-all,.pdf-one {grid-row:2;min-height:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:calc(14*var(--a-px))}
 .pdf-tools {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 .pdf-tools button:disabled,.pdf-foot button:disabled {opacity:.45}
+.pdf-tools [data-pdf=undo] {margin-left:auto}
+.pdf-more,.pdf-picked svg,.pdf-tools :is([data-pdf=undo],[data-pdf=away]) svg {display:none}
+.pdf :is(.pdf-picked,.pdf-more,[data-pdf=undo],[data-pdf=away]) svg {width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pdf .pdf-more svg {stroke-width:3}
+.pdf-picked {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+.pdf-picked:not(:has(button:not([hidden]))) {display:none}
 .pdf-foot {display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2)}
 .pdf-foot p {margin:0;color:var(--a-ink-2);line-height:1.4}
 .pdf-all .pdf-foot p {margin-right:auto}
@@ -24,6 +30,9 @@
 .pdf-list li {position:relative;min-width:0}
 dialog.pulse button.pdf-thumb {box-sizing:border-box;width:100%;height:calc(236*var(--a-px));display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:calc(8*var(--a-px));padding:calc(12*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px));border-radius:var(--a-round-m);background:var(--a-panel);user-select:none;-webkit-user-select:none;touch-action:manipulation}
 dialog.pulse button.pdf-thumb[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);box-shadow:0 0 0 1px var(--a-light)}
+/* A ring shows that a page can be chosen, a tick that it is. */
+.pdf-thumb::after {content:"";position:absolute;top:calc(8*var(--a-px));right:calc(8*var(--a-px));box-sizing:border-box;width:calc(24*var(--a-px));height:calc(24*var(--a-px));border:2px solid #7d93b8;border-radius:50%;background:#7d93b833;pointer-events:none}
+.pdf-thumb[aria-pressed=true]::after {border-color:#1f6fd0;background:#1f6fd0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/86% no-repeat}
 .pdf-thumb canvas {max-width:100%;max-height:100%;background:#fff;border-radius:2px;pointer-events:none}
 .pdf-thumb span {font-size:var(--a-type-small);color:var(--a-ink-2);font-variant-numeric:tabular-nums}
 .pdf-list li[data-drop=before]::before,.pdf-list li[data-drop=after]::after {content:"";position:absolute;top:0;bottom:0;width:3px;border-radius:2px;background:var(--a-gold)}
@@ -76,13 +85,48 @@ dialog.pulse button.pdf-thumb[aria-pressed=true] {background:var(--a-raised);bor
 .pdf-check input {flex:none;margin:0;width:calc(20*var(--a-px));height:calc(20*var(--a-px));accent-color:var(--a-light)}
 .pdf-check input:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
 
+/* Few pages are drawn large enough to be told apart. */
+@media (min-width:821px) {
+ .pdf[data-few] .pdf-list {grid-template-columns:repeat(auto-fill,minmax(calc(232*var(--a-px)),1fr))}
+ dialog.pulse.pdf[data-few] button.pdf-thumb {height:calc(320*var(--a-px))}
+}
 @media (max-width:820px) {
  .pdf-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
  dialog.pulse button.pdf-thumb {height:calc(210*var(--a-px))}
  .pdf .pdf-tools button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
- /* With pages chosen, what is done to those pages comes first; the tools for the whole file wait. */
- .pdf[data-picked] .pdf-tools [data-pdf=word],.pdf[data-picked] .pdf-tools [data-pdf=shrink],.pdf[data-picked] .pdf-tools [data-pdf=number],.pdf[data-picked] .pdf-tools [data-pdf=protect] {display:none}
+ /* Pages chosen: what is done to them stands under them, near the thumb. */
+ .pdf[data-picked] .pdf-all .pdf-foot :is(p,.pdf-picked) {flex:1 0 100%}
+ .pdf[data-picked] .pdf-all .pdf-foot>button {flex:1 1 auto}
+ .pdf[data-picked] .pdf-picked {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ dialog.pulse.pdf[data-picked] .pdf-picked button {display:grid;justify-items:center;align-content:center;gap:calc(4*var(--a-px));padding:calc(8*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.2;overflow-wrap:anywhere}
+ .pdf[data-picked] .pdf-picked svg {display:block}
+ /* The row for a held mark keeps its place, so the page does not move under the finger. */
+ .pdf-one .pdf-tools {min-height:calc(2*var(--a-tap) + var(--a-gap-2));align-content:start}
+ .pdf .pdf-change {flex:1 0 100%}
  .pdf-card {padding:calc(18*var(--a-px))}
  .pdf-foot p {flex:1 1 auto}
  .pdf-one .pdf-foot p {flex:0 1 auto}
 }
+@media (max-width:820px) and (min-height:700px) {.pdf[data-state=one] .pdf-said {min-height:2.8em}}
+/* A phone, upright or on its side. The first row is for what is done most; the tools for the whole file wait behind the dots. */
+@media (max-width:820px),(max-height:500px) {
+ .pdf-all .pdf-tools [data-pdf=undo],.pdf .pdf-tools button.pdf-more {flex:none;min-width:var(--a-tap);margin-left:0}
+ .pdf-all .pdf-tools :is([data-pdf=add],[data-pdf=write],[data-pdf=undo],.pdf-more) {order:-1}
+ .pdf-tools :is([data-pdf=undo],[data-pdf=away]) svg {display:block}
+ .pdf-tools :is([data-pdf=undo],[data-pdf=away],[data-pdf=smaller],[data-pdf=larger]) span {display:none}
+ dialog.pulse.pdf .pdf-more {display:grid;place-items:center}
+ dialog.pulse.pdf .pdf-more[aria-expanded=true] {background:var(--a-raised);border-color:var(--a-light)}
+ .pdf:not([data-more]) .pdf-rest {display:none}
+ .pdf .pdf-tools .pdf-rest {flex:1 1 calc(50% - var(--a-gap-2))}
+ .pdf-change {flex-wrap:nowrap;min-width:0}
+ .pdf .pdf-change input:not([hidden])~button {flex:none}
+ .pdf-change input {flex-basis:0}
+ .pdf .pdf-change button {min-width:var(--a-tap)}
+ .pdf .pdf-change :is([data-pdf=smaller],[data-pdf=larger]) {font-size:calc(22*var(--a-px));line-height:1}
+ .pdf-change [data-pdf=smaller]::before {content:"−"/""}.pdf-change [data-pdf=larger]::before {content:"+"/""}
+}
+/* Little height: the pages need it more than the words under the signs. */
+@media (max-width:820px) and (max-height:700px),(max-height:500px) {
+ .pdf-picked svg {display:block}.pdf-picked button span,.pdf[data-picked] .pdf-all .pdf-foot p {display:none}
+}
+@media (max-height:500px) {.pdf-foot>[data-pdf=part] {margin-left:auto}.pdf .pdf-tools .pdf-rest {flex:none}}

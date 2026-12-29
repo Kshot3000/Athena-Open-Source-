@@ -8,7 +8,7 @@ import { PDF_LIMITS, buildPdf, markPage, movePages, newName, newPage, numberPage
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
 
-const INK = "#0a1a52", LETTERS = '"Athena PDF",Arial,Helvetica,sans-serif', LINE = 1.2, HAND = "Caveat", MAY_CHANGE = 0x08, PHOTO_SIDE = 2600;
+const INK = "#0a1a52", LETTERS = '"Athena PDF",Arial,Helvetica,sans-serif', LINE = 1.2, HAND = "Caveat", MAY_CHANGE = 0x08, PHOTO_SIDE = 2600, FEW = 8;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 let library;
@@ -123,8 +123,9 @@ export function createPdfView(root, host) {
   const seen = new window.IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) if (isIntersecting) { seen.unobserve(target); drawThumb(target.dataset.id); }
   }, { root: ui.list, rootMargin: "300px" });
+  const thumbSide = () => pages.length <= FEW ? 300 : 210;
   function drawThumb(id) {
-    jobs.push(async () => { const page = pageOf(id), thumb = thumbs.get(id); if (!page || !thumb || thumb.drawn === page) return; const { width, height } = viewOf(page, 1), box = 210 * Math.min(2, window.devicePixelRatio || 1); await paint(thumb.canvas, page, box / Math.max(width, height)); thumb.drawn = page; });
+    jobs.push(async () => { const page = pageOf(id), thumb = thumbs.get(id); if (!page || !thumb || thumb.drawn === page && thumb.side >= thumbSide()) return; const { width, height } = viewOf(page, 1), side = thumbSide(); await paint(thumb.canvas, page, side * Math.min(2, window.devicePixelRatio || 1) / Math.max(width, height)); thumb.drawn = page; thumb.side = side; });
     void work();
   }
 
@@ -132,16 +133,18 @@ export function createPdfView(root, host) {
   function thumbFor(page) {
     const item = document.createElement("li"), button = document.createElement("button"), canvas = document.createElement("canvas"), words = document.createElement("span");
     item.dataset.id = page.id; button.type = "button"; button.className = "pdf-thumb"; canvas.width = 8; canvas.height = 11; button.append(canvas, words); item.append(button);
-    button.addEventListener("click", () => { if (dragged) return; if (chosen.has(page.id)) chosen.delete(page.id); else chosen.add(page.id); refresh(); });
+    button.addEventListener("click", () => { if (dragged) return; if (chosen.has(page.id)) chosen.delete(page.id); else chosen.add(page.id); more(false); refresh(); item.scrollIntoView({ block: "nearest" }); });
     button.addEventListener("dblclick", () => openPage(page.id)); button.addEventListener("pointerdown", event => startDrag(event, page.id));
     return { item, button, canvas, words, drawn: null };
   }
+  /** On a phone, the tools for the whole file wait behind one button. */
+  function more(open) { root.toggleAttribute("data-more", open); ui.more.setAttribute("aria-expanded", String(open)); }
   function refresh() {
     const only = pages.length === 1, some = chosen.size > 0 || only;
     root.dataset.state = !pages.length ? "none" : one ? "one" : "all"; root.toggleAttribute("aria-busy", busy); root.toggleAttribute("data-picked", chosen.size > 0);
     // Only what can be done now is there to be pressed.
-    ui.turn.hidden = !some; ui.earlier.hidden = ui.later.hidden = ui.remove.hidden = !chosen.size || only; ui.undo.hidden = !past.length; ui.turn.disabled = ui.remove.disabled = busy;
-    if (ui.undo.hidden && document.activeElement === ui.undo) ui.list.focus({ preventScroll: true });
+    ui.turn.hidden = !some; ui.earlier.hidden = ui.later.hidden = ui.remove.hidden = !chosen.size || only; root.toggleAttribute("data-few", pages.length <= FEW); ui.undo.hidden = !past.length; ui.turn.disabled = ui.remove.disabled = busy;
+    if (document.activeElement?.hidden && ui.undo.closest(".pdf-all").contains(document.activeElement)) ui.list.focus({ preventScroll: true });
     ui.earlier.disabled = busy || !chosen.size || shiftPages(pages, chosen, -1).every((page, at) => page === pages[at]); ui.later.disabled = busy || !chosen.size || shiftPages(pages, chosen, 1).every((page, at) => page === pages[at]);
     for (const name of ["choose", "add", "write", "shrink", "number", "protect", "save", "part", "over"]) ui[name].disabled = busy; ui.undo.disabled = busy;
     ui.part.hidden = !chosen.size || chosen.size === pages.length;
@@ -153,7 +156,7 @@ export function createPdfView(root, host) {
     pages.forEach((page, at) => {
       if (!thumbs.has(page.id)) thumbs.set(page.id, thumbFor(page)); const thumb = thumbs.get(page.id);
       if (ui.list.children[at] !== thumb.item) ui.list.insertBefore(thumb.item, ui.list.children[at] ?? null);
-      if (thumb.drawn !== page) seen.observe(thumb.item);
+      if (thumb.drawn !== page || thumb.side < thumbSide()) seen.observe(thumb.item);
     });
     refresh();
   }
@@ -378,6 +381,7 @@ export function createPdfView(root, host) {
   const CARDS = { smaller: () => void openLess(), number: openNumbers, guard: openGuard };
 
   function startOver() {
+    more(false);
     round++; kept = null; closeLess(); card(ui.numbers, false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
     pages = []; past = []; chosen.clear(); one = null; mark = null; zoom = 1; painted = null; strokes = []; signs = 0; ui.name.value = ""; ui.paper.width = 1; closePad(); say(""); render();
   }
@@ -389,6 +393,7 @@ export function createPdfView(root, host) {
   on("turn", () => { set(turnPages(pages, acted())); render(); }); on("remove", () => { const gone = acted(); if (gone.size === pages.length) { say("One page has to stay. Start over takes everything away."); return; } set(withoutPages(pages, gone)); render(); say("Taken out. Undo brings it back."); });
   on("earlier", () => { set(shiftPages(pages, chosen, -1)); render(); }); on("later", () => { set(shiftPages(pages, chosen, 1)); render(); });
   on("undo", () => { if (!past.length) return; pages = past.pop(); chosen = new Set([...chosen].filter(id => pageOf(id))); render(); }); on("over", startOver);
+  on("more", () => more(!root.hasAttribute("data-more")));
   on("save", () => void save(pages, "new")); on("part", () => void save(pages.filter(page => chosen.has(page.id)), "part"));
   on("word", () => void toWord()); on("shrink", () => { under = 0; void openLess(); }); on("keep", () => { closeLess(); ui.shrink.focus({ preventScroll: true }); }); on("least", () => void saveLess());
   on("number", openNumbers); on("unmake", closeNumbers); on("unnumber", () => void putNumbers(null)); on("numbered", () => void putNumbers(Object.freeze({ place: spots.find(row => row.querySelector("input").checked).dataset.spot, of: ui.of.checked, skip: ui.skipfirst.checked && pages.length > 1 })));

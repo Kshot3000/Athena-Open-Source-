@@ -34,12 +34,14 @@ const look = (page, data) => page.evaluate(async data => {
 }, data);
 const near = (a, b, what) => a.forEach((each, at) => assert.ok(Math.abs(each - b[at]) < 14, `${what}: ${a} against ${b}`));
 try {
-  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].map(async ([size, options]) => {
+  // One after the other: both sizes save into the same list.
+  for (const [size, options] of [["pc", DESKTOP], ["phone", PHONE]]) {
     const { page, errors, shot, say, lastReply, context } = await app.open({ ...options, reducedMotion: "reduce" });
-    const at = name => `#pdf [data-pdf=${name}]`, press = name => page.click(at(name)), text = name => page.textContent(at(name)), row = id => `#pdf [data-size=${id}]`;
+    const at = name => `#pdf [data-pdf=${name}]`, press = async name => { if (await page.isVisible(at("more")) && await page.locator(at(name)).evaluate(node => node.classList.contains("pdf-rest") && !node.checkVisibility())) await page.click(at("more")); await page.click(at(name)); }, text = name => page.textContent(at(name)), row = id => `#pdf [data-size=${id}]`;
     const ready = () => page.waitForFunction(() => /^This PDF is/.test(document.querySelector("#pdf [data-pdf=now]").textContent), null, { timeout: 60_000 });
     const inside = async () => assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#pdf .pdf-card *,#pdf .pdf-tools *")].filter(node => node.checkVisibility() && node.getBoundingClientRect().right > innerWidth + 1).map(node => node.dataset.pdf || node.tagName)), [], `${size}: nothing past the edge`);
-    const attach = async (name, buffer) => { await page.setInputFiles("#attach-file", { name, mimeType: "application/pdf", buffer }); await page.waitForFunction(() => !document.querySelector("#composer [aria-busy=true]")); await page.waitForTimeout(1500); };
+    const attach = async (name, buffer) => { // While she still reads a scan, the next file has to wait.
+      await page.waitForFunction(() => !/Reading (?:scanned )?page/.test(document.body.textContent), null, { timeout: 60_000 }); await page.setInputFiles("#attach-file", { name, mimeType: "application/pdf", buffer }); await page.waitForFunction(() => !document.querySelector("#composer [aria-busy=true]")); await page.waitForTimeout(1500); };
     const toChat = async () => { if (await page.isVisible("#mobile-menu")) await page.click("#mobile-menu"); await page.click('.oly-tab[data-group="chat"]'); };
     const jpeg = Buffer.from(await scanned(page), "base64"), scan = await scanPdf(jpeg, 3, true), was = await look(page, scan.toString("base64"));
 
@@ -65,6 +67,6 @@ try {
     await openAbility(page, "nav-pdf"); await page.setInputFiles(at("files"), { name: "Lease.pdf", mimeType: "application/pdf", buffer: Buffer.from(await leasePdf()) }); await page.waitForSelector("#pdf[data-state=all]"); await press("shrink"); await ready();
     assert.match(await text("now"), /about as small as I can make it/); assert.equal(await page.isVisible(at("least")), false); await inside(); await shot(`${size}-words`); await press("keep"); await shot(`${size}-all`);
     assert.deepEqual(errors, []); await context.close();
-  }));
+  }
   console.log(`Smaller PDFs: both sizes pass, in ${folder}`);
 } finally { await app.close(); }

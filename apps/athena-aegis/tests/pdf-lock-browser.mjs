@@ -19,9 +19,10 @@ async function numbers(made) {
   await file.loadingTask.destroy(); return out;
 }
 try {
-  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].map(async ([size, options]) => {
+  // One after the other: both sizes save into the same list.
+  for (const [size, options] of [["pc", DESKTOP], ["phone", PHONE]]) {
     const { page, errors, shot, say, lastReply, context } = await app.open({ ...options, reducedMotion: "reduce" });
-    const at = name => `#pdf [data-pdf=${name}]`, press = name => page.click(at(name)), text = name => page.textContent(at(name)), said = form => page.waitForFunction(form => new RegExp(form).test(document.querySelector("#pdf [data-pdf=said]").textContent), form);
+    const at = name => `#pdf [data-pdf=${name}]`, press = async name => { if (await page.isVisible(at("more")) && await page.locator(at(name)).evaluate(node => node.classList.contains("pdf-rest") && !node.checkVisibility())) await page.click(at("more")); await page.click(at(name)); }, text = name => page.textContent(at(name)), said = form => page.waitForFunction(form => new RegExp(form).test(document.querySelector("#pdf [data-pdf=said]").textContent), form);
     const inside = async () => assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#pdf .pdf-card *,#pdf .pdf-tools *")].filter(node => node.checkVisibility() && (node.getBoundingClientRect().right > innerWidth + 1 || node.scrollWidth > node.clientWidth + 1 && node.tagName === "BUTTON")).map(node => node.dataset.pdf || node.tagName)), [], `${size}: nothing past the edge`);
     const attach = async (name, bytes) => { await page.setInputFiles("#attach-file", { name, mimeType: "application/pdf", buffer: Buffer.from(bytes) }); await page.waitForFunction(() => !document.querySelector("#composer [aria-busy=true]")); await page.waitForTimeout(1500); };
     const drawn = () => page.waitForFunction(() => [...document.querySelectorAll("#pdf .pdf-list canvas")].every(canvas => canvas.width > 20));
@@ -50,6 +51,6 @@ try {
     const right = await numbers(saved.at(-1)); assert.doesNotMatch(right[0].text, /\d \/ 5/); assert.deepEqual(right.slice(1).map(each => each.text), ["2 / 5", "3 / 5", "4 / 5", "5 / 5"]); assert.ok(right[2].x > .85);
     await press("number"); await press("unnumber"); await said("^The numbers are gone"); await press("save"); await said("^Saved"); assert.doesNotMatch((await numbers(saved.at(-1)))[2].text, /\/ 5/); await press("undo"); await press("save"); await said("^Saved"); await page.waitForTimeout(300); assert.equal((await numbers(saved.at(-1)))[2].text, "3 / 5");
     assert.deepEqual(errors, []); await context.close();
-  }));
+  }
   console.log(`PDF lock and page numbers: both sizes pass, ${saved.length} files saved, in ${folder}`);
 } finally { await app.close(); }
