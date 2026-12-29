@@ -114,7 +114,7 @@ export function finishForgetting(storage, session) {
 // Who answers at each address, in words. An unknown one is a page she read.
 const SITES = Object.freeze({ __proto__: null,
   "html.duckduckgo.com": ["DuckDuckGo", "Web search"], "api.tavily.com": ["Tavily", "Web search with your own key"], "www.google.com": ["Google", "Web search"], "news.google.com": ["Google News", "Headlines"],
-  "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"],
+  "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"], "download.blender.org": ["Blender", "Download of Blender"],
   "api.weather.gov": ["US National Weather Service", "Weather"], "api.open-meteo.com": ["Open-Meteo", "Weather"], "air-quality-api.open-meteo.com": ["Open-Meteo", "Air quality and pollen"], "geocoding-api.open-meteo.com": ["Open-Meteo", "Finding a place"],
   "site.api.espn.com": ["ESPN", "Scores and odds"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices and exchange rates"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices and exchange rates"],
   "www.law.cornell.edu": ["Cornell Legal Information Institute", "Reading a law"], "www.ecfr.gov": ["eCFR", "Federal rules"], "www.loc.gov": ["Library of Congress", "Supreme Court cases"], "static.case.law": ["Harvard Caselaw Access Project", "Reading a court case"], "www.courtlistener.com": ["CourtListener", "Court cases with your own token"],

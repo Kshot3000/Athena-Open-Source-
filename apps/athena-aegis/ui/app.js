@@ -4871,6 +4871,20 @@ const PICTURE_PACK="pictures-flux2-klein";
 // VIDEO-1: short videos come from the same program with a download of their own.
 const VIDEO_PACK="videos-fastwan22";
 const picturePart={ready:false,video:false};
+// BLENDER-1: 3D scenes, built by the real Blender (blender.rs): the owner's own copy, or the one from Downloads.
+const BLENDER_PACK="blender";
+const blenderPart={ready:false};
+const readBlender=()=>{if(nativeAvailable()&&platform==="windows")void globalThis.__TAURI__.core.invoke("blender_status").then(view=>{blenderPart.ready=!!view.from;}).catch(()=>{});};
+readBlender();
+const scenes={
+  missing:()=>!pictures.offered()?"3D scenes work in Athena on a Windows PC.":blenderPart.ready?"":"She needs Blender first: Building in 3D with Blender under Downloads, 425 MB, once.",
+  get(){pictures.get();},
+  make(request,seen){const onProgress=new globalThis.__TAURI__.core.Channel();onProgress.onmessage=seen;return globalThis.__TAURI__.core.invoke("make_scene",{request,onProgress});},
+  read:async(id,kind)=>new Uint8Array(await globalThis.__TAURI__.core.invoke("read_scene",{id,kind})),
+  remove:id=>globalThis.__TAURI__.core.invoke("remove_scene",{id}),
+  open(id,seen){const onProgress=new globalThis.__TAURI__.core.Channel();onProgress.onmessage=seen;return globalThis.__TAURI__.core.invoke("open_scene",{id,onProgress});},
+  stop(){if(pictures.offered())void globalThis.__TAURI__.core.invoke("stop_scene").catch(()=>{});},
+};
 const pictures={
   offered:()=>nativeAvailable()&&platform==="windows",
   missing:video=>!pictures.offered()?video?"Making videos works in Athena on a Windows PC.":"Painting works in Athena on a Windows PC."
@@ -4894,7 +4908,7 @@ const studio=createStudio($("studio"),{
   source:brief=>briefMaterial(brief,Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief))),
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  copy:copyAnswer,save:saveMadeFile,pictures,
+  copy:copyAnswer,save:saveMadeFile,pictures,scenes,
   sheet:(title,bytes)=>{$("studio").close();return sheetView.bytes(title,bytes);},
   writer:(title,bytes)=>{$("studio").close();return writer.bytes(title,bytes);},
 });
@@ -4957,8 +4971,8 @@ function handleStudioRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   if(request.brief&&studio.busy){info("She is still writing the last one in the Studio.");studio.open();return true;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
-  const name=STUDIO_KINDS[request.kind]?.name.toLowerCase();
-  const picture=request.kind==="picture",film=request.kind==="video",art=picture||film;
+  const name=request.kind==="scene"?"3D scene":STUDIO_KINDS[request.kind]?.name.toLowerCase();
+  const picture=request.kind==="picture",film=request.kind==="video",solid=request.kind==="scene",art=picture||film||solid;
   message.content=art&&request.brief&&!studio.busy?studio.status:made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -4966,8 +4980,8 @@ function handleStudioRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   const work=studio.work;
   void made?.then(done=>{
-    message.content=done?film?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.`
-      :art?`Your ${film?"video is not made":"picture is not painted"}. ${studio.status}`
+    message.content=done?solid?`I built “${work.title}” in Blender. It is in the Studio, where you can change it, film it, save it, or open it in Blender.`:film?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.`
+      :art?`Your ${solid?"3D scene is not built":film?"video is not made":"picture is not painted"}. ${studio.status}`
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
   });
@@ -7123,7 +7137,7 @@ $("profile-name").textContent=who.people.length>1?who.active.name:"";
 if(childHere){
   document.documentElement.dataset.profile="child";
   closeForChild(document,info);
-  document.querySelectorAll('#studio :is([data-kind=picture],[data-kind=video])[data-example],#studio-kind :is(option[value=picture],option[value=video]),#whiteboard [data-draw=look]').forEach(node=>node.remove());
+  document.querySelectorAll('#studio :is([data-kind=picture],[data-kind=video],[data-kind=scene])[data-example],#studio-kind :is(option[value=picture],option[value=video],option[value=scene]),#whiteboard [data-draw=look]').forEach(node=>node.remove());
 }
 let knownPacks=[];
 function closedToChild(content){
@@ -7134,7 +7148,7 @@ function closedToChild(content){
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseRecorderRequest,parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video","scene"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
 function openNamed(button,say){
@@ -7737,6 +7751,7 @@ if(packApi.available){
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     if(pack.id===VIDEO_PACK)picturePart.video=packReady(pack);
+    if(pack.id===BLENDER_PACK)readBlender();
     if(pack.kind==="encyclopedia")void wiki.refresh();
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision

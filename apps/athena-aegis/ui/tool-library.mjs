@@ -117,7 +117,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Studio",
-    "description": "Make slides, documents, spreadsheets, pictures and short videos, and save them as real files",
+    "description": "Make slides, documents, spreadsheets, pictures, short videos and 3D scenes in Blender, and save them as real files",
     "target": "nav-studio"
   },
   {

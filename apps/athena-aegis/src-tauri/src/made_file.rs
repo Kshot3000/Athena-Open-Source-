@@ -16,6 +16,8 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("jpg", "Photo", "image/jpeg"),
     ("ged", "Family tree (GEDCOM)", "text/vnd.familysearch.gedcom"),
     ("webm", "Video", "video/webm"),
+    ("blend", "Blender scene", "application/x-blender"),
+    ("glb", "3D model", "model/gltf-binary"),
     ("wav", "Sound", "audio/wav"),
     ("md", "Markdown", "text/markdown"),
     ("txt", "Text", "text/plain"),

@@ -325,6 +325,8 @@ pub(crate) enum Stop {
 fn allowed_host(host: &str) -> bool {
     // GitHub's release downloads: the painting program (pictures.rs).
     if ["github.com", "release-assets.githubusercontent.com"].contains(&host) { return true; }
+    // Blender's own download server (blender.rs).
+    if host == "download.blender.org" { return true; }
     ["huggingface.co", "hf.co"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
@@ -576,6 +578,8 @@ fn copy_checked(from: &Path, to: &Path, file: &PackFile) -> Result<(), String> {
 
 pub fn remove(root: &Path, pack: &Pack) -> Result<(), String> {
     let folder = root.join(&pack.folder);
+    // Unpacked from the archive, so it goes with it.
+    if pack.id == crate::blender::PACK { crate::blender::forget(&folder)?; }
     for file in &pack.files {
         for path in [folder.join(&file.name), part_path(&folder, file)] {
             if path.exists() {
@@ -761,8 +765,8 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "videos", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
-            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "videos", "blender", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
+            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.id == crate::blender::PACK && p.license == "GPL-3.0-or-later" || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
                 assert_eq!(url.scheme(), "https");
@@ -770,6 +774,10 @@ mod tests {
                 assert!(!f.name.contains(['/', '\\', ':']) && !f.name.contains(".."));
                 if [crate::pictures::PACK, crate::pictures::VIDEO_PACK].contains(&p.id.as_str()) && f.name.ends_with(".zip") {
                     assert!(url.path().starts_with("/leejet/stable-diffusion.cpp/releases/download/master-920-2f88688/"));
+                    continue;
+                }
+                if p.id == crate::blender::PACK {
+                    assert!(f.url.starts_with("https://download.blender.org/release/Blender5.3/blender-5.3.1-") && p.pc_only && p.room > 0);
                     continue;
                 }
                 assert_eq!(url.host_str(), Some("huggingface.co"));
