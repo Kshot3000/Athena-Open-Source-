@@ -175,27 +175,35 @@ fn made_file(folder: &Path, id: &str, kind: &str) -> Result<PathBuf, String> {
 #[tauri::command]
 pub fn movie_ready(app: AppHandle) -> bool { packs::folder(&app, PACK).is_some() }
 
+#[cfg(any(target_os = "android", target_os = "ios"))]
+const PC_ONLY: &str = "Editing videos works on a PC.";
 /// The system's own file window. `kind` is "video" or "sound".
 #[tauri::command]
 pub async fn movie_pick(app: AppHandle, cutter: State<'_, Cutter>, kind: String) -> Result<Picked, String> {
-    let video = match kind.as_str() { "video" => true, "sound" => false, _ => return Err("Athena keeps no such file.".into()) };
-    let tools = tools(&app).await?;
-    let asking = app.clone();
-    let chosen = tauri::async_runtime::spawn_blocking(move || {
-        if video { crate::file_window::ask(&asking, "Choose videos").add_filter("Videos", &VIDEOS).blocking_pick_files().unwrap_or_default() }
-        // A song can also come out of a video.
-        else { crate::file_window::ask(&asking, "Choose the music").add_filter("Music and videos", &[&SOUNDS[..], &VIDEOS[..]].concat()).blocking_pick_file().into_iter().collect() }
-    }).await.map_err(|_| "The file window was closed.")?;
-    let mut picked = Picked { clips: Vec::new(), refused: Vec::new() };
-    for file in chosen.into_iter().take(MAX_CLIPS) {
-        let Ok(path) = file.into_path() else { continue };
-        let name = title_of(&path);
-        match look(&tools, &path).await {
-            Ok(facts) if if video { facts.width > 0 } else { facts.sound } => picked.clips.push(keep(&cutter, path, facts, name)?),
-            _ => picked.refused.push(name),
+    // The phone has no such file window; the page is for the PC.
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    { let _ = (app, cutter, kind); Err(PC_ONLY.into()) }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let video = match kind.as_str() { "video" => true, "sound" => false, _ => return Err("Athena keeps no such file.".into()) };
+        let tools = tools(&app).await?;
+        let asking = app.clone();
+        let chosen = tauri::async_runtime::spawn_blocking(move || {
+            if video { crate::file_window::ask(&asking, "Choose videos").add_filter("Videos", &VIDEOS).blocking_pick_files().unwrap_or_default() }
+            // A song can also come out of a video.
+            else { crate::file_window::ask(&asking, "Choose the music").add_filter("Music and videos", &[&SOUNDS[..], &VIDEOS[..]].concat()).blocking_pick_file().into_iter().collect() }
+        }).await.map_err(|_| "The file window was closed.")?;
+        let mut picked = Picked { clips: Vec::new(), refused: Vec::new() };
+        for file in chosen.into_iter().take(MAX_CLIPS) {
+            let Ok(path) = file.into_path() else { continue };
+            let name = title_of(&path);
+            match look(&tools, &path).await {
+                Ok(facts) if if video { facts.width > 0 } else { facts.sound } => picked.clips.push(keep(&cutter, path, facts, name)?),
+                _ => picked.refused.push(name),
+            }
         }
+        Ok(picked)
     }
-    Ok(picked)
 }
 
 /// One of her own films, from the Studio.
@@ -421,15 +429,20 @@ pub async fn read_movie(app: AppHandle, id: String, kind: String) -> Result<Resp
 /// Copies the finished file to where the owner says. None when they closed the window.
 #[tauri::command]
 pub async fn save_movie(app: AppHandle, id: String, kind: String, name: String) -> Result<Option<String>, String> {
-    let from = made_file(&made_folder(&app)?, &id, &kind)?;
-    let (name, known) = crate::made_file::checked_name(&name)?;
-    if known.0 != kind { return Err("Aegis refused: that file name cannot be used.".into()); }
-    tauri::async_runtime::spawn_blocking(move || {
-        let Some(picked) = crate::file_window::ask(&app, "Save what Athena made").set_file_name(&name).add_filter(known.1, &[known.0]).blocking_save_file() else { return Ok(None) };
-        let to = picked.into_path().map_err(|_| "That folder cannot be used.")?;
-        std::fs::copy(&from, &to).map_err(|_| "It could not be saved there. Check that the drive has free space.")?;
-        Ok(Some(title_of(&to)))
-    }).await.map_err(|_| "Saving was interrupted.")?
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    { let _ = (app, id, kind, name); Err(PC_ONLY.into()) }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let from = made_file(&made_folder(&app)?, &id, &kind)?;
+        let (name, known) = crate::made_file::checked_name(&name)?;
+        if known.0 != kind { return Err("Aegis refused: that file name cannot be used.".into()); }
+        tauri::async_runtime::spawn_blocking(move || {
+            let Some(picked) = crate::file_window::ask(&app, "Save what Athena made").set_file_name(&name).add_filter(known.1, &[known.0]).blocking_save_file() else { return Ok(None) };
+            let to = picked.into_path().map_err(|_| "That folder cannot be used.")?;
+            std::fs::copy(&from, &to).map_err(|_| "It could not be saved there. Check that the drive has free space.")?;
+            Ok(Some(title_of(&to)))
+        }).await.map_err(|_| "Saving was interrupted.")?
+    }
 }
 fn clear(folder: &Path, which: impl Fn(&str) -> bool) {
     for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
