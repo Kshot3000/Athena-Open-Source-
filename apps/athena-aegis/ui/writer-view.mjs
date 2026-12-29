@@ -92,7 +92,7 @@ export function createWriterView(root, host) {
     } catch (error) { made?.destroy(); sheet.remove(); throw error; }
   }
   function take(made, title, quiet = false) {
-    stopAsking(); editor?.destroy(); paper?.remove(); ({ editor, sheet: paper } = made); name = title; changed = false; tooBig = false; panel = ""; styled = ""; chosenZoom = false; opened = !quiet; ui.stage.scrollTo(0, 0); ui.count.textContent = "";
+    stopAsking(); editor?.destroy(); paper?.remove(); ({ editor, sheet: paper } = made); name = title; phone = null; delete view.athenaPhonePage; changed = false; tooBig = false; panel = ""; styled = ""; chosenZoom = false; opened = !quiet; ui.stage.scrollTo(0, 0); ui.count.textContent = "";
     editor.on("change", touched); editor.on("selectionChange", later); editor.on("error", error => console.warn("writer:", error)); editor.setHyperlinkChrome({ onPopover: ({ link: one }) => { if (one.kind === "external" && one.href && host.openPage) say(one.href.replace(/^mailto:/, "").slice(0, 120), "", { open: one.href }); } });
   }
   async function begin(how) {
