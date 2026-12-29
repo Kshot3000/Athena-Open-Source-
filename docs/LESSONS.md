@@ -34,6 +34,8 @@ Italian and Portuguese aloud once her voices for other languages are downloaded.
   me this document" teaches only from it.
 - Each lesson is a small constellation. A step's star is blue when it is ready,
   white when you have worked through it, and gold when you got its question right.
+  A finished lesson shows the whole figure, large. With six steps or more, a phone
+  or a small window shows the stars without their names.
 - **Explain it another way**, **Read it to me** and the Ask box work on the step
   you are reading. Asking interrupts the writing, which is then done again.
 - "What should I review?" or "quiz me on my lessons" goes over what is due. On
