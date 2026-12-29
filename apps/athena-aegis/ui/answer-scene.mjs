@@ -7,10 +7,11 @@
 // with its source and time. The chart is a real, readable chart: her stars
 // only light the line that is already there.
 
-import { aheadLabel, changeText, dayAhead, dayDetail, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
+import { aheadLabel, changeText, dayAhead, dayDetail, dayShort, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
 import { AIR_SOURCE, airPicture } from "./air.mjs";
 import { bothWays, figure, inWords, moneyName, sharedWords } from "./money-abroad.mjs";
 import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
+import { LOCALE } from "./language.mjs";
 
 export const RIBBON = 128;    // points of the line her stars follow
 const TILES = 7;              // days shown
@@ -27,7 +28,7 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
       big: degrees(ahead ? ahead.high : item.temp, f), under: ahead ? aheadLabel(item, ahead, when) : sky.label, way: "", facts: ahead ? dayDetail(data.place, item, ahead) : weatherDetail(data.place, item), source: from("Open-Meteo"),
       line: { name: "Temperature, next 24 hours", values: item.hours.map(h => h.temp), rest: 0, format: v => degrees(v, f),
         label: i => `${hour(i)}${item.hours[i].rain === null ? "" : `, ${Math.round(item.hours[i].rain)}% wet`}`, ends: item.hours.length > 1 ? ["Now", hour(item.hours.length - 1)] : [] },
-      days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? placeTime(day.time, item.offset, { weekday: "short" }) : "Today", ...skyFor(day.code),
+      days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? dayShort(day.time, item.offset, LOCALE) : "Today", ...skyFor(day.code),
         high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "", asked: !!i && asked.includes(i) })),
     };
   }
@@ -51,7 +52,7 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
   }
   if (kind === "fx") {
     return {
-      kind, sky: null, title: inWords(item.amount, item.from), note: "", big: figure(item.value, item.to), under: moneyName(item.to, item.value), way: "",
+      kind, pairs: true, sky: null, title: inWords(item.amount, item.from), note: "", big: figure(item.value, item.to), under: moneyName(item.to, item.value), way: "",
       facts: [...bothWays(item), ["As of", stamp(item.time)]], source: `${from(item.source)}.${sharedWords(item) || " Banks and card companies usually give a little less."}`,
       line: { name: `1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}`, values: item.line, rest: item.line.length - 1, format: value => figure(value, item.other),
         label: i => i === item.line.length - 1 ? "Latest" : "Latest session", ends: [`1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}, latest session`, ""] },
@@ -81,8 +82,8 @@ export function createScene(box, sky, { close, more, talk }) {
     const head = make("header"), shut = button("×", close, "oly-round"), big = make("p", "scene-big", scene.big), under = make("p", "scene-under", scene.under);
     shut.setAttribute("aria-label", "Close this answer");
     head.append(make("h2", "", scene.title), make("small", "", scene.note), shut);
-    under.dataset.way = scene.way; big.toggleAttribute("data-word", !!scene.word);
-    const facts = make("dl", "scene-facts");
+    under.dataset.way = scene.way; big.toggleAttribute("data-word", !!scene.word); big.style.setProperty("--figures", scene.big.length);
+    const facts = make("dl", "scene-facts"); facts.toggleAttribute("data-pairs", !!scene.pairs);
     for (const [name, value] of scene.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
     // The big number says it; the full sentence is what she speaks. Asked when
     // the rain stops, only the sentence answers, so it stands there to read.
@@ -103,7 +104,8 @@ export function createScene(box, sky, { close, more, talk }) {
       scene.days.forEach((day, i) => {
         const tile = make("li");
         tile.style.setProperty("--i", i); tile.toggleAttribute("data-asked", !!day.asked);
-        tile.append(make("span", "", day.name), skyMark(day.icon), make("span", "sr-only", day.label), degreesOf(day), make("small", "", day.rain));
+        const name = make("span", "", day.name); name.translate = !i;
+        tile.append(name, skyMark(day.icon), make("span", "sr-only", day.label), degreesOf(day), make("small", "", day.rain));
         days.append(tile);
       });
       parts.push(days);
