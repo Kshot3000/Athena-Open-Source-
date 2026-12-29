@@ -51,5 +51,5 @@ things, and where they stand.
 2026-12-28, on Linux: Blender 5.3.1 and 4.2.23 built a scene, a film and the
 files, and the official Windows archive was unpacked by the app's own code. Its
 `blender.exe` started under Wine with the app's options and saved the scene, then
-stopped at a function that Wine lacks. **Not yet seen on a real PC**: row 4.321
+stopped at a function that Wine lacks. **Not yet seen on a real PC**: row 4.322
 of [PC_TEST.md](PC_TEST.md).
