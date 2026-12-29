@@ -56,7 +56,10 @@ const titled = name => name.replace(/(^|[\s(-])(\p{Ll})/gu, (_, before, letter) 
 /** "Play Joy to the World": asked after the owner's own music files and the instruments, which come first. */
 export function parseSongRequest(content) {
   const text = String(content ?? "").toLowerCase().replace(/[’]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").trim().replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|for me|for us)$/, "");
-  const hit = /^(?:play|let me hear|i want to hear|put on)(?: me| us)? (.+?)(?: on (?:the )?(piano|harp|guitar|xylophone|flute|cello))?$/.exec(text), song = hit && findSong(hit[1]); return song ? { song: song.id, play: true, ...hit[2] ? { instrument: hit[2] } : {} } : null;
+  const hit = /^(?:play|let me hear|i want to hear|put on)(?: me| us)? (.+?)(?: on (?:the )?(piano|harp|guitar|xylophone|flute|cello))?$/.exec(text), song = hit && findSong(hit[1]);
+  // "Play some hymns": the ones she has, to choose from.
+  if (hit && !song) for (const [kind, words] of SETS) if ((kind === "hymns" || kind === "children") && new RegExp(`^(?:(?:some|a|an|the|old|nice|good|few|any) )*(?:${words}|(?:church )?hymn|nursery rhyme)$`).test(hit[1])) return { song: "", kind };
+  return song ? { song: song.id, play: true, ...hit[2] ? { instrument: hit[2] } : {} } : null;
 }
 export function songbookAnswer({ song, play, guitar, kind, missing }) {
   if (missing) return `I don't have the sheet music for ${missing}. I keep ${SONGS.length} old songs that belong to everyone, and newer songs still belong to their writers. If you have it as an ABC file, press Open a file.`;

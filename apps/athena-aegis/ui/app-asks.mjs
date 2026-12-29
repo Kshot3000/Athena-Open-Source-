@@ -85,9 +85,14 @@ export function parseAppRequest(content) {
   if (WINDOW.test(text) && !/^(?:go|restart|shut (?:down|off)|turn (?:yourself )?off)$/i.test(text)) return { do: "window" };
   return null;
 }
+/** YouTube's own search page for these words, which are the owner's. */
+export const videoSearch = words => ({ name: "YouTube", address: `https://www.youtube.com/results?search_query=${encodeURIComponent(words)}`, known: true });
+const VIDEOS = "(?:you ?tube)(?: videos?)?", FOR_VIDEO = new RegExp(`^${LEAD}(?:(?:search|look(?: on)?|check|browse) ${VIDEOS} for|you ?tube) (.{2,80}?)${TAIL}$`, "i"), ON_VIDEO = new RegExp(`^${LEAD}(?:play|find|search(?: for)?|look(?: up| for)|watch|show(?: me)?|open|put on|get|listen to)(?: me| us)? (.{2,80}?) (?:on|in|from) ${VIDEOS}${TAIL}$`, "i");
 /** {name, address, known} for "open YouTube" or "go to bbc.com", or null. */
 export function parsePageRequest(content) {
-  const text = tidy(content), said = text.length <= 110 && PAGE.exec(text)?.[1].toLowerCase();
+  const text = tidy(content), video = text.length <= 110 && (FOR_VIDEO.exec(text) ?? ON_VIDEO.exec(text))?.[1].replace(/^(?:some|a|an|the) (?=(?:videos?|music|songs?)\b)/i, "").replace(/[“”"]/g, "");
+  if (video && !/^(?:it|this|that|them|something|anything|a video|videos?|music|songs?|channel|premium|shorts|tv|kids|history|my .*|what's .*|not .*)$/i.test(video) && !/^(?:is|was|has|won't|isn't|doesn't|keeps|channel|premium|account)\b/i.test(video)) return videoSearch(video);
+  const said = text.length <= 110 && PAGE.exec(text)?.[1].toLowerCase();
   if (!said) return null;
   const known = SITES.get(said) ?? SITES.get(said.replace(/\.com$/, ""));
   if (known) return { name: said.replace(/\.com$/, "").replace(/(?:^| )[a-z]/g, letter => letter.toUpperCase()).replace(/^(?:Bbc|Cnn|Espn|Imdb)/, word => word.toUpperCase()).replace("Youtube", "YouTube").replace("Ebay", "eBay").replace("Tiktok", "TikTok").replace("Linkedin", "LinkedIn").replace("Whatsapp", "WhatsApp").replace("Github", "GitHub").replace("Duckduckgo", "DuckDuckGo"), address: known, known: true };

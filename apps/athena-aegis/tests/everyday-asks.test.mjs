@@ -31,11 +31,13 @@ test("everyday wording becomes the plain request a view knows", () => {
 });
 test("conversation is left alone, and so are requests that only look alike", () => {
   for (const ask of ["where is my phone", "where's John", "take me through the plan", "how far along is Chicago", "what does it look like",
-    "how do I find Orion Pharma's phone number and call them about my order", "draw a conclusion", "I like chess", "what is a stock market", "play Bohemian Rhapsody", "is there a fire extinguisher in my kitchen",
+    "how do I find Orion Pharma's phone number and call them about my order", "draw a conclusion", "I like chess", "what is a stock market", "is there a fire extinguisher in my kitchen",
     "how do I put out a grease fire", "what do people think of me", "show me flights to Denver", "are there any fire stations near me", "put on your thinking cap", "when is the game", "what star sign am I", "line one\nwhere is Peru"]) {
     assert.equal(plainView(ask), ask);
     assert.equal(routeOf(ask, new Date(2026, 11, 22, 13)), null, ask);
   }
+  // Never a piece of her own; since MUSIC-TALK-1 she says that she has no such song.
+  assert.equal(plainView("play Bohemian Rhapsody"), "play Bohemian Rhapsody"); assert.equal(routeOf("play Bohemian Rhapsody", new Date(2026, 11, 22, 13)), "musicwanted");
   // Never a town on the globe; since WHERE-TO-1 her settings open.
   assert.equal(plainView("Take me to Settings"), "Take me to Settings"); assert.equal(routeOf("Take me to Settings", new Date(2026, 11, 22, 13)), "app");
   // Never a place on the globe; since NEAR-ME-1 the street map answers it.
