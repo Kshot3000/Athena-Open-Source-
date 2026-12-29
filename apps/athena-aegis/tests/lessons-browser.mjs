@@ -28,6 +28,21 @@ async function answer(prompt) {
   return STEPS[Number(/Teach step (\d+)/.exec(prompt)[1]) - 1][1];
 }
 const app = await launch(process.argv[2] ?? "lessons-captures", { answer });
+/** LESSON-LOOK-1: the lesson's name, its stars and their names keep off each other, and nothing runs past the edge. */
+async function clear(page, label) {
+  const { clash, past } = await page.evaluate(() => {
+    const box = node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+    const all = [["name", box(document.querySelector(".lessons-head h3"))], ["words", document.querySelector(".lessons-body").getBoundingClientRect()]];
+    for (const [i, star] of [...document.querySelectorAll(".lessons-star")].entries()) {
+      const { left, right, top, bottom } = star.getBoundingClientRect(), x = (left + right) / 2, y = (top + bottom) / 2, reach = parseFloat(getComputedStyle(star.querySelector("i"), "::before").width) / 2, name = star.querySelector("span");
+      all.push([`star ${i}`, { left: x - reach, right: x + reach, top: y - reach, bottom: y + reach }]);
+      if (name.checkVisibility()) all.push([`star name ${i}`, name.getBoundingClientRect()]);
+    }
+    const meet = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    return { clash: all.flatMap(([one, a], i) => all.slice(i + 1).filter(([, b]) => meet(a, b)).map(([two]) => `${one} and ${two}`)), past: all.filter(([, a]) => a.left < 0 || a.right > innerWidth).map(([one]) => one) };
+  });
+  assert.deepEqual(clash, [], `${label}: on top of each other`); assert.deepEqual(past, [], `${label}: past the edge`);
+}
 const option = (page, words) => page.locator(".lessons-options button", { hasText: words });
 
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
@@ -39,7 +54,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   assert.match(await page.textContent(".lessons-page"), /Planning your lesson|Waiting/);
   release?.(); hold = null;
   await page.waitForSelector(".lessons-question"); await page.waitForTimeout(900);
-  assert.equal(await page.locator(".lessons-star").count(), 4); await shot(`${label}-step`);
+  assert.equal(await page.locator(".lessons-star").count(), 4); await clear(page, label); await shot(`${label}-step`);
   if (llm) { await page.waitForFunction(() => [...document.querySelectorAll(".lessons-star")].every(s => s.dataset.state === "ready")); console.log(await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("athena.lessons.v1")), null, 1))); await context.close(); continue; }
   // Ask about the step, and have it explained again. Typing survives a redraw.
   await page.fill("[data-keep=ask]", "Will the Sun become one?"); await page.press("[data-keep=ask]", "Enter"); await page.waitForSelector("text=would keep circling it");
@@ -57,6 +72,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   assert.match(await page.textContent(".lessons-done"), /You finished Black Holes3 of 4 questions right.*tomorrow/); await shot(`${label}-finished`);
   assert.deepEqual(await page.locator(".lessons-star").evaluateAll(stars => stars.map(s => s.dataset.state)), ["seen", "gold", "gold", "gold"]);
   assert.deepEqual(await tooWide(page, "#lessons, #lessons .lessons-body, #lessons .pulse-bar, .lessons-options button"), []);
+  await clear(page, label);
   if (label === "phone") { // WORDS-FIRST-1: the title and the stars leave the screen to the lesson.
     await page.click(".lessons-star >> nth=0"); const from = await page.evaluate(() => document.querySelector(".lessons-body").getBoundingClientRect().top); assert.ok(from < 190, `the words begin at ${from}`);
     assert.ok(await page.evaluate(() => document.querySelector(".lessons-star").getBoundingClientRect().height) >= 44);
@@ -81,5 +97,16 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.click(".lessons-body .lessons-remove"); await page.click("text=Delete for good?"); assert.equal(await page.evaluate(() => localStorage.getItem("athena.lessons.v1")), null);
   assert.deepEqual(errors, []); await context.close();
 }
+// The longest lesson, nine steps, on a small phone and in a small window: its stars still fit, on the way and when it is finished.
+const nine = JSON.stringify({ v: 1, lessons: [{ id: "nine", brief: "the history of the Roman Empire", title: "The Roman Empire from beginning to end", made: new Date().toISOString(),
+  steps: Array.from({ length: 9 }, (_, i) => ({ heading: `Extraordinary developments, part ${i + 1}`, covers: "one idea", text: ["Rome began as a small town on a river."], state: "done", seen: i !== 4 })) }] });
+await Promise.all([["narrow", { ...PHONE, viewport: { width: 360, height: 740 } }], ["window", { viewport: { width: 1100, height: 700 } }], ["wide", DESKTOP]].map(async ([label, options]) => {
+  const { page, errors, shot, context } = await app.open(options, { storage: { "athena.lessons.v1": nine } });
+  await openAbility(page, "nav-lessons"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(900);
+  if (label === "narrow") await page.click("[data-lessons=browse]");
+  await page.click(".lessons .pulse-story"); await page.waitForSelector(".lessons-star >> nth=8"); await clear(page, `${label}, nine steps`); await shot(`${label}-nine`);
+  await page.click(".lessons-page .lessons-gold"); await page.waitForSelector(".lessons-done"); await clear(page, `${label}, nine finished`); await shot(`${label}-nine-finished`);
+  assert.deepEqual(errors, []); await context.close();
+}));
 await app.close();
 console.log(`Lessons: every check passed. The captures are in ${app.out}`);

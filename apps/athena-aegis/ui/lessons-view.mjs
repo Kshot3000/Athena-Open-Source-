@@ -149,7 +149,7 @@ export function createLessons(root, host) {
   // ── The constellation ─────────────────────────────────────────
   function renderSky() {
     const steps = lesson?.steps ?? [], points = figure(lesson?.id ?? "", steps.length), ns = "http://www.w3.org/2000/svg", lines = document.createElementNS(ns, "svg");
-    lines.setAttribute("aria-hidden", "true");
+    lines.setAttribute("aria-hidden", "true"); ui.sky.style.setProperty("--steps", steps.length); root.toggleAttribute("data-many", steps.length > 5);
     points.slice(1).forEach((to, i) => {
       const line = document.createElementNS(ns, "line"), from = points[i];
       for (const [name, value] of [["x1", from.x], ["y1", from.y], ["x2", to.x], ["y2", to.y]]) line.setAttribute(name, `${value}%`);
@@ -319,7 +319,7 @@ export function createLessons(root, host) {
     if (!root.open) return;
     if (lesson && !teacher.lessons.includes(lesson)) { lesson = null; at = 0; }
     if (review) review.items = review.items.filter((item, i) => i < review.at || teacher.lessons.includes(item.lesson));
-    const page = review ? "review" : lesson ? "lesson" : place.page; root.dataset.page = page; root.dataset.any = String(teacher.lessons.length > 0);
+    const page = review ? "review" : lesson ? "lesson" : place.page; root.dataset.page = page; root.dataset.any = String(teacher.lessons.length > 0); root.toggleAttribute("data-finished", page === "lesson" && at < 0 && lesson.steps.length > 0);
     // Redraw the page only when it changed: the owner may be typing in it.
     renderSide();
     const stamp = JSON.stringify([page, place.course?.id, place.subject?.id, page === "lesson" ? "" : teacher.lessons.map(each => [each.course?.id, each.steps.length > 0]), voices?.speaks, lesson?.id, at, lesson?.title, lesson?.problem, lesson?.reason, lesson?.steps.map(s => [s.state, s.seen, s.last]), talking, confirming]);
