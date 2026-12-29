@@ -9,7 +9,7 @@
  * the calendar holds something for them. Pure: no page and no model, and every
  * function takes `now`.
  */
-import { clockWords, dayName, dayStart, eventWords, findEvents, leftover, plainTitle, readSpan, readWhen, sameDay, timeWords, within } from "./calendar-source.mjs";
+import { clockWords, dayName, dayStart, eventWords, findEvents, hasDay, leftover, plainTitle, readSpan, readWhen, sameDay, timeWords, within } from "./calendar-source.mjs";
 import { CLOCK_WORDS, parseClock } from "./reminder-times.mjs";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -102,6 +102,8 @@ const LOOSE = /^(?:what(?:'s| is) (?:on|happening|going on|up)|what(?:'s| is) th
 const HOLIDAYS = /^(?:christmas|xmas|new year|easter|thanksgiving|halloween|hanukkah|ramadan|eid|diwali|valentine|(?:mother|father|labor|memorial|independence|veterans|president)s?'?s? ?day|sunset|sunrise|spring|summer|fall|autumn|winter)\b/i;
 const NAME = "(?:my |the |our |that )?(.{2,60}?)";
 const TELL = [
+  ["what", /^(?:what|who)(?:'s| is) (?:my|our|the) (.{2,60}?)(?: (?:with|about|for))?$/i],
+  ["yes", new RegExp(`^(?:is|are) ${NAME} still (?:on|happening|going ahead|scheduled|planned|a go)$`, "i")],
   ["yes", new RegExp(`^(?:did|have) (?:i|we|you)(?: already)? (?:put|add(?:ed)?|saved?|enter(?:ed)?|book(?:ed)?) ${NAME} (?:on|to|in) ${CAL}$`, "i"), true],
   ["yes", new RegExp(`^(?:is|are) ${NAME} (?:already |still )?(?:on|in) ${CAL}$`, "i"), true],
   ["yes", new RegExp(`^(?:do i|do we|have i got|have we got|did i have)(?: still)?(?: have)?(?: got)? (?:an? |any )?${NAME}(?: (?:scheduled|planned|coming up|booked))?$`, "i")],
@@ -112,8 +114,26 @@ const TELL = [
   ["when", new RegExp(`^(?:when|what time|what day|which day|what date)(?:'s| is| are| does| do) ${NAME}(?: (?:start|begin|at|on|scheduled(?: for)?|set for|supposed to be))?$`, "i")],
   ["when", new RegExp(`^(?:when|what time|what day|which day) (?:do i|do we|am i|are we) (?:have |see |seeing |meet |meeting |having |go to |going to |visit |visiting |get |getting )?(?:to (?:see|meet|go to|be at) )?(?:an? )?${NAME}$`, "i")],
 ];
-/** The words of a name and the day said with it: "lunch with Mara tomorrow". */
+// CAL-HOUR-1: "my 3pm", "the 3 o'clock meeting", "lunch at noon": the hour is part of what it is called.
+const HOUR_SAID = new RegExp(`(?:(?<=^|\\s)at )?(?<![\\w:.$])${CLOCK_WORDS}(?![\\w:%])`, "gi"), HOUR_SIGN = /^at |\d ?[ap]\.?m\b|\d[:.]\d|clock|noon|midday|midnight|past|quarter|half/i;
+/** The hour in a name, and the name without it: { at: { minutes, sure }, rest }, or null. "My 3 day trip" has none. */
+export function hourIn(text) {
+  for (const m of flat(text).matchAll(HOUR_SAID)) {
+    const clock = HOUR_SIGN.test(m[0]) ? parseClock(m[0]) : null; if (!clock) continue;
+    return { at: { minutes: clock.hour * 60 + clock.minute, sure: clock.explicit || clock.hour > 12 }, rest: flat(`${m.input.slice(0, m.index)} ${m.input.slice(m.index + m[0].length)}`) };
+  }
+  return null;
+}
+/** Whether something starts at that hour. A bare 3 is either one. */
+export const startsAt = (e, at) => { const minutes = e.start.getHours() * 60 + e.start.getMinutes(); return !e.allDay && (minutes === at.minutes || !at.sure && minutes % 720 === at.minutes % 720); };
+/** "My 3pm", "the 3pm meeting", "the one at 3": nothing but the hour tells which one. */
+export const onlyHour = what => /^(?:(?:my|the|our) )?(?:appointment|meeting|event|booking|thing|one)?$/i.test(flat(what));
+const hourWords = at => (at.sure ? clockWords(new Date(2000, 0, 1, 0, at.minutes)) : clockWords(new Date(2000, 0, 1, 0, at.minutes)).replace(/ [ap]m$/, ""));
+
+/** The words of a name and the day and hour said with it: "lunch with Mara tomorrow", "my 3pm". */
 export function named(text, now) {
+  const hour = hourIn(text);
+  if (hour) { const day = hasDay(hour.rest, now); return { what: flat(day ? readWhen(hour.rest, now).rest : hour.rest).replace(/^(?:an?|my|the|our)(?: |$)/i, ""), day, span: null, at: hour.at }; }
   const when = readWhen(text, now), day = when && (when.allDay || when.guessed || when.day) ? when.day ?? dayStart(when.start) : null, week = !day && /\b(?:this|next) (?:week|month)$|\bthis weekend$/i.exec(text), span = week ? readSpan(week[0], now) : null;
   return { what: flat(day ? when.rest : week ? text.slice(0, week.index) : text).replace(/^(?:an?|my|the) /i, ""), day, span };
 }
@@ -130,9 +150,11 @@ export function parseCalendarAsk(content, now = new Date(), events = []) {
   const loose = LOOSE.exec(ask);
   // "What's happening today" may be the news, and "what's on tonight" the television.
   if (loose) { const span = loose[1].trim() ? spanIn(loose[1], now) : null; return span && (!/happening|going on|up/i.test(ask) || span.from >= dayStart(now, 1) || span.to - span.from > 2 * DAY) && within(events, span.from, span.to).length ? { do: "look", span } : null; }
+  // "What's at 3" and "what's tomorrow at 3", when something is there.
+  const then = /^what(?:'s| is)(?: there)? ((?:at \S|.{3,20} at \S).*)$/i.exec(ask), when = then && spanIn(then[1], now); if (when?.point && within(events, when.from, when.to).length) return { do: "look", span: when };
   for (const [tell, pattern, surely] of TELL) {
     const m = pattern.exec(turned); if (!m) continue;
-    const { what, day, span } = named(m[1], now); if (!what && !day || HOLIDAYS.test(what) || /^(?:it|that|this|them|there|here|he|she|they|one)$/i.test(what)) continue;
+    const { what, day, span, at } = named(m[1], now); if (at) { const asked = hourAsk(ask, tell, { what, day, at }, events, now, surely); if (asked) return asked; continue; } if (tell === "what" || !what && !day || HOLIDAYS.test(what) || /^(?:it|that|this|them|there|here|he|she|they|one)$/i.test(what)) continue;
     const found = about(events, what, now, day, span), calls = new RegExp(`\\b${THING}$`, "i").test(what);
     // "How long is the flight" and "where is the dentist" may ask about the world: then only with "my", or with a place noted.
     const mine = surely || calls || /\b(?:my|our)\b/i.test(ask) || tell === "where" && / (?:am i|do i) /i.test(ask);
@@ -142,8 +164,19 @@ export function parseCalendarAsk(content, now = new Date(), events = []) {
   }
   return null;
 }
+/** A question about "my 3pm". When only the hour tells which one, it has to be the owner's, or be there. */
+function hourAsk(ask, tell, { what, day, at }, events, now, surely = false) {
+  if (!/\b(?:my|our|the)\b/i.test(ask)) return null;
+  return about(events, what, now, day, null, at).length || surely || onlyHour(what) && /\b(?:my|our)\b/i.test(ask) ? { do: "about", tell: tell === "what" ? "when" : tell, what, day, at } : null;
+}
 /** Those a name means. "The meeting" alone is every one that is called so, or else what comes next with an hour. */
-export function about(events, what, now, day = null, span = null) {
+export function about(events, what, now, day = null, span = null, at = null) {
+  if (at) {
+    // "My 3pm" is today's, or else tomorrow's. One that is further off is not taken for it: see hourReply.
+    const bare = onlyHour(what), hits = (bare ? events.filter(e => e.end > now && (day ? sameDay(e.start, day) : e.start < dayStart(now, 2))) : about(events, what, now, day, span)).filter(e => startsAt(e, at)).sort((a, b) => a.start - b.start);
+    const kind = flat(what).toLowerCase(), called = bare && /^(?:appointment|meeting|event|booking)$/.test(kind) ? hits.filter(e => e.title.toLowerCase().includes(kind)) : [], first = called[0] && sameDay(called[0].start, hits[0].start) ? called : hits;
+    return first.filter(e => sameDay(e.start, first[0].start));
+  }
   const inside = e => !span || e.start < span.to && e.end > span.from, plain = new RegExp(`^(?:next )?${THING}s?$`, "i").test(flat(what));
   if (plain) { const kind = flat(what).toLowerCase().replace(/^next /, "").replace(/s$/, ""), ahead = events.filter(e => e.end > now && inside(e) && (!day || sameDay(e.start, day))).sort((a, b) => a.start - b.start), called = ahead.filter(e => e.title.toLowerCase().includes(kind)); return called.length ? called : kind === "event" || kind === "appointment" ? ahead.filter(e => !e.allDay) : []; }
   // Whole words: "it" is not in "Visit".
@@ -163,7 +196,7 @@ export function spanWords(ms) {
 const NO = { yes: "No, I can't find", when: "I can't find", where: "I can't find", until: "I can't find", long: "I can't find", end: "I can't find" };
 /** One answer about one thing. `found` is what the name means, the soonest first. */
 export function aboutReply(found, request, now) {
-  const { tell, what, day, span } = request, name = what || dayName(day, now);
+  const { tell, what, day, span } = request, name = what || (day ? dayName(day, now) : "");
   if (!found.length && new RegExp(`^${THING}s?$`, "i").test(what)) return `${tell === "yes" ? "No, there" : "There"} is no ${what.toLowerCase().replace(/s$/, "")} on your calendar${day ? ` ${dayName(day, now)}` : span ? ` ${span.label}` : ""}.`;
   if (!found.length) return `${NO[tell]} “${name}” on your calendar${day && what ? ` ${dayName(day, now)}` : span ? ` ${span.label}` : ""}.`;
   // One that repeats is one thing: its next day stands for it.
@@ -175,6 +208,12 @@ export function aboutReply(found, request, now) {
   const yes = tell === "yes" ? "Yes. " : "";
   if (each.length === 1) return e.every ? `${yes}${plainTitle(eventWords({ ...e, one: false }, now))}. The next one is ${dayName(e.start, now)}.` : `${yes}${words}.`;
   return `${yes}There are ${each.length}:\n${each.slice(0, 6).map(one => `- ${plainTitle(eventWords({ ...one, one: true }, now))}`).join("\n")}`;
+}
+/** Nothing starts at the hour that was said: { say, event }, with what comes next at that hour. */
+export function hourReply(events, { what, day, at }, now) {
+  const name = flat(what).toLowerCase().replace(/^(?:thing|one)$/, ""), none = `There is ${name ? `no ${name}` : "nothing"} at ${hourWords(at)} on your calendar${day ? ` ${dayName(day, now)}` : !name || onlyHour(name) || /^calls?$/.test(name) ? " today or tomorrow" : ""}.`;
+  const next = events.filter(e => e.start > now && startsAt(e, at)).sort((a, b) => a.start - b.start)[0]; if (!next) return { say: none, event: null };
+  return { say: `${none} The next thing at that hour is ${plainTitle(eventWords({ ...next, one: true }, now))}.`, event: next };
 }
 /** The next thing, and where it is or how long until then. */
 export function nextAbout(events, now, tell) {

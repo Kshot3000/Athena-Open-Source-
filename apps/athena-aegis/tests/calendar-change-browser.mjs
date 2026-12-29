@@ -65,4 +65,13 @@ async function room(options, more) {
   const { page, errors, told, steps, shot } = await room(PHONE);
   await told("add dentist friday at 2", /Dentist/); await told("reschedule the dentist", /When should it be/); assert.equal((await steps()).length, 3); assert.deepEqual(await tooWide(page, "#messages .message, #messages .message-action-next"), []); await shot("phone"); assert.deepEqual(errors, []); await page.close();
 }
+for (const [name, options] of [["pc", PC], ["phone", PHONE]]) { // CAL-HOUR-1: by the hour, with another meeting on the same day.
+  const { page, errors, shot, told, steps, press, held } = await room(options);
+  for (const said of ["add dentist today at 3", "add meeting with Bob today at 5", "add flight to Denver saturday at 9:30am"]) await told(said, /It is on your calendar/);
+  await told("when is my 3pm", /^Dentist, today from 3 pm to 4 pm\.$/); await told("move my 3pm meeting to 4", /^Changed\. It is on your calendar: Dentist, today from 4 pm to 5 pm\.$/); await told("push it back 30 minutes", /from 4:30 pm to 5:30 pm\. That is at the same time as Meeting with Bob/); await press("Change it back", /Dentist, today from 4 pm to 5 pm/);
+  await told("cancel my 4pm appointment", /^It is off your calendar: Dentist, today/); assert.deepEqual(await held(), ["Flight to Denver 26. 9", "Meeting with Bob 23. 17"]); await press("Put it back", /^Put back\./);
+  await told("add 30 minutes to my meeting", /Meeting with Bob, today from 5 pm to 6:30 pm/); await told("my flight is delayed by 2 hours", /Flight to Denver, on Saturday from 11:30 am/); await told("the dentist moved my appointment to monday", /Dentist, on Monday from 4 pm to 5 pm/); await shot(`hour-${name}`);
+  await told("remind me to call Mom today at 2pm", /I will remind you/); await told("cancel my 2pm", /^There is nothing at 2 pm on your calendar today or tomorrow\. There is a reminder today at that hour: call Mom\.$/); await told("cancel my 11:30", /The next thing at that hour is Flight to Denver/); await told("cancel it", /off your calendar: Flight to Denver/); await shot(`hour-none-${name}`);
+  assert.equal((await steps()).length, 1); assert.deepEqual(await tooWide(page, "#messages .message, #messages .message-action-next"), []); assert.deepEqual(errors, []); await page.close();
+}
 await app.close(); console.log("Calendar change: every check passed.");

@@ -8,33 +8,42 @@
  * about, which is what "it" means. Pure: every function takes `now`.
  */
 import { dayName, glue, hasDay, leftover, readWhen, sameDay, split, timeWords, within } from "./calendar-source.mjs";
-import { about, named, spanIn } from "./calendar-talk.mjs";
+import { about, named, onlyHour, spanIn } from "./calendar-talk.mjs";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 export const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|also|oh|btw|by the way|actually|sorry|wait|no|well|then|oops)[, ]+)*(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:(?:i need (?:you )?to|i want (?:you )?to|i have to|i'd like (?:you )?to|let's|just|it (?:looks|seems) like|turns out|i (?:just )?(?:heard|found out)(?: that)?)[, ]+)?/i;
 export const TAIL = /(?:,? (?:please|thanks|thank you|for me|ok|okay|then))+$/i;
 const NOT = /\b(?:reminders?|timers?|alarms?|lists?|chats?|files?|folders?|windows?|tabs?|notes?|music|songs?|volume|voice|language|theme|routine|order|subscription|subject)\b/i, NOT_NAME = /^(?:quits|off|(?:a|the) (?:day|night|draw|shot)|even|me|you|us|them|him|her)$/i;
-const IT = /^(?:it|that|this|that one|this one)$/i, NAME = "(?:my |the |our |that |this |tomorrow's |today's )?(.{2,60}?)";
+const IT = /^(?:it|that|this|that one|this one)$/i, NAME = "(?:my |the |our |that |this )?(.{2,60}?)";
 
 // ── Amounts ─────────────────────────────────────────────────────
 const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, "a couple of": 2, "a couple": 2, "a few": 3 };
-const AMOUNT = "((?:half an hour|an hour and a half|(?:an?|one|two|three|four|five|six|a couple(?: of)?|a few|\\d{1,3}(?:\\.5)?) (?:and a half )?(?:minutes?|mins?|hours?|hrs?|days?|weeks?)(?: and a half)?))";
+const AMOUNT = "((?:half an hour|a half[- ]hour|half hour|an hour and a half|(?:an?|one|two|three|four|five|six|a couple(?: of)?|a few|\\d{1,3}(?:\\.5)?) (?:and a half )?(?:minutes?|mins?|hours?|hrs?|days?|weeks?)(?: and a half)?))";
 /** "An hour and a half" as { ms } or, for days and weeks, { days }. */
 export function amountIn(text) {
-  const said = flat(text).toLowerCase(); if (said === "half an hour") return { ms: 30 * MIN };
+  const said = flat(text).toLowerCase(); if (/^(?:half an hour|(?:a )?half[- ]hour)$/.test(said)) return { ms: 30 * MIN };
   const m = /^(.+?) (and a half )?(min|hour|hr|day|week)\w*( and a half)?$/.exec(said); if (!m) return null;
   const n = (NUMBER[m[1]] ?? Number(m[1])) + (m[2] || m[4] ? .5 : 0); if (!(n > 0)) return null;
   return m[3] === "min" ? { ms: n * MIN } : /^h/.test(m[3]) ? { ms: n * HOUR } : { days: Math.round(n * (m[3] === "week" ? 7 : 1)) };
 }
 
 // ── How it is said ──────────────────────────────────────────────
-const LATER = "push|delay|postpone|put", EITHER = "move|shift|bring|reschedule|make|change";
+const LATER = "push|delay|postpone|put|bump", EITHER = "move|shift|bring|reschedule|make|change";
 const SHIFT = new RegExp(`^(${LATER}|${EITHER}) ${NAME}(?: (back|up|forward|forwards|out|ahead|down))?(?: by)? ${AMOUNT}(?: (later|earlier|back|forward|forwards|up|sooner|ahead|out))?$`, "i");
-const MOVE = new RegExp(`^(?:move|push|reschedule|change|shift|bring|switch|postpone|delay|put) ${NAME}(?: (?:back|up|forward|out|ahead|over))? (?:to|until|till|for|at|on)(?: be)? (.+)$`, "i");
+const MOVE = new RegExp(`^(?:move|push|bump|reschedule|change|shift|bring|switch|postpone|delay|put) ${NAME}(?: (?:back|up|forward|out|ahead|over))? (?:to|until|till|for|at|on)(?: be)? (.+)$`, "i");
 const RESCHEDULE = new RegExp(`^(?:reschedule|postpone|push back|move|change the (?:time|day|date) (?:of|for)) ${NAME}(?: back)?$`, "i");
-const MOVED = new RegExp(`^${NAME} (?:(?:has|have|had|'s)? ?(?:been |just )?(?:got |gotten |was |is |are |were )?(?:just |being |been )?(?:moved|pushed|rescheduled|changed|postponed|delayed|switched)(?: (?:back|up|forward|over))? (?:to|until|till|for)|(?:is|are) now(?: (?:at|on))?) (.+?)(?: instead| now)?$`, "i");
+const MOVED = new RegExp(`^${NAME} (?:(?:has|have|had|'s)? ?(?:been |just )?(?:got |gotten |was |is |are |were )?(?:just |being |been )?(?:moved|pushed|bumped|rescheduled|changed|postponed|delayed|switched)(?: (?:back|up|forward|over))? (?:to|until|till|for)|(?:is|are) now(?: (?:at|on))?) (.+?)(?: instead| now)?$`, "i");
 const IS_AT = new RegExp(`^${NAME} (?:is|are|'s) (?:actually |really )?((?:at|on|this|next|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:from )?\\d).*?)( instead| now)?$`, "i");
+/** CAL-HOUR-1: "my flight is delayed by 2 hours", "the call got pushed back 30 minutes", "the meeting is running an hour late". */
+const MOVED_BY = [
+  new RegExp(`^${NAME} (?:(?:has|have|had|'s) )?(?:been |just )?(?:got |gotten |was |is |are |were |'s )?(?:just |being |been )?(moved|pushed|bumped|postponed|delayed)(?: (back|up|forward|out|ahead))?(?: by)? ${AMOUNT}(?: (later|earlier|back|up))?$`, "i"),
+  new RegExp(`^${NAME} (?:is|are|'s|starts?|will be|will start) (?:running )?${AMOUNT} (?:late|later|behind)$`, "i"),
+];
+/** "The dentist moved my appointment to thursday": who did it, then the same as an order. */
+const THEY = /^(?:they|he|she|we|i|someone|somebody|(?:my |the |our )?([\p{L}'. ]{2,30}?))(?: (?:just|have|has|had|'ve|'s))* (moved|pushed|bumped|rescheduled|changed|postponed|delayed|shifted|switched) ((?:my|our|the|it|that)\b.+)$/iu;
+const ORDER_OF = { moved: "move", pushed: "push", bumped: "bump", rescheduled: "reschedule", changed: "change", postponed: "postpone", delayed: "delay", shifted: "shift", switched: "switch" };
+const ADD_TIME = new RegExp(`^(?:add|give) (?:another |an extra )?${AMOUNT}(?: more| extra)? (?:to|onto) ${NAME}$`, "i");
 const LONG = [
   new RegExp(`^(?:make|extend|lengthen|shorten|cut) ${NAME}(?: by| to)? ${AMOUNT}(?: (long|longer|shorter|short|less|more))?$`, "i"),
   new RegExp(`^(?:it|that|${NAME})(?:'s|(?: (?:takes|lasts|will take|is|goes for|will last|should be|runs))) (?:only |about )?${AMOUNT}(?: (?:long))?$`, "i"),
@@ -42,6 +51,7 @@ const LONG = [
 const ENDS = new RegExp(`^(?:(?:make|have) )?${NAME} (?:ends?|goes|go|lasts?|runs?|finish(?:es)?|will end|will go|is over|is done)(?: (?:until|till|at|by))+ (.+)$`, "i");
 const RENAME = [new RegExp(`^(?:rename|retitle) ${NAME} (?:to|as) ["“]?(.{2,80}?)["”]?$`, "i"), new RegExp(`^(?:call|name|title) (it|that|this) ["“]?(.{2,80}?)["”]?$`, "i"), new RegExp(`^change (?:the |its )(?:name|title)(?: of ${NAME})? to ["“]?(.{2,80}?)["”]?$`, "i")];
 const PLACE = [new RegExp(`^(?:it's|it is|that's|it'll be) (?:at|in) ((?:the )?(?:[A-Z]|\\d+ [A-Z]).{1,})$`), new RegExp(`^(?:the |its )?(?:place|location|address)(?: (?:of|for) ${NAME})? is (.{2,})$`, "i"), new RegExp(`^(?:set|change|add) (?:the |its )?(?:place|location|address)(?: (?:of|for) ${NAME})?(?: to|:)? (.{2,})$`, "i")];
+const AT_PLACE = new RegExp(`^(?:[Mm]y |[Tt]he |[Oo]ur )(.{2,60}?)(?:'s| is| will be| is going to be)(?: now)? (?:at ((?:the )?(?:\\d+ )?\\p{Lu}.+)|in ((?:the )?(?:conference |meeting )?[Rr]oom \\S.*))$`, "u");
 const DROP = new RegExp(`^(?:cancel|delete|remove|scrap|drop|take off|call off|skip|erase|get rid of|take|cross off) (all (?:of )?)?${NAME}(?: (?:off|from)(?: (?:my |the )?(?:calendar|schedule))?)?$`, "i");
 const GONE = [
   new RegExp(`^${NAME} (?:(?:has|have|had) been |'s been |was |were |is |are |got |just got |'s )?(?:just |been |now )?(?:cancell?ed|called off|off(?: now| the table)?|not happening(?: anymore| any more)?)$`, "i"),
@@ -51,6 +61,15 @@ const GONE = [
 ];
 const CLEAR = /^(?:cancel|clear|delete|remove|empty|free up|wipe|take off|get rid of) (?:(?:everything|all(?: of)?(?: (?:my|the))? ?(appointments?|meetings?|events?|plans|things?|calls?)?|it all|my (?:whole |entire )?(?:calendar|schedule|agenda|plans|appointments|meetings|events))(?: (?:on|for|from|i have|that i have))*(?: (.+))?|(?:my |the )?(?:whole |entire |rest of (?:my |the )?)?(.+))$/i;
 const AGAIN = /^(?:when|what time|what day)(?: is| was|'s) (?:it|that)(?: again)?$/i, WHERE = /^where(?: is| was|'s) (?:it|that)(?: again)?$/i, HOW_LONG = /^how long (?:is|does|will) (?:it|that)(?: (?:take|last|be))?$/i;
+
+const CLOCK = "(\\d{1,2}(?::[0-5]\\d)?(?: ?[ap]\\.?m\\b\\.?| o'?clock)?|noon|midnight)", ON = "(?= (?:to|back|up|forward|by|an?|got|was|is|has|until|half|\\d+ (?:min|h))\\b)";
+const HOUR_LAST = new RegExp(`^((?:move|push|bump|shift|reschedule|change|switch|postpone|delay|make|bring) )?(my |the |our )?(.{2,40}?) at ${CLOCK}${ON}`, "i"), HOUR_ONLY = new RegExp(`^((?:move|push|bump|shift|reschedule|switch|postpone|delay|cancel|skip) )?(my |the |our )(\\d{1,2})(?:${ON}|$)`, "i");
+/** "Push the meeting at 3 back" as "push the 3 o'clock meeting back", so that one rule reads both. `bare`: "the 3" is one only when something is there. */
+function hourFirst(ask) {
+  const sign = hour => (/^\d{1,2}$/.test(hour) ? `${hour} o'clock` : hour);
+  if (HOUR_ONLY.test(ask)) return { ask: ask.replace(HOUR_ONLY, (all, verb = "", my, hour) => `${verb ?? ""}${my}${sign(hour)}`), bare: true };
+  return { ask: ask.replace(HOUR_LAST, (all, verb, my, name, hour) => (/\b(?:is|are|was|got|to|'s)$/i.test(name) || /'s$/.test(name) ? all : `${verb ?? ""}${my ?? ""}${sign(hour)} ${name}`)), bare: false };
+}
 
 /** The time something goes to: "4", "friday 4", "monday at 9". Null when other words are left. */
 function goesTo(text, now) {
@@ -75,13 +94,25 @@ export function changedTime(event, change) {
  * @param {object|null} just what her last answer was about
  */
 export function parseChangeAsk(content, now = new Date(), events = [], just = null) {
-  const whole = glue(flat(content)), ask = whole.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, ""); if (!ask || ask.length > 120 || /[;?]/.test(ask) || NOT.test(ask)) return null;
+  const whole = glue(flat(content)), { ask, bare } = hourFirst(whole.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, "")); if (!ask || ask.length > 120 || /[;?]/.test(ask) || NOT.test(ask)) return null;
   let m;
+  // Told who moved it: "the dentist" is the appointment when that is on the calendar.
+  if ((m = THEY.exec(ask))) {
+    const [, by, verb, rest] = m, order = `${ORDER_OF[verb.toLowerCase()]} `, thing = /^(?:(?:my|our|the) )?(?:appointment|meeting|call|booking|it|that)\b/i, named = by && thing.test(rest) ? parseChangeAsk(order + rest.replace(thing, `the ${by}`), now, events, null) : null;
+    return named?.do === "move" ? named : parseChangeAsk(order + rest, now, events, just);
+  }
   /** Who is meant: null when the calendar holds nothing of that name. */
   const who = (name, { needs = true } = {}) => {
     const said = flat(name).replace(/\b(today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)'s /i, "$1 ");
     if (IT.test(said)) return just ? { event: just } : null;
-    const { what, day, span } = named(said, now); if (!what || IT.test(what) || /^(?:everything|all|anything|me|you|us|them|him|her)$/i.test(what)) return null;
+    const { what, day, span, at } = named(said, now);
+    // "My 3pm": the hour says which one, so a meeting at another hour is never taken for it.
+    if (at) {
+      if (IT.test(what)) return null;
+      const only = onlyHour(what), hits = about(events, what, now, day, null, at).filter(e => only || isCalled(e.title, what)), mine = (only || /^calls?$/i.test(what)) && !bare && (/\b(?:my|our)\b/i.test(ask) || !!what || /^(?:cancel|reschedule|postpone)\b/i.test(ask));
+      return hits.length || mine ? { what, day, at, found: hits } : null;
+    }
+    if (!what || IT.test(what) || /^(?:everything|all|anything|me|you|us|them|him|her)$/i.test(what)) return null;
     const plain = /^(?:appointment|meeting|event|booking|call)s?$/i.test(what), found = about(events, what, now, day, span).filter(e => plain || isCalled(e.title, what));
     return found.length || plain && !needs ? { what, day, ...(span ? { span } : {}), found } : null;
   }, put = (one, rest) => { const { found, ...said } = one; return { ...rest, ...said }; };
@@ -97,12 +128,20 @@ export function parseChangeAsk(content, now = new Date(), events = [], just = nu
     if (one && much?.ms) return put(one, { do: "move", ...(by ? { more: by * much.ms } : { length: much.ms }) });
   }
   if (just && (m = LONG[1].exec(ask)) && !m[1]) { const much = amountIn(m[2]); if (much?.ms) return { do: "move", event: just, length: much.ms }; }
-  if ((m = ENDS.exec(ask))) { const one = who(m[1]), when = one && goesTo(m[2], now); if (one && when?.timeOnly) { const start = (one.event ?? one.found[0]).start, at = when.start.getHours() * 60 + when.start.getMinutes(), late = at > start.getHours() * 60 + start.getMinutes() ? at : at + 720; return put(one, { do: "move", until: late % 1440 }); } }
+  if ((m = ENDS.exec(ask))) { const one = who(m[1]), when = one && goesTo(m[2], now); if ((one?.event || one?.found.length) && when?.timeOnly) { const start = (one.event ?? one.found[0]).start, at = when.start.getHours() * 60 + when.start.getMinutes(), late = at > start.getHours() * 60 + start.getMinutes() ? at : at + 720; return put(one, { do: "move", until: late % 1440 }); } }
+  if ((m = ADD_TIME.exec(ask))) { const one = who(m[2]), much = amountIn(m[1]); if (one && much?.ms) return put(one, { do: "move", more: much.ms }); }
+  for (const [i, each] of MOVED_BY.entries()) if ((m = each.exec(ask))) {
+    const one = who(m[1]), much = amountIn(m[i ? 2 : 4]), way = i ? "" : `${m[3] ?? ""} ${m[5] ?? ""}`, early = /up|earlier|ahead/i.test(way) || /forward/i.test(way) && /^moved$/i.test(m[2]);
+    if (one && much && (i || /delayed|postponed|pushed|bumped/i.test(m[2]) || way.trim())) return put(one, { do: "move", shift: { ms: (much.ms ?? 0) * (early ? -1 : 1), days: (much.days ?? 0) * (early ? -1 : 1) } });
+  }
+  if ((m = AT_PLACE.exec(ask))) { const one = who(m[1]), place = (m[2] ?? m[3]).replace(/[.!,;]+$/, ""); if (one && !readWhen(`at ${place}`, now)) return put(one, { do: "name", place }); }
   if ((m = SHIFT.exec(ask))) {
     const one = who(m[2]), much = amountIn(m[4]), word = `${m[3] ?? ""} ${m[5] ?? ""}`.toLowerCase();
     // "Back" is later, "up" and "ahead" are earlier. "Forward" is earlier when something is moved or brought, and later when it is pushed.
     const early = /earlier|sooner|\bup\b|ahead/.test(word) || /forward/.test(word) && !new RegExp(`^(?:${LATER})$`, "i").test(m[1]), late = /later|back|out|down/.test(word) || new RegExp(`^(?:${LATER})$`, "i").test(m[1]);
     if (one && much && (early || late) && !(/^make|^change/i.test(m[1]) && !m[5])) return put(one, { do: "move", shift: early ? { ms: -(much.ms ?? 0), days: -(much.days ?? 0) } : { ms: much.ms ?? 0, days: much.days ?? 0 } });
+    // "Move the haircut an hour": earlier or later is hers to ask.
+    if (one && much && /^(?:move|shift|reschedule)$/i.test(m[1]) && !word.trim()) return put(one, { do: "ask" });
   }
   if ((m = MOVE.exec(ask)) ?? (m = MOVED.exec(ask))) {
     const one = who(m[1]);
@@ -121,8 +160,8 @@ export function parseChangeAsk(content, now = new Date(), events = [], just = nu
   }
   if ((m = DROP.exec(ask)) && (!/^take (?!off)/i.test(ask) || / off| from/i.test(ask))) {
     if (IT.test(m[2])) return null; // "cancel that" is known to parseCalendarFollow
-    if (/^skip/i.test(ask) && !hasDay(m[2], now)) return null;
-    const one = who(m[2], { needs: false }), all = !!m[1] || /^(?:every|all)\b/i.test(m[2]); if (one && !all && (one.found.length || /^cancel|^skip|^call off/i.test(ask))) return put(one, { do: "drop", ...(/^cancel|^call off/i.test(ask) ? { with: true } : {}) });
+    const one = who(m[2], { needs: false }); if (/^skip/i.test(ask) && !hasDay(m[2], now) && !one?.at) return null;
+    const all = !!m[1] || /^(?:every|all)\b/i.test(m[2]); if (one && !all && (one.found.length || one.at || /^cancel|^skip|^call off/i.test(ask))) return put(one, { do: "drop", ...(/^cancel|^call off/i.test(ask) ? { with: true } : {}) });
   }
   for (const each of GONE) if ((m = each.exec(ask))) { const one = IT.test(m[1]) ? just && { event: just } : who(m[1]); if (one) return put(one, { do: "drop" }); }
   return null;
@@ -166,6 +205,8 @@ export function changeSteps(open, now) {
  * said: one of that name at another hour is not the one that was meant.
  */
 export function eventCalled(name, events, now = new Date(), just = null, at = null) {
+  // "Before my 3pm": what starts then.
+  const hour = /^(?:my|our|the) /i.test(flat(name)) ? named(flat(name), now) : null, then = hour?.at && onlyHour(hour.what) && about(events, hour.what, now, hour.day, null, hour.at).find(e => e.start > now); if (then) return then;
   const said = flat(name), dayless = !hasDay(said, now) && readWhen(said, now), { what, day, span } = named(dayless ? dayless.rest : said, now); if (!what || IT.test(what)) return null;
   const plain = /^(?:appointment|meeting|event|booking|call)s?$/i.test(what); if (plain && just && !day && !at && just.start > now) return { ...just, start: new Date(just.start) };
   return about(events, what, now, day, span).filter(e => e.start > now && (plain || isCalled(e.title, what)) && (!at || !e.allDay && +e.start === +at))[0] ?? null;

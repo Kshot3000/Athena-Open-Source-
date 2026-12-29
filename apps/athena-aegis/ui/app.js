@@ -170,7 +170,7 @@ import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
-import { about as aboutEvents, aboutReply, edgeReply, nextAbout, parseCalendarAsk, slotsReply } from "./calendar-talk.mjs";
+import { about as aboutEvents, aboutReply, edgeReply, hourReply, nextAbout, parseCalendarAsk, slotsReply, startsAt } from "./calendar-talk.mjs";
 import { completeEntry, entryBefore, isPronoun, lacksHour, madeWith, parseEntryAsk } from "./calendar-add.mjs";
 import { BACK_LABEL, asksBack, difference, restored } from "./take-back.mjs";
 import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } from "./calendar-change.mjs";
@@ -5692,7 +5692,9 @@ async function calendarReply(request,message){
   // CAL-TALK-1: when, where, how long, the first of a day, and the hours nothing takes.
   if(request.do==="slots")return slotsReply(all,request.span,now)+missed;
   if(request.do==="edge")return edgeReply(all,request.span,request.last,now)+missed;
-  if(request.do==="about"){const found=aboutEvents(all,request.what,now,request.day,request.span);if(found[0]?.source==="own"&&found.every(e=>e.id===found[0].id))calendarAbout.set(message,found[0].id);return aboutReply(found,request,now)+missed;}
+  // CAL-HOUR-1: "my 3pm", when nothing starts then: what does, and a reminder that stands at that hour.
+  const noHour=()=>{const {say,event}=hourReply(all,request,now),note=state.reminders.map(r=>({text:r.text,start:new Date(r.due)})).find(r=>r.start>now&&startsAt(r,request.at)&&(request.day?dayName(r.start,now)===dayName(request.day,now):/^to/.test(dayName(r.start,now))));if(event?.source==="own")calendarAbout.set(message,event.id);return `${say}${note?` There is a reminder ${dayName(note.start,now)} at that hour: ${note.text}.`:""}${missed}`;};
+  if(request.do==="about"){const found=aboutEvents(all,request.what,now,request.day,request.span,request.at);if(!found.length&&request.at)return noHour();if(found[0]?.source==="own"&&found.every(e=>e.id===found[0].id))calendarAbout.set(message,found[0].id);return aboutReply(found,request,now)+missed;}
   if(request.do==="clear"){
     const {mine,theirs}=toClear(all,request,now),stay=theirs.length?`\n\n${theirs.map(e=>e.title).join(", ")}: from a calendar you linked. Take ${theirs.length>1?"those":"that"} off by name.`:"";
     if(!mine.length)return `Nothing ${theirs.length?"of my own ":""}is on your calendar ${request.span.label}.${stay}${missed}`;
@@ -5703,10 +5705,11 @@ async function calendarReply(request,message){
   }
   if(request.do==="next")return (request.tell?nextAbout(all,now,request.tell):nextReply(all,now))+missed;
   // The days of a row are one thing here: the next of them stands for it.
-  const found=(request.event?[request.event]:request.do!=="find"&&!request.all?aboutEvents(all,request.what,now,request.day,request.span):findEvents(all,request.what,now,request.day)).filter((e,i,them)=>e.source!=="own"||them.findIndex(other=>other.id===e.id)===i),name=request.what||dayName(request.day??now,now);
+  const found=(request.event?[request.event]:request.do!=="find"&&!request.all?aboutEvents(all,request.what,now,request.day,request.span,request.at):findEvents(all,request.what,now,request.day)).filter((e,i,them)=>e.source!=="own"||them.findIndex(other=>other.id===e.id)===i),name=request.what||dayName(request.day??now,now);
+  if(!found.length&&request.at)return noHour();
   if(!found.length)return aboutReply([],{tell:"when",what:request.what??"",day:request.day??null,span:request.span},now)+missed;
   if(request.do==="find")return found.slice(0,3).map(e=>e.every?`${eventWords({...e,one:false},now)}. The next one is ${dayName(e.start,now)}.`:`${eventWords(e,now)}.`).join(" ")+missed;
-  if(found.length>1&&found[0].id.split("|")[2]!==found[1].id.split("|")[2]||found.length>1&&found[0].source==="own"){calendarOpen.set(message,{pick:found.slice(0,6),request:{...request,what:undefined,day:undefined,span:undefined}});return `I found more than one. Which do you mean?\n${found.slice(0,6).map(e=>`- ${eventWords(e,now)}`).join("\n")}`;}
+  if(found.length>1&&found[0].id.split("|")[2]!==found[1].id.split("|")[2]||found.length>1&&found[0].source==="own"){calendarOpen.set(message,{pick:found.slice(0,6),request:{...request,what:undefined,day:undefined,span:undefined,at:undefined}});return `I found more than one. Which do you mean?\n${found.slice(0,6).map(e=>`- ${eventWords(e,now)}`).join("\n")}`;}
   const event=found[0],fixed=fixedReason(event);if(fixed)return `${event.title} can't be changed here. ${fixed}`;
   if(request.do==="ask"){calendarOpen.set(message,{move:{event},whole:event.allDay});return `When should it be? Now it is ${eventWords(event,now)}.`;}
   const named=request.do==="name",when=request.do==="drop"?null:named?{start:event.start,end:event.end,allDay:event.allDay}:request.when?movedTo(event,request.when):changedTime(event,request),words={title:request.title??event.title,place:request.place??event.place};
@@ -5715,11 +5718,11 @@ async function calendarReply(request,message){
   // CAL-TALK-3: her own calendar changes at once, and one press takes it back. A linked one, and one day of a row, wait for the card.
   if(event.source==="own"&&(!event.one||named)){
     const off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when,...words,...(event.one?{all:true}:{})});if(ready.refused)return ready.refused;
-    const again=request.do==="drop"&&request.event===event&&!request.with;await changeCalendar(ready,message);if(!off)calendarAbout.set(message,event.id);
+    const lately=current()?.messages??[],again=off&&request.event===event&&!request.with&&calendarBacks.get(lately[lately.indexOf(message)-2])?.kind==="add";await changeCalendar(ready,message);if(!off)calendarAbout.set(message,event.id);
     return off?`It is off your calendar${again?" again":""}: ${eventWords(event,now)}.${ready.also}${request.with&&madeWith(event.title)?" I only took it off here. Cancelling it with them is still up to you.":""}`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${named?"":ready.also+clashes(ready)}`;
   }
   if(request.do==="drop")return wait({kind:"drop",event,all:!!request.all},event.every?request.all?"Should I remove all of them? They stay until you press All of them.":"It repeats. Should I remove only this one, or all of them? Nothing is gone until you press one.":"Should I remove this? It stays until you press Remove it.");
-  return wait({kind:"move",event,when,...words,all:!!event.every&&!request.day&&!!request.when?.timeOnly},"Is this the new time? It changes when you press Save the change.");
+  return wait({kind:"move",event,when,...words,all:!!event.every&&!request.day&&!request.at&&!!request.when?.timeOnly},"Is this the new time? It changes when you press Save the change.");
 }
 // MAIL-1: her answers about email. A letter is a stranger's words, so none of
 // them join what the model reads in later turns, when it has its tools.
