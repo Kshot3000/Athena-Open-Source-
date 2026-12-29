@@ -154,7 +154,7 @@ export function parseCalendarAsk(content, now = new Date(), events = []) {
   const then = /^what(?:'s| is)(?: there)? ((?:at \S|.{3,20} at \S).*)$/i.exec(ask), when = then && spanIn(then[1], now); if (when?.point && within(events, when.from, when.to).length) return { do: "look", span: when };
   for (const [tell, pattern, surely] of TELL) {
     const m = pattern.exec(turned); if (!m) continue;
-    const { what, day, span, at } = named(m[1], now); if (at) { const asked = hourAsk(ask, tell, { what, day, at }, events, now); if (asked) return asked; continue; } if (tell === "what" || !what && !day || HOLIDAYS.test(what) || /^(?:it|that|this|them|there|here|he|she|they|one)$/i.test(what)) continue;
+    const { what, day, span, at } = named(m[1], now); if (at) { const asked = hourAsk(ask, tell, { what, day, at }, events, now, surely); if (asked) return asked; continue; } if (tell === "what" || !what && !day || HOLIDAYS.test(what) || /^(?:it|that|this|them|there|here|he|she|they|one)$/i.test(what)) continue;
     const found = about(events, what, now, day, span), calls = new RegExp(`\\b${THING}$`, "i").test(what);
     // "How long is the flight" and "where is the dentist" may ask about the world: then only with "my", or with a place noted.
     const mine = surely || calls || /\b(?:my|our)\b/i.test(ask) || tell === "where" && / (?:am i|do i) /i.test(ask);
@@ -165,9 +165,9 @@ export function parseCalendarAsk(content, now = new Date(), events = []) {
   return null;
 }
 /** A question about "my 3pm". When only the hour tells which one, it has to be the owner's, or be there. */
-function hourAsk(ask, tell, { what, day, at }, events, now) {
+function hourAsk(ask, tell, { what, day, at }, events, now, surely = false) {
   if (!/\b(?:my|our|the)\b/i.test(ask)) return null;
-  return about(events, what, now, day, null, at).length || onlyHour(what) && /\b(?:my|our)\b/i.test(ask) ? { do: "about", tell: tell === "what" ? "when" : tell, what, day, at } : null;
+  return about(events, what, now, day, null, at).length || surely || onlyHour(what) && /\b(?:my|our)\b/i.test(ask) ? { do: "about", tell: tell === "what" ? "when" : tell, what, day, at } : null;
 }
 /** Those a name means. "The meeting" alone is every one that is called so, or else what comes next with an hour. */
 export function about(events, what, now, day = null, span = null, at = null) {
@@ -211,7 +211,7 @@ export function aboutReply(found, request, now) {
 }
 /** Nothing starts at the hour that was said: { say, event }, with what comes next at that hour. */
 export function hourReply(events, { what, day, at }, now) {
-  const name = flat(what).toLowerCase().replace(/^(?:thing|one)$/, ""), none = `There is ${name ? `no ${name}` : "nothing"} at ${hourWords(at)} on your calendar ${day ? dayName(day, now) : "today or tomorrow"}.`;
+  const name = flat(what).toLowerCase().replace(/^(?:thing|one)$/, ""), none = `There is ${name ? `no ${name}` : "nothing"} at ${hourWords(at)} on your calendar${day ? ` ${dayName(day, now)}` : !name || onlyHour(name) || /^calls?$/.test(name) ? " today or tomorrow" : ""}.`;
   const next = events.filter(e => e.start > now && startsAt(e, at)).sort((a, b) => a.start - b.start)[0]; if (!next) return { say: none, event: null };
   return { say: `${none} The next thing at that hour is ${plainTitle(eventWords({ ...next, one: true }, now))}.`, event: next };
 }

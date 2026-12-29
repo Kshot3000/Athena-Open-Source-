@@ -94,6 +94,7 @@ test("amounts and times", () => {
     const asks = said => { const r = parseCalendarAsk(said, now, held); return !r ? null : r.do === "look" ? lookReply(held, r.span, now) : aboutReply(about(held, r.what, now, r.day, r.span, r.at), r, now); };
     for (const said of ["when is my 3pm", "what's my 3pm", "who is my 3pm with", "what is the 3 o'clock about"]) assert.equal(asks(said), "Dentist, today from 3 pm to 4 pm.", said);
     assert.equal(asks("is my 5pm still on"), "Yes. Meeting with Bob, today from 5 pm to 6 pm."); assert.equal(asks("how long until my 3pm"), "3 hours and 30 minutes until Dentist, today from 3 pm to 4 pm."); assert.match(asks("what's at 3 tomorrow"), /Haircut/);
+    const there = parseCalendarAsk("did you put the dentist at 4pm on my calendar", now, held); assert.equal(hourReply(held, there, now).say, "There is no dentist at 4 pm on your calendar.");
     for (const said of ["what's at 4", "what is at stake", "is the game still on", "what time is 3pm in Tokyo", "what's the 3 day rule", "what is my name"]) assert.equal(parseCalendarAsk(said, now, held), null, said);
     assert.match(beforeThing("remind me 10 minutes before my 3pm", held, now).text, /^Dentist \(/);
   });
