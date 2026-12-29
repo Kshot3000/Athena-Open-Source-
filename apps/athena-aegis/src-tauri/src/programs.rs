@@ -200,12 +200,17 @@ pub async fn program_open(app: AppHandle, id: String, with_file: bool) -> Result
                 }
             }.map(|_| Some(String::new()));
         }
-        let path = path.ok_or("Open the program first, and choose the file there.")?;
-        let _turn = crate::file_window::turn()?;
-        let Some(file) = crate::file_window::ask(&app, "Choose a file").add_filter(program.name, program.files).blocking_pick_file().and_then(|f| f.into_path().ok()) else { return Ok(None) };
-        if !takes(program, &file) { return Err("That program does not open this kind of file.".into()); }
-        start(&path, Some(&file))?;
-        Ok(Some(file.file_name().unwrap_or_default().to_string_lossy().chars().take(120).collect()))
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        { let _ = (app, path); Err("These programs are for a PC.".into()) }
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        {
+            let path = path.ok_or("Open the program first, and choose the file there.")?;
+            let _turn = crate::file_window::turn()?;
+            let Some(file) = crate::file_window::ask(&app, "Choose a file").add_filter(program.name, program.files).blocking_pick_file().and_then(|f| f.into_path().ok()) else { return Ok(None) };
+            if !takes(program, &file) { return Err("That program does not open this kind of file.".into()); }
+            start(&path, Some(&file))?;
+            Ok(Some(file.file_name().unwrap_or_default().to_string_lossy().chars().take(120).collect()))
+        }
     }).await.map_err(|_| "The tool was interrupted".to_string())?
 }
 
