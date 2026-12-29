@@ -259,6 +259,8 @@ import { createBillsView } from "./bills-view.mjs";
 import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
 import { createPrompterView } from "./prompter-view.mjs";
 import { parsePracticeRequest, practiceAnswer } from "./practice-source.mjs";
+import { parseProgramsRequest, programsAnswer } from "./programs-source.mjs";
+import { createProgramsView } from "./programs-view.mjs";
 import { movieAnswer, parseMovieRequest } from "./movie-source.mjs";
 import { createMovieView } from "./movie-view.mjs";
 import { createPracticeView } from "./practice-view.mjs";
@@ -5340,6 +5342,13 @@ const practicePiece=async id=>{const studio=createPieceStudio();try{const {left,
 const songOnNow=()=>{const song=music.player.song;if(song?.file)return{load:async()=>({name:song.name,song:await readSong(new Blob([await song.file.arrayBuffer()]))})};const piece=song?.piece&&pieceById(song.piece);return piece?.play&&!piece.own?{load:async()=>({name:piece.name,song:await practicePiece(piece.id)})}:null;};
 const practiceView=createPracticeView($("practice"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,example:async()=>({name:pieceById("elise").name,song:await practicePiece("elise")}),behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}});
 $("nav-practice").addEventListener("click",()=>{closeMenu();practiceView.open();});
+// PROGRAMS-1: Krita, Kdenlive and others, from their makers through Windows' own installer (programs.rs).
+const programsView=createProgramsView($("programs"),{
+  translate:inLanguage,offline:()=>privacy.offline,
+  call(command,args={},seen){if(!seen)return nativeInvoke(command,args);const onProgress=new globalThis.__TAURI__.core.Channel();onProgress.onmessage=seen;return nativeInvoke(command,{...args,onProgress});},
+});
+$("nav-programs").hidden=!pictures.offered();
+$("nav-programs").addEventListener("click",()=>{closeMenu();programsView.open();});
 // MOVIE-1: cut and join the owner's videos, with music and her voice.
 const movieView=createMovieView($("movie"),{
   translate:inLanguage,offered:()=>pictures.offered(),get(){pictures.get();},
@@ -6190,6 +6199,10 @@ async function sendMessage(options={}){
   const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content):null;
   if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
   // SLOW-SONG-1: before the music, whose own words ("play it") are about what is on.
+  const programsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseProgramsRequest(said)??parseProgramsRequest(content):null;
+  if(programsWish){const st=current();if(st){
+    if(childHere){answerLocally(st,content,CHILD_ANSWER,"access",options);return;}
+    answerLocally(st,content,programsAnswer(programsWish,pictures.offered()),"programs",{...options,silent:true});if(pictures.offered())programsView.open(programsWish);return;}}
   const movieWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseMovieRequest(said)??parseMovieRequest(content):null;
   if(movieWish){const st=current();if(st){
     if(childHere){answerLocally(st,content,CHILD_ANSWER,"access",options);return;}
@@ -7832,5 +7845,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ]),3000);

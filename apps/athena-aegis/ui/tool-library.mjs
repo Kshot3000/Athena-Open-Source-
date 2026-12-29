@@ -391,6 +391,12 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-habits"
   },
   {
+    "name": "Creative programs",
+    "description": "Free programs to paint, change photos, draw logos, cut films, edit sound and animate, installed from their makers with one press",
+    "target": "nav-programs",
+    "platform": "windows"
+  },
+  {
     "name": "Edit videos",
     "description": "Your own videos cut, put in order and joined, with music, her voice and soft changes, saved as one MP4",
     "target": "nav-movie",

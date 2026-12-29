@@ -72,6 +72,7 @@ const LINES = [
   ["Roll your speech up the screen while you talk", ["nav-prompter"], "open the teleprompter"],
   ["Keep an eye on your bills, and tell you what is due and what they cost", ["nav-bills"], "what bills are due this week"],
   ["Keep up a habit with you, and count your days in a row", ["nav-habits"], "start a habit of reading every day"],
+  ["Get free programs for painting, photos, video, sound and animation from their makers, on a Windows PC", ["nav-programs"], "get Krita"],
   ["Cut your own videos, join them, and add music or her voice, on a Windows PC", ["nav-movie"], "put music on my video"],
   ["Make a beat with drums, bass, chords and a tune, and save it as a sound file", ["nav-beats"], "make me a lo-fi beat"],
   ["Keep a steady beat while you practice", ["nav-metronome"], "metronome at 90"],

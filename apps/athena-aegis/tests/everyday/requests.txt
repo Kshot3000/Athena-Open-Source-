@@ -1891,6 +1891,14 @@ prompter | put that on the teleprompter
 prompter | help me read my speech on camera
 chat | what is a teleprompter
 chat | write a speech for my sister's wedding
+# PROGRAMS-1: free creative programs from their makers
+programs | get krita
+programs | can you install audacity for me
+programs | download gimp
+programs | open a photo in gimp
+programs | what free programs are there for drawing
+chat | is krita better than photoshop
+chat | how do i make a layer in gimp
 # MOVIE-1: the owner's own videos; making a new one is the Studio's
 movie | edit my video
 movie | trim my video
