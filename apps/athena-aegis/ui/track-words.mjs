@@ -14,7 +14,7 @@ const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty"
 const longest = words => [...words].sort((a, b) => b.length - a.length).join("|");
 const SMALL = `(?:(?:${TENS.join("|")})(?:[ -](?:${longest(ONES.slice(0, 9))}))?|${longest(ONES)})`;
 const SPOKEN = `(?:(?:an?|${longest(ONES.slice(0, 9))}) hundred(?:(?: and)? ${SMALL})?|${SMALL})`;
-const NUMBER = `(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?|\\.\\d{1,2}|${SPOKEN}\\b)`;
+export const NUMBER = `(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?|\\.\\d{1,2}|${SPOKEN}\\b)`;
 export function numberOf(said) {
   const word = String(said ?? "").toLowerCase().trim(); if (/^[\d.]/.test(word)) return Number(word.replaceAll(",", ""));
   const [, hundreds, rest] = /^(?:(\w+) hundred(?: and)?)?\s*(.*)$/.exec(word), one = w => /^an?$/.test(w) ? 1 : ONES.indexOf(w) + 1;
@@ -102,7 +102,7 @@ const PER = Object.freeze({ glass: 240, cup: 240, bottle: 500, oz: 29.5735, ml: 
 export const toMl = item => item.value * (PER[item.unit] ?? 0);
 const waterUnit = word => /^glass/i.test(word) ? "glass" : /^cup/i.test(word) ? "cup" : /^bottle/i.test(word) ? "bottle" : /^(?:oz|ounce|fl)/i.test(word) ? "oz" : /^m/i.test(word) ? "ml" : "liter";
 const LEAD = /^(?:(?:hey|hi|ok|okay|athena|please|also|so|well|oh|can you|could you|would you|will you|i want you to|i(?:'d| would) like (?:you )?to|i want to|i need to|let's|just|and|then)[,:]? )+/i;
-const LOG = "(?:log|record|track|note|note down|write down|put down|jot down|enter|add|save)";
+export const LOG = "(?:log|record|track|note|note down|write down|put down|jot down|enter|add|save)";
 const SIGNS = { "$": "$", "€": "€", "£": "£" }, NAMED = { dollar: "$", buck: "$", usd: "$", euro: "€", eur: "€", pound: "£", quid: "£", gbp: "£" };
 const COIN = "(?:dollars?|bucks?|usd|euros?|eur|pounds?|quid|gbp)";
 export const PAID = `(?:[$€£] ?${NUMBER}|${NUMBER}[ -]?(?:${COIN}\\b(?:(?: and)? ${NUMBER} cents)?|[€£$])|${NUMBER})`;
@@ -149,6 +149,7 @@ function water(text) {
   return value > 0 && toMl(row) <= 10_000 ? [row] : null;
 }
 const IS = "(?: (?:as|at|of|is|was|to|today|now|=)|:)*", LB = "pounds?|lbs?|kilograms?|kilos?|kgs?";
+export { LB };
 export const isWeight = (value, unit) => unit === "kg" ? value >= 2 && value <= 650 : value >= 4 && value <= 1400;
 function weight(text, day) {
   const hit = new RegExp(`^${LOG} (?:that )?(?:my |our )?(?:weight|i weigh(?:ed)?)${IS},? (${NUMBER}) ?(${LB})?$`, "i").exec(text) ?? new RegExp(`^(?:log|record) (${NUMBER}) ?(${LB})$`, "i").exec(text)
@@ -176,7 +177,8 @@ function sleep(text) {
 }
 const MOVES = { run: "run|ran|running|jog|jogged|jogging", walk: "walk|walked|walking", "bike ride": "bike(?: ride)?|biked|biking|cycled|cycling|bike riding", swim: "swim|swam|swimming", hike: "hike|hiked|hiking", yoga: "yoga", workout: "exercise|exercised|exercising|work(?:ing)? ?out|worked out|training|trained|gym|lifting|weights" };
 const MOVE = Object.values(MOVES).join("|"), FAR = "minutes?|mins?|hours?|hrs?|miles?|mi|kilometers?|kilometres?|km|k";
-const moveOf = word => Object.keys(MOVES).find(name => new RegExp(`^(?:${MOVES[name]})$`, "i").test(word));
+export { FAR, MOVE as EXERCISE };
+export const moveOf = word => Object.keys(MOVES).find(name => new RegExp(`^(?:${MOVES[name]})$`, "i").test(word));
 const farUnit = word => /^(?:min|hour|hr)/i.test(word) ? "min" : /^mi/i.test(word) ? "mi" : "km";
 function exercise(text, day) {
   const steps = new RegExp(`^(?:${LOG} (?:that i (?:walked|took|did) )?|${day ? "i (?:walked|took|did) " : "(?!)"})(${NUMBER}) steps$`, "i").exec(text); if (steps) { const value = numberOf(steps[1]); return value > 0 && value <= 200_000 ? [{ kind: "exercise", value, unit: "steps", text: "steps" }] : null; }
@@ -220,7 +222,7 @@ function question(text, now) {
 
 /** "Undo", "no, 15" or "and 5 on coffee", which mean something only right after an answer from here. */
 function follow(text, now, lately) {
-  const bare = text.replace(/^(?:(?:no|nope|sorry|oops|wait|actually|hmm)[,.]? )+/i, "");
+  const bare = text.replace(/^(?:(?:no|nope|sorry|oops|wait|actually|hmm|wrong|correction|my (?:mistake|bad)|(?:that|this|it)(?:'s| is| was)(?: wrong| not right| incorrect| a mistake)|(?:that|it) (?:isn't|wasn't) right)[,.;:]? (?:but )?)+/i, "");
   if (/^(?:undo(?: (?:that|it))?|(?:delete|remove|scratch|erase|take back) (?:that|it|this)(?: one| entry)?|take (?:that|it) back|cancel that|never ?mind|nvm)$/i.test(bare)) return { do: "undo" };
   if (lately.asked) { const hit = new RegExp(`^(?:and |what about |how about |and what about )(${PERIOD})$`, "i").exec(text), period = hit && periodOf(hit[1], now); if (period) return { ...lately.asked, do: "ask", period }; }
   if (!lately.id) return null;
