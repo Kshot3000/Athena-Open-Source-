@@ -96,7 +96,7 @@ export function createMusic(root, host) {
   function coming() {
     const { song, coming: next } = player; ui.coming.replaceChildren(...next.slice(0, 40).map(i => row(player.songs[i], () => void start(() => player.play(i)))));
     if (player.endless) { ui.coming.replaceChildren(make("li", "music-note", "It goes on until you stop it.")); return; }
-    if (song?.piece && (pieceById(song.piece).own || next.length < 2)) { const note = make("li", "music-note", pieceById(song.piece).own ? "When this one ends, she makes up another like it. Next changes the mood." : "It begins again when it ends."); ui.coming.replaceChildren(note); }
+    if (song?.piece && (player.once || pieceById(song.piece).own || next.length < 2)) { const note = make("li", "music-note", pieceById(song.piece).own && !player.once ? "When this one ends, she makes up another like it. Next changes the mood." : "It begins again when it ends."); ui.coming.replaceChildren(note); }
     for (const node of ui.coming.querySelectorAll(".music-row")) songs.look(node.song);
   }
 
@@ -110,7 +110,7 @@ export function createMusic(root, host) {
     if (!song && !starting && onStage()) root.dataset.page = "home"; ui.home.hidden = !onStage();
     ui.name.textContent = song?.name ?? ""; ui.name.translate = Boolean(song?.piece); ui.by.textContent = !song ? "" : player.loading ? own ? "Making it up for you…" : "Opening…" : player.held ? "Waiting while you talk" : player.until ? ends() : [song.by, song.album].filter(Boolean).join(" · "); ui.by.translate = Boolean(song?.piece) || player.loading || player.held || Boolean(player.until); cover(ui.cover, song);
     press(ui.play, player.playing ? "pause" : "play"); name(ui.play, player.playing ? "Pause" : "Play music"); press(ui.back, "back"); press(ui.next, "next"); press(ui.mixed, "mixed", player.mixed); press(ui.once, "once", player.once); press(ui["show-looks"], "looks"); press(ui["show-queue"], "queue"); press(ui["show-rest"], "rest"); ui["show-rest"].toggleAttribute("data-on", Boolean(player.until)); ui.unend.hidden = !player.until; press(ui.speaker, "speaker");
-    ui.play.disabled = ui.seek.disabled = !player.length; ui.mixed.disabled = player.songs.length < 2 || Boolean(own) || player.endless; ui.once.disabled = Boolean(own) || player.endless; ui.seek.disabled ||= player.endless; ui.volume.value = String(Math.round(player.volume * 100)); ui.volume.style.setProperty("--full", `${ui.volume.value}%`);
+    ui.play.disabled = ui.seek.disabled = !player.length; ui.mixed.disabled = player.songs.length < 2 || Boolean(own) || player.endless; ui.once.disabled = player.endless; ui.seek.disabled ||= player.endless; ui.volume.value = String(Math.round(player.volume * 100)); ui.volume.style.setProperty("--full", `${ui.volume.value}%`);
     for (const node of ui.scenes.children) node.setAttribute("aria-pressed", String(node.dataset.scene === scene.id)); ui.auto.setAttribute("aria-pressed", String(auto));
     for (const node of root.querySelectorAll(".music-mood")) current(node, Boolean(song) && node.dataset.piece === song.piece); for (const node of root.querySelectorAll(".music-row")) current(node, node.song === song || Boolean(song?.piece) && node.song.piece === song.piece);
     if (song !== was) { was = song; if (song) { if (song.scene && auto) use(sceneById(song.scene)); songs.look(song); if (!ui.queue.hidden) coming(); } announce(); }
@@ -144,14 +144,24 @@ export function createMusic(root, host) {
   function show(name) { if (!root.open) root.showModal(); cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); void readFolder(); page(player.song ? name : "home"); }
   function control(what, request) {
     if (what === "until") { if (player.song) player.stopAt(request.until); return; } if (what === "stay") { player.stopAt(null); return; }
-    if (what === "pause") { if (player.playing) player.toggle(); } else if (what === "resume") { if (!player.playing) player.toggle(); } else if (what === "stop") player.stop(); else if (what === "louder" || what === "softer") { player.step(what === "louder" ? 0.2 : -0.2); remember(); render(); }
+    if (what === "pause") { if (player.playing) player.toggle(); } else if (what === "resume") { if (!player.playing) player.toggle(); } else if (what === "stop") player.stop(); else if (what === "louder" || what === "softer") { const by = request?.by ?? 0.2; player.step(what === "louder" ? by : -by); remember(); render(); }
+    else if (what === "level") { player.setVolume(request.to); remember(); render(); } else if (what === "mute") player.muted = true; else if (what === "unmute") { player.muted = false; if (!player.playing) player.toggle(); }
+    else if (what === "again") { if (!player.endless) player.again(); } else if (what === "repeat") { if (!player.endless) player.once = request.on; } else if (what === "seek") { if (!player.endless) player.seek(Math.min(Math.max(0, player.length - 1), Math.max(0, request.to ?? player.time + request.by))); }
+    else if (what === "mix") { if (!few()) { player.mixed = request.on; remember(); } }
+    else if (request?.other && player.song && player.songs.length < 2) another();
     else if (what === "next" || what === "previous") { if (player.song) void player.next(what === "next" ? 1 : -1); }
   }
+  /** Nothing to mix: one song, or moods that she makes up as she goes. */
+  const few = () => player.songs.length < 2 || player.endless || Boolean(player.song?.piece && pieceById(player.song.piece).own);
+  /** "Something else", and this was the only song: the owner's others, or the pieces she knows. */
+  function another() { const { song } = player, own = songs.all.length > 1 && !song.piece, all = own ? songs.all : PIECES.filter(p => !p.own).map(songOfPiece), at = all.findIndex(s => s === song || Boolean(song.piece) && s.piece === song.piece); void player.setSongs(all, (at + 1) % all.length); }
   /** Do what was asked. Gives the words Athena answers with. */
   function open(asked = { play: false }) {
     // An end that was set stays when she is asked for something else.
     const request = asked.play ? { ...asked, until: asked.until ?? player.until } : asked;
-    if (request.control) { const { song } = player; control(request.control, request); return musicAnswer(request, request.control === "stop" ? song : player.song, player.volume, player.until); }
+    if (request.control) { const { song } = player; if (request.control === "unmute" && player.playing && !player.muted) return musicAnswer({ control: "volume" }, song, player.volume, null); control(request.control, request); const { time, length, once, muted } = player; return musicAnswer(request, request.control === "stop" ? song : player.song, player.volume, player.until, { time, length, once, muted, few: few(), next: player.songs[player.coming[0]] }); }
+    if (request.wanted || request.service) return musicAnswer(request, null, 1, null, { child: host.child?.() === true });
+    if (request.play) player.once = false;
     if (request.play && !(request.mine && !songs.all.length)) player.stopAt(request.until);
     if (request.pieces) { show("home"); const list = request.pieces.map(id => songOfPiece(pieceById(id))); void start(() => player.setSongs(list, 0)); return musicAnswer({ ...request, songs: list }); }
     if (request.songs) { show("home"); void start(() => player.setSongs(request.songs, 0)); return musicAnswer(request); }

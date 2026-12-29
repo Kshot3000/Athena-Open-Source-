@@ -39,7 +39,7 @@ test("the app asks this before a timer that rings is set, and an own song goes b
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), send = app.slice(app.indexOf("async function sendMessage("));
   assert.ok(send.indexOf("parseMusicStop(said") > 0 && send.indexOf("parseMusicStop(said") < send.indexOf("parseReminderCommand(said")); assert.match(send, /\?\?music\.find\(asked\)\?\?parseMusicKind\(asked\)/);
   for (const text of ["play rain", "play music for 30 minutes", "white noise"]) assert.equal(routeOf(text), "music", text); for (const text of ["play some jazz", "play Beethoven"]) assert.equal(routeOf(text), "musickind", text);
-  for (const [text, want] of [["set a timer for 30 minutes", "reminder"], ["play christmas music", "play"], ["play Taylor Swift", null], ["is it going to rain tomorrow", "now"], ["what's the sound of rain called", null], ["play movie trailers", null]]) assert.equal(routeOf(text), want, text);
+  for (const [text, want] of [["set a timer for 30 minutes", "reminder"], ["play christmas music", "play"], ["play Taylor Swift", "musicwanted"], ["is it going to rain tomorrow", "now"], ["what's the sound of rain called", null], ["play movie trailers", null]]) assert.equal(routeOf(text), want, text);
 });
 
 test("rain, the sea and noise are sounds, not a harp piece", () => {

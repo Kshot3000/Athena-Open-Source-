@@ -26,6 +26,12 @@ drawn full screen as it plays.
 - Play, pause, skip, shuffle, repeat one, move through the song, set the volume,
   see what comes next. By voice or typed: "pause the music", "next song", "turn it down",
   "what song is this".
+- **Talk to it as you would to a person.** While something plays: "turn it down a bit", "way louder", "volume 50",
+  "mute", "play that again", "repeat this song", "skip ahead 30 seconds", "play something else", "what's the next song".
+  While her music can be heard "volume" means the music. Say "turn the computer volume up" for the speakers.
+- **A song she has not.** "Play Hello by Adele" is found in your own files first. Without them she says that
+  she has no music service and offers to look on YouTube in your browser. "Yes" opens that search, and so does
+  "play Hello by Adele on YouTube".
 - Six visuals. **Change by itself** moves to the next every 28 seconds.
 - On a PC the music goes on when you close the view, with a small player beside
   the chats. On a phone closing the view stops it.
@@ -41,6 +47,8 @@ drawn full screen as it plays.
   worker (`ui/music-worker.mjs`), so nothing waits for it, and the next piece is ready before this one ends.
 - `ui/music-sounds.mjs` works out rain, waves and noise from chance in the same worker: one minute whose
   end runs into its beginning. No recordings are used.
+- `ui/music-talk.mjs` reads what is said to the music. It is asked after nearly everything else, so "stop" or "turn it off" are about
+  the music only when nothing else took them, and words that fit a story as well, such as "start over", only right after the music was spoken of.
 - `ui/music-until.mjs` reads when the music is to stop. The player holds the time; it is not a reminder and ends when the music does.
 - `ui/music-tags.mjs` reads names, makers and covers out of the files (ID3, FLAC,
   Ogg, MP4). Every length is checked, because files come from strangers.
@@ -65,6 +73,7 @@ drawn full screen as it plays.
 ## Limits
 
 - A style she has not, such as jazz, and a sound she cannot make, such as thunder, is said so. An own song by that name plays first.
+- A song's name is known by its form ("… by …", a title in capitals, some famous names). "Play hotel california" in small letters still goes to her model.
 - The end is kept by the app: a PC that sleeps stops the sound itself, and the end passes while it sleeps.
 - How the four sounds are to the ear was not judged by a person yet.
 - No streaming services. A named artist or song plays only from your own songs.
