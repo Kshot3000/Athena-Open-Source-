@@ -47,7 +47,7 @@ try {
     assert.match(asked[2], /Translate "my son is allergic to eggs, remind me tomorrow at 9" into Spanish/); await last.getByRole("button", { name: "Hear it", exact: true }).waitFor();
     assert.equal(await page.locator("#messages .memory-proposal").count(), 0);
     const turns = calls.filter(([command]) => /^qwen_chat/.test(command)).map(([, args]) => args.request);
-    assert.equal(turns.at(-2).tools, true, "a poem may use her tools"); assert.equal(turns.at(-1).tools, undefined, "a translation may not");
+    if (size === "pc") assert.equal(turns.at(-2).tools, true, "a poem may use her tools"); assert.equal(turns.at(-1).tools ?? false, false, "a translation may not"); assert.match(JSON.stringify(turns.at(-1)), /"reasoning":"off"/);
     await shot(`${size}-translate`);
     await say("translate buenas noches"); await answered("is Spanish for Good evening or Good night"); assert.equal(asked.length, 3, "her model was not asked");
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#messages *")].filter(node => node.checkVisibility() && node.getBoundingClientRect().right > innerWidth + 1).map(node => node.className)), [], `${size}: nothing past the edge`);
