@@ -5,6 +5,19 @@ Ask in the chat, or open **Email** from the Constellation.
 - "Any new emails?", "What does the email from Sam say?", "Search my email for flight tickets"
 - "Summarize my unread emails"
 - "Write an email to Sam saying I'll be ten minutes late", "Reply to the email from Sam and say yes"
+- "Email mom and Sam I'm running late", "Send Bob an email about dinner", "Email this to Ana" (her last answer)
+- "Who emailed me today?", "Any emails from Sam since Monday?", "What's Bob's email address?"
+
+## How a sentence is read
+
+`ui/mail-talk.mjs` reads it, without the model.
+
+- **A day** ("today", "last week", "the last 3 days", "since Monday") counts by the clock of this device. "Did Sam email me today?" is answered with yes only for a letter of today. Otherwise she says that nothing came, and names the latest one.
+- **A name** means the sender's name or address. The mail server also finds "Ana" in "Banana Shop", so what it finds is checked once more.
+- **What she just showed** can be meant without its name: "read the second one", "next email", "read the whole thing", "mark it as read", "reply saying yes", "tell her I'll be there". This lasts for one answer after another, is kept in memory only, and ends when another account is chosen. With several letters and none picked she asks which one.
+- **An address** is also looked up in her notes: "remember that mom's email is ..." makes "email mom" work. Two different addresses in the notes for one name count as none.
+- **What she can't do** (delete, move, star, forward, unsubscribe, open attached files, look through sent mail) is answered by the app, with where it can be done. Left to the model, it could sound as if it had happened.
+- Sentences that may be about something else ("reply to Sarah that I'll be there", "has the bank replied?") count only with an email linked. English only.
 
 With nothing open, the right side says how many letters are new, and **Sum up what is new** has her read up to eight unread ones in one press. They stay unread. The list goes by day, **Unread** shows only those, and the arrow keys go from letter to letter. Under a letter are four ready answers (yes, no, thank you, more time): she writes it, you read it and press Send.
 
@@ -38,8 +51,8 @@ Not there yet: opening attached files, folders other than the inbox (a Gmail sea
 
 ## Checking it
 
-- `node --test tests/mail-source.test.mjs`
-- `node tests/mail-browser.mjs`
+- `node --test tests/mail-source.test.mjs tests/mail-talk.test.mjs`
+- `node tests/mail-browser.mjs`, `node tests/mail-talk-browser.mjs`
 - `cargo test --lib mail::`, and against real servers with a test certificate: `ATHENA_LIVE_MAIL="host imap-port smtp-port address password" ATHENA_LIVE_MAIL_ROOT=root.der cargo test --lib live_mail -- --ignored`. It passed with Dovecot and a small SMTP server that refuses one address.
 
 Not proved yet: a real Gmail, iCloud, Yahoo or Fastmail account, and a real Windows PC or phone.

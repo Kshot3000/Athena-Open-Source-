@@ -4,7 +4,8 @@
  * Send button on that card is the only place that calls `send`.
  */
 import { LOCALE, inLanguage } from "./language.mjs";
-import { LIMITS, answerSubject, answerTo, dayWords, draftPrompt, falseName, noAnswer, ownWords, peopleNamed, readAddresses, readDraft, readSummary, signOf, sumPrompt, whenWords, whoWords } from "./mail-source.mjs";
+import { LIMITS, answerSubject, answerTo, dayWords, draftPrompt, falseName, isAddress, noAnswer, ownWords, peopleNamed, readAddresses, readDraft, readSummary, signOf, sumPrompt, whenWords, whoWords } from "./mail-source.mjs";
+import { everyName } from "./mail-talk.mjs";
 import { startPage } from "./start-page.mjs";
 
 const SERVICES = Object.freeze([
@@ -138,7 +139,7 @@ export function createMailView(root, host) {
       write.disabled = false; delete text.dataset.busy;
     }
     brief.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); void compose(); } }); for (const node of [to, cc, subject, text]) node.addEventListener("input", () => { sure = ""; send.textContent = "Send"; problem.textContent = ""; });
-    function choose(list, name) { people.hidden = false; people.replaceChildren(make("p", "", list.length ? `Which ${name}?` : `I found no address for “${name}” in your letters. Type it above.`), ...list.slice(0, 6).map(p => button(`${p.name ? `${p.name}, ` : ""}${p.address}`, () => { to.value = p.address; values.who = p.name; people.hidden = true; }))); }
+    function choose(list, name) { people.hidden = false; people.replaceChildren(make("p", "", list.length ? `Which ${name}?` : `I found no address for “${name}” in your letters. Type it above.`), ...list.length ? [] : [make("small", "", "Say “remember that”, the name and the address in the chat, and I will know it next time.")], ...list.slice(0, 6).map(p => button(`${p.name ? `${p.name}, ` : ""}${p.address}`, () => { to.value = [...readAddresses(to.value).good, p.address].join(", "); values.who = [values.who, p.name].filter(Boolean).join(" and "); people.hidden = true; }))); }
     form.addEventListener("submit", async event => {
       event.preventDefault(); if (busy) return; const a = readAddresses(to.value), b = readAddresses(cc.value), bad = [...a.bad, ...b.bad];
       if (bad.length) { problem.textContent = `“${bad[0]}” is not an email address.`; return; } if (!a.good.length) { problem.textContent = "Who should get it? Type an email address."; to.focus(); return; } if (!text.value.trim()) { problem.textContent = "The letter is empty."; text.focus(); return; }
@@ -165,7 +166,7 @@ export function createMailView(root, host) {
       const form = make("form", "cal-form"), steps = make("ol", "cal-steps"), problem = make("p", "jobs-problem"), send = make("button", "jobs-main", "Link it"), actions = make("div", "pulse-actions"); problem.setAttribute("role", "alert"); send.type = "submit"; for (const step of service.steps) steps.append(make("li", "", step));
       const address = input("text", "", { maxLength: 254, required: true, inputMode: "email", spellcheck: false }), name = input("text", host.ownerName(), { maxLength: 80 }), password = input("password", "", { maxLength: 500, required: true, autocomplete: "new-password" }), read = input("text", "", { maxLength: 200, required: !!service.servers, placeholder: "imap.example.org", spellcheck: false }), send1 = input("text", "", { maxLength: 200, required: !!service.servers, placeholder: "smtp.example.org", spellcheck: false });
       form.append(field("Your email address", address), field("App password", password), field("Your name, as others see it", name)); if (service.servers) form.append(field("Server for reading (IMAP)", read), field("Server for sending (SMTP)", send1)); actions.append(send, button("Back", () => linking())); form.append(problem, actions);
-      form.addEventListener("submit", async event => { event.preventDefault(); send.disabled = true; problem.textContent = ""; say("Trying it."); try { const made = await host.call("link", { name: name.value.trim(), address: address.value.trim(), password: password.value, read: read.value.trim(), send: send1.value.trim() }); password.value = ""; await load(); account = accounts.find(a => a.id === made.id) ?? account; close(); await refresh({}); if (first) { const start = first; first = null; card(start); } } catch (error) { send.disabled = false; say(""); problem.textContent = String(error?.message ?? error); } });
+      form.addEventListener("submit", async event => { event.preventDefault(); send.disabled = true; problem.textContent = ""; say("Trying it."); try { const made = await host.call("link", { name: name.value.trim(), address: address.value.trim(), password: password.value, read: read.value.trim(), send: send1.value.trim() }); password.value = ""; await load(); account = accounts.find(a => a.id === made.id) ?? account; close(); await refresh({}); if (first) { const { wish, ...start } = first; first = null; card({ ...start, ...await whoIs(wish) }); } } catch (error) { send.disabled = false; say(""); problem.textContent = String(error?.message ?? error); } });
       const pair = make("div", "mail-link"); pair.append(steps, form); box.append(make("h3", "", `Link ${service.name}`), pair, make("p", "pulse-note", "The password is kept on this device only. The chat and her model never see it.")); sheet(back(), box); render(); address.focus(); return;
     }
     const note = () => make("p", "pulse-note", "Outlook.com and Hotmail can't be linked yet: Microsoft lets in only apps registered with them. Letters go only between this device and your mail service, and her model reads them on this device.");
@@ -190,19 +191,32 @@ export function createMailView(root, host) {
   root.addEventListener("cancel", event => { if (root.dataset.sheet) { event.preventDefault(); close(); } });
   root.addEventListener("close", () => { ++reading; ++listing; ++digest; doing = ""; if (talking) { talking = false; host.hush(); } first = null; if (draft) keepDraft(); const was = waiting; draft = null; waiting = false; if (was) host.answered(null); delete root.dataset.sheet; ui.sheet.replaceChildren(); });
 
+  /** Everyone named, as far as a note or a letter gives the address. The first who is still open is asked for on the card. */
+  async function whoIs(to) {
+    if (!to) return {}; if (to === "me") return { to: account.address, who: me() }; const sure = [], who = []; let open = null;
+    for (const wanted of everyName(to)) {
+      const noted = isAddress(wanted) ? "" : host.known(wanted), found = noted ? [{ name: wanted, address: noted }] : isAddress(wanted) ? [{ name: "", address: wanted }] : peopleNamed(wanted, (await fetch({ from: wanted }).catch(() => ({ heads: [] }))).heads.flatMap(h => h.from));
+      if (found.length === 1) { sure.push(found[0].address); if (found[0].name) who.push(found[0].name); } else open ??= { choices: found, wanted };
+    }
+    return { to: sure.join(", "), who: who.join(" and "), ...open };
+  }
   async function begin() { if (!root.open) root.showModal(); ui.title.focus({ preventScroll: true }); await load(); render(); }
   return {
-    load, fetch, letterOf, sumUp, get isOpen() { return root.open; }, get account() { return account; },
+    load, fetch, letterOf, sumUp,
+    /** From the chat: one letter opened here, or marked. */
+    async show(head) { try { await begin(); void refresh({}); await show(head); } catch (error) { wrong(error); } },
+    async mark(head, seen) { await host.call("mark", { account: account.id, folder: head.folder, uid: head.uid, seen }); head.unread = !seen; },
+    get isOpen() { return root.open; }, get account() { return account; },
     async open() { try { await begin(); if (account) { close(); await refresh({}); } else linking(); } catch (error) { wrong(error); } },
     /** Show what a chat answer was about. */
     async find(asked) { try { await begin(); close(); ui.words.value = asked.words ?? asked.from ?? ""; await refresh(asked); } catch (error) { wrong(error); } },
     /** A letter asked for in the chat, waiting on its card. */
-    async write({ to, brief }) { await begin(); let choices = null, who = ""; const start = { brief }; if (to) { const found = peopleNamed(to, (await fetch({ from: to }).catch(() => ({ heads: [] }))).heads.flatMap(h => h.from)); if (found.length === 1) { start.to = found[0].address; who = found[0].name; } else choices = found; } card({ ...start, who, choices, wanted: to }, true); void refresh({}); },
+    async write({ to, brief }) { await begin(); card({ brief, ...await whoIs(to) }, true); void refresh({}); },
     /** Something she wrote in the chat, as a letter to look over. With no email linked it waits until one is. */
-    async letter({ subject, text }) {
+    async letter({ subject, text, to = "" }) {
       try {
-        const start = { subject: subject.slice(0, LIMITS.subject), text: text.slice(0, LIMITS.body) }; await begin(); if (!account) { linking(); first = start; say("Link your email once, and your letter opens here."); return; }
-        const older = kept; card(start);
+        const start = { subject: subject.slice(0, LIMITS.subject), text: text.slice(0, LIMITS.body) }; await begin(); if (!account) { linking(); first = { ...start, wish: to }; say("Link your email once, and your letter opens here."); return; }
+        const older = kept; card({ ...start, ...await whoIs(to) });
         // A draft the owner wrote is worth more than a copy of an answer that still stands in the chat.
         if (older) { const mine = draft, live = mine.live; mine.live = () => live() && mine.values().text !== start.text; kept = older; render(); }
         void refresh({});

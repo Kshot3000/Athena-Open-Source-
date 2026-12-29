@@ -4571,6 +4571,7 @@ export default {
   "Her brain is not loaded yet. Load it first.": "Ihr Gehirn ist noch nicht geladen. Lade es zuerst.",
   "She could not sum that up.": "Das konnte sie nicht zusammenfassen.",
   "What should the letter say?": "Was soll in der Nachricht stehen?",
+  "Say “remember that”, the name and the address in the chat, and I will know it next time.": "Sag im Chat “remember that”, den Namen und die Adresse, dann weiß ich sie beim nächsten Mal.",
   "I found no address for “{}” in your letters. Type it above.": "Ich fand in deinen Nachrichten keine Adresse zu “{}”. Tipp sie oben ein.",
   "“{}” is not an email address.": "“{}” ist keine E-Mail-Adresse.",
   "Sent to {}.{}": "Gesendet an {}.{}",

@@ -291,7 +291,8 @@ import { createTextReader } from "./text-reader.mjs";
 import { createPdfView } from "./pdf-view.mjs";
 import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
 import { createScanView } from "./scan-view.mjs";
-import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
+import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, peopleNamed as mailPeople } from "./mail-source.mjs";
+import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
@@ -5729,44 +5730,76 @@ async function calendarReply(request,message){
 const withoutLetters=messages=>messages.some(m=>m.source==="mail")?messages.map(m=>m.source==="mail"&&m.role==="assistant"?{...m,content:"(I answered this from the owner's email. The letters themselves are not kept here.)"}:m):messages;
 let mailWaiting=null;
 const mail=createMailView($("mail"),{now:()=>new Date(),native:nativeAvailable,call:mailCall,ask:askAside,wait:ms=>new Promise(done=>setTimeout(done,ms)),modelReady:()=>state.model.state==="ready",canSpeak:voiceAvailable,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  secret:text=>holdsSecret(text)||looksSecret(text),ownerName:()=>ownerNameFromNotes(state.memory)??"",
+  secret:text=>holdsSecret(text)||looksSecret(text),ownerName:()=>ownerNameFromNotes(state.memory)??"",known:who=>addressInNotes(who,state.memory.map(note=>note.text??note)),
   answered(done){const waiting=mailWaiting;mailWaiting=null;if(waiting)finishLater(waiting,done??"I did not send it.");}});
 $("nav-mail").addEventListener("click",()=>{closeMenu();void mail.open();});
+// MAIL-TALK-1: the letters her last answer showed, for "read the second one"
+// and "tell him yes". Held in memory only, and only for the same account.
+const mailAbout=new WeakMap(),mailLately=()=>{const just=mailAbout.get(current()?.messages.at(-1));return just&&just.account===mail.account?.id?just:null;};
 function handleMailRequest(request,content,t,options={}){
+  const just=mailLately(),answer=t.messages.findLast(m=>m.role==="assistant"),title=answer?answerName(t.messages,t.messages.indexOf(answer)):"";
   const message={role:"assistant",content:"One moment, I am looking at your email.",mode:"athena",ts:new Date(),source:"mail"};
   state.aegisBlock=0;t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void mailReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+  void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
-async function mailReply(request,message){
-  const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();};
+async function mailReply(request,message,{just=null,answer=null,title=""}={}){
+  const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();},about=(heads,at=null)=>mailAbout.set(message,{heads,at,account:mail.account.id});
+  if(request.do==="cannot"){if(just)mailAbout.set(message,just);return CANNOT_WORDS[request.what];}
   if(!nativeAvailable())return "Email needs the installed Athena app.";
+  if(request.do==="answer"){
+    if(!answer||!String(answer.content).trim())return "There is no answer here yet that I could send.";
+    if(answer.source==="mail")return CANNOT_WORDS.forward;
+    void mail.letter({...letterFrom(answer.content,title),to:request.to});return mail.account?"My answer is in a letter now. Look it over: nothing is sent until you press Send.":"Link your email once, and my answer opens as a letter. Nothing is sent until you press Send.";
+  }
   if(!mail.account){void mail.open();return "No email is linked yet. Pick your service and I will show you how.";}
   const wait=text=>{if(mailWaiting)finishLater(mailWaiting,"I did not send it.");show(text);mailWaiting=message;return null;};
+  const reply=async head=>{wait("I am opening the answer. Nothing is sent until you press Send.");try{await mail.reply(head,request.brief);}catch(error){mailWaiting=null;throw error;}return null;};
+  const read=async head=>{
+    const letter=await mail.letterOf(head),own=ownWords(letter.text),line=headLine(head,now),quoted=text=>`${line}\n\n${text.replace(/([\\`*_[\]<>#|~])/g,"\\$1").replace(/https?:\/\/\S+/gi,"(a link)").replace(/^/gm,"> ")}`;
+    if(!own)return `${line}\n\nIt has no words in it.`;
+    if(own.length<=MAIL_LIMITS.quote)return quoted(own);
+    if(request.full)return `${quoted(own.slice(0,MAIL_LIMITS.letter).trim())}${own.length>MAIL_LIMITS.letter||letter.cut?"\n\nIt goes on. Open Email to read the rest.":""}`;
+    show(`${line}\n\nI am reading it.`);return `${line}\n\n${await mail.sumUp(letter,head)}`;
+  };
   if(request.do==="open"){void mail.open();return "Your email is open.";}
   if(request.do==="write"){wait(request.brief?"I am writing it. Nothing is sent until you press Send.":"Fill in the letter. Nothing is sent until you press Send.");try{await mail.write(request);}catch(error){mailWaiting=null;throw error;}return null;}
-  const asked=request.from?{from:request.from}:request.words?{words:request.words}:request.do==="sum"||request.do==="new"?{unread:true}:{};
-  const got=await mail.fetch(asked),who=request.from??request.words;
-  if(!got.heads.length)return who?`I found no letter ${request.from?"from":"about"} “${who}”.`:"You have no unread email.";
-  if(request.do==="reply"){wait("I am opening the answer. Nothing is sent until you press Send.");try{await mail.reply(got.heads[0],request.brief);}catch(error){mailWaiting=null;throw error;}return null;}
-  if(request.do==="read"){
-    const letter=await mail.letterOf(got.heads[0]),own=ownWords(letter.text),line=headLine(got.heads[0],now);
-    if(!own)return `${line}\n\nIt has no words in it.`;
-    if(own.length<=MAIL_LIMITS.quote)return `${line}\n\n${own.replace(/([\\`*_[\]<>#|~])/g,"\\$1").replace(/https?:\/\/\S+/gi,"(a link)").replace(/^/gm,"> ")}`;
-    show(`${line}\n\nShe is reading it.`.replace("She is","I am"));return `${line}\n\n${await mail.sumUp(letter,got.heads[0])}`;
+  // One of the letters just shown.
+  if("pick" in request){
+    if(!just)return "Which letter do you mean? Say who it is from.";
+    const at=whichShown(request.pick,just),head=just.heads[at];
+    if(!head){mailAbout.set(message,just);return at===-1?"Which one? Say “the first one”, or who it is from.":request.pick?.step?"There is no other letter that way.":"There is no such letter in what I showed you.";}
+    about(just.heads,at);
+    if(request.do==="mark"){await mail.mark(head,request.seen);return request.seen?"It is marked as read.":"It is marked as unread.";}
+    if(request.do==="show"){void mail.show(head);return "Your email is open.";}
+    return request.do==="reply"?reply(head):read(head);
   }
-  if(request.do==="sum"){
-    const lines=[],heads=got.heads.slice(0,MAIL_LIMITS.sum),rest=got.heads.length-heads.length;
-    for(const [i,head] of heads.entries()){
-      show(`${lines.join("\n")}\n\nReading ${i+1} of ${heads.length}.`.trim());
-      lines.push(`- ${headLine(head,now)}: ${await mail.letterOf(head).then(letter=>mail.sumUp(letter,head)).catch(error=>`(not read: ${String(error?.message??error)})`)}`);
+  if(request.do==="address"){
+    const known=addressInNotes(request.who,state.memory.map(note=>note.text??note));if(known)return `I have ${known} for “${request.who}” in your notes.`;
+    const found=mailPeople(request.who,(await mail.fetch({from:request.who})).heads.flatMap(h=>h.from)).slice(0,5);
+    return found.length?`From your letters:\n${found.map(p=>`- ${p.name?`${p.name}, `:""}${p.address}`).join("\n")}`:`I found no address for “${request.who}” in your letters or notes.`;
+  }
+  const span=request.when?spanOf(request.when,now):null,known=request.from?addressInNotes(request.from,state.memory.map(note=>note.text??note)):"";
+  const asked=request.from?{from:known||request.from}:request.words?{words:request.words}:request.newest?{}:span?{since:sinceText(span)}:{unread:true};
+  const got=request.these?{heads:just?.heads??[],unread:0,more:false}:await mail.fetch(asked),heads=request.from?lettersFrom(known||request.from,got.heads):got.heads,shown=inSpan(heads,span).filter(h=>!request.fresh||h.unread);
+  if(request.do==="reply"||request.do==="read"){
+    if(!shown.length)return request.newest?"There is no letter in your inbox.":lettersWords({heads,shown},request,now);
+    // Next to it stand the others from the same sender: "the previous email".
+    about(shown,0);return request.do==="reply"?reply(shown[0]):read(shown[0]);
+  }
+  if(request.do==="sum"&&shown.length){
+    const lines=[],few=shown.slice(0,MAIL_LIMITS.sum),rest=shown.length-few.length;about(few);
+    for(const [i,head] of few.entries()){
+      show(`${lines.join("\n")}\n\nReading ${i+1} of ${few.length}.`.trim());
+      lines.push(`${few.length>1?`${i+1}.`:"-"} ${headLine(head,now)}: ${await mail.letterOf(head).then(letter=>mail.sumUp(letter,head)).catch(error=>`(not read: ${String(error?.message??error)})`)}`);
     }
-    return `${lines.join("\n")}${rest?`\n\nThere ${rest===1?"is one more":`are ${got.more?"many":rest} more`} unread.`:""}`;
+    return `${lines.join("\n")}${rest?`\n\nThere ${rest===1?"is one more":`are ${got.more?"many":rest} more`}${span||request.these?"":" unread"}.`:""}`;
   }
-  const list=got.heads.slice(0,8).map(head=>`- ${headLine(head,now)}`).join("\n"),n=got.heads.length;
-  return `${request.do==="new"?`You have ${got.unread===1?"one unread letter":`${got.unread} unread letters`}:`:request.do==="from"?`Yes, ${n===1&&!got.more?"one letter":`${n}${got.more?" or more":""} letters`}:`:`I found ${n===1?"one letter":`${n}${got.more?" or more":""}`}:`}\n${list}${n>8?"\n\nOpen Email to see the rest.":""}`;
+  // With none that fits, the latest one is named, so "read it" is about that.
+  if(shown.length||request.from&&heads.length)about(shown.length?shown:heads.slice(0,1));
+  return lettersWords({heads,shown,unread:got.unread,more:got.more},request.do==="sum"?{...request,do:"new"}:request,now);
 }
 /** Something about to start, said in the chat while the owner is here. */
 function tellComing(){
@@ -6344,8 +6377,8 @@ async function sendMessage(options={}){
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?calendarBack(said)??parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
   if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
-  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said):null;
-  if(mailRequest&&(mail.account||!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
+  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said,mailLately()):null;
+  if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
@@ -7204,7 +7237,7 @@ function closedToChild(content){
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseRecorderRequest,parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video","scene"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||parseMailRequest(content)?.loose===undefined&&!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video","scene"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** Opens a screen by its button in the menu. A switch is only shown: naming it must not turn it over. */
 function openNamed(button,say){

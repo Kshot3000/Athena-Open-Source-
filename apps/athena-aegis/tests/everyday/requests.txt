@@ -231,6 +231,15 @@ mail | write an email to my landlord about the broken heater
 mail | reply to the email from Sam and say yes
 mail | search my email for flight tickets
 mail | did Sam email me back?
+mail | email mom I'm running late
+mail | send Bob an email about dinner
+mail | who emailed me today?
+mail | did Sam email me today?
+mail | show me unread emails
+mail | delete the email from Groupon
+mail | reply to Sarah that I'll be there
+mail | what's Bob's email address?
+chat | email marketing ideas for my bakery
 chat | how do I write a good email
 chat | who invented email
 reminder | remind me to call mom at 5

@@ -1,7 +1,8 @@
 // MAIL-1: sentences about email, who is meant, and what the model is given.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { answerSubject, answerTo, draftPrompt, falseName, headLine, holdsSecret, isAddress, ownWords, parseMailRequest, peopleNamed, readAddresses, readDraft, readSummary, sumPrompt, whenWords } from "../ui/mail-source.mjs";
+import { answerSubject, answerTo, draftPrompt, falseName, headLine, holdsSecret, isAddress, ownWords, peopleNamed, readAddresses, readDraft, readSummary, sumPrompt, whenWords } from "../ui/mail-source.mjs";
+import { parseMailRequest } from "../ui/mail-talk.mjs";
 
 const ask = text => { const r = parseMailRequest(text); return r ? [r.do, r.from ?? r.to ?? r.words, r.brief].filter(p => p !== undefined).join(" | ") : null; };
 test("everyday ways to ask about email", () => {

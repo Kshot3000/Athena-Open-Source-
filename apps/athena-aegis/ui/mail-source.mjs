@@ -1,72 +1,13 @@
 /**
- * MAIL-1: what a sentence about email means, and the words given to the
- * model about a letter. Pure: no page, no network. Letters are written by
+ * MAIL-1: people, letters, and the words given to the model about a letter.
+ * What a sentence about email means is in mail-talk.mjs. Pure: no page, no network. Letters are written by
  * strangers, so the model reads one at a time, without any tools, and what
  * it says about one is only ever shown as text.
  */
 export const LIMITS = Object.freeze({ words: 1200, letter: 5000, sum: 8, quote: 700, subject: 200, body: 20_000 });
-const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
-const LEAD = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?/i;
-const MAIL = String.raw`(?:e-?mails?|mails?|messages? in my (?:inbox|mail))`, MY = String.raw`(?:my |the |any |all |all my )?`, NEW = String.raw`(?:new |unread |latest |recent |last )?`;
-const ADDRESS = /[^\s@<>,;"()]+@[^\s@<>,;"()]+\.[a-z]{2,}/i;
+export const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
+export const ADDRESS = /[^\s@<>,;"()]+@[^\s@<>,;"()]+\.[a-z]{2,}/i;
 export const isAddress = text => new RegExp(`^${ADDRESS.source}$`, "i").test(String(text).trim());
-
-const OPEN = new RegExp(String.raw`^(?:open|show(?: me)?|bring up|go to) (?:my |the )?(?:e-?mail|mail|inbox)$`, "i");
-const FRESH = [
-  new RegExp(String.raw`^(?:check|look at|read(?: me)?) (?:my |the )?${NEW}(?:e-?mails?|mail|inbox)(?: for me)?$`, "i"),
-  new RegExp(String.raw`^(?:do i have|have i got|is there|are there|did i get|got)?\s*(?:any |some )?(?:new |unread |important )?(?:e-?mails?|mail)(?: for me| today| this morning| waiting)?$`, "i"),
-  new RegExp(String.raw`^what(?:'s| is| do i have)(?: new)? in my (?:inbox|e-?mail|mail)$`, "i"),
-];
-const SUM = [
-  new RegExp(String.raw`^(?:sum up|summari[sz]e|recap|brief me on|catch me up on|go through) ${MY}${NEW}(?:e-?mails?|mail|inbox)(?: (?:from )?(?:today|this morning))?(?: for me)?$`, "i"),
-  new RegExp(String.raw`^(?:what(?:'s| is)|is there|do i have) (?:anything )?(?:important|urgent) in my (?:inbox|e-?mail|mail)$`, "i"),
-];
-const FROM = [
-  new RegExp(String.raw`^(?:what (?:does|did|is in|'s in)|read(?: me)?|open|show(?: me)?|sum up|summari[sz]e) (?:the |my )?${NEW}(?:e-?mail|mail) (?:from|by) (.{2,80}?)(?: (?:say|about))?$`, "i"),
-  new RegExp(String.raw`^what (?:does|did) (.{2,60}?)'s (?:last |latest |new )?(?:e-?mail|mail) say$`, "i"),
-  new RegExp(String.raw`^(?:what did) (.{2,60}?) (?:e-?mail|mail) me$`, "i"),
-];
-const ANY = [
-  new RegExp(String.raw`^(?:do i have |have i got |is there |are there |did i get )?(?:any(?:thing)? |an? )?(?:new )?(?:e-?mails?|mail) from (.{2,80}?)(?: today| yet)?$`, "i"),
-  new RegExp(String.raw`^(?:did|has) (.{2,60}?) (?:e-?mail|mail|e-?mailed|mailed)(?: me)?(?: (?:back|yet|today))*$`, "i"),
-];
-const FIND = [
-  new RegExp(String.raw`^(?:find|look for|search for|show me|get|where(?:'s| is)) (?:me )?(?:the |an? |my |that |all )?(?:e-?mails?|mail) (?:about|with|that mentions?|mentioning|on|regarding) (.{2,120})$`, "i"),
-  new RegExp(String.raw`^search (?:my |the )?(?:e-?mails?|mail|inbox) for (.{2,120})$`, "i"),
-  new RegExp(String.raw`^(?:do i have|is there) (?:an?|any) (?:e-?mail|mail) about (.{2,120})$`, "i"),
-];
-const SAYING = String.raw`(?:,?\s*(?:and\s+)?(?:saying|say|says|that says|to say|telling (?:him|her|them)|tell (?:him|her|them)|asking|ask|about|that|to ask|with|:)\s*)`;
-const WRITE = [
-  new RegExp(String.raw`^(?:write|send|draft|compose|prepare)\s+(?:me\s+)?(?:an?\s+|the\s+)?(?:new\s+|quick\s+|short\s+|polite\s+|friendly\s+)?(?:e-?mail|mail)(?:\s+to\s+(.{2,120}?))?(?:${SAYING}(.+))?$`, "i"),
-  new RegExp(String.raw`^(?:e-?mail)\s+(${ADDRESS.source}|(?:my\s+)?[\p{L}.'-]+(?:\s+\p{Lu}[\p{L}.'-]+)?)(?:${SAYING}(.+))$`, "iu"),
-  new RegExp(String.raw`^(?:write|send\s+(?:a\s+)?(?:letter|note|message))\s+to\s+(${ADDRESS.source})(?:${SAYING}(.+))?$`, "i"),
-];
-const REPLY = [
-  new RegExp(String.raw`^(?:reply|respond|write back|answer)(?:\s+to)?\s+(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:e-?mail|mail)\s+from\s+(.{2,80}?)(?:${SAYING}(.+))?$`, "i"),
-  new RegExp(String.raw`^(?:reply|respond|answer)(?:\s+to)?\s+(.{2,60}?)'s\s+(?:last\s+|latest\s+)?(?:e-?mail|mail)(?:${SAYING}(.+))?$`, "i"),
-];
-const trimEnd = text => flat(text).replace(/[?!\s]+$/, "");
-/** "asking for a day off" keeps its verb, "saying I'm late" loses it. */
-function briefOf(whole, brief) { if (!brief) return ""; const at = whole.lastIndexOf(brief), verb = /(?:asking|about|asks?|to ask)\s*$/i.exec(whole.slice(0, at)); return flat(`${verb ? `${verb[0].trim()} ` : ""}${brief}`).slice(0, LIMITS.words); }
-
-/** An owner's sentence about email, or null for ordinary chat. */
-export function parseMailRequest(content) {
-  const raw = flat(content); if (!raw || raw.length > LIMITS.words) return null;
-  if (/^\/(?:mail|email)$/i.test(raw)) return { do: "open" };
-  const full = raw.replace(LEAD, ""), ask = trimEnd(full).replace(/\.$/, "").replace(/,? (?:please|thanks|thank you)$/i, "");
-  if (OPEN.test(ask)) return { do: "open" };
-  if (SUM.some(p => p.test(ask))) return { do: "sum" };
-  if (FRESH.some(p => p.test(ask))) return { do: "new" };
-  let m;
-  for (const p of FROM) if ((m = p.exec(ask))) return { do: "read", from: name(m[1]) };
-  for (const p of ANY) if ((m = p.exec(ask))) return { do: "from", from: name(m[1]) };
-  for (const p of FIND) if ((m = p.exec(ask))) return { do: "find", words: flat(m[1]).replace(/^(?:the|my|an?)\s+/i, "") };
-  const whole = full.replace(/\s+$/, "");
-  for (const p of REPLY) if ((m = p.exec(whole))) return { do: "reply", from: name(m[1]), brief: briefOf(whole, m[2]) };
-  for (const p of WRITE) if ((m = p.exec(whole))) return { do: "write", to: name(m[1] ?? ""), brief: briefOf(whole, m[2]) };
-  return null;
-}
-const name = text => trimEnd(text).replace(/\.$/, "").replace(/^(?:the|my)\s+(?=\S)/i, "").replace(/'s$/, "");
 
 // ── People ──────────────────────────────────────────────────────
 /** Everyone in these letters who fits the name asked for, each address once. */
