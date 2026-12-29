@@ -9,6 +9,7 @@
 import { sheetShape } from "./sheet-shapes.mjs";
 import { WHOLE, blockText, keptBlock } from "./studio-text.mjs";
 import { PICTURE_LIMITS, SHAPES, parsePictureRequest, parseVideoRequest } from "./picture-source.mjs";
+import { SCENE_LIMITS, parseSceneRequest } from "./scene-source.mjs";
 
 export const KINDS = Object.freeze({
   slides: Object.freeze({ name: "Slides", one: "slide", many: "slides", file: "PowerPoint", ext: "pptx", count: 6, max: 14 }),
@@ -16,9 +17,10 @@ export const KINDS = Object.freeze({
   sheet: Object.freeze({ name: "Spreadsheet", one: "table", many: "tables", file: "Excel", ext: "xlsx", count: 1, max: 1 }),
   picture: Object.freeze({ name: "Picture", one: "picture", many: "pictures", file: "a picture", ext: "png", count: 1, max: PICTURE_LIMITS.versions }),
   video: Object.freeze({ name: "Video", one: "video", many: "videos", file: "a video", ext: "webm", count: 1, max: PICTURE_LIMITS.versions }),
+  scene: Object.freeze({ name: "3D scene", one: "scene", many: "scenes", file: "a picture", ext: "png", count: 1, max: PICTURE_LIMITS.versions }),
 });
-/** Made by the painting program, not written by her. */
-export const painted = kind => kind === "picture" || kind === "video";
+/** Made by another program (the painter, or Blender), not written by her. */
+export const painted = kind => kind === "picture" || kind === "video" || kind === "scene";
 export const LAYOUTS = Object.freeze(["points", "steps", "compare", "table", "idea"]);
 export const LIMITS = Object.freeze({ brief: 900, heading: 90, line: 260, paragraph: 8000, notes: 700, points: 6, columns: 12, rows: 200, cell: 120, works: 40 });
 
@@ -42,6 +44,8 @@ export function parseStudioRequest(content) {
   const raw = String(content ?? "").replace(/[’]/g, "'").trim();
   if (/^\/studio$/i.test(raw) || /^(?:open|show(?: me)?) (?:the |your )?studio[.!]?$/i.test(raw)) return Object.freeze({ kind: null, brief: "", count: 0 });
   if (!raw || raw.length > LIMITS.brief) return null;
+  const scene = parseSceneRequest(raw);
+  if (scene) return Object.freeze({ kind: "scene", count: 0, ...scene });
   const video = parseVideoRequest(raw);
   if (video) return Object.freeze({ kind: "video", count: 0, ...video });
   const picture = parsePictureRequest(raw);
@@ -328,7 +332,7 @@ const list = points => Array.isArray(points) ? points.slice(0, 8).map(p => text(
 const pictureId = value => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value) ? value : "";
 function keptPiece(kind, p) {
   if (!p || typeof p !== "object") return null;
-  if (painted(kind)) return p.state === "done" && pictureId(p.id) ? { heading: text(p.heading, LIMITS.heading), covers: "", state: "done", id: p.id, words: text(p.words, PICTURE_LIMITS.words), change: text(p.change, 300), seed: Number(p.seed) >>> 0, shape: Object.hasOwn(SHAPES, p.shape) ? p.shape : "wide", large: p.large === true, seconds: Number(p.seconds) || 0 } : null;
+  if (painted(kind)) return p.state === "done" && pictureId(p.id) ? { heading: text(p.heading, LIMITS.heading), covers: "", state: "done", id: p.id, words: text(p.words, kind === "scene" ? SCENE_LIMITS.words : PICTURE_LIMITS.words), ...(kind === "scene" ? { film: p.film === true } : {}), change: text(p.change, 300), seed: Number(p.seed) >>> 0, shape: Object.hasOwn(SHAPES, p.shape) ? p.shape : "wide", large: p.large === true, seconds: Number(p.seconds) || 0 } : null;
   const base = { heading: text(p.heading, LIMITS.heading), covers: text(p.covers, 200), state: p.state === "done" ? "done" : "waiting", ...(kind === "slides" ? { layout: LAYOUTS.includes(p.layout) ? p.layout : "points", notes: text(p.notes, LIMITS.notes), ...(pictureId(p.picture) ? { picture: p.picture } : {}) } : {}) };
   if (base.state !== "done") return base;
   if (kind === "document") return Array.isArray(p.blocks) ? { ...base, blocks: p.blocks.slice(0, WHOLE.blocks).map(b => b?.type === "table" ? { type: "table", rows: grid(b.rows), ...(Array.isArray(b.aligns) ? { aligns: b.aligns.slice(0, LIMITS.columns).map(side => ["left", "center", "right"].includes(side) ? side : "") } : {}) } : keptBlock(b)).filter(b => b.text || b.rows) } : null;

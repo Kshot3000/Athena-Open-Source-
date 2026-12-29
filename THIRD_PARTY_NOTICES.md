@@ -629,6 +629,20 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   or in the installer. The owner downloads them from the addresses pinned in
   `apps/athena-aegis/src-tauri/packs.json`.
 
+## Blender 5.3.1 (3D scenes)
+
+- Project: https://www.blender.org (download.blender.org, Windows x64 archive)
+- License: GPL-3.0-or-later (the program as distributed); its source is at
+  https://projects.blender.org/blender/blender
+- Use: building, drawing and filming 3D scenes on the PC. Blender is not in
+  this repository or in the installer, and no code of Athena is linked to it.
+  The owner downloads it, unchanged, from Blender's own server at the address
+  pinned in `apps/athena-aegis/src-tauri/packs.json`, or already has it. It runs
+  as a program of its own; the archive carries its license texts.
+- `src-tauri/blender/scene.py`, the script Athena hands to it, is Athena's own
+  work under Apache-2.0, which the GPL version 3 accepts. What Blender makes
+  belongs to the person who made it.
+
 ## Wake word model (HANDS-FREE-1)
 
 - Project: sherpa-onnx keyword spotting models, by the k2-fsa / Next-gen Kaldi

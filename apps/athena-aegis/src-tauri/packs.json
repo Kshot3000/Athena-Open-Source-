@@ -307,6 +307,24 @@
       ]
     },
     {
+      "id": "blender",
+      "kind": "blender",
+      "title": "Building in 3D with Blender",
+      "starter": false,
+      "pc_only": true,
+      "room": 1100000000,
+      "folder": "blender",
+      "license": "GPL-3.0-or-later",
+      "files": [
+        {
+          "name": "blender-5.3.1-windows-x64.zip",
+          "url": "https://download.blender.org/release/Blender5.3/blender-5.3.1-windows-x64.zip",
+          "bytes": 425321584,
+          "sha256": "7545c1e6e505297e8ba63d2cd6939daeba6c90c91946a8f6b7ef741e334b8005"
+        }
+      ]
+    },
+    {
       "id": "pictures-flux2-klein",
       "kind": "pictures",
       "title": "Painting pictures",

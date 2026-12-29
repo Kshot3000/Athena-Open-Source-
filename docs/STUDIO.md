@@ -23,6 +23,7 @@ device: the local model writes, the app draws and saves.
 - In a spreadsheet, columns worked out from others and the totals are real
   formulas. Figures nobody gave her are left empty for you.
   **Go on in Spreadsheets** opens it to work on ([SPREADSHEETS.md](SPREADSHEETS.md)).
+- **3D scene** builds in Blender ([BLENDER.md](BLENDER.md)).
 - The last 12 are kept on this device until you delete them.
 
 ## How it works

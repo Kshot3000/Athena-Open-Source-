@@ -605,6 +605,9 @@ water | I need to calm down, breathe with me
 water | guide me through a breathing exercise
 chat/water | I'm stressed out
 studio | make me a picture of a dragon over a castle
+studio | make a 3D model of a red mug
+studio | use blender to build a snowman at night
+studio | make a 3D animation of a spinning coin
 studio | draw me a cat wearing a hat
 studio | make a slideshow about our trip to Italy
 poster | create a flyer for my yard sale

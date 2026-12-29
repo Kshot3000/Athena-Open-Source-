@@ -6,6 +6,7 @@
 import { hasShape, leaveBlank, sheetShape } from "./sheet-shapes.mjs";
 import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, newPiece, onlyGiven, painted, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
 import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords, videoPrompt } from "./picture-source.mjs";
+import { LOOKS_3D, SCENE_LIMITS, declined, lookIn, parseSceneRequest, plainChange, plainScene, readScene, sceneLines, sceneProblem, sceneProgress, scenePrompt, sceneTitle } from "./scene-source.mjs";
 import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
 import { makeFile, ready } from "./studio-files.mjs";
 import { seatForm } from "./start-page.mjs";
@@ -33,27 +34,60 @@ export function createStudio(root, host) {
   // ── Pictures ────────────────────────────────────────────────
   const seen = new Map();
   /** An image element that fills in once this device has read the picture. */
-  function pictureNode(id, words = "") {
+  function pictureNode(id, words = "", read = () => host.pictures.read(id)) {
     const node = make("img", "studio-picture"); node.alt = words; node.draggable = false;
-    if (!seen.has(id)) seen.set(id, host.pictures.read(id).then(pngUrl));
+    if (!seen.has(id)) seen.set(id, read().then(pngUrl));
     seen.get(id).then(url => { node.src = url; }, () => { seen.delete(id); node.replaceWith(make("p", "studio-lost", "This picture is no longer on this device.")); });
     return node;
   }
   /** The same for a video. A still one is the small one in the strip. */
-  function videoNode(id, words = "", still = false) {
+  function videoNode(id, words = "", still = false, read = () => host.pictures.read(id, true)) {
     const node = make("video", "studio-picture"); node.setAttribute("aria-label", words); node.muted = true; node.loop = true; node.playsInline = true;
     if (still) node.preload = "metadata"; else { node.controls = true; node.autoplay = !matchMedia("(prefers-reduced-motion: reduce)").matches; }
-    if (!seen.has(id)) seen.set(id, host.pictures.read(id, true).then(bytes => URL.createObjectURL(new Blob([bytes], { type: "video/webm" }))));
+    if (!seen.has(id)) seen.set(id, read().then(bytes => URL.createObjectURL(new Blob([bytes], { type: "video/webm" }))));
     seen.get(id).then(url => { node.src = url; }, () => { seen.delete(id); node.replaceWith(make("p", "studio-lost", "This video is no longer on this device.")); });
     return node;
+  }
+  /** What a finished version looks like: a picture, a video, or either of them from Blender. */
+  function faceNode(piece, words = "", still = false) {
+    if (work.kind !== "scene") return work.kind === "video" ? videoNode(piece.id, words, still) : pictureNode(piece.id, words);
+    return piece.film ? videoNode(piece.id, words, still, () => host.scenes.read(piece.id, "webm")) : pictureNode(piece.id, words, () => host.scenes.read(piece.id, "png"));
   }
   /** Files nothing shows any more are deleted with the last thing that used them. */
   function letGo(ids) {
     const used = new Set(works.flatMap(idsOf));
-    for (const id of ids) if (id && !used.has(id)) { seen.get(id)?.then(url => { if (url.startsWith("blob:")) URL.revokeObjectURL(url); }, () => {}); seen.delete(id); void host.pictures.remove(id).catch(() => {}); }
+    for (const id of ids) if (id && !used.has(id)) { seen.get(id)?.then(url => { if (url.startsWith("blob:")) URL.revokeObjectURL(url); }, () => {}); seen.delete(id); void (built.has(id) ? host.scenes : host.pictures).remove(id).catch(() => {}); }
   }
-  const idsOf = w => w.pieces.flatMap(p => [p.id, p.picture]);
+  /** Every id that came from Blender, so its files are asked of the right place. */
+  const built = new Set();
+  const idsOf = w => w.pieces.flatMap(p => { if (w.kind === "scene" && p.id) built.add(p.id); return [p.id, p.picture]; });
   let watching = 0;
+  /** Has Blender build one scene. Null when it was stopped. */
+  async function construct(piece, mine) {
+    const plan = readScene(piece.words);
+    if (!plan) throw new Error(sceneProblem(piece.words) || "She could not read that list. Try other words.");
+    say(sceneProgress());
+    const made = await host.scenes.make({ ...plan, shape: piece.shape, large, film: !!piece.film }, event => { if (mine === job) say(sceneProgress(event, piece.film)); });
+    built.add(made.id);
+    if (mine !== job) { letGo([made.id]); return null; }
+    return made;
+  }
+  /** The list a scene is built from: known at once for simple wishes, else planned by her. */
+  async function plot(piece, mine) {
+    const wish = piece.change || work.brief, before = piece.change ? piece.words : "";
+    if (pictureRefused(wish)) throw new Error(PICTURE_REFUSED);
+    const known = before ? plainChange(before, wish) : plainScene(wish);
+    if (known) return known;
+    if (!host.modelLoaded()) throw new Error("Her model is not loaded. Load it from the menu, then press Build it.");
+    say(before ? "Changing the plan…" : "Planning the scene…");
+    for (let go = 0; go < 2; go++) {
+      const reply = await ask(scenePrompt(wish, before), mine); if (reply === null) return null;
+      if (declined(reply)) throw new Error(PICTURE_REFUSED);
+      const list = sceneLines(reply); if (!readScene(list)) continue;
+      return before || lookIn(wish) === "studio" ? list : list.replace(/^Look: .*$/m, `Look: ${lookIn(wish)}`);
+    }
+    throw new Error("She could not make a plan from that. Try it in other words, or name fewer things.");
+  }
   /** Paints one picture and shows it taking shape. Null when it was stopped. */
   async function paint(request, mine, video = false) {
     say(progressWords({}, video));
@@ -72,7 +106,7 @@ export function createStudio(root, host) {
   }
   function drawPicture() {
     const main = make("div", "studio-canvas"), piece = work.pieces[at];
-    if (piece.state === "done") { main.append(work.kind === "video" ? videoNode(piece.id, piece.words) : pictureNode(piece.id, piece.words)); return main; }
+    if (piece.state === "done") { main.append(faceNode(piece, work.kind === "scene" ? work.title : piece.words)); return main; }
     const face = make("canvas", "studio-forming"); face.setAttribute("aria-hidden", "true"); main.dataset.shape = piece.shape;
     main.append(face); if (piece.state !== "writing") main.append(waiting(piece)); else main.append(make("i", "studio-brush"));
     return main;
@@ -181,7 +215,7 @@ export function createStudio(root, host) {
     at = Math.min(at, Math.max(0, pieces() - 1));
     if (painted(work.kind)) {
       const strip = make("div", "studio-strip"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Versions");
-      if (work.pieces.length > 1) work.pieces.forEach((p, i) => { const thumb = button("", () => pick(i)); thumb.setAttribute("aria-label", `Version ${i + 1}`); thumb.setAttribute("aria-pressed", String(i === at)); thumb.append(p.state === "done" ? work.kind === "video" ? videoNode(p.id, "", true) : pictureNode(p.id) : make("span", "studio-soon")); strip.append(thumb); });
+      if (work.pieces.length > 1) work.pieces.forEach((p, i) => { const thumb = button("", () => pick(i)); thumb.setAttribute("aria-label", `Version ${i + 1}`); thumb.setAttribute("aria-pressed", String(i === at)); thumb.append(p.state === "done" ? faceNode(p, "", true) : make("span", "studio-soon")); strip.append(thumb); });
       ui.stage.replaceChildren(drawPicture(), strip); strip.children[at]?.scrollIntoView({ block: "nearest", inline: "nearest" });
     } else if (work.kind === "slides") {
       const strip = make("div", "studio-strip"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Slides");
@@ -197,6 +231,33 @@ export function createStudio(root, host) {
     if (i === at && !whole) return;
     at = i;
     if (whole) render(); else { for (const part of ui.stage.querySelectorAll("section")) part.toggleAttribute("data-on", Number(part.dataset.at) === i); renderSide(); }
+  }
+  function sceneSide(piece) {
+    const parts = [], done = piece.state === "done", full = work.pieces.length >= PICTURE_LIMITS.versions && done;
+    const field = (label, value, rows, more) => { const box = make("textarea"); box.rows = rows; box.value = value; box.setAttribute("aria-label", label); box.disabled = busy; box.addEventListener("keydown", e => e.stopPropagation()); Object.assign(box, more); return box; };
+    const list = field("What it is built from", piece.words ?? "", 8, { maxLength: SCENE_LIMITS.words, placeholder: work.brief, spellcheck: false, className: "studio-list" });
+    const pickOne = (label, all, value) => { const box = make("select"); box.setAttribute("aria-label", label); box.disabled = busy; for (const [id, name] of Object.entries(all)) { const o = make("option", "", name); o.value = id; box.append(o); } box.value = value; const r = make("label", "studio-row", label); r.append(box); return [box, r]; };
+    const lines = () => list.value.trim() ? list.value.replace(/^\s*look\s*:.*\n?/im, "").replace(/^/, `Look: ${look.value}\n`) : "";
+    const [look, lookRow] = pickOne("Light", LOOKS_3D, Object.keys(LOOKS_3D).find(id => new RegExp(`^look: ${id}`, "im").test(piece.words ?? "")) ?? "studio");
+    const [shape, shapeRow] = pickOne("Shape", SHAPES, piece.shape), [size, sizeRow] = pickOne("Size", { quick: "Quick", large: "Large, slower" }, large ? "large" : "quick");
+    size.addEventListener("change", () => { large = size.value === "large"; });
+    const go = film => void version({ words: lines(), shape: shape.value, film });
+    if (done) {
+      const change = field("How to change this scene", "", 2, { maxLength: 300, placeholder: "Make it blue, add a tree…" });
+      const turn = button("Change it", () => { const words = change.value.trim(); if (words) void version({ change: words, words: lines(), shape: shape.value, film: piece.film }); }, "studio-gold"); turn.disabled = busy || full;
+      change.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); turn.click(); } });
+      parts.push(make("h3", "", "Change this scene"), wrapped("studio-change", change, turn));
+    }
+    const again = button(done && !piece.film ? "Draw it again" : done ? "Make a picture of it" : "Build it", () => done || piece.words ? go(done ? false : piece.film) : void run()), film = button(piece.film && done ? "Film it again" : "Make a film of it", () => go(true)), row = wrapped("pulse-actions", again);
+    again.disabled = film.disabled = busy || full; if (done) row.append(film);
+    if (work.pieces.length > 1 && !busy) row.append(button("Remove this one", () => { const [gone] = work.pieces.splice(at, 1); keep(); letGo([gone.id]); render(); }));
+    parts.push(make("h3", "", "What it is built from"), list, lookRow, shapeRow, sizeRow, row);
+    if (done) {
+      const save = (label, ext) => { const b = button(label, () => void store(ext)); b.disabled = busy || saving; return b; }, open = button("Open in Blender", () => { say("Opening Blender…"); void host.scenes.open(piece.id, event => say(sceneProgress(event))).then(() => say("Blender is opening with a copy of this scene. Save your own version there."), error => say(String(error?.message ?? error), "error")); }); open.disabled = busy;
+      parts.push(make("h3", "", "Go on with it"), wrapped("pulse-actions", open, save("Save the Blender file", "blend"), save("Save the 3D model", "glb")));
+    }
+    parts.push(make("p", "pulse-note", `${piece.seconds ? `Built in Blender on this device in ${tookWords(piece.seconds)}. ` : ""}Each line is one thing: name, what it is, size, place, color and finish. You can change any of them. She builds from simple shapes, so people and detailed animals are beyond her.`));
+    return parts;
   }
   function pictureSide(piece) {
     const film = work.kind === "video", parts = [], field = (label, value, rows, more) => { const box = make("textarea"); box.rows = rows; box.value = value; box.setAttribute("aria-label", label); box.disabled = busy; box.addEventListener("keydown", e => e.stopPropagation()); Object.assign(box, more); return box; };
@@ -224,7 +285,7 @@ export function createStudio(root, host) {
   }
   const wrapped = (className, ...nodes) => { const box = make("div", className); box.append(...nodes); return box; };
   function renderSide() {
-    if (painted(work.kind)) { ui.side.replaceChildren(...pictureSide(work.pieces[at])); return; }
+    if (painted(work.kind)) { ui.side.replaceChildren(...(work.kind === "scene" ? sceneSide : pictureSide)(work.pieces[at])); return; }
     const piece = current(), one = KINDS[work.kind].one, parts = [];
     if (work.kind === "slides") {
       const looks = make("div", "studio-themes"); looks.setAttribute("role", "group"); looks.setAttribute("aria-label", "Look");
@@ -269,12 +330,12 @@ export function createStudio(root, host) {
     ui.side.replaceChildren(...parts);
   }
   function renderFoot() {
-    const done = ready(work).length, unfinished = work.pieces.some(p => p.state !== "done"), kind = KINDS[work.kind], out = [];
+    const film = work.kind === "scene" && current().film, done = ready(work).length, unfinished = work.pieces.some(p => p.state !== "done"), kind = KINDS[work.kind], out = [];
     if (showing) { out.push(button("Back", () => step(-1)), button(talking ? "Stop talking" : "Athena presents", () => talking ? stopTalk() : void present()), button("Next", () => step(1)), button("End", () => { stopTalk(); showing = false; render(); })); }
     else {
-      if (unfinished && !busy) out.push(button(work.kind === "video" ? "Make it" : work.kind === "picture" ? "Paint it" : "Keep writing", () => void run()));
+      if (unfinished && !busy) out.push(button(work.kind === "scene" ? "Build it" : work.kind === "video" ? "Make it" : work.kind === "picture" ? "Paint it" : "Keep writing", () => void run()));
       if (work.kind === "slides") out.push(button("Present", () => { showing = true; at = 0; render(); root.focus(); }));
-      const save = button(saving ? "Saving…" : `Save as ${kind.file}`, () => void store(kind.ext), "studio-gold"); save.disabled = !done || busy || saving || painted(work.kind) && current().state !== "done"; out.push(save);
+      const save = button(saving ? "Saving…" : `Save as ${film ? "a video" : kind.file}`, () => void store(film ? "webm" : kind.ext), "studio-gold"); save.disabled = !done || busy || saving || painted(work.kind) && current().state !== "done"; out.push(save);
       if (!painted(work.kind)) { const more = button("Copy text", () => { void Promise.resolve(host.copy(workMarkdown(work))).then(() => say("Copied."), () => say("Copying did not work here.", "error")); }); more.disabled = !done; out.push(more); }
       if (work.kind === "document" && host.writer) { const go = button("Go on in Writer", () => void makeFile(work, kind.ext).then(bytes => host.writer(work.title, bytes)).catch(error => say(`The file could not be made. ${String(error?.message ?? error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
       if (work.kind === "sheet" && host.sheet) { const go = button("Go on in Spreadsheets", () => void makeFile(work, kind.ext).then(bytes => host.sheet(work.title, bytes)).catch(error => say(`The file could not be made. ${String(error?.message ?? error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
@@ -307,6 +368,12 @@ export function createStudio(root, host) {
   const read = (piece, reply) => work.kind === "slides" ? readSlide(piece.layout, reply) : work.kind === "document" ? readSection(piece.heading, reply) : null;
   async function writePiece(piece, mine, change = "") {
     const i = work.pieces.indexOf(piece), old = { ...piece }, had = piece.state === "done";
+    if (work.kind === "scene") {
+      piece.state = "writing"; render();
+      if (!piece.words || piece.change && !piece.planned) { const list = await plot(piece, mine); if (mine !== job || list === null) return; piece.words = list; piece.planned = true; renderSide(); }
+      const made = await construct(piece, mine); if (!made) return;
+      delete piece.planned; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
+    }
     if (painted(work.kind)) {
       const film = work.kind === "video"; piece.state = "writing"; render();
       if (!piece.words) { say("Imagining it…"); piece.words = await describe(piece.scene ? `${piece.scene} ${work.brief}`.slice(0, PICTURE_LIMITS.words) : work.brief, mine, film ? videoPrompt(work.brief, piece.scene) : undefined); if (mine !== job) return; renderSide(); }
@@ -349,12 +416,13 @@ export function createStudio(root, host) {
     return words || wish;
   }
   /** Another version of this picture: changed, or painted again. */
-  async function version({ words, shape, change = "", from }) {
+  async function version({ words, shape, change = "", from, film }) {
     if (busy || !work) return;
-    if (pictureRefused(words) || host.screen(words)) { say(PICTURE_REFUSED, "aegis"); return; }
+    if (pictureRefused(`${words} ${change}`) || host.screen(words) || change && host.screen(change)) { say(PICTURE_REFUSED, "aegis"); return; }
+    if (work.kind === "scene" && words && sceneProblem(words)) { say(sceneProblem(words), "error"); return; }
     if (!paintable(work.kind)) return;
     const open = work.pieces[at].state === "done" ? null : work.pieces[at], piece = open ?? newPiece({ heading: change });
-    Object.assign(piece, { words, change, shape, large, ...(from ? { from } : {}) }); if (!open) { work.pieces.push(piece); at = work.pieces.length - 1; }
+    Object.assign(piece, { words, change, shape, large, ...(from ? { from } : {}), ...(work.kind === "scene" ? { film: !!film } : {}) }); delete piece.planned; if (!open) { work.pieces.push(piece); at = work.pieces.length - 1; }
     const shown = work, ended = await run();
     // A version that never came is taken back out; the first one stays to be tried again.
     if (!ended && !open && work === shown && !busy) { const why = status; work.pieces = work.pieces.filter(p => p !== piece); render(); say(why, "error"); }
@@ -366,7 +434,7 @@ export function createStudio(root, host) {
     return begin({ kind: "video", brief: how || "Bring this scene to life with gentle, natural movement.", shape: piece.shape, title: work.title, scene: piece.words });
   }
   let wanted = "picture";
-  function paintable(kind = "picture") { wanted = kind; const why = host.pictures.missing(kind === "video"); ui.get.hidden = !why || !host.pictures.offered(); if (why) say(why, "error"); return !why; }
+  function paintable(kind = "picture") { wanted = kind; const why = kind === "scene" ? host.scenes.missing() : host.pictures.missing(kind === "video"); ui.get.hidden = !why || !host.pictures.offered(); if (why) say(why, "error"); return !why; }
   async function illustrate(piece) {
     if (busy || !paintable()) return;
     const mine = ++job;
@@ -398,14 +466,14 @@ export function createStudio(root, host) {
   }
   function dropOld(all) { works = all.slice(0, LIMITS.works); letGo(all.slice(LIMITS.works).flatMap(idsOf)); }
   /** Start something new. Resolves true when every piece was written. */
-  async function begin({ kind, brief, count = 0, shape = "wide", title = "", scene = "" }) {
+  async function begin({ kind, brief, count = 0, shape = "wide", title = "", scene = "", film = false }) {
     // "Five slides" are five with the title slide, which the deck always has.
     if (kind === "slides" && count > 2) count--;
     stopTalk(); showing = false; ui.get.hidden = true;
     if (painted(kind)) {
       if (pictureRefused(brief)) { say(PICTURE_REFUSED, "aegis"); return false; }
       if (!paintable(kind)) { if (!scene) { ui.kind.value = kind; ui.ask.value = brief; } render(); if (scene) say(host.pictures.missing(true), "error"); return false; }
-      work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: brief.slice(0, LIMITS.brief), title: title || pictureTitle(brief), subtitle: "", theme: "", source: "", at: Date.now(), pieces: [newPiece({ heading: "", shape, large, ...(scene ? { scene } : {}) })] };
+      work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: brief.slice(0, LIMITS.brief), title: title || (kind === "scene" ? sceneTitle(brief) : pictureTitle(brief)), subtitle: "", theme: "", source: "", at: Date.now(), pieces: [newPiece({ heading: "", shape, large, ...(scene ? { scene } : {}), ...(kind === "scene" ? { film } : {}) })] };
       dropOld([work, ...works]); at = 0; const made = work, ended = await run();
       if (!ended && status === PICTURE_REFUSED && !busy) { works = works.filter(w => w !== made); if (work === made) work = null; render(); }
       return ended;
@@ -437,10 +505,10 @@ export function createStudio(root, host) {
     const piece = newPiece({ heading: about.replace(/^./, c => c.toUpperCase()).slice(0, LIMITS.heading), covers: about, ...(work.kind === "slides" ? { layout: "points" } : {}) });
     work.pieces.splice(work.kind === "slides" ? at : at + 1, 0, piece); at++; await run();
   }
-  function stop() { if (!busy) return; job++; busy = false; host.stopAsking(); host.pictures.stop(); for (const p of work?.pieces ?? []) if (p.state === "writing") p.state = "waiting"; const kept = work?.pieces.length; if (work && !kept) { works = works.filter(w => w !== work); work = null; } say(kept && !painted(work.kind) ? "Stopped. Press Keep writing to go on." : "Stopped."); keep(); render(); }
+  function stop() { if (!busy) return; job++; busy = false; host.stopAsking(); host.pictures.stop(); host.scenes.stop(); for (const p of work?.pieces ?? []) if (p.state === "writing") p.state = "waiting"; const kept = work?.pieces.length; if (work && !kept) { works = works.filter(w => w !== work); work = null; } say(kept && !painted(work.kind) ? "Stopped. Press Keep writing to go on." : "Stopped."); keep(); render(); }
   async function store(ext) {
     saving = true; renderFoot(); say("Making the file…");
-    try { const saved = await host.save(fileName(work, ext), await makeFile(painted(work.kind) ? { ...work, pieces: [current()] } : work, ext, host.pictures.read)); say(saved ? `Saved ${saved}.` : "Not saved."); }
+    try { const saved = await host.save(fileName(work, ext), await (work.kind === "scene" ? host.scenes.read(current().id, ext) : makeFile(painted(work.kind) ? { ...work, pieces: [current()] } : work, ext, host.pictures.read))); say(saved ? `Saved ${saved}.` : "Not saved."); }
     catch (error) { say(`The file could not be saved. ${String(error?.message ?? error)}`, "error"); }
     saving = false; renderFoot();
   }
@@ -500,13 +568,14 @@ export function createStudio(root, host) {
   ui.form.addEventListener("submit", e => {
     e.preventDefault(); const words = ui.ask.value.trim(); if (!words || busy) return;
     if (host.screen(words)) { say("Aegis stopped that request. Say it another way.", "aegis"); return; }
+    if (ui.kind.value === "scene") { ui.ask.value = ""; ui.ask.blur(); void begin({ kind: "scene", shape: shapeIn(words), ...(parseSceneRequest(words)?.brief ? parseSceneRequest(words) : { brief: words, film: /\b(?:animat\w*|spinning|bouncing)\b/i.test(words) }) }); return; }
     if (painted(ui.kind.value) && !/^(?:make|create|write|build) .*\b(?:slides?|document|report|spreadsheet)\b/i.test(words)) { ui.ask.value = ""; ui.ask.blur(); void begin({ kind: ui.kind.value, brief: words, shape: ui.kind.value === "video" ? parseStudioRequest(`make a video of ${words}`)?.shape : shapeIn(words) }); return; }
     const parsed = parseStudioRequest(words); ui.ask.value = ""; ui.ask.blur();
     void begin({ kind: parsed?.kind ?? ui.kind.value, brief: parsed?.brief || words, count: parsed?.count ?? 0 });
   });
   for (const node of root.querySelectorAll("[data-example]")) node.addEventListener("click", () => { ui.kind.value = node.dataset.kind; ui.ask.value = node.dataset.example; ui.ask.focus(); });
   ui.stop.addEventListener("click", stop);
-  ui.get.addEventListener("click", () => { close(); host.pictures.get(wanted === "video"); });
+  ui.get.addEventListener("click", () => { close(); (wanted === "scene" ? host.scenes : host.pictures).get(wanted === "video"); });
   ui.browse.addEventListener("click", () => { const on = root.toggleAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", String(on)); });
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", e => { if (showing) { e.preventDefault(); stopTalk(); showing = false; render(); } });
