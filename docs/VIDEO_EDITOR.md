@@ -5,6 +5,8 @@ videos** in Create, or **Cut it, add music** on a video or 3D film in the Studio
 The owner chooses videos, sets where each begins and ends, puts them in order,
 and adds a song, a piece Athena plays, or words she speaks. The result is saved
 as an MP4, or only its sound as an MP3. The files chosen are never changed.
+What is finished stands right under the clips, above everything else, until
+something is changed.
 
 Windows only. It needs one optional download, **Editing video and sound** under
 Downloads, 169 MB, about 300 MB more once unpacked.

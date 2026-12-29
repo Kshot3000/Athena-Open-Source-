@@ -46,5 +46,5 @@ dialog.pulse .start>.pulse-note {max-width:calc(760*var(--a-px));margin-top:calc
  .start .start-art {height:calc(170*var(--a-px))}
  .start h3 {font-size:calc(27*var(--a-px))}.start-words {font-size:var(--a-type)}
  .start-ideas,.start-ideas[data-many="2"] {grid-template-columns:minmax(0,1fr)}
- .start-steps {flex-direction:column;gap:calc(10*var(--a-px));text-align:left}.start-steps li {padding:0 0 0 calc(24*var(--a-px))}.start-steps li::before {left:calc(6*var(--a-px));top:calc(5*var(--a-px));margin:0}.start-steps li+li::after {display:none}
+ .start-steps {flex-direction:column;gap:calc(10*var(--a-px));width:fit-content;max-width:100%;text-align:start}.start-steps li {padding:0 0 0 calc(24*var(--a-px))}.start-steps li::before {left:calc(6*var(--a-px));top:calc(5*var(--a-px));margin:0}.start-steps li+li::after {display:none}
 }
