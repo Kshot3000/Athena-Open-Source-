@@ -2059,7 +2059,7 @@
     <img class="start-art" src="./assets/start/scan.webp" alt="" decoding="async">
     <h3>Turn paper into a clean PDF</h3>
     <p class="start-words">A letter, a receipt, a form or homework. I find the edges, straighten the page and take the shadows off the paper. Your pages stay on this device.</p>
-    <div class="pulse-actions"><button type="button" class="scan-gold" data-scan="choose">Choose photos</button><button type="button" data-scan="camera">Use the camera</button></div>
+    <div class="pulse-actions" data-scan="start"><button type="button" class="scan-gold" data-scan="choose">Choose photos</button><button type="button" data-scan="camera">Use the camera</button></div>
     <ol class="start-steps"><li>Photograph each page</li><li>See it straight and clean</li><li>Put the pages in order</li><li>Save it all as one PDF</li></ol>
   </section>
   <section class="scan-camera" aria-label="Camera picture">
@@ -2073,9 +2073,13 @@
     <div class="scan-side">
       <p class="scan-count" data-scan="count"></p>
       <div class="scan-looks" role="group" aria-label="How the paper looks"><button type="button" data-scan-look="clean" aria-pressed="true">Clean paper</button><button type="button" data-scan-look="gray" aria-pressed="false">Black and white</button><button type="button" data-scan-look="photo" aria-pressed="false">As in the photo</button></div>
-      <div class="scan-tools" role="group" aria-label="Change this page"><button type="button" data-scan="edges">Edges</button><button type="button" data-scan="turn">Turn</button><button type="button" data-scan="earlier">Move earlier</button><button type="button" data-scan="later">Move later</button><button type="button" data-scan="remove">Remove</button><button type="button" data-scan="undo" hidden>Put it back</button></div>
-      <div class="scan-tools" role="group" aria-label="More pages"><button type="button" data-scan="another">Photograph a page</button><button type="button" data-scan="more">Add photos</button><button type="button" data-scan="over">Start over</button></div>
-      <div class="scan-do"><button type="button" class="scan-gold" data-scan="save">Save PDF</button><button type="button" data-scan="ask">Ask her about it</button></div>
+      <div class="scan-tools" role="group" aria-label="Change this page"><button type="button" data-scan="edges"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 2-2 12L5 17zM7 5h.01M19 7h.01M17 19h.01M5 17h.01"/></svg><span>Edges</span></button><button type="button" data-scan="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.500-5.400M19 3v5h-5"/></svg><span>Turn</span></button><button type="button" data-scan="earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M5 12h14"/></svg><span>Move earlier</span></button><button type="button" data-scan="later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6l6 6-6 6M19 12H5"/></svg><span>Move later</span></button><button type="button" data-scan="remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.500h6V7M7 7l1 12.500h8L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/></svg><span>Remove</span></button><button type="button" class="scan-undo" data-scan="undo" hidden>Put it back</button></div>
+      <div class="scan-do">
+        <button type="button" data-scan="another">Photograph a page</button>
+        <div class="scan-rest" id="scan-rest" role="group" aria-label="More"><button type="button" data-scan="more">Add photos</button><button type="button" data-scan="ask">Ask her about it</button><button type="button" data-scan="over">Start over</button></div>
+        <button type="button" class="scan-gold" data-scan="save">Save PDF</button>
+        <button type="button" class="scan-dots" data-scan="dots" aria-label="More" title="More" aria-expanded="false" aria-controls="scan-rest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+      </div>
     </div>
   </section>
   <section class="scan-edges" aria-label="The edges of the page">

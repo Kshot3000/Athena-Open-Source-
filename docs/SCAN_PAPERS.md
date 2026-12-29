@@ -12,7 +12,9 @@ Each page then stands straight, in its own shape: a sheet close to A4 or Letter 
 
 - **Clean paper** takes away shadows and the yellow of a lamp, and keeps colors. **Black and white** drops the colors. **As in the photo** only straightens.
 - **Edges** shows the photo with four corners to drag, with a magnifier. With the keyboard: Tab to a corner, then the arrow keys, with Shift for larger steps.
-- **Turn**, **Move earlier**, **Move later** and **Remove**, which can be undone.
+- **Turn**, **Move earlier**, **Move later** and **Remove**. **Put it back** undoes a removal, also of the only page.
+- With a finger, a wipe over the page goes to the next one. With the keyboard: the left and right arrow keys in the row of small pages.
+- On a phone the paper has most of the screen. **Add photos**, **Ask her about it** and **Start over** wait behind the three dots.
 - **Save PDF** writes one file. **Ask her about it** puts the PDF in the chat, where she reads the words off the pages ([DOCUMENTS.md](DOCUMENTS.md)).
 
 ## What it does not do
