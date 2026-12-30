@@ -129,16 +129,31 @@ She answers the thing that was asked, first, and in one or two sentences:
   "what will it be like at 6pm", "hourly forecast"
 - **Going out:** "is it a good day for a bike ride", "when's the best time to
   walk the dog today"
+- **Across the days (WEATHER-ASK-2):** "when is the next sunny day", "hottest
+  day this week", "which days will it rain", "is it going to be dry all week",
+  "will it be warmer tomorrow", "when will it warm up", "will it get above 80
+  this week", "which day is better, Saturday or Sunday"
+- **A date:** "weather on January 3rd", "weather for New Year's Eve", "in three
+  days"
+- **Two towns:** "is it warmer in Dallas or Phoenix", "compare the weather in
+  Miami and Denver". Right now opens with both; the degrees are the first
+  town's.
+- **Around the house:** "can I hang the washing out", "do I need to water the
+  lawn", "can I wear shorts today", "what's it like outside"
 - **Then only the change:** "what about Sunday?", "and in Boston?"
 
 Yes and no come from the forecast's own chance: 55% and up is likely, 30% is
 maybe, under 15% is no. Everything reaches 7 days; a day after that is said to
 be too far. UV words and the advice from 3 up are the World Health
-Organization's. Official warnings are not part of this forecast and go to her
+Organization's. Official warnings are not part of this forecast: asked about one, she says
+that she cannot see them, where to look, and what the forecast itself has.
+Yesterday is not in it either, so "is it colder than yesterday" goes to her
 model. English only.
 
-`ui/weather-ask.mjs` reads the question, `ui/weather-words.mjs` answers it.
-Tests: `tests/weather-ask.test.mjs`.
+`ui/weather-ask.mjs` reads the question, `ui/weather-words.mjs` answers it, and
+`ui/weather-days.mjs` answers what looks across the days or at two towns.
+Tests: `tests/weather-ask.test.mjs`, `tests/weather-days.test.mjs`; in a browser
+with a sample forecast: `tests/weather-days-browser.mjs`.
 
 ## Air quality and pollen (AIR-POLLEN-1)
 

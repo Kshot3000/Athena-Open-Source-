@@ -99,6 +99,19 @@ now | what time will it rain
 now | chance of rain tomorrow
 now | will it freeze tonight
 now | weather on Saturday
+now | what's it like outside
+now | when is the next sunny day
+now | hottest day this week
+now | which days is it going to rain this week
+now | will it be warmer tomorrow
+now | is it warmer in Dallas or Phoenix
+now | weather for new year's eve
+now | will it get above 80 this week
+now | can I hang the washing out today
+now | which day is better for a picnic, Saturday or Sunday
+now | is there a tornado warning
+sky | moon phase tonight
+chat | is wool warmer than cotton
 now | is it going to be nice this weekend
 now | hourly forecast
 now | 10 day forecast

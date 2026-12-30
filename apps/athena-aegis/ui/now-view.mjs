@@ -20,7 +20,7 @@ import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
 import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
 import { LOCALE } from "./language.mjs";
-import { weatherAnswer } from "./weather-words.mjs";
+import { bothWords, weatherAnswer } from "./weather-words.mjs";
 import { AIR_ASKS, AIR_SOURCE, airAnswer, airPicture, parseAir } from "./air.mjs";
 
 export const NOW_PLACE_KEY = "athena.now.place.v1";
@@ -150,6 +150,12 @@ export function planCards(request, look, place) {
   const priceSaid = q => request.hours ? hoursWords(q) : request.moved ? moveWords(q, request.moved) : request.amount ? amountWords(q, request.amount) : priceWords(q);
   switch (request.kind) {
     case "weather": if (AIR_ASKS.includes(request.about)) return { topic: "weather", cards: [air(request)] };
+      if (request.other) {
+        // WEATHER-ASK-2: two towns side by side, each read once.
+        const second = async () => look.weather(await look.place(request.other)); let twin;
+        return { topic: "weather", cards: [weather(request.when, { big: true, asked: request, load: async () => { twin = second(); const [one, two] = await Promise.all([place().then(at => look.weather(at)), twin]); return { ...one, at: Math.min(one.at, two.at), stale: one.stale || two.stale, other: two }; },
+          say: d => bothWords([d.place, d.items[0]], [d.other.place, d.other.items[0]], request) }), weather(request.when, { id: "weather-other", second: true, load: () => twin ?? second() })] };
+      }
       return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: request.wear }), ...(request.hour !== undefined && { hour: request.hour }), ...(request.sun && { sun: request.sun }), ...((request.about || request.part || request.hour !== undefined && !request.wear) && { asked: request }) })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceSaid(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "fx": return { topic: "markets", cards: [{ id: "answer", title: "Exchange rate", kind: "fx", big: true, load: () => look.abroad(request), say: d => moneyWords(d.items[0], stamp(d.items[0].time)), write: d => `${moneyWords(d.items[0], stamp(d.items[0].time))} Banks and card companies usually give a little less.` }, markets()] };
@@ -254,7 +260,7 @@ export function createNow(root, host) {
       const form = make("form", "now-place"), label = make("label", "sr-only", "City for the weather"), input = make("input"), set = make("button", "", "Set city");
       label.htmlFor = input.id = "now-city"; input.maxLength = 60; input.autocomplete = "off"; input.placeholder = "Another city"; set.type = "submit"; form.append(label, input, set);
       form.addEventListener("submit", event => { event.preventDefault(); if (input.value.trim()) void setCity(input.value.trim()); });
-      const side = make("div", "now-side"); side.append(days, form);
+      const side = make("div", "now-side"); side.append(days, ...(card.second ? [] : [form]));
       out.append(scene, main, side); return out;
     },
     prices(data, card) {
@@ -472,15 +478,15 @@ export function createNow(root, host) {
   }
   // ANSWER-SCENES-1: her own screen can show one answer as a scene. It needs
   // the same permission, and anything that must be asked first opens here.
-  const canAnswer = next => (["weather", "coin", "quote", "company", "fx"].includes(next.kind) || next.topic === "weather") &&
+  const canAnswer = next => !next.other && (["weather", "coin", "quote", "company", "fx"].includes(next.kind) || next.topic === "weather") &&
     (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
   async function answer(next) {
     const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
-    try { const data = await card.load(); return { kind: card.kind, when: card.when, asked: card.asked, tell: card.kind === "air" || card.kind === "price" && Boolean(next.moved || next.hours || next.amount) || card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.hour !== undefined || /^next /.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
+    try { const data = await card.load(); return { kind: card.kind, when: card.when, asked: card.asked, tell: card.kind === "air" || card.kind === "price" && Boolean(next.moved || next.hours || next.amount) || card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.other || next.hour !== undefined || /^next |\d$/.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
     catch (error) { const text = written({ card, error: reasonOf(error) }); return { kind: card.kind, data: null, spoken: text, text }; }
   }
 
-  const wordsOf = next => next.query ?? next.name ?? next.place ?? "";
+  const wordsOf = next => next.other ? `${next.place} and ${next.other}` : next.query ?? next.name ?? next.place ?? "";
   /** One lookup from any door: chat, a chip, a row or the box. */
   function ask(next, options = {}) {
     const gate = planNow(wordsOf(next), { permission: host.permission(), native: host.native() });

@@ -149,7 +149,8 @@ export function weatherWords(place, w, when = "now", wear = false, hour = undefi
   }
   const named = w.days[daysAsked(w, when)[0]];
   if (named) return `${named === today ? "Today" : dayName(named, w.offset)} in ${placeLabel(place)}: ${expected(named)}, high ${t(named.high)}, low ${t(named.low)}${rain(named)}.`;
-  if (/day$/.test(when)) return `The forecast reaches 7 days, so it does not cover ${when.replace(/\w+$/, word => word.charAt(0).toUpperCase() + word.slice(1))} yet. ${now}`;
+  // "January 15" is a date past the end, as "next Friday" can be.
+  if (/day$|^[a-z]+ \d+$/.test(when)) return `The forecast reaches 7 days, so it does not cover ${when.replace(/\w+$|^[a-z]+(?= \d)/, word => word.charAt(0).toUpperCase() + word.slice(1))} yet. ${now}`;
   if (when === "week") {
     const name = d => placeTime(d.time, w.offset, { weekday: "long" }), wet = w.days.filter(d => d.rain !== null && d.rain >= 50).map(name);
     const warm = w.days.reduce((a, b) => b.high > a.high ? b : a, w.days[0]), cold = w.days.reduce((a, b) => b.low < a.low ? b : a, w.days[0]);
