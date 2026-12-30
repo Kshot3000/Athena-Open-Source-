@@ -96,7 +96,7 @@ async function run(label, options) {
   const finish = async id => { await page.waitForFunction(id => rig.calls.at(-1) === `pack_download ${id}` || rig.calls.includes(`pack_download ${id}`) && rig.step, id); await page.evaluate(() => { const step = rig.step; rig.step = null; step("done"); }); };
 
   await dialog.waitFor();
-  assert.match(await part("facts").textContent(), /Memory \(RAM\)32 GBGraphics cardNVIDIA GeForce RTX 4090, 24 GBFree space412\.0 GB/);
+  assert.match(await part("facts").textContent(), /Memory \(RAM\)32 GBGraphics cardNVIDIA GeForce RTX 4090, 24 GBFree space412 GB/);
   assert.match(await part("go").textContent(), /^Download 4\.\d GB and wake her$/);
   assert.equal(await page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false, "nothing downloads by itself");
   await dialog.locator("label", { hasText: "Glimmer" }).click();
