@@ -66,11 +66,17 @@ dialog.pulse.chess[data-over=true] [data-chess=next] {border-color:var(--a-gold)
  dialog.pulse.chess .pulse-info {max-height:calc(100dvh - calc(100*var(--a-px)))}
 }
 @media (max-width:760px) {
- .chess [data-chess=canvas] {top:calc(112*var(--a-px));height:calc(56dvh - calc(112*var(--a-px)));bottom:auto}
- .chess .pulse-info {top:56dvh}
+ /* The board is as tall as the window is wide, and what she says keeps the rest. */
+ .chess {--board-end:clamp(56dvh,calc(112*var(--a-px) + 100vw + 20px),62dvh)}
+ .chess [data-chess=canvas] {top:calc(112*var(--a-px));height:calc(var(--board-end) - calc(112*var(--a-px)));bottom:auto}
+ .chess .pulse-info {top:var(--board-end)}
  .chess .pulse-foot {gap:calc(6*var(--a-px))}
  .chess .pulse-tools {flex:1;margin:0;gap:calc(6*var(--a-px))}
  dialog.pulse.chess .pulse-tools button {padding:calc(3*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.25;text-wrap:balance}
  /* Six steps through a game: two rows of three. */
  .chess[data-mode=review] .pulse-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* On a short phone the look back has two rows of buttons, so the board gives her words their room back. */
+@media (max-width:760px) and (max-height:760px) {
+ .chess[data-mode=review] {--board-end:56dvh}
 }

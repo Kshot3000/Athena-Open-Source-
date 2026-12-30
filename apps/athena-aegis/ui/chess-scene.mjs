@@ -18,6 +18,14 @@ const ABOVE = 1.54, STEP = -0.46, FLOOR = -1.02;
 /** How steeply to look down at the board: the narrower the free part, the
  *  steeper, so the board fills it. */
 export const steepness = (wide, tall) => 0.80 + 0.24 * Math.max(0, Math.min(1, (1.45 - wide / tall) / 0.45));
+/** In a free part that is about as tall as wide, as on a phone, the taken
+ *  pieces stand before and behind the board, so its squares get the width. */
+export const upright = (wide, tall) => wide / tall < 1.15;
+/** What must be in the picture: the board with its step, the tallest crowns at
+ *  the back, and the room of the taken pieces. */
+export const outline = (tallStep, phone) => { const x = !tallStep ? 5.7 : phone ? 4.7 : 4.95, z = tallStep ? 5.35 : 5.1; return [...[z, -z].flatMap(at => [[-x, STEP, at], [x, STEP, at]]), ...[-3.7, 3.7].flatMap(at => [[-4, 1.55, at], [4, 1.55, at]])]; };
+/** Where the taken pieces of a side stand: beside the board, or in a row before or behind it. */
+export const shelfAt = (color, i, tallStep) => { const near = color === "w" ? -1 : 1; return tallStep ? { x: near * (4.2 - i * 0.6), y: STEP, z: near * 5.03, s: 0.6 } : { x: near * 5.18, y: STEP, z: near * (4.55 - i * 0.6), s: 0.6 }; };
 /** Where the camera must stand, and how far the picture must be shifted, for
  *  these points to fill the free part of the canvas. Pure sums, no drawing. */
 export function framed({ points, yaw, pitch, fov, wide, tall, free, aim = [0, 0.2, 0] }) {
@@ -59,7 +67,7 @@ export async function createChessScene(canvas, { phone, onSquare, mayLift = () =
   const water = new T.MeshPhysicalMaterial({ color: "#000", roughness: 1, specularIntensity: 0, envMapIntensity: 0, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), floor = new T.Mesh(new T.CircleGeometry(60, 48), water); floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.renderOrder = -2;
   const glass = phone ? null : mirror(T, { renderer, scene, camera, hide: [floor, sky], on: [0, FLOOR, 0] }); if (glass) { mirrored(water, glass, { strength: 0.9, blur: 0.7 }); scene.add(floor); }
   const gold = rock({ envMapIntensity: 1.3 }, 1, 1.6), slab = (half, deep, top, material, bevel = 0.05) => { const shape = new T.Shape([[-half[0], -half[1]], [half[0], -half[1]], [half[0], half[1]], [-half[0], half[1]]].map(([x, y]) => new T.Vector2(x, y))), g = new T.ExtrudeGeometry(shape, { depth: deep - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelOffset: -bevel, bevelThickness: bevel, bevelSegments: 4 }), mesh = new T.Mesh(g, material); g.rotateX(Math.PI / 2); g.translate(0, top - bevel, 0); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); return mesh; };
-  const marble = rock({ specularIntensity: 0.4, envMapIntensity: 0.5 }, 0, 0.55, [0.12, 0.145, 0.19]); slab([5.6, 5.02], 0.34, STEP, marble); slab([5.8, 5.22], 0.24, STEP - 0.32, marble);
+  const marble = rock({ specularIntensity: 0.4, envMapIntensity: 0.5 }, 0, 0.55, [0.12, 0.145, 0.19]); const steps = [slab([5.6, 5.02], 0.34, STEP, marble), slab([5.8, 5.22], 0.24, STEP - 0.32, marble)];
   slab([4.62, 4.62], 0.42, -0.012, rock({ clearcoat: 0.8, clearcoatRoughness: 0.12, envMapIntensity: 1 }, 3, 0.8), 0.06); slab([4.68, 4.68], 0.05, STEP + 0.09, gold, 0.015);
   const inlay = new T.CanvasTexture(paintInlay(phone ? 1024 : 2048)); inlay.anisotropy = 8; const letters = new T.Mesh(new T.PlaneGeometry(9.2, 9.2), new T.MeshPhysicalMaterial({ color: "#d9a850", metalness: 0.35, roughness: 0.35, envMapIntensity: 1.2, emissive: "#6b4a18", alphaMap: inlay, transparent: true, depthWrite: false })); letters.rotation.x = -Math.PI / 2; letters.position.y = -0.006; letters.receiveShadow = true; scene.add(letters);
   const cube = new T.Group(), over90 = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), w = new T.Vector3(), tileShape = new T.ExtrudeGeometry(new T.Shape([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, y]) => new T.Vector2(x, y))), { depth: 0.04, bevelEnabled: true, bevelSize: 0.022, bevelOffset: -0.026, bevelThickness: 0.018, bevelSegments: 3 }); tileShape.rotateX(Math.PI / 2); tileShape.translate(0, -0.018, 0);
@@ -98,10 +106,15 @@ export async function createChessScene(canvas, { phone, onSquare, mayLift = () =
   const specks = 60, dustAt = new Float32Array(specks * 3), dust = new T.Points(new T.BufferGeometry(), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, uPixel: pixel }, vertexShader: "uniform float t,uPixel; varying float k; void main(){ vec3 p=position*(0.35+1.9*(1.0-exp(-t*3.0))); p.y+=0.15+0.9*t-1.1*t*t*fract(position.x*7.3); k=max(0.0,1.0-t)*(0.5+0.5*fract(position.z*9.1)); vec4 v=modelViewMatrix*vec4(p,1.0); gl_Position=projectionMatrix*v; gl_PointSize=clamp(70.0*uPixel*k/-v.z,1.0,14.0); }", fragmentShader: "varying float k; void main(){ float d=length(gl_PointCoord-0.5)*2.0; if(d>1.0)discard; gl_FragColor=vec4(vec3(1.0,0.74,0.34)*exp(-d*d*4.0)*k*1.6,1.0);\n#include <colorspace_fragment>\n}" }));
   for (let i = 0; i < specks; i++) { const a = i * 2.39996, up = (i * 0.618) % 1, r = Math.sqrt(1 - up * up) * (0.25 + 0.2 * ((i * 0.377) % 1)); dustAt.set([Math.cos(a) * r, up * 0.4, Math.sin(a) * r], i * 3); } dust.geometry.setAttribute("position", new T.BufferAttribute(dustAt, 3)); dust.frustumCulled = false; dust.visible = false; scene.add(dust); let puff = 1;
 
-  let live = false, dirty = true, frame = 0, last = 0, yaw = 0, wantYaw = 0, pitch = 0.8, wantPitch = 0.8, tilted = false, zoom = 1, side = "w", free = { left: 0, right: 0, top: 0, bottom: 0 }, acts = [], thinking = false, warm = 0, seen = null, held = null, over = null, motion = () => true, voice = () => 0;
+  let live = false, dirty = true, frame = 0, last = 0, yaw = 0, wantYaw = 0, pitch = 0.8, wantPitch = 0.8, tilted = false, zoom = 1, side = "w", tallStep = false, free = { left: 0, right: 0, top: 0, bottom: 0 }, acts = [], thinking = false, warm = 0, seen = null, held = null, over = null, motion = () => true, voice = () => 0;
   const place = (p, square) => { const { x, z } = spot(square); Object.assign(p, { x, y: 0, z, s: 1, tip: 0 }); }, drop = p => { all = all.filter(q => q !== p); };
   /** Taken pieces stand on the step beside the board, by whoever took them. */
-  const shelf = ({ color }, i) => { const near = color === "w" ? -1 : 1; return { x: (color === "w" ? -1 : 1) * (5.18 + (i % 2 ? 0.0 : 0)), y: STEP, z: near * (4.55 - i * 0.6), s: 0.6 }; };
+  const shelf = ({ color }, i) => shelfAt(color, i, tallStep);
+  /** Turn the step the way the window has room, and what stands on it with it. */
+  function turnStep(to) {
+    if (to === tallStep) return; tallStep = to; for (const [i, mesh] of steps.entries()) { mesh.rotation.y = to ? Math.PI / 2 : 0; mesh.scale.set(to ? 0.95 : 1, 1, to ? 0.95 : 1); }
+    for (const color of ["w", "b"]) for (const [i, p] of gone.filter(p => p.color === color).entries()) { const job = acts.find(a => a.p === p); Object.assign(job?.to ?? p, shelf(p, i)); } seen = null; dirty = true;
+  }
   function shelve(p, instant) { const to = shelf(p, gone.filter(g => g.color === p.color).length); gone.push(p); if (instant) Object.assign(p, to); return to; }
   /** Put everything where it belongs at once. */
   function set(position, taken) { for (const a of acts.splice(0)) a.done(); held = over = null; all = []; pieces.clear(); gone = []; cutting = 0; for (const { square, type, color } of position) { const p = make(type, color); place(p, square); pieces.set(square, p); } for (const color of ["w", "b"]) for (const type of taken[color]) shelve(make(type, color), true); dirty = true; }
@@ -119,16 +132,14 @@ export async function createChessScene(canvas, { phone, onSquare, mayLift = () =
     const p = pieces.get(square); if (!p || p.tip) return; const { x, z } = spot(square), room = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const way = i * Math.PI / 4, step = i % 2 ? Math.SQRT2 : 1, at = far => nameAt(x + Math.cos(way) * step * far, z - Math.sin(way) * step * far); return { way, free: at(1) && !pieces.has(at(1)) ? at(2) && !pieces.has(at(2)) ? 2 : i % 2 ? 1.6 : 1 : at(1) || i % 2 ? 0 : 0.5 }; }).sort((a, b) => b.free - a.free)[0]; if (!room.free) return; p.way = room.way; const job = { p, from: { x: p.x, y: 0, z: p.z, s: 1, tip: 0 }, to: { x, y: 0, z, s: 1, tip: 1 }, t: -0.35, long: 0.75, hop: 0, fall: true, done: () => onLand("place") }; acts.push(job); dirty = true;
   }
 
-  // The step the board lies on, and the tallest crowns at the back.
-  const POINTS = [[-5.7, STEP, 5.1], [5.7, STEP, 5.1], [-5.7, STEP, -5.1], [5.7, STEP, -5.1], [-4, 1.55, -3.7], [4, 1.55, -3.7], [-4, 1.55, 3.7], [4, 1.55, 3.7]];
   function draw(ease = 1) {
-    const wide = canvas.clientWidth, tall = canvas.clientHeight, turn = yaw + (side === "b" ? Math.PI : 0), to = framed({ points: POINTS, yaw: turn, pitch, fov: camera.fov, wide, tall, free });
+    const wide = canvas.clientWidth, tall = canvas.clientHeight, turn = yaw + (side === "b" ? Math.PI : 0), to = framed({ points: outline(tallStep, phone), yaw: turn, pitch, fov: camera.fov, wide, tall, free });
     if (!seen) seen = { far: to.far * (motion() && !phone ? 1.14 : 1), x: to.x, y: to.y }; for (const c of ["far", "x", "y"]) seen[c] += (to[c] - seen[c]) * ease; if (Math.abs(seen.far - to.far) > 0.004 || Math.abs(seen.x - to.x) + Math.abs(seen.y - to.y) > 0.3) dirty = true;
     const far = seen.far / zoom; camera.position.set(to.back[0] * far, 0.2 + to.back[1] * far, to.back[2] * far); camera.lookAt(0, 0.2, 0); camera.setViewOffset(wide, tall, seen.x * zoom, -seen.y * zoom, wide, tall); camera.updateMatrixWorld();
     seat(); glass?.draw(pace.sharpness > 0.5); finish.render();
   }
   /** Unless the owner tilted the board, it stands as suits the window. */
-  const settleTilt = () => { if (!tilted && canvas.clientHeight) { const to = steepness(Math.max(120, canvas.clientWidth - free.left - free.right), Math.max(120, canvas.clientHeight - free.top - free.bottom)); if (!seen) pitch = to; wantPitch = to; } dirty = true; };
+  const settleTilt = () => { const room = [Math.max(120, canvas.clientWidth - free.left - free.right), Math.max(120, canvas.clientHeight - free.top - free.bottom)]; if (canvas.clientHeight) turnStep(upright(...room)); if (!tilted && canvas.clientHeight) { const to = steepness(...room); if (!seen) pitch = to; wantPitch = to; } dirty = true; };
   const pace = createViewPace(() => resize());
   function loop(now) {
     if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const passed = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; const calm = motion(), soft = k => calm ? 1 - Math.exp(-passed * k) : 1;

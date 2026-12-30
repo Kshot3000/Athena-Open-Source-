@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STRENGTHS, afterMine, balance, bookMove, captured, dangerWords, ending, hintWords, loose, moveWords, newGame, openingName, openings, parseChessRequest, readMove, readSaved, sideWords, whoIsAhead } from "../ui/chess-source.mjs";
 import { search } from "../ui/chess-worker.mjs";
-import { framed, steepness } from "../ui/chess-scene.mjs";
+import { framed, outline, shelfAt, steepness, upright } from "../ui/chess-scene.mjs";
 
 const after = text => newGame(text.split(" "));
 const step = (text, san) => { const game = after(text), move = game.move(san); return { game, move }; };
@@ -74,5 +74,16 @@ test("the board fills the free part of any window, whichever way it is turned", 
     const on = points.map(p => { const d = [p[0], p[1] - 0.2, p[2]], deep = far - dot(d, back), size = tall / 2 / half / deep; return [wide / 2 + dot(d, right) * size - x, tall / 2 - dot(d, up) * size + y]; }), xs = on.map(p => p[0]), ys = on.map(p => p[1]), room = [free.left, wide - free.right, free.top, tall - free.bottom];
     assert.ok(Math.min(...xs) >= room[0] - 1 && Math.max(...xs) <= room[1] + 1 && Math.min(...ys) >= room[2] - 1 && Math.max(...ys) <= room[3] + 1, `${wide} ${yaw} ${pitch} ${[Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(Math.round)}`);
     assert.ok(Math.max(...xs) - Math.min(...xs) > (room[1] - room[0]) * 0.985 || Math.max(...ys) - Math.min(...ys) > (room[3] - room[2]) * 0.985, "it touches one pair of edges");
+  }
+});
+test("where the room is tall the taken pieces make way, and the squares are bigger", () => {
+  const none = { left: 0, right: 0, top: 4, bottom: 4 }, far = (tallStep, phone, wide, tall, free) => framed({ points: outline(tallStep, phone), yaw: 0, pitch: steepness(wide - free.left - free.right, tall - free.top - free.bottom), fov: 28, wide, tall, free }).far;
+  assert.ok(upright(390, 402) && upright(754, 727) && !upright(360, 277) && !upright(1746, 1161));
+  // The nearer the camera may stand, the bigger every square: at least a tenth on a PC window, a sixth on a phone.
+  assert.ok(far(false, true, 390, 410, none) / far(true, true, 390, 410, none) > 1.16); const pc = { left: 24, right: 370, top: 78, bottom: 84 }; assert.ok(far(false, false, 1148, 889, pc) / far(true, false, 1148, 889, pc) > 1.1);
+  for (const tallStep of [true, false]) for (const color of ["w", "b"]) {
+    const all = Array.from({ length: 15 }, (_, i) => shelfAt(color, i, tallStep)), edge = Math.max(...outline(tallStep, true).map(p => p[0])), end = Math.max(...outline(tallStep, true).map(p => p[2]));
+    for (const { x, z } of all) { assert.ok(Math.max(Math.abs(x), Math.abs(z)) > 4.75, "beside the board, not on it"); assert.ok(Math.abs(x) + 0.2 <= edge && Math.abs(z) + 0.2 <= end, "in the picture"); }
+    assert.equal(new Set(all.map(({ x, z }) => `${x.toFixed(2)} ${z.toFixed(2)}`)).size, 15);
   }
 });
