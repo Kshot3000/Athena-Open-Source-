@@ -237,7 +237,8 @@ export function parseWeatherAsk(text, now = new Date()) {
   return shaped(core, place, time);
 }
 const JOINED = /\b(?:trinidad|bosnia|antigua|kitts|vincent|turks|tom[eé]|newfoundland|tyne|brighton|wallis|heard|jan mayen) and /i;
-const NOT_A_TOWN = /\b(?:news|scores?|traffic|stocks?|market|time|games?|music|email|calendar|today|tomorrow|now|cats?|dogs?|men|women)\b/i;
+/** "Denver and the news" is two questions, not a town. */
+export const NOT_A_TOWN = /\b(?:news|scores?|traffic|stocks?|market|time|games?|music|email|calendar|today|tomorrow|now|cats?|dogs?|men|women)\b/i;
 const isPlace = name => /^[\p{L}][\p{L}'., -]{1,38}$/u.test(name) && !PRONOUN.test(name) && !NEVER.test(name) && !NOT_A_TOWN.test(name) && !HERE.test(name);
 const PAIRS = [
   /^(?:compare|(?:what(?:'s| is) )?the difference (?:in|between)) (?:the )?(?:weather|forecast|temperatures?)(?: (?:in|for|of|between))? (?<a>.+?),? (?:and|to|with|vs\.?|versus|or) (?:in )?(?<b>.+)$/iu,

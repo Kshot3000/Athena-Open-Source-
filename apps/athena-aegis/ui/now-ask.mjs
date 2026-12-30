@@ -10,7 +10,7 @@ import { followGame, parseLeagueDay, parseTeamAsk } from "./game-ask.mjs";
 import { parseMoneyAbroad } from "./money-abroad.mjs";
 import { parsePriceAsk } from "./price-ask.mjs";
 import { LEAGUES, leagueNamed, LEAGUE_WORDS, teamNamed } from "./teams.mjs";
-import { followWeather, INDOORS, NOT_A_PLACE, parseWeatherAsk, PRONOUN } from "./weather-ask.mjs";
+import { followWeather, INDOORS, NOT_A_PLACE, NOT_A_TOWN, parseWeatherAsk, PRONOUN } from "./weather-ask.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show|tell|give|get|find|read|check|look up|pull up)(?: me| us)?(?: up)? )?";
@@ -212,7 +212,7 @@ const aheadOf = ask => /^(?:when|what time|are|is|do|does|who (?:do|does|are|is)
 const topicAsk = topic => ({ kind: "topic", topic });
 function weather(ask, place) {
   const named = place?.trim().replace(/^the /i, "");
-  if (named && !/^(?:here|there|my area|me)$/i.test(named) && (PRONOUN.test(named) || INDOORS.test(named))) return null;
+  if (named && !/^(?:here|there|my area|me)$/i.test(named) && (PRONOUN.test(named) || INDOORS.test(named) || / and /i.test(named) && NOT_A_TOWN.test(named))) return null;
   return { kind: "weather", place: named && !/^(?:here|there|my area|me)$/i.test(named) ? named : "", when: /tomorrow/i.test(ask) ? "tomorrow" : /weekend/i.test(ask) ? "weekend" : /week/i.test(ask) ? "week" : "now" };
 }
 
