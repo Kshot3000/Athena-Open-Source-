@@ -39,6 +39,11 @@ const ASKS = [
   ["What's the date next Friday?", "Friday, December 25, 2026, 2 days from now. If you mean the Friday of the week after, that is Friday, January 1, 2027."],
   ["How many business days until January 4?", "6 working days after today, up to and including Monday, January 4, 2027. That leaves out weekends and Christmas Day and New Year's Day."],
   ["When do the clocks change?", "The clocks go forward one hour on Sunday, March 14, 2027, at 2:00 AM, 81 days from now. That is for your time zone, America/Chicago."],
+  // WORLD-TIMES-1
+  ["What time is it in Florida?", "It is 10:30 AM on Wednesday in Florida. The western Panhandle of Florida, around Pensacola, is an hour behind that."],
+  ["Is it too late to call my mom in London?", "It is 3:30 PM on Wednesday in London, so this is a fine time to call."],
+  ["And in Tokyo?", "It is 12:30 AM on Thursday in Tokyo, so it is the middle of the night there. Better not call now."],
+  ["What day is it there?", "It is Thursday, December 24, 2026 in Tokyo, a day ahead of you. The time there is 12:30 AM."],
 ];
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
