@@ -13,7 +13,7 @@ export const GROUPS = Object.freeze([
   group("play", "Play", "chess", ["nav-chess", "nav-guess", "nav-crossword", "nav-sudoku", "nav-solitaire", "nav-jigsaw", "nav-scores", "nav-wheel", "nav-songbook", "nav-tuner", "nav-practice", "nav-metronome", "nav-music", "nav-water", "nav-room", "nav-hands"]),
   group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-track", "nav-bills", "nav-habits", "nav-workout", "nav-reps", "nav-cook", "nav-mail", "nav-meeting", "nav-recorder", "nav-prompter", "nav-jobs", "nav-watch", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "voice-pace", "nav-voices", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
-    "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-stay", "nav-updates", "nav-diagnostics", "nav-license",
+    "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-stay", "nav-updates", "nav-diagnostics", "nav-about", "nav-license",
     "drawer-motion", "drawer-graphics", "nav-skies", "drawer-sounds", "mic-motion", "float-athena"]),
 ]);
 /** The groups that also float round the orb. */
@@ -105,7 +105,7 @@ export const WORDS = Object.freeze({
   "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer gemma gpt openai google meta ai llm gguf download faster smarter brain",
   "nav-skills": "teach instructions prompt custom", "nav-links": "mcp server github integration connector",
   "nav-addons": "plugin extension community install", "nav-stay": "tray background close quit exit startup start boot login autostart taskbar minimize running", "nav-updates": "upgrade release download", "nav-diagnostics": "problem error check help broken health",
-  "nav-license": "key legal terms", "drawer-motion": "animation stop still battery", "nav-skies": "background backdrop wallpaper theme scenery aurora northern lights milky way sunset sunrise dawn night stars", "drawer-graphics": "quality fps performance slow gpu ultra",
+  "nav-about": "who information version number made by aegis", "nav-license": "key legal terms", "drawer-motion": "animation stop still battery", "nav-skies": "background backdrop wallpaper theme scenery aurora northern lights milky way sunset sunrise dawn night stars", "drawer-graphics": "quality fps performance slow gpu ultra",
   "chats-kept": "history save conversations erase forget", "drawer-sounds": "quiet volume silent tones", "mic-motion": "microphone", "float-athena": "widget overlay launcher window",
 });
 const SMALL = new Set("a an the i my me to do how can is of for on in with and you she her athena please want".split(" "));
