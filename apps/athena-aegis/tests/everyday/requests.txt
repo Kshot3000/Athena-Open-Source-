@@ -429,7 +429,7 @@ chat | make this sound more professional: hey can u send me the file asap
 word | what's a synonym for happy
 chat | how do I change a flat tire
 quick | give me a fun fact
-chat | what rhymes with orange
+word | what rhymes with orange
 chat | should I text my ex
 chat | help me plan a birthday party for a 6 year old
 chat | what's the best way to learn guitar
@@ -2011,3 +2011,22 @@ quick | grams to ounces 250
 quick | price per ounce 24 oz for 3.99
 quick | mpg if I drove 320 miles on 11 gallons
 quick | 1200 every two weeks how much a year
+
+# WORDS-MORE-1: rhymes, syllables, forms and sounds of a word
+word | what rhymes with blue
+word | give me some words that rhyme with love
+word | how many syllables in banana
+word | how many syllables does chocolate have
+word | what's the plural of octopus
+word | plural of mouse
+word | past tense of swim
+word | what's the past participle of drink
+word | how do you pronounce quinoa
+word | how is gif pronounced
+word | how do you spell ubiquitous
+word | use brave in a sentence
+word | is quickly an adverb
+chat | write a poem that rhymes
+chat | tell me some nursery rhymes for my toddler
+chat | how do you pronounce my last name
+chat | how many syllables are in a haiku

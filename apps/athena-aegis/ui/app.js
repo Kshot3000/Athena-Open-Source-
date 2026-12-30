@@ -284,6 +284,8 @@ import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
 import { parseTextWork } from "./text-work.mjs";
 import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, translatesText, withSayIn } from "./say-in.mjs";
 import { createBook } from "./words-book.mjs";
+import { createWordSounds } from "./words-sound.mjs";
+import { formsOf, moreAnswer, wordAloud } from "./words-more.mjs";
 import { createWordsView } from "./words-view.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
 import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
@@ -1939,7 +1941,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseSayInRequest(draft)||parseTextWork(el.prompt.value,textHere(current()))||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
+      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseSayInRequest(draft)||parseWordRequest(draft)||parseTextWork(el.prompt.value,textHere(current()))||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -2456,6 +2458,8 @@ function sayingOf(thread,m){
 }
 /** Read aloud, an answer of the app is said in the language it is about, and never with English sounds. */
 function sayingPlan(m){
+  // WORDS-MORE-1: "KEEN-wah" is for the eye; aloud she says the word itself.
+  if(m.source==="words"||m.source==="exact"){const aloud=wordAloud(m.content);return aloud===m.content?null:speechChunkPlan({text:aloud,gatePassed:true,persona:"athena"});}
   const saying=!m.source||m.source==="sayin"?sayingOf(state.threads.find(t=>t.messages.includes(m)),m):null;if(!saying)return null;
   // Of her model's answers, only one that is those words and nothing more.
   if(!m.source&&(m.content.replaceAll("*","").trim()!==saying.words||!tongueVoices?.includes(saying.code)))return null;
@@ -5395,8 +5399,8 @@ $("nav-songbook").addEventListener("click",()=>{closeMenu();songbookView.open();
 const passwordView=createPasswordView($("password"),{locale:LOCALE,copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),wifi:password=>qrView.open({kind:"wifi",fields:{password}})});
 $("nav-password").addEventListener("click",()=>{closeMenu();passwordView.open();});
 // DICTIONARY-1: what a word means, from a book of words on this device. A word that is not in it goes to her model.
-const wordBook=createBook();
-const wordsView=createWordsView($("words"),{book:wordBook,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}});
+const wordBook=createBook(),wordSounds=createWordSounds();
+const wordsView=createWordsView($("words"),{book:wordBook,sounds:wordSounds,forms:formsOf,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}});
 $("nav-words").addEventListener("click",()=>{closeMenu();void wordsView.open();});
 // GUESS-WORD-1: a hidden word and six tries. A try is looked up in the same book; a child has no way from here into it.
 const guessView=createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)});
@@ -5494,6 +5498,12 @@ $("nav-books").addEventListener("click",()=>{closeMenu();void books.library();})
 // What no list names any more, such as after "delete everything", goes from the disk too.
 setTimeout(()=>void books.tidy().catch(()=>{}),8000);
 async function handleWordRequest(request,content,t,options={}){
+  // WORDS-MORE-1: rhymes, syllables, plurals and the like. A child may ask those, but has no Dictionary page.
+  if(!["meaning","like","against"].includes(request.want)){
+    const more=await moreAnswer(request,wordBook,wordSounds,{child:childHere}).catch(()=>null);if(!more)return false;
+    wordsView.hold(more.word??"");answerLocally(t,content,more.reply,childHere?"exact":"words",options);return true;
+  }
+  if(childHere)return false;
   let found=null;try{found=await wordBook.find(request.word);}catch{/* the file did not load: her model answers */}
   const reply=wordAnswer(request,found);if(!reply)return false;
   wordsView.hold(found.word);answerLocally(t,content,reply,"words",options);return true;
@@ -6478,8 +6488,8 @@ async function sendMessage(options={}){
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
-  // A child's dictionary would need another book: this one has every word.
-  const wordRequest=!task&&!seeing&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(content)??parseWordRequest(said):null;
+  // A child's dictionary would need another book: this one has every word, so handleWordRequest answers a child only about its forms and sounds.
+  const wordRequest=!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(content)??parseWordRequest(said):null;
   if(wordRequest){const vt=current();if(vt&&await handleWordRequest(wordRequest,content,vt,options))return;
     // "What does gracias mean": no English word, and one the app knows.
     const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}

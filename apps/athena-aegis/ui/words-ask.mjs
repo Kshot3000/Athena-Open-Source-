@@ -4,6 +4,7 @@
  * word that is not in it goes on to her model. Pure words, no DOM.
  */
 import { KINDS } from "./words-book.mjs";
+import { parseWordMore } from "./words-more.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*(?:(?:can|could|would|will) you (?:please )?|please |i(?:'d like| want| need) (?:to know |you to )?)?/i;
 const WORD = "(?:the |a |an )?(?:(?:english )?(?:word|term|phrase|expression)s? )?(.{1,48}?)";
@@ -22,10 +23,11 @@ const NOT_THESE = /^(?:life|the universe|(?:my |a )?name|word|a word|meaning|chr
 /** Words with a newer meaning that this dictionary does not have. "Define slay" still opens it; "what does slay mean" is for her model. */
 const TODAY = new Set("slay cap lit ghosting ghosted ghost tea salty goat bet fire drip flex extra shade basic based cringe mid dope sick sus stan ship snatched thirsty savage vibe vibes vibing woke karen simp boomer ate serve serving receipts clout cooked cooking rizz fam bae ick troll trolling cancel canceled cancelled catfish catfishing gaslight gaslighting gaslit burner lowkey highkey dead bussin hits era delulu glazing aura chat ratio crypto stream streaming cloud cookie cookies viral meme block feed handle tag thread story reel snap spam bot prompt token".split(" "));
 
-/** @returns {{want: "meaning" | "like" | "against", word: string} | null} */
+/** @returns {{want: string, word: string} | null} `want` is "meaning", "like" or "against", or one of words-more.mjs */
 export function parseWordRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /\n/.test(raw)) return null;
   const text = raw.replace(/[‘’]/g, "'").replace(START, "").replace(/(?:[,\s]+(?:please|thanks|thank you|athena|for me|in english|exactly|really|actually))*[.?!\s]*$/i, "").replace(/\s+/g, " ");
+  const more = parseWordMore(text); if (more) return more;
   // "What does the song mean" is about one that was heard, not about the word.
   if (/^what(?:'s| does) the (?!(?:english )?(?:word|term|phrase|expression|meaning|definition|opposite|antonym|synonym)s?\b)/i.test(text)) return null;
   for (const [want, form] of FORMS) {
