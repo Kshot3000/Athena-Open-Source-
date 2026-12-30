@@ -6,6 +6,7 @@
  * places has summer time. Here they come from the device's own time zone
  * data. Pure logic; a place it cannot pin down returns null and goes to Athena.
  */
+import { titled } from "./place-zones.mjs";
 
 /** What the clock on the wall shows there, as a number that can be taken away from another. */
 export const wall = (date, timeZone) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(date).map(({ type, value }) => [type, Number(value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); };
@@ -29,7 +30,6 @@ const NAMED = Object.freeze({ __proto__: null,
 });
 const BY_NAME = new Map(Object.entries(NAMED).flatMap(([zone, [shown, ...names]]) => names.map(name => [name, { zone, shown }])));
 const HERE = /^(?:here|my time|our time|local time|my local time|my time zone|my timezone|for me|for us|at home|where i am|where i live)$/;
-const title = place => place.replace(/\b(?!of\b|the\b)[a-z]/g, letter => letter.toUpperCase()).replace(/\b(?:Uk|Nyc|Dc|Usa|Uae)\b/, word => word.toUpperCase());
 
 /** { zone, name, here } for "london", "pacific", "est" or "my time", else null. */
 function placeOf(words, zoneOf, mine) {
@@ -38,7 +38,7 @@ function placeOf(words, zoneOf, mine) {
   const named = BY_NAME.get(said);
   if (named) return { zone: named.zone, name: named.shown };
   const city = said.replace(/ (?:time|local time)$/, ""), zone = zoneOf(city);
-  return zone ? { zone, name: title(city) } : null;
+  return zone ? { zone, name: titled(city) } : null;
 }
 
 const CLOCK = "(noon|midday|midnight|\\d{1,2}(?:[:.]\\d{2})? ?(?:am|pm|a\\.m\\.?|p\\.m\\.?)?|\\d{4} ?(?:hours|hrs))";
@@ -76,7 +76,8 @@ function momentAt(zone, minute, now) {
 
 function turned(from, to, clock, now) {
   const minute = minutes(clock);
-  if (minute === null || from.zone === to.zone && from.here === to.here) return null;
+  if (minute === null) return null;
+  if (from.zone === to.zone && from.here === to.here) return from.name === to.name ? null : `${from.name} and ${to.name} have the same time.`;
   const at = minute => { const { moment, want } = momentAt(from.zone, minute, now), there = wall(moment, to.zone), days = Math.floor(there / DAY) - Math.floor(want / DAY); return { moment, want, words: `**${say(there)}**${days === 1 ? " the next day" : days === -1 ? " the day before" : ""}` }; };
   const first = at(minute);
   // "5 Pacific" with no am or pm: both are told, since a guess would be wrong half the time.
@@ -163,7 +164,7 @@ function several(ask, now, place) {
  * question mark; `zoneOf` turns "london" into "Europe/London".
  */
 export function placeTimes(ask, now, zoneOf, mine = Intl.DateTimeFormat().resolvedOptions().timeZone) {
-  const said = String(ask ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+  const said = String(ask ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
   if (!said || said.length > 110) return null;
   const place = words => placeOf(words, zoneOf, mine), PLACE = "([a-z .'-]{2,40}?)", IS = "(?:it'?s|it is)", ASK = "(?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be|is that)?";
   const own = clocksChange(said, now, mine, place) ?? myZone(said, now, mine) ?? difference(said, now, place) ?? several(said, now, place);
@@ -176,11 +177,14 @@ export function placeTimes(ask, now, zoneOf, mine = Intl.DateTimeFormat().resolv
     [new RegExp(`^${CLOCK} (?:in )?${PLACE} (?:in|to|into|is what(?: time)? in|is what time|=) ?${PLACE}$`), 1, 2, 3],
     [new RegExp(`^${CLOCK} (?:in )?${PLACE} is what(?: time)? (?:in |for )?${PLACE}$`), 1, 2, 3],
     [new RegExp(`^(?:what time is|what's|whats|what is) ${CLOCK} ${PLACE} (?:in |for )?(here|my time|our time|local time|my local time|for me|my time zone|my timezone)$`), 1, 2, 3],
+    // WORLD-TIMES-1: "the game is at 7pm eastern, what time is that for me", "when is it 9am in London".
+    [new RegExp(`^(?:.{2,60} (?:at|by|around|is|are|from) |at )?${CLOCK} (?:in )?${PLACE}(?: time)?[,.;:]? (?:(?:so|and) )?(?:what time (?:is|would|will) (?:that|it|this)(?: be)?|what(?:'s| is) that|when is that)(?: (?:in |for |at )?${PLACE})?$`), 1, 2, 3],
+    [new RegExp(`^(?:when|what time) (?:is|will) (?:it )?(?:be )?${CLOCK} (?:in |over in )?${PLACE}(?: (?:for|in|at) (my time|here|me|us|home|our time))?$`), 1, 2, 3],
   ];
   for (const [form, clock, from, to] of forms) {
     const m = form.exec(said);
     if (!m) continue;
-    const a = place(m[from]), b = place(m[to]);
+    const a = place(m[from]), b = place(/^(?:me|us|home)$/.test(m[to] ?? "me") ? "here" : m[to]);
     // Here and a town with no zone name are the older reader's, which names the gap its own way.
     if (a && b && !(a.here && b.here)) { const out = turned(a, b, m[clock], now); if (out) return out; }
   }
