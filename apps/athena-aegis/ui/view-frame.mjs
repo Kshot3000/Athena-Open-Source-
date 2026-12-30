@@ -36,7 +36,7 @@ function fullView(view, bar) {
 /** VIEW-ROOM-1: on a phone the card of a picture view ends where the buttons begin. How many rows they take depends on
  *  the view, the language and the size of the type, so it is measured. view-frame.css reads --foot-room. */
 function footRoom(view) {
-  const foot = view.querySelector(":scope > .pulse-foot"), { ResizeObserver } = view.ownerDocument.defaultView;
+  const foot = view.querySelector(":scope > .pulse-foot") ?? view.querySelector(":scope > .w-time"), { ResizeObserver } = view.ownerDocument.defaultView;
   if (foot && ResizeObserver) new ResizeObserver(() => { if (foot.offsetHeight) view.style.setProperty("--foot-room", `${view.clientHeight - foot.offsetTop}px`); }).observe(foot);
 }
 
@@ -71,6 +71,7 @@ export function frameView(view) {
   bar.prepend(close);
   wayUp(view, bar, close);
   if (PICTURES.has(view.id)) { fullView(view, bar); footRoom(view); }
+  if (view.id === "world") footRoom(view);
   return true;
 }
 

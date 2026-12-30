@@ -17,6 +17,10 @@ const EARTH = new URL("./vendor/earth/", import.meta.url).href;
 const FAR = 21_000_000, WIDE = 17_500_000;
 // The same light for the bundled Earth and for the close-ups.
 const DAYLIGHT = Object.freeze({ brightness: 1.08, saturation: 1.15, gamma: 1.05 });
+/** How much light the picture of the night gets, with the camera `far` from the middle of the Earth. Cesium leaves it
+ *  three tenths from `whole` outward and all of it from `none` inward. */
+const NIGHT = 1.75;
+export const nightLight = (far, none, whole) => NIGHT * 0.3 / (1 - 0.7 * Math.min(1, Math.max(0, (far - none) / (whole - none))));
 // The bundled map blurs below this; the satellite pictures hold up far lower.
 const FLOOR = 250_000, PICTURE_FLOOR = 15_000;
 
@@ -214,12 +218,16 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   widget.resolutionScale = SHARP;
   // EARTH-1: NASA's Blue Marble where it is day at the moment shown, and its
   // Black Marble, with the lights of the cities, where it is night.
-  const earth = (name, maximumLevel, options) => widget.imageryLayers.add(new C.ImageryLayer(new C.UrlTemplateImageryProvider({
+  const earth = (name, maximumLevel, options) => { const layer = new C.ImageryLayer(new C.UrlTemplateImageryProvider({
     url: `${EARTH}${name}/{z}/{y}_{x}.webp`, tilingScheme: new C.GeographicTilingScheme(), tileWidth: 512, tileHeight: 512, maximumLevel,
-  }), options));
+  }), options); widget.imageryLayers.add(layer); return layer; };
   earth("day", 3, DAYLIGHT);
   // Cesium shows the night side at three tenths of its light; this gives it back.
-  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 1.75, gamma: 1.05 });
+  const night = earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: NIGHT, gamma: 1.05 });
+  // WORLD-LOOK-1: nearer than halfway home it lights the night like the day, and then three times too much came back:
+  // a city turned into a white screen wherever no close-up covers it. Now it stays as bright as it is from afar, and
+  // where this picture is only a blur and no close-up has come, it steps back.
+  scene.preUpdate.addEventListener(() => { night.brightness = nightLight(C.Cartesian3.magnitude(camera.positionWC), scene.globe.lightingFadeOutDistance, scene.globe.lightingFadeInDistance) * (came ? 1 : 1 - 0.6 * nightly()); });
   // Drawn with the solid things, straight after the ground: among the
   // translucent ones every glow would leave a dark hole in the clouds.
   const sky = new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: false,
@@ -429,7 +437,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   // They begin at a height that differs over the view, so from there on they
   // covered half of it and ended in a hard square. Seen from straight above they
   // come in softly once they cover all of it, and once they are there.
-  let shown = 0, since = 0, last = 0;
+  let shown = 0, since = 0, last = 0, came = false;
   scene.globe.tileLoadProgressEvent.addEventListener(left => { if (!left && pictures && shown < 1) draw(); });
   function arrive() {
     const now = performance.now(), tiles = scene.globe._surface?._tilesToRender ?? [], whole = wide || camera.pitch > -1.3 || tiles.length > 0 && tiles.every(tile => tile.level >= 5);
@@ -470,8 +478,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
             // In the colours of the Earth around them; without the map they stay as they are.
             const maps = await (tone ??= toneMaps()).catch(() => null);
             if (maps) { const square = c.getImageData(0, 0, 256, 256); toneTile(square.data, level, x, y, maps.tone, maps.open); c.putImageData(square, 0, 0); }
-            report(""); return canvas;
-          }).catch(error => { rest = performance.now() + 15_000; report(String(error?.message ?? error)); throw error; }).finally(() => { active--; draw(); });
+            came = true; report(""); return canvas;
+          }).catch(error => { rest = performance.now() + 15_000; came = false; report(String(error?.message ?? error)); throw error; }).finally(() => { active--; draw(); });
         },
       };
       pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: wide ? 0 : 5, ...DAYLIGHT, alpha: 0, nightAlpha: nightly() });

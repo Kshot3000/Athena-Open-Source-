@@ -258,7 +258,7 @@ export default {
   "Open apps and files": "Ouvrir apps et fichiers",
   "{} permission": "Autorisation : {}",
   "Ask about the world": "Interrogez le monde",
-  "Click the globe, or try “fly to Tokyo” or “brief me”": "Cliquez sur le globe, ou essayez « fly to Tokyo » ou « brief me »",
+  "Pick a place, or try “fly to Tokyo”": "Choisissez un lieu ou essayez « fly to Tokyo »",
   "Brief me": "Résumé",
   "Briefing": "Résumé",
   "Close World": "Fermer Monde",
