@@ -1,3 +1,5 @@
+import { createAboutView } from "./about-view.mjs";
+import { getUpdateCapability } from "./update-bridge.js";
 import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
@@ -1964,19 +1966,17 @@ function renderPersona(){
   renderComposer();
 }
 let firstRun=null;
+const aboutView=createAboutView(el.dialog,{phone:platform==="android",model:()=>state.model,starting:()=>Boolean(state.startingModel),
+  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click()});
 function renderStatus(){
   firstRun?.woke();
   renderGreeting();
   const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
-  const server=m.runtime_source==="local_server";
   el.aboutModel.textContent=m.model;
   // PC-BRAIN-1: said wherever her model is named.
   el.composerModel.textContent=m.model+" · "+(m.brain_on?`on ${m.brain_on}`:ready?"on-device ready":"on-device not ready")
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
-  $("about-runtime").textContent=server
-    ?"She answers through the model server this app was started with."
-    :m.brain_on?`She is thinking on ${m.brain_on}. Your words go only there, encrypted, over your own Wi-Fi.`
-    :ready?"Her model is running on this device.":"Her model is not running yet. System readiness shows what is missing.";
+  aboutView.draw();
   renderPanel();
   renderComposer();
 }
@@ -7150,9 +7150,7 @@ $("nav-model").addEventListener("click",()=>void openModels());
 /** Again each time the page opens: a download has changed the free space. */
 async function lookAtPc(){if(platform!=="windows")return;try{state.pc=readPc(await checkPc());renderModels();}catch{/* The page then says nothing about this PC. */}}
 $("nav-permissions").addEventListener("click",()=>{closeMenu();olympus.open("settings","permissions");});
-$("info-button").addEventListener("click",()=>el.dialog.showModal());
-$("dialog-close").addEventListener("click",()=>el.dialog.close());
-$("about-done").addEventListener("click",()=>el.dialog.close());
+$("nav-about").addEventListener("click",()=>{closeMenu();aboutView.open();});
 el.menu.addEventListener("click",()=>{
   if(body.classList.contains("menu-open")){closeMenu(true);return;}
   body.classList.add("menu-open");

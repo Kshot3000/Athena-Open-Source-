@@ -301,6 +301,7 @@
               <button type="button" id="nav-stay" class="ability" aria-haspopup="dialog" aria-controls="stay" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-stay.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Always ready</b> <small id="stay-state">Off</small></strong><span class="ability-line">By the clock when you close her</span></span></button>
               <button type="button" id="nav-updates" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-updates.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Updates &amp; versions</b> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></strong><span class="ability-line">Check for a newer version</span></span></button>
               <button type="button" id="nav-diagnostics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">System readiness</b></strong><span class="ability-line">See if everything works</span></span></button>
+              <button type="button" id="nav-about" class="ability" aria-haspopup="dialog" aria-controls="about-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-about.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">About Athena</b></strong><span class="ability-line">Her version, and where she thinks</span></span></button>
               <button type="button" id="nav-license" class="ability" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">License</b></strong><span class="ability-line" id="license-row">Checking this device for a license…</span></span></button>
             </div>
           </div>
@@ -329,7 +330,7 @@
           <header><button type="button" class="oly-button oly-back"><span aria-hidden="true">‹</span> Settings</button><h2 id="models-title" tabindex="-1">Models</h2></header>
           <div class="oly-prefs">
             <section class="oly-pref model-settings" id="model-settings" aria-label="Models">
-              <div class="oly-brain"><small id="model-catalog-hint">She thinks on this device, with the brain you choose here. A bigger one knows more and needs a stronger graphics card.</small><div class="model-status sr-only"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div><button id="info-button" type="button" class="oly-button" title="About this model">About</button></div>
+              <div class="oly-brain"><small id="model-catalog-hint">She thinks on this device, with the brain you choose here. A bigger one knows more and needs a stronger graphics card.</small><div class="model-status sr-only"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div></div>
               <div id="model-catalog" class="brains"></div>
               <div id="model-hub" class="brains hub" hidden></div>
               </section>
@@ -1729,13 +1730,17 @@
   <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
   <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
 </dialog>
-<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title" closedby="any">
-  <div class="dialog-head"><p class="eyebrow">Athena</p><button type="button" id="dialog-close" aria-label="Close information">×</button></div>
-  <h2 id="about-title">Your own AI,<br><em>on your own computer.</em></h2>
-  <p>Athena answers from this computer, with a model that runs on it. Aegis is her guardian. He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the chat.</p>
-  <div class="about-details"><div><span>Model</span><strong id="about-model">Checking device</strong></div><div><span>Where she thinks</span><strong>On this device</strong></div><div><span>Chats</span><strong id="about-chat-storage">They go when Athena closes</strong></div><div><span>Version</span><strong>Development preview</strong></div></div>
-  <p class="about-warning" id="about-runtime">Her model is not running yet. System readiness shows what is missing.</p>
-  <button type="button" id="about-done" class="dialog-done">Continue</button>
+<dialog id="about-dialog" class="about-dialog about" aria-labelledby="about-title" closedby="any">
+  <div class="dialog-head"><h2 id="about-title" tabindex="-1" autofocus>About Athena</h2><button type="button" data-about="close" aria-label="Close information">×</button></div>
+  <div class="about-card"><i aria-hidden="true"></i><strong data-about="title"></strong><p id="about-runtime" data-about="line" role="status"></p></div>
+  <button type="button" class="primary" data-about="missing" hidden>See what is missing</button>
+  <dl class="about-facts">
+    <div hidden><dt>Version</dt><dd data-about="version" translate="no"></dd></div>
+    <div><dt>Model</dt><dd id="about-model" translate="no"></dd></div>
+    <div><dt>Where she thinks</dt><dd data-about="where"></dd></div>
+    <div><dt>Chats</dt><dd id="about-chat-storage">They go when Athena closes</dd></div>
+  </dl>
+  <div class="about-guard"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-permissions.svg)" aria-hidden="true"></span><div><strong>Aegis guards her</strong><p>He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the chat.</p></div></div>
 </dialog>
 <dialog id="update-dialog" class="update-dialog" aria-labelledby="update-heading" closedby="any">
   <div class="dialog-head"><h2 id="update-heading">Updates</h2><button type="button" id="update-close" aria-label="Close updates">×</button></div>

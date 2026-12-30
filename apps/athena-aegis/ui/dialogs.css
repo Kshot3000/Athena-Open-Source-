@@ -30,10 +30,6 @@
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog,.oly-pref) :focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* The title and the way out stay in sight while a long window is read. */
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)>:is(.dialog-head,header){position:sticky;top:calc(var(--a-gap-5)*-1);z-index:3;display:flex;align-items:center;gap:var(--a-gap-3);margin:calc(var(--a-gap-5)*-1) calc(var(--a-gap-5)*-1) 0;padding:var(--a-gap-4) var(--a-gap-5) var(--a-gap-3);border:0;background:linear-gradient(var(--a-panel) 80%,transparent)}
-.about-details>div{border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
-.about-details span{font-size:var(--a-type-small);letter-spacing:0;text-transform:none;color:var(--a-ink-3)}
-.about-details strong{font-size:var(--a-type)}
-.about-warning{border-radius:var(--a-round-s);background:var(--a-card);border-color:var(--a-line-strong)}
 /* The Settings page below the cards. */
 .oly-pref{padding:var(--a-gap-4) var(--a-gap-5);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);scroll-margin-top:var(--a-gap-4);outline:none}
 .oly-pref .reasoning-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,calc(var(--a-u)*16));align-items:center;gap:var(--a-gap-1) var(--a-gap-4);margin:var(--a-gap-3) 0 0;padding:0;border:0;background:none}
@@ -239,3 +235,20 @@
 .skill-dialog textarea{resize:vertical}
 #skill-remove{margin-left:auto}
 #skill-status:empty{display:none}
+/* ABOUT-1: her orb and how she is doing first, then the facts, one to a line. */
+.about-card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:var(--a-gap-4);margin-top:var(--a-gap-2);padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:radial-gradient(ellipse 60% 120% at 0 50%,#8fe0ff1f,transparent) var(--a-card)}
+.about-card>i{grid-row:1/-1;align-self:center;width:calc(var(--a-u)*5.4);height:calc(var(--a-u)*5.4);border-radius:50%;background:url("./assets/orb-small.webp") center/100% no-repeat;transition:filter var(--a-calm)}
+.about:not([data-mood=ready]) .about-card>i{filter:saturate(.35) brightness(.6)}
+.about-card>strong{grid-area:2/2;color:var(--a-ink);font:600 calc(var(--a-u)*1.25)/1.3 var(--a-face);text-wrap:balance}
+.about-dialog .about-card>p{grid-area:3/2;margin:3px 0 0}
+.about [data-about=missing]{margin-top:var(--a-gap-3)}
+.about [data-about=missing][hidden]{display:none}
+.about-facts{margin:var(--a-gap-4) 0 0}
+.about-facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--a-gap-4);padding:var(--a-gap-3) 0;border-bottom:1px solid var(--a-line)}
+.about-facts>div[hidden]{display:none}
+.about-dialog .about-facts dt{flex:none;color:var(--a-ink-2)}
+.about-dialog .about-facts dd{min-width:0;margin:0;color:var(--a-ink);font-weight:600;text-align:right;overflow-wrap:anywhere}
+.about-guard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--a-gap-3);margin-top:var(--a-gap-4)}
+.about-guard strong{color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
+.about-dialog .about-guard p{margin:2px 0 0}
+@media (max-width:480px){.about-card{column-gap:var(--a-gap-3);padding:var(--a-gap-3)}.about-card>i{width:calc(var(--a-u)*4);height:calc(var(--a-u)*4)}}
