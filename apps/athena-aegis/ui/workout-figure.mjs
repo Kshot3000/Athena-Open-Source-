@@ -24,7 +24,7 @@ export function jointsOf(pose, { front = false, chair = false, hands = false } =
     const shoulder = [neck[0] + across[0] * wide - up[0] * .04, neck[1] + across[1] * wide - up[1] * .04], hipbone = [hip[0] + across[0] * wide * .55, hip[1] + across[1] * wide * .55];
     let at; if (hand.to) at = [hand.to[0] * way, hand.to[1]]; else { const angle = hand[0] * Math.PI / 180, reach = hand[1] * (UPPER + FORE); at = [shoulder[0] + Math.sin(angle) * reach * way, shoulder[1] - Math.cos(angle) * reach]; }
     // Elbows point back, or outward from the front; over the head they turn over.
-    const raised = !hand.to && hand[0] > 100, arm = joint(shoulder, at, UPPER, FORE, front ? raised ? way : -way : -1);
+    const raised = hand.to ? !!hand.out : hand[0] > 100, arm = joint(shoulder, at, UPPER, FORE, front ? raised ? way : -way : -1);
     const seated = front && chair, leg = joint(hipbone, [foot[0] * way, foot[1]], seated ? .06 : THIGH, SHIN, front ? way : 1), shin = [leg.end[0] - leg.middle[0], leg.end[1] - leg.middle[1]], long = Math.hypot(...shin);
     const toe = front ? [leg.end[0] + .05 * way, Math.max(.015, leg.end[1] - .05)] : pose.tip ? [leg.end[0] + .11, .015] : [leg.end[0] - shin[1] / long * .15, Math.max(.015, leg.end[1] + shin[0] / long * .15)];
     out.limbs[name] = { shoulder, elbow: arm.middle, hand: arm.end, hip: hipbone, knee: leg.middle, foot: leg.end, toe };
@@ -33,7 +33,7 @@ export function jointsOf(pose, { front = false, chair = false, hands = false } =
 }
 /** Two poses that hold their hands the same way can turn the arm; others move the hand straight. */
 function between(from, to, t) {
-  const hand = name => { const a = from[name] ?? from.ha, b = to[name] ?? to.ha; return Array.isArray(a) && Array.isArray(b) ? point(a, b, t) : a.to && b.to ? { to: point(a.to, b.to, t) } : null; };
+  const hand = name => { const a = from[name] ?? from.ha, b = to[name] ?? to.ha; return Array.isArray(a) && Array.isArray(b) ? point(a, b, t) : a.to && b.to ? { to: point(a.to, b.to, t), out: a.out } : null; };
   const ha = hand("ha"), hb = hand("hb"); if (!ha || !hb) return null; const n = name => mix(from[name] ?? 0, to[name] ?? 0, t);
   return { hip: point(from.hip, to.hip, t), lean: n("lean"), nod: n("nod"), arch: n("arch"), ha, hb, fa: point(from.fa, to.fa, t), fb: point(from.fb ?? from.fa, to.fb ?? to.fa, t), tip: t < .5 ? from.tip : to.tip };
 }

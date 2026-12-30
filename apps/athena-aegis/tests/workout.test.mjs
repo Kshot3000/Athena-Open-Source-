@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { drawChair, drawFigure, figureAt, jointsOf, roomOf, roundOf } from "../ui/workout-figure.mjs";
-import { KINDS, MOVES } from "../ui/workout-moves.mjs";
+import { KINDS, MOVES, PARTS, movesFor } from "../ui/workout-moves.mjs";
 import { LONGEST, MINUTES, READY, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "../ui/workout-plan.mjs";
-import { CARE, parseWorkoutRequest, workoutAnswer } from "../ui/workout-source.mjs";
+import { CARE, hearWorkout, parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "../ui/workout-source.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { createTrack } from "../ui/track.mjs";
@@ -21,6 +21,37 @@ test("every kind takes exactly the minutes that were asked for, and rests in bet
   }
   assert.deepEqual(movesIn(planFor("strong", 3)).map(move => move.id), ["march", "jacks", "squat", "sidebend"]);
   for (const id of KINDS.find(kind => kind.id === "gentle").moves) assert.ok(!["jacks", "knees", "climber"].includes(id)); for (const id of KINDS.find(kind => kind.id === "chair").moves) assert.ok(MOVES[id].chair, id);
+});
+test("WORKOUT-PARTS-1: one part of the body fills the minutes, never the same move twice in a row", () => {
+  const ids = PARTS.map(part => part.id), wanted = [...ids.map(id => [id]), ["legs", "core"], ["arms", "back"], ["legs", "core", "arms"]];
+  for (const kind of KINDS) for (const parts of wanted) {
+    const between = movesFor(kind, parts), own = new Set(parts.flatMap(part => kind.parts[part] ?? kind.moves)); assert.ok(between.length >= 3, `${kind.id} ${parts}`); assert.ok(between.every(id => MOVES[id] && own.has(id)), `${kind.id} ${parts}: only moves for it`);
+    if (kind.id === "chair") for (const id of between) assert.ok(MOVES[id].chair, id); if (kind.id === "gentle") for (const id of between) assert.ok(!["jacks", "knees", "climber"].includes(id), id);
+    for (const minutes of [3, 7, 10, 15, LONGEST]) { const plan = planFor(kind.id, minutes, parts), work = plan.steps.filter(step => step.go).map(step => step.move.id); assert.equal(plan.seconds, minutes * 60 + READY); assert.equal(work[0], kind.warm); assert.equal(work.at(-1), kind.cool); work.slice(1).forEach((id, at) => assert.notEqual(id, work[at], `${kind.id} ${parts} ${minutes}`)); }
+  }
+  assert.deepEqual(movesFor(KINDS[0], ["legs", "core"]).slice(0, 4), ["squat", "crunches", "lunge", "climber"], "two parts take turns"); assert.equal(movesFor(KINDS[3], ["cardio"]), KINDS[3].moves);
+  // Every move belongs to some workout, so none is there for nothing.
+  for (const id of Object.keys(MOVES)) assert.ok(KINDS.some(kind => [kind.warm, kind.cool, ...kind.moves, ...Object.values(kind.parts).flat()].includes(id)), id);
+});
+test("WORKOUT-PARTS-1: the part, the time there is, and yoga, in plain words", () => {
+  for (const [ask, kind, minutes, parts] of [["leg day workout", "strong", 7, ["legs"]], ["leg day", "strong", 7, ["legs"]], ["give me a 10 minute ab workout", "strong", 10, ["core"]], ["chest and arms workout no equipment", "strong", 7, ["arms"]], ["a workout for my legs and abs", "strong", 7, ["legs", "core"]], ["work my abs", "strong", 7, ["core"]], ["help me strengthen my core", "strong", 7, ["core"]], ["I want to stretch my back", "stretch", 5, ["back"]], ["stretch my legs", "stretch", 5, ["legs"]], ["stretch my neck", "chair", 5, ["back"]], ["exercises for my back", "gentle", 10, ["back"]], ["hard back workout", "strong", 7, ["back"]], ["15 minute HIIT workout", "strong", 15, ["cardio"]], ["let's do cardio", "strong", 7, ["cardio"]], ["cardio workout without jumping", "gentle", 10, ["cardio"]], ["arm workout for seniors", "chair", 5, ["arms"]], ["make me sweat", "strong", 7, ["cardio"]],
+    ["10-Minuten-Bauch-Workout", "strong", 10, ["core"]], ["Übungen für den Rücken", "gentle", 10, ["back"]], ["entrenamiento de piernas de 10 minutos", "strong", 10, ["legs"]], ["exercices pour les abdos", "strong", 7, ["core"]], ["allenamento per le gambe", "strong", 7, ["legs"]], ["treino de pernas", "strong", 7, ["legs"]]]) assert.deepEqual(parseWorkoutRequest(ask), { kind, minutes, parts }, ask);
+  assert.deepEqual(parseWorkoutRequest("I have 15 minutes to exercise"), { kind: "strong", minutes: 15 }); assert.deepEqual(parseWorkoutRequest("do some yoga with me"), { kind: "stretch", minutes: 5, yoga: true }); assert.match(workoutAnswer(parseWorkoutRequest("10 minute yoga")), /^I know no whole yoga class, .* 10 minutes/);
+  for (const ask of ["it's leg day", "yoga", "show me some ab exercises"]) assert.equal(parseWorkoutRequest(ask)?.look, true, ask);
+  // Pain, questions, and words that only sound like a part of the body.
+  for (const ask of ["exercises for lower back pain", "my back hurts", "chest pain", "is yoga good for my back", "i did leg day today", "back", "go back", "core", "arms", "work on the core", "back up my chats", "i have 15 minutes to get to work", "work out the tip", "stretch my budget", "cardio stretches", "exercise my dog", "training data", "remind me to stretch my back at 3", "log my leg workout"]) assert.equal(parseWorkoutRequest(ask), null, ask);
+  assert.equal(workoutAnswer({ kind: "strong", minutes: 7, parts: ["legs", "core"] }), `Let's move for 7 minutes. You need nothing but some room. It is for your legs. It is for your abs. ${CARE}`);
+  for (const [ask, way] of [["leg day workout", "workout"], ["give me a workout for my back", "workout"], ["remind me to stretch my back at 3", "reminder"]]) assert.equal(routeOf(ask), way, ask);
+});
+test("WORKOUT-PARTS-1: what is said after a workout changes the next one", () => {
+  const last = { kind: "strong", minutes: 7, parts: ["core"] };
+  for (const [said, next] of [["make it easier", { kind: "gentle" }], ["that was too hard", { kind: "gentle" }], ["no jumping", { kind: "gentle" }], ["in a chair instead", { kind: "chair" }], ["make it 10 minutes", { minutes: 10 }], ["longer", { minutes: 12 }], ["shorter please", { minutes: 5 }], ["harder", { minutes: 12, most: true }], ["now my legs", { parts: ["legs"] }], ["what about arms", { parts: ["arms"] }], ["again", {}], ["another one", {}]]) assert.deepEqual(parseWorkoutFollow(said, last), { ...last, ...next }, said);
+  assert.deepEqual(parseWorkoutFollow("harder", { kind: "chair", minutes: 5, parts: [] }), { kind: "gentle", minutes: 5 }); assert.deepEqual(parseWorkoutFollow("what about abs", { kind: "stretch", minutes: 5, parts: ["back"] }), { kind: "gentle", minutes: 5, parts: ["core"] }, "no stretch for them, so moves");
+  for (const said of ["thanks", "no", "what's the weather", "my legs hurt", "remind me tomorrow", ""]) assert.equal(parseWorkoutFollow(said, last), null, said); assert.equal(parseWorkoutFollow("again", null), null);
+});
+test("WORKOUT-PARTS-1: orders said aloud, with both hands on the floor", () => {
+  for (const [said, order] of [["Pause.", "pause"], ["Hold on!", "pause"], ["I need a break", "pause"], ["go on", "go"], ["I'm ready", "go"], ["Skip this one, please.", "next"], ["next exercise", "next"], ["I can't do this one", "next"], ["go back", "back"], ["Athena, stop", "stop"], ["end the workout", "stop"], ["I'm done", "stop"], ["how much longer?", "left"], ["how do I do this", "how"], ["Weiter", "on"], ["Pausa", "pause"], ["siguiente", "next"], ["zurück", "back"]]) assert.equal(hearWorkout(said), order, said);
+  for (const said of ["play some music", "what's the weather", "stop the music", "pause the timer", "next week I travel", ""]) assert.equal(hearWorkout(said), null, said);
 });
 test("where somebody is, and going on or back", () => {
   const plan = planFor("strong", 7); assert.equal(placeIn(plan, 0).left, READY); assert.equal(placeIn(plan, READY).step.go, true); assert.equal(placeIn(plan, plan.seconds - .01).left, 1); assert.equal(placeIn(plan, plan.seconds), null);
@@ -55,7 +86,7 @@ test("asked for in plain words", () => {
 test("everything she shows or says is there in the other languages", async () => {
   for (const code of ["es", "fr", "de", "it", "pt"]) {
     const say = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default);
-    for (const text of [...Object.values(MOVES).flatMap(move => [move.name, move.how]), ...KINDS.flatMap(kind => [kind.name, kind.about, workoutAnswer({ kind: kind.id, minutes: 7 })]), workoutAnswer({ look: true }), "Coming up", "Get ready.", "Other side.", "Time left: 6:40", "You moved for 7 minutes.", "Written down in Keep track."]) assert.ok(say(text), `${code}: ${text}`);
+    for (const text of [...Object.values(MOVES).flatMap(move => [move.name, move.how]), ...PARTS.map(part => part.say ?? part.name), "Everything", "Which part of the body", "You can say “pause”, “skip”, “back” or “stop”.", "Less than a minute left.", "About one minute left.", "About 4 minutes left.", ...KINDS.flatMap(kind => [workoutAnswer({ kind: kind.id, minutes: 7, parts: ["legs", "core", "arms", "back", "cardio"], yoga: true, most: true }), kind.name, kind.about, workoutAnswer({ kind: kind.id, minutes: 7 })]), workoutAnswer({ look: true }), "Coming up", "Get ready.", "Other side.", "Time left: 6:40", "You moved for 7 minutes.", "Written down in Keep track."]) assert.ok(say(text), `${code}: ${text}`);
   }
 });
 test("nothing leaves the device or is kept without a press, and a child may use it", () => {

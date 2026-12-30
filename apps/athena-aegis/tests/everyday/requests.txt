@@ -414,7 +414,7 @@ chat | how does a car engine work
 chat | explain inflation like I'm five
 chat | what's the difference between a llama and an alpaca
 chat | help me decide between a dog and a cat
-chat | give me a workout for my back
+workout | give me a workout for my back
 quick | how do I get a red wine stain out of carpet
 chat | what should I watch tonight
 quick | I can't sleep, any tips
@@ -1593,6 +1593,14 @@ workout | lets work out together
 workout | can you do some stretches with me
 workout | easy chair exercises for my mom
 workout | i need a quick desk stretch
+workout | leg day workout
+workout | 10 minute ab workout
+workout | chest and arms workout no equipment
+workout | i want to stretch my back
+workout | i have 15 minutes to exercise
+workout | do some yoga with me
+workout | let's do some cardio
+chat | what exercises are good for lower back pain
 chat | make me a workout plan for the week
 law | can my landlord keep my deposit
 law | is it legal to record a phone call

@@ -29,6 +29,9 @@ dialog.pulse.workout .workout-kinds button {display:grid;align-content:start;gap
 .workout-kinds span {color:var(--a-ink-2);font-size:var(--a-type-small)}
 .workout-minutes {display:flex;gap:calc(6*var(--a-px))}
 dialog.pulse.workout .workout-minutes button {flex:1 1 0;padding:0 2px;border-radius:var(--a-pill);font-size:var(--a-type-small);white-space:nowrap}
+.workout-parts {display:flex;gap:calc(4*var(--a-px))}
+dialog.pulse.workout .workout-parts button {flex:1 1 auto;padding:0 calc(5*var(--a-px));border-radius:var(--a-pill);font-size:var(--a-type-small);white-space:nowrap}
+.workout-hint {color:var(--a-ink-2);font-size:var(--a-type-small)}
 .workout-moves {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px))}
 dialog.pulse.workout .workout-moves button {padding:0 calc(12*var(--a-px));border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font-size:var(--a-type-small);white-space:nowrap}
 dialog.pulse.workout .workout-moves button[aria-pressed=true] {background:var(--a-raised);color:var(--a-ink)}
@@ -66,7 +69,9 @@ dialog.pulse.workout .workout-acts button {padding:0 calc(8*var(--a-px))}
 @media (max-width:820px) and (max-height:760px) {
  .workout[open] {gap:calc(6*var(--a-px))}
  .workout-gold,.workout-kinds span {display:none}
- .workout-kinds b {align-self:center}
+ .workout-kinds {grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(4*var(--a-px))}
+ dialog.pulse.workout .workout-kinds button {padding:0 2px;align-content:center;text-align:center;line-height:1.15}
+ .workout-kinds b {font-size:var(--a-type-small)}
  .workout-told {min-height:calc(84*var(--a-px))}
  .workout-told h3 {font-size:calc(21*var(--a-px))}
  .workout-told p {font-size:var(--a-type-small);line-height:1.35}

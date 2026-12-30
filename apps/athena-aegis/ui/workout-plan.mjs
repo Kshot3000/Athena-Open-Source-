@@ -3,18 +3,18 @@
  * minutes asked for are the minutes it takes, rests and all; only the few
  * seconds for getting ready come on top.
  */
-import { MOVES, kindById } from "./workout-moves.mjs";
+import { MOVES, kindById, movesFor } from "./workout-moves.mjs";
 
 export const MINUTES = Object.freeze([3, 5, 7, 10, 15, 20]), LONGEST = 30, READY = 8;
 export const usualMinutes = kind => ({ strong: 7, gentle: 10, chair: 5, stretch: 5 })[kind] ?? 7;
 export const minutesFor = (asked, kind) => Number.isFinite(asked) ? Math.min(LONGEST, Math.max(MINUTES[0], Math.round(asked))) : usualMinutes(kind);
 
 /** Steps of { move, go, seconds, from }: `go` is work, the others are the pause before `move`. */
-export function planFor(id, minutes) {
-  const kind = kindById(id), total = minutes * 60, count = Math.floor((total + kind.rest) / (kind.work + kind.rest)), over = total - count * kind.work - (count - 1) * kind.rest, first = Math.ceil(over / 2);
+export function planFor(id, minutes, parts = []) {
+  const kind = kindById(id), between = movesFor(kind, parts), total = minutes * 60, count = Math.floor((total + kind.rest) / (kind.work + kind.rest)), over = total - count * kind.work - (count - 1) * kind.rest, first = Math.ceil(over / 2);
   const steps = []; let from = 0; const add = (move, go, seconds) => { steps.push(Object.freeze({ move: MOVES[move], go, seconds, from })); from += seconds; };
   for (let at = 0; at < count; at++) {
-    const last = at === count - 1, move = at === 0 ? kind.warm : last ? kind.cool : kind.moves[(at - 1) % kind.moves.length];
+    const last = at === count - 1, move = at === 0 ? kind.warm : last ? kind.cool : between[(at - 1) % between.length];
     add(move, false, at ? kind.rest : READY); add(move, true, kind.work + (at === 0 ? first : last ? over - first : 0));
   }
   return Object.freeze({ kind, minutes, steps: Object.freeze(steps), count, seconds: from });

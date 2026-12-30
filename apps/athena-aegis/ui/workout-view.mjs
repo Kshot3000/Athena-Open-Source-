@@ -6,28 +6,32 @@
 import { createViewPace } from "./pace.mjs";
 import { inLanguage, setWords } from "./language.mjs";
 import { blend, drawChair, drawFigure, figureAt, roomOf, roundOf } from "./workout-figure.mjs";
-import { KINDS, kindById } from "./workout-moves.mjs";
+import { KINDS, PARTS, kindById } from "./workout-moves.mjs";
 import { MINUTES, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "./workout-plan.mjs";
+import { hearWorkout } from "./workout-source.mjs";
 
 const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, TURN = .7;
 /**
  * @param host.motion() whether pictures may move  @param host.speak(text) her voice  @param host.hush() stops it
- * @param host.tone(name) a soft sound  @param host.log(minutes) writes it into Keep track, or null where there is none
+ * @param host.tone(name) a soft sound  @param host.ear() whether she hears what is said  @param host.log(minutes) writes it into Keep track, or null where there is none
  */
 export function createWorkoutView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-workout]")].map(node => [node.dataset.workout, node])), c = ui.canvas.getContext("2d");
-  let kind = KINDS[0], minutes = usualMinutes(kind.id), plan = planFor(kind.id, minutes), run = null, aloud = true, shown = null, picked = false;
+  let kind = KINDS[0], minutes = usualMinutes(kind.id), parts = [], plan = planFor(kind.id, minutes), run = null, aloud = true, shown = null, picked = false;
   let frame = 0, last = 0, clock = 0, view = null, joints = null, from = null, turned = 9, lock = null;
   const button = (words, act) => { const node = document.createElement("button"); node.type = "button"; node.textContent = words; node.addEventListener("click", act); return node; };
 
   ui.kinds.replaceChildren(...KINDS.map(each => { const node = button("", () => choose(each.id)), name = document.createElement("b"), about = document.createElement("span"); name.textContent = each.name; about.textContent = each.about; node.append(name, about); node.dataset.kind = each.id; return node; }));
-  function choose(id, asked = NaN) { kind = kindById(id); minutes = minutesFor(asked, kind.id); picked = false; prepare(); show(movesIn(plan)[1]); }
+  // "Back" alone is translated as the button that goes back, so these write their own words.
+  ui.parts.replaceChildren(...[{ id: "", name: "All", say: "Everything" }, ...PARTS].map(each => { const node = button("", () => { parts = each.id ? [each.id] : []; picked = false; prepare(); show(movesIn(plan)[1]); }), words = inLanguage(each.say ?? each.name); node.translate = false; node.textContent = words === each.say ? each.name : words; node.dataset.part = each.id; return node; }));
+  function choose(id, asked = NaN, wanted = parts) { kind = kindById(id); minutes = minutesFor(asked, kind.id); parts = wanted.filter(part => kind.parts[part]); picked = false; prepare(); show(movesIn(plan)[1]); }
   /** The lengths to press. One that was asked for and is not among them takes the place of its neighbor. */
   function choices() { if (MINUTES.includes(minutes)) return MINUTES; const near = Math.min(...MINUTES.map(n => Math.abs(n - minutes))), out = MINUTES.findIndex(n => Math.abs(n - minutes) === near); return MINUTES.with(out, minutes); }
   /** The first page for what is chosen. */
   function prepare() {
-    plan = planFor(kind.id, minutes); const moves = movesIn(plan);
+    plan = planFor(kind.id, minutes, parts); const moves = movesIn(plan);
     for (const node of ui.kinds.children) node.setAttribute("aria-pressed", String(node.dataset.kind === kind.id));
+    for (const node of ui.parts.children) { const { part } = node.dataset; node.hidden = !!part && !kind.parts[part]; node.setAttribute("aria-pressed", String(part ? parts.includes(part) : !parts.length)); }
     ui.minutes.replaceChildren(...choices().map(n => { const node = button(`${n} min`, () => { minutes = n; prepare(); ui.minutes.querySelector("[aria-pressed=true]")?.focus(); }); node.setAttribute("aria-pressed", String(n === minutes)); return node; }));
     ui.moves.replaceChildren(...moves.map(move => { const node = button(move.name, () => { picked = true; show(move); }); node.dataset.move = move.id; return node; }));
     if (!moves.includes(shown)) show(moves[0]); mark();
@@ -43,7 +47,7 @@ export function createWorkoutView(root, host) {
   // ---- a workout under way ----
   const say = text => { host.hush(); if (aloud) void host.speak(inLanguage(text)); };
   function begin({ spoken = true } = {}) {
-    aloud = spoken; run = { at: 0, done: 0, step: -1, second: -1, other: false, paused: false }; page("go"); voice();
+    aloud = spoken; run = { at: 0, done: 0, step: -1, second: -1, other: false, paused: false }; page("go"); voice(); ui.hint.hidden = !host.ear?.();
     ui.steps.replaceChildren(...plan.steps.filter(step => step.go).map(step => { const part = document.createElement("i"); part.style.flexGrow = step.seconds; part.append(document.createElement("b")); return part; }));
     awake(true); follow(); ui.pause.focus({ preventScroll: true });
   }
@@ -72,6 +76,21 @@ export function createWorkoutView(root, host) {
   function awake(on) {
     if (on) void window.navigator.wakeLock?.request("screen").then(got => { if (run && !run.paused && !lock) lock = got; else void got.release(); }, () => {});
     else { void lock?.release(); lock = null; }
+  }
+
+  /** What is said aloud while the page is open. False: it was not about the workout. */
+  function hear(text) {
+    if (!root.open) return false; const order = hearWorkout(text); if (!order) return false;
+    if (!run) {
+      if (["go", "on"].includes(order) && !ui.pick.hidden) { begin(); return true; }
+      if (order === "back" && !ui.end.hidden) { leave(); return true; }
+      return false;
+    }
+    if (order === "pause") pause(true); else if (order === "go" || order === "on" && run.paused) { if (run.paused) pause(false); }
+    else if (order === "next" || order === "on") jump(1); else if (order === "back") jump(-1); else if (order === "stop") finish();
+    else if (order === "left") { const left = Math.round((plan.seconds - run.at) / 60); say(left < 1 ? "Less than a minute left." : left === 1 ? "About one minute left." : `About ${left} minutes left.`); }
+    else say(`${inLanguage(shown.name)}. ${inLanguage(shown.how)}`);
+    return true;
   }
 
   // ---- the picture ----
@@ -108,9 +127,9 @@ export function createWorkoutView(root, host) {
     draw();
   }
 
-  /** @param wish {kind, minutes, look} from parseWorkoutRequest: it starts at once, unless somebody only wants to look. */
+  /** @param wish {kind, minutes, parts, look} from parseWorkoutRequest: it starts at once, unless somebody only wants to look. */
   function open(wish = null, { spoken = true } = {}) {
-    stop(); if (wish) choose(wish.kind, wish.minutes); else { picked = false; prepare(); } page("pick");
+    stop(); if (wish) choose(wish.kind, wish.minutes, wish.parts ?? []); else { picked = false; prepare(); } page("pick");
     if (!root.open) { root.showModal(); from = joints = view = null; ui.start.focus({ preventScroll: true }); } window.cancelAnimationFrame(frame); last = window.performance.now(); frame = window.requestAnimationFrame(loop);
     if (wish && !wish.look) begin({ spoken });
   }
@@ -127,5 +146,5 @@ export function createWorkoutView(root, host) {
   // Nobody works out in front of a hidden window, and the screen may go dark again after it.
   document.addEventListener("visibilitychange", () => { if (document.hidden && run && !run.paused) pause(true); });
   prepare();
-  return Object.freeze({ open, get isOpen() { return root.open; }, get running() { return !!run; }, /** For the proofs: some seconds go by at once. */ pass(seconds) { if (run) { run.at += seconds; run.done += seconds; follow(); } } });
+  return Object.freeze({ open, hear, takesStop: text => !!run && hearWorkout(text) !== null, get chosen() { return { kind: kind.id, minutes, parts }; }, get isOpen() { return root.open; }, get running() { return !!run; }, /** For the proofs: some seconds go by at once. */ pass(seconds) { if (run) { run.at += seconds; run.done += seconds; follow(); } } });
 }
