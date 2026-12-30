@@ -1,24 +1,33 @@
 /* MODEL-CHOICE-1: choosing the brain she thinks with (models-page.mjs). One
-   brain to a row: what it is at the left, what can be done with it at the right. */
+   brain to a row: what it is at the left, what can be done with it at the right.
+   MODELS-LOOK-1: each group is one framed list, the brain in use is the lit row,
+   and three small bars say how quickly she would answer with each on this PC. */
+#model-settings{padding:0;border:0;background:none;box-shadow:none}
 #model-catalog-hint{flex:1}
 .brains p{margin:0}
-.brain-pc{display:flex;flex-wrap:wrap;gap:var(--a-gap-1) var(--a-gap-3);margin-top:var(--a-gap-4)!important;padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);background:var(--a-panel);font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
+.brain-pc{display:flex;flex-wrap:wrap;gap:var(--a-gap-1) var(--a-gap-3);margin-top:var(--a-gap-4)!important;padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);border:1px solid var(--a-line);background:var(--a-panel);font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
 .brain-pc strong{font-weight:600;color:var(--a-ink)}
 .brain-pc span:not(:last-child)::after,.brain-facts span:not(:last-child)::after{content:"·";margin-left:var(--a-gap-3);color:var(--a-ink-3)}
 .olympus .brains h3{margin:var(--a-gap-5) 0 var(--a-gap-2);font:600 var(--a-type-lead)/1.4 var(--a-face);letter-spacing:0;color:var(--a-ink)}
-.brain{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:var(--a-gap-1) var(--a-gap-4);padding:var(--a-gap-4) 0;border-top:1px solid var(--a-line)}
+.brain{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:var(--a-gap-1) var(--a-gap-4);margin-top:-1px;padding:var(--a-gap-4);border:1px solid var(--a-line);background:var(--a-card)}
+.brain:first-of-type{margin-top:0;border-start-start-radius:var(--a-round-m);border-start-end-radius:var(--a-round-m)}
+.brain:last-of-type{border-end-start-radius:var(--a-round-m);border-end-end-radius:var(--a-round-m)}
+.brain:has(.brain-now){position:relative;border-color:var(--a-line-strong);background:var(--a-raised)}
 .brain>*{grid-column:1}
 .brain-name{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-1) var(--a-gap-3)}
 .brain h4{margin:0;font:600 var(--a-type-lead)/1.4 var(--a-face);letter-spacing:0;color:var(--a-ink)}
 .brain-chip{padding:.15em .75em;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);font-size:var(--a-type-small);line-height:1.5;color:var(--a-light)}
-.brain-now{border-color:transparent;background:var(--a-raised);color:var(--a-good)}
+.brain-now{border-color:currentColor;color:var(--a-good)}
 .brain[data-state=off] .brain-now{color:var(--a-ink-2)}
 .brain-note{font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
-.brain-fit{font-size:var(--a-type);line-height:1.5;color:var(--a-ink-3)}
-.brain[data-fit=card] .brain-fit{color:var(--a-good)}
+.brain-fit{--bar:var(--a-ink-2);--two:var(--a-line-strong);--three:var(--a-line-strong);display:flex;align-items:first baseline;gap:var(--a-gap-2);font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
+.brain-fit::before{content:"";flex:none;width:.95em;height:.8em;background:linear-gradient(var(--bar) 0 0) 0 100%/.23em 40% no-repeat,linear-gradient(var(--two) 0 0) 50% 100%/.23em 70% no-repeat,linear-gradient(var(--three) 0 0) 100% 100%/.23em 100% no-repeat}
+.brain[data-fit=card] .brain-fit{--bar:var(--a-good);--two:var(--a-good);--three:var(--a-good);color:var(--a-good)}
+.brain:is([data-fit=near],[data-fit=shared]) .brain-fit{--bar:var(--a-gold);--two:var(--a-gold)}
+.brain[data-fit=big] .brain-fit{--bar:var(--a-line-strong)}
 .brain-facts{display:flex;flex-wrap:wrap;gap:0 var(--a-gap-3);font-size:var(--a-type-small);line-height:1.6;color:var(--a-ink-3)}
 .brain-facts span{overflow-wrap:anywhere}
-.brain>.brain-does{grid-area:1/2/span 6;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:var(--a-gap-2);min-width:calc(var(--a-u)*9)}
+.brain>.brain-does{grid-area:1/2/span 6;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:var(--a-gap-2);min-width:calc(var(--a-u)*10.5)}
 .brain-does .oly-button{white-space:nowrap}
 .brain-does .brain-quiet{min-height:0;padding:var(--a-gap-1) var(--a-gap-2);border-color:transparent;font-weight:400;font-size:var(--a-type-small);color:var(--a-ink-3)}
 .brain-does .brain-quiet:hover{color:var(--a-ink);text-decoration:underline;background:none}
@@ -27,20 +36,21 @@
 .brain-way progress{width:100%;height:6px;accent-color:var(--a-gold)}
 .oly-pref .brain-way small,.oly-pref .brain-paused{font-size:var(--a-type-small);color:var(--a-ink-2);font-variant-numeric:tabular-nums}
 .brain-trouble{font-size:var(--a-type);line-height:1.5;color:var(--a-bad)}
-.brain-own{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a-gap-3) var(--a-gap-4);margin-top:var(--a-gap-4);padding-top:var(--a-gap-4);border-top:1px solid var(--a-line)}
+.brain-own{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a-gap-3) var(--a-gap-4);margin-top:var(--a-gap-5);padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
 .brain-own>div{flex:1 1 calc(var(--a-u)*18)}
 .olympus .brain-own h3{margin:0}
 .brain-own p{font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
 /* UNCENSORED-1: closed until the owner opens it. */
-.brain-free{margin-top:var(--a-gap-5);border-top:1px solid var(--a-line)}
-.brain-free summary{display:flex;align-items:center;justify-content:space-between;min-height:calc(var(--a-u)*2.6);cursor:pointer;list-style:none}
+.brain-free{margin-top:var(--a-gap-5)}
+.brain-free summary{display:flex;align-items:center;justify-content:space-between;min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);cursor:pointer;list-style:none}
+.brain-free summary:hover{border-color:var(--a-line-strong)}
 .brain-free summary::-webkit-details-marker{display:none}
 .brain-free summary::after{content:"";flex:none;width:.5em;height:.5em;margin:0 .3em .2em;border:solid var(--a-ink-3);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .brain-free[open] summary::after{margin-bottom:-.2em;transform:rotate(225deg)}
 .olympus .brain-free summary h3{margin:0}
-.brain-free>.brain-note{margin-bottom:var(--a-gap-4)}
+.brain-free>.brain-note{margin:var(--a-gap-3) 0}
 /* HUB-MODELS-1: looking for another one (hub-models.mjs). */
-.hub{margin-top:var(--a-gap-4);border-top:1px solid var(--a-line)}
+.hub{margin-top:var(--a-gap-5)}
 .hub[hidden]{display:none}
 .hub :is(.hub-about,.hub-said,.hub-end p){font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
 .hub .hub-said.brain-trouble{color:var(--a-bad)}
@@ -49,7 +59,7 @@
 .brain-note.hub-warning{color:var(--a-ink)}
 .hub .brain-does select{width:100%}
 .hub .brain-does small{font-size:var(--a-type-small);color:var(--a-ink-3)}
-.hub-end{display:grid;justify-items:start;gap:var(--a-gap-3);padding:var(--a-gap-4) 0;border-top:1px solid var(--a-line)}
+.hub-end{display:grid;justify-items:start;gap:var(--a-gap-3);padding:var(--a-gap-4) 0 0}
 /* The other downloads take the same rows. */
 .oly-pref .pack-row{grid-template-columns:minmax(0,1fr) auto;gap:var(--a-gap-1) var(--a-gap-4);margin-top:0;padding:var(--a-gap-3) 0;border-top:1px solid var(--a-line)}
 #pack-list{margin-top:var(--a-gap-4)}

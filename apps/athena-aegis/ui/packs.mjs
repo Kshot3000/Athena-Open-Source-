@@ -25,7 +25,7 @@ export function readPack(row) {
 export const packReady = pack => ["installed", "ready", "found"].includes(pack?.state);
 
 export function sizeText(bytes) {
-  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(bytes < 1e11 ? 1 : 0)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 }
 
 export function percent(done, total) {
