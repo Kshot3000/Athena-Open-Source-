@@ -12,6 +12,8 @@ const money = said => { const cash = cashIn(signOf(said)); return amount => cash
 /** One or two discounts one after the other, and the tax on what is left. */
 function discount(said) {
   if (!/\b(?:off|discount(?:ed)?|marked down|reduced)\b/.test(said) || /\b(?:good deal|should|weight|battery|calories|time|graph|chart|each|apiece|per|split|tip)\b/.test(said)) return null;
+  // "What was it before the 20% off" asks for the price that came first, which this would take the discount off once more.
+  if (/\b(?:what|how much)\b.*\b(?:originally|to begin with|before (?:the |a |an |any )?(?:discount|sale|\d))|^(?:the )?price before\b/.test(said) || /(?<!\d (?:is|was) (?:the |its |my )?)\b(?:original|full|regular|normal|old|list) price\b(?!(?: (?:is|was|of|for))* ?[$€£]?\d)/.test(said)) return null;
   const read = reader(said), cuts = [];
   for (let cut; cuts.length < 3 && (cut = read.take(new RegExp(`(?:(?:an? )?(?:extra|additional|another|further) )?${PERCENT} (?:off|discount(?:ed)?|reduction)\\b(?: of(?= [$€£\\d]))?`), new RegExp(`\\b(?:discount(?:ed)?|marked down|reduced)(?: (?:of|by|is))? ${PERCENT}`)));) cuts.push(Number(cut[1]));
   const tax = read.take(new RegExp(`${PERCENT} (?:sales )?(?:tax|vat|gst)\\b`), new RegExp(`\\b(?:tax|vat|gst)(?: (?:of|is|at))? ${PERCENT}`)), price = read.take(new RegExp(N));
@@ -24,10 +26,12 @@ function discount(said) {
   return `**${cash(taxed || now)}**${tax ? ` with ${tax[1]}% tax. Before tax it is ${cash(now)}` : ""}.${cuts.length > 1 ? ` The first ${cuts[0]}% off makes ${cash(steps[0])}, and ${cuts[1]}% off that makes ${cash(steps[1])}.` : ""} ${saved}`;
 }
 
+// "On sale for 20% off" names no price.
+const NOT_RATE = "(?![\\d.,]* ?(?:%|percent))";
 /** "Was 100 now 70, what percent off is that". */
 function percentOff(said) {
-  if (!/%|\b(?:percent\w*|discount|how much (?:off|did i save|do i save|am i saving))\b/.test(said) || /\b(?:weigh\w*|weight|pounds|lbs?|kg|calories|graph|stock|shares?)\b/.test(said)) return null;
-  const read = reader(said), was = read.take(new RegExp(`\\b(?:was|from|originally|regular(?:ly)?|normally|usually|instead of|down from|full price)(?: (?:price|is|was|cost|costs|of))* ${N}`)), now = was && read.take(new RegExp(`\\b(?:now|to|down to|for|on sale(?: for)?|is|at|paid|pay|sale price)(?: (?:only|just|costs|is|of))* ${N}`));
+  if (!/%|\b(?:percent\w*|discount|how much (?:off|did i save|do i save|am i saving))\b/.test(said) || /\b(?:weigh\w*|weight|pounds|lbs?|kg|calories|graph|stock|shares?|tax|vat|gst|tip)\b/.test(said)) return null;
+  const read = reader(said), was = read.take(new RegExp(`\\b(?:was|from|originally|regular(?:ly)?|normally|usually|instead of|down from|full price)(?: (?:price|is|was|cost|costs|of))* ${N}${NOT_RATE}`)), now = was && read.take(new RegExp(`\\b(?:now|to|down to|for|on sale(?: for)?|is|at|paid|pay|sale price)(?: (?:only|just|costs|is|of))* ${N}${NOT_RATE}`));
   if (!was || !now || !read.clean()) return null;
   const full = value(was[1], was[2]), sale = value(now[1], now[2]), cash = money(said); if (!(full > sale && sale > 0)) return null;
   return `**${trim((1 - sale / full) * 100)}% off**. You save ${cash(full - sale)} on ${cash(full)}.`;

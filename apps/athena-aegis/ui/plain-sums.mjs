@@ -15,7 +15,8 @@ const neat = (value, places = 4) => value.toLocaleString("en-US", { maximumFract
 const near = (value, places) => (Math.abs(Number(value.toFixed(places)) - value) < 1e-9 * Math.max(1, Math.abs(value)) ? "" : "about ");
 const bold = (value, places = 2, unit = "") => `${near(value, places)}**${neat(value, places)}${unit}**`;
 const whole = (words, flags = "") => new RegExp(`^(?:${words})$`, flags);
-const upper = text => text[0].toUpperCase() + text.slice(1);
+// "About" is empty when a price divides evenly.
+const upper = text => text.charAt(0).toUpperCase() + text.slice(1);
 /** Money keeps the sign it was written with; a plain number gets none. */
 const like = said => (/[$€£]|\b(?:dollars?|bucks|euros?|quid)\b/.test(said) ? cashIn(signOf(said)) : value => neat(value));
 
@@ -138,7 +139,7 @@ function each(said) {
     if (!saved) return `They cost the same: ${first} is ${cash(one)} each.`;
     return `**${one < other ? upper(first) : `${cash(other)} each`}** is cheaper. ${first} is ${near(one, 2)}${cash(one)} each, so for ${many} you save ${cash(saved)}.`;
   }
-  m = whole(`(?:(?:unit )?(?:price|cost) (?:of|for|per (?:one|unit|item|piece) (?:of|for)) (?:an? )?)?${SET},? ?(?:(?:is )?how much (?:is (?:that|it|one) )?(?:each|apiece|per (?:one|piece|item)|for one|is one)|each|what(?:'?s| is) (?:that|it) each|unit price|price each)?`).exec(said);
+  m = whole(`(?:(?:unit )?(?:price|cost) (?:of|for|per (?:one|unit|item|piece) (?:of|for)) (?:an? )?)?${SET},? ?(?:(?:is )?how much (?:is (?:that|it|one) )?(?:each|apiece|per (?:one|piece|item)|for one|is one)|each|what(?:'?s| is) (?:that|it) each|how much is (?:just |only )?one|unit price|price each)?`).exec(said);
   if (!m || !/\b(?:each|apiece|price|cost|one|per)\b/.test(said) || Number(m[1]) < 2) return null;
   const one = num(m[2]) / Number(m[1]);
   return `${upper(near(one, 2))}**${cash(one)} each**, at ${m[1]} for ${cash(num(m[2]))}.`;
@@ -175,6 +176,8 @@ function roman(said, typed) {
   m = whole("(?:roman numerals? |number is (?:the )?(?:roman numerals? )?|does (?:the )?roman numerals? )([ivxlcdm]{1,15})(?: mean| stand for| in numbers)?").exec(said) ?? whole("([ivxlcdm]{1,15}) (?:roman numerals?|(?:in|as|from) roman numerals?|as a number|in (?:normal |regular |arabic )?numbers|roman)").exec(said);
   // Alone, only capitals that are hardly anything else: not IV or MIX.
   m ??= /^what(?:'?s| is) (?!IV$|XXX$)([IVX]{2,9})$/i.exec(typed)?.[1] === typed.split(" ").at(-1).toUpperCase() ? [null, typed.split(" ").at(-1)] : null;
+  // Four letters or more, written as Romans did, are a year and not a word.
+  m ??= /^(?:(?:what(?:'?s| is|s)|what (?:year|number) is) )?([MDCLXVI]{4,15})$/.exec(typed);
   const value = m && fromRoman(m[1]); return value ? `${m[1].toUpperCase()} is **${value}**.` : null;
 }
 const FACTORS = n => { const out = []; for (let p = 2; p * p <= n; p++) while (n % p === 0) { out.push(p); n /= p; } if (n > 1) out.push(n); return out; };

@@ -1986,3 +1986,15 @@ now | is tesla up today
 now | is the stock market open today
 now | how did the market close
 now | how's bitcoin
+quick | sales tax on 45 at 8.25%
+quick | I paid 40 after a 20% discount what was the original price
+quick | half off 60
+quick | add 7% to 200
+quick | a 3% raise on 52000
+quick | what's 17 mod 5
+quick | which is bigger 3/8 or 5/16
+quick | what's half of 3/4
+quick | grams to ounces 250
+quick | price per ounce 24 oz for 3.99
+quick | mpg if I drove 320 miles on 11 gallons
+quick | 1200 every two weeks how much a year

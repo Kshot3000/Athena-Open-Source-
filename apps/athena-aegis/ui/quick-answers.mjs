@@ -43,6 +43,7 @@ import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-me
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextLoanSum } from "./loan-sums.mjs";
+import { saySum } from "./say-sums.mjs";
 import { plainSum } from "./plain-sums.mjs";
 import { changeSum, goodsSum, inFigures } from "./sum-words.mjs";
 import { nextSum } from "./next-sum.mjs";
@@ -287,11 +288,13 @@ function spokenSum(text) {
   return sums(ask) ?? (told === String(text ?? "").toLowerCase() ? null : plainSum(told) ?? moneySum(told) ?? everydaySum(told));
 }
 /** A whole question with its answer and, where there is one, the result to go on from. */
-function sumState(text) {
+function sumState(text, named = false) {
+  // SUM-SAY-1: the same sum in other words, under the name it has here.
+  const other = named ? null : saySum(text), renamed = other?.ask && sumState(other.ask, true); if (renamed) return renamed;
   const ask = tidy(inFigures(text)), money = /[$€£]|\b(?:tip|tax|discount|bill|check|rent)\b| off /.test(ask), turned = unitTurn(ask);
   if (turned) return { ask, ...turned };
   const plain = reckoned(ask); if (plain) return { ask, money: !!plain.sign, ...plain };
-  const said = sums(ask) ?? goodsSum(text) ?? changeSum(text) ?? spokenSum(text) ?? plainSum(text) ?? moneySum(text) ?? sharedSum(text) ?? everydaySum(text); if (!said) return null;
+  const said = other?.answer ?? sums(ask) ?? goodsSum(text) ?? changeSum(text) ?? spokenSum(text) ?? plainSum(text) ?? moneySum(text) ?? sharedSum(text) ?? everydaySum(text); if (!said) return null;
   // "A 15% tip on $64.00 is $9.60, so $73.60 in all": the tip, and the whole.
   const tip = /^An? [\d.]+% [a-z ]+ on \S+ is ([$€£])([\d,.]+), so [$€£]([\d,.]+) in all\.$/.exec(said), number = digits => Number(digits.replaceAll(",", ""));
   if (tip) return { ask, money, answer: said, sign: tip[1], value: number(tip[2]), total: number(tip[3]) };
@@ -327,6 +330,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
+  const other = saySum(text), told = other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask));
+  if (told) return { answer: told };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
   const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
