@@ -10,6 +10,34 @@ Other things she answers this way: "where is Jupiter?", "show me Orion",
 moon / eclipse / meteor shower?", "show me Saturn through a telescope", "show
 me the sky on July 20, 1969", and `/sky`.
 
+## Questions with an answer of their own (SKY-WORDS-1)
+
+These are answered in words first, and the view turns to what they are about:
+
+| Ask | Answer |
+|---|---|
+| "is it a full moon tonight", "is there a full moon on Halloween" | yes, almost or no, how much is lit, and when the next one is |
+| "when is the next new moon / supermoon / blue moon", "full moon in March" | day, time and how many days away |
+| "what time does the moon rise", "why can't I see the moon" | rise and set, and the reason |
+| "when can I see Saturn", "what time can I see Mars tomorrow night", "when does Venus rise" | from when until when it is high enough in the dark, where to look, or from which date it comes back |
+| "what planets can I see tonight" | all of the night's planets with their times, not only those up at this minute |
+| "what's that bright star in the west", "what's next to the moon" | the brightest point there now, and the next one |
+| "is there a meteor shower tonight", "when are the Perseids" | yes or no, the peak, and whether the Moon disturbs |
+| "when is the next total solar eclipse" | the date, where the path lies and what is seen from here |
+| "when is the winter solstice", "first day of spring" | day, time and length of the day, by the hemisphere |
+| "when is it dark enough to see stars", "can I see the milky way tonight" | times by the Sun's height, and the Moon's light |
+
+A day ("tomorrow night", "on Friday", "January 15") and a large city ("in
+Sydney") can be part of the question, and "what about tomorrow?" or "and
+Mars?" follows it. Where a name is also an ordinary word (Leo, Phoenix), a
+"when can I see" stays with her model, because it may be a person.
+
+"Can be seen" means: high enough (6 degrees for the bright ones, 10 to 20 for
+faint ones) while the Sun is far enough down for that brightness. These
+limits are our own rule of thumb. A supermoon is a full Moon nearer than
+362,000 km. Total eclipses of the Sun are a list to 2045, each one checked in
+the tests against astronomy-engine.
+
 ## Nothing leaves the device
 
 There is no network request, no location permission and no model call. The
@@ -69,6 +97,7 @@ from 1700 to 2199. "What did the sky look like in Chicago on July 20, 1969" and
 ## Files
 
 - `ui/sky-math.mjs`: positions, words, the request parser. Pure.
+- `ui/sky-words.mjs`: the questions in the table above, read and answered. Pure.
 - `ui/sky-scene.mjs`: the dome (three.js). Drawing only.
 - `ui/sky-land.mjs`: the air, the sea and the mountains.
 - `ui/sky-glass.mjs`: the Moon, the Sun and the planets as discs.

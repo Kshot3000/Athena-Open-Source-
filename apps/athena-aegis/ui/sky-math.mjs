@@ -101,8 +101,8 @@ export function findTarget(text) {
 }
 
 // ---- One moment -----------------------------------------------------------
-const observerAt = place => new A.Observer(place.lat, place.lon, 0);
-function bodyAt(name, date, observer) {
+export const observerAt = place => new A.Observer(place.lat, place.lon, 0);
+export function bodyAt(name, date, observer) {
   const at = A.Equator(A.Body[name], date, observer, true, true), hor = A.Horizon(date, observer, at.ra, at.dec, "normal");
   return { alt: hor.altitude, az: hor.azimuth, au: at.dist };
 }
@@ -259,16 +259,23 @@ export function comingUp(now, place) {
     found.push({ kind: "eclipse", date: solar.peak.time.date, title: `${solar.kind[0].toUpperCase()}${solar.kind.slice(1)} eclipse of the Sun`, target: "body:Sun",
       text: `${solar.kind === "total" ? "The Sun is fully covered here." : `At most ${share || "under 1"}% of the Sun is covered here.`} Never look at it without proper eclipse glasses.` });
   }
-  for (const [name, longitude, code] of SHOWERS) {
-    const start = new Date(now.getTime() - DAY / 2), year = now.getUTCFullYear() + now.getUTCMonth() / 12;
-    const date = A.SearchSunLongitude((longitude + 0.01397 * (year - 2000)) % 360, start, 367)?.date;
-    if (!date) continue;
-    // A radiant that never climbs here means no show.
-    if (90 - Math.abs(place.lat - Math.asin(BY_ID.get(`con:${code}`).vector[2]) / RAD) < 15) continue;
-    found.push({ kind: "meteors", date, title: `${name} meteor shower`, target: `con:${code}`, text: `Peaks around this time. The streaks seem to come from ${BY_ID.get(`con:${code}`).name}. Best late at night, away from lights.` });
-  }
-  const showers = found.filter(event => event.kind === "meteors").sort((a, b) => a.date - b.date).slice(0, 2);
-  return [...found.filter(event => event.kind !== "meteors"), ...showers].sort((a, b) => a.date - b.date);
+  return [...found, ...showersAhead(now, place).filter(event => event.seen).slice(0, 2)].sort((a, b) => a.date - b.date);
+}
+/** When the Sun next stands at this longitude. A month at a time: over a whole year the search finds nothing when the
+ *  moment is less than two days away, because it comes twice in it. The Geminids were missing on their own night. */
+export function whenSun(longitude, start) {
+  for (let i = 0; i < 13; i++) { const found = A.SearchSunLongitude(longitude, new Date(start.getTime() + i * 29 * DAY), 29); if (found) return found.date; }
+  return null;
+}
+/** Every known shower's next peak, soonest first. `seen` is false where its radiant never climbs, which means no show. */
+export function showersAhead(now, place) {
+  const start = new Date(now.getTime() - DAY / 2), year = now.getUTCFullYear() + now.getUTCMonth() / 12;
+  return SHOWERS.flatMap(([name, longitude, code]) => {
+    const date = whenSun((longitude + 0.01397 * (year - 2000)) % 360, start), radiant = BY_ID.get(`con:${code}`);
+    if (!date) return [];
+    return [{ kind: "meteors", date, name, title: `${name} meteor shower`, target: `con:${code}`, seen: 90 - Math.abs(place.lat - Math.asin(radiant.vector[2]) / RAD) >= 15,
+      text: `Peaks around this time. The streaks seem to come from ${radiant.name}. Best late at night, away from lights.` }];
+  }).sort((a, b) => a.date - b.date);
 }
 
 /** What is worth looking at, best first: Moon, planets, then figures with
@@ -355,7 +362,7 @@ export function skySummary(sky, why, now) {
 
 // ---- Asking ----------------------------------------------------------------
 /** Names that are ordinary words need the sky mentioned too. */
-const PLAIN_WORDS = new Set(["mercury", "sun", "cancer", "phoenix", "eagle", "ram", "crab", "lion", "bull", "twins", "archer", "virgin", "swan", "dolphin", "dragon", "crow", "cup", "wolf", "hare", "dove", "fly", "clock", "net", "arrow", "shield", "whale", "unicorn", "painter", "peacock", "crane", "giraffe", "compass", "furnace", "level", "octant", "triangle", "altar", "keel", "sails", "balance", "scorpion", "centaur", "goldfish", "colt", "fishes", "microscope", "telescope", "sculptor", "indian", "lizard", "lynx", "cross", "serpent", "sextant", "horse", "ara", "leo", "aries", "virgo", "libra", "gemini", "taurus", "pisces", "scorpius", "aquarius", "men", "navi", "atlas", "electra", "nash", "alya"]);
+export const PLAIN_WORDS = new Set(["mercury", "sun", "cancer", "phoenix", "eagle", "ram", "crab", "lion", "bull", "twins", "archer", "virgin", "swan", "dolphin", "dragon", "crow", "cup", "wolf", "hare", "dove", "fly", "clock", "net", "arrow", "shield", "whale", "unicorn", "painter", "peacock", "crane", "giraffe", "compass", "furnace", "level", "octant", "triangle", "altar", "keel", "sails", "balance", "scorpion", "centaur", "goldfish", "colt", "fishes", "microscope", "telescope", "sculptor", "indian", "lizard", "lynx", "cross", "serpent", "sextant", "horse", "ara", "leo", "aries", "virgo", "libra", "gemini", "taurus", "pisces", "scorpius", "aquarius", "men", "navi", "atlas", "electra", "nash", "alya"]);
 /** "what's in the sky tonight" and its relatives. Returns null, or
  * { target } with a target id when one thing was asked for, or { coming },
  * with `day` when a day was named and `near` for the look of a telescope. */

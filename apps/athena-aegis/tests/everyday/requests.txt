@@ -44,6 +44,22 @@ sky | is Venus up right now
 sky | what constellation is above me
 sky | show me the big dipper
 sky | what stars can I see from my backyard tonight
+sky | when is the next new moon
+sky | is it a full moon tonight
+sky | what time does the moon rise tonight
+sky | is there a full moon this weekend
+sky | when can I see Saturn
+sky | what time can I see Mars tomorrow night
+sky | what planets are out tonight
+sky | what's that bright red star in the east
+sky | what planet is next to the moon tonight
+sky | when are the Perseids
+sky | is there a meteor shower tonight
+sky | when is the next total solar eclipse
+sky | when is the winter solstice
+sky | what time do the stars come out
+sky | can I see the milky way tonight
+sky | when is the next eclipse in Sydney
 
 # The solar system
 solar | show me Saturn's rings
