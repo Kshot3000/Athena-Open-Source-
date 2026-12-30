@@ -55,3 +55,11 @@ test("the bundled Cesium still tells which squares are on screen", () => {
   // world-globe.mjs needs it to bring the close-ups in only when they cover the whole view.
   assert.match(readFileSync(new URL("../ui/vendor/cesium/index.js", import.meta.url), "utf8"), /\._tilesToRender\b/);
 });
+
+test("the lights of the night are as bright close by as from afar (WORLD-LOOK-1)", async () => {
+  const { nightLight } = await import("../ui/world-globe.mjs");
+  // Cesium leaves three tenths of the picture's light from `whole` outward and all of it from `none` inward.
+  const seen = far => nightLight(far, 10e6, 20e6) * (1 - 0.7 * Math.min(1, Math.max(0, (far - 10e6) / 10e6)));
+  for (const far of [6.4e6, 9e6, 12e6, 16e6, 20e6, 30e6]) assert.ok(Math.abs(seen(far) - 0.525) < 1e-9, `${far}`);
+  assert.equal(nightLight(24e6, 10e6, 20e6).toFixed(2), "1.75");
+});

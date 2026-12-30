@@ -1,6 +1,6 @@
 /* ATHENA-WORLD-1: the World view, on the Olympus palette
    (docs/OLYMPUS_DESIGN.md). The globe fills the window; panels float. */
-.world{--obsidian:#050b14;--aegean:#142b40;--energy:#62e5ff;--marble:#dce8f0;--gold:#c5a66b;--muted:#a9bccb;--glass:#081523d9;--edge:#c5a66b4d;
+.world{--obsidian:#050b14;--aegean:#142b40;--energy:var(--a-light);--marble:var(--a-ink);--gold:var(--a-gold);--muted:var(--a-ink-3);--glass:var(--a-panel);--edge:var(--a-line);
  box-sizing:border-box;position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;overflow:hidden;
  background:var(--obsidian);color:var(--marble);font:500 var(--a-type-small)/1.45 "DM Sans",system-ui,sans-serif}
 .world *{box-sizing:border-box}
@@ -41,7 +41,7 @@
 @media(pointer:coarse){.w-layers label{min-height:calc(44*var(--a-px))}.world .w-layers .w-info{width:calc(44*var(--a-px));height:calc(44*var(--a-px))}}
 .w-layers input{appearance:none;margin:0;width:calc(34*var(--a-px));height:calc(20*var(--a-px));border-radius:calc(10*var(--a-px));background:#1b3247;border:1px solid #6d8ba180;position:relative;cursor:pointer;transition:background .2s}
 .w-layers input::after{content:"";position:absolute;left:2px;top:2px;width:calc(14*var(--a-px));height:calc(14*var(--a-px));border-radius:50%;background:var(--marble);transition:transform .2s}
-.w-layers input:checked{background:#8a6f3a;border-color:var(--gold)}
+.w-layers input:checked{background:var(--a-gold);border-color:var(--a-gold)}.w-layers input:checked::after{background:var(--a-gold-ink)}
 .w-layers input:checked::after{transform:translateX(calc(14*var(--a-px)))}
 .w-layers i{width:calc(9*var(--a-px));height:calc(9*var(--a-px));border-radius:50%;background:var(--c)}
 .w-layers input:checked+i{box-shadow:0 0 calc(9*var(--a-px)) var(--c)}
@@ -120,9 +120,9 @@ html[data-motion=paused] .w-label{animation:none}
 .w-past{position:relative;flex:1;min-width:calc(80*var(--a-px));display:flex}
 /* The bars stand on the slider's line, inset by half its knob. */
 .w-past canvas{position:absolute;left:8px;width:calc(100% - 16px);bottom:50%;height:calc(20*var(--a-px));pointer-events:none}
-.w-time input{position:relative;width:100%;margin:0;height:calc(44*var(--a-px));accent-color:var(--gold);background:none}
+.w-time input{position:relative;width:100%;margin:0;height:calc(44*var(--a-px));accent-color:color-mix(in srgb,var(--a-light) 70%,var(--a-panel));background:none}
 .w-camera{margin:0;display:grid;gap:calc(6*var(--a-px))}.w-camera img{width:100%;border-radius:calc(8*var(--a-px));display:block;background:#000}.w-camera figcaption{font-size:var(--a-type-small);color:var(--muted)}
-.w-look{display:flex;gap:calc(6*var(--a-px))}.world .w-look [aria-pressed=true]{border-color:var(--gold);background:#8a6f3a;color:#fff}
+.w-look{display:flex;gap:calc(6*var(--a-px))}
 .w-time output{min-width:calc(148*var(--a-px));font-variant-numeric:tabular-nums;color:#f3e3bd}
 .w-status{color:var(--muted);max-width:calc(260*var(--a-px))}.w-status:empty{display:none}
 .w-credits{font-size:var(--a-type-small);line-height:1.35;color:var(--muted)}.w-credits[open]{flex:1 0 100%}.w-credits summary{cursor:pointer;padding:calc(8*var(--a-px)) 0;width:max-content}
@@ -168,3 +168,48 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
  .w-time output{flex-basis:30%}
 }
 @media(max-height:560px) and (min-width:701px){.w-athena{bottom:calc(70*var(--a-px));padding:calc(8*var(--a-px)) calc(14*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px))}.w-face{width:calc(52*var(--a-px));height:calc(52*var(--a-px))}.w-athena p{font-size:var(--a-type-small);max-height:4.5em}}
+
+/* WORLD-LOOK-1: what is chosen or open is lit the way it is in every other view. One thing is gold: Brief me. */
+dialog.world :is(.w-look,.w-rides,.w-time) button[aria-pressed=true],dialog.world .w-tabs button[aria-expanded=true]{background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+/* Live, or the moment that is being looked back at. */
+.w-time:has([data-w=now][hidden]) output::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;border-radius:50%;background:var(--a-light);vertical-align:.1em}
+.w-time output{color:var(--a-ink)}
+.w-panel h2,.w-consent h2,.w-more h3,.w-athena strong:not(:empty){color:var(--a-ink)}
+/* A list is lines, not a box for each. */
+dialog.world .w-list{gap:0}
+dialog.world .w-events .w-list button{background:none;border:0;border-top:1px solid var(--a-line);border-radius:0}
+dialog.world .w-events .w-list button:first-child{border-top:0}
+dialog.world .w-events .w-list button:hover:enabled{background:var(--a-card)}
+dialog.world .w-events .w-list button[aria-pressed=true]{background:var(--a-raised)}
+/* The coloured edge says what kind of story it is. */
+dialog.world .w-labels .w-label{background:var(--a-panel);border:1px solid var(--a-line);border-left:calc(3*var(--a-px)) solid var(--c);box-shadow:var(--a-shade)}
+/* One thing to say is a sentence, not a list. */
+.w-card li:only-child{list-style:none;margin-left:calc(-17*var(--a-px))}
+.w-card h2{line-height:1.35}
+/* An open list ends above the timeline, which is measured in view-frame.mjs. */
+.w-panel{max-height:calc(100% - var(--foot-room) - 136*var(--a-px))}
+@media(max-width:700px){
+ dialog.world.world .w-bar h1{margin-right:auto}
+ .w-panel{max-height:calc(100% - var(--foot-room) - 174*var(--a-px))}
+ .w-layers,.w-events{width:auto;right:calc(12*var(--a-px));max-width:none}
+ /* The timeline, then the moment shown, then the three looks, whole. */
+ .w-time .w-look{order:9;flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+ dialog.world .w-look button{padding:calc(4*var(--a-px)) calc(4*var(--a-px));white-space:normal;line-height:1.15;font-size:var(--a-type-small);text-wrap:balance}
+ .w-time output{flex:1 1 0;padding-left:calc(6*var(--a-px))}
+ .w-time:has([data-w=now]:not([hidden])) .w-credits{display:none}
+ /* One row whatever is shown, or the timeline would move away under the finger: the speed while it plays, the way back when it rests. */
+ .w-time:has([data-w=play][aria-pressed=true]) [data-w=now],.w-time:has([data-w=play][aria-pressed=false]) [data-w=speed]{display:none}
+ .w-time output{font-size:var(--a-type-small)}
+ /* Both buttons of a card in one row, so they are seen without scrolling. */
+ .w-card{max-height:44%}
+ .w-card .w-more:empty{display:none}
+ dialog.world .w-card>:is(.w-url,[data-w=card-ask]){display:inline-block;width:calc(50% - 8*var(--a-px));margin-top:calc(12*var(--a-px));padding-inline:calc(4*var(--a-px));font-size:var(--a-type-small);vertical-align:top}
+ dialog.world .w-card>.w-url:not([hidden])~[data-w=card-ask]{margin-left:calc(6*var(--a-px))}
+ dialog.world .w-card>:is(.w-url[hidden]~[data-w=card-ask],.w-url:has(~.w-more:not(:empty)),.w-more:not(:empty)~[data-w=card-ask]){width:100%;margin-left:0}
+ /* She stands beside the name of the place, and her words have the whole width. */
+ .w-athena{display:block}
+ .w-face{float:left;width:calc(40*var(--a-px));height:calc(40*var(--a-px));margin:0 calc(12*var(--a-px)) calc(6*var(--a-px)) 0}
+ .w-athena strong:not(:empty){min-height:calc(40*var(--a-px));display:flex;align-items:center;margin:0 0 calc(6*var(--a-px))}
+ .w-athena strong:not(:empty)+p{clear:left}
+ .w-steer button{flex:1}
+}

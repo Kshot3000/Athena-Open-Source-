@@ -145,6 +145,9 @@ the chat with its sources.
 - **Night vision and thermal looks** recolour the picture's brightness. They
   measure nothing, and the thermal one says so. In night vision the red and
   yellow marks of events keep their colours.
+- **Night close by (WORLD-LOOK-1).** The bundled picture of the city lights is
+  drawn as bright near the ground as it is from afar, and dimmer where no
+  close-up has come. Before, a city at night was a white screen without one.
 - **Living wind.** "Show the wind", "show the jet stream" or "where is the
   strongest wind?" The numbers are NOAA's GFS forecast (public domain, no
   key), read from its open archive: the native side finds the newest run,
