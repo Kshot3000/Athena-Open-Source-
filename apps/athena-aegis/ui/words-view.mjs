@@ -4,6 +4,7 @@
  * A press on any of them goes there. Nothing is sent and nothing is kept.
  */
 import { EDITION, KINDS, sameKey, wordFor } from "./words-book.mjs";
+import { counts, saidAs } from "./words-sound.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 
 const FEW = 4;
@@ -38,7 +39,7 @@ export function createWordsView(root, host) {
   async function start() {
     const mine = ++asked, word = wordFor(host.now()); now = null; before.length = 0; stage("start"); say("");
     const idea = (title, line, act, tag) => ({ title, line, act, tag });
-    const page = startPage(document, { picture: "words", title: "Find the right word", words: "What it means, other words for it, and its opposite. With no internet.",
+    const page = startPage(document, { picture: "words", title: "Find the right word", words: "What it means, other words for it, how it is said and what rhymes. With no internet.",
       ideas: [idea("A word for today", "", () => void show(word), word), idea("Other words for “happy”", "", () => void show("happy")), idea("The opposite of “brave”", "", () => void show("brave"))] });
     page.querySelector(".start-idea em").translate = false; ui.start.replaceChildren(page); seatForm(ui.form, bar, ui.start);
     // The meaning of today's word, when its file has been read.
@@ -79,12 +80,27 @@ export function createWordsView(root, host) {
       if (!rest.length) return [title, list];
       const more = button(rest.length === 1 ? "One more meaning" : `${rest.length} more meanings`, () => { const first = rest.map(meaning); list.append(...first); more.remove(); first[0].tabIndex = -1; first[0].focus({ preventScroll: true }); }, "word-more"); return [title, list, more];
     });
+    const more = make("div", "word-more-of"); more.hidden = true;
     const family = [...new Set(parts.flatMap(part => part.s.flatMap(sense => sense.r ?? [])))].slice(0, 6), foot = [];
     if (family.length) foot.push(row("Same family", family)); if (of.length) foot.push(row("Also a form of", of));
     foot.push(make("p", "word-source", `${EDITION}, from Princeton's WordNet.`));
-    ui.paper.replaceChildren(head, ...kinds, ...foot);
+    ui.paper.replaceChildren(head, more, ...kinds, ...foot); void besides(found, more);
     const main = parts[0].s; drawMap(word, main.find(sense => starsAround(word, sense).length > 2) ?? main[0]);
     if (form && form !== word.toLowerCase()) { say(""); const line = make("p", "word-of"); const own = make("b", "", form); own.translate = false; line.append(own, " ", make("span", "", "is a form of this word.")); head.after(line); }
+  }
+  /** WORDS-MORE-1: how it is said, its forms and what rhymes, once the sounds are read. Without them the page is as it was. */
+  async function besides(found, place) {
+    let says = null, forms = [], full = [];
+    try { says = await host.sounds.says(found.word); forms = await host.forms(found, says, host.book); 
+      // Only what the Dictionary has a page for: "him" rhymes with "swim", but leads nowhere.
+      for (const each of says ? (await host.sounds.rhymes(found.word, 14))?.full ?? [] : []) if (full.length < 7 && now === found && await host.book.find(each.word)) full.push(each.word);
+    } catch { /* the meanings are there */ }
+    if (now !== found) return;
+    const line = (label, ...values) => { const row = make("p", "word-row"), box = make("b"); box.translate = false; box.append(...values); row.append(make("span", "", label), box); return row; }, rows = [];
+    if (says) { const can = counts(says); const ways = saidAs(says).join(" / "); if (ways.toLowerCase() !== found.word.toLowerCase()) rows.push(line("Say it", ways)); rows.push(line("Syllables", can.join(" / "))); }
+    if (forms.length) rows.push(line("Forms", forms.map(([, words]) => words).join("; ")));
+    if (full.length) rows.push(line("Rhymes", ...full.map(link)));
+    place.replaceChildren(...rows); place.hidden = !rows.length;
   }
   /** Looks a word up and shows it. Shared by the box, a star, a link and the chat. */
   async function show(word, keep = true) {

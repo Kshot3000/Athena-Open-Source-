@@ -873,6 +873,15 @@ the licenses recorded in `athena/models.json`.
   `apps/athena-aegis/release/build_dictionary.py`. Proper names are left out, and so are links from other words to
   those marked as obscene or as ethnic slurs. None of the project's code is used.
 
+## The CMU Pronouncing Dictionary (rhymes and syllables in the Dictionary, WORDS-MORE-1)
+
+- Source: https://github.com/cmusphinx/cmudict, `cmudict.dict` as in version 1.1.3 of its Python package. SHA-256
+  `81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22`.
+- Licence: a two-clause BSD licence, Copyright (C) 1993-2015 Carnegie Mellon University. The text is in
+  `apps/athena-aegis/ui/vendor/cmudict/LICENSE.txt`. The Python package's own code (GPL) is not used.
+- Use: the sounds of the 53,748 words the Dictionary knows, changed in form and packed into one file of about 0.55 MB
+  by `apps/athena-aegis/release/build_sounds.mjs`. About 90 words were written or corrected for Athena; that file lists them.
+
 ## MagicTouch (cutting things out of photos, CUT-OUT-1)
 
 - MediaPipe's MagicTouch interactive segmenter, float32 version 1, by Google (Valentin Bazarevsky, Ben Hahn),

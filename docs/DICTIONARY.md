@@ -1,17 +1,21 @@
 # Dictionary
 
-What a word means, other words for it, and its opposite. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Dictionary** under **Learn**.
+What a word means, other words for it, its opposite, how it is said, its forms and what rhymes with it. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Dictionary** under **Learn**.
 
 - "Define ubiquitous", "What does ephemeral mean?"
 - "Another word for happy", "Give me synonyms for angry"
 - "What's the opposite of generous?"
+- "What rhymes with blue?", "How many syllables in chocolate?"
+- "Plural of octopus", "Singular of geese", "Past tense of swim", "Comparative of good"
+- "How do you pronounce quinoa?", "How do you spell ubiquitous?"
+- "Use brave in a sentence", "Is quickly an adverb?"
 - "Open the dictionary"
 
 A small language model gets rare words wrong and sounds sure of it. These answers are put together from a dictionary people made, so they are the same every time, and come at once. **Dictionary · on this device** above the answer opens the page at that word.
 
 ## The page
 
-The word stands in the middle and its neighbours around it: what is alike in blue, its opposite in gold, what it is a kind of above. A press on any of them goes there, and **Back to** returns. Beside it are all its meanings with examples. **Hear it** says the word and its first meaning in Athena's voice. A misspelled word gets "Did you mean". The first page has a word for each day.
+The word stands in the middle and its neighbours around it: what is alike in blue, its opposite in gold, what it is a kind of above. A press on any of them goes there, and **Back to** returns. Beside it are all its meanings with examples. **Hear it** says the word and its first meaning in Athena's voice. Under the word are how to say it in plain letters, its syllables, its forms and a few rhymes. A misspelled word gets "Did you mean". The first page has a word for each day.
 
 ## What goes to her model instead
 
@@ -20,11 +24,15 @@ The word stands in the middle and its neighbours around it: what is alike in blu
 - "What does slay mean?" and some 90 other words whose everyday meaning today is newer than the book. "Define slay" opens the book.
 - Anything about "that", "the song", "my dream", and words asked for in another language.
 
+- A name ("How do you pronounce Siobhan?"), a sentence with a word that has no example in the book, and anything about "it" or "my name".
+
 ## Limits
 
 - English words, explained in English, in every language of the app. The buttons are translated.
 - The meanings are written for exactness and are sometimes stiff. The first one is the most usual in the source, not always today.
-- The book also holds rude words. They are marked, and other words do not lead to those marked as obscene or as ethnic slurs. It is closed in a child's profile.
+- The book also holds rude words. They are marked, and other words do not lead to those marked as obscene or as ethnic slurs. It is closed in a child's profile, where only questions about rhymes, syllables, forms, spelling and sounds are answered, and not for rude words.
+- Sounds are American. Words with two usual ways to say them show both. Read aloud, she says the word itself, not the plain letters.
+- Forms follow American spelling ("traveled"). About 400 words that keep no rule are written down in `ui/words-forms.mjs`; the rest follow the rules, so a rare word can come out wrong.
 
 ## How it works
 
@@ -32,6 +40,8 @@ The word stands in the middle and its neighbours around it: what is alike in blu
 - `release/build_dictionary.py <unpacked source>` makes those files again, the same bytes each time.
 - `ui/words-book.mjs` finds words: forms such as "mice" and "went", hyphens, capitals, and near misses.
 - `ui/words-ask.mjs` holds the sentences that ask for one, and writes the answer.
+- `ui/words-more.mjs` holds the questions about rhymes, syllables, forms, spelling and sounds. `ui/words-sound.mjs` works with the sounds, `ui/words-forms.mjs` with plurals and verbs.
+- `ui/vendor/cmudict/` is the CMU Pronouncing Dictionary (BSD, see THIRD_PARTY_NOTICES.md), 0.55 MB, read only when a sound is asked for. `release/build_sounds.mjs` makes it again.
 - `ui/words-view.mjs` and `ui/words.css` are the page.
 
 ## Proofs

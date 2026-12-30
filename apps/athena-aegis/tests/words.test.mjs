@@ -6,6 +6,9 @@ import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import { DAY_WORDS, apart, createBook, keyOf, shardOf, stems, wordFor } from "../ui/words-book.mjs";
 import { parseWordRequest, wordAnswer } from "../ui/words-ask.mjs";
+import { formsOf, moreAnswer, wordAloud } from "../ui/words-more.mjs";
+import { pluralOf, stepsOf, verbOf } from "../ui/words-forms.mjs";
+import { counts, createWordSounds, respell, saidAs } from "../ui/words-sound.mjs";
 import { starsAround } from "../ui/words-view.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { routeOf } from "./everyday/route.mjs";
@@ -67,6 +70,50 @@ test("a word for each day, and all of them are in the book", async () => {
   const day = at => wordFor(new Date(2026, 11, at)); assert.equal(day(24), wordFor(new Date(2026, 11, 24, 23, 59))); assert.equal(new Set(Array.from({ length: DAY_WORDS.length }, (_, at) => day(1 + at))).size, DAY_WORDS.length);
 });
 test("it stays on the device, and a child's profile does not open it", () => {
-  for (const file of ["words-book.mjs", "words-ask.mjs", "words-view.mjs"]) assert.doesNotMatch(read(file), /https?:\/\/(?!www\.w3\.org)|localStorage|deviceStorage/);
-  assert.ok(!CHILD_SCREENS.includes("nav-words")); assert.match(read("app.js"), /const wordRequest=[^\n]*!childHere/);
+  for (const file of ["words-book.mjs", "words-ask.mjs", "words-view.mjs", "words-more.mjs", "words-sound.mjs", "words-forms.mjs"]) assert.doesNotMatch(read(file), /https?:\/\/(?!www\.w3\.org)|localStorage|deviceStorage/);
+  assert.ok(!CHILD_SCREENS.includes("nav-words")); assert.match(read("app.js"), /if\(childHere\)return false;\n  let found=null;try\{found=await wordBook\.find/);
+});
+
+// WORDS-MORE-1: rhymes, syllables, forms, spelling and how a word is said.
+const soundFile = new URL("../ui/vendor/cmudict/sounds.bin", import.meta.url), sounds = createWordSounds({ load: async () => gunzipSync(readFileSync(soundFile)).toString() });
+const told = async (ask, options) => { const request = parseWordRequest(ask); return request && (await moreAnswer(request, book, sounds, options))?.reply; };
+test("the sounds are whole, small, and offer no rude rhyme", async () => {
+  assert.ok(statSync(soundFile).size < 6e5); assert.match(readFileSync(new URL("LICENSE.txt", new URL("./", soundFile)), "utf8"), /Carnegie Mellon University/);
+  const lines = gunzipSync(readFileSync(soundFile)).toString().split("\n"); assert.ok(lines.length > 50_000);
+  for (const line of lines) assert.match(line, /^~?[a-z][a-z' -]*(?:\|[A-Z]{1,2}[0-2]?(?: [A-Z]{1,2}[0-2]?)*)+$/);
+  const offered = new Set(lines.filter(line => line[0] !== "~").map(line => line.split("|")[0])); for (const word of ["fuck", "shit", "cunt", "nigger", "rape", "slut"]) assert.ok(!offered.has(word));
+});
+test("syllables, and a word in letters anyone can read", async () => {
+  for (const [word, n, said] of [["banana", [3], "buh-NAN-uh"], ["giraffe", [2], "juh-RAF"], ["quinoa", [2], "KEEN-wah"], ["colonel", [2], "KUR-nuhl"], ["ice", [1], "EYESS"], ["singer", [2], "SING-er"], ["finger", [2], "FING-ger"], ["chocolate", [2, 3], "CHAW-kluht"], ["ephemeral", [4], "ih-FEM-er-uhl"]]) { const says = await sounds.says(word); assert.deepEqual(counts(says), n, word); assert.equal(saidAs(says)[0], said); }
+  assert.equal(respell(["K", "W", "AY1", "ER0"]), "KWY-er"); assert.equal(await sounds.says("zzqxv"), null); assert.equal(await sounds.says("__proto__"), null);
+  assert.equal(await told("how many syllables in banana?"), "**banana** has **3 syllables**: buh-NAN-uh."); assert.match(await told("how many syllables does chocolate have"), /\*\*2 or 3 syllables\*\*/);
+  assert.equal(await told("how many syllables in I love you"), "**3 syllables** in all: I 1, love 1, you 1.");
+});
+test("rhymes: common words first, never the word itself or one that sounds the same", async () => {
+  const words = async word => (await sounds.rhymes(word)).full.map(each => each.word);
+  const blue = await words("blue"); for (const word of ["you", "true", "shoe", "review"]) assert.ok(blue.includes(word), word); for (const word of ["blue", "blew"]) assert.ok(!blue.includes(word), word);
+  assert.ok((await words("love")).includes("glove")); assert.ok(!(await words("happy")).includes("unhappy")); assert.ok(!(await words("night")).includes("knight")); assert.deepEqual(await words("orange"), []);
+  assert.match(await told("what rhymes with blue"), /^Rhymes with \*\*blue\*\*:\n\n- \*\*One syllable:\*\* you, /); assert.match(await told("what rhymes with orange"), /^No word in my dictionary rhymes fully with \*\*orange\*\*\. These come close: /); assert.match(await told("words that rhyme with Christmas tree"), /^Rhymes with \*\*tree\*\*/);
+});
+test("plurals, the past and the steps of a word", async () => {
+  for (const [one, many] of [["box", "boxes"], ["city", "cities"], ["day", "days"], ["policeman", "policemen"], ["human", "humans"], ["mongoose", "mongooses"], ["bookshelf", "bookshelves"], ["roof", "roofs"], ["piano", "pianos"], ["quiz", "quizzes"], ["mother-in-law", "mothers-in-law"], ["attorney general", "attorneys general"], ["crisis", "crises"]]) assert.equal(pluralOf(one).words[0], many);
+  for (const [verb, heavy, forms] of [["stop", undefined, "stops stopping stopped stopped"], ["visit", false, "visits visiting visited visited"], ["permit", true, "permits permitting permitted permitted"], ["swim", undefined, "swims swimming swam swum"], ["tie", undefined, "ties tying tied tied"], ["panic", false, "panics panicking panicked panicked"], ["sync", undefined, "syncs syncing synced synced"], ["try", undefined, "tries trying tried tried"], ["babysit", false, "babysits babysitting babysat babysat"]]) { const made = verbOf(verb, heavy); assert.equal([made.s, verb === "babysit" ? "babysitting" : made.ing, made.past[0], made.done[0]].join(" "), forms); }
+  assert.deepEqual([stepsOf("big"), stepsOf("happy"), stepsOf("good"), stepsOf("beautiful", 3)].map(each => each.join(" ")), ["bigger biggest", "happier happiest", "better best", "more beautiful most beautiful"]);
+  for (const [ask, reply] of [
+    ["what's the plural of octopus", "The plural of **octopus** is **octopuses**. “Octopi” is also used."], ["plural of sheep", "The plural of **sheep** is the same: **sheep**."], ["plural of mice", "**mice** is already the plural. One of them is a **mouse**."], ["singular of geese", "The singular of **geese** is **goose**."],
+    ["past tense of swim", "The past tense of **swim** is **swam**, and after “have” it is **swum**."], ["past tense of kidnap", "The past tense of **kidnap** is **kidnapped**."], ["what's the past tense of went", "“went” is a form of **go**. The past tense is **went**, and after “have” it is **gone**."], ["comparative of good", "**good**, **better**, **best**."],
+    ["is happy a verb or an adjective", "**happy** is an **adjective**."], ["how do you spell ubiquitous", "Ubiquitous: U-B-I-Q-U-I-T-O-U-S."], ["how do you spell rhythym", "“rhythym” is not in my dictionary. The closest is **rhythm**: R-H-Y-T-H-M."],
+    ["how do you pronounce quinoa", "**quinoa** is said **KEEN-wah**. The part in capitals is the strongest."], ["how is gif pronounced", "**gif** is said **GIF** or **JIF**."],
+  ]) assert.equal(await told(ask), reply, ask);
+  assert.deepEqual(await formsOf(await book.find("swim"), await sounds.says("swim"), book), [["verb", "swims, swimming, swam, swum"]]);
+});
+test("what is not about a word, or not known, goes on to her model", async () => {
+  for (const ask of ["what rhymes with it", "nursery rhymes for kids", "a word for mom", "how many syllables in a haiku", "how do you pronounce my name", "how do you say hello", "how do you pronounce chair in spanish", "use it in a sentence", "spell check this", "is this a verb"]) assert.ok(!(await told(ask)), ask);
+  for (const ask of ["plural of happy", "past tense of zzqxv", "how do you pronounce Siobhan", "how do you spell Katherine", "how many syllables in zzqxv", "use ubiquitous in a sentence"]) assert.equal(await told(ask), undefined, ask);
+  // The old questions are still the old ones.
+  assert.deepEqual([parseWordRequest("what's the opposite of generous").want, parseWordRequest("another word for happy").want, parseWordRequest("what does the word past mean").want], ["against", "like", "meaning"]);
+  assert.equal(await told("plural of bitch", { child: true }), undefined); assert.ok(await told("plural of mouse", { child: true }));
+});
+test("read aloud, her voice says the word and not the letters for it", () => {
+  assert.equal(wordAloud("**quinoa** is said **KEEN-wah**. The part in capitals is the strongest."), "**quinoa**."); assert.equal(wordAloud("**banana** has **3 syllables**: buh-NAN-uh."), "**banana** has **3 syllables**."); assert.equal(wordAloud("The plural of **box** is **boxes**."), "The plural of **box** is **boxes**.");
 });

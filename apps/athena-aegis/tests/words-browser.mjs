@@ -25,6 +25,9 @@ async function proof(size, options) {
   await page.fill("#word-field", "happy"); await page.press("#word-field", "Enter"); await shown("happy"); await page.waitForTimeout(600); await inside(); await apart("happy"); await shot(`${size}-happy`);
   assert.equal(await page.textContent("#words .word-star[data-kind=against] span"), "unhappy"); await page.click("#words .word-star[data-kind=against]"); await shown("unhappy"); await page.click("#words [data-word=back]"); await shown("happy");
   for (const word of ["dog", "run", "beautiful", "extraordinary", "photosynthesis", "internationalization", "light"]) { await page.fill("#word-field", word); await page.press("#word-field", "Enter"); await shown(word); await inside(); await apart(word); }
+  // WORDS-MORE-1: how it is said, its forms and its rhymes stand under the word, and a rhyme leads on.
+  await page.fill("#word-field", "swim"); await page.press("#word-field", "Enter"); await shown("swim"); await page.waitForSelector("#words .word-more-of:not([hidden])"); assert.match(await page.textContent("#words .word-more-of"), /Syllables1.*swims, swimming, swam, swum.*trim/); await inside(); await page.waitForTimeout(600); await shot(`${size}-swim`);
+  await page.click("#words .word-more-of .word-link >> nth=0"); await page.waitForFunction(() => document.querySelector("#word-name").textContent !== "swim"); await page.fill("#word-field", "light"); await page.press("#word-field", "Enter"); await shown("light");
   await page.click("#words .word-more >> nth=0"); await inside(); await shot(`${size}-light`);
   await page.fill("#word-field", "mice"); await page.press("#word-field", "Enter"); await shown("mouse"); assert.match(await page.textContent("#words .word-of"), /mice is a form of this word/);
   await page.fill("#word-field", "definately"); await page.press("#word-field", "Enter"); await page.waitForSelector("#words .word-said .word-link"); assert.match(await page.textContent("#words .word-said"), /not in the dictionary.*Did you mean.*definitely/); await inside(); await shot(`${size}-near`); await page.click("#words .word-said .word-link"); await shown("definitely");
@@ -32,6 +35,8 @@ async function proof(size, options) {
 
   // In the chat: from the book, and never from her model.
   await say("define ubiquitous"); await answered("present everywhere at once"); await say("what's another word for happy?"); await answered("Other words for happy"); await say("what's the opposite of brave"); await answered("cowardly"); assert.deepEqual(asked, [], "her model was not asked");
+  const before = asked.length; await say("what rhymes with blue"); await answered("review"); await say("how many syllables in banana"); await answered("buh-NAN-uh"); await say("past tense of swim"); await answered("swum"); await say("how do you pronounce quinoa"); await answered("KEEN-wah"); assert.equal(asked.length, before, "her model was not asked");
+  await page.waitForTimeout(400); await shot(`${size}-more`); await say("what's the opposite of brave"); await answered("cowardly");
   await page.waitForTimeout(400); await shot(`${size}-chat`);
   // Its name under the answer opens the page at that word.
   await page.getByText("Dictionary · on this device").last().click(); await shown("brave"); await page.click("#words [data-word=close]");
