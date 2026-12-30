@@ -71,8 +71,8 @@ test("a phone shows its brains and nothing about graphics cards", () => {
 });
 
 test("the line about this PC says what was found, and what was not", () => {
-  assert.deepEqual(pcLine(pc(31.8, 7.99)), ["NVIDIA GeForce RTX 4060, 8 GB", "32 GB of memory", "412.0 GB of free space"]);
-  assert.deepEqual(pcLine(pc(16)), ["No graphics card found", "16 GB of memory", "412.0 GB of free space"]);
+  assert.deepEqual(pcLine(pc(31.8, 7.99)), ["NVIDIA GeForce RTX 4060, 8 GB", "32 GB of memory", "412 GB of free space"]);
+  assert.deepEqual(pcLine(pc(16)), ["No graphics card found", "16 GB of memory", "412 GB of free space"]);
   assert.deepEqual(pcLine(null), []);
 });
 

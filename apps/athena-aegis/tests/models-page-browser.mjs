@@ -60,13 +60,17 @@ try {
   const { page, errors, groups, row, press, gold, told, shot, say, lastReply } = await start({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, listFor(false, ...HERS), [...PC, ...FREE]);
   // The way in from the message box.
   await page.click("#oly-more > summary"); await page.click("#change-brain"); await page.waitForSelector(".brain-pc");
-  assert.equal(await page.textContent(".brain-pc"), "This PCNVIDIA GeForce RTX 4060, 8 GB32 GB of memory412.0 GB of free space");
+  assert.equal(await page.textContent(".brain-pc"), "This PCNVIDIA GeForce RTX 4060, 8 GB32 GB of memory412 GB of free space");
   const { "Uncensored versions": apart, ...shown } = await groups(); assert.deepEqual(apart.toSorted(), FREE.toSorted()); assert.equal(await row(FREE[0]).isVisible(), false, "closed until it is asked for");
   assert.deepEqual(shown, { "On this PC": ["qwen3.5-4b"], "More to download": ["qwen3.5-9b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"], "Other models she can use": ["gpt-oss-20b", "gemma-4-12b"] });
   assert.equal(await gold(), 1); assert.match(await row("qwen3.5-9b").textContent(), /Best for this PC.*Fits your graphics card/);
   assert.match(await row("glimmer-30b").textContent(), /not for anyone under 18.*Too big for your graphics card/);
   assert.equal(await row("qwen3.5-4b").getByRole("button", { name: /Delete/ }).count(), 0, "the one in use cannot be deleted");
   assert.deepEqual(await tooWide(page, "#model-catalog, #model-catalog *"), []); await shot("pc");
+  // MODELS-LOOK-1: the one in use is lit, and the bars tell quick, slower and slow apart.
+  const paint = id => row(id).evaluate(node => getComputedStyle(node).backgroundColor), bars = id => row(id).locator(".brain-fit").evaluate(node => getComputedStyle(node, "::before").backgroundImage);
+  assert.notEqual(await paint("qwen3.5-4b"), await paint("qwen3.5-9b")); assert.equal(await bars("qwen3.5-4b"), await bars("qwen3.5-9b"));
+  assert.equal(new Set([await bars("qwen3.5-9b"), await bars("gemma-4-12b"), await bars("glimmer-30b")]).size, 3);
 
   // One press fetches the brain and its file for photos, and one download runs at a time.
   await press("qwen3.5-9b", /^Download/); assert.match(await row("qwen3.5-9b").textContent(), /42% · 2\.4 GB of 5\.7 GB/);
