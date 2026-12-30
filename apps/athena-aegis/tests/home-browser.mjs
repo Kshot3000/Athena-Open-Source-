@@ -49,7 +49,9 @@ async function run(label, platform, options) {
   // 1. Not linked yet: she says so and shows how. A wrong token is refused.
   await said("turn on the kitchen lights", "I am not linked to your home yet"); await page.waitForSelector("#home[open] .home-link"); await shot("link");
   await page.fill('#home input[name="address"]', "homeassistant.local:8123"); await page.fill('#home input[name="token"]', "bad"); await press("Link my home"); await page.waitForFunction(() => document.querySelector("#home .jobs-problem").textContent.includes("did not accept"));
-  await page.fill('#home input[name="token"]', "good-token"); await press("Link my home"); await page.waitForSelector(".home-tile"); await shot("rooms");
+  await page.fill('#home input[name="token"]', "good-token"); await press("Link my home"); await page.waitForSelector(".home-tile"); assert.equal(await page.evaluate(() => document.querySelector('[data-home="body"]').scrollTop), 0); await shot("rooms");
+  assert.equal(await page.locator(".home-tile .home-mark svg").count(), await page.locator(".home-tile").count());
+  if (label === "phone") { await page.evaluate(() => { document.querySelector('[data-home="body"]').scrollTop = 560; }); await shot("rooms-below"); }
   assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage) + document.querySelector("#home").innerHTML)).includes("good-token"));
 
   // 2. By hand: a switch, a slider, a thermostat.
