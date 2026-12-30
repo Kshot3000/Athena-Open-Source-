@@ -17,17 +17,36 @@ const end = "(?= |,|$)", PART = "(?: (morning|afternoon|evening|night))?";
 const DAY = new RegExp(`(?:^| )(?:(?:on|for|this|by|come) )?(next )?(${WEEKDAYS.join("|")})(?:'s)?${PART}${end}`, "i");
 const partOf = word => word?.toLowerCase() ?? "";
 
+// WEATHER-ASK-2: a day by its date. "Weather for New Year's Eve" looked for a town of that name.
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const MONTH = MONTHS.map(name => (name === "may" ? name : `${name}|${name.slice(0, 3)}\\.?${name === "september" ? "|sept\\.?" : ""}`)).join("|"), COUNT = { two: 2, three: 3, four: 4, five: 5, six: 6, "a week": 7 };
+const HOLIDAYS = [["new year'?s? eve", 12, 31], ["new year'?s?(?: day)?", 1, 1], ["christmas eve", 12, 24], ["christmas(?: day)?", 12, 25], ["halloween", 10, 31], ["(?:the )?(?:4th|fourth) of july|independence day", 7, 4], ["valentine'?s?(?: day)?", 2, 14], ["st\\.? patrick'?s?(?: day)?", 3, 17]]
+  .map(([name, month, day]) => [new RegExp(`(?:^| )(?:(?:on|for|this|by|come) )?(?:${name})${PART}${end}`, "i"), month, day]);
+const DATE = new RegExp(`(?:^| )(?:(?:on|for|by|this) )?(?:(?:the )?(\\d{1,2})(?:st|nd|rd|th)? of (${MONTH})|(${MONTH}) (?:the )?(\\d{1,2})(?:st|nd|rd|th)?)(?:,? 20\\d\\d)?${PART}${end}`, "i");
+const NTH = new RegExp(`(?:^| )(?:on|for) the (\\d{1,2})(?:st|nd|rd|th)${PART}${end}`, "i"), LATER = new RegExp(`(?:^| )(?:(?:on|for) )?(?:(?:the )?(day after tomorrow)|in (two|three|four|five|six|a week|[2-9])(?: days?)?(?: time)?)${end}`, "i");
+/** A date as the forecast counts: tomorrow, a weekday, or "january 15" when it lies past the 7 days. */
+function dayOf(month, day, now) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), at = year => new Date(year, month - 1, day); let date = at(now.getFullYear()); if (date < today) date = at(now.getFullYear() + 1);
+  if (date.getMonth() !== month - 1) return "";
+  const away = Math.round((date - today) / 86_400_000); return away === 0 ? "now" : away === 1 ? "tomorrow" : away < 7 ? WEEKDAYS[date.getDay()] : `${MONTHS[month - 1]} ${day}`;
+}
 /** What a sentence says about time, and the sentence without it. */
 export function takeTime(text, now = new Date()) {
-  let rest = text, when = "", part = "", hour = null, said = false;
+  let rest = text, when = "", part = "", hour = null, said = false, out = false, wrong = false;
   const take = (pattern, act) => { rest = rest.replace(pattern, (...hit) => { said = true; act?.(hit); return " "; }).replace(/\s+/g, " ").trim(); };
-  take(DAY, hit => { when = `${hit[1] ? "next " : ""}${hit[2].toLowerCase()}`; part = partOf(hit[3]); });
+  const dated = (month, day, word) => { when = dayOf(month, day, now); part = partOf(word); wrong ||= !when; };
+  take(DATE, hit => dated(MONTHS.findIndex(name => name.startsWith((hit[2] ?? hit[3]).toLowerCase().slice(0, 3))) + 1, Number(hit[1] ?? hit[4]), hit[5]));
+  for (const [pattern, month, day] of HOLIDAYS) if (!when) take(pattern, hit => dated(month, day, hit[1]));
+  // "The 2nd" is the next one to come.
+  if (!when) take(NTH, hit => { const day = Number(hit[1]); dated((now.getMonth() + (day < now.getDate() ? 1 : 0)) % 12 + 1, day, hit[2]); });
+  if (!when) take(LATER, hit => { const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (hit[1] ? 2 : COUNT[hit[2].toLowerCase()] ?? Number(hit[2]))); dated(date.getMonth() + 1, date.getDate()); });
+  if (!when) take(DAY, hit => { when = `${hit[1] ? "next " : ""}${hit[2].toLowerCase()}`; part = partOf(hit[3]); });
   if (!when) take(new RegExp(`(?:^| )(?:for |by )?tomorrow(?:'s)?${PART}${end}`, "i"), hit => { when = "tomorrow"; part = partOf(hit[1]); });
-  if (!when) take(new RegExp(`(?:^| )(?:(?:for|over|on|this|the|coming|rest of the) )*(?<!next )weekend(?:'s)?${end}`, "i"), () => { when = "weekend"; });
-  if (!when) take(new RegExp(`(?:^| )(?:(?:for|over|in|this|next|the|coming|rest of the) )*(?:week(?:'s)?|(?:next|coming) (?:\\d+|few|couple(?: of)?|three|five|seven|ten) days)${end}`, "i"), () => { when = "week"; });
+  if (!when) take(new RegExp(`(?:^| )(?:(?:for|over|on|this|the|all|coming|rest of the) )*(?<!next )weekend(?:'s)?${end}`, "i"), () => { when = "weekend"; });
+  if (!when) take(new RegExp(`(?:^| )(?:(?:for|over|in|of|this|next|the|all|whole|coming|rest of the) )*(?:week(?:'s)?|(?:next|coming) (?:\\d+|few|couple(?: of)?|three|five|seven|ten) days)${end}`, "i"), () => { when = "week"; });
   take(/(?:^| )(?:(?:at|around|by|about|for) )?(?:noon|midday)(?= |,|$)/i, () => { hour = 12; });
   take(/ (?:at|around|by|about) (\d{1,2})(?::(\d{2}))? ?([ap])?\.?(?:m\b\.?)?(?: ?o'clock)?(?= |,|$)/i, hit => {
-    const h = Number(hit[1]), m = Number(hit[2] ?? 0), half = hit[3]?.toLowerCase(); if (h < 1 || h > 12 || m > 59) { said = false; rest = "?"; return; }
+    const h = Number(hit[1]), m = Number(hit[2] ?? 0), half = hit[3]?.toLowerCase(); if (h < 1 || h > 12 || m > 59) { wrong = true; return; }
     // "At 5" is the afternoon; "at 9" is the next one to come.
     const late = half ? half === "p" : h <= 7 || h === 12 || (!when && now.getHours() >= h);
     hour = h % 12 + (late ? 12 : 0) + m / 60;
@@ -38,28 +57,69 @@ export function takeTime(text, now = new Date()) {
     if (hit[1].toLowerCase() === "the" && !when && now.getHours() >= { morning: 11, afternoon: 17, evening: 22 }[part]) when = "tomorrow";
   });
   take(/(?:^| )(?:in (?:the next|an?|\d) (?:few |couple(?: of)? )?(?:hours?)|(?:any ?time )?soon)(?= |,|$)/i, () => { part = "soon"; });
-  take(/(?:^| )(?:for |later )?(?:today(?:'s)?|right now|now|currently|at the moment|later(?: on)?)(?= |,|$)/ig);
-  if (!/(?:be|play|eat|work)(?:ing)? outside/i.test(rest)) take(/(?:^| )outside(?= |,|$)/i);
-  take(/ out$/i);
+  take(/(?:^| )(?:for |later |all )?(?:today(?:'s)?|right now|now|currently|at the moment|later(?: on)?)(?= |,|$)/ig);
+  if (!/(?:be|play|eat|work)(?:ing)? outside/i.test(rest)) take(/(?:^| )outside(?= |,|$)/i, () => { out = true; });
+  take(/ out(?: there)?$/i, () => { out = true; });
   // "At 5", said in the evening, is tomorrow's.
   if (hour !== null && !when && !part && Math.floor(hour) < now.getHours()) when = "tomorrow";
-  return { rest: rest.replace(/^,|,$/g, "").trim(), when: when || "now", part, hour, said };
+  // No such day or hour: "February 30".
+  if (wrong) return { rest: "?", when: "now", part: "", hour: null, said: false, out: false };
+  return { rest: rest.replace(/^,|,$/g, "").trim(), when: when || "now", part, hour, said, out };
 }
 
 const FALL = "(rain(?:ing|y|s)?|drizzl(?:e|ing)|showers?|pour(?:ing)?|wet|snow(?:ing|y|s)?|sleet(?:ing)?|flurries|blizzards?|(?:thunder ?)?storm(?:s|ing|y)?|thunder|lightning|hail(?:ing)?)";
 const LIKELY = "(?:going to|gonna|supposed to|expected to|meant to|likely to)";
 const IT = `(?:will it|it will|it'll|is it ${LIKELY}|it(?:'s| is) ${LIKELY}|does it look like (?:it(?:'s ${LIKELY}|'ll| will| might)|)|could it|might it)`;
 const THERE = `(?:is there(?: ${LIKELY} be)?|are there(?: ${LIKELY} be)?|will there be|there(?:'s| is| will be|'ll be)|are we (?:${LIKELY} (?:get|have)|getting|expecting)|will we (?:get|have|see)|any)`;
-const ACTIVITY = "(?:walk(?:ing)?(?: (?:the |my |our )?dogs?)?|run(?:ning)?|jog(?:ging)?|hik(?:e|ing)|bik(?:e|ing)(?: ride| riding)?|cycl(?:e|ing)|bbq|barbecue|cookout|grill(?:ing)?|picnic|beach|pool|swim(?:ming)?|fish(?:ing)?|golf(?:ing)?|tennis|garden(?:ing)?|yard ?work|mow(?:ing)?(?: (?:the |my )?(?:lawn|grass|yard))?|wash(?:ing)? (?:the |my )?car|paint(?:ing)? (?:the |my )?(?:house|fence|deck)|(?:dry|hang)(?:ing)? (?:out )?(?:the |my )?(?:laundry|washing|clothes)(?: out)?|(?:be|play|eat|work)(?:ing)? (?:outside|outdoors)|park|zoo|camp(?:ing)?|boat(?:ing)?|sail(?:ing)?)";
+const ACTIVITY = "(?:walk(?:ing)?(?: (?:the |my |our )?dogs?)?|run(?:ning)?|jog(?:ging)?|hik(?:e|ing)|bik(?:e|ing)(?: ride| riding)?|cycl(?:e|ing)|bbq|barbecue|cookout|grill(?:ing)?|picnic|beach|pool|swim(?:ming)?|fish(?:ing)?|golf(?:ing)?|tennis|garden(?:ing)?|yard ?work|mow(?:ing)?(?: (?:the |my )?(?:lawn|grass|yard))?|wash(?:ing)? (?:the |my )?car|paint(?:ing)? (?:the |my )?(?:house|fence|deck)|(?:dry|hang)(?:ing)? (?:out )?(?:the |my )?(?:laundry|washing|clothes)(?: out)?|(?:be|play|eat|work)(?:ing)? (?:outside|outdoors)|park|zoo|camp(?:ing)?|(?:a )?(?:camp|bon)fire|(?:star|sky)[- ]?(?:gaz|watch)ing|boat(?:ing)?|sail(?:ing)?)";
 const FOR = `(?:to|for) (?:(?:a|an|the|my|our|go|going|to|for|have|do|some|take|play) )*(${ACTIVITY})`;
 // AIR-POLLEN-1: the air itself, smoke in it, and pollen.
 const AIR = "(?:air quality|air pollution|pollution|aqi|air)(?: index)?", PLANT = "(?:(?:grass|trees?|birch|ragweed|weeds?|olive|alder|mugwort) )?", BE = "(?:be |get |going to |gonna |supposed to |really |very |too |so |that |still |(?:un)?usually )*";
 const QUITE = "(?:good|safe|ok|okay|fine|clean|healthy|breathable|bad|poor|unhealthy|unsafe|dangerous|polluted|dirty|hazardous|smoky|smokey|high)", SMOKE = "(?:wild ?fire |forest fire |bush ?fire |fire )?smoke";
 /** "What is pollen" asks what the word means; "what's the pollen count" asks for a figure. */
 const MEANING = /^what(?!.*\b(?:the|current|local|like|counts?|levels?|forecast|report)\b)/i;
+// WEATHER-ASK-2: which day, the next day of a kind, warmer or colder, above and below a number.
+const MOST = "(?:hottest|warmest|coldest|coolest|chilliest|wettest|rainiest|snowiest|driest|windiest|sunniest|clearest|brightest)", KIND = "(?:sunny|clear|dry|rainy|wet|snowy)", MORE = "(?:warmer|hotter|colder|cooler|chillier|windier)";
+const CHORE = "(?:mow (?:the |my |our )?(?:lawn|grass|yard)|wash (?:the |my |our )?(?:car|truck|windows)|paint (?:the |my |our )?(?:house|fence|deck)|(?:hang|dry) (?:out )?(?:the |my |our )?(?:laundry|washing|clothes)(?: out)?)";
+const OUTDO = `(?:${CHORE}|(?:eat|sit|be|play|work)(?: out)? (?:outside|outdoors|on the (?:patio|porch|deck))|(?:have|do|make) (?:a |the )?(?:bbq|barbecue|cookout|picnic|campfire|bonfire|fire)|(?:bbq|barbecue|grill)|go to the (?:beach|pool)|sleep (?:outside|outdoors))`;
+const RISE = "(?:warm(?:ing)? up|cool(?:ing)? (?:down|off)|(?:get(?:ting)? |be |turn )?(?:any )?(?:warmer|hotter|colder|cooler))", LIMIT = "(?:-?\\d{1,3}|zero|freezing|minus \\d{1,2})(?: ?(?:degrees|°))?(?: ?(?:fahrenheit|celsius|f|c))?";
+const OFFICIAL = "(?:severe |winter )?(?:weather|tornado|hurricane|flood|flash flood|storm|thunderstorm|blizzard|heat|wind|tropical storm)";
+const ITEM = "(?:shorts|flip[- ]?flops|sandals|gloves|mittens|a scarf|a (?:warm |winter )?hat|a beanie|(?:rain|snow|winter )?boots|(?:a )?rain ?coat|a rain jacket|(?:sun ?glasses|shades))";
 const whole = source => new RegExp(`^(?:${source})$`, "i");
 /** [the question, what it is about, does it need a day, hour or place beside it]. */
 const CORES = [
+  // WEATHER-ASK-2
+  [`(?:are there |is there |do we have |will there be |what(?:'s| are) (?=the )|any (?!snow )|show me )?(?:the |any |a |an |active |current )*${OFFICIAL} (?:alerts?|warnings?|watch(?:es)?|advisor(?:y|ies))(?: (?:out|active|in effect|issued|for (?:my|this) area))*`, "alert"],
+  [`(?:is there |are there |is |any )(?:a |an |any )*(?:hurricanes?|tornado(?:e?s)?|tropical storms?|cyclones?|typhoons?) (?:coming|on the way|headed (?:this|our|my) way|expected|heading (?:this|our|my) way)`, "alert"],
+  [`(?:(?:what|which|when|show me)(?:(?:'s| is| will be| would be)| day(?:'s| is| will be))? )?(?:the )?${MOST} (?:day|night)(?: (?:${LIKELY}|be))*`, "pick", true],
+  [`(?:on )?(?:which|what) (?:day|night)(?:'s| is| will| will be| looks?| gets?)(?: ${LIKELY})?(?: be| get)? (?:the )?${MOST}`, "pick"],
+  [`(?:(?:what|which|when)(?:'s| is| will be| would be)? |what day(?:'s| is) )?(?:the )?(?:nicest|best|prettiest) day`, "bestday", true],
+  [`(?:(?:which|what) day(?:'s| is| looks| would be| will be) |when(?:'s| is| would be) )?(?:the |a )?(?:best|good|nicest|better) day ${FOR}|(?:which|what) day(?:'s| is| looks| would be| will be) (?:the )?(?:best|good|nicest|better) ${FOR}|what(?:'s| is| would be) (?:the |a )(?:best|good) day ${FOR}`, "bestday", new RegExp(`^(?!.*(?:mow|wash|paint|laundry|clothes|picnic|beach|bbq|barbecue|cookout))`, "i")],
+  [`(?:when|what day|which day) (?:should|can|could) (?:i|we) ${CHORE}`, "bestday"],
+  [`(?:(?:when|what)(?:'s| is| will be)?(?: the| our)? )?next ${KIND} day(?: (?:${LIKELY}|be))*`, "next"],
+  [`(?:when|what day|which day|how soon) (?:will|is|does) (?:it|the weather) (?:(?:${LIKELY}|be|get|finally|next) )*${KIND}(?: again)?`, "next"],
+  [`(?:when|what day|how soon) (?:will|is|does) the sun (?:(?:${LIKELY}|be|finally) )*(?:com(?:e|ing)(?: back)?(?: out)?|back(?: out)?|shine|shining|out)(?: again)?`, "next"],
+  [`(?:when|what day|how soon) (?:will|is|does) (?:it|the weather) (?:(?:${LIKELY}|finally|start to) )*${RISE}(?: again)?`, "turn"],
+  [`(?:${IT}|does it|is it) ${RISE}(?: any| at all)?`, "turn", true],
+  [`(?:${IT}|is it|is|will|it's)(?: (?:${LIKELY}|be|get|feel|any|much|a lot|even))* ${MORE}(?: than)?`, "than", true],
+  [`(?:${IT}|is it|does it|will|is|when (?:will|is|does) it(?: next)?|(?:will|is) the (?:temperature|temp))(?: (?:${LIKELY}|be|get|gets|go|goes|drop|drops|fall|falls|stay|stays|rise|climb|finally|even|up|down|to))* (?:above|over|past|higher than|more than|below|under|lower than|less than) ${LIMIT}`, "limit", /^(?!when|.*(?:degrees|°|freezing|zero|\btemp))/i],
+  [`(?:${IT}|does it|when (?:will|is|does) it)(?: (?:${LIKELY}|finally|even|get|up|to))* (?:hit|reach|to) ${LIMIT}`, "limit", /^(?!when|.*(?:degrees|°|freezing|zero))/i],
+  [`(?:which|what|how many|on which|on what) days? (?:(?:will|is|does|are|do)(?: it| we| there)?(?: (?:${LIKELY}|be|get|have|getting|any))* )?${FALL}(?: (?:expected|forecast|likely))?`, "days"],
+  [`(?:how many|which|what|any) ${KIND} days(?: (?:are|will|do|there|we|be|have|get|coming|expected|${LIKELY}))*`, "days"],
+  [`(?:which|what|how many) days (?:will|is|does) it (?:(?:${LIKELY}|be|stay) )*${KIND}`, "days"],
+  [`(?:is it|${IT}|will the weather)(?: (?:be|stay))* dry`, "dry", true],
+  [`(?:what(?:'s| is) it like|how(?:'s| is) it(?: looking| going to be| look)?|what does it look like|is the sun)`, "", "out"],
+  [`(?:what temperature|how many degrees) (?:is it|will it be|is it ${LIKELY} be)|what(?:'s| is) the temp(?:erature)?`, ""], [`(?:the )?temp`, "", "time"],
+  [`(rain|snow|storms|showers|thunderstorms)`, "rain", "time"],
+  [`(?:hot|cold|warm|chilly)`, "", "time"], [`(?:sunny|cloudy|foggy|overcast)`, "sky", "time"], [`(?:windy|breezy)`, "wind", "time"], [`umbrella`, "umbrella", "time"],
+  [`how (?:cloudy|foggy|sunny|overcast|clear) is it`, ""],
+  [`how (?:cloudy|foggy|sunny|overcast|clear) (?:is it|will it)(?: ${LIKELY})?(?: be| get)?`, "sky"],
+  [`(?:will|is) the (?:sky|skies)(?: ${LIKELY})? (?:be )?(?:clear|cloudy|overcast)|(?:will|is) the sun (?:${LIKELY} )?(?:com(?:e|ing)(?: out)?|be(?: out)?|out|shin(?:e|ing))`, "sky", true],
+  [`how (?:long|soon) (?:until|till|'til|before) (?:(?:it|the) )?(?:(?:starts?(?: to)?|begins to|is going to) )*${FALL}(?: (?:starts?|begins?|gets here|arrives|comes))?`, "start"],
+  [`(?:gonna|going to|supposed to) ${FALL}`, "rain"],
+  [`can (?:i|we|the kids) ${OUTDO}`, "nice", true],
+  [`(?:do (?:i|we) (?:need|have) to|should (?:i|we)) water (?:the |my |our )?(?:lawn|garden|yard|grass|flower ?beds?|vegetables|tomatoes|(?:plants|flowers)(?: outside| outdoors)?)`, "water", /\b(?:plants|flowers)$/i],
+  [`(?:can|should|do|will|would) (?:i|we|the kids|they) (?:(?:need|wear|bring|take|to|want|have) )*(?:some |my |any )?${ITEM}|is it (?:(?:warm|hot|cold) enough|too (?:cold|hot|warm)) (?:for|to wear) ${ITEM}`, "clothes", /^(?!is it|.*(?:rain ?coat|sun ?glasses))/i],
   // How much, when it starts, when it stops
   [`how (?:much|many inches of) ${FALL} (?:are we|will we|do we|is it|will it|is there|will there|is|will|can we)(?: (?:going|gonna|supposed|expected|to|get|getting|have|be|expect|fall|we|see))*`, "amount"],
   [`(?:when|what time|how soon) (?:will|is|does|should|'s) (?:it|the) (?:(?:going to|supposed to|gonna|finally) )*(?:stop|quit|finish|done|be done) ${FALL}`, "stop"],
@@ -134,34 +194,92 @@ function airSaid(about, rest) {
   const way = about === "smoke" || !asks ? "" : /\b(?:good|safe|ok|okay|fine|clean|healthy|breathable)\b/i.test(rest) ? "safe" : /\blow\b/i.test(rest) ? "" : "bad";
   return { ...(way ? { way } : {}), ...(plant ? { plant } : {}) };
 }
+const GLAD = /hot|warm/i, COLD = /cold|cool|chill/i, WANTS = [["warm", GLAD], ["cold", COLD], ["snow", /snow/i], ["wind", /wind/i], ["rain", /rain|wet/i], ["dry", /\b(?:dry|driest)/i], ["sun", /sun|clear|bright/i]];
+const wantOf = text => WANTS.find(([, word]) => word.test(text))?.[0] ?? "";
+/** WEATHER-ASK-2: the kind of day, the number or the piece of clothing in the question. */
+function askedOf(about, rest) {
+  if (["pick", "next", "turn", "than", "days"].includes(about)) { const want = about === "days" && kindOf(rest) === "storm" && /storm|thunder|lightning|hail/i.test(rest) ? "storm" : wantOf(rest) || (about === "days" ? "rain" : "sun"); return { want, ...(about === "pick" && /\bnight\b/i.test(rest) ? { night: true } : {}) }; }
+  if (about === "dry") return { about: "days", want: "dry", yes: true };
+  if (about === "clothes") return { item: /short|flop|sandal/i.test(rest) ? "light" : /glasses|shades/i.test(rest) ? "sun" : /rain/i.test(rest) ? "rain" : /boots/i.test(rest) ? "boots" : "warm" };
+  if (about !== "limit") return {};
+  const hit = /(freezing|zero|(minus )?-?\d{1,3})(?: ?(?:degrees|°))?(?: ?(fahrenheit|celsius|f|c))?$/i.exec(rest), low = /\b(?:below|under|lower|less|drops?|falls?|down)\b/i.test(rest), word = hit[1].toLowerCase();
+  const limit = word === "freezing" || word === "zero" ? 0 : Number(hit[1].replace(/^minus /i, "-"));
+  return { way: low ? "under" : "over", limit, ...(/\b(?:hit|reach|to) (?=[-\dzfm])/i.test(rest) ? { even: true } : {}), ...(word === "freezing" ? { unit: "c" } : hit[3] ? { unit: hit[3][0].toLowerCase() } : {}), ...(/^is it(?! (?:going|gonna|supposed|expected|meant|likely))/i.test(rest) ? { still: true } : {}), ...(/^when/i.test(rest) ? { first: true } : {}) };
+}
 function coreOf(rest) {
   for (let [pattern, about, needs] of CORES) {
     const hit = pattern.exec(rest); if (!hit) continue;
     const word = hit[1];
     if (needs instanceof RegExp) needs = needs.test(rest);
-    return { about, needs, ...airSaid(about, rest), open: /^(?:is there |are there )?any |\b(?:coming|on the way|in the forecast)$/i.test(rest), ...(["rain", "falling", "start", "stop", "amount"].includes(about) ? { fall: kindOf(word ?? "") } : {}), ...(about === "best" ? { day: word?.toLowerCase() === "day" } : {}) };
+    if (about === "bestday") return { about: "best", needs, day: true };
+    return { about, ...askedOf(about, rest), needs, ...airSaid(about, rest), open: /^(?:is there |are there )?any |\b(?:coming|on the way|in the forecast)$/i.test(rest), ...(["rain", "falling", "start", "stop", "amount"].includes(about) ? { fall: kindOf(word ?? "") } : {}), ...(about === "best" ? { day: word?.toLowerCase() === "day" } : {}) };
   }
   return null;
 }
 /** One weather question, or null. The same shape as every other lookup. */
 export function parseWeatherAsk(text, now = new Date()) {
   const ask = tidy(text); if (!ask || ask.length > 140) return null;
-  const time = takeTime(ask.replace(LEAD, ""), now);
+  const said = ask.replace(LEAD, ""), two = betweenDays(said);
+  if (two) return two;
+  const time = takeTime(said, now), pair = twoPlaces(time);
+  if (pair) return pair;
+  if (!time.part && /^(?:(?:is it|will it be|would it be) )?(?:a )?(?:good|nice|great|decent|perfect) night (?:to|for) /i.test(time.rest)) time.part = "night";
   let core = coreOf(time.rest), place = "", named = false;
   if (!core) {
     const at = PLACE.exec(time.rest);
     if (at) { place = at[1].trim(); named = true; if (HERE.test(place)) place = ""; else if (PRONOUN.test(place) || NEVER.test(place)) return null; core = coreOf(time.rest.slice(0, at.index).trim()); }
     else if (time.said) { const first = FIRST.exec(time.rest); if (first && !NEVER.test(first[1]) && !PRONOUN.test(first[1])) { place = first[1].trim(); named = true; core = { about: "" }; } }
   }
-  if (!core || (core.needs && !time.said && !named)) return null;
+  if (!core || (core.needs === "out" ? !time.out : core.needs === "time" ? !time.said : core.needs && !time.said && !named)) return null;
+  // "Weather in Boston and New York": two towns, unless the name itself has an "and".
+  const [, one, other] = / and /i.test(place) && !JOINED.test(place) ? /^(.{2,}?),? and (?:in )?(.{2,})$/i.exec(place) ?? [] : [];
+  if (other) return [one, other].every(isPlace) && !["air", "smoke", "pollen", "alert"].includes(core.about) ? { ...shaped(core, one, time), other } : null;
   return shaped(core, place, time);
 }
-function shaped({ about, fall, day, open, way, plant }, place, { when, part, hour }) {
+const JOINED = /\b(?:trinidad|bosnia|antigua|kitts|vincent|turks|tom[eé]|newfoundland|tyne|brighton|wallis|heard|jan mayen) and /i;
+const NOT_A_TOWN = /\b(?:news|scores?|traffic|stocks?|market|time|games?|music|email|calendar|today|tomorrow|now|cats?|dogs?|men|women)\b/i;
+const isPlace = name => /^[\p{L}][\p{L}'., -]{1,38}$/u.test(name) && !PRONOUN.test(name) && !NEVER.test(name) && !NOT_A_TOWN.test(name) && !HERE.test(name);
+const PAIRS = [
+  /^(?:compare|(?:what(?:'s| is) )?the difference (?:in|between)) (?:the )?(?:weather|forecast|temperatures?)(?: (?:in|for|of|between))? (?<a>.+?),? (?:and|to|with|vs\.?|versus|or) (?:in )?(?<b>.+)$/iu,
+  new RegExp(`^(?:is it|${IT}|which (?:city |town |one )?(?:is|will be)|where (?:is it|will it be)|where's it)(?: (?:be|get|going to be|${LIKELY}))* (?<want>${MORE})(?: today)?,? (?:in )?(?<a>.+?),? (?:or|than) (?:in )?(?:it is in )?(?<b>.+)$`, "iu"),
+];
+/** "Is it warmer in Dallas or Phoenix?" */
+function twoPlaces(time) {
+  for (const pattern of PAIRS) {
+    const { a, b, want = "" } = pattern.exec(time.rest)?.groups ?? {}; if (!a || !isPlace(a) || !isPlace(b)) continue;
+    return { kind: "weather", place: a, other: b, when: time.when, ...(want ? { want: wantOf(want) } : {}), ...(time.part ? { part: time.part } : {}), ...(time.hour !== null ? { hour: time.hour } : {}) };
+  }
+  return null;
+}
+const TWO = `(?:on )?(${WEEKDAYS.join("|")}|today|tomorrow) or (?:on )?(${WEEKDAYS.join("|")}|today|tomorrow)`, BETTER = `(?:be )?(?:the )?(?:better|best|nicer|nicest|${MORE}|drier|sunnier)(?: day)?(?: (?:weather|${FOR}))?(?: in (.{2,40}))?`;
+/** "Which day is better, Saturday or Sunday?" */
+const BETWEEN = [whole(`(?:which(?: day)?|what day|when) (?:is|will|looks|would) ${BETTER}[,:]? ${TWO}`), whole(`(?:is|will) ${TWO} (?:(?:${LIKELY}) )?${BETTER}`)];
+function betweenDays(text) {
+  for (const [i, pattern] of BETWEEN.entries()) {
+    const hit = pattern.exec(text); if (!hit) continue;
+    const [days, place = ""] = i ? [[hit[1], hit[2]], hit[4]] : [[hit[3], hit[4]], hit[2]]; if (place && !isPlace(place)) return null;
+    const want = /drier/i.test(text) ? "dry" : /sunnier/i.test(text) ? "sun" : /(?:warm|hott|cold|cool|chilli|windi)er/i.test(text) ? wantOf(text) : "";
+    return { kind: "weather", place, when: "week", about: "between", days: days.map(day => day.toLowerCase().replace("today", "now")), ...(want ? { want } : {}) };
+  }
+  return null;
+}
+/** What a question holds besides the day, the hour and the place. */
+const MORE_SAID = ["wear", "about", "fall", "way", "plant", "want", "night", "yes", "item", "limit", "unit", "even"];
+function shaped({ about, fall, day, open, way, plant, ...more }, place, { when, part, hour }) {
+  // "Will it warm up on Friday" is Friday beside today; "cool down tonight" is tonight's low.
+  if (about === "turn" && when !== "now" && when !== "week") about = "than";
+  else if (about === "turn" && part) { about = more.want === "warm" ? "high" : "low"; delete more.want; }
+  if (about === "than" && when === "week") about = "turn";
+  // Frost has an answer of its own, with the ground in it.
+  if (about === "limit" && way === "under" && more.unit === "c" && more.limit === 0 && !more.still) { about = "freeze"; way = undefined; for (const key of ["limit", "unit", "even", "first"]) delete more[key]; }
+  // Yesterday is not in the forecast, so "is it colder" has nothing beside it.
+  if (about === "than" && when === "now") return null;
+  if (["pick", "days"].includes(about) && when === "now" || about === "next" || about === "turn" || more.first && when === "now") when = "week";
   // "Any storms coming?" looks as far as the forecast goes.
   if (about === "rain" && open && when === "now" && !part && hour === null) when = "week";
   if (about === "week" || (about === "best" && day && when === "now")) when = "week";
   const wear = about === "umbrella" ? "umbrella" : about === "wear";
-  return { kind: "weather", place, when, ...(wear ? { wear } : about && about !== "week" ? { about } : {}), ...(fall ? { fall } : {}), ...(way ? { way } : {}), ...(plant ? { plant } : {}), ...(part ? { part } : {}), ...(hour !== null && hour !== undefined ? { hour } : {}) };
+  return { kind: "weather", place, when, ...(wear ? { wear } : about && about !== "week" ? { about } : {}), ...(fall ? { fall } : {}), ...(way ? { way } : {}), ...(plant ? { plant } : {}), ...Object.fromEntries(MORE_SAID.filter(key => more[key] !== undefined).map(key => [key, more[key]])), ...(more.still && when === "now" && !part && hour === null ? { still: true } : {}), ...(part ? { part } : {}), ...(hour !== null && hour !== undefined ? { hour } : {}) };
 }
 
 /** "What about tomorrow?", "and in Boston?" right after a weather question. */
@@ -169,12 +287,17 @@ export function followWeather(text, last, now = new Date()) {
   if (last?.kind !== "weather" || last.sun) return null;
   const said = tidy(text).replace(/^(?:hey )?athena[, ]+/i, ""), ask = said.replace(/^(?:(?:and|ok|okay|so|then)[, ]+)+/i, "").replace(/^(?:what|how) about /i, "").replace(/^and /i, "");
   if (!ask || ask.length > 60) return null;
-  const time = takeTime(ask, now), { when, part, hour, wear, about, fall, way, plant } = last;
-  const kept = { kind: "weather", place: last.place, when, ...(wear ? { wear } : {}), ...(about ? { about } : {}), ...(fall ? { fall } : {}), ...(way ? { way } : {}), ...(plant ? { plant } : {}), ...(part ? { part } : {}), ...(hour !== undefined ? { hour } : {}) };
-  if (time.said) { kept.when = time.when; delete kept.part; delete kept.hour; if (time.part) kept.part = time.part; if (time.hour !== null) kept.hour = time.hour; }
+  const time = takeTime(ask, now), { when, part, hour } = last;
+  const kept = { kind: "weather", place: last.place, when, ...Object.fromEntries(MORE_SAID.filter(key => last[key] !== undefined).map(key => [key, last[key]])), ...(last.other ? { other: last.other } : {}), ...(last.days ? { days: last.days } : {}), ...(part ? { part } : {}), ...(hour !== undefined ? { hour } : {}) };
+  if (time.said) {
+    // "Which day" has had its answer: another day is asked about for itself.
+    if (["between", "pick", "next", "turn", "days"].includes(kept.about) && !["week", "weekend"].includes(time.when) || kept.about === "between") for (const key of ["about", "want", "night", "yes", "days"]) delete kept[key];
+    if (kept.about === "than" && time.when === "now") return null;
+    kept.when = time.when; delete kept.part; delete kept.hour; if (time.part) kept.part = time.part; if (time.hour !== null) kept.hour = time.hour; }
   if (!time.rest) return time.said ? kept : null;
   const at = /^(?:in|for|at|near|around) (?:the )?(.{2,40})$/i.exec(time.rest), place = (at?.[1] ?? time.rest).trim();
   // Without "in", only a name written as one, and only after "what about" or "and".
   if (!/^[\p{L}][\p{L}'., -]+$/u.test(place) || PRONOUN.test(place) || NEVER.test(place) || (!at && (!/^\p{Lu}/u.test(place) || said === ask))) return null;
+  delete kept.other; if (last.other) delete kept.want;
   return { ...kept, place };
 }

@@ -5,7 +5,9 @@
  * windy is it" is about the wind. Every figure comes from the forecast. What
  * the forecast does not hold gives null, and the plain forecast is said.
  */
-import { daysAsked, degrees, placeLabel, placeTime, skyFor, usesFahrenheit, wind } from "./now-feeds.mjs";
+import { daysAsked, degrees, placeLabel, placeTime, skyFor, usesFahrenheit, weatherWords, wind } from "./now-feeds.mjs";
+
+import { dayAnswer, pairWords } from "./weather-days.mjs";
 
 const DAY = 24, PARTS = { morning: [6, 12], afternoon: [12, 18], evening: [18, 23], night: [18, 30] };
 const localHour = (h, w) => Math.round((h.time / 1000 + w.offset) / 3600), numbers = values => values.filter(v => v !== null && v !== undefined);
@@ -43,6 +45,8 @@ const bother = h => (h.rain ?? 0) + (isWet(h.code) ? 10 : 0) + Math.abs(h.temp -
 /** The answer, or null when the forecast cannot give it. `said` is the request. */
 export function weatherAnswer(place, w, said) {
   const { about = "", fall = "rain", when = "now", part = "" } = said, where = placeLabel(place), f = usesFahrenheit(place), t = value => degrees(value, f), speed = value => wind(value, f);
+  // WEATHER-ASK-2: which day, the next day of a kind, warmer or colder, above and below a number.
+  const byDay = dayAnswer(place, w, said, span); if (byDay) return byDay;
   const at = span(w, said); if (!at) return null;
   const { hours, name, day } = at, today = when === "now", clock = h => placeTime(h.time, w.offset, { hour: "numeric" });
   const dayWord = h => { const n = Math.floor((localHour(h, w) - Math.round((w.days[0].time / 1000 + w.offset) / 3600)) / DAY); return n === 0 ? "" : n === 1 ? "tomorrow" : `on ${placeTime(h.time, w.offset, { weekday: "long" })}`; };
@@ -147,4 +151,8 @@ export function weatherAnswer(place, w, said) {
   }
   return null;
 }
-
+/** Two towns: beside each other, or the same question answered for each. Both are [place, forecast]. */
+export function bothWords(one, two, said) {
+  if (!said.about && !said.wear && !said.part && said.hour === undefined) return pairWords(one, two, said);
+  return [one, two].map(([place, w]) => weatherAnswer(place, w, said) ?? weatherWords(place, w, said.when, said.wear, said.hour)).join(" ");
+}
