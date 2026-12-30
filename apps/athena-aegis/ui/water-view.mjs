@@ -4,7 +4,7 @@
  * Works offline and uses no model.
  */
 import { CARE, MINUTES, PATTERNS, WORDS, breathAt, breathsIn, doneWords, patternById, waterAnswer } from "./water-source.mjs";
-import { LIGHTS, createWater } from "./water-sim.mjs";
+import { LIGHTS, createWater, drift, ease, stroke } from "./water-sim.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { createViewPace } from "./pace.mjs";
 
@@ -15,7 +15,7 @@ export function createWaterView(root, host) {
   const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["canvas", "ring", "word", "count", "status", "patterns", "minutes", "start", "sea", "note", "close"].map(name => [name, root.querySelector(`[data-water="${name}"]`)]));
   let water = null, failed = false, frame = 0, last = 0, clock = 0, pattern = PATTERNS[0], minutes = 3, session = null, talk = 0, turn = 0, said = "", sea = null;
-  const touches = new Map(); let quiet = 0;
+  const touches = new Map(); let quiet = 0, tide = 0, turns = 0;
 
   ui.patterns.replaceChildren(...PATTERNS.map(p => { const node = button(p.name, () => { pattern = p; if (session) begin(); mark(); }); node.dataset.id = p.id; return node; }));
   ui.minutes.replaceChildren(...MINUTES.map(n => { const node = button(`${n} min`, () => { minutes = n; if (session) begin(); mark(); }); node.dataset.n = n; return node; }));
@@ -45,28 +45,28 @@ export function createWaterView(root, host) {
     const left = String(at.left); if (ui.count.textContent !== left) ui.count.textContent = left; return at;
   }
   function begin({ aloud = session?.aloud ?? true, wait = 3 } = {}) { talk++; said = ""; session = { from: clock + wait, breaths: breathsIn(pattern, minutes), aloud }; mark(); }
-  function stop() { talk++; if (session?.aloud) host.hush(); session = null; root.removeAttribute("data-counting"); ui.word.textContent = ui.count.textContent = ui.status.textContent = ""; ui.ring.style.removeProperty("--full"); mark(); }
+  function stop() { talk++; if (session?.aloud) host.hush(); session = null; quiet = clock; root.removeAttribute("data-counting"); ui.word.textContent = ui.count.textContent = ui.status.textContent = ""; ui.ring.style.removeProperty("--full"); mark(); }
   function finish() { const { breaths, aloud } = session, words = doneWords(breaths); stop(); root.setAttribute("data-counting", ""); ui.status.textContent = ui.word.textContent = words; const mine = talk; if (aloud) void host.speak(words); void host.wait(readingTime(words) + 2500).then(() => { if (mine === talk) { ui.word.textContent = ""; root.removeAttribute("data-counting"); } }); }
 
   const pace = createViewPace();
   function loop(now) {
-    if (!root.open) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0); last = now; clock += gone;
+    if (!root.open) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.max(0, Math.min(0.25, (now - last) / 1000 || 0)); last = now; clock += gone;
     const at = breathe(), moving = host.motion(), voice = host.voiceLevel(); if (at) ui.ring.style.setProperty("--full", at.full.toFixed(3)); seaAt(at ? at.step === "out" ? 1 - Math.abs(at.full - 0.5) : at.full * 0.3 : 0.4 + 0.3 * Math.sin(clock * 0.7));
-    if (!water || water.lost) return; const still = host.phone && !session && !touches.size && clock - quiet > 12; let busy = moving && !still; water.resize(pace.sharpness);
-    for (const [id, t] of touches) { if (t.dx || t.dy) { water.stir(t.x, t.y, t.dx * 5200, t.dy * 5200, light(t.light, t.down ? 0.55 : 0.26), t.down ? 0.0026 : 0.0014); t.dx = t.dy = 0; quiet = clock; busy = true; } if (clock - t.at > 4 && !t.down) touches.delete(id); }
+    if (!water || water.lost) return; const calm = host.phone && !session && !touches.size ? ease(clock - quiet) : 1, still = !calm; let busy = moving && !still; water.resize(pace.sharpness);
+    for (const [id, t] of touches) { if (t.dx || t.dy) { const s = stroke(t.dx, t.dy, ui.canvas.clientWidth / Math.max(1, ui.canvas.clientHeight), t.down); water.stir(t.x, t.y, s.dx, s.dy, light(t.light, s.much), s.size); t.dx = t.dy = 0; quiet = clock; busy = true; } if (clock - t.at > 4 && !t.down) touches.delete(id); }
     if (moving && !still) {
-      quiet = Math.min(quiet, clock); const beat = Math.floor(clock * 6) !== Math.floor((clock - gone) * 6);
+      tide += gone * calm; const beat = Math.floor(clock * 6) !== Math.floor((clock - gone) * 6);
       if (at?.step === "in" && beat) pulse(0.10 + at.full * 0.20, 1, 0.12); else if (at?.step === "out" && beat) pulse(0.12 + at.full * 0.22, -1, 0.13);
-      else if (!session && clock - quiet > 1.2 && Math.floor(clock / 0.8) !== Math.floor((clock - gone) / 0.8)) { const n = Math.floor(clock / 0.8), a = n * 2.4, x = 0.5 + Math.cos(a) * 0.3, y = 0.5 + Math.sin(a * 1.3) * 0.3; water.stir(x, y, Math.cos(a + 1.9) * 620, Math.sin(a + 1.9) * 620, light(n, 0.62), 0.0034); }
-      if (voice > 0.03) { const a = clock * 2.1; water.stir(0.5 + Math.cos(a) * 0.05, 0.5 + Math.sin(a) * 0.07, Math.cos(a) * voice * 900, Math.sin(a) * voice * 900, light(2, voice * 0.35), 0.002); }
+      else if (!session) { const d = drift(tide, gone * calm, turns++); water.stir(d.x, d.y, d.dx, d.dy, light(d.light, d.much), d.size); }
+      if (voice > 0.03) { const a = clock * 2.1; water.stir(0.5 + Math.cos(a) * 0.05, 0.5 + Math.sin(a) * 0.07, Math.cos(a) * voice * gone * 27000, Math.sin(a) * voice * gone * 27000, light(2, voice * gone * 9), 0.002); }
     }
-    if (busy || drawn < 2) { water.step(Math.min(0.0167, gone || 0.0167)); water.draw(); drawn++; }
+    if (busy || drawn < 2) { water.step((gone || 0.0167) * calm); water.draw(tide); drawn++; }
   }
   let drawn = 0;
   async function wake() {
     await takeBack(ui.canvas); if (!root.open) return;
     if (!water && !failed) { try { water = createWater(ui.canvas, { phone: host.phone }); } catch { failed = true; root.dataset.scene = "off"; } }
-    drawn = 0; if (water) { water.resize(pace.sharpness); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.12 + i * 0.03; water.stir(0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, Math.cos(a + 1.7) * 900, Math.sin(a + 1.7) * 900, light(i, 0.7), 0.004); } if (!host.motion()) for (let i = 0; i < 40; i++) water.step(0.0167); }
+    drawn = 0; quiet = clock; if (water) { water.resize(pace.sharpness); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.12 + i * 0.03; water.stir(0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, Math.cos(a + 1.7) * 900, Math.sin(a + 1.7) * 900, light(i, 0.45), 0.004); } if (!host.motion()) for (let i = 0; i < 40; i++) water.step(0.0167); }
     cancelAnimationFrame(frame); last = performance.now(); frame = requestAnimationFrame(loop);
   }
   /** Open on a request from parseWaterRequest; returns the words that stay
@@ -84,7 +84,7 @@ export function createWaterView(root, host) {
 
   const spot = e => { const box = ui.canvas.getBoundingClientRect(); return [(e.clientX - box.left) / box.width, 1 - (e.clientY - box.top) / box.height]; };
   function touch(e, down) { const [x, y] = spot(e), was = touches.get(e.pointerId); if (was && was.down === down) { was.dx += x - was.x; was.dy += y - was.y; Object.assign(was, { x, y, at: clock }); } else touches.set(e.pointerId, { x, y, dx: 0, dy: 0, down, at: clock, light: was && !down ? was.light : Math.floor(clock * 3 + e.pointerId) }); }
-  ui.canvas.addEventListener("pointerdown", e => { ui.canvas.setPointerCapture(e.pointerId); touch(e, true); const t = touches.get(e.pointerId); water?.stir(t.x, t.y, 0, 0, light(t.light, 0.5), 0.003); quiet = clock; drawn = 0; });
+  ui.canvas.addEventListener("pointerdown", e => { ui.canvas.setPointerCapture(e.pointerId); touch(e, true); const t = touches.get(e.pointerId); water?.stir(t.x, t.y, 0, 0, light(t.light, 0.4), 0.003); quiet = clock; drawn = 0; });
   ui.canvas.addEventListener("pointermove", e => { for (const each of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) touch(each, e.buttons > 0); });
   for (const name of ["pointerup", "pointercancel"]) ui.canvas.addEventListener(name, e => { if (e.pointerType === "mouse") touch(e, false); else touches.delete(e.pointerId); });
   ui.start.addEventListener("click", () => { if (session) stop(); else begin({ aloud: true }); });

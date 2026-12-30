@@ -8,7 +8,8 @@ and from its own orb. It works offline and uses no language model.
 ## Using it
 
 - Move a finger or the mouse, or your hands with Hand control, to stir it. Left
-  alone, it drifts by itself, and it glows when she speaks.
+  alone, it drifts by itself, and it glows when she speaks. A phone nobody
+  touches for half a minute lets the water come to rest, to spare the battery.
 - **Breathe with me** shows a ring that grows as you breathe in and shrinks as you
   breathe out. She says the first two breaths aloud and then stays quiet.
 - There are three ways to breathe: slow (4 in, 6 out), box (4, 4, 4, 4) and long
@@ -25,6 +26,10 @@ and from its own orb. It works offline and uses no language model.
 ## How it works
 
 `ui/water-sim.mjs` is a port of WebGL Fluid Simulation by Pavel Dobryakov (MIT),
-rewritten for WebGL 2 and Athena's colours. If a device cannot draw it, the ring
+rewritten for WebGL 2 and Athena's colours. The last step, `show`, draws the
+surface: thin lines of light on a slow swell, bent by the flow, which take the
+colour that was poured in there. Colour comes in along three slow paths (`drift`)
+or by the length of a stroke (`stroke`), and fades by the clock, so a slow device
+shows the same water as a fast one. Proof: `tests/water-browser.mjs`. If a device cannot draw it, the ring
 and the count still work. Nobody has measured the speed on a real phone or an
 older PC.

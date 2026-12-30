@@ -11,7 +11,7 @@ const HEAD = `#version 300 es
 precision highp float; precision highp sampler2D; in vec2 uv,l,r,t,b; out vec4 o; `;
 const STEPS = {
   splat: `uniform sampler2D base; uniform float aspect,radius; uniform vec3 colour; uniform vec2 point; void main(){ vec2 p=uv-point; p.x*=aspect; o=vec4(texture(base,uv).xyz+exp(-dot(p,p)/radius)*colour,1.); }`,
-  carry: `uniform sampler2D flow,base; uniform vec2 cell; uniform float dt,fade; void main(){ o=texture(base,uv-dt*texture(flow,uv).xy*cell)/(1.+fade*dt); }`,
+  carry: `uniform sampler2D flow,base; uniform vec2 cell; uniform float dt,gone,fade; void main(){ o=texture(base,uv-dt*texture(flow,uv).xy*cell)/(1.+fade*gone); }`,
   curl: `uniform sampler2D flow; void main(){ o=vec4(.5*(texture(flow,r).y-texture(flow,l).y-texture(flow,t).x+texture(flow,b).x),0.,0.,1.); }`,
   swirl: `uniform sampler2D flow,curl; uniform float amount,dt; void main(){ float c=texture(curl,uv).x; vec2 f=.5*vec2(abs(texture(curl,t).x)-abs(texture(curl,b).x),abs(texture(curl,r).x)-abs(texture(curl,l).x)); f/=length(f)+.0001; f*=amount*c; f.y*=-1.; o=vec4(clamp(texture(flow,uv).xy+f*dt,-1000.,1000.),0.,1.); }`,
   // Walls at the edges push the water back.
@@ -21,20 +21,45 @@ const STEPS = {
   settle: `uniform sampler2D push,flow; void main(){ o=vec4(texture(flow,uv).xy-vec2(texture(push,r).x-texture(push,l).x,texture(push,t).x-texture(push,b).x),0.,1.); }`,
   bright: `uniform sampler2D base; void main(){ vec3 c=texture(base,uv).rgb; float v=max(c.r,max(c.g,c.b)); o=vec4(c*max(0.,v-.42)/max(v,.0001),1.); }`,
   blur: `uniform sampler2D base; void main(){ o=.25*(texture(base,l)+texture(base,r)+texture(base,t)+texture(base,b)); }`,
-  show: `uniform sampler2D base,glow; uniform float aspect;
+  // WATER-LOOK-1: the whole pool is water. Fine lines of light move over it,
+  // bend where it is stirred, and take the colour that is poured in there.
+  show: `uniform sampler2D base,glow,flow; uniform float aspect,time;
+// Where the slow swell crosses its own level, light gathers in a thin line.
+float lines(vec2 p,float t){ p+=.55*vec2(sin(p.y*1.1+t*.7),cos(p.x*.9-t*.6)); p+=.34*vec2(sin(p.y*2.3-t*.9+1.7),cos(p.x*2.1+t*.8+.6));
+ float one=sin(p.x*1.25+t*.31)+sin(p.y*1.45-t*.27)+.6*sin((p.x+p.y)*.9+t*.4),two=sin(p.x*1.1-p.y*.8-t*.33+2.)+sin(p.y*1.2+p.x*.7+t*.29);
+ return exp(-5.5*abs(one))+exp(-5.5*abs(two)); }
 float size(vec2 p){ return length(texture(base,p).rgb); }
-void main(){ vec3 c=texture(base,uv).rgb; float most=max(c.r,max(c.g,c.b)); c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.35)*smoothstep(0.,.42,most); c=max(c,0.); vec3 n=normalize(vec3(size(l)-size(r),size(b)-size(t),.16)); float lit=clamp(dot(n,normalize(vec3(-.35,.5,.8))),0.,1.),shine=pow(clamp(dot(reflect(vec3(0.,0.,-1.),n),normalize(vec3(-.35,.5,.8))),0.,1.),26.);
- float thick=1.-exp(-1.6*max(c.r,max(c.g,c.b))); vec3 deep=mix(vec3(.0012,.0045,.011),vec3(.0030,.0150,.030),1.-smoothstep(0.,.85,length((uv-.5)*vec2(aspect,1.))));
- // Refract the coloured surface and its reflected glow in opposite directions.
- vec2 bend=n.xy*vec2(1./max(aspect,.01),1.)*.009;
- vec3 under=texture(base,clamp(uv-bend,0.,1.)).rgb;
- c=mix(c,under,.32*thick);
- float fresnel=pow(1.-clamp(n.z,0.,1.),3.);
- vec3 reflection=texture(glow,clamp(uv+bend,0.,1.)).rgb;
- vec3 v=deep+(1.-exp(-c*1.5))*(.45+.75*lit)+shine*thick*vec3(.42,.46,.44)+reflection*.8+vec3(.15,.36,.50)*fresnel*thick; v=pow(clamp(v,0.,1.),vec3(.4545)); v+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; o=vec4(v,1.); }`,
+void main(){
+ vec3 n=normalize(vec3(size(l)-size(r),size(b)-size(t),.34)); vec2 across=vec2(1./max(aspect,.01),1.),pull=texture(flow,uv).xy; pull*=.00042/(1.+.0016*length(pull));
+ vec3 c=mix(texture(base,uv).rgb,texture(base,clamp(uv-n.xy*across*.012,0.,1.)).rgb,.5),halo=texture(glow,uv).rgb; float most=max(c.r,max(c.g,c.b)); c=max(mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.5),0.)*smoothstep(0.,.34,most)/(1.+.4*most); halo/=1.+.9*max(halo.r,max(halo.g,halo.b));
+ float thick=1.-exp(-1.7*max(c.r,max(c.g,c.b)));
+ vec2 p=(uv-.5)*vec2(aspect,1.)*7.2-pull*9.+n.xy*.55;
+ float wide=lines(p*.8+3.,time*.7),fine=lines(p*1.7-pull*4.+9.,time*.9),web=wide*.62+fine*.24*(.4+wide);
+ float middle=1.-smoothstep(.05,1.,length((uv-.5)*vec2(min(aspect,1.25),1.15)));
+ vec3 deep=mix(vec3(.0008,.0036,.0100),vec3(.0024,.0150,.0310),middle),v=deep+vec3(.010,.115,.170)*web*(.18+.82*middle);
+ v+=(1.-exp(-c*1.3))*(.075+1.6*web)+halo*.24+vec3(.60,.66,.60)*pow(max(web-.62,0.),2.)*(.2+thick);
+ v=pow(clamp(1.-exp(-v*1.25),0.,1.),vec3(.4545)); v+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; o=vec4(v,1.); }`,
 };
 /** Colours of the water, as light: Energy, Aegean, Olympian gold, Marble. */
 export const LIGHTS = Object.freeze([[0.05, 0.52, 0.72], [0.02, 0.24, 0.52], [0.78, 0.46, 0.13], [0.42, 0.50, 0.52], [0.03, 0.46, 0.42]].map(Object.freeze));
+
+/** Where colour pours in while nobody touches the water: three slow paths, one
+ * push at a time. What is poured follows the clock, not the pictures drawn. */
+export function drift(clock, gone, turn) {
+  const n = turn % 3, a = clock * (0.23 + n * 0.05) + n * 2.1, b = clock * (0.31 - n * 0.04) + n * 1.3, share = Math.min(gone * 3, 0.3);
+  return { x: 0.5 + Math.cos(a) * 0.32, y: 0.5 + Math.sin(b) * 0.31, dx: -Math.sin(a) * 900 * share, dy: Math.cos(b) * 900 * share, light: n * 2 + Math.floor(clock / 9), much: 1.15 * share, size: 0.0042 };
+}
+
+/** What a finger or the mouse leaves for one move of dx, dy: as much colour for
+ * the same stretch however fast the hand or the screen is, and never a flood. */
+export function stroke(dx, dy, aspect, down) {
+  const narrow = Math.min(1, Math.max(0.45, aspect)), far = Math.min(0.09, Math.hypot(dx * aspect, dy));
+  return { dx: dx * 3000, dy: dy * 3000, much: far * (down ? 9 : 4.5) / narrow, size: (down ? 0.0024 : 0.0014) * narrow };
+}
+/** How much an untouched phone still moves after some quiet seconds, 1 to 0: it
+ * comes to rest slowly, and then the screen is no longer drawn. */
+export const REST_AFTER = 30;
+export const ease = quiet => { const left = Math.min(1, Math.max(0, (REST_AFTER - quiet) / 4)); return left * left * (3 - 2 * left); };
 
 /** How many cells across and down for a canvas of this shape. */
 export function gridFor(wide, tall, short) { const shape = Math.max(wide, 1) / Math.max(tall, 1), long = Math.round(short * Math.max(shape, 1 / shape)); return shape > 1 ? [long, short] : [short, long]; }
@@ -78,16 +103,18 @@ export function createWater(canvas, { phone = false } = {}) {
     if (!dye) return; const aspect = canvas.width / canvas.height, radius = size * Math.max(1, aspect);
     run("splat", flow.next, { base: flow.now, aspect, radius, colour: [dx, dy, 0], point: [x, y] }); flow.swap(); run("splat", dye.next, { base: dye.now, aspect, radius, colour, point: [x, y] }); dye.swap();
   }
-  function step(dt) {
-    if (!dye) return; const cell = [1 / flow.now.w, 1 / flow.now.h];
-    run("curl", curl, { flow: flow.now }); run("swirl", flow.next, { flow: flow.now, curl, amount: 18, dt }); flow.swap(); run("spread", gap, { flow: flow.now }); run("scale", push.next, { base: push.now, by: 0.8 }); push.swap();
+  /** Move it on. Colour fades by the real time since the last picture, so slow
+   * pictures never pile it up. */
+  function step(gone) {
+    if (!dye) return; const dt = Math.min(gone, 1 / 30), cell = [1 / flow.now.w, 1 / flow.now.h];
+    run("curl", curl, { flow: flow.now }); run("swirl", flow.next, { flow: flow.now, curl, amount: 5, dt }); flow.swap(); run("spread", gap, { flow: flow.now }); run("scale", push.next, { base: push.now, by: 0.8 }); push.swap();
     for (let i = 0; i < (phone ? 8 : 20); i++) { run("press", push.next, { push: push.now, gap }); push.swap(); }
-    run("settle", flow.next, { push: push.now, flow: flow.now }); flow.swap(); run("carry", flow.next, { flow: flow.now, base: flow.now, cell, dt, fade: 0.28 }); flow.swap(); run("carry", dye.next, { flow: flow.now, base: dye.now, cell, dt, fade: 0.55 }); dye.swap();
+    run("settle", flow.next, { push: push.now, flow: flow.now }); flow.swap(); run("carry", flow.next, { flow: flow.now, base: flow.now, cell, dt, fade: 0.28, gone }); flow.swap(); run("carry", dye.next, { flow: flow.now, base: dye.now, cell, dt, fade: 0.45, gone }); dye.swap();
   }
-  function draw() {
+  function draw(time = 0) {
     if (!dye) return; run("bright", glow[0], { base: dye.now }); for (let i = 1; i < glow.length; i++) run("blur", glow[i], { base: glow[i - 1] }, glow[i - 1]);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = glow.length - 1; i > 0; i--) run("blur", glow[i - 1], { base: glow[i] }, glow[i]); gl.disable(gl.BLEND);
-    run("show", null, { base: dye.now, glow: glow[0], aspect: canvas.width / canvas.height }, dye.now);
+    run("show", null, { base: dye.now, glow: glow[0], flow: flow.now, time, aspect: canvas.width / canvas.height }, dye.now);
   }
   return Object.freeze({ resize, stir, step, draw, get lost() { return gl.isContextLost(); } });
 }
