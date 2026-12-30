@@ -6,7 +6,7 @@
  * looks to the right. `lean` turns the back from upright, in degrees (90 lies
  * forward, -90 on the back). A hand is [angle, reach] from its shoulder (0 down,
  * 90 forward or outward, 180 up; 1 is a straight arm) or { to: [x, y] } in the
- * room. `a` limbs are the near or right ones, `b` the others; b is a when left out.
+ * room (`out`: from the front, with the elbow away from the body). `a` limbs are the near or right ones, `b` the others; b is a when left out.
  */
 const STAND = { hip: [0, .905], lean: 0, fa: [.03, .05], fb: [-.03, .05], ha: [8, .97], hb: [8, .97] };
 const FRONT = { hip: [0, .905], lean: 0, fa: [.11, .05], fb: [.11, .05], ha: [12, .97], hb: [12, .97] };
@@ -20,6 +20,7 @@ function plank(back, neck, at, knees = false) {
   return { hip, lean: Math.atan2(wide, tall) * 180 / Math.PI, foot: knees ? [back - .38, .2] : [back, at] };
 }
 function pressUp(neck, knees) { const { hip, lean, foot } = plank(knees ? -.36 : -.8, neck, knees ? .07 : .13, knees); return { hip, lean, fa: foot, fb: foot, ha: { to: [.5, .05] }, hb: { to: [.5, .05] } }; }
+const LYING = { ...BACK, ha: [150, .45], hb: [150, .45] };
 const HOLD = pressUp(.36, false), HIGH = pressUp(.6, false);
 
 /**
@@ -62,13 +63,38 @@ export const MOVES = Object.freeze(Object.fromEntries([
   move("seatside", "Side stretch in the chair", "Stay on the chair with both hips. One arm over your head, lean to the side.", "side", [[{ ...SEAT_FRONT, lean: -24, ha: [196, 1], hb: [20, .75] }, 1.8, 2.4], [{ ...SEAT_FRONT, ha: [172, 1], hb: [20, .75] }, 1.4, .3]], { front: true, chair: true, sides: true, holds: true }),
   move("neck", "Neck stretch", "Shoulders down. Tilt your head slowly to one side, then to the other.", "neck", [[{ ...SEAT_FRONT, nod: 27 }, 1.7, 2], [SEAT_FRONT, 1.4, .2]], { front: true, chair: true, alt: true, holds: true }),
   move("seatfold", "Fold forward in the chair", "Let your chest sink to your knees and your arms hang down.", "back", [[{ ...SEAT, lean: 76, nod: 34, arch: .04, ha: [4, .93], hb: [10, .93] }, 2.4, 4.5], [{ ...SEAT, lean: 64, nod: 28, arch: .03, ha: [6, .93], hb: [12, .93] }, 2, .4]], { chair: true, holds: true }),
+  // WORKOUT-PARTS-1: enough for a workout of one part of the body.
+  move("taps", "Shoulder taps", "Hold a push-up and touch one shoulder with the other hand. Keep your hips still.", "core shoulders", [[{ ...HIGH, ha: { to: [.42, .52] } }, .55, .15], [HIGH, .5, .15]], { alt: true }),
+  move("crunches", "Crunches", "On your back, hands at your head. Lift your head and shoulders, then lower them slowly.", "core", [[{ ...LYING, lean: -62, arch: -.05, nod: 22 }, 1, .3], [LYING, 1.1, .15]]),
+  move("legraise", "Lying leg raises", "On your back, knees a little bent. Raise both legs, then lower them slowly.", "core", [[{ ...BACK, fa: [.36, .82], fb: [.36, .82] }, 1.2, .2], [{ ...BACK, fa: [.76, .2], fb: [.76, .2] }, 1.5, .1]]),
+  move("backlift", "Back lifts", "On your belly, arms in front. Lift arms, chest and legs a little, then lower them.", "back hips", [[{ hip: [0, .11], lean: 79, nod: -8, ha: [106, .97], hb: [106, .97], fa: [-.83, .24], fb: [-.83, .24] }, 1, .8], [{ hip: [0, .11], lean: 89, nod: 0, ha: [93, .97], hb: [93, .97], fa: [-.85, .08], fb: [-.85, .08] }, 1, .2]]),
+  move("kickback", "Leg kicks to the back", "On hands and knees. Push one heel up toward the ceiling, then the other.", "hips hamstrings", [[{ ...FOURS, fa: [-.86, .87] }, .9, .3], [FOURS, .9, .1]], { alt: true, kneel: true }),
+  move("sideleg", "Side leg lifts", "Stand tall and lift one leg out to the side, then the other. Hold on to something if you like.", "hips", [[{ ...FRONT, hip: [-.04, .9], lean: -5, fa: [.61, .27], ha: [32, .97], hb: [32, .97] }, .8, .3], [FRONT, .8, .1]], { front: true, alt: true }),
+  move("leanback", "Lean back", "Sit at the front of the chair, back straight. Lean back a little, then come up again.", "core", [[{ ...SEAT, hip: [.04, .53], lean: -20, ha: [70, .6], hb: [70, .6], fa: [.46, .06], fb: [.46, .06] }, 1.4, .5], [{ ...SEAT, hip: [.04, .53], lean: 4, ha: [70, .6], hb: [70, .6], fa: [.46, .06], fb: [.46, .06] }, 1.1, .2]], { chair: true }),
+  move("seatcrunch", "Knee to elbow in the chair", "Hands at your head. Bring one knee up to the elbow on the other side.", "core", [[{ ...SEAT, lean: 20, fa: [.3, .34], ha: [120, .45], hb: [92, .5] }, .8, .15], [{ ...SEAT, ha: [140, .45], hb: [140, .45] }, .75, .1]], { alt: true, chair: true }),
+  move("hamstring", "Back of the leg", "One heel in front of you, that leg straight. Lean forward with a long back.", "hamstrings", [[{ ...STAND, hip: [-.2, .84], lean: 48, fa: [.4, .06], fb: [-.16, .05], ha: { to: [.12, .66] }, hb: { to: [.12, .66] } }, 2, 5], [{ ...STAND, hip: [-.18, .85], lean: 36, fa: [.4, .06], fb: [-.16, .05], ha: { to: [.1, .7] }, hb: { to: [.1, .7] } }, 1.6, .4]], { sides: true, holds: true }),
+  move("kneehug", "Hug your knees", "On your back. Pull both knees to your chest and let your back sink into the floor.", "back", [[{ ...BACK, fa: [.02, .4], fb: [.02, .4], ha: { to: [-.12, .5] }, hb: { to: [-.12, .5] } }, 2.2, 5], [{ ...BACK, fa: [.08, .42], fb: [.08, .42], ha: { to: [-.07, .5] }, hb: { to: [-.07, .5] } }, 1.8, .4]], { holds: true }),
+  move("across", "Arm across", "Bring one arm across your chest and pull it closer with the other.", "shoulders", [[{ ...FRONT, ha: { to: [-.33, 1.24] }, hb: { to: [.06, 1.27], out: true } }, 1.8, 5], [{ ...FRONT, ha: { to: [-.29, 1.22] }, hb: { to: [.03, 1.25], out: true } }, 1.6, .4]], { front: true, sides: true, holds: true }),
+  move("opener", "Chest stretch", "Arms back and down, shoulder blades together, chest open.", "chest arms", [[{ ...STAND, lean: -5, nod: -12, ha: [-46, .995], hb: [-46, .995] }, 1.8, 3.5], [{ ...STAND, ha: [-20, .95], hb: [-20, .95] }, 1.6, .4]], { holds: true }),
 ].map(each => [each.id, each])));
 
-/** warm and cool stand at the two ends; what lies between is gone through again and again. */
+/** warm and cool stand at the two ends; what lies between is gone through again and again.
+ * `parts`: the same for somebody who wants one part of the body only. */
 export const KINDS = Object.freeze([
-  { id: "strong", name: "Whole body", about: "Jumps, squats and push-ups", work: 30, rest: 10, warm: "march", cool: "sidebend", moves: ["jacks", "squat", "pushup", "climber", "lunge", "plank", "bridge", "knees", "deadbug", "birddog"] },
-  { id: "gentle", name: "Gentle", about: "No jumping, quiet for the neighbors", work: 30, rest: 12, warm: "march", cool: "fold", moves: ["squat", "steps", "kneepush", "bridge", "crunch", "calves", "birddog", "punches"] },
-  { id: "chair", name: "In a chair", about: "Sitting down, at a desk or at home", work: 30, rest: 10, warm: "seatmarch", cool: "seatfold", moves: ["reach", "kicks", "seatpunch", "situp", "chest", "heels", "seatside", "neck"] },
-  { id: "stretch", name: "Stretches", about: "Slow and calm, for stiff muscles", work: 35, rest: 7, warm: "circles", cool: "child", moves: ["sidebend", "fold", "quad", "hipflexor", "catcow"] },
+  { id: "strong", name: "Energetic", about: "Jumps, squats and push-ups", work: 30, rest: 10, warm: "march", cool: "sidebend", moves: ["jacks", "squat", "pushup", "climber", "lunge", "plank", "bridge", "knees", "deadbug", "birddog"],
+    parts: { legs: ["squat", "lunge", "sideleg", "bridge", "knees", "calves"], core: ["crunches", "climber", "legraise", "plank", "deadbug", "crunch"], arms: ["pushup", "punches", "taps", "kneepush", "plank"], back: ["backlift", "bridge", "birddog", "plank", "kickback"], cardio: ["jacks", "knees", "squat", "climber", "punches", "steps"] } },
+  { id: "gentle", name: "Gentle", about: "No jumping, quiet for the neighbors", work: 30, rest: 12, warm: "march", cool: "fold", moves: ["squat", "steps", "kneepush", "bridge", "crunch", "calves", "birddog", "punches"],
+    parts: { legs: ["squat", "calves", "sideleg", "bridge", "kickback"], core: ["crunch", "deadbug", "birddog", "crunches", "bridge"], arms: ["kneepush", "punches", "circles"], back: ["birddog", "bridge", "backlift", "catcow"], cardio: ["steps", "punches", "squat", "crunch"] } },
+  { id: "chair", name: "In a chair", about: "Sitting down, at a desk or at home", work: 30, rest: 10, warm: "seatmarch", cool: "seatfold", moves: ["reach", "kicks", "seatpunch", "situp", "chest", "heels", "seatside", "neck"],
+    parts: { legs: ["kicks", "situp", "heels", "seatmarch"], core: ["seatcrunch", "leanback", "seatside", "kicks"], arms: ["reach", "seatpunch", "chest"], back: ["chest", "neck", "seatside", "reach"], cardio: ["seatpunch", "situp", "seatmarch", "reach"] } },
+  { id: "stretch", name: "Stretches", about: "Slow and calm, for stiff muscles", work: 35, rest: 7, warm: "circles", cool: "child", moves: ["sidebend", "fold", "quad", "hipflexor", "catcow"],
+    parts: { legs: ["quad", "hamstring", "hipflexor", "fold"], arms: ["across", "opener", "sidebend"], back: ["catcow", "kneehug", "sidebend", "fold"] } },
 ].map(Object.freeze));
 export const kindById = id => KINDS.find(kind => kind.id === id) ?? KINDS[0];
+/** The parts of the body to choose from. `say` is the text the language files know: "Back" alone is a button there. */
+export const PARTS = Object.freeze([{ id: "legs", name: "Legs" }, { id: "core", name: "Abs" }, { id: "arms", name: "Arms" }, { id: "back", name: "Back", say: "Your back" }, { id: "cardio", name: "Cardio" }].map(Object.freeze));
+/** What lies between warm and cool for these parts, one of each in turn. */
+export function movesFor(kind, parts = []) {
+  const lists = parts.map(part => kind.parts[part]).filter(Boolean); if (!lists.length) return kind.moves;
+  return [...new Set(Array.from({ length: Math.max(...lists.map(list => list.length)) }, (_, at) => lists.map(list => list[at])).flat())].filter(Boolean);
+}

@@ -216,7 +216,7 @@ import { createScoresView } from "./scores-view.mjs";
 import { createWheel } from "./wheel-logic.mjs";
 import { parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
 import { createWheelView } from "./wheel-view.mjs";
-import { parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
+import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { createWorkoutView } from "./workout-view.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { createRepsView } from "./reps-view.mjs";
@@ -2108,7 +2108,7 @@ async function takeFloorWords(text){
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
   if(isStop(text))bell.stop();
-  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!takesBack(text,true)){
+  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!workoutView.takesStop(text)&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
     return;
   }
@@ -2179,7 +2179,7 @@ async function hearUtterance(audio){
   text=withoutName(text);
   // In the kitchen "be quiet" ends her reading along and "stop" a ringing timer: the microphone stays open for "next".
   if(isStop(text))bell.stop();
-  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
+  if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!workoutView.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
@@ -2258,6 +2258,8 @@ function receiveVoiceTranscript(text,isFinal){
   if(beatsView.hear(plan.text)){renderVoiceIn();return plan;}
   if(prompterView.hear(plan.text)){renderVoiceIn();return plan;}
   if(practiceView.hear(plan.text)){renderVoiceIn();return plan;}
+  // WORKOUT-PARTS-1: "pause" and "skip" with both hands on the floor.
+  if(workoutView.hear(plan.text)){renderVoiceIn();return plan;}
   if(roomplanView.hear(plan.text)){renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
@@ -5445,7 +5447,7 @@ const family=createFamily({storage:deviceStorage()});
 const familyView=createFamilyView($("family"),{family,save:saveMadeFile,locale:LOCALE,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??""});
 $("nav-family").addEventListener("click",()=>{closeMenu();familyView.open();});
 // WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
-const workoutView=createWorkoutView($("workout"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
+const workoutView=createWorkoutView($("workout"),{ear:()=>talking(),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
   log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
 $("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
 // REP-COUNT-1: counts what the camera sees somebody do. The picture never leaves the page.
@@ -6257,7 +6259,7 @@ async function sendMessage(options={}){
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
   const repsWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRepsRequest(said)??parseRepsRequest(content):null;
   if(repsWish){const rt=current();if(rt){answerLocally(rt,content,repsAnswer(repsWish),"reps",options);repsView.open(repsWish);return;}}
-  const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content):null;
+  const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content)??(current()?.messages.at(-1)?.source==="workout"?parseWorkoutFollow(said,workoutView.chosen):null):null;
   if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
   // SLOW-SONG-1: before the music, whose own words ("play it") are about what is on.
   const programsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseProgramsRequest(said)??parseProgramsRequest(content):null;

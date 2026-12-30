@@ -96,7 +96,7 @@ export const WORDS = Object.freeze({
   "nav-songbook": "sheet music score notes song songs songbook hymn hymns hymnal carol carols christmas church lyrics words sing choir chords guitar tab tabs piano transpose key print",
   "nav-tuner": "tune tuning guitar bass ukulele violin viola cello banjo mandolin string strings pitch note out of tune microphone instrument",
   "nav-metronome": "beat beats tempo speed bpm click track rhythm time practice tap waltz drum music instrument",
-  "nav-workout": "workout exercise fitness gym training stretch stretching move sport squats push-ups plank abs yoga chair desk seniors health timer interval hiit",
+  "nav-workout": "workout exercise fitness gym training stretch stretching move sport squats push-ups plank abs core legs arms back cardio leg day yoga chair desk seniors health timer interval hiit",
   "nav-reps": "rep reps repetitions counter count counting push-ups pushups squats sit-ups situps lunges jumping jacks plank exercise fitness gym camera pose trainer coach form chair physical therapy",
   "nav-jobs": "research agent background task report team helpers automate", "nav-watch": "watch page website price drop alert monitor track change notify stock sale deal shop",
   "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
