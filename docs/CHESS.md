@@ -8,6 +8,7 @@ Play tab. It works offline and uses no language model.
 
 - Drag a piece, or tap it and then a lit square. Or type a move: `e4`, `knight to f3`, `castle`, in the language of the menus too.
 - Drag beside the pieces to look around, use the wheel or pinch to come closer, or choose **From above**.
+- Taken pieces stand beside the board in a wide window. On a phone, or where the room is about as tall as wide, they stand before and behind it, so the squares are bigger.
 - **Hint** suggests a move and says what it does. **Take back** undoes your last move and hers. **Show danger** marks what can be taken.
 - Five strengths, and either colour. **Two players** lets two people share the board.
 - The game is kept on this device and is there when you come back.
