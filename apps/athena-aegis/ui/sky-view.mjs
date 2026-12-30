@@ -10,6 +10,7 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { PLACE_NAMES, admitPlace, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
+import { skyTalk } from "./sky-words.mjs";
 import { createSkyScene, starColor } from "./sky-scene.mjs";
 import { STARS } from "./vendor/sky/sky-data.mjs";
 import { FIRST_DAY, LAST_DAY } from "./solar-source.mjs";
@@ -37,6 +38,7 @@ export function reminderDraft(what, due, now) {
 /** The night after local noon of a day the owner named (given as noon UTC). */
 const nightOf = (day, place) => ({ ...bestTime(new Date(day.getTime() - place.lon / 15 * 3600000), place), why: "picked" });
 export function skyAnswer(request, place, now) {
+  const told = request.ask && skyTalk(request, place, now); if (told) return told;
   const best = request.at ? { date: request.at, why: "later" } : request.night ? { ...bestTime(request.night, place), why: "later" } : request.day ? nightOf(request.day, place) : bestTime(now, place), next = comingUp(now, place);
   if (request.coming) {
     const event = next.find(e => request.coming === "eclipse" ? e.kind === "eclipse" : request.coming === "lunar" ? e.title.endsWith("Moon") && e.kind === "eclipse" : request.coming === "solar" ? e.title.endsWith("Sun") : e.kind === request.coming);
@@ -110,7 +112,7 @@ export function createSky(root, host) {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar");
     const left = side.offsetWidth + 18, right = selected ? beside(root, ui.detail) + 18 : 0; root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
     // Her words stand in the free part too, and the scene keeps clear of them.
-    const low = ui.caption.hidden ? foot : ui.caption; scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: 0 });
+    const low = ui.caption.hidden ? foot : ui.caption; scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: ui.caption.hidden ? 0 : Math.max(0, Math.min(ui.canvas.clientHeight - ui.caption.offsetTop, ui.canvas.clientHeight / 2)) });
   }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel, step }); }
 
@@ -258,8 +260,8 @@ export function createSky(root, host) {
     if (answer.event) showEvent(answer.event);
     else if (answer.target) select(answer.target, { near: answer.near }); else aim();
     if (talk) {
-      if (request.coming || answer.target) { const mine = ++tour; touring = true; renderBar(); caption(answer.text);
-        void (async () => { const spoken = aloud ? await host.speak(answer.text) : "silent"; if (spoken === "silent" && mine === tour) await host.wait(readingTime(answer.text)); if (mine === tour) { touring = false; caption(""); renderBar(); } })(); }
+      if (request.coming || answer.target || answer.words) { const words = answer.said ?? answer.text, mine = ++tour; touring = true; renderBar(); caption(words);
+        void (async () => { const spoken = aloud ? await host.speak(words) : "silent"; if (spoken === "silent" && mine === tour) await host.wait(readingTime(words)); if (mine === tour) { touring = false; caption(""); renderBar(); } })(); }
       else void startTour({ aloud });
     }
     return answer.text;
