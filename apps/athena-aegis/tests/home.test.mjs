@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { doneWords, findThings, needsYes, parseHomeRequest, settled, stateWords, targetProblem, tellWords } from "../ui/home.mjs";
 import { createHome } from "../ui/home-control.mjs";
+import { signOf, twoColumns } from "../ui/home-view.mjs";
 import { homeThings } from "./fixtures/home.mjs";
 
 const T = homeThings(), ids = (text, things = T) => parseHomeRequest(text, things)?.ids;
@@ -67,4 +68,15 @@ test("unlocking happens only after a yes", async () => {
     assert.equal(r.done.length, 0); assert.match(r.home.card.reason, /unlocks Front door/); r.home.answer(yes);
     assert.equal(await answer, yes ? "Front door is unlocked." : "All right, I left it as it is."); assert.equal(r.done.length, yes ? 1 : 0); assert.equal(r.home.card, null);
   }
+});
+test("HOME-LOOK-1: every thing has a sign, a lock shows how it stands, and danger has its own", () => {
+  for (const thing of [...T, { kind: "climate", class: "" }, { kind: "person", class: "" }, { kind: "sensor", class: "energy" }]) assert.notEqual(signOf(thing), "other", thing.id);
+  assert.equal(signOf({ kind: "lock", state: "locked", class: "" }), "lock"); assert.equal(signOf({ kind: "lock", state: "unlocked", class: "" }), "unlocked");
+  assert.equal(signOf({ kind: "binary_sensor", state: "on", class: "lock" }), "unlocked"); assert.equal(signOf({ kind: "binary_sensor", state: "off", class: "smoke" }), "warning");
+  assert.equal(signOf({ kind: "something new", state: "on", class: "" }), "other");
+});
+test("HOME-LOOK-1: rooms keep their order over two columns of about the same height", () => {
+  const rooms = [["Bath", 1], ["Bedroom", 3], ["Hall", 3], ["Kitchen", 3], ["Living room", 6]].map(([name, count]) => [name, Array(count).fill({})]), [left, right] = twoColumns(rooms);
+  assert.deepEqual([...left, ...right], rooms); assert.deepEqual(left.map(([name]) => name), ["Bath", "Bedroom", "Hall"]);
+  assert.deepEqual(twoColumns([["Hall", [{}]]]).map(part => part.length), [1, 0]); assert.deepEqual(twoColumns([]), [[], []]);
 });
