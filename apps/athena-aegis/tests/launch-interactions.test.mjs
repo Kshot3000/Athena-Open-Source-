@@ -21,6 +21,7 @@ import { parseSayInRequest } from "../ui/say-in.mjs";
 import { parseWordRequest } from "../ui/words-ask.mjs";
 import { parseTextWork } from "../ui/text-work.mjs";
 import { parseToldAsk, planTold } from "../ui/told.mjs";
+import { namedNote, outdatedNote } from "../ui/note-truth.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
 import { asTyped } from "../ui/typing.mjs";
 import { parseAppRequest, parsePageRequest } from "../ui/app-asks.mjs";
@@ -121,7 +122,7 @@ test("a refused note or reminder never reaches chat history, titles or speech",(
   const state={memory:[],reminders:[],voice:{autoSpeak:false}};
   const el={prompt:{value:"my pin is 4821"}};
   const thread={messages:[],title:"New conversation"};
-  const api=bind({state,el,planTold,planReminder,screenInput,reminderReach:()=>"",stopSpeech(){},renderAll(){},info(){}},
+  const api=bind({state,el,planTold,namedNote,outdatedNote,planReminder,screenInput,reminderReach:()=>"",stopSpeech(){},renderAll(){},info(){}},
     section("function rejectLocalCommand(","function deliverDueReminders(")+
     "return {handleMemoryCommand,handleReminderCommand}");
   const text=el.prompt.value;

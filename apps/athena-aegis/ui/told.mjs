@@ -279,7 +279,8 @@ export function placeNote(sentence) {
  * the old note: the car stands in one spot. She says which note went.
  */
 export function planTold(notes, raw, options = {}) {
-  const place = placeIn(raw), old = place ? notes.filter(note => { const held = placeIn(note.text); return held && held.car === place.car && same(held.thing, place.thing); }) : [];
+  // NOTE-TRUTH-1: `old` is the note that is no longer so.
+  const place = placeIn(raw), old = notes.filter(note => { if (options.old && note.id === options.old) return true; const held = place && placeIn(note.text); return held && held.car === place.car && same(held.thing, place.thing); });
   if (!old.length) return planRemember(notes, raw, options);
   const plan = planRemember(notes.filter(note => !old.includes(note)), raw, options);
   if (!plan.ok) return { ...plan, notes };
