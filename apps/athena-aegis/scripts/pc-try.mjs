@@ -34,7 +34,7 @@ await send("Runtime.enable");
 const home = process.env.STAND_IN ? "x.qa" : await run("return await window.__TAURI__.path.appLocalDataDir()");
 if (!/\.qa[\\/]?$/.test(home)) throw new Error("This is not a test copy. Nothing was typed.");
 
-const see = () => run(`const all=[...document.querySelectorAll("#messages .message:not(.message-pending)")],end=all.at(-1);return {count:all.length,busy:!!document.querySelector("#messages .message-pending"),draft:!!document.querySelector("#messages .message-streaming .message-content")?.textContent.trim(),mine:!!end&&!end.classList.contains("message-user"),text:end?.querySelector(".message-content")?.innerText??"",from:[...(end?.querySelectorAll(".message-source")??[])].map(e=>e.textContent).join(", "),steps:[...(end?.querySelectorAll(".agent-step")??[])].map(e=>e.innerText.replace(/\\s+/g," ").slice(0,120)),page:[...document.querySelectorAll("dialog[open]")].map(e=>e.id).join(","),problem:document.querySelector("#turn-error")?.innerText??""}`);
+const see = () => run(`const all=[...document.querySelectorAll("#messages .message:not(.message-pending)")],end=all.at(-1);return {count:all.length,busy:!!document.querySelector("#messages .message-pending"),draft:!!document.querySelector("#messages .message-streaming .message-content")?.textContent.trim(),mine:!!end&&!end.classList.contains("message-user"),text:end?.querySelector(".message-content")?.innerText??"",from:[...(end?.querySelectorAll(".message-source")??[])].map(e=>e.textContent).join(", "),steps:[...(end?.querySelectorAll(".agent-step")??[])].map(e=>e.innerText.replace(/\\s+/g," ").slice(0,120)),page:[...document.querySelectorAll("dialog[open]")].map(e=>e.id).join(","),wants:document.querySelector("#messages .message-pending .agent-allow")?.closest(".agent-step")?.innerText.replace(/\\s+/g," ").slice(0,160)??"",problem:document.querySelector("#turn-error")?.innerText??""}`);
 const shot = async name => { const { data } = await send("Page.captureScreenshot", { format: "jpeg", quality: 80 }); writeFileSync(join(out, `${name}.jpg`), Buffer.from(data, "base64")); };
 const close = () => run(`for(const open of document.querySelectorAll("dialog[open]"))open.close();`);
 
@@ -46,10 +46,12 @@ for (const [name, lines] of talks) {
     await quiet(); if (!stay) await close();
     const before = await see(), began = performance.now(), failed = errors.length;
     await run(`const box=document.getElementById("prompt");box.focus();box.value=${JSON.stringify(say)};box.dispatchEvent(new Event("input",{bubbles:true}));box.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true,cancelable:true}));`);
-    let now = before, first = 0, words = 0, same = 0, text = "";
+    let now = before, first = 0, words = 0, allowed = [], same = 0, text = "";
     // Done when her answer has stood unchanged for a second and nothing is on its way.
     while (performance.now() - began < limit * 1000) {
       await wait(first ? 200 : 30); now = await see();
+      // She asks before she searches the web. A person would press "Allow once"; what she wanted is written down.
+      if (now.wants && allowed.length < 4) { allowed.push(now.wants); await run(`document.querySelector("#messages .message-pending .agent-allow")?.click();`); }
       const fresh = now.count > before.count;
       if (!words && (now.draft || (fresh && now.mine && now.text))) words = performance.now() - began;
       if (!first && fresh && now.mine && now.text) first = performance.now() - began;
@@ -57,9 +59,10 @@ for (const [name, lines] of talks) {
       if (fresh && now.mine && !now.busy && now.text === text) { same ||= performance.now(); if (performance.now() - same > 1000) break; } else same = 0;
       text = now.text;
     }
-    const row = { talk: name, at, say, answer: now.count > before.count ? now.text : "(nothing in the chat)", by: now.from || "her model", steps: now.steps, page: now.page, firstWords: +(words / 1000).toFixed(2), seconds: +((first || performance.now() - began) / 1000).toFixed(2), problem: now.problem, errors: errors.slice(failed), ok: want ? new RegExp(want, "i").test(now.text) : undefined };
+    const late = performance.now() - began >= limit * 1000; if (late) { await run(`document.getElementById("cancel-chat")?.click();`); await wait(1500); }
+    const row = { talk: name, at, say, answer: now.count > before.count ? now.text : "(nothing in the chat)", by: now.from || "her model", steps: now.steps, allowed, page: now.page, firstWords: +(words / 1000).toFixed(2), seconds: +((first || performance.now() - began) / 1000).toFixed(2), problem: now.problem, errors: errors.slice(failed), ok: want ? new RegExp(want, "i").test(now.text) : undefined };
     appendFileSync(join(out, "answers.jsonl"), JSON.stringify(row) + "\n");
-    console.log(`> ${say}\n  ${row.ok === false ? "UNEXPECTED " : ""}[${row.by}; ${row.firstWords} s to first words, ${row.seconds} s in all${row.page ? `; page ${row.page}` : ""}${row.steps.length ? `; steps ${row.steps.join(" / ")}` : ""}] ${row.answer.replace(/\s*\n\s*/g, " | ").slice(0, 700)}${row.problem ? `\n  PROBLEM ${row.problem}` : ""}${row.errors.length ? `\n  PAGE ERROR ${row.errors.join(" ; ").slice(0, 400)}` : ""}`);
+    console.log(`> ${say}\n  ${row.ok === false ? "UNEXPECTED " : ""}[${row.by}; ${row.firstWords} s to first words, ${row.seconds} s in all${row.page ? `; page ${row.page}` : ""}${row.steps.length ? `; steps ${row.steps.join(" / ")}` : ""}] ${allowed.length ? `(asked first: ${allowed.join(" / ")}) ` : ""}${late ? "(STOPPED, too slow) " : ""}${row.answer.replace(/\s*\n\s*/g, " | ").slice(0, 700)}${row.problem ? `\n  PROBLEM ${row.problem}` : ""}${row.errors.length ? `\n  PAGE ERROR ${row.errors.join(" ; ").slice(0, 400)}` : ""}`);
     if (row.page || row.ok === false) await shot(`${name}-${at + 1}`);
   }
 }
