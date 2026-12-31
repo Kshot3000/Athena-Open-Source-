@@ -4,6 +4,7 @@
  * A keyboard does the same: digits, minus, Enter, and the arrows for the player.
  */
 import { LARGEST, MOST, createScores, isYou } from "./scores-game.mjs";
+import { goalText, reachedText } from "./scores-source.mjs";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"], CROWN = "M3.500 8l4.200 3.600L12 5l4.300 6.600L20.500 8l-1.600 10H5.100z";
 
@@ -12,7 +13,7 @@ export function createScoresView(root, host) {
   const document = root.ownerDocument, scores = host.scores ?? createScores(), words = host.translate ?? (text => text), listed = host.listed ?? (names => names.join(", "));
   const ui = Object.fromEntries([...root.querySelectorAll("[data-sc]")].map(node => [node.dataset.sc, node])), rules = [...root.querySelectorAll("[data-sc-low]")];
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  let setting = false, low = false, chosen = 0, typed = "", minus = false, changed = -1;
+  let setting = false, low = false, to = 0, chosen = 0, typed = "", minus = false, changed = -1;
 
   for (const key of KEYS) { const button = make("button", "sc-key", { minus: "−", back: "⌫" }[key] ?? key); button.type = "button"; button.dataset.key = key; if (key === "minus") button.setAttribute("aria-label", "Take points away"); if (key === "back") button.setAttribute("aria-label", "Take back a digit"); ui.keys.append(button); }
 
@@ -34,12 +35,12 @@ export function createScoresView(root, host) {
   }
   function start() {
     const all = rows().map((row, at) => ({ name: row.querySelector("input").value.trim() || words(`Player ${at + 1}`), from: Number(row.dataset.from) })); setting = false;
-    if (scores.players.length) scores.change(all, low); else scores.begin(all.map(row => row.name), { low });
+    if (scores.players.length) scores.change(all, low); else scores.begin(all.map(row => row.name), { low, to });
     chosen = Math.min(chosen, scores.players.length - 1); clear(); say(); draw(); ui.board.children[chosen]?.focus({ preventScroll: true });
   }
 
   /* ---- the game ---- */
-  const say = (text = "") => { ui.said.textContent = text; }, clear = () => { typed = ""; minus = false; };
+  const say = (text = goalText(scores)) => { if (ui.said.textContent !== text) ui.said.textContent = text; }, clear = () => { typed = ""; minus = false; };
   function draw() {
     const { players, done, marks } = scores, showing = !setting && players.length > 0; ui.setup.hidden = showing; ui.game.hidden = !showing; root.toggleAttribute("data-setting", !showing);
     for (const button of rules) button.setAttribute("aria-pressed", String((button.dataset.scLow === "true") === low)); ui.start.textContent = marks.length ? "Back to the game" : "Start"; if (!showing) return;
@@ -59,9 +60,9 @@ export function createScoresView(root, host) {
   function press(key) { if (key === "minus") minus = !minus; else if (key === "back") { if (typed) typed = typed.slice(0, -1); else minus = false; } else if (typed.length < String(LARGEST).length) typed = `${typed}${key}`.replace(/^0+/, ""); say(); draw(); }
   function add() {
     const points = Number(typed) * (minus ? -1 : 1), who = chosen; if (!points) return; if (!scores.add(who, points)) return say("No more fits into this game. Finish it and start a new one.");
-    changed = who; clear(); chosen = (who + 1) % scores.players.length; host.tone?.("place"); say(isYou(scores.players[who]) ? `You have ${scores.total(who)} now.` : `${scores.players[who].name} has ${scores.total(who)} now.`); draw(); ui.board.querySelector(`[data-who="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
+    changed = who; clear(); chosen = (who + 1) % scores.players.length; host.tone?.("place"); say(`${isYou(scores.players[who]) ? "You have" : `${scores.players[who].name} has`} ${scores.total(who)} now.${reachedText(scores, listed)}`); draw(); ui.board.querySelector(`[data-who="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
   }
-  function undo() { const back = scores.undo(); if (!back) return; clear(); if (back.kind === "points") { chosen = back.who; changed = back.who; } chosen = Math.min(chosen, scores.players.length - 1); say(back.kind === "points" ? `Taken back. ${isYou(scores.players[back.who]) ? "Your score" : `The score of ${scores.players[back.who].name}`}: ${scores.total(back.who)}.` : back.kind === "end" ? "Taken back. The game goes on." : "Taken back. The last game is here again."); draw(); }
+  function undo() { const back = scores.undo(); if (!back) return; clear(); if (back.kind === "points") { chosen = back.who; changed = back.who; } chosen = Math.min(chosen, scores.players.length - 1); say(back.kind === "points" ? `Taken back. ${isYou(scores.players[back.who]) ? "Your score" : `The score of ${scores.players[back.who].name}`}: ${scores.total(back.who)}.` : back.kind === "end" ? "Taken back. The game goes on." : back.kind === "players" ? "Taken back." : "Taken back. The last game is here again."); draw(); }
   function finish() { if (!scores.finish()) return; clear(); say(); host.tone?.("answer"); draw(); ui.replay.focus({ preventScroll: true }); }
   function again() { scores.again(); chosen = 0; clear(); say("Everybody starts at zero. Undo brings the last game back."); draw(); }
 
@@ -83,11 +84,11 @@ export function createScoresView(root, host) {
 
   return {
     get isOpen() { return root.open; },
-    forget() { scores.forget(); setting = false; chosen = 0; clear(); if (root.open) setup(); },
-    /** @param wish {low} which score wins, where that was said */
+    forget() { scores.forget(); to = 0; setting = false; chosen = 0; clear(); if (root.open) setup(); },
+    /** @param wish {low, to} which score wins and how far it goes, where that was said */
     open(wish = {}) {
       clear(); say(); chosen = 0; if (!root.open) root.showModal(); if (scores.players.length) { setting = false; draw(); (scores.done ? ui.replay : ui.board.children[0]).focus({ preventScroll: true }); return; }
-      setup(); if (wish.low !== undefined) { low = wish.low; draw(); } root.querySelector("h2").focus({ preventScroll: true });
+      to = wish.to ?? 0; setup(); if (wish.low !== undefined) { low = wish.low; draw(); } root.querySelector("h2").focus({ preventScroll: true });
     },
   };
 }
