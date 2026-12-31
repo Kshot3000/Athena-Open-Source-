@@ -94,6 +94,41 @@ export function hearRoomplan(content, { region } = {}) {
   const more = /^(?:add|put in|put|give me|i need|bring) (.+?)(?: (?:to|in|into) (?:it|the room|my room|there|here))?$/.exec(text), got = more && thingsOf(more[1], metric); return got ? { add: true, ...got } : parseRoomplanRequest(content, { region });
 }
 
+/**
+ * ROOM-TALK-1: what is said right after she spoke of the plan, with the page
+ * closed or open: "add a couch", "and a coffee table", "will a queen bed fit",
+ * "rotate the couch", "what's in it", "save it".
+ * @param {{ kind?: string }|null} lately the thing her last answer was about
+ */
+export function parseRoomTalk(content, { region, lately } = {}) {
+  if (!lately) return null; const text = tidy(content).replace(/^(?:(?:and|also|plus|now|then|actually|yes|no)[, ]+)+/, "").replace(/ (?:too|as well|also)$/, ""), metric = isMetric(region); if (!text || text.length > 200) return null;
+  if (/^(?:what(?:'s| is| do i have| have i got| do we have)(?: all)? (?:in (?:it|there|the room|my room)|on (?:it|the plan))|what(?:'s| is) there|list (?:it|everything))(?: now| so far)?$/.test(text)) return { tell: true };
+  if (/^(?:save|download|export|print) (?:it|this|that|the plan|the room)(?: as (?:a|an) (?:picture|image|photo|png))?$/.test(text)) return { save: true };
+  if (/^(?:how (?:big|large) is (?:it|the room|that))$/.test(text)) return { size: true };
+  if (/^(?:add |put in )?(?:another|one more|a second)(?: one)?$/.test(text)) return lately.kind ? { add: true, things: [{ kind: lately.kind, many: 1 }], missed: [] } : null;
+  const fits = /^(?:(?:will|would|does|can|could|is there (?:still )?(?:room|space) for|do i (?:still )?have (?:room|space) for)(?: i| we)?(?: still)?(?: also)?(?: fit| get| squeeze)? )?(.+?)(?: (?:still |also )?(?:fits?|go))?(?: in(?:to)? (?:it|there|here|the room|that room))?$/.exec(tidyFit(String(content ?? "").toLowerCase().replace(/[’]/g, "'").replace(/^(?:(?:and|also|ok|okay|so|athena)[, ]+)+/, ""))), asks = /\bfits?\b|\b(?:room|space) for\b/i.test(content);
+  if (asks) { const one = fits && thingOf(fits[1].replace(/^(?:an?|my|the|our|this) (?=\d)/, ""), metric); return one ? { fit: { ...one, many: 1 }, here: true } : null; }
+  const turned = /^(?:turn|rotate|spin|flip) (?:the |my )?(.+?)(?: around| sideways)?$/.exec(text), kind = turned && !/^(?:it|that|this)$/.test(turned[1]) && thingOf(turned[1], metric)?.kind; if (kind) return { turn: true, kind };
+  const more = /^(?:and |also |plus )/i.test(flatStart(content)) && thingsOf(text, metric); if (more) return { add: true, ...more };
+  const wish = hearRoomplan(text, { region }); return wish && !wish.fit && !(wish.kind && !wish.away) && Object.keys(wish).length ? wish : null;
+}
+const flatStart = content => String(content ?? "").trim().replace(/^(?:ok|okay|yes|athena)[, ]+/i, "");
+const plural = (kind, many) => many < 2 ? known(kind) : `${many} ${thingName(kind)}${/s$/.test(kind) ? "" : "s"}`, thingName = kind => { const said = THINGS[kind].name; return said === "TV stand" ? said : said.toLowerCase(); }, listed = names => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`, upper = text => text.charAt(0).toUpperCase() + text.slice(1);
+/** What stands in a room, in words. */
+export function roomContents(room) { const many = new Map(); for (const { kind } of room.items) many.set(kind, (many.get(kind) ?? 0) + 1); return listed([...many].map(([kind, count]) => plural(kind, count))); }
+/** @param now { room, named, trouble, fits, bare } what came of it, from the page */
+export function roomTalkAnswer(wish, now, how = {}) {
+  const long = cm => showLength(cm, how), { room, named } = now;
+  if (!room) return wish.undo ? "Taken back. No room is left on the plan." : "There is no room plan yet. Say how big the room is, and I will start one.";
+  if (wish.wrong) return roomplanAnswer(wish, room, how); if (wish.tell) return room.items.length ? `In your ${named}, ${long(room.w)} by ${long(room.d)}: ${roomContents(room)}.` : `Your ${named} is ${long(room.w)} by ${long(room.d)} and still empty.`;
+  if (wish.size) return `${long(room.w)} by ${long(room.d)}.`; if (wish.save) return "Here is the plan as a picture."; if (wish.look) return wish.look === "plan" ? "Here is the plan." : "Here is the room in 3D."; if (wish.undo) return now.done === false ? "There is nothing to take back." : "Taken back.";
+  if (wish.fit) { const { kind } = wish.fit, w = wish.fit.w ?? THINGS[kind].w, d = wish.fit.d ?? THINGS[kind].d, it = `${upper(known(kind))} is ${long(w)} by ${long(d)}`; return now.fits ? `Yes. ${it}, and there is a free place for it. Say “add ${known(kind)}” to put it in.` : now.bare ? `Not with everything that stands there now. ${it}. Take something out and it fits.` : `No. ${it}, and the room is ${long(room.w)} by ${long(room.d)}.`; }
+  const stuck = now.trouble ? ` ${now.trouble}` : "";
+  if (wish.add) { const missed = wish.missed?.length ? ` I have no ${wish.missed.slice(0, 2).join(" or ")}, so take Something else for that and give it its size.` : "", counts = wish.things.map(({ kind }) => [kind, room.items.filter(one => one.kind === kind).length]), twice = counts.filter(([kind, all]) => all > (wish.things.find(one => one.kind === kind)?.many ?? 1)); return `${upper(listed(wish.things.map(({ kind, many }) => plural(kind, many))))} ${wish.things.length > 1 || wish.things[0].many > 1 ? "are" : "is"} in your ${named} now.${twice.length ? ` That makes ${listed(twice.map(([kind, all]) => plural(kind, all)))}.` : ""}${stuck}${missed}`; }
+  if (now.done === false) return `I don't see ${wish.kind ? known(wish.kind) : "that"} on the plan.`;
+  if (wish.away) { const left = wish.kind ? room.items.filter(({ kind }) => kind === wish.kind).length : 0; return left ? `One ${thingName(wish.kind)} is out. ${upper(plural(wish.kind, left))} ${left > 1 ? "are" : "is"} still there.` : `The ${wish.kind ? thingName(wish.kind) : "thing"} is out.`; } if (wish.turn) return `The ${now.kind ? thingName(now.kind) : "thing"} is turned.${stuck}`;
+  return `Your ${named} is ${long(room.w)} by ${long(room.d)} now.${stuck}`;
+}
 const known = name => { const said = THINGS[name].name; return `${/^[aeiou]/i.test(said) ? "an" : "a"} ${said === "TV stand" ? said : said.toLowerCase()}`; };
 /** @param room what is on the page now  @param how { metric, signs, locale } */
 export function roomplanAnswer(wish, room, how = {}) {

@@ -1,0 +1,159 @@
+/**
+ * RESUME-TALK-1: the resume filled in by talking. "Add my job at Target from
+ * 2019 to 2023", "cashier", "I stocked shelves and ran the register", "add
+ * skills: Excel, customer service", "take out Excel", "save it as a PDF". Such
+ * words are ordinary talk anywhere else, so they count only while the page is
+ * open, right after she spoke of it, or where the resume is named.
+ *
+ * Pure logic, no DOM and no model. Only what was said goes in, worded as it was
+ * said, and she says back what stands there now.
+ */
+import { points } from "./resume-layout.mjs";
+import { LIMITS, isEmpty, newJob, newSchool } from "./resume-store.mjs";
+
+const flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim(), same = (a, b) => flat(a).toLowerCase() === flat(b).toLowerCase();
+const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|then|please|and|also|yes|yeah|sure|athena|actually|sorry|(?:can|could|would|will) you(?: please)?)[,.! ]+)*/i, END = /(?:[, ]+(?:please|thanks|thank you|too|as well|athena))*[.!\s]*$/i;
+const NAMED = /,? (?:to|on|onto|in|into|from|off) (?:my|the) (?:r[ée]sum[ée]|cv)(?=$|[:,]| as\b)/i;
+const capital = text => text.charAt(0).toUpperCase() + text.slice(1), listed = names => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+/** "target" as Target; what has a capital of its own stays as it was written. */
+const title = text => /\p{Lu}/u.test(text) ? text : text.replace(/(^|[\s-])(\p{Ll})(?=\p{L})/gu, (_, gap, letter) => gap + letter.toUpperCase()).replace(/(?<=\S )(?:Of|The|And|At|In|For|De|La)\b/g, word => word.toLowerCase());
+const apart = text => flat(text).split(/\s*(?:[,;]\s*(?:and\s+)?|\s+and\s+|\s*&\s*)/i).map(one => one.trim()).filter(Boolean);
+
+/* ---- From when to when ---- */
+const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|spring|summer|fall|autumn|winter)", DAY = `(?:${MONTH}\\.? (?:of )?)?(?:19|20)\\d\\d`, OPEN = "(?:now|today|the present|present|present day|currently|this year|right now)";
+const SPAN = new RegExp(`(?:^|[,;]? \\(?)(?:from |between |for )?(${DAY}|${MONTH}) ?(?:to|until|till|through|and|-|–|—) ?(${DAY}|${OPEN})\\)?$`, "i"), SINCE = new RegExp(`(?:^|[,;]? \\(?)since (?:around )?(${DAY})\\)?$`, "i"), IN = new RegExp(`(?:^|[,;]? \\(?)(?:in |during |back in |class of |until )?(${DAY})\\)?$`, "i"), LONG = /(?:^|,? )for (?:about |almost |over )?((?:\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten) (?:years?|months?))$/i;
+const dayOf = text => /^(?:now|today|the|present|currently|this|right)/i.test(text) ? "present" : text.replace(/\.? of /i, " ").replace(/^\p{L}/u, letter => letter.toUpperCase());
+/** The time at the end of a sentence, and the sentence without it. */
+export function takeWhen(text) {
+  let hit; const cut = when => ({ text: text.slice(0, hit.index).replace(/[,\s]+$/, ""), when });
+  if ((hit = SPAN.exec(text))) return cut(`${dayOf(hit[1])} – ${dayOf(hit[2])}`); if ((hit = SINCE.exec(text))) return cut(`${dayOf(hit[1])} – present`); if ((hit = IN.exec(text))) return cut(dayOf(hit[1])); if ((hit = LONG.exec(text))) return cut(hit[1].replace(/^(?:a|one) /i, "1 ").toLowerCase());
+  return { text, when: "" };
+}
+const ending = when => /present/.test(when) ? 9999 : Number(when.match(/(?:19|20)\d\d/g)?.at(-1) ?? 0);
+
+/* ---- The sentences ---- */
+const FIELDS = { name: "name|full name", email: "e-?mail(?: address)?", phone: "(?:phone|cell|mobile|telephone)(?: number)?|number", place: "(?:home )?address|city|town|location", web: "website|web ?site|web address|site|linkedin(?: page| profile)?|portfolio", title: "job title|title|headline" }, fieldOf = word => Object.keys(FIELDS).find(field => new RegExp(`^(?:${FIELDS[field]})$`, "i").test(word)), WORDS = { name: "name", email: "email address", phone: "phone number", place: "address", web: "website", title: "title" };
+const LINE = new RegExp(`^(?:(?:change|correct|update|set|put|add|make) )?(?:my|the) (${Object.values(FIELDS).join("|")})(?:'s| is| to|:| as)? (?:now )?(.+)$`, "i");
+const NOT_AT = /^(?:home|night|nights|it|that|this|there|all|once|noon|work|the moment|my best|\d.*|him|her|me|you)$/i, ROLE = "(?:an? |the )?(?<role>[^,]{2,60}?)", AT = "(?<at>[^,]{2,70}?)";
+const JOBS = [
+  new RegExp(`^(?:add|put(?: in| down)?|include|enter|write(?: down)?) (?:(?:my|a|an|the|another) )?(?:(?:old|new|last|current|first|other|previous) )?(?:job|work|position|experience)(?: as ${ROLE})?(?:,|:)? (?:at|for|with) ${AT}(?:(?: as|,)(?: an?| the)? (?<role2>[^,]{2,60}))?$`, "i"),
+  new RegExp(`^(?:i|we) (?:also )?(?:worked|work|have worked|'ve worked|used to work|have been working|'ve been working|am working|'m working)(?: there)?(?: as ${ROLE})? (?:at|for|with) ${AT}(?: as(?: an?| the)? (?<role2>[^,]{2,60}))?$`, "i"),
+  new RegExp(`^i (?:was|am|'m|have been|'ve been|used to be) (?:also )?(?:an? |the )?(?<role>[^,]{2,60}?) (?:at|for|with) ${AT}$`, "i"),
+  new RegExp(`^(?:add|put(?: in| down)?|include) (?:an? |the )?(?<role>[^,]{2,60}?) (?:at|for) ${AT}$`, "i"),
+];
+const PLACE_TO_LEARN = "[^,]*\\b(?:school|college|university|academy|institute|high|elementary|tech|polytechnic|seminary|conservatory|uni|community college)\\b[^,]*|(?:[A-Z]{3,5}|MIT)";
+const SCHOOLS = [
+  new RegExp(`^(?:add|put(?: in| down)?|include) (?:(?:my|a|the) )?(?:school|education|college|university|high school|degree|diploma)(?:,|:)? (?<what>)(?<at>.{2,90})$`, "i"),
+  new RegExp(`^(?:i )?(?:also )?(?:graduated|graduate|got my diploma)(?: from| at)? (?<at>${PLACE_TO_LEARN})(?: with (?:an? |my )?(?<what>[^,]{2,80}))?$`, "i"),
+  new RegExp(`^i (?:also )?(?:went to|attended|attend|go to|am at|'m at|finished|studied at) (?<at>${PLACE_TO_LEARN})(?: (?:for|and studied|studying|and got (?:an? |my )) ?(?<what>[^,]{2,80}))?$`, "i"),
+  new RegExp(`^i (?:studied|study|am studying|'m studying|majored in) (?<what>[^,]{2,80}?) at (?<at>[^,]{2,80})$`, "i"),
+  new RegExp(`^(?:i (?:also )?(?:have|got|earned|hold|did|'ve got|received)|add) (?:an? |my )?(?<what>[^,]*\\b(?:degree|diploma|ged|bachelor'?s?|master'?s?|associate'?s?|certificate|certification|license|phd|doctorate|mba|course)\\b[^,]*?)(?: (?:from|at) (?<at>[^,]{2,80}))?$`, "i"),
+];
+const LISTS = [["skills", /^(?:(?:add|include|put in|put|write|list)(?: the| my| these| some| a)? skills?(?: too)?|(?:my|the) skills (?:are|include)|skills?)(?::|,| like| such as)? (.+)$/i], ["skills", /^(?:add|include|put) (.+?) (?:as (?:an? |my )?(?:new )?skills?|(?:to|under|in|into) (?:my |the )?skills)$/i], ["skills", /^i(?:'m| am) (?:really |very |also |pretty )?(?:good|great|skilled|experienced|strong) (?:at|with|in) (.+)$/i],
+  ["languages", /^(?:(?:add|include|put in|put)(?: the| my)? languages?|(?:my|the) languages (?:are|include)|languages?)(?::|,)? (.+)$/i], ["languages", /^i (?:also )?speak (.+)$/i]];
+const ABOUT = /^(?:(?:add|write|put(?: in)?|use) )?(?:(?:a|an|my|the|this(?: as my)?) )?(?:summary|profile|about me|objective|introduction)(?: is)?(?::| that says| saying)? (.{8,})$/i, MORE = /^(?:and|also|plus|add|add also|include)[ :]+(.+)$/i;
+const BACK = /^(?:undo|undo (?:that|it|this)|take (?:that|it) back|scratch that|put (?:it|that) back)$/i, OUT = /^(?:remove|delete|take out|take off|take|drop|erase|get rid of) (?:(?:my|the) )?(.+?)(?: (?:out|off|away))?$/i;
+const TELL = /^(?:what(?:'s| is| do i have| have (?:i|we|you)(?: got)?)(?: written)?(?: (?:on|in))? (?:it|there|(?:my|the) (?:resume|cv))(?: so far| now)?|what(?:'s| is) (?:on|in) (?:it|there)(?: so far| now)?|read (?:it|(?:my|the) (?:resume|cv))(?: back)?(?: to me)?|what do we have(?: so far)?|what(?:'s| is) (?:still )?missing(?: (?:on|in|from) it)?|what else(?: do (?:you|we|i) need)?|what(?:'s| is) next)\??$/i;
+const SAVE = /^(?:(?:save|download|export|print|store|turn|make|give me|send me)(?: (?:it|this|that|(?:my|the) (?:resume|cv)|a copy))?|i(?:'d like| want| need)(?: it)?)(?: (?:as|in|into|to|for))?(?: (?:a|an))?(?: (pdf|word|word document|word file|docx|document|file))?(?: file| format| document)?$/i, LOOK = /^(?:make it(?: look)?|use(?: the)?|change it to|change the (?:look|style|design|template) to|try(?: the)?|switch to(?: the)?|i (?:want|like) the)(?: more| a bit more)? (modern|classic|bold|strong)(?: (?:look|style|design|one|template))?$/i, SHOW = /^(?:show(?: me)?|open|let me see|see)(?: (?:it|that|my resume|the resume|the page))?$/i;
+const DID = /^(?:there,? |at (?<at>[^,]{2,60}?),? )?(?:i|we) (?:also |mostly |mainly |usually )?(?!(?:'m|am|was|were|think|want|need|wanna|don'?t|didn'?t|love|like|hate|guess|mean|know|can'?t|have|had|would|will|could|should|feel|just|forgot|live|speak|went|got)\b)(?<did>\p{L}.+)$/iu, WORK = /^(?:\p{L}+(?:ed|ing)|ran|sold|led|kept|made|built|took|taught|drove|wrote|did|gave|held|cut|set|met|oversaw|brought|bought|found|won|grew)\b/iu;
+
+/** "stocked shelves, trained new people and ran the register" as single lines */
+function lines(text) { const said = flat(text).replace(/[.\s]+$/, ""); return (/[,;.]/.test(said) ? said.split(/\s*[,;.]\s*(?:and\s+)?/i).flatMap((one, at, all) => at === all.length - 1 ? one.split(/\s+and (?:i )?(?=\p{L}+(?:ed|ing)\b|ran |sold |led |kept |made |built |took |taught )/iu) : [one]) : said.split(/\s+and (?:i )?(?=\p{L}+(?:ed|ing)\b|ran |sold |led |kept |made |built |took |taught )/iu)).map(one => one.replace(/^i /i, "").trim()).filter(Boolean).map(capital); }
+
+/**
+ * What a sentence says about the resume, or null.
+ * @param {object} resume what stands in it now
+ * @param {{ list?: string, job?: number, ask?: string, last?: object, before?: object }|null} lately what her last answer about it was
+ */
+export function parseResumeTalk(content, resume, lately) {
+  if (!Array.isArray(resume?.jobs)) return null;
+  const raw = flat(content); if (!raw || raw.length > 900) return null; const named = NAMED.test(raw) || /\b(?:my|the) (?:r[ée]sum[ée]|cv)\b/i.test(raw), here = lately ?? (named ? {} : null); if (!here) return null;
+  const text = raw.replace(NAMED, "").replace(START, "").replace(END, "").trim(); if (!text) return null; let m;
+  if (BACK.test(text)) return here.before ? { do: "undo" } : null; if (TELL.test(text) || TELL.test(raw.replace(START, ""))) return { do: "tell", missing: /missing|else|next/i.test(text) }; if ((m = LOOK.exec(text))) return { do: "look", look: m[1].toLowerCase().replace("strong", "bold") }; if (SHOW.test(text)) return { do: "show" };
+  if ((m = SAVE.exec(text)) && (m[1] || /^(?:save|download|export|print)/i.test(text))) return { do: "save", kind: /^(?:word|docx|document)/i.test(m[1] ?? "") ? "word" : "pdf" };
+  if (/\?$/.test(raw) || /^(?:who|how|what|when|where|why|which|is|are|does|do|did|can|could|remind|set|play|call|open|tell|show|search|find|look|turn)\b/i.test(text)) return null;
+
+  // Several of the lines at the top in one breath: "my email is … and my phone number is …".
+  const parts = text.split(/(?:,| and|, and|\.) (?=(?:my|i live in|the) (?!skills))/i), rows = parts.map(part => lineOf(part, here)); if (rows.every(Boolean)) return { do: "lines", rows };
+  for (const [list, shape] of LISTS) if ((m = shape.exec(text))) { const items = itemsOf(m[1]); if (items) return { do: "list", list, items }; }
+  if ((m = ABOUT.exec(text))) return { do: "about", text: capital(m[1]) };
+
+  const { text: rest, when } = takeWhen(text);
+  for (const shape of SCHOOLS) if ((m = shape.exec(rest))) { let { what = "", at = "" } = m.groups; const cut = !what && /^(.*?),? (?:from|at) (.+)$|^(.+?), (.+)$/i.exec(at); if (cut && !new RegExp(`^(?:${PLACE_TO_LEARN})$`).test(at)) [what, at] = cut[1] ? [cut[1], cut[2]] : [cut[4], cut[3]]; if (!NOT_AT.test(at)) return { do: "school", what: capital(what.trim()), at: at ? title(at.replace(/^the /i, "")) : "", when }; }
+  for (const shape of JOBS) if ((m = shape.exec(rest))) { const { at, role = m.groups.role2 ?? "" } = m.groups, plain = role || m.groups.role2 || ""; if (!NOT_AT.test(at) && !/\b(?:list|calendar|reminders?|cart)\b/i.test(at)) return { do: "job", role: capital(plain.trim()), at: title(at.replace(/^the /i, "")), when }; }
+
+  // What she asked for just now.
+  const job = resume.jobs[here.job];
+  if (job && here.ask === "role" && (m = /^(?:(?:i was|i am|i'm|it was|as|my (?:job|title|role) was) )?(?:an? |the )?([\p{L}][\p{L} '&/-]{2,50})$/iu.exec(text)) && m[1].split(" ").length < 6 && !/^(?:no|nope|nothing|skip|later|thanks|never mind|not now|yes|okay)\b/i.test(m[1])) return { do: "role", at: here.job, role: capital(m[1]) };
+  if (job && !rest && when) return { do: "when", at: here.job, when };
+  if (job && (m = /^(?:change (?:it|that|the dates?|the years?) to|it was|make it|no,?) ?(.*)$/i.exec(rest)) && !m[1] && when) return { do: "when", at: here.job, when };
+  if ((m = /^(?:change|make) (?:my|the) (?:job|title|role|position)(?: (?:at|for) (.+?))? to (?:an? )?(.{2,60})$/i.exec(text))) { const at = m[1] ? resume.jobs.findIndex(one => same(one.at, m[1])) : here.job; if (resume.jobs[at]) return { do: "role", at, role: capital(m[2]) }; }
+  if ((m = DID.exec(text) ?? (here.ask === "did" && WORK.test(text) ? { groups: { did: text } } : null))) { const at = m.groups.at ? resume.jobs.findIndex(one => same(one.at, m.groups.at)) : here.job; if (resume.jobs[at] && WORK.test(m.groups.did)) return { do: "did", at, lines: lines(m.groups.did) }; }
+  if (here.list && (m = MORE.exec(raw.replace(END, "")))) { const items = itemsOf(m[1]); if (items) return { do: "list", list: here.list, items }; }
+  if ((m = OUT.exec(text))) { const what = /^(?:it|that|this|that one)$/i.test(m[1]) ? here.last : find(resume, m[1]); return what ? { do: "out", what } : named ? { do: "nothing", name: m[1] } : null; }
+  return null;
+}
+function lineOf(part, here) {
+  let m; const said = part.trim();
+  if ((m = /^(?:my email(?: address)?(?: is|:)? )?([^\s@,]+@[^\s@,]+\.[^\s@,.]{2,})$/i.exec(said))) return { field: "email", value: m[1] };
+  if ((m = /^i (?:live|am living|'m living|am based|'m based) in (.{2,80})$/i.exec(said))) return { field: "place", value: title(m[1]) };
+  if ((m = /^(?:i'm|i am) (?:applying|looking) for (?:an? |the )?(.{2,60}?)(?: (?:job|position|role))$/i.exec(said))) return { field: "title", value: capital(m[1]) };
+  if ((m = LINE.exec(said))) {
+    const field = fieldOf(m[1]); let value = m[2].trim().replace(/^(?:called|named) /i, ""); if (/^(?:is|was|not|the same|at|in|on|very|so|too|right|wrong|missing)\b/i.test(value)) return null;
+    if (field === "email" && !/^\S+@\S+\.\S{2,}$/.test(value = value.replace(/ at /i, "@").replace(/ dot /gi, ".").replace(/\s+/g, ""))) return null; if (field === "phone" && value.replace(/\D/g, "").length < 7) return null; if (field === "web" && !/\w\.\w/.test(value)) return null;
+    if (field === "name" && (value.split(" ").length > 5 || /\d/.test(value))) return null; return { field, value: field === "name" || field === "place" ? title(value) : field === "title" ? capital(value) : value };
+  }
+  return here.ask === "name" && (m = /^(?:i'm |i am |it's )?(\p{L}[\p{L}'.-]+(?: \p{L}[\p{L}'.-]*){0,3})$/iu.exec(said)) && (/^\p{Lu}/u.test(m[1])) ? { field: "name", value: title(m[1]) } : null;
+}
+function itemsOf(text) { const items = apart(text).map(one => one.replace(/^(?:an? |the |some |my )/i, "")).filter(one => one.length > 1 && one.length < 60); return items.length && items.length < 25 && !items.some(one => /^(?:to|that|it|this|not|i|you|we)\b/i.test(one)) ? items.map(one => capital(one)) : null; }
+const entries = text => String(text ?? "").split(/[\n,;]+/).map(flat).filter(Boolean);
+/** What is meant by "Excel", "the Target job" or "my phone number". */
+function find(resume, said) {
+  const word = flat(said).replace(/^(?:my|the) /i, ""), bare = word.replace(/ (?:job|position|one|skill|school|language)$/i, ""), field = fieldOf(word);
+  for (const list of ["skills", "languages"]) { const hit = entries(resume[list]).find(one => same(one, bare)); if (hit) return { list, value: hit }; }
+  for (const [list, keys] of [["jobs", ["at", "role"]], ["schools", ["at", "what"]]]) { const hits = resume[list].filter(one => keys.some(key => one[key] && same(one[key], bare))); if (hits.length === 1) return { list, at: resume[list].indexOf(hits[0]) }; }
+  if (/^(?:summary|profile|about me)$/i.test(word) && resume.about) return { field: "about" }; return field && resume[field] ? { field } : null;
+}
+
+/* ---- Doing it ---- */
+const jobLine = one => [one.role, one.at].filter(Boolean).join(" at ") + (one.when ? `, ${one.when}` : ""), schoolLine = one => [one.what, one.at].filter(Boolean).join(", ") + (one.when ? `, ${one.when}` : "");
+const written = one => Object.values(one).some(value => value.trim());
+/** Newest first, as a resume is read; an empty card gives way. @returns the list and where the new one stands */
+function placeIn(list, one) { const kept = list.filter(written), end = ending(one.when), at = end ? kept.findIndex(each => ending(each.when) && ending(each.when) < end) : -1, spot = at < 0 ? kept.length : at; return [[...kept.slice(0, spot), one, ...kept.slice(spot)], spot]; }
+
+/**
+ * @param store createResume()'s
+ * @returns {{ text: string, open?: boolean, save?: string, lately: object }}
+ */
+export function answerResumeTalk(wish, store, { owner = "", lately = null } = {}) {
+  const was = store.now, base = !was.name.trim() && owner && wish.do !== "undo" ? { ...was, name: owner } : was; let kept = true;
+  const keep = next => { kept = store.keep({ ...base, ...next }); }, told = (text, more = {}) => ({ text: kept ? text : `${text} There is no room to keep it. Save it as a file before you close Athena.`, lately: { ...(store.now === was ? {} : { before: was }), ...more } });
+  /** What is still missing on one job, as one question at a time. */
+  const next = (at, job) => !job.role ? [" What was your job there?", "role"] : !job.did.trim() ? [" What did you do there? Say it in your own words.", "did"] : ["", ""];
+  switch (wish.do) {
+    case "undo": store.keep(lately.before); return { text: "Taken back.", lately: {} };
+    case "show": return { ...told(isEmpty(was) ? "Here is your resume page." : "Here is your resume, as it stands."), open: true };
+    case "save": { if (!base.name.trim()) return told("First your name. What should stand at the top?", { ask: "name", then: wish.kind }); if (isEmpty({ ...base, name: "" })) return told("There is only your name on it so far. Tell me where you worked, for example “I was a cashier at Target from 2019 to 2023”."); if (base !== was) keep({}); return { ...told(`Here it is as a ${wish.kind === "pdf" ? "PDF" : "Word file"}. Read it once before you send it.`), open: true, save: wish.kind }; }
+    case "look": keep({ look: wish.look }); return { ...told(`It has the ${wish.look === "bold" ? "strong" : wish.look} look now.`), open: true };
+    case "tell": {
+      const { jobs, schools } = was, filled = jobs.filter(written), learned = schools.filter(written), missing = [!was.name.trim() && "your name", !was.phone.trim() && !was.email.trim() && "a phone number or an email address", !filled.length && "a job", !learned.length && "your school", !was.skills.trim() && "skills"].filter(Boolean);
+      if (wish.missing && !isEmpty(was)) return told(missing.length ? `Still missing: ${listed(missing)}.` : "Nothing a resume needs is missing. Read it once, then say “save it as a PDF”.", { ask: was.name.trim() ? "" : "name" });
+      if (isEmpty(was)) return told("Your resume is still empty. Tell me your name, where you worked and what you can do, one sentence at a time."); const rows = [[was.name, was.title].filter(Boolean).join(", "), [was.email, was.phone, was.place, was.web].filter(Boolean).join(", "), ...filled.map(one => `${jobLine(one)}${one.did.trim() ? `: ${points(one.did).join(", ")}` : ""}`), ...learned.map(schoolLine), was.skills && `Skills: ${entries(was.skills).join(", ")}`, was.languages && `Languages: ${entries(was.languages).join(", ")}`].filter(Boolean);
+      return told(`On your resume:\n\n${rows.map(row => `- ${row}`).join("\n")}${missing.length ? `\n\nStill missing: ${listed(missing)}.` : ""}`, { ask: was.name.trim() ? "" : "name" });
+    }
+    case "lines": { keep(Object.fromEntries(wish.rows.map(({ field, value }) => [field, value]))); if (lately?.then && store.now.name) return answerResumeTalk({ do: "save", kind: lately.then }, store); return told(wish.rows.length > 1 ? `On your resume now: ${listed(wish.rows.map(({ field }) => store.now[field]))}.` : `Your ${WORDS[wish.rows[0].field]} on your resume: ${store.now[wish.rows[0].field]}.`, { last: { field: wish.rows.at(-1).field } }); }
+    case "about": keep({ about: wish.text }); return told("That stands at the top of your resume now, as your profile.", { last: { field: "about" } });
+    case "list": { const had = entries(base[wish.list]), fresh = wish.items.filter(one => !had.some(each => same(each, one))), all = [...had, ...fresh].join(", "); if (!fresh.length) return told(`${listed(wish.items)} ${wish.items.length === 1 ? "is" : "are"} on your resume already.`, { list: wish.list }); if (all.length > LIMITS.list) return told(`There is no more room under ${capital(wish.list)}. Take something out first.`, { list: wish.list }); keep({ [wish.list]: all }); return told(`Under ${capital(wish.list)}: ${all}.`, { list: wish.list, last: { list: wish.list, value: fresh.at(-1) } }); }
+    case "job": {
+      const { role, at, when } = wish, open = base.jobs.findIndex(one => same(one.at, at) && (!one.role || !role || same(one.role, role)) && (!one.when || !when || one.when === when));
+      if (open >= 0) { const one = { ...base.jobs[open], ...(role && { role }), ...(when && { when }) }; keep({ jobs: base.jobs.map((each, nr) => nr === open ? one : each) }); const [more, ask] = next(open, one); return told(`On your resume now: ${jobLine(one)}.${more}`, { job: open, ask, last: { list: "jobs", at: open } }); }
+      if (base.jobs.filter(written).length >= LIMITS.jobs) return told(`A resume here holds ${LIMITS.jobs} jobs. Take one out first.`); const one = { ...newJob(), role, at, when }, [jobs, spot] = placeIn(base.jobs, one); keep({ jobs }); const [more, ask] = next(spot, one); return told(`On your resume now: ${jobLine(one)}.${more}`, { job: spot, ask, last: { list: "jobs", at: spot } });
+    }
+    case "role": case "when": { const one = { ...base.jobs[wish.at], [wish.do]: wish[wish.do] }; keep({ jobs: base.jobs.map((each, nr) => nr === wish.at ? one : each) }); const [more, ask] = next(wish.at, one); return told(`On your resume now: ${jobLine(one)}.${more}`, { job: wish.at, ask, last: { list: "jobs", at: wish.at } }); }
+    case "did": { const one = base.jobs[wish.at], did = [...points(one.did), ...wish.lines].join("\n"); if (did.length > LIMITS.did) return told("There is no more room under that job."); keep({ jobs: base.jobs.map((each, nr) => nr === wish.at ? { ...one, did } : each) }); return told(`Under ${one.at || one.role}: ${points(did).join(", ")}. On the page, “Word it better” polishes it.`, { job: wish.at, ask: "did", last: { list: "jobs", at: wish.at } }); }
+    case "school": { const one = { ...newSchool(), what: wish.what, at: wish.at, when: wish.when }, open = base.schools.findIndex(each => each.at && same(each.at, one.at) && (!each.what || !one.what || same(each.what, one.what))); if (open >= 0) { const whole = { ...base.schools[open], ...(one.what && { what: one.what }), ...(one.when && { when: one.when }) }; keep({ schools: base.schools.map((each, nr) => nr === open ? whole : each) }); return told(`On your resume now: ${schoolLine(whole)}.`, { last: { list: "schools", at: open } }); } if (base.schools.filter(written).length >= LIMITS.schools) return told(`A resume here holds ${LIMITS.schools} schools. Take one out first.`); const [schools, spot] = placeIn(base.schools, one); keep({ schools }); return told(`On your resume now: ${schoolLine(one)}.`, { last: { list: "schools", at: spot } }); }
+    case "nothing": return told(`I found no ${wish.name} on your resume.`);
+    case "out": { const { list, field, at, value } = wish.what; if (field) { keep({ [field]: "" }); return told(`Your ${WORDS[field] ?? "profile"} is off your resume.`); } if (value) { keep({ [list]: entries(base[list]).filter(one => !same(one, value)).join(", ") }); return told(`${value} is off your resume.`, { list }); } const gone = base[list][at]; if (!gone) return told("That is not on your resume any more."); keep({ [list]: base[list].filter((_, nr) => nr !== at) }); return told(`${list === "jobs" ? jobLine(gone) : schoolLine(gone)}: that is off your resume.`); }
+  }
+  return told("");
+}

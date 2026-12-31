@@ -138,7 +138,7 @@ export function listTalk(raw, text, { book, last, those = [], known = false, cal
   if (START.test(text)) return { do: "start", name: "", items: [] };
   const mine = name => { const list = book.find(name); return list && list !== SHOPPING && list !== TODO ? list : null; };
   if ((m = RENAME.exec(text)) && mine(m[1])) return { do: "rename", list: mine(m[1]), name: m[2] };
-  if (last && mine(book.nameOf(last)) && (m = RENAME_IT.exec(text))) return { do: "rename", list: last, name: m[1] };
+  if (last && (mine(book.nameOf(last)) || /^rename/i.test(text)) && (m = RENAME_IT.exec(text))) return { do: "rename", list: last, name: m[1] };
   if ((m = DROP.exec(text)) && mine(m[1])) return { do: "drop", list: mine(m[1]) };
 
   // Right after the shopping list, the thing alone is enough: "cheese", "milk eggs bread", "apples too".

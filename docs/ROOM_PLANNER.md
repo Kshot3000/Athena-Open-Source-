@@ -3,6 +3,7 @@
 A room to scale, with its furniture, before anything heavy is carried. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Room planner** under **Create**.
 
 - "Plan my living room, 12 by 14 feet", "Lay out my bedroom", "Design a 10x12 bedroom with a queen bed and a desk"
+- Right after that, with the page open or closed: "Add a couch", "And a coffee table", "Another one", "Will a queen bed fit?", "Rotate the couch", "Take out the coffee table", "Make the room 14 by 15", "What's in it?", "Undo that", "Save it". A change opens the page, a question is answered in the chat. English only
 - "Will a queen bed fit in a 10 by 10 room?", "Is there room for a piano in a 10 by 12 living room?"
 - In the app's other languages too: "Plane mein Wohnzimmer, 3 mal 4 Meter", "Planifica mi dormitorio de 3 por 4 metros"
 - While the page is open and she listens: "add a sofa", "take the plant away", "turn it", "make it 12 by 16", "show it in 3D", "stand inside", "back to the plan", "undo"
