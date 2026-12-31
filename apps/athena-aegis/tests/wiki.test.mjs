@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_PACK, articleParts, parseWikiRequest, passagesForModel, readArticle, readHits, readPassages } from "../ui/wiki-source.mjs";
+import { WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_PACK, articleParts, parseWikiRequest, passagesForModel, readArticle, readHits, readPassages, snippetText } from "../ui/wiki-source.mjs";
 import { packText, readPack } from "../ui/packs.mjs";
 import { parsePackRequest } from "../ui/pack-ask.mjs";
 import { planAgentToolCall, runAgentTool } from "../ui/agent-tools.mjs";
@@ -64,4 +64,10 @@ test("nothing downloads by itself, and nothing here goes online", () => {
   assert.doesNotMatch(view, /fetch\(|localStorage|innerHTML/); assert.doesNotMatch(read("../src-tauri/src/encyclopedia.rs") + read("../src-tauri/src/encyclopedia_shelf.rs"), /reqwest|TcpStream/);
   const app = read("../ui/app.js"), at = app.indexOf("parseWikiRequest(asked)"); assert.ok(at > 0 && at < app.indexOf("parseWorldRequest(asked)"));
   assert.doesNotMatch(read("../src-tauri/src/profiles.rs").match(/CHILD_MAY[\s\S]*?\];/)[0], /encyclopedia/, "it holds grown-up articles");
+});
+
+test("footnote marks never reach the reader, and a cut opening says so (WIKI-LOOK-1)", () => {
+  assert.deepEqual(articleParts('It is different.<ref>Wald, R. 1992.</ref> It is old.<ref name="a"/>').map(p => p.text), ["It is different. It is old."]);
+  assert.deepEqual(articleParts("One <ref>open, never closed.").map(p => p.text), ["One <ref>open, never closed."]);
+  assert.equal(snippetText("A city.\nIt began,"), "A city. It began…"); assert.equal(snippetText("A city."), "A city."); assert.equal(snippetText(""), "");
 });

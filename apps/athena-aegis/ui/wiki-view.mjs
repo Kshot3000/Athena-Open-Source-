@@ -5,9 +5,12 @@
  * nothing is fetched before the owner presses Download.
  */
 import { createEta, packReady, percent, progressText, sizeText, timeText } from "./packs.mjs";
-import { WIKI_DATE, WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_FULL_DATE, WIKI_PACK, articleParts, readArticle, readHits } from "./wiki-source.mjs";
+import { WIKI_DATE, WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_FULL_DATE, WIKI_PACK, articleParts, readArticle, readHits, snippetText } from "./wiki-source.mjs";
 
-const START = ["Black hole", "Ancient Egypt", "Octopus", "Leonardo da Vinci", "Volcano", "Northern lights", "Samurai", "Chocolate"];
+// Each has a picture in assets/topics (release/ability_pictures.mjs draws them).
+const START = [["Black hole", "black-hole"], ["Ancient Egypt", "ancient-egypt"], ["Octopus", "octopus"], ["Leonardo da Vinci", "leonardo-da-vinci"], ["Volcano", "volcano"], ["Northern lights", "northern-lights"], ["Samurai", "samurai"], ["Chocolate", "chocolate"]];
+/** A big first letter is two lines high, so only a longer opening gets one. */
+const LONG_OPENING = 170;
 const number = n => n.toLocaleString("en-US");
 
 export function createWiki(root, host) {
@@ -18,15 +21,21 @@ export function createWiki(root, host) {
   const say = (words, tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
 
   function draw() {
-    root.dataset.stage = !ready ? "get" : article ? "read" : "start"; ui.back.hidden = !past.length; ui.form.hidden = !ready;
-    ui.none.textContent = ready ? hits.length ? "" : "What you search for shows here." : "";
-    ui.list.replaceChildren(...hits.map(hit => { const row = make("li"), pick = button("", () => void read(hit.id)); pick.className = "pulse-story"; pick.setAttribute("aria-pressed", String(hit.id === article?.id)); pick.append(make("strong", "", hit.title), make("small", "", hit.snippet)); row.append(pick); return row; }));
+    root.dataset.stage = !ready ? "get" : article ? "read" : "start"; ui.back.hidden = !article; ui.form.hidden = !ready;
+    // With nothing found there is no list to show, and the page has the room.
+    root.toggleAttribute("data-found", ready && hits.length > 0); ui.browse.hidden = !hits.length; if (!hits.length) root.removeAttribute("data-browse"); if (root.open && ready && !article) topics();
+    ui.list.replaceChildren(...hits.map(hit => { const row = make("li"), pick = button("", () => void read(hit.id)); pick.className = "pulse-story"; pick.setAttribute("aria-pressed", String(hit.id === article?.id)); pick.append(make("strong", "", hit.title), make("small", "", snippetText(hit.snippet))); row.append(pick); return row; }));
     ui.count.textContent = ready ? `${number(articles)} articles, on this device` : "";
     ui.size.textContent = host.native() || !looked ? "" : "Wikipedia with no internet needs the installed Athena app.";
     // One place shows the work: the page the owner is on.
     (ready ? ui.more : ui.offers).after(ui.work); ui.work.hidden = !busy; ui.pause.hidden = busy !== "download";
     const open = busy ? [] : packs.filter(p => !packReady(p) && !(full && p.id === WIKI_PACK));
     ui.offers.replaceChildren(...ready ? [] : open.map(offer)); ui.more.replaceChildren(...ready ? open.map(offer) : []);
+  }
+  /** The topics, drawn when the page is first open, so starting Athena loads none of it. */
+  function topics() {
+    if (ui.starters.childElementCount) return;
+    ui.starters.replaceChildren(...START.map(([words, file]) => { const card = button("", () => void ask(words)), picture = make("img"); picture.src = `assets/topics/${file}.webp`; picture.alt = ""; picture.width = 480; picture.height = 300; picture.decoding = "async"; card.append(picture, make("span", "", words)); return card; }));
   }
   /** What one Wikipedia holds and takes, and the button that gets it. */
   function offer(pack, n) {
@@ -59,8 +68,8 @@ export function createWiki(root, host) {
   function hush() { if (talking) { talking = 0; host.hush(); ui.speak.textContent = "Read aloud"; } }
   function show(next) {
     hush(); article = next; ui.title.textContent = next.title; const parts = articleParts(next.text), heads = [];
-    ui.words.replaceChildren(...parts.map(part => { const node = make(part.kind === "heading" ? "h4" : "p", part.kind === "item" ? "wiki-item" : "", part.text); if (part.kind === "heading") heads.push(node); return node; }));
-    ui.parts.replaceChildren(...heads.slice(0, 12).map(node => button(node.textContent, () => node.scrollIntoView({ behavior: host.motion() ? "smooth" : "auto", block: "start" })))); ui.parts.hidden = heads.length < 2;
+    ui.words.replaceChildren(...parts.map(part => { const node = make(part.kind === "heading" ? "h4" : "p", part.kind === "item" ? "wiki-item" : part === parts[0] && part.text.length >= LONG_OPENING ? "wiki-opening" : "", part.text); if (part.kind === "heading") heads.push(node); return node; }));
+    ui.parts.replaceChildren(...heads.slice(0, 12).map(node => button(node.textContent, () => node.scrollIntoView({ behavior: host.motion() ? "smooth" : "auto", block: "start" })))); ui.parts.hidden = heads.length < 2; ui.parts.scrollLeft = 0;
     ui.source.textContent = next.full ? `English Wikipedia, ${WIKI_FULL_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.` : `Simple English Wikipedia, ${WIKI_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.`; draw(); ui.paper.scrollTop = 0;
   }
   async function read(id, { keep = true } = {}) {
@@ -78,9 +87,8 @@ export function createWiki(root, host) {
   }
 
   ui.form.addEventListener("submit", event => { event.preventDefault(); void ask(ui.field.value); }); ui.pause.addEventListener("click", () => void host.packs.pause()); ui.surprise.addEventListener("click", () => void surprise()); ui.speak.addEventListener("click", () => void speak());
-  ui.back.addEventListener("click", () => { const id = past.pop(); if (id !== undefined) void read(id, { keep: false }); }); ui.ask.addEventListener("click", () => { if (article) { const { title } = article; root.close(); host.ask(title); } });
+  ui.back.addEventListener("click", () => { const id = past.pop(); if (id !== undefined) { void read(id, { keep: false }); return; } turn++; hush(); article = null; hits = []; ui.field.value = ""; say(""); draw(); ui.starters.firstElementChild?.focus({ preventScroll: true }); }); ui.ask.addEventListener("click", () => { if (article) { const { title } = article; root.close(); host.ask(title); } });
   ui.browse.addEventListener("click", () => ui.browse.setAttribute("aria-pressed", String(root.toggleAttribute("data-browse")))); ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { hush(); turn++; });
-  ui.starters.replaceChildren(...START.map(words => button(words, () => void ask(words))));
 
   /** Opens the view. Returns the words that stay in the conversation. */
   async function open({ action = "open", about = "" } = {}) {
