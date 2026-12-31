@@ -5,6 +5,8 @@ Sudoku with four levels and hints that explain themselves. Ask for it in the cha
 - "Play sudoku", "Give me a hard sudoku", "An easy sudoku for kids"
 - In the app's other languages too: "Vamos a jugar al sudoku", "Lass uns Sudoku spielen"
 
+Then in the chat, right after it: "give me a hint", "make it harder", "undo that", "a new one" (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## How it goes
 
 - Every puzzle has exactly one solution and never needs a guess.

@@ -219,6 +219,7 @@ import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createScoresView } from "./scores-view.mjs";
 import { createWheel } from "./wheel-logic.mjs";
 import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext } from "./page-next.mjs";
+import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
 import { hearWheel, parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
 import { createWheelView } from "./wheel-view.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
@@ -4189,7 +4190,7 @@ function handleMarketsRequest(request,content,t,options={}){
   message.content=said||(outcome==="searching"?"Looking that up…"
     :outcome==="asked"?"I opened Markets. Press Look it up there and I'll check the live source."
     :"I opened Markets, but nothing was looked up. The view says why.");
-  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);viewLately.set(message,request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -4246,7 +4247,7 @@ function handleNowRequest(request,content,t,options={}){
   message.content=outcome==="searching"||outcome==="scene"?"Looking that up…"
     :outcome==="asked"?"I opened Right now. Press Look it up there and I'll check the live source."
     :"I opened Right now, but nothing was looked up. The view says why.";
-  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);viewLately.set(message,request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -4570,7 +4571,7 @@ const molecules=createMolecules($("molecules"),{
 $("nav-molecules").addEventListener("click",()=>{closeMenu();molecules.open();});
 function handleMoleculeRequest(request,content,t,options={}){
   const now=new Date(),reply=molecules.open(request,{tell:true});
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"molecule"});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"molecule"});viewLately.set(t.messages.at(-1),{id:request.id});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -4618,7 +4619,7 @@ const graphs=createGraphs($("graphs"),{
 $("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
 function handleGraphRequest(request,content,t,options={}){
   const now=new Date(),reply=graphs.open(request,{tell:true});
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});viewLately.set(t.messages.at(-1),{formula:request.problem?"":request.formula});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -4774,7 +4775,7 @@ const solar=createSolarSystem($("solar"),{
 $("nav-solar").addEventListener("click",()=>{closeMenu();solar.open();});
 function handleSolarRequest(request,content,t,options={}){
   const now=new Date(),reply=solar.open(request,{tell:true});
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"solar"});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"solar"});viewLately.set(t.messages.at(-1),{body:request.body});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -5474,7 +5475,8 @@ const flashView=createFlashView($("flash"),{flash,own:language,now:()=>new Date(
 /** FLASH-TALK-1: what her last answer about flash cards was about. */
 const flashLately=new WeakMap();
 /** What the code and the password on the page were asked to be, by her answer. Never the secrets themselves. */
-const farLately=new WeakMap(),qrLately=new WeakMap(),passwordLately=new WeakMap();
+/** What a view showed, by her answer: { formula }, { body }, { id } or the prices asked for. */
+const viewLately=new WeakMap(),farLately=new WeakMap(),qrLately=new WeakMap(),passwordLately=new WeakMap();
 $("nav-flash").addEventListener("click",()=>{closeMenu();flashView.open();});
 // SOLITAIRE-1: deals that can all be won, and hints that lie on a way to win.
 const solitaireView=createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)});
@@ -6166,6 +6168,23 @@ function goThere(to,options={},back=false){
   if(to==="home")olympus.home();else if(to==="models")$("nav-model").click();else olympus.open(to);
   return true;
 }
+// VIEW-NEXT-1: "and y = 2x + 1", "how big is it", "and Tesla", "faster", "give me a hint", right after the page that showed it.
+function viewNext(content,t,options){
+  const last=t?.messages.at(-1),held=viewLately.get(last); if(last?.role!=="assistant")return false;
+  const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,content,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
+  if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
+  if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
+  if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
+  if(last.source==="lesson"){const wish=lessonNext(content),words=wish&&lessons.asked(wish);return !!words&&tell(words);}
+  if(!held)return false;
+  if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
+  if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
+  if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
+  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){handleGraphRequest(now.open,content,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
+  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,content,t,options):handleMarketsRequest(now.markets,content,t,options));}
+  if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&handleMarketsRequest(now,content,t,options);}
+  return false;
+}
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -6260,6 +6279,7 @@ async function sendMessage(options={}){
   // The chat keeps the sentence without the password.
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
+  if(pageNext&&!screenInput(content).length&&viewNext(content,current(),options))return;
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
   const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
@@ -6409,9 +6429,9 @@ async function sendMessage(options={}){
   const kidsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseKidsRequest(said)??parseKidsRequest(content):null;
   if(kidsWish){const kt=current();if(kt){answerLocally(kt,content,kidsAnswer(kidsWish),"kids",options);kidsView.open(kidsWish);return;}}
   const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
-  if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);void books.open(bookWish);return;}}
+  if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);if(bookWish.action!=="shelf")viewLately.set(bt.messages.at(-1),{read:true,id:bookWish.id});void books.open(bookWish);return;}}
   const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
-  if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);void books.library(libraryWish);return;}}
+  if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);viewLately.set(lt.messages.at(-1),libraryWish.action==="get"?{read:true}:{found:true});void books.library(libraryWish);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
   const passwordNext=!passwordWish&&pageNext?parsePasswordNext(content,passwordLately.get(current()?.messages.at(-1))):null;
   if(passwordNext?.copy){const pt=current(),was=passwordLately.get(pt.messages.at(-1));answerLocally(pt,content,"I don't copy it from the chat, because it isn't in here. Press Copy beside it on the page. A page that was closed has forgotten it: say “another one” for a new one.","password",options);passwordLately.set(pt.messages.at(-1),was);return;}
@@ -8070,5 +8090,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ]),3000);

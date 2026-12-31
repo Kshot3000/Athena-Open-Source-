@@ -9,6 +9,8 @@ A steady beat to practice to, on the PC and on the phone, with no internet. Ask 
 
 Asked like this, it beats at once. "Metronome" or "open the metronome" only opens the page. While it beats, say "a little faster", "slower", "set it to 100", "in three", "stop" or "start again". These words don't go into the chat.
 
+Then in the chat, right after it: "faster", "make it 120", "3 4 time", "stop it" (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## On the page
 
 - The speed goes from 30 to 250 beats a minute: the two round buttons (hold them for more), the slider, or the up and down keys. The word beside it is what musicians call that speed.

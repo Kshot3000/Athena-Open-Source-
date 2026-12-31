@@ -241,5 +241,5 @@ export function createGraphs(root, host) {
   root.addEventListener("close", () => { endTour(); cancelAnimationFrame(clock); clearTimeout(settle); clearTimeout(quiet); caption(""); deep?.halt(); plane?.stop(); space?.stop(); deep?.stop(); });
   addEventListener("resize", panels);
   restWhenClosed(root, ui.solid, () => { if (!space) return false; space.dispose(); space = pending = null; return true; }); restWhenClosed(root, ui.deep, () => { if (!deep) return false; deep.dispose(); deep = sinking = null; return true; });
-  return Object.freeze({ open, close, draw, choose, get isOpen() { return root.open; }, get graphs() { return graphs; }, get view() { return view; }, get plane() { return plane; }, get surface() { return space; }, get deep() { return deep; }, get thing() { return thing; }, get twist() { return twist; } });
+  return Object.freeze({ open, close, draw, choose, range, get isOpen() { return root.open; }, get graphs() { return graphs; }, get view() { return view; }, get plane() { return plane; }, get surface() { return space; }, get deep() { return deep; }, get thing() { return thing; }, get twist() { return twist; } });
 }
