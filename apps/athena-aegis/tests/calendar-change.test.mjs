@@ -99,3 +99,9 @@ test("amounts and times", () => {
     assert.match(beforeThing("remind me 10 minutes before my 3pm", held, now).text, /^Dentist \(/);
   });
 }
+
+test("where it is, said right after it", () => {
+  const place = said => parseChangeAsk(said, now, own, own[0])?.place;
+  assert.equal(place("make it at Olive Garden"), "Olive Garden"); assert.equal(place("at my mom's place"), "my mom's place");
+  for (const said of ["make it at 3", "make it in the evening", "it's in the kitchen", "make it in an hour", "say it in Spanish"]) assert.equal(place(said), undefined, said);
+});

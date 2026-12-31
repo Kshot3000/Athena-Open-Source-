@@ -4,6 +4,8 @@ Say "open the whiteboard" and draw together. Say "sketch the water cycle", "draw
 cat on the whiteboard" or "sketch how a car engine works", and Athena draws it by
 hand, stroke by stroke. It also opens from Create. It works offline.
 
+Then in the chat, right after it: "draw a tree", "add a house", "undo", "zoom in", "save it" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 ## Using it
 
 - **Draw.** Pen, marker and eraser. Hold the pen still at the end of a stroke and a

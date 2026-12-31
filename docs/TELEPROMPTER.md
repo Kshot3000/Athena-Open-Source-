@@ -2,6 +2,8 @@
 
 Your own words in large letters, rolling up the screen at the pace you talk, for a video, a toast, a class or a call. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Teleprompter** under **My day**.
 
+Then in the chat, right after it: "slower", "bigger text", "start", "stop" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Open the teleprompter", "I need a teleprompter for my speech", "Help me read my speech on camera"
 - "Write a short toast for Sam and Lee", then "Put that on the teleprompter"
 - "Teleprompter: Good evening, everybody ..." with the words behind it

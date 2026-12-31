@@ -5,6 +5,8 @@ like on the Moon?" and Athena opens a plate that floats above a world, with thin
 on it to throw, pull and let go. It also opens from the menu and from its own orb. It
 works offline and uses no language model.
 
+Then in the chat, right after it: "turn off gravity", "and on the moon", "start over", "turn back time" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 ## What is on it
 
 - **Temple:** forty stones laid on each other with nothing to hold them. Tap to throw

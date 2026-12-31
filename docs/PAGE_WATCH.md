@@ -2,6 +2,8 @@
 
 Two things Athena does with web pages, on the PC and on the phone. Neither needs an account, a key or a service in between: the app itself opens the pages.
 
+Then in the chat, right after it: "check it now", "every hour", "stop watching it" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 ## Page watch
 
 "Watch https://shop.example.com/kettle and tell me when the price drops", "let me know when https://example.com/jobs changes", or open **Page watch** under **My day** and paste an address. She reads the page once, and you say what to wait for:

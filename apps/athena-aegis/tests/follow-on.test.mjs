@@ -82,3 +82,8 @@ test("somebody comes along to what is on the calendar", () => {
   assert.equal(parseChangeAsk("Tom and Ann are coming too", now, [lunch], lunch).title, "Lunch with Tom and Ann");
   for (const said of ["add milk", "invite Tom too", "Monday is coming"]) assert.equal(parseChangeAsk(said, now, [dinner], said.startsWith("invite") ? null : dinner), null, said);
 });
+
+test("and one for the garlic bread", () => {
+  const on = { open: [pasta], lately: { kind: "timer", ids: ["a"] }, just: pasta };
+  assert.match(JSON.stringify(followOn("and one for the garlic bread, 8 minutes", on, now)), /garlic bread/); assert.ok(followOn("and one for 5 minutes", on, now));
+});

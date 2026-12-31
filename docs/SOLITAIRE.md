@@ -2,6 +2,8 @@
 
 The card game (Klondike), where every deal can be won. Ask for it in the chat, by voice or by typing, or open **Solitaire** under **Play**. On the PC and on the phone, with no internet.
 
+Then in the chat, right after it: "undo", "give me a hint", "new game" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Play solitaire", "Let's play cards", "Solitaire, three cards at a time"
 - In the app's other languages too: "Joue au solitaire avec moi", "Lass uns Solitär spielen"
 

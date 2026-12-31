@@ -5,7 +5,7 @@
  * a second press; the keys do the same.
  */
 import { createJigsaw } from "./jigsaw-game.mjs";
-import { KNOB, cutPieces, trace } from "./jigsaw-logic.mjs";
+import { COUNTS, KNOB, cutPieces, trace } from "./jigsaw-logic.mjs";
 import { PICTURES, openPhoto, paintPicture, readPhoto } from "./jigsaw-pictures.mjs";
 import { nearestCount } from "./jigsaw-source.mjs";
 
@@ -205,7 +205,7 @@ export function createJigsawView(root, host) {
 
   const ready = () => play ??= createJigsaw({ storage: host.storage, random: host.random });
   return {
-    get isOpen() { return root.open; }, get begun() { return ready().begun; }, get most() { return most(); },
+    get isOpen() { return root.open; }, get begun() { return ready().begun; }, get most() { return most(); }, get count() { return count; }, get sizes() { return COUNTS.filter(size => size <= most()); },
     /** Privacy deleted the puzzles. */
     forget() { if (root.open) root.close(); ready().forget(); play = null; picture = null; },
     /** @param wish from parseJigsawRequest  @param wish.file the photo in the chat */

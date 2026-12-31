@@ -2,6 +2,8 @@
 
 A word game. Athena hides an English word, you have six tries, and each try shows which letters are right. Ask for it in the chat, by voice or by typing, or open **Guess the word** under **Play**. On the PC and on the phone, with no internet.
 
+Then in the chat, right after it: "is it crane", "give me a hint", "I give up", "again", "harder" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Play a word game", "Let's play Wordle", "Guess the word"
 - "Today's word puzzle"
 - "Give me a six letter word puzzle"

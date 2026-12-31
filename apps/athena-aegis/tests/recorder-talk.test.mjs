@@ -2,7 +2,7 @@
 // nothing about any other kind of recording does.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { answerRecorderTalk, parseRecorderTalk, recordingDocument, savedWords } from "../ui/recorder-talk.mjs";
+import { answerRecorderTalk, justRecorded, parseRecorderTalk, recordingDocument, savedWords } from "../ui/recorder-talk.mjs";
 import { createRecordings } from "../ui/recorder-store.mjs";
 import { documentForModel, pickPassages } from "../ui/document-passages.mjs";
 import { requests, routeOf } from "./everyday/route.mjs";
@@ -78,4 +78,10 @@ test("a question goes to her model with the words, their time and where they com
   const sent = documentForModel(told.document, pickPassages(told.document, "what is it about")); assert.match(sent, /speech recognition/); assert.match(sent, /“0:00”\] Pick up milk/);
   const cut = recordingDocument({ ...store.find("a"), cuts: [[0, 10]] }, { lines: [{ t: 12, text: "Later." }] }, now); assert.equal(cut.parts[0].heading, "0:02", "time as it is heard, without what was cut");
   assert.equal(savedWords({ kind: "sound", as: "MP3" }, "Shopping list.wav"), "Saved as Shopping list.wav. It is a WAV file, because I can't make MP3 files."); assert.equal(savedWords({ kind: "sound" }, null), "It was not saved.");
+});
+test("right after a recording, short sentences are about that one", () => {
+  const { store } = shelf(), all = store.all(), read = (said, live = false) => parseRecorderTalk(justRecorded(said), { all, live, now });
+  assert.equal(read("stop", true).do, "stop"); assert.equal(read("I'm done", true).do, "stop"); assert.equal(read("pause", true).do, "pause"); assert.equal(read("go on", true).do, "go");
+  for (const [said, act] of [["play it back", "play"], ["save it", "save"], ["delete it", "delete"], ["read it to me", "read"]]) { const wish = read(said); assert.equal(wish?.do, act, said); assert.deepEqual(wish.ref.ids, [all[0].id], said); }
+  for (const said of ["tell me a joke", "play some music", "what's the weather", "open the calendar"]) assert.equal(justRecorded(said), said);
 });
