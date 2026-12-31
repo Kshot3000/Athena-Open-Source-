@@ -33,6 +33,18 @@ impl Cards {
     }
 }
 
+/// BRAIN-REST-1: a card's memory is what other programs miss first. After this
+/// long without a question the engine gives it back and takes it again with the
+/// next one, which costs a card a few seconds.
+pub const REST_AFTER_SECS: u32 = 900;
+
+/// Only on a card. A processor would read her instructions again for half a
+/// minute, and ordinary memory is seldom what is short.
+pub fn rest_args(cards: &Cards, own: &[Own]) -> Vec<String> {
+    if own.is_empty() || *cards == Cards::Processor { return Vec::new(); }
+    vec!["--sleep-idle-seconds".into(), REST_AFTER_SECS.to_string()]
+}
+
 /// What the server answers once a card is gone from under it.
 pub fn cannot_compute(reply: &str) -> bool { reply.contains("Compute error") }
 
@@ -219,6 +231,11 @@ mod tests {
         assert_eq!(choose(&found, &own(), &named(&["Vulkan1", "Vulkan0"]), BIG), Cards::Processor);
         assert_eq!(only(&["Vulkan0", "Vulkan3"]).args(), ["--device", "Vulkan0,Vulkan3"]);
         assert_eq!(Cards::Processor.args(), ["--device", "none"]);
+        // BRAIN-REST-1: the memory of a card goes back after a quiet quarter of an hour; without a card nothing does.
+        let own = [Own { name: "RTX".into(), free_mib: None }];
+        for cards in [Cards::Any, only(&["Vulkan0"])] { assert_eq!(rest_args(&cards, &own), ["--sleep-idle-seconds", "900"]); }
+        assert!(rest_args(&Cards::Processor, &own).is_empty());
+        assert!(rest_args(&Cards::Any, &[]).is_empty());
         assert!(Cards::Any.args().is_empty());
     }
 

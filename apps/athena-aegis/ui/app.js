@@ -688,6 +688,8 @@ function latestTop(){
 }
 const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
 let scrolledIn=null;
+// When her brain last had something to do (BRAIN-REST-1).
+let brainUsed=Date.now();
 // STILL-ANSWER-1: a question she writes an answer to goes to the top at once,
 // with empty room below it. The answer grows into that room, so no line moves
 // while it is being read. The room is as large as it has to be, and no larger.
@@ -1176,6 +1178,7 @@ function stopProgress(){
   if(state.progressTimer)clearInterval(state.progressTimer);
   if(state.progressFrame)cancelAnimationFrame(state.progressFrame);
   state.progressTimer=0;state.progressFrame=0;state.progress=null;olympus.progress(null);
+  brainUsed=Date.now();
 }
 // APP-STREAM-1: the streaming draft, formatted like a finished answer
 // (draft-view.mjs builds only what changed).
@@ -2056,7 +2059,7 @@ const talking=()=>!["off","blocked","error"].includes(state.voiceIn);
 const ear=createEar({
   speech(){
     if(ear.mode!=="turn")return handsFree.speech();
-    state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");renderVoiceIn();
+    brainBack();state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");renderVoiceIn();
   },
   timeout(){
     state.voiceIn=voiceInTransition(state.voiceIn,"session_timeout");
@@ -2091,7 +2094,7 @@ const handsFree=createHandsFree({
       state.voiceIn=voiceInSessionPlan({ownerStarted:true}).state;
     }
     floorSession=voiceSession;
-    if(state.voiceIn==="listening")state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");
+    if(state.voiceIn==="listening"){brainBack();state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");}
     if(state.speechStream==="speaking"&&state.speechMessage)interruptSpeech("barge_in");
     if(world.talking)world.hush();
     stopMic();stopClip();
@@ -5999,6 +6002,7 @@ function newConversation(focusPrompt=true){
 // ready. It is never dropped silently: a failed load says so and
 // leaves the draft in place.
 const STARTING_POLL_MS=750,IDLE_POLL_MS=12000;
+const BRAIN_RESTS_MS=14*60_000;
 // Out of sight, but asked from the bar, or by the clock (STAY-READY-1), she goes on.
 const unseen=()=>document.hidden&&!quickAsk.waits&&!stay.hidden;
 function flushPendingSend(){
@@ -6090,6 +6094,13 @@ function prepareModel(){
       if(!read)state.preparedFor="";
     })
     .catch(()=>{/* she still answers; the first answer is just slower */});
+}
+// BRAIN-REST-1: after a quarter of an hour without a question her brain gives the graphics card's memory back to
+// other programs (engine_cards.rs). The first letter, or the first sound of a voice, brings it back, so it is there
+// with her instructions read before the question is.
+function brainBack(){
+  if(Date.now()-brainUsed<BRAIN_RESTS_MS||state.busy)return;
+  brainUsed=Date.now();state.preparedFor="";prepareModel();
 }
 function renderQuickReplies(){
   $("quick-replies-row").hidden=platform==="android";
@@ -7258,7 +7269,7 @@ function refreshRecap(t){
 }
 
 $("new-chat").addEventListener("click",()=>{toChat();newConversation();});
-el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();});
+el.prompt.addEventListener("input",()=>{brainBack();scheduleDraftSave();renderComposer();syncPresence();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
 // ASK-AGAIN-1: the up arrow in the empty box brings back what was asked in this chat.
