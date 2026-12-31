@@ -14,8 +14,8 @@ import { JIGSAW_KEY, JIGSAW_PHOTO_KEY, createJigsaw } from "../ui/jigsaw-game.mj
 const folder = resolve(process.argv[2] ?? "/tmp/jigsaw"), app = await launch(folder);
 const SIZES = [["pc", DESKTOP], ["phone", PHONE], ["window", { viewport: { width: 1396, height: 889 } }], ["small", { ...PHONE, viewport: { width: 360, height: 640 } }], ["tall", { viewport: { width: 820, height: 1000 } }], ["german", PHONE]];
 const PHOTO = { name: "beach.webp", mimeType: "image/webp", buffer: readFileSync(new URL("../ui/assets/athena-water.webp", import.meta.url)) };
-// The same cut and the same tray in every run.
-const chances = () => { let seed = 11; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; };
+// The same cut and the same tray in every run, however often chance was asked before it.
+const chances = () => { let seed = 7; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; };
 try {
   for (const [size, options] of SIZES.filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size))) {
     const { page, errors, shot, say, context } = await app.open({ ...options, reducedMotion: "reduce" }, { init: chances, storage: size === "german" ? { "athena.language.v1": "de" } : {} });
@@ -44,7 +44,7 @@ try {
     if (size === "german") { await page.tap("#jigsaw [data-picture=winter]"); await page.waitForSelector(on("board")); await press("hint"); assert.doesNotMatch(await said(), /\b(?:the|piece|edge|place)\b/i); await inside("hint"); await shot("german-hint"); await press("hint"); await press("fresh"); await page.waitForSelector(on("stop")); assert.doesNotMatch(await page.textContent("#jigsaw"), /\b(?:the|puzzle that|photo|your)\b/i); await inside("german choosing"); assert.deepEqual(errors, []); await context.close(); continue; }
     // A file that is no picture is told apart, and a photo is cut.
     await page.setInputFiles(on("file"), { name: "no.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no picture") }); await page.waitForFunction(() => /could not be opened/.test(document.querySelector("#jigsaw [data-jig=trouble]").textContent));
-    await page.click("#jigsaw [data-jig-count='12']"); await page.setInputFiles(on("file"), PHOTO); await page.waitForSelector(on("board")); await page.waitForTimeout(300); await inside("begun"); await shot(`${size}-photo`);
+    await page.click("#jigsaw [data-jig-count='12']"); await page.evaluate(chances); await page.setInputFiles(on("file"), PHOTO); await page.waitForSelector(on("board")); await page.waitForTimeout(300); await inside("begun"); await shot(`${size}-photo`);
     let now = await table(); assert.equal(now.pieces.length, 12); assert.equal(now.tray.length, 12); assert.match(await stored(JIGSAW_PHOTO_KEY), /data:image\/jpeg/);
     // Dragged a little beside its home it clicks in.
     const first = now.tray[0], [hx, hy] = now.home(first); await drag(now.cell(0), [hx + 7, hy + lift - 6], `${size}-drag`); now = await table(); assert.equal(now.pieces[first].where, "home", "a piece near its home clicks in");

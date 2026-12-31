@@ -1,5 +1,38 @@
 # Athena
 
+Athena is a **free, open-source AI assistant for Windows and Android**. She is licensed under Apache-2.0. Her model runs on your device. There is no Athena cloud, no account, and no subscription.
+
+[![License: Apache-2.0](https://img.shields.io/github/license/Kshot3000/Athena-Open-Source-)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Kshot3000/Athena-Open-Source-)](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)
+
+## Download
+
+Get the latest release: **[Athena 0.1.7 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)**. This is an **early test build**, not a finished product.
+
+- **Windows:** download `Athena-0.1.7-windows-x64-setup.exe` from that page.
+- **Android:** download `Athena-0.1.7-android.apk` from that page.
+- **Site:** [https://athenaaegissystems.com](https://athenaaegissystems.com)
+
+The first start needs the internet so Athena can download her brain, voice, and hearing. After that, she thinks on your PC or phone. What you write stays on the device. If she looks something up, those search words go to that service; **Privacy** in the app can keep her offline.
+
+## Why Athena
+
+- **Private.** No account. Conversations stay on your device unless you ask her to look something up.
+- **Local.** Her model runs on your Windows PC or Android phone.
+- **Free.** No purchase, no billing, no license key, and no subscription.
+- **Self-improving only by verified evidence.** She keeps a change only when an external scoreboard she cannot edit says it helped.
+
+## Quick start
+
+1. Open the [latest release](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest).
+2. On Windows, download the setup file and follow the install steps on that page. The same Windows notes are in [docs/EARLY_TEST.md](docs/EARLY_TEST.md).
+3. On Android, download the APK and follow the install steps on that page.
+4. Open Athena and press the button that downloads the rest.
+
+Developers running from source can use the [Quickstart](#quickstart) commands below. App install notes also live in [apps/athena-aegis/README.md](apps/athena-aegis/README.md).
+
+---
+
 **The self-improving AI agent — improved only by verified evidence.**
 
 Athena is not a chatbot wrapper. She is an agent harness designed around
@@ -14,7 +47,7 @@ she cannot edit, keeps only changes that measurably help, rolls back the
 rest, and writes every outcome — adopted or rejected — into memory with
 its evidence attached.
 
-## What works today (v0.1.0)
+## What works today
 
 - **Compounding memory** (`athena/memory.py`) — lessons are admitted only
   with evidence; hypotheses are labelled as such; superseded lessons retire

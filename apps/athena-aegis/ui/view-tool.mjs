@@ -26,7 +26,7 @@ import { parseRoomRequest } from "./room-source.mjs";
 import { parseMusicKind, parseMusicRequest } from "./music-source.mjs";
 import { parsePuzzleRequest } from "./chess-puzzles.mjs";
 import { parseReviewRequest } from "./chess-review.mjs";
-import { planPulse } from "./pulse-view.mjs";
+import { planPulse } from "./pulse-plan.mjs";
 
 /** Name for the model to the name the owner knows. Same list as VIEW_NAMES in src-tauri/src/agent_tools.rs. */
 export const VIEWS = Object.freeze({ __proto__: null,

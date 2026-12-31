@@ -147,6 +147,11 @@ export function createBeatsView(root, host) {
     forget() { stop(); kept = forget(host.storage); past = []; fresh = false; starting = false; render(); },
     /** @param wish from parseBeatRequest. @returns the beat it came to, or null when there is one to pick */
     open(wish = {}) { if (!root.open) root.showModal(); clearTimeout(opening); starting = !kept.beats.length; say(""); render(); root.scrollTop = 0; root.querySelector("h2").focus({ preventScroll: true }); return wish.make ? carry(wish) : beat(); },
+    /** VIEW-NEXT-1: the same words typed in the chat, also after the page was closed. @returns the beat, "stop", or null when it was about something else */
+    asked(text) {
+      const wish = hearBeats(text); if (!wish || wish.other || !wish.make && !beat()) return null; if (wish.do === "stop") { stop(); if (root.open) root.close(); return "stop"; }
+      if (!root.open) this.open(); starting = false; const limits = wish.bpm && (wish.bpm < SLOWEST || wish.bpm > FASTEST); carry(wish); if (!running && !["undo", "save"].includes(wish.do)) void start(); return { beat: beat(), limits };
+    },
     /** Words spoken while the page is open. @returns whether they were for the beat */
     hear(text) { if (!root.open) return false; const wish = hearBeats(text); if (!wish || wish.do === "stop" && !running || wish.other || !wish.make && !beat()) return false; carry(wish); return true; },
   };

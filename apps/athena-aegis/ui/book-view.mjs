@@ -261,6 +261,22 @@ export function createBooks(root, host) {
       await drawFind({ query: request.title, kind: "" }); const item = all?.find(each => each.id === request.id); if (!item || !root.open) return;
       if (!await get(item) || !request.aloud) return; const mine = turn; await host.quiet(); if (mine === turn && book && root.open) void aloud();
     },
+    /**
+     * VIEW-NEXT-1: "open the first one", "read it to me", "next chapter", said in the chat.
+     * @returns the title it is about, or "" when there is no such book. What it does goes on behind it.
+     */
+    asked({ pick, aloud: heard, by, step, id: named }) {
+      // A page closed before the book had come has not read in it yet, so the chat says which one it was.
+      const item = pick ? hits[pick - 1] : shelf.last() ?? (named ? shelf.find(named) : null); if (!item || pick && !host.library) return "";
+      const read = async () => { const mine = turn; await host.quiet(); if (mine === turn && book && root.open) void aloud(); };
+      if (!root.open) root.showModal();
+      void (async () => {
+        if (pick) { if (await get(item) && heard) await read(); return; }
+        if (!book && !await open({ id: item.id })) return; if (heard) return read();
+        if (by === "chapter") await go(Math.min(book.sizes.length - 1, Math.max(0, part + step)), step < 0 ? { step } : {}); else ui.paper.scrollBy({ top: step * ui.paper.clientHeight * .9, behavior: "instant" });
+      })();
+      return item.title;
+    },
     /** @param request from parseBookRequest */
     async open(request = { action: "shelf" }) {
       if (!root.open) root.showModal(); const wanted = request.action === "read" ? request.id : request.action === "go on" ? shelf.last()?.id : "";

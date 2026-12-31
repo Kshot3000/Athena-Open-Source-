@@ -8,6 +8,8 @@ A beat of drums, bass, chords and a tune, made of squares. On the PC and on the 
 
 "Give me a beat at 90 bpm" is still the [metronome](METRONOME.md), and "how do I make a beat" is still an ordinary question for her.
 
+Then in the chat, right after it: "faster", "add a clap", "no bass", "undo", "stop" (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## On the page
 
 - Nine styles to begin with: lo-fi, hip-hop, trap, house, disco, rock, reggaeton, funk, drum and bass. Or an empty beat. She has no others and says so when asked for one, such as jazz.

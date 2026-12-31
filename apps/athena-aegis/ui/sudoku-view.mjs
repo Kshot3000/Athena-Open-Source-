@@ -101,6 +101,9 @@ export function createSudokuView(root, host) {
 
   return {
     get isOpen() { return root.open; },
+    get level() { return play?.level; },
+    /** VIEW-NEXT-1: a hint, a step back or a new puzzle, asked for in the chat. @returns what the page says to it */
+    asked({ do: what }) { if (!root.open) this.open(); if (what === "undo") { undo(); return "Taken back."; } if (what === "another") another(); else help(); return ui.said.textContent; },
     /** Privacy deleted the games: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(SUDOKU_KEY); },
     /** @param wish {level} from parseSudokuRequest */

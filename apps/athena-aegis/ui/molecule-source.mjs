@@ -45,14 +45,20 @@ const PARTS = Object.freeze({
 });
 const KINDS = ["Machines of life", "Everyday", "Food", "Air", "Brain and body", "Building blocks of life", "Medicine", "Vitamins", "Crystals and carbon", "Rings"];
 
-const SMALL = MOLECULES.map(raw => {
+/** The atoms and bonds of one shape. Worked out when it is looked at: all of them together held up the start. */
+function build(raw) {
   const symbols = raw.atoms.split(" "), salt = raw.id === "salt";
   const atoms = symbols.map((symbol, i) => ({ i, symbol, at: raw.at.slice(i * 3, i * 3 + 3).map(n => n / 1000), near: [], colour: ELEMENTS[symbol][1], small: (salt ? SALT[symbol] : ELEMENTS[symbol].slice(2))[0], large: (salt ? SALT[symbol] : ELEMENTS[symbol].slice(2))[1], charge: (raw.q?.[i] ?? 0) / 1000 })), bonds = [];
   for (let k = 0; k < raw.bonds.length; k += 3) {
     const [a, b, order] = raw.bonds.slice(k, k + 3), bond = { a, b, order, length: distance(atoms[a], atoms[b]) };
     bonds.push(bond); atoms[a].near.push(bond); atoms[b].near.push(bond);
   }
-  return Object.freeze({ ...raw, atoms, bonds, edge: 1.5, repeats: ["crystal", "model"].includes(raw.how), charged: new Set(raw.q).size > 1, parts: raw.parts.map(([kind, list]) => ({ kind, title: PARTS[kind][0], text: PARTS[kind][1], atoms: list })) });
+  return { atoms, bonds, parts: raw.parts.map(([kind, list]) => ({ kind, title: PARTS[kind][0], text: PARTS[kind][1], atoms: list })) };
+}
+const SMALL = MOLECULES.map(raw => {
+  let built = null; const shape = () => built ??= build(raw);
+  return Object.freeze({ ...raw, get atoms() { return shape().atoms; }, get bonds() { return shape().bonds; }, get parts() { return shape().parts; },
+    edge: 1.5, repeats: ["crystal", "model"].includes(raw.how), charged: new Set(raw.q).size > 1 });
 });
 const LARGE = Object.entries(PROTEIN_WORDS).map(([id, words]) => Object.freeze({ id, kind: "Machines of life", formula: "", ...words, how: "protein", meta: PROTEINS[id], parts: words.parts.map(([title, text, pick], i) => ({ kind: `part-${i}`, title, text, pick })) }));
 export const LIBRARY = Object.freeze([...LARGE, ...SMALL]);

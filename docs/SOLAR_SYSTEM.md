@@ -4,6 +4,8 @@ The page called Universe starts at the planets and goes out to the edge of what
 can be seen. It was called Solar system before, and that name still opens it.
 The first half of this guide is about the planets, the second about everything beyond them.
 
+Then in the chat, right after it: "how big is it", "how far away is it", "does it have rings", "how many moons does it have", "how long is a year there", "what about Jupiter". The answers are the figures of the page (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## The planets
 
 Say "show me the solar system", "take me to Saturn" or "compare the sizes of the
