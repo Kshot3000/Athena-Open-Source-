@@ -280,7 +280,7 @@ function kept(rows, book, now) {
 function look(request, book, now) {
   const { kind, period, what = "" } = request, all = book.of(kind), said = period ? ` ${period.words}` : "", hint = `Say “${HINTS[kind]}”, and I write it down.`;
   // She may have been told in the chat, or remember it. Her model can answer that.
-  if (!all.length && !period) return kind === "journal" || request.last ? { reply: `You have not told me about ${NOT_YET[kind]} yet. ${hint}` } : null;
+  if (!all.length && !period) return kind === "journal" || request.last || request.shown ? { reply: `You have not told me about ${NOT_YET[kind]} yet. ${hint}` } : null;
   if (!all.length) return { reply: `Nothing is written down yet about ${NOT_YET[kind].replace(/^(?:any|a) /, "")}. ${hint}` };
   let rows = period ? book.of(kind, period.from, period.to) : all;
   if (request.last && kind !== "medicine") {

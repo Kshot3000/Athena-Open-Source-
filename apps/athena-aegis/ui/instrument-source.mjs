@@ -23,6 +23,29 @@ export function chordName(pitches) {
   for (const root of parts) for (const [name, ...steps] of CHORDS) if (steps.length === parts.length && steps.every(s => parts.includes((root + s) % 12))) return `${NAMES[root]} ${name}${root === parts[0] ? "" : ` over ${NAMES[parts[0]]}`}`;
   return "";
 }
+// ---- "How do I play a C chord" ----
+const SEVEN = "CDEFGAB", OF_LETTER = [0, 2, 4, 5, 7, 9, 11];
+const SORTS = [["major", /^(?:major|maj|)$/, [[0, 0], [2, 4], [4, 7]]], ["minor", /^(?:minor|min|m)$/, [[0, 0], [2, 3], [4, 7]]], ["major seventh", /^(?:maj(?:or)? ?(?:7|7th|seven|seventh))$/, [[0, 0], [2, 4], [4, 7], [6, 11]]], ["minor seventh", /^(?:m(?:in(?:or)?)? ?(?:7|7th|seven|seventh))$/, [[0, 0], [2, 3], [4, 7], [6, 10]]],
+  ["seventh", /^(?:7|7th|seven|seventh|dominant (?:7|7th|seventh))$/, [[0, 0], [2, 4], [4, 7], [6, 10]]], ["diminished", /^(?:diminished|dim)$/, [[0, 0], [2, 3], [4, 6]]]];
+/** The everyday shapes at the top of the neck, from the low E string to the high one. */
+const SHAPES = { "C major": "x 3 2 0 1 0", "D major": "x x 0 2 3 2", "E major": "0 2 2 1 0 0", "F major": "1 3 3 2 1 1", "G major": "3 2 0 0 0 3", "A major": "x 0 2 2 2 0", "B major": "x 2 4 4 4 2", "D minor": "x x 0 2 3 1", "E minor": "0 2 2 0 0 0", "A minor": "x 0 2 2 1 0", "B minor": "x 2 4 4 3 2", "F minor": "1 3 3 1 1 1", "G minor": "3 5 5 3 3 3", "C minor": "x 3 5 5 4 3",
+  "C seventh": "x 3 2 3 1 0", "D seventh": "x x 0 2 1 2", "E seventh": "0 2 0 1 0 0", "G seventh": "3 2 0 0 0 1", "A seventh": "x 0 2 0 2 0", "B seventh": "x 2 1 2 0 2" };
+const CHORD_ASK = /^(?:(?:hey|ok|so|and|athena|please)[, ]+)*(?:(?:can you )?(?:show|tell|teach)(?: me)? )?(?:how (?:do|can|would|should|to)(?: (?:i|you|we))? (?:play|make|form|finger|do|hold)|(?:what|which)(?:'s|s| are| is)?(?: the)? notes (?:are |make up |make )?(?:in|of|for)?|the notes (?:in|of|for)|what(?:'s| is)|show me|play(?: me)?|and)? ?(?:an? |the )?([a-g])(?:[- ]?(sharp|flat|#|♯|b|♭))?(?:[- ]?(major|minor|maj|min|m|dim|diminished|dominant)?[- ]?(maj)?[- ]?(7|7th|seven|seventh)?)[- ]?chords?(?: (?:on|for|with) (?:the |a |my )?(guitar|piano|keyboard|ukulele))?(?: look like| have| made of)?[?.! ]*$/i;
+/** The notes of a chord, and its shape on a guitar, or null. */
+export function chordAnswer(content) {
+  const hit = CHORD_ASK.exec(String(content ?? "").trim().replace(/[’‘]/g, "'")); if (!hit || hit[6] === "ukulele") return null;
+  // "What is a chord" asks about chords.
+  if (hit[1] === "a" && !hit[2] && !hit[3] && !hit[5] && !/\ban? a\b/.test(content)) return null;
+  const word = [hit[3], hit[4], hit[5]].filter(Boolean).join(" ").toLowerCase(), kind = SORTS.find(([, test]) => test.test(word)); if (!kind) return null;
+  const turn = /^(?:sharp|#|♯)$/i.test(hit[2] ?? "") ? 1 : hit[2] ? -1 : 0, first = SEVEN.indexOf(hit[1].toUpperCase()), root = OF_LETTER[first] + turn;
+  // The third is always two letters on, so an A flat chord has an E flat and no D sharp.
+  const notes = kind[2].map(([letters, steps]) => { const at = (first + letters) % 7, off = ((root + steps - OF_LETTER[at]) % 12 + 18) % 12 - 6; return Math.abs(off) > 1 ? "" : `${SEVEN[at]}${off === 1 ? "♯" : off ? "♭" : ""}`; });
+  // B sharp and double flats help nobody: such a chord has a plainer name.
+  if (notes.some(note => !note)) return null;
+  const name = `${notes[0]} ${kind[0]}`, shape = SHAPES[name], tabs = shape && hit[6] !== "piano" && hit[6] !== "keyboard" ? `\n\nOn a guitar, from the thickest string to the thinnest: **${shape}**. A number is the fret, 0 an open string${/x/.test(shape) ? ", and x a string you leave out" : ""}.` : "";
+  if (hit[6] === "guitar" && !shape) return null;
+  return `${/^[AEF]/.test(name) && !/^F/.test(name) ? "An" : "A"} **${name}** chord is ${notes.slice(0, -1).map(note => `**${note}**`).join(", ")} and **${notes.at(-1)}**, played together.${tabs}${hit[6] === "guitar" ? "" : "\n\nSay “open the piano” to try it."}`;
+}
 /** The recording nearest to a pitch. */
 export const nearest = (notes, pitch) => notes.reduce((best, n) => Math.abs(n - pitch) < Math.abs(best - pitch) ? n : best);
 

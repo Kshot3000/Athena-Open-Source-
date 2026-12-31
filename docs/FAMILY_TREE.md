@@ -6,6 +6,7 @@ Your family drawn as a tree, with photos, years and notes. Ask for it in the cha
 - "Add my grandmother Rose Miller, born 1932, to my family tree", "Add my sister's son Ben Miller to my family tree"
 - "Who are my cousins?", "How is Zoe related to me?", "When was Rose Miller born?"
 - While the page is open, or right after she spoke of the tree, plain talk is enough: "My mom is Linda Cole", "She was born in 1951", "I have two brothers, Tim and Mark", "Tim's wife is Ann", "How old is Emma?", "Who's the oldest?", "Change her last name to Park", "Take Mark out", "Undo that". She says back what went in. At any other time such a sentence is ordinary talk.
+- A relative can be placed in one sentence: "my grandmother Rose, my mom's mother", "my uncle Bill on my mom's side", "Tom is married to Lisa". For a cousin she asks whose child they are.
 - In the app's other languages: "Abre mi árbol genealógico", "Öffne meinen Stammbaum"
 
 The page speaks all six languages. Adding somebody and asking about the family in the chat work in English only.
@@ -18,6 +19,7 @@ She answers only what the tree says. Where it holds nothing, the question goes t
 - Press somebody to see who they are to you, and to add a parent, a partner, a son or daughter, a brother or sister.
 - A day may be whole, a month, a year or a guess: "March 12, 1932", "May 1932", "1932", "about 1932".
 - **Put in the middle** draws the tree around somebody else. A large tree does not show every side branch at once, and the page says how many people are shown.
+- Everybody of one generation stands on one line where the tree allows it, and a card is only as tall as its words.
 - Drag to move, wheel or two fingers for the size. On a keyboard the arrows, plus and minus, and Tab from person to person.
 - **Undo** takes back the last changes. Taking out somebody who joins two parts of the family leaves an empty place, so nobody else is lost.
 

@@ -111,8 +111,8 @@ export const DESIGNS = Object.freeze({
   party: { name: "Party", palette: "berry", shape: "tall", texts: { hello: "You're invited!", title: "Birthday party" }, make: H => [
     drawing("balloons", 30, H * .03, H * .2, "accent", -10), drawing("balloons", 970 - H * .2, H * .03, H * .2, "accent", 10),
     words("hello", "A few words above", 200, H * .215, 600, H * .09, H * .075, { font: "hand", color: "accent" }),
-    words("title", "What it is", 60, H * .305, 880, H * .27, H * .17, {}),
-    words("when", "When", 80, H * .605, 840, H * .075, H * .058, { color: "accent" }), words("where", "Where", 80, H * .69, 840, H * .075, H * .046, { font: "simple" }), words("details", "Anything else", 80, H * .775, 840, H * .075, H * .036, { font: "simple" }),
+    words("title", "What it is", 60, H * .306, 880, H * .234, H * .165, {}),
+    words("when", "When", 80, H * .615, 840, H * .075, H * .058, { color: "accent" }), words("where", "Where", 80, H * .695, 840, H * .075, H * .046, { font: "simple" }), words("details", "Anything else", 80, H * .775, 840, H * .075, H * .036, { font: "simple" }),
     drawing("cake", 500 - H * .055, H * .86, H * .11, "accent"),
   ] },
   event: { name: "Concert or event", palette: "night", shape: "tall", texts: {}, make: H => [

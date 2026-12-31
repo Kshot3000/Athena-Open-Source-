@@ -10,7 +10,7 @@ const own = readFileSync(new URL("../ui/own-howto.mjs", import.meta.url), "utf8"
 const id = text => parseOwnHowTo(text)?.id ?? null;
 
 test("how her own things are done, in the words people use", () => {
-  for (const [said, topic] of [["how do i attach a photo", "photo"], ["how do i send you a photo", "photo"], ["How do I show you a picture?", "photo"], ["where do i attach a pdf", "document"], ["how do i upload a file", "document"],
+  for (const [said, topic] of [["how do i attach a photo", "photo"], ["how do i put a password on athena", "pin"], ["how do i lock the app", "pin"], ["how can i lock my chats", "pin"], ["how do i report a problem", "report"], ["how do i report a bug", "report"], ["how do i send feedback", "report"], ["how do i send you a photo", "photo"], ["How do I show you a picture?", "photo"], ["where do i attach a pdf", "document"], ["how do i upload a file", "document"],
     ["how do i print an answer", "print"], ["How can I print this?", "print"], ["how do i print it out", "print"], ["how do i save this as a pdf", "save"], ["is there a way to save your answer as a word file", "save"], ["how to email your answer", "save"],
     ["how do i copy your answer", "copy"], ["how do i get a shorter answer", "again"], ["how do i edit my question", "edit"], ["how do i stop you", "stop"], ["how do i interrupt you while you talk", "stop"],
     ["how do i delete a chat", "chat-delete"], ["how do i delete all my chats", "chat-delete"], ["Hey Athena, how do I rename this chat?", "chat-rename"], ["how do i keep a chat at the top", "chat-pin"], ["how do i save this chat as a pdf", "chat-save"],

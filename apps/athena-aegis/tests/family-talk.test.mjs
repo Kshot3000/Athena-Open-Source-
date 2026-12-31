@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answerFamilyTalk, parseFamilyTalk } from "../ui/family-talk.mjs";
+import { evenFrom } from "../ui/family-chart.mjs";
 import { createFamily } from "../ui/family-tree.mjs";
 
 const now = new Date(2026, 11, 31);
@@ -48,4 +49,22 @@ test("ordinary talk stays ordinary talk", () => {
 test("everybody told before the owner's name is kept, and who is in it", () => {
   const family = talk([["add my mom Linda", /What is your name\?$/], ["and my dad Robert", /What is your name\?$/], ["my sister is Amy", /What is your name\?$/], ["Dana Cole", /Linda as your mother, Robert.* as your father and Amy/], ["and my dad Robert is sick", null], ["and my mom Linda called", null]], { owner: "" });
   assert.equal(names(family).length, 4);
+});
+
+test("the closer word says where somebody belongs", () => {
+  const family = talk([
+    ["my mom is Linda Cole", /mother/], ["add my grandmother Rose Miller, my mom's mother", /^Rose Miller is in your family tree now, as your grandmother\.$/], ["add my uncle Bill on my mom's side", /^Bill/],
+    ["add my cousin Jake", /^Whose child is Jake\? Say it like “Jake is Bill's son”\.$/], ["Jake is Bill's son", /as your cousin/], ["add my cousin Zoe, Bill's daughter", /^Zoe.* as your cousin/], ["my cousin Jake was born in 1990", /^Jake.* was born in 1990/],
+    ["mom was born in 1950", /^Linda Cole was born in 1950/], ["Bill is married to Lisa", /^Lisa/], ["who is Bill's wife", /^Lisa/], ["I'm married to Anna", /as your partner/],
+  ]);
+  const { read } = family, id = name => family.tree.people.find(one => one.first === name).id;
+  assert.deepEqual(read.parentsOf(id("Linda")).includes(id("Rose")), true); assert.ok(read.siblingsOf(id("Linda")).includes(id("Bill")));
+});
+
+test("each generation stands on one line where that leaves out nobody", () => {
+  const family = talk([["my mom is Linda", /mother/], ["my dad is Robert", /father/], ["my brother is Tom", /brother/]]), id = name => family.tree.people.find(one => one.first === name).id, even = () => evenFrom(family.tree, family.me);
+  assert.ok([id("Linda"), id("Robert")].includes(even()), "from a parent, so Tom and the owner stand side by side");
+  talk([["my wife is Anna", /wife/], ["my son is Max", /son/], ["my mom's mother is Rose", /grandmother/], ["my dad's father is George", /grandfather/]], { family }); assert.ok([id("Linda"), id("Robert")].includes(even()), "grandparents on both sides are above their own child");
+  talk([["my mom's brother is Bill", /uncle/]], { family }); assert.equal(even(), "", "an uncle on one side and a grandfather on the other: all relatives, as before");
+  assert.equal(evenFrom(family.tree, "nobody"), "");
 });

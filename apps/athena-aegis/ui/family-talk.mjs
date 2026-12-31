@@ -9,7 +9,7 @@
  * wrongly shows at once, and "undo that" takes back the whole sentence.
  */
 import { dayWords, lifeYears, readDay, yearOf } from "./family-dates.mjs";
-import { GROUP, KIN_WORDS, START, STEPS, answerFamily, groupOf } from "./family-source.mjs";
+import { GROUP, KIN_WORDS, START, STEPS, answerFamily, closer, groupOf } from "./family-source.mjs";
 import { kinOf, kinWords, nameOf } from "./family-tree.mjs";
 
 const flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
@@ -60,10 +60,10 @@ export function parseFamilyTalk(content, family, lately) {
   if (!lately || !family) return null;
   const raw = flat(content); if (!raw || raw.length > 260 || /\?\s*$/.test(raw) && !/^(?:who|how|what|when|tell)/i.test(raw.replace(START, ""))) return null;
   // "And my dad Robert", after somebody else was put in.
-  const text = raw.replace(AND_MY, "add ").replace(START, "").replace(LEAD, "").replace(END, "").trim(); if (!text) return null;
+  const plain = raw.replace(AND_MY, "add ").replace(START, "").replace(LEAD, "").replace(END, "").trim(); const text = closer(plain); if (!text) return null;
   const { read, me } = family, last = read.person(lately.person) ? lately.person : ""; let m;
   /** One person by name or by "she": an id, null for several, undefined for nobody. */
-  const who = words => { const said = flat(words).replace(/'s$/i, ""); if (/^(?:me|i|myself|my)$/i.test(said)) return me || undefined; if (HER.test(said)) { const sex = /^(?:she|her)$/i.test(said) ? "f" : /^(?:he|him|his)$/i.test(said) ? "m" : ""; const near = [...new Set([last, ...lately.recent ?? []])].filter(id => { const one = read.person(id); return one && (!sex || !one.sex || one.sex === sex); }); return near.find(id => id === last || read.person(id).sex === sex) ?? near[0]; } const kin = new RegExp(`^(?:my|our) (${GROUP}|wife|husband|partner|spouse)$`, "i").exec(said), found = (kin ? relatives(family, me, kin[1]) : read.named(said.replace(/^my (?=\p{Lu})/u, ""))).map(({ id }) => id); return found.length === 1 ? found[0] : found.length ? null : undefined; };
+  const who = words => { const said = flat(words).replace(/'s$/i, ""); if (/^(?:me|i|myself|my)$/i.test(said)) return me || undefined; if (HER.test(said)) { const sex = /^(?:she|her)$/i.test(said) ? "f" : /^(?:he|him|his)$/i.test(said) ? "m" : ""; const near = [...new Set([last, ...lately.recent ?? []])].filter(id => { const one = read.person(id); return one && (!sex || !one.sex || one.sex === sex); }); return near.find(id => id === last || read.person(id).sex === sex) ?? near[0]; } const kin = new RegExp(`^(?:my |our )?(${GROUP}|wife|husband|partner|spouse)$`, "i").exec(said), found = (kin ? relatives(family, me, kin[1]) : read.named(said.replace(new RegExp(`^(?:my|our) (?:(?:${KIN_WORDS}|cousin) )?(?=\\p{Lu})`, "u"), ""))).map(({ id }) => id); return found.length === 1 ? found[0] : found.length ? null : undefined; };
   const day = said => said === undefined ? "" : readDay(said.replace(/[,.; ]+$/, ""), "en-US");
 
   if (lately.pending?.sides) { const said = SIDE.exec(text)?.[1], ids = lately.pending.sides.ids, hit = said && ids.filter(id => read.named(said).some(one => one.id === id) || new RegExp(`^(?:${{ f: "mom|mother|mum|maternal|mama", m: "dad|father|paternal|papa" }[read.person(id).sex] ?? "(?!)"})$`, "i").test(said)); if (hit?.length === 1) return { do: "adds", rows: lately.pending.rows.map(row => ({ ...row, side: hit[0] })) }; }
@@ -94,6 +94,9 @@ export function parseFamilyTalk(content, family, lately) {
   if (!family.size && (m = ME.exec(text))) { const names = namesIn(m.groups.names), born = day(m.groups.born); if (names?.length === 1 && born !== null) return { do: "me", name: names[0], born, rows: [] }; }
   for (const [at, shape] of RENAME.entries()) if ((m = shape.exec(text))) { const id = at === 2 ? last : who(m.groups.who), names = namesIn(m.groups.name); if (id && names?.length === 1) return { do: "rename", id, name: names[0], part: /\blast name\b/i.test(text) ? "last" : /\bfirst name\b/i.test(text) ? "first" : "" }; }
   if ((m = OUT.exec(text))) { const id = who(m.groups.who); if (id) return { do: "out", id }; if (id === null) return { do: "several" }; return id === undefined && family.size && /^\p{Lu}/u.test(m.groups.who) && namesIn(m.groups.who)?.length === 1 ? { do: "nobody", name: m.groups.who } : null; }
+
+  // A cousin hangs from an aunt or uncle, so the tree has to know from which.
+  if (family.size && (m = form("(?:add|put in|include|enter) (?:my|our) cousin(?: named| called|,)? (?<name>.{2,60}?)").exec(text)) && namesIn(m.groups.name)?.length === 1) return { do: "cousin", name: namesIn(m.groups.name)[0] };
 
   for (const shape of [HAS, ...ADDS]) {
     if (!(m = shape.exec(text))) continue;
@@ -135,6 +138,7 @@ export function answerFamilyTalk(wish, family, { locale = "en-US", owner = "", n
     case "waits": return { ...told(wish.rows.length ? "Taken back. What is your name? Then I put the others in." : "Taken back."), lately: { person: "", pending: { rows: wish.rows } } };
     case "several": return told("There is more than one person with that name in your family tree. Say the whole name.");
     case "who": return told("Who do you mean? Say the name.");
+    case "cousin": return told(`Whose child is ${wish.name}? Say it like “${wish.name} is Bill's son”.`);
     case "nobody": return told(`I found nobody called ${wish.name} in your family tree.`);
     case "no_day": return told("I could not read that day. Say it like “March 12, 1932”, or only the year.", wish.id);
     case "count": { const people = family.tree.people.filter(one => nameOf(one)).length; return told(people === 1 ? "One person, you." : `${people} people, you among them.`); }

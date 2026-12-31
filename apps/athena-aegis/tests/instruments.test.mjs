@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { INSTRUMENTS, TUNES, chordName, fitsStrings, nearest, parsePlayRequest, playAnswer, readTune, toPhrase, tuneNotes } from "../ui/instrument-source.mjs";
+import { INSTRUMENTS, TUNES, chordAnswer, chordName, fitsStrings, nearest, parsePlayRequest, playAnswer, readTune, toPhrase, tuneNotes } from "../ui/instrument-source.mjs";
 import { choose, createGenie, createMind, goOn, keyOf, readWeights, toEvents, toNotes } from "../ui/instrument-minds.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
 
@@ -54,4 +54,14 @@ test("her answer is new notes in the owner's key", async () => {
 test("easy keys go up when the buttons go up, and stay on the keys shown", () => {
   const genie = createGenie(weights("genie.bin")), keys = [0, 1, 2, 3, 4, 5, 6, 7].map((b, i) => genie.press(b, i * .3, { heat: 0, low: 27, high: 63, scale: new Set([0, 2, 4, 5, 7, 9, 11]) })); assert.ok(keys.every(k => k >= 27 && k <= 63 && ![1, 3, 6, 8, 10].includes((k + 21) % 12)), keys.join()); assert.ok(keys[7] > keys[0]); assert.ok(keys.filter((k, i) => i && k < keys[i - 1]).length <= 1, keys.join());
   assert.equal(choose([1, 5, 2], { heat: 0 }), 1); assert.equal(choose([1, 5, 2], { heat: 0, allow: i => i !== 1 }), 2); assert.equal(choose([1], { allow: () => false }), -1);
+});
+test("the notes of a chord are spelled as a musician spells them", () => {
+  for (const [ask, notes] of [["how do I play a C chord", "C|E|G"], ["what notes are in an A flat minor chord", "A♭|C♭|E♭"], ["F sharp major chord", "F♯|A♯|C♯"], ["show me a G7 chord", "G|B|D|F"], ["Cmaj7 chord", "C|E|G|B"], ["B diminished chord", "B|D|F"], ["Bb major chord", "B♭|D|F"], ["how do I play an Em chord on guitar", "E|G|B"]]) {
+    const said = chordAnswer(ask); assert.ok(said, ask); assert.equal([...said.split("chord is")[1].split(", played")[0].matchAll(/\*\*(.+?)\*\*/g)].map(hit => hit[1]).join("|"), notes, ask);
+  }
+  assert.match(chordAnswer("how do I play a C chord on guitar"), /\*\*x 3 2 0 1 0\*\*/); assert.doesNotMatch(chordAnswer("C chord on the piano"), /guitar/);
+  // Every shape on the neck sounds only notes of its chord.
+  const open = [40, 45, 50, 55, 59, 64], names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+  for (const root of "CDEFGAB") for (const kind of ["", " minor", " seventh"]) { const said = chordAnswer(`${root}${kind} chord`), shape = /thinnest: \*\*([x\d ]+)\*\*/.exec(said)?.[1]; if (!shape) continue; const wanted = said.split(", played")[0].split("chord is")[1].replace(/B♭/g, "A♯").replace(/E♭/g, "D♯").replace(/A♭/g, "G♯").replace(/C♭/g, "B"); for (const [string, fret] of shape.split(" ").entries()) if (fret !== "x") assert.ok(wanted.includes(`**${names[(open[string] + Number(fret)) % 12]}**`), `${root}${kind} string ${string}`); }
+  for (const text of ["play a song", "what is a chord", "play the chords of Let It Be", "a chord", "how do I play a C chord on the ukulele"]) assert.equal(chordAnswer(text), null, text);
 });

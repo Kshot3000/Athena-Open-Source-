@@ -51,6 +51,19 @@ export function gasCost(text, earlier = []) {
   return price ? `${lead} At ${money(price)} a gallon that is **${money(gallons * price)}**${back ? "" : `, or ${money(gallons * price * 2)} there and back`}.` : lead;
 }
 
+/** "How much gas can I get for 30 dollars at 3.29", and "how far can I drive on 10 gallons at 28 mpg". */
+export function gasFor(text) {
+  const said = plain(text); if (said.length > 140 || !/\b(?:gas(?:oline)?|fuel|gallons?|mpg)\b/.test(said) || !/\b(?:how|what|whats|worth)\b/.test(said)) return null;
+  const mpg = /\b(\d{1,3}(?:\.\d)?) ?(?:mpg|miles (?:to the|a|per) gallon)\b/.exec(said), rest = mpg ? said.replace(mpg[0], " ") : said, figures = rest.match(/\d+(?:\.\d+)?/g) ?? [], figure = value => value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const spent = /\$ ?(\d{1,3}(?:\.\d\d)?)(?! ?(?:a|per) gallon)(?![.\d])|\b(\d{1,3}(?:\.\d\d)?) (?:dollars|bucks)\b(?! (?:a|per) gallon)/.exec(rest), left = spent ? rest.replace(spent[0], " ") : "", price = /\b(\d\.\d{1,3})\b/.exec(left);
+  if (spent && price && figures.length === 2) {
+    const money = Number(spent[1] ?? spent[2]), each = Number(price[1]); if (!money || !each) return null; const gallons = money / each;
+    return `$${money % 1 ? money.toFixed(2) : money} at $${each.toFixed((price[1].split(".")[1]).length > 2 ? 3 : 2)} a gallon buys about **${figure(gallons)} gallons**${mpg ? `. At ${mpg[1]} mpg that is about ${Math.round(gallons * Number(mpg[1]))} miles` : ""}.`;
+  }
+  const tank = /\b(\d{1,2}(?:\.\d)?) ?(?:gallons?|gal)\b/.exec(rest); if (!mpg || !tank || figures.length !== 1 || !/\bhow (?:far|many miles)\b/.test(said)) return null;
+  return `${tank[1]} gallons at ${mpg[1]} mpg take you about **${figure(Number(tank[1]) * Number(mpg[1]))} miles**. Fill up well before that.`;
+}
+
 const FLIGHT = /\b(?:flights?|airlines?|plane)\b/, OFF = /\b(?:cancel\w*|delay\w*|bumped|overbooked|missed (?:my|our|the) connection)\b/, RIGHTS = /\b(?:rights?|refunds?|money back|compensat\w*|owe[ds]?|owed|entitled|what (?:do|can|should) (?:i|we)|hotels?|meals?|vouchers?|now what|what now|help)\b/;
 /** What someone is owed when a flight falls out, in plain words. */
 export function flightRights(text) {

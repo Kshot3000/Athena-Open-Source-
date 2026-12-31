@@ -75,7 +75,9 @@ export function readBody(book, bytes) {
     for (const o of [a, b, c]) { normals[o] += x; normals[o + 1] += y; normals[o + 2] += z; }
   }
   const small = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const o = i * 3, size = Math.hypot(normals[o], normals[o + 1], normals[o + 2]) || 1; for (let k = 0; k < 3; k++) small[i * 4 + k] = Math.round(normals[o + k] / size * 127); }
-  const wholes = book.wholes.map(([name, runs]) => { const items = []; for (let i = 0; i < runs.length; i += 2) for (let k = 0; k < runs[i + 1]; k++) items.push(runs[i] + k); return { name: fold(name), items }; });
+  // Two pieces called "right anterior segmental artery" lie beside the liver, 20 cm under the lung the source counts them to.
+  const strays = new Set(parts.filter(({ key, to }) => key === "right anterior segmental artery" && to[1] < 1.2).map(({ id }) => id)), CHEST = /lung|pulmonary|respirat|thorax|upper lobar/;
+  const wholes = book.wholes.map(([name, runs]) => { const items = [], chest = CHEST.test(name); for (let i = 0; i < runs.length; i += 2) for (let k = 0; k < runs[i + 1]; k++) if (!chest || !strays.has(runs[i] + k)) items.push(runs[i] + k); return { name: fold(name), items }; });
   return Object.freeze({ parts: Object.freeze(parts), wholes, layers: book.layers, positions, normals: small, part, indices });
 }
 

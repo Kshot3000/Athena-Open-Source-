@@ -6,6 +6,7 @@ What a word means, other words for it, its opposite, how it is said, its forms a
 - "Another word for happy", "Give me synonyms for angry"
 - "What's the opposite of generous?"
 - "What rhymes with blue?", "How many syllables in chocolate?"
+- "Five letter words starting with qu", "words ending in ght", "unscramble tca", "anagram of listen", "what words can I make from planet?" The words come from the book of sounds, the ones people use most first, without names and rude words.
 - "Plural of octopus", "Singular of geese", "Past tense of swim", "Comparative of good"
 - "How do you pronounce quinoa?", "How do you spell ubiquitous?"
 - "Use brave in a sentence", "Is quickly an adverb?"

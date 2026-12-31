@@ -76,3 +76,8 @@ test("a city the app knows needs no search", () => {
   assert.equal(knownCity("london").lat, 51.51);
   for (const name of ["Springfield", "Nowhere at all"]) assert.equal(knownCity(name), null, name);
 });
+test("games and the tabs on the left open by what people say", () => {
+  for (const said of ["what games do you have", "What games can we play?", "let's play a game", "play a game with me", "open the games", "go to the play page"]) assert.deepEqual(whereTo(said), { do: "play" }, said);
+  for (const [said, tab] of [["go to learn", "learn"], ["open my day", "day"], ["open create", "create"], ["what files do I have", "files"]]) assert.deepEqual(whereTo(said), { do: tab }, said);
+  for (const said of ["play", "show me the game", "what game is on tonight", "who won the game", "create a poem", "play a game of chess", "how was my day", "show me the games tonight"]) assert.ok(!["play", "learn", "create", "day"].includes(whereTo(said)?.do), said);
+});
