@@ -59,6 +59,8 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   // Ask about the step, and have it explained again. Typing survives a redraw.
   await page.fill("[data-keep=ask]", "Will the Sun become one?"); await page.press("[data-keep=ask]", "Enter"); await page.waitForSelector("text=would keep circling it");
   await page.fill("[data-keep=ask]", "half a question"); await page.click("text=Explain it another way"); await page.waitForSelector("text=bowling ball"); assert.equal(await page.inputValue("[data-keep=ask]"), "half a question"); await shot(`${label}-asked`);
+  // VIEW-NEXT-1: the same, said in the chat.
+  await page.click("[data-lessons=close]"); await say("I don't understand"); assert.match(await lastReply(), /^I'm explaining it another way/); await page.waitForSelector("#lessons[open]"); await page.waitForFunction(() => document.querySelectorAll("#lessons .lessons-extra").length === 3 && [...document.querySelectorAll("#lessons .lessons-extra")].filter(node => /bowling ball/.test(node.textContent)).length === 2);
   // A wrong answer shows the right one and comes back tomorrow; trying again is only practice.
   await option(page, STEPS[0][3][1]).click(); assert.match(await page.textContent(".lessons-verdict"), /Not this time\..*comes back tomorrow/); await page.waitForTimeout(400); await shot(`${label}-wrong`);
   await page.click("text=Try again"); await option(page, STEPS[0][3][0]).click(); assert.match(await page.textContent(".lessons-verdict"), /That is right/);
