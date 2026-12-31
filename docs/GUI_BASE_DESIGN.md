@@ -862,3 +862,25 @@ it always did. Tonight's Moon stands in the free sky above Athena.
   colours in `LOW` and `BLUSH`.
 - With light graphics or without motion the sky is one still picture that is
   drawn again each minute. On a phone the sky stays the still night.
+
+## A page is read when it is opened (FAST-START-1)
+
+Athena once read 798 files (14.5 MB) before anyone could type. A page that is
+not on the home screen is now read when it is first needed.
+
+- In `ui/app.js` a new page is made with `pageLater(() => import("./x-view.mjs"),
+  ({ createX }) => createX(...))`, never with an `import` at the top. Its
+  button can call `open()` at once. A page that fails to load is told and tried
+  again at the next press.
+- Until it is read, a sleeping page answers `isOpen`, `running` and the like
+  with false (`ui/later.mjs`). Code that needs a real answer from it at once
+  calls `if (!await awake(view, thread)) return;` first.
+- Words and sizes that others need from a page belong in a small file of their
+  own (`pulse-plan.mjs`, `paper-size.mjs`), or the whole page is read again.
+- Her instant answers (`quick-answers.mjs`) are read right after the home
+  screen stands there. A question sent before that waits for them: none may go
+  past the safety answers.
+- `ui/opening.js` puts the still orb where it stood last time before anything
+  else is read; `ui/opening-place.mjs` keeps that place on the device.
+- `tests/later.test.mjs` holds the number of files and their size at the start.
+  `tests/later-browser.mjs` opens every such page twice, on a PC and a phone.

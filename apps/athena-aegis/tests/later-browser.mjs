@@ -36,5 +36,9 @@ try {
   assert.deepEqual(await orb(), was); assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("#oly-core")).backgroundImage), /orb-still/);
   await page.unroute("**/app.js"); await page.reload(); await page.waitForFunction(() => document.querySelector("#oly-core").dataset.lit === "true" && !("opening" in document.documentElement.dataset));
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#oly-core")).backgroundImage), "none", "the picture is gone once she is there"); await context.close();
+  // A question sent before her instant answers are read waits for them, is asked once and never goes past them.
+  const early = await app.open(DESKTOP, { reach: false }); await early.page.route("**/quick-answers.mjs", async route => { await new Promise(go => setTimeout(go, 2500)); await route.fallback(); });
+  await early.page.reload(); await early.page.waitForSelector("#prompt"); await early.page.fill("#prompt", "what is 12 times 12"); await early.page.press("#prompt", "Enter"); await early.page.press("#prompt", "Enter");
+  await early.page.waitForFunction(() => /\b144\b/.test(document.querySelector("#messages")?.innerText ?? ""), null, { timeout: 15_000 }); assert.equal((await early.page.evaluate(() => document.querySelector("#messages").innerText)).match(/what is 12 times 12/gi).length, 1); await early.context.close();
   console.log(`${pages.length} pages open when they are asked for, and the orb is there first.`);
 } finally { await app.close(); }
