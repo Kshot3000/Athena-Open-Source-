@@ -7269,7 +7269,7 @@ function refreshRecap(t){
 }
 
 $("new-chat").addEventListener("click",()=>{toChat();newConversation();});
-el.prompt.addEventListener("input",()=>{brainBack();scheduleDraftSave();renderComposer();syncPresence();});
+el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();brainBack();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
 // ASK-AGAIN-1: the up arrow in the empty box brings back what was asked in this chat.

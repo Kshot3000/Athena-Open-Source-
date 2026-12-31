@@ -12,7 +12,7 @@ test("she calls it back a little before the engine may have let go, never after"
 });
 
 test("a first letter and a first word spoken bring it back", () => {
-  assert.match(app, /el\.prompt\.addEventListener\("input",\(\)=>\{brainBack\(\);/);
+  assert.match(app, /el\.prompt\.addEventListener\("input",\(\)=>\{[^}]*brainBack\(\);\}\)/);
   assert.equal(app.match(/brainBack\(\);state\.voiceIn=voiceInTransition\(state\.voiceIn,"vad_speech"\)/g).length, 2);
   // Every answer that ends counts as use, so nothing is read twice while they talk.
   assert.match(app.slice(app.indexOf("function stopProgress(){")).slice(0, 400), /brainUsed=Date\.now\(\)/);
