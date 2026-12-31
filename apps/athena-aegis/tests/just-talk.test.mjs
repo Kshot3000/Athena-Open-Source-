@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { justTalking, thinkingFor } from "../ui/just-talk.mjs";
+import { justTalking, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
 import { forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "../ui/reasoning.mjs";
 import { asksWhatToDo } from "../ui/reminder-day.mjs";
+import { helpHint } from "../ui/everyday-help.mjs";
 
 test("telling about a day, a feeling or her is talk", () => {
   for (const said of ["I had a really rough day at work", "my boss yelled at me in front of everyone", "I got the job!!", "we're having a baby!", "my husband forgot our anniversary", "guess what", "I'm home", "it's snowing here", "haha that's funny", "you're annoying", "do you ever get lonely?", "what's your favorite color", "are you a real person", "I love you", "no it's fine forget it", "ok, my dog is so lazy", "he taught me how to fish", "his name is Max", "happy new year"]) assert.equal(justTalking(said), true, said);
@@ -40,4 +41,21 @@ test("only the level nobody picked is changed", () => {
 test("OPEN-DAY-1: what should I do is a wish for ideas, what do I have to do is about the plans", () => {
   for (const said of ["what should I do this weekend", "What should I do tonight?", "so what should we do tomorrow", "what else should i do today", "what should I do now"]) assert.equal(asksWhatToDo(said), true, said);
   for (const said of ["what do I have to do today", "what should I do about my boss", "what should I do if it rains", "what should I make tonight", "what's due today"]) assert.equal(asksWhatToDo(said), false, said);
+});
+
+test("a remark on the weather is talk, a question about it is not", () => {
+  for (const said of ["it's snowing here", "It's so cold outside!", "its pouring again", "what a beautiful day", "it won't stop raining", "it is foggy this morning", "the snow is beautiful"]) {
+    assert.equal(remarksOnWeather(said), true, said); assert.equal(justTalking(said, ["what should I make for dinner"]), true, said);
+  }
+  for (const said of ["is it raining?", "it's snowing?", "what's the weather", "will it rain tomorrow", "it's cold", "it's hot in the server room", "it's raining in Paris", "the pizza is cold", "it's dark matter"]) assert.equal(remarksOnWeather(said), false, said);
+  const asked = [{ role: "user", content: "hi" }, { role: "user", content: "it's snowing here" }], sent = withTalkNote(asked, "it's snowing here");
+  assert.match(sent[1].content, /^it's snowing here\n\n\(They are only remarking on the weather/);
+  assert.equal(asked[1].content, "it's snowing here"); assert.equal(withTalkNote(asked, "I'm home"), asked);
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.ok(app.indexOf("const talks=") < app.indexOf("if(talks)plan.messages=withTalkNote(plan.messages,question);"));
+});
+
+test("ideas use what she was told, dinner ideas come without a recipe", () => {
+  assert.match(helpHint("I need a gift idea for my daughter"), /What you were told about them or that person fits the list, and is not asked again/);
+  assert.match(helpHint("what should I make for dinner"), /Write no recipe yet/);
 });

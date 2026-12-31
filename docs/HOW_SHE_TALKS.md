@@ -41,6 +41,30 @@ all read side by side.
    asked again with no tool to call. Switching tools off from the start made her
    say "I can't access the tools you mentioned".
 
+7. **A line added to a question can make her worse.** `ui/everyday-help.mjs` told her
+   how to answer a hard day ("two sentences that show you understood, then words
+   they could say"). With it she told somebody just left to say "I'm okay" and
+   leave the room; without it she was sorry and asked what happened. HARD-DAY-1
+   took it out. The line about somebody who died stays for a holiday or a birthday
+   without them, not for the morning after.
+8. **A tool's instructions can be louder than an example.** "It's snowing here" got
+   "Where are you? I need the city and state". Only a line beside the question
+   helped (`withTalkNote` in `ui/just-talk.mjs`).
+
+## The phone's small brain
+
+PHONE-TALK-1. Qwen3.5 2B has its own prompt, `SMALL_BRAIN_PROMPT`. Before, "I got
+the job!!" got "You are now an employee and should start your new day at work
+immediately", now "Congratulations! That is wonderful news. How are you feeling
+about the new position?". What five versions showed:
+
+- It copies more than the 4B. A name in an example (Leo) turned up in the owner's
+  family, a toddler who drank soap made burned dinner a case for poison control,
+  and a joke about tea became "the tea you love".
+- Danger is not left to it. "My baby swallowed a coin" got "How much did she
+  swallow?", so `ui/care.mjs` answers that with words people wrote (COIN-1).
+- It still makes up small things and is weak at steps, such as tying a tie.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with

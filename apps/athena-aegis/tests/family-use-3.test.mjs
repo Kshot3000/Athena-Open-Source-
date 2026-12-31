@@ -75,7 +75,7 @@ test("something broke, a bad day, nothing to do: what helps goes along, and neve
     "whats a good gift for my mom shes 70 and likes gardening": "ideas", "what movie should we watch tonight": "ideas", "what should we have for dinner": "dinner", "whats on tonight": "tv", "were flying to london in march with 2 kids, what do we need": "abroad",
     "my code isnt working": "", "whats the weather": "", "write a letter that my heater is broken to my landlord": "", "a movie about a lonely robot": "", "how do i boil eggs": "", "who won the world series": "", "your voice isnt working": "" };
   for (const [text, kind] of Object.entries(kinds)) {
-    assert.equal(helpKind(text), kind, text); if (!kind) continue;
+    assert.equal(helpKind(text), kind, text); if (!kind || kind === "hard") continue;
     const sent = withEverydayHelp([{ role: "user", content: text }], text, "en-US")[0].content; assert.ok(sent.startsWith(`${text}\n\n(`)); assert.deepEqual(screenInput(sent), [], text);
   }
   assert.match(helpHint("the toilet is overflowing"), /First stop the water/); assert.equal(answersHerself("im bored"), true); assert.equal(answersHerself("whats a good gift for my mom"), false);
