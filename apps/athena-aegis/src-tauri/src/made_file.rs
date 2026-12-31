@@ -97,9 +97,105 @@ pub async fn save(app: tauri::AppHandle, name: String, bytes: Vec<u8>, title: &'
     }
 }
 
+/// PHOTO-MANY-1: many made files into one folder. The owner picks it once in
+/// the system's window; the page learns its name, never its path, and can only
+/// add new files to it. On Android each goes to Downloads, like a single one.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+static FOLDER: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+/// Returns what the folder is called, or None when the owner closed the window.
+#[tauri::command]
+pub async fn made_folder(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = app;
+        Ok(Some("Downloads".into()))
+    }
+    #[cfg(target_os = "ios")]
+    {
+        let _ = app;
+        Err("Saving files is not available on this device yet.".to_string())
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            let _turn = crate::file_window::turn()?;
+            let Some(picked) = crate::file_window::ask(&app, "Choose a folder for the new pictures").blocking_pick_folder() else { return Ok(None) };
+            let path = picked.into_path().map_err(|_| "That location is not a local folder".to_string())?;
+            let path = std::fs::canonicalize(&path).map_err(|_| "That folder could not be opened".to_string())?;
+            if crate::agent_tools::path_is_sensitive(&path) { return Err("Aegis refused: that folder is a credential store.".into()); }
+            // A whole drive, such as a USB stick, has no name of its own.
+            let name = path.file_name().map_or_else(|| path.to_string_lossy().trim_start_matches(r"\\?\").to_string(), |name| name.to_string_lossy().into_owned());
+            *FOLDER.lock().map_err(|_| "Folder lock unavailable")? = Some(path);
+            Ok(Some(name))
+        }).await.map_err(|_| "Saving was interrupted".to_string())?
+    }
+}
+
+/// Adds one file to that folder and returns the name it got.
+#[tauri::command]
+pub async fn made_folder_add(name: String, data: String) -> Result<String, String> {
+    let (name, kind) = checked_name(&name)?;
+    let bytes = decoded(&data)?;
+    #[cfg(target_os = "android")]
+    {
+        tauri::async_runtime::spawn_blocking(move || crate::android_hexagon::save_download(&name, kind.2, &bytes)
+            .map(|()| name).ok_or_else(|| "This phone did not accept the file.".to_string()))
+            .await.map_err(|_| "Saving was interrupted".to_string())?
+    }
+    #[cfg(target_os = "ios")]
+    {
+        let _ = (name, kind, bytes);
+        Err("Saving files is not available on this device yet.".to_string())
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let _ = kind;
+        let folder = FOLDER.lock().map_err(|_| "Folder lock unavailable")?.clone().ok_or("Choose a folder first.")?;
+        tauri::async_runtime::spawn_blocking(move || add_new(&folder, &name, &bytes)).await.map_err(|_| "Saving was interrupted".to_string())?
+    }
+}
+
+/// Writes a file that was not there before: "Beach.jpg", or else "Beach (2).jpg".
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn add_new(folder: &std::path::Path, name: &str, bytes: &[u8]) -> Result<String, String> {
+    use std::io::Write as _;
+    let failed = || "The file could not be written there.".to_string();
+    let (stem, ext) = name.rsplit_once('.').ok_or_else(failed)?;
+    for number in 1..1000 {
+        let mine = if number == 1 { name.to_string() } else { format!("{stem} ({number}).{ext}") };
+        let path = folder.join(&mine);
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                if file.write_all(bytes).and_then(|()| file.flush()).is_ok() { return Ok(mine); }
+                // Half a picture is worse than none, for example on a full disk.
+                drop(file);
+                let _ = std::fs::remove_file(&path);
+                return Err(failed());
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => return Err(failed()),
+        }
+    }
+    Err(failed())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn many_files_never_replace_one_that_is_there() {
+        let folder = std::env::temp_dir().join(format!("athena-many-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("Beach edited.jpg"), b"mine").unwrap();
+        assert_eq!(add_new(&folder, "Beach edited.jpg", b"new").unwrap(), "Beach edited (2).jpg");
+        assert_eq!(add_new(&folder, "Beach edited.jpg", b"newer").unwrap(), "Beach edited (3).jpg");
+        assert_eq!(add_new(&folder, "Lake.png", b"lake").unwrap(), "Lake.png");
+        assert_eq!(std::fs::read(folder.join("Beach edited.jpg")).unwrap(), b"mine");
+        assert_eq!(std::fs::read(folder.join("Beach edited (3).jpg")).unwrap(), b"newer");
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert!(add_new(&folder, "Lake.png", b"lake").is_err(), "a folder that is gone is said");
+    }
     #[test]
     fn names_are_plain_and_of_a_known_type() {
         for name in ["The Birth of Black Holes.pptx", "Déjà vu.docx", "a.b.xlsx", "Lease (new).pdf", "Athena.png", "Beach edited.jpg", "Waves on a lighthouse.webm", "Shopping ideas.wav", "Athena 2026-12-22.athena-backup"] { assert!(checked_name(name).is_ok(), "{name}"); }

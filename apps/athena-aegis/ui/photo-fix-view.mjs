@@ -1,15 +1,20 @@
 /**
  * PHOTO-FIX-1: the place on the Photos page where a photo is changed. The
  * photo itself is never written to; what is saved is a new picture.
+ * PHOTO-MANY-1: with several photos chosen, the same change can be saved for
+ * all of them, one after another, into one folder.
  */
-import { WHOLE, filterOf, fixedName, freshLook, mirroredLook, paint, pictureOf, pulled, shapeRatio, shapedBox, sides, sizeOf, turnedLook, weight } from "./photo-fix.mjs";
+import { WHOLE, filterOf, fixedName, freshLook, mirroredLook, paint, pictureOf, pulled, sameLook, shapeRatio, shapedBox, sides, sizeOf, turnedLook, unusedName, weight } from "./photo-fix.mjs";
 
 /** The longest side it is shown at while it is changed. */
 const SHOWN = 1600, HOLD = 30;
 
-/** @param save puts the picture into a file; its answer is empty when the owner changed their mind */
-export function mountFix({ dialog, canvas, stage, save, phone = false }) {
-  const $ = id => document.getElementById(id), layer = $("photo-crop"), frame = $("photo-crop-box"), line = $("photo-fix-line"), shapes = $("photo-shapes"), sizes = $("photo-fix-size"), kinds = $("photo-fix-type"), lean = $("photo-lean"), light = $("photo-light"), gray = $("photo-gray");
+/**
+ * @param save puts the picture into a file; its answer is empty when the owner changed their mind
+ * @param saveMany {folder(), add(name, bytes)} for all chosen photos at once, or null
+ */
+export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone = false }) {
+  const $ = id => document.getElementById(id), layer = $("photo-crop"), frame = $("photo-crop-box"), line = $("photo-fix-line"), shapes = $("photo-shapes"), sizes = $("photo-fix-size"), kinds = $("photo-fix-type"), lean = $("photo-lean"), light = $("photo-light"), gray = $("photo-gray"), all = $("photo-fix-all"), one = $("photo-fix-save");
   const kept = new WeakMap(), most = phone ? 24e6 : 40e6, START = "Drag the corners to keep only a part.";
   let on = null, pull = null, due = 0;
   const own = sizes.querySelector("[data-own]"), extra = shapes.querySelector("[data-own]");
@@ -53,14 +58,19 @@ export function mountFix({ dialog, canvas, stage, save, phone = false }) {
     if (!there) { own.hidden = own.disabled = false; own.value = value; own.textContent = way === "under" ? number < 1e6 ? `Under ${number / 1e3} KB` : `Under ${number / 1e6} MB` : way === "wide" ? `${number} px wide` : way === "high" ? `${number} px high` : `Up to ${number} px`; }
     sizes.value = value;
   }
-  function start({ file, photo, turn = 0, wish = {} }) {
+  /** Save all, with how many; while it works the same button stops it. */
+  function tellAll(words) {
+    const many = on.batch?.files.length ?? 0; all.hidden = !saveMany || many < 2; all.textContent = words ?? `Save all ${many}`;
+    all.classList.toggle("photos-gold", !!on.many || !!on.all); one.classList.toggle("photos-gold", !all.classList.contains("photos-gold") || all.hidden);
+  }
+  function start({ file, photo, turn = 0, wish = {}, batch = null }) {
     end();
     const before = kept.get(file), by = Math.min(1, SHOWN / Math.max(photo.width, photo.height)), small = document.createElement("canvas");
     small.width = Math.max(1, Math.round(photo.width * by)); small.height = Math.max(1, Math.round(photo.height * by));
     const pen = small.getContext("2d"); pen.imageSmoothingQuality = "high"; pen.drawImage(photo, 0, 0, small.width, small.height);
     // Changes made a moment ago are still there, unless the photo was turned since.
     let look = before && before.turn === turn ? before.look : freshLook(turn);
-    on = { file, photo, turn, small, look, busy: false };
+    on = { file, photo, turn, small, look, batch, many: !!wish.many, all: null, allowed: false, busy: false }; tellAll();
     own.hidden = own.disabled = true; sizes.value = ""; kinds.value = wish.type ?? (file.type === "image/png" ? "png" : "jpg");
     for (let left = wish.turn ?? 0; left > 0; left--) look = turnedLook(look);
     if (wish.mirror) look = mirroredLook(look); if (wish.light) look = { ...look, light: wish.light }; if (wish.gray) look = { ...look, gray: true };
@@ -68,13 +78,18 @@ export function mountFix({ dialog, canvas, stage, save, phone = false }) {
     askedSize(wish);
     dialog.dataset.fix = "true"; layer.hidden = $("photo-fix").hidden = false; $("photo-foot").hidden = true; $("photo-fix").scrollTop = 0;
     change(look, startWords(wish, look)); watch.observe(canvas); watch.observe(stage);
-    (wish.lean ? lean : wish.crop || !Object.keys(wish).length ? frame : $("photo-fix-save")).focus({ preventScroll: true });
+    (wish.lean ? lean : wish.crop || !asked(wish) ? frame : wish.many && !all.hidden ? all : one).focus({ preventScroll: true });
   }
+  /** Is something already done to the photo, or is it only opened? */
+  const asked = wish => Object.keys(wish).some(key => key !== "many");
   function startWords(wish, look) {
+    if (wish.passport) return `Passport shape, ${wish.passport}. Put the face in the middle, and check what your office asks for.`;
+    if (wish.clean) return "What you save here has no place, date or camera in it.";
     if (wish.lean) return "Move Straighten until it stands straight.";
     const { size } = wish, [way, number] = Object.entries(size ?? {})[0] ?? [];
     if (way) { const [w, h] = sizeOf(on.photo.width, on.photo.height, look, {}, most); if (number > (way === "wide" ? w : way === "high" ? h : Math.max(w, h))) return "The photo is smaller than that, so it keeps its size."; }
-    return !wish.crop && Object.keys(wish).length ? "Done. Change more, or save the picture." : START;
+    if (wish.many && !all.hidden && !wish.crop) return asked(wish) ? "Done with this one. Save all does the same to the rest." : START;
+    return !wish.crop && asked(wish) ? "Done. Change more, or save the picture." : START;
   }
   function end() {
     if (!on) return;
@@ -113,8 +128,33 @@ export function mountFix({ dialog, canvas, stage, save, phone = false }) {
   light.addEventListener("input", () => { if (on && !on.busy) { on.look = { ...on.look, light: Number(light.value) }; note(); tell(); } });
   sizes.addEventListener("change", () => { if (on) { line.textContent = START; tell(); } });
   $("photo-fix-again").addEventListener("click", () => { if (on && !on.busy) { ownShape(""); change(freshLook(on.turn)); } });
-  $("photo-fix-save").addEventListener("click", async () => {
-    const mine = on, button = $("photo-fix-save"); if (!mine || mine.busy) return;
+  /** All the chosen photos, changed like this one. One that can't be opened is left out and named. */
+  async function saveAll() {
+    const mine = on, { files, turn, open, asks } = mine.batch, count = files.length, here = () => on === mine;
+    if (!mine.allowed && asks()) { mine.allowed = true; line.textContent = `Aegis asks first: may this page open all ${count} photos once?`; tellAll("Allow and save all"); return; }
+    const run = mine.all = { stop: false }, used = new Set(), type = kinds.value, want = chosen(), first = { width: mine.photo.width, height: mine.photo.height }, { look } = mine;
+    mine.busy = one.disabled = all.disabled = true; let where = null, saved = 0, before = 0, after = 0, broken = ""; const missed = [];
+    try {
+      line.textContent = "Choose a folder for the new pictures."; where = await saveMany.folder(); if (!here()) return;
+      if (!where) { line.textContent = START; return; }
+      all.disabled = false; tellAll("Stop");
+      for (const [at, file] of files.entries()) {
+        if (!here() || run.stop) break;
+        line.textContent = `Photo ${at + 1} of ${count}…`; let photo = null, made;
+        try { photo = file === mine.file ? mine.photo : await open(file, mine.allowed); made = await pictureOf(photo, sameLook(look, mine.turn, first, file === mine.file ? mine.turn : turn(file), photo), { ...want, type, most }); }
+        catch { missed.push(file.name); continue; }
+        finally { if (photo && photo !== mine.photo) photo.close(); }
+        if (!here() || run.stop) break;
+        try { await saveMany.add(unusedName(fixedName(file.name, type), used), made.bytes); } catch { broken = "The rest could not be saved there."; break; }
+        saved++; before += file.size; after += made.bytes.length;
+      }
+      if (here()) line.textContent = allWords({ saved, count, where, before, after, missed, broken, stopped: run.stop });
+    } catch (error) { if (here()) line.textContent = typeof error === "string" ? error : "That could not be saved."; }
+    finally { mine.busy = one.disabled = all.disabled = false; mine.all = null; mine.allowed = false; if (here()) { mine.many = true; tellAll(); } }
+  }
+  all.addEventListener("click", () => { if (!on) return; if (on.all) { on.all.stop = true; all.disabled = true; } else if (!on.busy) void saveAll(); });
+  one.addEventListener("click", async () => {
+    const mine = on, button = one; if (!mine || mine.busy) return;
     mine.busy = button.disabled = true; line.textContent = "Making the picture…";
     try {
       const type = kinds.value, { bytes, width, height } = await pictureOf(mine.photo, mine.look, { ...chosen(), type, most });
@@ -124,4 +164,12 @@ export function mountFix({ dialog, canvas, stage, save, phone = false }) {
     finally { mine.busy = button.disabled = false; }
   });
   return { start, end, get on() { return !!on; } };
+}
+
+/** What became of a batch, with every photo that was left out. */
+export function allWords({ saved, count, where, before = 0, after = 0, missed = [], broken = "", stopped = false }) {
+  if (!saved && missed.length === count) return "None of these photos could be opened.";
+  if (broken || stopped) return `${saved} of ${count} photos saved in ${where}. ${broken || "You stopped the rest."}`;
+  if (missed.length) return `${saved} of ${count} photos saved in ${where}. Not opened: ${missed.slice(0, 3).join(", ")}${missed.length > 3 ? "…" : ""}`;
+  return after < before * .95 ? `All ${count} photos saved in ${where}: ${weight(after)} instead of ${weight(before)}. Your own photos are unchanged.` : `All ${count} photos saved in ${where}. Your own photos are unchanged.`;
 }
