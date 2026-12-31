@@ -229,6 +229,12 @@ function follow(text, now, lately) {
   const hit = new RegExp(`^(?:(?:make|change) (?:that|it)(?: to)?|(?:that|it) was(?: actually)?|(?:that|it) should be|i mean|i meant)? ?(${PAID}) ?(?:${LB}|glasses|hours|minutes|miles)?(?:,? (?:and )?not [^,]+)?$`, "i").exec(bare);
   if (hit && (bare !== text || !/^[\d$€£]/.test(bare)) && lately.kind !== "pressure" && lately.kind !== "journal" && lately.kind !== "medicine") { const got = moneyOf(hit[1]); if (got) return { do: "fix", value: got.value, ...(lately.kind === "money" && got.unit && { unit: got.unit }) }; }
   if (lately.kind === "money") { const more = new RegExp(`^(?:and|plus|also|another)(?: another)? (${PAID} (?:on|for|at) .+)$`, "i").exec(text), rows = more && money(`spent ${more[1]}`); if (rows) return { do: "keep", rows: rows.map(row => ({ ...row, at: lately.at ?? now.getTime() })) }; }
+  // "And 180 yesterday", right after a weight. The day has to be said, or a number alone would be the same weight put right.
+  if (lately.kind === "weight" || lately.kind === "sleep") {
+    const { rest, day, at } = withoutDay(text.replace(/^(?:and|but|also|then|plus) /i, ""), now), more = day && at && new RegExp(`^(?:it was |i was |i weighed |i slept )?(${NUMBER}) ?(${LB}|hours?|hrs?)?$`, "i").exec(rest), value = more && numberOf(more[1]), hours = /^h/i.test(more?.[2] ?? "");
+    if (more && lately.kind === "sleep" && value > 0 && value <= 24 && (hours || !more[2])) return { do: "keep", rows: [{ kind: "sleep", value, unit: "h", text: "", at }] };
+    if (more && lately.kind === "weight" && !hours && isWeight(value, lately.unit)) return { do: "keep", rows: [{ kind: "weight", value, unit: more[2] ? /^k/i.test(more[2]) ? "kg" : "lb" : lately.unit ?? "", text: "", at }] };
+  }
   if (lately.kind === "water" && /^(?:and )?(?:another(?: one)?|one more|and another(?: one)?)$/i.test(bare)) return { do: "keep", rows: [{ kind: "water", value: 1, unit: lately.unit ?? "glass", text: "", at: now.getTime() }] };
   return null;
 }

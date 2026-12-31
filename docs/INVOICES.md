@@ -46,8 +46,11 @@ The invoices, with the names and addresses on them, on this device only (`athena
 
 `ui/invoice-source.mjs` reads the sentences by fixed rules, without her model, and `ui/invoice-talk.mjs` what is said about invoices that are there. `ui/invoice-sums.mjs` does the sums, `ui/invoice-store.mjs` keeps them, `ui/invoice-layout.mjs` plans the paper, and `ui/paper-draw.mjs`, shared with the resume, draws that plan as the preview and as the PDF. `ui/invoice-view.mjs` and `ui/invoice.css` are the page.
 
+Right after an invoice, "add 25 for gas" is a line with that price, "what's the total" tells the sum, and "send it to him" says that she cannot send it and how to go on (NEXT-SENTENCE-1).
+
 ## Proofs
 
 - `node --test tests/invoice.test.mjs tests/invoice-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/invoice-browser.mjs <folder>`, and the same with `tests/invoice-talk-browser.mjs`
 - Not yet tried on a real PC or phone.
+- `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.

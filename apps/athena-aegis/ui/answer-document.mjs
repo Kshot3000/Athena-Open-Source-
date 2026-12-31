@@ -11,8 +11,10 @@ const LEAD = "(?:(?:ok|okay|great|good|perfect|nice|thanks|thank you|now|and|the
 const WHAT = "(?:(?:that|this|it|them|these|those)|(?:all (?:of )?)?(?:that|this|the|my|your) (?:whole |last |final )?(?:[\\w'-]+ ){0,3}?(?:answer|text|letter|invitation|invite|e-?mail|message|note|poem|story|recipe|plan|list|essay|report|speech|summary|table|draft|version|one|document|resume|cv|bio|post|ad|agenda|itinerary|menu|schedule|guide|review|toast|script))";
 const FILE = "(?:(?:a|an|my) )?(?:new )?(?:microsoft )?(?:word(?: (?:doc(?:ument)?|file))?|docx?(?: file)?|document)(?: (?:file|for me|so i can (?:print|send|save|edit) it))?";
 const ASK = new RegExp(`^${LEAD}(?:turn|make|convert|change|put|save|export|copy|download|give me|get me|get|open|have) ${WHAT} (?:(?:in)?to |as |in |on )?${FILE}(?:,? (?:please|thanks|for me))*[.!?]*$`, "i");
+// "Save this recipe" names no kind of file. Only for things she writes: a note, a list and a picture are kept elsewhere.
+const KEEP = new RegExp(`^${LEAD}(?:save|keep|download|export) (?:that|this|the|your) (?:whole |last )?(?:[\\w'-]+ )?(?:answer|text|letter|invitation|poem|story|recipe|essay|report|speech|itinerary|toast|script)(?: (?:as a file|in a file|to a file|to my (?:computer|pc|documents|files)|for (?:me|later|next time)|somewhere))?(?:,? (?:please|thanks|for me|for later))*[.!?]*$|^${LEAD}(?:save|keep|download|export) (?:that|this|it) (?:as a|in a|to a) file(?:,? (?:please|thanks|for me))*[.!?]*$`, "i");
 /** Is the last answer wanted as a Word document? */
-export const wantsDocument = text => ASK.test(String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim());
+export const wantsDocument = text => { const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim(); return ASK.test(said) || KEEP.test(said); };
 
 const SHEET = "(?:(?:a|an|my) )?(?:new )?(?:(?:excel |google )?(?:spread ?sheet|worksheet|sheet)|excel(?: (?:file|sheet|spread ?sheet|table|format))?|csv(?: file)?)(?: (?:file|for me))?";
 const ASK_SHEET = new RegExp(ASK.source.replace(FILE, SHEET), "i");

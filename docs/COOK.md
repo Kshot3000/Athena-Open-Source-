@@ -49,6 +49,8 @@ Nothing new is kept: the recipe is the one in your chat, and the step you are at
 
 With no recipe open, Cook with me shows a picture, one sentence about what it does, the field for a dish, three dishes to press (she writes the one on the button, in your language) and the four things that will happen. Recipes from your chats stand under them.
 
+In the chat, with the kitchen closed, "next" and "go back a step" open it at that step. "How many eggs", "how long do I cook them" and "how many people is that for" are answered from the recipe in the chat, "add the ingredients to my shopping list" finds it a few sentences later, and "save this recipe" puts it into the Studio as a document (COOK-CHAT-1).
+
 ## Checking it
 
 - `NODE_PATH=$(npm root -g) node tests/first-pages-browser.mjs` (the first pages of Cook with me, In your room, Maps, Lists, Keep track and Home, on a PC and a phone)
@@ -60,3 +62,4 @@ With no recipe open, Cook with me shows a picture, one sentence about what it do
 - [PC_TEST.md](PC_TEST.md), the rows about cooking (4.180 is about what the recipe answers by itself and the amounts for more people), on a real PC
 
 Not yet: starting it in other languages by sentence, and a photo for each step.
+- `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.

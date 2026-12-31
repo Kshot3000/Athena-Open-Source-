@@ -85,7 +85,7 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
     if (other && (!other.was || known(other.was))) return { do: "fix", who: one(other.to), ...(other.was ? { was: one(other.was) } : {}) };
     const sum = is(`(?:${no}*(?:(?:make|change) (?:it|that|this)(?: to)?|(?:it|that)(?:'s| is| was| should be| should have been)|i (?:meant|said)|should be)|${no}+) ?(?<points>${NUMBER})(?: points?)?${not}`)?.groups;
     if (sum && !(sum.was && known(sum.was))) return { do: "fix", points: numberOf(sum.points) };
-    const both = is(`${no}+(?<rest>.+)`)?.groups.rest, read = both && readEntries(both, { who, find, count: players.length }); if (read?.entries.length === 1 && read.entries[0][1]) return { do: "fix", who: read.entries[0][0], points: read.entries[0][1] };
+    const both = is(`${no}+(?<rest>.+)`)?.groups.rest, read = both && readEntries(both.replace(/ (?:had|has|should have|should have had) (?=\S+$)/i, " got "), { who, find, count: players.length }); if (read?.entries.length === 1 && read.entries[0][1]) return { do: "fix", who: read.entries[0][0], points: read.entries[0][1] };
   }
 
   // ---- a score as it should stand ----

@@ -10,6 +10,8 @@ A garage sale, a lost cat, a party, a bicycle for sale, dog walking, a sign for 
 
 What was said about when, where, the price and the number is put in its place. That part reads English only. The five other languages of the app open the page with their short forms: "Haz un cartel para mi venta de garaje".
 
+Say the rest in the chat (PAGE-NEXT-1, `ui/page-next.mjs`): "add the address 12 Main Street", "change Saturday to Sunday", "add that we have toys and books", "make the title bigger", "make it green", "make it square", "undo", "save it as a picture". Larger words only take free room: they don't run off the sheet, over their neighbor or out of the color they stand on.
+
 "A poster of a dragon" is still a picture she paints, and "a flyer about volcanoes for school" a text she writes in the Studio.
 
 ## On the page
