@@ -46,6 +46,8 @@ When the name fits several, she asks which one, with a button for each. A name c
 
 In the week, entries that share an hour stand side by side. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
 
+When her answer named one entry alone ("what do I have on Wednesday", "am I free at 3"), "it" is that entry: "push it back an hour", "add the address 12 Main Street", "cancel it". "Invite Tom too" writes Tom into the title, and she says that telling Tom is still up to you (FOLLOW-ON-1).
+
 ## Her own calendar
 
 It needs no account and stays on this device. A change happens at once, she says how it is now, and one press takes it back. Only for one day of something that repeats a card asks first: this one, or all of them.

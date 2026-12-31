@@ -158,7 +158,7 @@ import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
-import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
+import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords, within } from "./calendar-source.mjs";
 import { about as aboutEvents, aboutReply, edgeReply, hourReply, nextAbout, parseCalendarAsk, slotsReply, startsAt } from "./calendar-talk.mjs";
 import { completeEntry, entryBefore, isPronoun, lacksHour, madeWith, parseEntryAsk } from "./calendar-add.mjs";
 import { BACK_LABEL, asksBack, difference, restored } from "./take-back.mjs";
@@ -256,6 +256,8 @@ import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { withFaith } from "./faith-note.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
+import { followOn } from "./follow-on.mjs";
+import { stems } from "./list-words.mjs";
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
 import { beforeThing } from "./before-thing.mjs";
 import { remindAbout } from "./remind-about.mjs";
@@ -2963,7 +2965,7 @@ function syncReminderNotices(){
 // How a reminder reaches the owner is said with the first one after she opens,
 // and again only when that changes.
 let reachSaid="";
-const reachOnce=(text,reach)=>{const known=reach===reachSaid;reachSaid=reach;return known?text.replace(reach,"").trim():text;};
+const reachOnce=(text,reach)=>{const known=reach===reachSaid;reachSaid=reach;return known?text.replace(reach,"").replace(/ {2,}/g," ").trim():text;};
 /** The device has answered since: put right what she said about it. */
 function reachChanged(message,reach){
   const now=reminderReach();if(now===reach)return;
@@ -3108,7 +3110,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget"){
-    const plan=planForget(state.memory,command.query,command.note?notesWith:null);state.memory=plan.notes;reply=plan.reply;
+    const plan=planForget(state.memory,command.query,command.note||stems(command.query).length>1?notesWith:null);state.memory=plan.notes;reply=plan.reply;
     if(plan.reason!=="ambiguous"){
       const chats=forgetInChats(chatsMentioning(state.threads,command.query));
       if(chats)reply=(plan.ok?plan.reply+" You":"Forgotten. You")+` also said it in ${chats===1?"a chat":chats+" chats"}, and I will not bring anything up from there again.`;
@@ -3246,6 +3248,11 @@ function toldJust(t){
 function reminderLately(t=current()){
   const last=t?.messages.at(-1);if(last?.source!=="reminder")return null;
   return reminderAbout.get(last)??(toldText(last.content)?{kind:"told",told:toldJust(t)}:null);
+}
+/** FOLLOW-ON-1: what a short second sentence can lean on. After a calendar answer "it" is the entry. */
+function followHere(){
+  const lately=reminderLately(),open=openReminders(),ids=lately?.told?[]:lately?.ids??[];
+  return {open,lately,just:ids.length===1?open.find(r=>r.id===ids[0])??null:null,routine:!!routineLately(),notes:childHere?[]:state.memory};
 }
 /** The one reminder her last answer was about, set or just told. */
 function justSpoken(){
@@ -5701,10 +5708,14 @@ async function calendarReply(request,message){
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=request.span?book.events(request.span.from,request.span.to):book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
   if(request.do==="due")return dueReply({rows:dayRows(request.span,now),events:childHere?null:all,todo:lists.open(TODO).map(i=>i.text),span:request.span,now})+missed;
+  // FOLLOW-ON-1: one entry alone in her answer is what "it" means next.
+  const alone=found=>{const seen=found.filter(e=>e.source==="own"&&!e.every);if(found.length===1&&seen.length)calendarAbout.set(message,seen[0].id);};
   if(request.do==="look"){
+    alone(within(all,request.span.from,request.span.to));
     const due=dayRows(request.span,now).slice(0,20).map(r=>`${dueLabel(r.due,now)}, ${r.text}`);
     return lookReply(all,request.span,now)+(due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
   }
+  if(request.do==="free")alone(within(all,request.span.from,request.span.to).filter(e=>!e.allDay&&!e.free));
   if(request.do==="free")return freeReply(all,request.span,now,request.busy)+missed;
   // CAL-TALK-1: when, where, how long, the first of a day, and the hours nothing takes.
   if(request.do==="slots")return slotsReply(all,request.span,now)+missed;
@@ -5725,6 +5736,7 @@ async function calendarReply(request,message){
   const found=(request.event?[request.event]:request.do!=="find"&&!request.all?aboutEvents(all,request.what,now,request.day,request.span,request.at):findEvents(all,request.what,now,request.day)).filter((e,i,them)=>e.source!=="own"||them.findIndex(other=>other.id===e.id)===i),name=request.what||dayName(request.day??now,now);
   if(!found.length&&request.at)return noHour();
   if(!found.length)return aboutReply([],{tell:"when",what:request.what??"",day:request.day??null,span:request.span},now)+missed;
+  if(request.do==="find")alone(found);
   if(request.do==="find")return found.slice(0,3).map(e=>e.every?`${eventWords({...e,one:false},now)}. The next one is ${dayName(e.start,now)}.`:`${eventWords(e,now)}.`).join(" ")+missed;
   if(found.length>1&&found[0].id.split("|")[2]!==found[1].id.split("|")[2]||found.length>1&&found[0].source==="own"){calendarOpen.set(message,{pick:found.slice(0,6),request:{...request,what:undefined,day:undefined,span:undefined,at:undefined}});return `I found more than one. Which do you mean?\n${found.slice(0,6).map(e=>`- ${eventWords(e,now)}`).join("\n")}`;}
   const event=found[0],fixed=fixedReason(event);if(fixed)return `${event.title} can't be changed here. ${fixed}`;
@@ -5736,7 +5748,7 @@ async function calendarReply(request,message){
   if(event.source==="own"&&(!event.one||named)){
     const off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when,...words,...(event.one?{all:true}:{})});if(ready.refused)return ready.refused;
     const lately=current()?.messages??[],again=off&&request.event===event&&!request.with&&calendarBacks.get(lately[lately.indexOf(message)-2])?.kind==="add";await changeCalendar(ready,message);if(!off)calendarAbout.set(message,event.id);
-    return off?`It is off your calendar${again?" again":""}: ${eventWords(event,now)}.${ready.also}${request.with&&madeWith(event.title)?" I only took it off here. Cancelling it with them is still up to you.":""}`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${named?"":ready.also+clashes(ready)}`;
+    return off?`It is off your calendar${again?" again":""}: ${eventWords(event,now)}.${ready.also}${request.with&&madeWith(event.title)?" I only took it off here. Cancelling it with them is still up to you.":""}`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${named?"":ready.also+clashes(ready)}${request.invited?` I only wrote it down. Telling ${request.invited} is still up to you.`:""}`;
   }
   if(request.do==="drop")return wait({kind:"drop",event,all:!!request.all},event.every?request.all?"Should I remove all of them? They stay until you press All of them.":"It repeats. Should I remove only this one, or all of them? Nothing is gone until you press one.":"Should I remove this? It stays until you press Remove it.");
   return wait({kind:"move",event,when,...words,all:!!event.every&&!request.day&&!request.at&&!!request.when?.timeOnly},"Is this the new time? It changes when you press Save the change.");
@@ -6338,6 +6350,14 @@ async function sendMessage(options={}){
   const openAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open,filled=openAsk&&completeOpen(openAsk,answerInTongue(content,openAsk.code??language,openAsk.kind)||said);
   if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind!=="repeat"?openAsk.kind:openAsk.look?"routine":"reminder"}.`,null,rt,options));return;}
   if(filled)said=filled;
+  // FOLLOW-ON-1: "and 5 minutes for the sauce", "cancel both", "remind me an hour after that": the whole order, from what her last answer was about.
+  const follows=about||task||filled||offered||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||!said?null:followOn(said,followHere());
+  if(typeof follows==="string")said=follows;
+  else if(follows){const ft=current();if(ft){
+    if(follows.drop)handleMoveRequest({action:"drop",among:follows.drop,choice:"all"},content,ft,options);
+    else if(follows.say||follows.reply)sayReminder(answerReminder(content,follows.say??follows.reply,reminderLately(ft),ft,options));
+    else handleReminderCommand(follows,content,ft,options);
+    return;}}
   // MUSIC-ASK-1: "set a sleep timer for 30 minutes" while music plays ends the music. A timer would ring.
   const musicStop=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:parseMusicStop(said,{playing:Boolean(music.player.song),until:music.player.until});
   if(musicStop){const ut=current();if(ut){handleMusicRequest(musicStop,content,ut,options);return;}}
@@ -6427,7 +6447,7 @@ async function sendMessage(options={}){
   }
   // TOLD-ME-1: "where did I park?", "when is mom's birthday?" from what the owner told her.
   const toldAsk=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseToldAsk(said,()=>toldFacts(current()),new Date()):null;
-  if(toldAsk){const at=current();if(at){answerLocally(at,content,toldAsk.answer,"memory",options);return;}}
+  if(toldAsk){const at=current();if(at){answerLocally(at,content,toldAsk.answer,"memory",options);const note=toldAsk.from&&state.memory.find(n=>toldAsk.from.toLowerCase().includes(n.text.replace(/\.$/,"").toLowerCase()));if(note)noteShown.set(at.messages.at(-1),note.id);return;}}
   // Asked again or edited, a question keeps the picture it was asked with.
   const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(said):null;
   if(screenRequest){

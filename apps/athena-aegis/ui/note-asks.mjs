@@ -95,7 +95,8 @@ export function parseNoteAsk(text) {
 }
 
 /** "Change it to 5544", which is about a note only right after her answer showed one. */
+const PUT_RIGHT = /^(?:(?:no|oops|wait|sorry|actually|i mean|well)[, ]+)+(?:it's|it is|that's|it should be|make (?:it|that)|i mean(?:t)?) (?:actually |really |now )?(?!(?:ok|okay|fine|good|great|right|wrong|not|all|a |an |the |too|so|very|just|time|raining)\b)(\S.{0,80}?)(?: now)?[.!]*$/i;
 export function noteFollow(text) {
-  const m = CHANGE_IT.exec(tidy(String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim()));
+  const said = String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim(), m = CHANGE_IT.exec(tidy(said)) ?? PUT_RIGHT.exec(said);
   return m ? { action: "change", just: true, now: bare(m[1]) } : null;
 }
