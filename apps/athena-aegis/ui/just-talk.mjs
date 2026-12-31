@@ -40,7 +40,7 @@ const talk = said => {
 /** True when she can answer at once. `before`: what the owner said before this, the newest last. */
 export function justTalking(text, before = []) {
   const raw = String(text ?? "").trim(), said = plain(raw);
-  if (remarksOnWeather(raw)) return true;
+  if (remarksOnWeather(raw) || asksHerTaste(raw)) return true;
   if (/[\r\n]/.test(raw) || /\?/.test(raw) && !ABOUT_HER.test(said) || ["fix", "abroad"].includes(helpKind(raw)) || firstHelp(raw)) return false;
   // "I live in a small apartment", after "should I get a cat or a dog", belongs to the question.
   return talk(said) && (LITTLE.test(said) || ABOUT_HER.test(said) || before.slice(-2).every(line => talk(plain(line))));
@@ -56,9 +56,24 @@ const WEATHER = new RegExp(`^(?:it's|its|it is|it was|still) (?:(?:so|really|fin
   + `|^it (?:won't|wont|will not|just won't|doesn't) stop (?:snowing|raining|pouring)$|^(?:(?:it's|its|what) (?:such )?an? )?(?:beautiful|gorgeous|lovely|nice|miserable|gloomy|rainy|snowy|sunny) (?:day|morning|evening|night)${PLACE}*$|^(?:the )?(?:snow|rain) is (?:beautiful|lovely|pretty|coming down)${PLACE}*$`);
 export const remarksOnWeather = text => !/\?/.test(String(text ?? "")) && WEATHER.test(plain(text));
 
-/** A line that goes along with a remark on the weather, to the model only. */
+// TASTE-1: "cats or dogs?" got "Tell me." or a lecture on both. Only small matters of taste are named here:
+// on parties, faiths, countries, brands and people she takes no side.
+const TASTE = "(?:cats?|dogs?|kittens?|pupp(?:y|ies)|birds?|horses?|coffee|tea|cocoa|hot chocolate|lemonade|water|juice|soda|milk|beach(?:es)?|mountains?|ocean|sea|lakes?|forests?|city|country(?:side)?|summer|winter|spring|autumn|fall|rain|sun(?:shine|ny days?)?|snow|sunrises?|sunsets?|mornings?|nights?|evenings?|early bird|night owl|pancakes?|waffles?|pizza|pineapple(?: on pizza)?|tacos?|burgers?|pasta|sushi|soup|salad|chocolate|vanilla|strawberry|cake|pies?|cookies?|ice cream|ketchup|mustard|butter|jam|honey|bacon|eggs?|cheese|fries|chips|sweet|salty|savory|spicy|mild|crunchy|smooth|baths?|showers?|books?|movies?|films?|music|puzzles?|chess|board games?|camping|hotels?|hiking|swimming|gardening|dancing|red|blue|green|yellow|purple|pink|orange|black|white|roses?|tulips?|flowers?|stars?|moon|silence|poems?|poetry|jokes?|riddles?|stories)";
+const PICK = new RegExp(`^(?:(?:ok|okay|so|quick question|would you rather have|do you (?:like|prefer)|are you (?:more of )?an?|which is better|what's better),? )?(?:the |a )?${TASTE}(?: person)?,? or (?:the |a )?${TASTE}(?: person)?$`
+  + `|^(?:so |and )?do you (?:really |even )?(?:like|love|enjoy|prefer) (?:the |a )?${TASTE}$`
+  + `|^(?:so |and )?(?:what is|what's|whats) your fav(?:ou?rite|e)? (?:colou?r|movie|film|food|meal|dish|dessert|drink|season|animal|song|book|flower|tree|ice cream(?: flavou?r)?|flavou?r|time of (?:the )?(?:day|year)|game|planet|star|poem|joke|instrument|weather|fruit|vegetable)$|^do you have a favou?rite (?:colou?r|movie|film|food|season|animal|song|book|flower)$`);
+/** "Cats or dogs?", "do you like pineapple on pizza", "what's your favorite color". */
+export const asksHerTaste = text => PICK.test(plain(text));
+
+const NOTES = [
+  [remarksOnWeather, "They are only remarking on the weather. Say something about it, the way a friend does. No forecast, and do not ask where they are."],
+  [asksHerTaste, "They want to know what you like, as a friend asks. Pick one side and say why in a few words, in one or two sentences, then ask what they like. Do not explain both sides, and do not say that you have no preferences."],
+];
+/** A line that goes along with a remark on the weather or a question of taste, to the model only. */
 export function withTalkNote(messages, question) {
-  const last = messages.at(-1);
-  return last?.role === "user" && remarksOnWeather(question)
-    ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(They are only remarking on the weather. Say something about it, the way a friend does. No forecast, and do not ask where they are.)` }] : messages;
+  const last = messages.at(-1), note = last?.role === "user" && NOTES.find(([fits]) => fits(question))?.[1];
+  return note ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${note})` }] : messages;
 }
+const DOUBTS = /^(?:(?:hmm+|um|uh|wait|but|no|ok|okay|so|really|seriously) )*(?:(?:are|r) (?:you|u) (?:really |absolutely |100 |100% |completely |quite |very |so )?(?:sure|certain|positive)(?: (?:about|of) (?:that|this|it))?|is that (?:really )?(?:right|true|correct)|(?:that|this)(?:'s| is|s) (?:wrong|not right|not true|incorrect)|you(?:'re| are|re) wrong|(?:i )?(?:don't|dont) think (?:so|that's right|thats right)|really|seriously|says who)$/;
+/** "Are you sure?" and "that's wrong", with nothing else said. */
+export const onlyDoubts = text => DOUBTS.test(plain(text).replace(/,/g, ""));

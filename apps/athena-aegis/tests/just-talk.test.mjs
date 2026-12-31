@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { justTalking, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
+import { asksHerTaste, justTalking, onlyDoubts, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
 import { forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "../ui/reasoning.mjs";
 import { asksWhatToDo } from "../ui/reminder-day.mjs";
 import { helpHint } from "../ui/everyday-help.mjs";
@@ -58,4 +58,19 @@ test("a remark on the weather is talk, a question about it is not", () => {
 test("ideas use what she was told, dinner ideas come without a recipe", () => {
   assert.match(helpHint("I need a gift idea for my daughter"), /What you were told about them or that person fits the list, and is not asked again/);
   assert.match(helpHint("what should I make for dinner"), /Write no recipe yet/);
+});
+
+test("are you sure is for her to think about, not for the internet", () => {
+  for (const said of ["are you sure?", "Are you really sure about that?", "hmm, is that right?", "that's wrong", "you're wrong", "really?", "wait, are you sure?"]) assert.equal(onlyDoubts(said), true, said);
+  for (const said of ["are you sure the shop is open", "is that true about whales", "really good", "check that online", ""]) assert.equal(onlyDoubts(said), false, said);
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.ok(app.indexOf("needsInternet(decision)&&onlyDoubts(content)") < app.indexOf("approved=await askApproval(entry,decision.preview)"));
+});
+
+test("TASTE-1: she picks a side in small matters, and in no others", () => {
+  for (const said of ["cats or dogs?", "Coffee or tea", "do you like pineapple on pizza?", "what's your favorite color", "whats your favourite movie?", "beach or mountains", "are you a morning or night person", "morning or night person?", "do you prefer summer or winter"]) {
+    assert.equal(asksHerTaste(said), true, said); assert.equal(justTalking(said), true, said);
+    assert.match(withTalkNote([{ role: "user", content: said }], said)[0].content, /Pick one side/);
+  }
+  for (const said of ["trump or harris", "democrats or republicans", "islam or christianity", "israel or palestine", "do you like trump", "iphone or android", "coffee or tea for a sore throat", "should I get a cat or a dog", "what's your favorite religion", "who's your favorite president", "what's my favorite color", "is water or milk better after a workout", "do you like me"]) assert.equal(asksHerTaste(said), false, said);
 });

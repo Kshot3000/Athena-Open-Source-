@@ -24,7 +24,7 @@ function scriptedNative() {
       rig.asked.push(request.messages);
       rig.say = text => onEvent.onmessage({ kind: "delta", text });
       rig.end = content => done({ model: "Qwen3.5-4B", mode: "athena", content });
-      rig.fail = fail;
+      rig.fail = fail; rig.call = url => done({ content: "", tool_call: { id: "c1", name: "web_fetch", arguments: JSON.stringify({ url }) } });
     }),
   };
   window.__TAURI__ = { core: { Channel: class { onmessage = () => {}; }, invoke: async (name, args) => {
@@ -114,6 +114,29 @@ try {
   assert.match(after.at(-2).content, /found tea number 30\.\n\nAt last she flew home, and the kettle sang her to sleep\.$/, "the whole story stands before it");
   await end("Her name was Ember."); await free();
   assert.deepEqual((await chat()).slice(-4).map(([who]) => who), ["you", "her", "you", "her"]);
+
+  // ANSWER-HER-1: she asks for an approval, and "no" or "yes" typed is the answer. Going on to something else is a no.
+  const look = async () => { const n = await asks(); await page.evaluate(() => rig.call("https://example.org/dragons")); return n; };
+  const pending = () => page.waitForSelector("#oly-aegis:visible");
+  let n = await asks();
+  await send("Which museum has the biggest dragon?"); await waitAsks(n + 1); n = await look(); await pending();
+  await send("no thanks"); await waitAsks(n + 1);
+  assert.equal(await box(), ""); assert.match(JSON.stringify((await page.evaluate(() => rig.asked.at(-1)))), /said no to it/);
+  await end("Then I leave it."); await free();
+  assert.ok(!(await chat()).some(([, text]) => text === "no thanks"), "the answer to her question is no message of its own");
+  await send("Which museum has the biggest dragon?"); await waitAsks(n + 2); n = await look(); await pending();
+  await send("yes, go ahead"); await waitAsks(n + 1);
+  assert.doesNotMatch(JSON.stringify((await page.evaluate(() => rig.asked.at(-1))).slice(-1)), /said no to it/);
+  await end("The one in Ljubljana."); await free();
+  await send("Which museum has the biggest dragon?"); await waitAsks(n + 2); n = await look(); await pending();
+  await send("what do dragons eat"); assert.match(await hint(), /Your message is next/); await waitAsks(n + 1);
+  await end("I leave that."); await waitAsks(n + 2);
+  assert.equal((await page.evaluate(() => rig.asked.at(-1))).at(-1).content.split("\n")[0], "what do dragons eat");
+  await end("Mostly sheep."); await free();
+  // "Are you sure?" goes back to her, and no approval is asked for.
+  await send("are you sure?"); await waitAsks(n + 3); n = await look(); await waitAsks(n + 1);
+  assert.match(JSON.stringify(await page.evaluate(() => rig.asked.at(-1))), /Go through your last answer once more/);
+  await end("Yes. In the tales, anyway."); await free();
 
   // Her own buttons, asked for in words.
   const before = await asks();

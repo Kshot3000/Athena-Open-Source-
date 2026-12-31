@@ -20,7 +20,7 @@ import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
-import { justTalking, thinkingFor, withTalkNote } from "./just-talk.mjs";
+import { justTalking, onlyDoubts, thinkingFor, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -38,7 +38,7 @@ import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
-import { createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
+import { approvalAnswer, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
 import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
@@ -1886,8 +1886,12 @@ async function attachDocument(file){
 let turnWatch=0;
 function waitTurn(content,draft){
   if(isStop(content)){el.prompt.value="";syncComposerDraft();renderComposer();el.cancel.click();return;}
+  // ANSWER-HER-1: "yes" and "no" are the answer to what she asks. Going on to something else is a no.
+  const asked=!!state.approval,reply=asked?approvalAnswer(content):null;
+  if(reply!==null){el.prompt.value="";syncComposerDraft();renderComposer();resolveApproval(reply);return;}
   state.pendingSend={thread:current(),draft};renderComposer();
-  info(state.approval?"Answer her question above first. Then your message goes out.":"Your message goes out when she has finished. Press Stop to send it now, or Esc to keep it here.");
+  if(asked)resolveApproval(false);
+  info(asked?"She leaves that undone. Your message is next.":"Your message goes out when she has finished. Press Stop to send it now, or Esc to keep it here.");
   clearInterval(turnWatch);
   turnWatch=setInterval(()=>{
     if(state.busy&&state.pendingSend)return;
@@ -6971,6 +6975,10 @@ async function sendMessage(options={}){
       if(decision.unasked){
         if((answer.content??"").trim().length>=80){answer={content:answer.content};break;}
         exchanges.push({call:answer.tool_call,text:decision.reason,state:"refused"});continue;
+      }
+      // "Are you sure?" is for her to think about again, not a reason to ask for the internet.
+      if(decision.decision==="ask"&&needsInternet(decision)&&onlyDoubts(content)){
+        exchanges.push({call:answer.tool_call,text:"Nothing is looked up for this. Go through your last answer once more yourself, and say in one or two sentences if it holds.",state:"refused"});continue;
       }
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
