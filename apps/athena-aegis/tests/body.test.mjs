@@ -36,6 +36,7 @@ test("each piece sits in the right layer", () => {
 test("everything on the list is really there, and only what it says", () => {
   for (const s of STOPS) { const items = partsOf(body, s); assert.ok(items.length, s.id); assert.equal(bodyAnswer({ stop: s.id }), `${s.name}. ${s.about}`); }
   const of = id => names(partsOf(body, STOPS.find(s => s.id === id)));
+  assert.ok(partsOf(body, STOPS.find(s => s.id === "lungs")).every(i => body.parts[i].to[1] > 1.2), "no loose vessel far below the lungs");
   assert.equal(of("hand-bones").length, 54); assert.equal(of("foot-bones").length, 52); assert.equal(of("teeth").length, 28); assert.ok(of("heart").includes("wall of ventricle")); assert.ok(of("liver").filter(n => n.startsWith("hepatovenous")).length === 9); assert.equal(of("calves").length, 8); assert.equal(of("hamstrings").length, 8);
 });
 

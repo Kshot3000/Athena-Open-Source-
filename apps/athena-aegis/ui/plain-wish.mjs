@@ -47,6 +47,10 @@ const WISHES = [
   ["when (?:do i|am i|will i) (?:see|seeing|go to|going to|visit|visiting|have to (?:see|go to)) (?:the |my )(dentist|doctor|orthodontist|therapist|vet|barber|dermatologist|eye doctor|optometrist|hairdresser|chiropractor)(?: again| next)?", m => `when is my ${m[1].toLowerCase()} appointment`],
   // Not hers to do, and her model said it was done. The app knows how it is done by hand.
   [`(?:turn off|shut ?down|power off|restart|reboot) (?:my|the|this) (?:computer|pc|laptop)(?: (?:now|down))?`, m => `how do i ${/restart|reboot/i.test(m[0]) ? "restart" : "shut down"} my computer`],
+  ["(?:i (?:want|need) to |i'd like to |let me )?report (?:an? |this )?(?:bug|problem|issue|error)(?: (?:in|with) (?:you|athena|this app|the app))?", () => "how do i report a bug"],
+  ["(?:lock|password[- ]protect) (?:athena|yourself|the app|this app|my (?:chats|profile))(?: with (?:an? )?(?:pin|password))?", () => "how do i lock the app"],
+  ["lock (?:my|the|this) (?:computer|pc|laptop|screen)(?: now)?", () => "how do i lock my computer"],
+  ["(?:what(?:'s| is|s) new|what (?:has )?changed) in (?:this|the (?:new|latest|last)) (?:version|update)(?: of athena)?", () => "open updates"],
   ["(?:empty|clear)(?: out)? (?:my |the )?(?:trash(?: ?can)?|recycle ?bin)", () => "how do i empty the recycle bin"],
   ["(?:connect|get me on|join)(?: me)? (?:to )?(?:the |my )?(?:wi-?fi|internet)", () => "how do i connect to wifi"],
 ].map(([words, plain]) => [new RegExp(`^(?:${words})$`, "iu"), plain]);

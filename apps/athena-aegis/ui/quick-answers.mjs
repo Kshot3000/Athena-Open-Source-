@@ -18,12 +18,13 @@ import { mishapAnswer } from "./mishaps.mjs";
 import { crisisAnswer } from "./crises.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
 import { everydaySum } from "./everyday-sums.mjs";
+import { chordAnswer } from "./instrument-source.mjs";
 import { howMuch } from "./how-much.mjs";
 import { holidayAnswer } from "./holidays.mjs";
 import { howFar } from "./how-far.mjs";
 import { homeWorkout, packingList } from "./family-help.mjs";
 import { formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./home-facts.mjs";
-import { driveTime, gasCost, flightRights, paceTime, passportFor, planeItem } from "./trip-sums.mjs";
+import { driveTime, gasCost, gasFor, flightRights, paceTime, passportFor, planeItem } from "./trip-sums.mjs";
 import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
@@ -325,7 +326,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   }
   const other = saySum(text), told = other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask));
   if (told) return { answer: told };
-  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
+  const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
+  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
   const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);

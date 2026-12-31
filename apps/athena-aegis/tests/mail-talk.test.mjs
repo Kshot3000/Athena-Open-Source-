@@ -2,7 +2,7 @@
 // letter "the second one" is.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANNOT_WORDS, addressInNotes, everyName, inSpan, lettersFrom, lettersWords, parseMailRequest, sinceText, spanOf, whichShown } from "../ui/mail-talk.mjs";
+import { CANNOT_WORDS, addressInNotes, everyName, inSpan, lettersFrom, lettersWords, parseMailRequest, sendsLetter, signsLetter, sinceText, spanOf, whichShown } from "../ui/mail-talk.mjs";
 
 const now = new Date(2026, 11, 29, 13), at = (day, hour = 9) => +new Date(2026, 11, day, hour) / 1000;
 const head = (name, address, subject, when, unread = false) => ({ from: [{ name, address }], subject, when, unread });
@@ -57,4 +57,18 @@ test("she says what came, and never yes to a letter from last week", () => {
   assert.match(say({ do: "from", from: "Sam", when: "today" }, [OLD]), /^Nothing came from “Sam” today\. This is the latest:\n- \*\*Sam Rivers\*\*: Lake/); assert.match(say({ do: "from", from: "Sam", when: "today" }, [SAM, OLD]), /^Yes, one letter today:\n- /); assert.match(say({ do: "from", from: "Sam", fresh: true }, [OLD]), /^Nothing unread from “Sam”/);
   assert.match(say({ do: "from", from: "Sam" }, [SAM, OLD]), /^Yes, 2 letters:\n1\. .*\n2\. /); assert.equal(say({ do: "new", when: "yesterday" }, [SAM]), "No letter came yesterday."); assert.match(say({ do: "new", when: "since monday" }, [SAM, BANK]), /^2 letters came since Monday, one of them unread:/); assert.match(say({ do: "new", when: "today" }, [SAM]), /^One letter came today, unread:/);
   assert.match(say({ do: "new" }, [SAM], { unread: 1 }), /^You have one unread letter:\n- /); assert.match(say({ do: "from", from: "landlord" }, []), /found no letter from “landlord”\. I look for the name as it stands/);
+});
+test("“send it” after a letter in the chat takes that letter", () => {
+  const wrote = (ask, content = "Subject: Lunch\n\nDear Sarah,\n\nAre you free on Friday?", more = {}) => [{ role: "user", content: ask }, { role: "assistant", content, ...more }];
+  for (const said of ["send it", "Looks good, send it", "ok send the email now", "can you send it please?", "email it"]) assert.deepEqual(sendsLetter(said, wrote("write an email to my boss")), { do: "answer", to: "" }, said);
+  assert.equal(sendsLetter("send it", wrote("draft an email to Sarah@Example.com about lunch"))?.to, "sarah@example.com"); assert.equal(sendsLetter("send it to mom", wrote("write an email about dinner"))?.to, "mom");
+  assert.equal(sendsLetter("send it", wrote("tell me a joke", "Why did the chicken cross the road?")), null); assert.equal(sendsLetter("send it", wrote("read it", "Subject: Lunch", { source: "mail" })), null); assert.equal(sendsLetter("send it", []), null);
+  for (const said of ["send it as a text", "send help", "make it shorter", "don't send it", "send it tomorrow at 9"]) assert.equal(sendsLetter(said, wrote("write an email to my boss")), null, said);
+});
+test("“sign it Tom Baker” keeps the whole letter", () => {
+  const letter = "Subject: Leak\n\nDear Sir,\n\nMy sink leaks.\n\nSincerely,  \n[Your Name]", after = (content, more = {}) => [{ role: "user", content: "write an email" }, { role: "assistant", content, ...more }];
+  assert.equal(signsLetter("sign it Tom Baker", after(letter)), letter.replace("[Your Name]", "Tom Baker")); assert.equal(signsLetter("Please sign it as tom baker.", after(letter)), letter.replace("[Your Name]", "Tom Baker"));
+  assert.match(signsLetter("sign the email with Ann", after(letter.replace("[Your Name]", "Tom Baker"))), /Sincerely,\s*\nAnn$/); assert.match(signsLetter("sign it from Ann", after("Dear Sam,\n\nSee you soon.\n\nBest,\nTom")), /See you soon\.\n\nBest,\nAnn$/);
+  for (const [said, on] of [["sign it with love", letter], ["sign it with a joke", letter], ["end it with a question", letter], ["sign me up", letter], ["sign it Tom", "Here is a joke."], ["finish it", letter], ["make it shorter", letter]]) assert.equal(signsLetter(said, after(on)), "", said);
+  assert.equal(signsLetter("sign it Tom", after(letter, { source: "mail" })), "");
 });

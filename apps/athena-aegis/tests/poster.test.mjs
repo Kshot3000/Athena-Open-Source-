@@ -22,6 +22,9 @@ test("when, where, a number and a price are read, in the owner's own words", () 
   assert.deepEqual(parsePosterRequest("make a lost cat poster for Milo, last seen near Oak Park, call 555 123 4567").texts, { name: "Milo", phone: "555 123 4567", where: "Oak Park", title: "Lost cat" });
   assert.deepEqual(parsePosterRequest("make a for sale poster for my bike, $120").texts, { price: "$120", title: "For sale", name: "Bike" });
   assert.deepEqual(parsePosterRequest("make a birthday party flyer for Anna on June 5th at 3pm at the park").texts, { when: "June 5th at 3PM", where: "The park", title: "Anna's birthday party" });
+  // The party named last says more than "birthday" does, and nobody is "Emma's's".
+  assert.deepEqual(parsePosterRequest("make a birthday flyer for Emma's 7th birthday party on Saturday at 2 pm at our house").texts, { when: "Saturday at 2 PM", where: "Our house", title: "Emma's 7th birthday party" });
+  assert.equal(parsePosterRequest("make a birthday flyer for my son Max, he turns 4 on Sunday").texts.title, "Max's 4th birthday"); assert.equal(parsePosterRequest("make a birthday flyer for grandma's 80th on March 3").texts.title, "Grandma's 80th birthday"); assert.equal(parsePosterRequest("make a party flyer for my daughter's 5th birthday").texts.title, "5th birthday");
   assert.equal(parsePosterRequest('make a sign that says "Wet paint"').texts.title, "Wet paint"); assert.equal(parsePosterRequest("make a flyer for babysitting, $15 an hour").texts.price, "$15 an hour");
   assert.equal(readDetails("at 7 pm").where, undefined, "an hour is no place"); assert.equal(readDetails("at 12 Oak Street").when, undefined, "a house number is no hour");
 });

@@ -6,6 +6,7 @@ Ask in the chat, or open **Email** from the Constellation.
 - "Summarize my unread emails"
 - "Write an email to Sam saying I'll be ten minutes late", "Reply to the email from Sam and say yes"
 - "Email mom and Sam I'm running late", "Send Bob an email about dinner", "Email this to Ana" (her last answer)
+- After an email she wrote in the chat: "Make it shorter", "Change Friday to Saturday", "Sign it Tom Baker", "Send it". The letter opens for you to look over, and nothing is sent until you press **Send**
 - "Who emailed me today?", "Any emails from Sam since Monday?", "What's Bob's email address?"
 
 ## How a sentence is read

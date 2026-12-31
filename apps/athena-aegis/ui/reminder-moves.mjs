@@ -71,6 +71,16 @@ function refIn(words, lately) {
   if (!m || /^(?:an?|new|another|every|each|no)\b/i.test(m[2] ?? "") || OTHER_ALARM.test(m[2] ?? "")) return null;
   return { kind: m[3].toLowerCase(), query: flat(m[4] ?? m[2] ?? "").replace(/^(?:the|my) /i, ""), ...(m[1] ? {} : { bare: true }) };
 }
+/** "Mow the lawn to tomorrow", where one open reminder says just that. An appointment of that name is the calendar's. */
+function namedIn(rest, verb, open) {
+  if (/\b(?:appointments?|meetings?|events?|calendar)\b/i.test(rest)) return null;
+  const words = rest.split(" "), bare = text => flat(text).toLowerCase().replace(/\b(?:the|my|our|a|an|to)\b/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  for (let at = 1; at < words.length && at <= 16; at++) {
+    const name = bare(words.slice(0, at).join(" ")), when = name.length > 2 && whenIn(words.slice(at).join(" "), verb), held = when && open.filter(r => bare(r.text) === name);
+    if (held?.length === 1) return { ref: { kind: "reminder", query: held[0].text }, when };
+  }
+  return null;
+}
 /** Splits "my dentist reminder to friday at 3" where one part names it and the rest a time. */
 function splitRef(rest, verb, lately) {
   const words = rest.split(" ");
@@ -200,7 +210,7 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
   if (!m) return null;
   const verb = m[1].toLowerCase(), read = splitRef(text.slice(m[0].length), verb, lately);
   // "The reminder to call mom" is a name, "my reminder to whenever" is not.
-  const split = read?.unread && !matching(open, read.ref.query, now).length ? read.unread : read;
+  const split = (read?.unread && !matching(open, read.ref.query, now).length ? read.unread : read) ?? (/^(?:move|push|shift|reschedule|postpone|delay|bump|change|bring|pull|put)$/.test(verb) ? namedIn(text.slice(m[0].length), verb, open) : null);
   if (!split) return null;
   const { ref, when, alone } = split;
   // "Set my alarm for 7" and "make a reminder" are new ones.

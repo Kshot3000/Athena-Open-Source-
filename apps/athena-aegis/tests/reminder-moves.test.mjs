@@ -129,3 +129,9 @@ test("delete that one, right after she read them out", () => {
   assert.deepEqual(say("cancel the last one", ["1", "2"]).reminders.map(r => r.id), ["1"]);
   assert.equal(say("nvm", ["1"]), null); assert.equal(say("thanks", ["1"]), null);
 });
+test("an open reminder is moved by what it says", () => {
+  const now = new Date(2026, 11, 23, 9), open = [{ id: "a", text: "mow the lawn", due: new Date(2026, 11, 23, 17).toISOString(), set: now.toISOString() }];
+  const command = parseMoveRequest("move mow the lawn to tomorrow", now, null, open); assert.equal(command?.action, "move"); assert.equal(new Date(planMove(open, command, now).reminders[0].due).getTime(), new Date(2026, 11, 24, 17).getTime());
+  assert.equal(parseMoveRequest("push mowing the lawn back an hour", now, null, open), null); assert.equal(parseMoveRequest("postpone mow the lawn until friday at 10", now, null, open)?.when.to, "friday at 10");
+  for (const text of ["move the couch to the hall", "move the sofa to tomorrow", "move mow the lawn to the other list", "move mow the lawn"]) assert.equal(parseMoveRequest(text, now, null, open), null, text);
+});
