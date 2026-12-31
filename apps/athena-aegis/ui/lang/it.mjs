@@ -4176,7 +4176,6 @@ export default {
   "Black hole": "Buco nero",
   "Ancient Egypt": "Antico Egitto",
   "Northern lights": "Aurora boreale",
-  "What you search for shows here.": "Ciò che cerchi appare qui.",
   "{} articles, on this device": "{} voci, su questo dispositivo",
   "Making Wikipedia searchable. This is needed once.": "Preparo la ricerca in Wikipedia. Serve una volta sola.",
   "Wikipedia, with no internet": "Wikipedia, senza internet",
