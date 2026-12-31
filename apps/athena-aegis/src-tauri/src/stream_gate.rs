@@ -288,6 +288,15 @@ impl StreamGate {
         self.hold = None;
         if self.recited || self.has_tool_call() { return; }
         let Some(offset) = self.answer_offset().map(|at| at.min(self.content.len())) else { return };
+        // KITCHEN-TABLE-1: her prompt shows a chat, and now and then she puts her name before a line, as it does.
+        if self.released == 0 && !self.question.contains("athena") {
+            let lead = offset + self.content[offset..].len() - self.content[offset..].trim_start().len();
+            if self.content[lead..].starts_with("Athena:") {
+                let after = lead + "Athena:".len();
+                let end = after + self.content[after..].len() - self.content[after..].trim_start().len();
+                self.content.replace_range(offset..end, "");
+            }
+        }
         let shown = if done { offset } else { (offset + self.released).min(self.content.len()) };
         let (went, wait) = crate::own_words::without_asides(&mut self.content, shown, &self.question, done);
         self.left_out |= went;
@@ -635,6 +644,22 @@ mod tests {
     }
 
     #[test]
+    fn her_name_before_a_line_is_left_out() {
+        for step in [1, 3, 200] {
+            let long = "That stings. What was the hardest part of it, and is there anybody there who saw what happened and can say so tomorrow morning?";
+            for (text, kept) in [(format!("Athena: {long}"), long), (format!(" Athena:\n{long}"), long), ("Athena: Ouch.".into(), "Ouch."), ("Ask Athena: she knows.".into(), "Ask Athena: she knows.")] {
+                let (mut gate, shown, _, _) = stream(&text, step);
+                assert!(!shown.starts_with("Athena:") && !shown.starts_with(" Athena:"), "{shown}");
+                assert_eq!(gate.finish().unwrap().trim(), kept);
+            }
+        }
+        let mut gate = StreamGate::new();
+        gate.asked("who is Athena");
+        let (mut gate, _, _, _) = stream_into(gate, "Athena: the Greek goddess of wisdom.", 4);
+        assert_eq!(gate.finish().unwrap(), "Athena: the Greek goddess of wisdom.");
+    }
+
+    #[test]
     fn no_part_of_any_secret_is_ever_released() {
         let filler = "Here is the configuration you asked about, explained step by step. ".repeat(3);
         let long_run = format!("ghp_{}", "a1B2c3D4".repeat(20));
@@ -779,7 +804,7 @@ mod tests {
             assert!(!shown.contains("Cite") && good.starts_with(shown.trim_end()), "{size}: {shown}");
             assert_eq!(gate.finish().unwrap(), good);
         }
-        let (mut gate, shown, _, _) = stream("Do not demand facts or verification for a draft, a common question, a greeting.", 3);
+        let (mut gate, shown, _, _) = stream("Give every step of a how-to, and two or three real ideas when they want ideas.", 3);
         assert!(gate.recited_only() && shown.is_empty());
         assert_eq!(gate.finish().unwrap(), crate::own_words::NOTHING_ELSE);
     }

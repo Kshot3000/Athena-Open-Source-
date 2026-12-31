@@ -180,6 +180,18 @@ export const isEmpty = thing => thing.type === "photo" ? !thing.photo : "text" i
 const widths = new Map();
 /** The width of a text one point high, measured once for each font. */
 export function ruler(c, font) { return text => { const key = `${font} ${text}`; if (!widths.has(key)) { if (widths.size > 5000) widths.clear(); c.save(); c.font = fontOf(font, 100); widths.set(key, c.measureText(text).width / 100); c.restore(); } return widths.get(key); }; }
+/** Words made larger or smaller where they stand: they grow into free room only, not over a neighbor or out of the color they stand on. */
+export function resized(thing, poster, by, size) {
+  if (by < 1) return { ...thing, size };
+  const w = Math.max(thing.w, Math.min(thing.w * by, WIDE * .94)), x = Math.min(WIDE * .97 - w / 2, Math.max(WIDE * .03 + w / 2, thing.x)), top = thing.y - thing.h / 2, foot = thing.y + thing.h / 2; let least = WIDE * .02, most = poster.high - WIDE * .02;
+  for (const one of poster.things) {
+    if (one.id === thing.id) continue; const high = one.y - one.h / 2, low = one.y + one.h / 2;
+    if (one.type === "band" || one.type === "frame") { if (high <= thing.y && low >= thing.y) { least = Math.max(least, high + 8); most = Math.min(most, low - 8); } else if (high > thing.y) most = Math.min(most, high - 8); else least = Math.max(least, low + 8); continue; }
+    if (Math.abs(one.x - x) >= (one.w + w) / 2) continue;
+    if (one.y > thing.y) most = Math.min(most, high); else if (one.y < thing.y) least = Math.max(least, low);
+  }
+  least = Math.min(least, top); most = Math.max(most, foot); const h = Math.min(thing.h * by, most - least), y = Math.min(most - h / 2, Math.max(least + h / 2, thing.y)); return { ...thing, size, w, h, x, y };
+}
 /** The letters came later than the first picture. */
 export const forgetWidths = () => widths.clear();
 /** The part of a photo that fills w by h. */

@@ -77,7 +77,7 @@ function takingOut(text, now, lately, book) {
   const { rest: whole, day } = withoutDay(text, now), rest = whole.replace(/ from$/i, ""), more = day ? { on: dayStart(pastDay(day, now)).getTime() } : {};
   const paid = rule(`^${OUT}(?: the| my| that| this)? (${PAID}) (?:for|on) ${W}$`).exec(rest), named = !paid && rule(`^${OUT}(?: the| my| that| this)?(?: (${PAID}))? ${W} (${ONE})$`).exec(rest);
   // "Delete the coffee" is about spending only right after an answer about it.
-  const bare = !paid && !named && lately?.kind === "money" && rule(`^${OUT} (?:the|my|that) ${W}$`).exec(rest), hit = paid || named || bare; if (!hit) return null;
+  const bare = !paid && !named && lately?.kind === "money" && rule(`^${OUT} (?:the|my|that) ${W}(?: one)?$`).exec(rest), hit = paid || named || bare; if (!hit) return null;
   const what = tidyWhat(hit[bare ? 1 : 2]), got = !bare && hit[1] ? moneyOf(hit[1]) : null; if (!fits(what) || /^(?:last|latest|first|budget)$/i.test(what) || paid && !got?.unit && lately?.kind !== "money" && !book?.last("money")) return null;
   return { do: "drop", kind: "money", what, ...(got && { value: got.value }), ...more, ...(!/expense|purchase/i.test(hit[3] ?? "") && { soft: true, casual: true }) };
 }

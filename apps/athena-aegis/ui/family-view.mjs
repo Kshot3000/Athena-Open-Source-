@@ -136,6 +136,7 @@ export function createFamilyView(root, host) {
   root.addEventListener("cancel", event => { if (event.target !== root || !["form", "sure", "keep", "person"].includes(mode)) return; event.preventDefault(); if (mode === "form") ui.cancel.click(); else if (mode === "sure") ui.no.click(); else press(""); });
   root.addEventListener("close", () => { chart.clear(); picked = ""; adding = null; waiting = null; say(""); }); if (view.ResizeObserver) new view.ResizeObserver(() => { if (root.open) chart.resized(); }).observe(ui.stage);
   return {
+    get isOpen() { return root.open; },
     /** @param wish.person somebody to show, as the chat found or added them */
     open({ person: id = "" } = {}) {
       const was = root.open; if (!was) { root.showModal(); chart.clear(); } adding = null; if (showing === example) { showing = family; chart.clear(); } centre = family.me; picked = id && person(id) ? id : ""; if (picked && kinOf(family.read, centre, picked)?.kind === "marriage") centre = picked; ui.search.value = "";

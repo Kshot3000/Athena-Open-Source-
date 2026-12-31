@@ -46,9 +46,12 @@ The bills and the days they were paid, on this device only (`athena.bills.v1`), 
 
 `ui/bills-logic.mjs` holds the bills, their days and the sums, `ui/bills-source.mjs` reads the sentences and answers them, `ui/bills-talk.mjs` reads everything said more loosely and what follows an answer, `ui/bills-view.mjs` and `ui/bills.css` are the page. Her model has no part in it.
 
+Right after a bill, "and internet 60 on the 15th" is the next one, and "actually the internet is 65" puts its price right (NEXT-SENTENCE-1).
+
 ## Proofs
 
 - `node --test tests/bills.test.mjs tests/bills-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/bills-talk-browser.mjs <folder>` has a chat about bills on a PC and a phone.
 - `NODE_PATH=$(npm root -g) node tests/bills-browser.mjs <folder>` does it all on six screen sizes.
 - Not yet tried on a real PC or phone, nor with a real voice.
+- `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.

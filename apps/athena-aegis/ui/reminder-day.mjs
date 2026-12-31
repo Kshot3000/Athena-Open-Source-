@@ -19,6 +19,9 @@ const plain = text => flat(text).replace(/[?.!\s]+$/, "").replace(LEAD, "").repl
 
 // ── What is due ─────────────────────────────────────────────────
 const DUE = /^(?:(?:what(?:'s| is| are| do (?:i|we) have)?|which|is|are|(?:is|are) there|do (?:i|we) have|have i got) ?)?(?:(?:all|still|else|any|anything|something|everything|things?|stuff|tasks?|that's|(?:coming )?up) ?)*\bdue\b(?: (?:for me|up))?(.*)$/i;
+/** "What should I do tonight": her ideas, when nothing is planned. "What do I have to do" is only ever about the plans. */
+const WHAT_TO_DO = /^(?:(?:so|hey|ok|okay|and)[, ]+)?what(?: else)? should (?:i|we) do(?: (?:today|now|next|tonight|tomorrow|this|on|over|for|with)\b.*)?$/i;
+export const asksWhatToDo = text => WHAT_TO_DO.test(String(text ?? "").trim().replace(/[?!. ]+$/, ""));
 const TO_DO = /^what(?: else| all)? (?:do|should) (?:i|we)(?: still)?(?: need| have)?(?: to)? (?:do|get done) (.+)$/i, LEFT = /^(?:what(?:'s| is)|is (?:there )?(?:anything|something))(?: still)? left(?: for me)? (?:to do|to get done)(.*)$/i, PLANS = /^what(?:'s| is| are) my plans?(?: for| on)? (.+)$/i;
 const ONLY = [
   /^(?:(?:what(?:'s| are| were)|show me|read me|read|list|check) )?(?:all )?(?:of )?my reminders(?: set| due)?(?: for| on)? (.+)$/i,

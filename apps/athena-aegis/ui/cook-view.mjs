@@ -248,5 +248,22 @@ export function createCookView(root, host) {
   root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); onward(); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });
   root.addEventListener("close", () => { asking++; host.awake(false); host.leave(); host.hush(); });
 
-  return { open, hear, takesStop, sync, /** The reminders behind these timers are told here, not in the chat. */ due: tick, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, get cooking() { return root.open && !!recipe; }, light() { host.awake(true); }, /** Nothing is kept of what was cooked. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; if (root.open) root.close(); } };
+  /**
+   * COOK-CHAT-1: "next" and "go back a step", written in the chat after the kitchen was closed. It opens again at that
+   * step. @returns {{ text: string, open: boolean } | null} null when it is about something else
+   */
+  function asked(text) {
+    if (root.open || !recipe) return null; const order = cookWords(text), known = fromRecipe(text, recipe, at); if (known) return { text: known, open: false };
+    if (step() && /^(?:and |so )?how long (?:is|does|for|do i do) ?(?:this|that|it)?(?: step| one)?(?: take)?[?.!]*$/i.test(text.trim())) return { text: "The recipe gives no time for this step.", open: false };
+    if (!order || order.do === "again" && !/again|repeat|read/i.test(text)) return null;
+    if (order.do === "close") return { text: "Okay. Say “cook with me” and we go on where we stopped.", open: false };
+    if (["next", "back", "to", "again", "where", "needs"].includes(order.do)) {
+      const want = { next: at + 1, back: at - 1, to: order.at }[order.do] ?? at; if (want > last()) return { text: "Every step is done.", open: false };
+      if (order.do === "needs") return { text: `${recipe.needs.join(", ")}.`, open: false };
+      at = Math.max(0, want); return { text: at ? `Step ${at} of ${last()}: ${step().text}` : "First get everything ready, then say “next”.", open: true };
+    }
+    if (order.do === "amount") { const found = amountOf(order.what, recipe.needs); return found.length ? { text: `${found.join(", and ")}.`, open: false } : null; }
+    return null;
+  }
+  return { open, hear, asked, takesStop, sync, /** The reminders behind these timers are told here, not in the chat. */ due: tick, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, get cooking() { return root.open && !!recipe; }, light() { host.awake(true); }, /** Nothing is kept of what was cooked. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; if (root.open) root.close(); } };
 }

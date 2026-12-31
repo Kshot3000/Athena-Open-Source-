@@ -19,7 +19,8 @@ import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequ
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
-import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
+import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
+import { justTalking, thinkingFor } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -64,7 +65,7 @@ import { isClock, isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
-import { dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
+import { asksWhatToDo, dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
 import { newWords, parseMendAsk, planOff } from "./reminder-mend.mjs";
 import { briefingApart, parseBriefingAsk, planBriefing } from "./briefing-talk.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, refuseWords, toldText } from "./reminder-moves.mjs";
@@ -127,6 +128,7 @@ import { remindOffer, takesOffer } from "./remind-offer.mjs";
 import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { plainView } from "./everyday-asks.mjs";
+import { quickNext } from "./quick-next.mjs";
 import { parseToldAsk, planTold, toldDays } from "./told.mjs";
 import { parseMusicKind, parseMusicRequest } from "./music-source.mjs";
 import { parseMusicStop } from "./music-until.mjs";
@@ -166,7 +168,7 @@ import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } fro
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
-import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, soundAmounts } from "./cook.mjs";
+import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, recipeSays, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
@@ -181,6 +183,7 @@ import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
 import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
+import { answerResumeTalk, parseResumeTalk } from "./resume-talk.mjs";
 import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
 import { createFlash } from "./flash-store.mjs";
@@ -188,7 +191,8 @@ import { answerFlash, parseFlashRequest } from "./flash-talk.mjs";
 import { readySet } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
-import { parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
+import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext } from "./page-next.mjs";
+import { hearWheel, parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
@@ -205,12 +209,13 @@ import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
 import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
 import { answerFamily, parseFamilyRequest } from "./family-source.mjs";
+import { answerFamilyTalk, parseFamilyTalk } from "./family-talk.mjs";
 import { createFamily } from "./family-tree.mjs";
 import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
 import { parsePosterRequest, posterAnswer } from "./poster-source.mjs";
 import { parseWallcalRequest, wallcalAnswer } from "./wallcal-source.mjs";
-import { parseRoomplanRequest, roomplanAnswer } from "./roomplan-source.mjs";
+import { parseRoomTalk, parseRoomplanRequest, roomplanAnswer } from "./roomplan-source.mjs";
 import { beatAnswer, parseBeatRequest } from "./beats-source.mjs";
 import { createHabits } from "./habits-logic.mjs";
 import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
@@ -277,7 +282,7 @@ import { watchMenu } from "./menu-fits.mjs";
 import { createHints } from "./hints.mjs";
 import { tabForKey } from "./tab-keys.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
-import { farFromHome, parseFarRequest, withWayHint } from "./how-far.mjs";
+import { farFromHome, farNext, howFar, parseFarRequest, wayFromHome, wayIn, withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { WEB_OFF_SEEN, lookUpAsk, lookUpCall, withWebOffHint } from "./look-up.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
@@ -3249,6 +3254,13 @@ function reminderLately(t=current()){
   const last=t?.messages.at(-1);if(last?.source!=="reminder")return null;
   return reminderAbout.get(last)??(toldText(last.content)?{kind:"told",told:toldJust(t)}:null);
 }
+/** QUICK-NEXT-1: the last question the app answered itself, whole: "and Christmas" is kept as "how many days until Christmas". */
+let wholeAsk=null;
+function quickHere(){
+  const messages=current()?.messages??[],last=messages.at(-1),asked=messages.at(-2);if(last?.role!=="assistant"||asked?.role!=="user"||!["exact","words","sayin","chance",undefined].includes(last.source))return null;
+  const ask=wholeAsk?.said===asked.content?wholeAsk.ask:asked.content;return {ask,answer:last.content,wants:wholeAsk?.said===asked.content?wholeAsk.wants:"",word:parseWordRequest(ask)?.word??/\bspell (?:the word )?([\p{L}'-]+)[?.!]*$/iu.exec(ask)?.[1]??""};
+}
+const answeredHere=ask=>parseQuickRequest(ask,new Date(),"",[])?.answer??!!(parseWordRequest(ask)||parseSayInRequest(ask));
 /** FOLLOW-ON-1: what a short second sentence can lean on. After a calendar answer "it" is the entry. */
 function followHere(){
   const lately=reminderLately(),open=openReminders(),ids=lately?.told?[]:lately?.ids??[];
@@ -5436,6 +5448,8 @@ const flashView=pageLater(()=>import("./flash-view.mjs"),({createFlashView})=>cr
   speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:stopLanguage}),{forget:()=>flash.forget()});
 /** FLASH-TALK-1: what her last answer about flash cards was about. */
 const flashLately=new WeakMap();
+/** What the code and the password on the page were asked to be, by her answer. Never the secrets themselves. */
+const farLately=new WeakMap(),qrLately=new WeakMap(),passwordLately=new WeakMap();
 $("nav-flash").addEventListener("click",()=>{closeMenu();flashView.open();});
 // SOLITAIRE-1: deals that can all be won, and hints that lie on a way to win.
 const solitaireView=pageLater(()=>import("./solitaire-view.mjs"),({createSolitaireView})=>createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)}));
@@ -5445,6 +5459,10 @@ const jigsawView=pageLater(()=>import("./jigsaw-view.mjs"),({createJigsawView})=
 $("nav-jigsaw").addEventListener("click",()=>{closeMenu();jigsawView.open();});
 // FAMILY-TREE-1: the owner's family, kept here only. The chat reads it and adds to it.
 const family=createFamily({storage:deviceStorage()});
+const familyLately=new WeakMap();
+const roomLately=new WeakMap();
+/** What her last answer about the resume was, for "cashier" or "undo that". */
+const resumeLately=new WeakMap();
 const familyView=pageLater(()=>import("./family-view.mjs"),({createFamilyView})=>createFamilyView($("family"),{family,save:saveMadeFile,locale:LOCALE,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??""}),{forget:()=>family.forget()});
 $("nav-family").addEventListener("click",()=>{closeMenu();familyView.open();});
 // WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
@@ -5570,11 +5588,17 @@ function handleTrackRequest(request,content,t,options={}){
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
 const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook","track"].includes(m.source));
+/** "Add the ingredients", said a few sentences after the recipe: what it needs, or "". */
+function dishNeeds(request,t){
+  if(request.do!=="take"||request.which!=="ingredients"||request.about||/ingredients|zutaten|ingr[eé]di/i.test(t.messages[answerAt(t)]?.content??""))return "";
+  const dish=recipeAmong(t.messages.slice(-30));return dish?`Ingredients:\n${dish.needs.map(need=>`- ${need}`).join("\n")}`:"";
+}
 /** LISTS-3: what her model has to write before the app can put it on a list, or null. */
 function herFirst(request,t){
   if(request.do!=="take")return null;
   // A photo that was just added is what "these" means.
   const photo=t.photo&&!t.photo.message,at=answerAt(t),answer=t.messages[at]?.content??"",paper=request.from&&(t.photo??t.document);
+  if(!photo&&!paper&&dishNeeds(request,t))return null;
   // What she read a moment ago is on the screen; only what she hasn't read yet she looks at again.
   const read=paper&&at>=paper.since?{question:t.messages[at-1]?.content,answer,food:request.food}:null,shop=request.list===SHOPPING;
   if(read&&shop&&readBefore(read).length)return null;
@@ -5592,7 +5616,9 @@ function listFromAnswer(request,reply){
 function handleListRequest(request,content,t,options={}){
   const now=new Date(),at=answerAt(t);
   followed=null;
-  const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,photos:!!state.model.vision,
+  // "Add the ingredients to my shopping list", two questions after the recipe.
+  const needs=dishNeeds(request,t);
+  const got=answerList(request,lists,{screen:screenInput,answer:needs||t.messages[at]?.content,question:t.messages[at-1]?.content,photos:!!state.model.vision,
     remind(set){const plan=planReminder(state.reminders,set,{findings:screenInput(set.text),now,whenClosed:""});if(!plan.ok)return plan.reply;state.reminders=plan.reminders;void persistReminders();return `I will remind you ${dueLabel(set.due,now)}.`;},
     also(){const due=remindersToday(dayRows({from:dayStart(now),to:dayStart(now,1)},now),now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
   if(!got)return false;
@@ -6189,8 +6215,12 @@ async function sendMessage(options={}){
   }
   // QR-CODE-1: read from the owner's own letters, for an address or a password has no typing mistakes.
   // The chat keeps the sentence without the password.
+  const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
-  if(qrRequest){const qt=current();if(qt){answerLocally(qt,qrRequest.kind==="wifi"?hideSecret(content):content,qrAnswer(qrRequest),"qr",options);qrView.open(qrRequest);return;}}
+  // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
+  const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1))):null,qrWish=qrRequest??qrNext;
+  if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
+    answerLocally(qt,kept,qrAnswer(qrWish),"qr",options);const {password:_,...fields}=qrWish.fields;qrLately.set(qt.messages.at(-1),{kind:qrWish.kind,fields});qrView.open(qrWish);return;}}
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
   // COLLAGE-1: with a photo in the chat, that one is the first.
   // NEAR-SHARE-1: files to or from another device. With a photo in the chat, "send this photo to my phone" takes that one.
@@ -6201,10 +6231,14 @@ async function sendMessage(options={}){
   if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?photoFile(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);wallcalView.open({...wallcalWish,file});return;}}
   // ROOM-PLAN-1: a room and its furniture. "Will a queen bed fit" is worked out from the sizes, for a room that is named with its size or kept.
   const roomWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseRoomplanRequest(content)??parseRoomplanRequest(said):null;
-  if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);if(opens)roomplanView.open(wish);return;}}
+  if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind??""});if(opens)roomplanView.open(wish);return;}}
+  const roomTold=language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(content,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))}):null;
+  if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
   // The words go on the poster as they were typed, so `content` comes first.
   const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
+  const posterNext=pageNext&&current()?.messages.at(-1)?.source==="poster"&&posterView.begun?parsePosterNext(content,true):null;
+  if(posterNext){const pt=current(),told=await posterView.change(posterNext);if(told){answerLocally(pt,content,told,"poster",options);return;}}
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   // PROMPTER-1: the words go on it as they were typed, so `content` comes first.
@@ -6218,6 +6252,8 @@ async function sendMessage(options={}){
   if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
+  const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(content,true):null;
+  if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
   if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});songbookView.open(songWish);return;}}
   // The address must arrive as it was typed, so `content` and not `said`.
@@ -6234,7 +6270,14 @@ async function sendMessage(options={}){
   // "Open my resume" on a PC is a file to find, until one was begun here.
   const resumeHere={here:resume.begun||platform==="android"};
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
-  if(resumeWish){const rt=current();if(rt){answerLocally(rt,content,resumeAnswer(resumeWish,{begun:resume.begun}),"resume",options);resumeView.open(resumeWish);return;}}
+  if(resumeWish){const rt=current();if(rt){answerLocally(rt,content,resumeAnswer(resumeWish,{begun:resume.begun}),"resume",options);resumeLately.set(rt.messages.at(-1),{});resumeView.open(resumeWish);return;}}
+  const resumeFree=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,resumeNow=resumeFree?resumeLately.get(current()?.messages.at(-1))??(resumeView.isOpen?{}:null):null;
+  const resumeTold=resumeFree?parseResumeTalk(content,resume.now,resumeNow):null;
+  if(resumeTold){const rt=current();if(rt){
+    const told=answerResumeTalk(resumeTold,resume,{owner:ownerNameFromNotes(state.memory)??"",lately:resumeNow});
+    answerLocally(rt,content,told.text,"resume",options);resumeLately.set(rt.messages.at(-1),told.lately);
+    if(resumeView.isOpen)resumeView.refresh();else if(told.open)resumeView.open();
+    if(told.save)void resumeView.save(told.save);return;}}
   // "Show my invoices" on a PC is a file to find, until one was made here.
   // INVOICE-TALK-1: "he paid" and "add 8% tax" are about the one she spoke of last, or the one on the open page.
   const invoiceLast=invoiceLately.get(current()?.messages.at(-1)),invoiceHere={here:invoices.begun||platform==="android",book:invoices,lately:invoiceView.isOpen||invoiceLast!==undefined,about:invoiceView.isOpen?invoices.now?.id:invoiceLast};
@@ -6252,19 +6295,26 @@ async function sendMessage(options={}){
     const told=answerFlash(flashWish,flash,{listed:listedNames,words:inLanguage,from:source?.name??"",name:flashWish.ready?inLanguage(readySet(flashWish.ready,language).name):""});
     answerLocally(ft,content,told.text,"flash",options);flashLately.set(ft.messages.at(-1),told.lately??{});
     if(told.open)flashView.open(told.open,source);else flashView.refresh();return;}}
-  const familyWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
-  if(familyWish){const ft=current();if(ft){const told=answerFamily(familyWish,family,{locale:LOCALE});answerLocally(ft,content,told.text,"family",options);if(told.open)familyView.open({person:told.person});return;}}
+  // FAMILY-TALK-1: "my mom is Linda Cole" and "she was born in 1950" are about the tree while it is open, or right after she spoke of it.
+  const familyFree=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,familyNow=familyFree?familyLately.get(current()?.messages.at(-1))??(familyView.isOpen?{person:""}:null):null;
+  const familyWish=familyFree?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
+  const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?null:familyNow&&parseFamilyTalk(content,family,familyNow);
+  if(familyTold||familyWish){const ft=current();if(ft){
+    const told=familyTold?answerFamilyTalk(familyTold,family,{locale:LOCALE,owner:ownerNameFromNotes(state.memory)??"",lately:familyNow}):answerFamily(familyWish,family,{locale:LOCALE});
+    answerLocally(ft,content,told.text,"family",options);familyLately.set(ft.messages.at(-1),told.lately??{person:told.person??"",...(told.added?{steps:1}:{}),...(told.sides?{pending:{sides:told.sides,rows:[{...familyWish,at:family.me}]}}:{})});
+    if(told.open||familyView.isOpen)familyView.open({person:told.person});return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
   if(solitaireWish){const st=current();if(st){answerLocally(st,content,solitaireAnswer(solitaireWish),"solitaire",options);solitaireView.open(solitaireWish);return;}}
   // SCORE-TALK-1: "undo that" and "no, 15" are about the score when she spoke of it last.
   const scoreHere={lately:scoresView.isOpen||current()?.messages.at(-1)?.source==="scores"};
   const scoreWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseScoreRequest(content,scores,scoreHere)??parseScoreRequest(said,scores,scoreHere):null;
   if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);if(told.open||was)scoresView.open({low:told.low,to:told.to});return;}}
-  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseWheelRequest(content,{last:current()?.messages.at(-1)?.source==="wheel"})??parseWheelRequest(said):null;
+  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(content):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
   if(wheelWish){
     const wt=current();
     if(wt){
-      const {items,ready,add=[]}=wheelWish,on=items||ready?2:wheel.items.length+add.length;
+      const {items,ready,add=[],out}=wheelWish,on=items||ready?2:wheel.items.length+add.length;
+      if(out&&!wheel.items.some(item=>item.toLowerCase()===out.toLowerCase()))wheelWish.missing=out;
       answerLocally(wt,content,wheelAnswer(wheelWish,on),"wheel",{...options,silent:true});const m=wt.messages.at(-1);
       wheelView.open(wheelWish,{heard:text=>{m.content=inLanguage(text);persistConversations();renderAll();}});return;
     }
@@ -6312,7 +6362,9 @@ async function sendMessage(options={}){
   const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
   if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);void books.library(libraryWish);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
-  if(passwordWish){const pt=current();if(pt){answerLocally(pt,content,passwordAnswer(passwordWish),"password",options);passwordView.open(passwordWish);return;}}
+  const passwordNext=!passwordWish&&pageNext?parsePasswordNext(content,passwordLately.get(current()?.messages.at(-1))):null;
+  if(passwordNext?.copy){const pt=current(),was=passwordLately.get(pt.messages.at(-1));answerLocally(pt,content,"I don't copy it from the chat, because it isn't in here. Press Copy beside it on the page. A page that was closed has forgotten it: say “another one” for a new one.","password",options);passwordLately.set(pt.messages.at(-1),was);return;}
+  if(passwordWish??passwordNext){const pt=current(),wish=passwordWish??passwordNext;if(pt){answerLocally(pt,content,passwordAnswer(wish),"password",options);passwordLately.set(pt.messages.at(-1),wish);passwordView.open(wish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   const oddsRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseOddsRequest(said):null;
   if(oddsRequest){const ot=current();if(ot&&await handleOddsRequest(oddsRequest,content,ot,options))return;}
@@ -6358,6 +6410,10 @@ async function sendMessage(options={}){
     else if(follows.say||follows.reply)sayReminder(answerReminder(content,follows.say??follows.reply,reminderLately(ft),ft,options));
     else handleReminderCommand(follows,content,ft,options);
     return;}}
+  const quickLast=about||task||filled||offered||follows||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere(),quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
+  if(quickOn?.answer){const qt=current();if(qt){wholeAsk={said:content,ask:quickLast.ask,wants:quickOn.wants};handleQuickRequest(quickOn,content,qt,options);return;}}
+  if(quickOn)said=quickOn;
+  wholeAsk={said:content,ask:quickOn||(quickLast&&!answeredHere(said)?quickLast.ask:said)};
   // MUSIC-ASK-1: "set a sleep timer for 30 minutes" while music plays ends the music. A timer would ring.
   const musicStop=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:parseMusicStop(said,{playing:Boolean(music.player.song),until:music.player.until});
   if(musicStop){const ut=current();if(ut){handleMusicRequest(musicStop,content,ut,options);return;}}
@@ -6382,8 +6438,11 @@ async function sendMessage(options={}){
   if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
   // REMIND-DONE-1: "what's due tomorrow". Before the lists, which only know today.
   const plainAsk=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure,dueAsk=plainAsk?parseDueAsk(said,new Date()):null;
-  if(dueAsk&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
-  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
+  // OPEN-DAY-1: "what should I do this weekend", with nothing planned and nothing on the list, is a wish for ideas.
+  // "What should I do now", in the middle of talking something over with her, is about that.
+  const span=dueAsk?.span??{from:new Date(),to:new Date(new Date().setHours(24,0,0,0))},lastSaid=current()?.messages.at(-1),openDay=plainAsk&&asksWhatToDo(said)&&(!dueAsk&&lastSaid?.role==="assistant"&&!lastSaid.source||!lists.open(TODO).length&&!book.links.length&&!dayRows(span,new Date()).length&&(childHere||!book.events(span.from,span.to).length));
+  if(dueAsk&&!openDay&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
+  const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -6391,6 +6450,12 @@ async function sendMessage(options={}){
   const toWord=!about&&!toList&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"?thenDocument(content):"";
   if(toList||toWord)said="";
   else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
+  // COOK-CHAT-1: "next" after the kitchen was closed, and "how many eggs" about the recipe in this chat.
+  if(!task&&!toList&&!toWord&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!options.cook&&!current()?.document&&!current()?.photo){const ct=current(),before=ct?.messages.at(-1);
+    // A question to her model in between, about butter, does not close the kitchen for "next".
+    const cooked=ct?.messages.slice(-5).findLast(m=>m.role==="assistant"&&m.source);
+    const stands=cooked?.source==="cook"?kitchen.asked(said):null;if(stands){answerLocally(ct,content,stands.text,"cook",options);if(stands.open)kitchen.open();return;}
+    const recipe=before&&said.length<60?recipeAmong(ct.messages.slice(-12)):null,told=recipe?recipeSays(said,recipe):"";if(told){answerLocally(ct,content,told,"cook",options);return;}}
   // COOK-1: "cook this with me". A dish without a recipe she writes first, also when asked again.
   const again=!!(options.replaceTail||options.restoreOnFailure),cookRequest=options.cook?{do:"cook"}:!task&&!toList&&!toWord&&!about&&!childHere&&!state.editing?parseCookRequest(said):null;
   const cooking=!cookRequest||!current()?null:!again?handleCookRequest(cookRequest,content,current(),options):cookRequest.dish?{ask:`Give me a recipe for ${cookRequest.dish}`}:null;
@@ -6494,13 +6559,16 @@ async function sendMessage(options={}){
   // SAY-IN-1: "how do you say thank you in Japanese", "and in French?", "what is danke in English".
   const sayIn=!task&&!seeing&&!about&&!options.replaceTail&&!options.restoreOnFailure?parseSayInRequest(said,askedUpTo(current()?.messages??[])):null;
   if(sayIn){const it=current();if(it){await learnTongues();handleQuickRequest({answer:sayIn.answer,source:"sayin"},content,it,options);return;}}
+  // FAR-NEXT-1: "and to Detroit?", "how long by plane" about the way she just measured.
+  const farAsk=pageNext&&!task&&!seeing&&current()?.messages.at(-1)?.role==="assistant"?(()=>{const [q,a]=current().messages.slice(-2),way=farLately.get(a)??(a?.source==="exact"&&howFar(q.content)?{...wayIn(q.content),flying:/\b(?:fly|flight|plane)/i.test(q.content)}:null);return way?farNext(said,way)??farNext(content,way):null;})():null;
+  if(farAsk){const ft=current();answerLocally(ft,content,farAsk.answer,"exact",options);farLately.set(ft.messages.at(-1),farAsk.way);return;}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse()):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // MAP-TALK-1: "how far is Chicago", measured from the owner's own town.
   const farRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseFarRequest(said):null;
   // Directions to a city whose map is here are worked out on that map.
-  if(farRequest&&!(farRequest.how==="turns"&&farRequest.to.spots.some(streets.holds))){const ft=current();if(ft){answerLocally(ft,content,farFromHome(farRequest,homeSpot()),"exact",options);return;}}
+  if(farRequest&&!(farRequest.how==="turns"&&farRequest.to.spots.some(streets.holds))){const ft=current();if(ft){answerLocally(ft,content,farFromHome(farRequest,homeSpot()),"exact",options);farLately.set(ft.messages.at(-1),wayFromHome(farRequest,homeSpot()));return;}}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(said);
   // "Teach me Ode to Joy" is an instrument, not a course.
@@ -6520,7 +6588,7 @@ async function sendMessage(options={}){
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
   // A child's dictionary would need another book: this one has every word, so handleWordRequest answers a child only about its forms and sounds.
-  const wordRequest=!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(content)??parseWordRequest(said):null;
+  const wordRequest=!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(quickOn||content)??parseWordRequest(said):null;
   if(wordRequest){const vt=current();if(vt&&await handleWordRequest(wordRequest,content,vt,options))return;
     // "What does gracias mean": no English word, and one the app knows.
     const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}
@@ -6691,7 +6759,8 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const reasoning=reshape||translates?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
+  const talks=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&platform!=="android"&&mode==="athena"&&justTalking(content,baseMessages.filter(m=>m.role==="user").map(m=>m.content));
+  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
@@ -6773,6 +6842,11 @@ async function sendMessage(options={}){
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
       answer=step===0&&searchFirst?{content:"",tool_call:lookUpCall(lookUp.query)}:await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
+      // JUST-TALK-1: "he taught me how to fish" is no search for how to fish. Asked again with no tool to call; her prompt is not read again.
+      if(step===0&&talks&&answer.tool_call&&!state.agentCancelled){
+        onStreamEvent(t,id,{kind:"reset"});
+        answer=await chatWithQwenStream(mode,work,"off",event=>onStreamEvent(t,id,event),{said:content,talk:true,tools:offer,webTools,views,openTools,continuity});
+      }
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
       // "Let me look that up" is said to its end. The answer comes after it.
@@ -7171,7 +7245,7 @@ async function sayVoice(){
 const voicesPage=createVoicesPage($("voices"),{current:()=>state.voice.who,choose(who){setVoice(who);if(!talkingNow())neuralPlayer?.stop();void sayVoice();},hush(){paceAsked++;if(!talkingNow())neuralPlayer?.stop();}});
 $("nav-voices").addEventListener("click",()=>{closeMenu();voicesPage.open();});
 // What the owner had chosen before asking her to think more or less; a choice by hand ends it.
-let thoughtBefore=null;
+let thoughtBefore=null,pickedBefore=false;
 $("reasoning-select").addEventListener("change",event=>{
   thoughtBefore=null;
   state.reasoning=saveReasoningSettings({level:event.target.value});
@@ -7354,8 +7428,9 @@ const settingsHost={
     else if(set==="think"){
       // "Think normally" leads back to what the owner had chosen before asking for more or less.
       const pick=$("reasoning-select"),back=to==="default"&&thoughtBefore!==null?thoughtBefore:to;
-      const before=to==="default"?null:thoughtBefore??pick.value;
-      pick.value=back;pick.dispatchEvent(new Event("change"));thoughtBefore=before;
+      const before=to==="default"?null:thoughtBefore??pick.value,unpicked=to==="default"&&thoughtBefore!==null&&!pickedBefore;
+      if(thoughtBefore===null)pickedBefore=reasoningPicked(deviceStorage());
+      pick.value=back;pick.dispatchEvent(new Event("change"));thoughtBefore=before;if(unpicked)forgetReasoningPick(deviceStorage());
     }
     else if(set==="quick"){if(platform==="android")return "Quick replies are part of Athena on the PC.";tick("quick-replies",to);}
     else if(!nativeAvailable())return "This browser preview shows no notices. Open the installed Athena app.";
@@ -7954,5 +8029,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ]),3000);

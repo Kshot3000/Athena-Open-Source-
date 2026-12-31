@@ -307,6 +307,20 @@ export function fromRecipe(question, recipe, at) {
   return "";
 }
 
+/**
+ * COOK-CHAT-1: the same questions in the chat, with the kitchen closed: "how many eggs", "how many people is that for".
+ * `size` is what somebody's own question must name word for word, or "how much milk does a baby need" would get the pancakes' milk.
+ * @returns {string} "" when her model is asked
+ */
+export function recipeSays(question, recipe) {
+  const words = plain(question); if (!recipe || !words || words.length > 60) return "";
+  const known = fromRecipe(words, recipe, 0); if (known) return known;
+  const order = cookWords(words), what = order?.do === "amount" ? stems(order.what) : [];
+  if (what.length) return !/^(?:is|are|was|were|does|do)\b/.test(order.what) && what.length < 4 && recipe.needs.some(need => { const has = stems(need); return what.every(word => has.includes(word)); }) ? `${amountOf(order.what, recipe.needs).join(", and ")}.` : "";
+  if (order?.do === "needs") return `${recipe.needs.join(", ")}.`;
+  return "";
+}
+
 // ── Asking for it ─────────────────────────────────────────────
 // "Then cook it with me" was no order for the kitchen on a real PC: "then" was missing here, and her model answered instead.
 const LEAD = "(?:(?:hey|hi|ok|okay|so|great|perfect|nice|yes|yeah|athena|please|now|alright|cool|thanks|thank you|good|sounds good|and|then|well|awesome|wonderful|lovely)[,.! ]+)*(?:(?:can|could|will|would) (?:you|we) (?:please )?)?(?:(?:let's|lets|let us|shall we|i want to|i wanna|i'd like to|i(?:'m| am) (?:going to|gonna|ready to)|ready to|time to|help me(?: to)?|please|start) )?";

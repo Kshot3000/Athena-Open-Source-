@@ -9,6 +9,8 @@ A new password that nobody can guess. Ask for one in the chat, by voice or by ty
 
 A language model must not make passwords: what it writes looks random and is not. So this never reaches her model.
 
+Then in the chat: "longer", "shorter", "without symbols", "16 characters", "easier to remember", "a PIN instead", "another one" (PAGE-NEXT-1). Every one is new, and none is ever written in the chat.
+
 ## Three kinds
 
 - **Easy to remember**: 3 to 10 words from a list of 7,776, five unless you say otherwise, with a capital letter and a number for sites that insist on them.

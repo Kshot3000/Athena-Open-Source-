@@ -62,6 +62,9 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
   }
   if ((hit = /^(?:how much (?:is|was)|what does|what(?:'s| is) on|what(?:'s| is) the total (?:of|on)) (.+?)(?: (?:come to|for|cost|in all|in total))?$/i.exec(said))) { const found = of(hit[1]); return found?.ids ? { do: "tell", ...found } : null; }
 
+  if (about && /^(?:so |and )?(?:(?:what(?:'s| is) )?(?:the |my )?(?:new |grand |full )?(?:total|sum|balance)|how much (?:is|does|will|would) (?:that|it|this|everything)(?: all)?(?: (?:be|come to|make|cost))?)(?: (?:now|in all|in total|altogether|so far))*$/i.test(said)) return { do: "tell", ids: [about.id] };
+  if (about && /^(?:send|e-?mail|text|mail|forward) (?:(?:it|this|that|the (?:invoice|estimate|quote|bill))(?: (?:over|off))?(?: to .+)?|(?:him|her|them) (?:it|this|that|the (?:invoice|estimate|quote|bill)))$/i.test(said)) return { do: "send", ids: [about.id] };
+
   // ── Paid or not ──
   if ((hit = /^(.+?) (?:has |have |just |finally |already |now )*paid(?: (?:me|us))?(?: (.+?))?(?: (?:today|now|already|in full|just now))?$/i.exec(said)) && !/^(?:i|we|you)(?:'ve)?$/i.test(hit[1])) {
     const who = hit[1].replace(/'(?:s|ve)$/i, ""), what = (hit[2] ?? "").replace(/^(?:for )?(?:his|her|their|the|its|my) (?:invoice|bill)$|^in full$/i, ""), money = new RegExp(`^(?:the |his |her |their )?([$€£]? ?${NUMBER})(?: (?:dollars?|bucks|euros?|quid|pounds?))?(?: (?:for|on) (?:his|her|their|the) (?:invoice|bill))?$`, "i").exec(what), every = /^(?:everything|it all|all of it|both|both invoices|(?:all|both)(?: of)? (?:his|her|their|the) (?:invoices|bills)|(?:his|her|their) (?:invoices|bills))$/i.test(what), numbered = /invoice/i.test(what) ? of(what) : null;
@@ -92,11 +95,13 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
   }
   if (about && (hit = /^(?:no,? )?(?:make it out to|(?:it|that|this)(?:'s| is) (?:made out )?(?:for|to)|make it for|(?:change|set) the (?:name|client|customer) to) (\p{Lu}[^\d$€£]{0,60}?)(?:,? not .+)?$/u.exec(said))) return { do: "name", ids: [about.id], to: hit[1].trim() };
   if ((hit = /^(?:add|put|include|charge(?: (?:him|her|them)(?: for)?)?|throw in|plus)(?: on)? (?:(?:a |an )?(?:new |another |extra )?line(?: item)?(?: (?:for|with|of|saying))?:? )?(.+)$/i.exec(said))) {
-    let work = hit[1], found = null, on = /^(?:to|on|onto) (.+?)(?:: ?| (?=[$€£\d]|for ))(.+)$/i.exec(work); if (on && (found = of(on[1]))) work = on[2].replace(/^for /i, "");
+    // "Add 25 for gas" names a price: a line has one, and nobody counts gas.
+    const flat = new RegExp(`^(${NUMBER}) (?:more )?(?:for|in) (?=\\p{L})`, "iu").exec(hit[1]);
+    let work = about && flat ? `$${flat[1]} for ${hit[1].slice(flat[0].length)}` : hit[1], found = null, on = /^(?:to|on|onto) (.+?)(?:: ?| (?=[$€£\d]|for ))(.+)$/i.exec(work); if (on && (found = of(on[1]))) work = on[2].replace(/^for /i, "");
     // "to" may stand in the work as well, so the last one that names an invoice counts.
     if (!found) for (const cut of [...work.matchAll(/ (?:to|on|onto|in|for) /gi)].reverse()) { found = of(work.slice(cut.index + cut[0].length)); if (found) { work = work.slice(0, cut.index); break; } }
     if (found?.missing) return use({}, found); if (ON_PAGE.test(work)) return found || about ? { do: "page", ids: found?.ids ?? [about.id] } : null;
-    const lines = readWork(work.replace(/,$/, "")), sign = signIn(work), whole = lines.length && lines.every(line => line.each);
+    const lines = readWork(work.replace(/,$/, "")), sign = flat ? "" : signIn(work), whole = lines.length && lines.every(line => line.each);
     if (found) return { do: "add", ids: found.ids, loose: !!found.loose, lines, sign }; if (about && whole && hasCash(work) && !/ to (?:my|our|the) /i.test(` ${work} `)) return { do: "add", ids: [about.id], lines, sign };
   }
   if ((hit = /^(?:take|remove|delete|leave|drop) (?:out |off )?(.+?)(?: (?:off|from|out)(?: of)?(?: (.+))?)?$/i.exec(said))) {
@@ -152,7 +157,8 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
   if (wish.do === "unpaid") { const done = found.filter(each => each.paid); if (!done.length) return open.length > 1 ? which(open) : still(status(open[0] ?? one), open[0] ?? one); if (done.length > 1 && wish.loose || names.size > 1) return which(done); one = done.reduce((a, b) => b.paid > a.paid ? b : a); change(one, { paid: "" }); return still(`Marked as unpaid: ${called(one)}, ${cash(one)}.`, one); }
   if (wish.do === "delete") { if (found.length > 1) return which(found); book.act(() => book.remove(one.id)); return still(`Deleted: ${called(one)}, ${cash(one)}. Say “undo that” to have it back.`); }
   // What is said of a name is about what is still to be paid, the newest first.
-  if (names.size > 1 && !wish.loose) return which(found); if (!["open", "tell", "save"].includes(wish.do)) one = found.find(each => !each.paid) ?? one;
+  if (names.size > 1 && !wish.loose) return which(found); if (!["open", "tell", "save", "send"].includes(wish.do)) one = found.find(each => !each.paid) ?? one;
+  if (wish.do === "send") return still("I can't send it from here: save it as a PDF and send that.", one);
   if (wish.do === "tell") return still(opened(one), one);
   if (wish.do === "open") { book.pick(one.id); return { text: `${opened(one)}${found.length > 1 && !wish.loose ? ` It is the newest of ${found.length}.` : ""}`, way: "write", made: one, about: one.id }; }
   if (wish.do === "save") { book.pick(one.id); const lacks = !one.to.trim() ? "Write who it is for first." : !hasPrice(one) ? "Write what it costs first." : !(one.from.trim() || fromName) ? "Write your own name first." : ""; return { text: lacks || "Saving it as a PDF.", way: "write", made: lacks ? null : one, about: one.id, save: true }; }
