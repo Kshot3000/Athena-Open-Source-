@@ -23,7 +23,7 @@ export function createWiki(root, host) {
   function draw() {
     root.dataset.stage = !ready ? "get" : article ? "read" : "start"; ui.back.hidden = !article; ui.form.hidden = !ready;
     // With nothing found there is no list to show, and the page has the room.
-    root.toggleAttribute("data-found", ready && hits.length > 0); ui.browse.hidden = !hits.length; if (!hits.length) root.removeAttribute("data-browse"); if (ready && !article) topics();
+    root.toggleAttribute("data-found", ready && hits.length > 0); ui.browse.hidden = !hits.length; if (!hits.length) root.removeAttribute("data-browse"); if (root.open && ready && !article) topics();
     ui.list.replaceChildren(...hits.map(hit => { const row = make("li"), pick = button("", () => void read(hit.id)); pick.className = "pulse-story"; pick.setAttribute("aria-pressed", String(hit.id === article?.id)); pick.append(make("strong", "", hit.title), make("small", "", snippetText(hit.snippet))); row.append(pick); return row; }));
     ui.count.textContent = ready ? `${number(articles)} articles, on this device` : "";
     ui.size.textContent = host.native() || !looked ? "" : "Wikipedia with no internet needs the installed Athena app.";
@@ -32,7 +32,7 @@ export function createWiki(root, host) {
     const open = busy ? [] : packs.filter(p => !packReady(p) && !(full && p.id === WIKI_PACK));
     ui.offers.replaceChildren(...ready ? [] : open.map(offer)); ui.more.replaceChildren(...ready ? open.map(offer) : []);
   }
-  /** The topics, drawn when the page is first seen so a start loads none of it. */
+  /** The topics, drawn when the page is first open, so starting Athena loads none of it. */
   function topics() {
     if (ui.starters.childElementCount) return;
     ui.starters.replaceChildren(...START.map(([words, file]) => { const card = button("", () => void ask(words)), picture = make("img"); picture.src = `assets/topics/${file}.webp`; picture.alt = ""; picture.width = 480; picture.height = 300; picture.decoding = "async"; card.append(picture, make("span", "", words)); return card; }));
