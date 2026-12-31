@@ -108,6 +108,8 @@ note that went.
 
 Proof: `tests/told.test.mjs`, `tests/told-browser.mjs`.
 
+A thing told under a name is read back as it stands, with the day it was told: "what's my locker combination", "what's the wifi password at the cabin", "what size shoe does Jake wear", "who's my dentist". Her small model may miss a digit, so it is not asked. With two different ones ("at home" and "at work") she leaves the question to her model, which can ask which. Right after that, "actually it's bluebird43" puts the note right. "What did I tell you about Jake" and "change Jake's shoe size to 10" find the note by its own words (FOLLOW-ON-1).
+
 ## How it works
 
 A small sentence model, all-MiniLM-L6-v2 (Apache-2.0), runs inside the app

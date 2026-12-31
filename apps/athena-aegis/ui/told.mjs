@@ -197,6 +197,34 @@ function nameReply(ask, facts) {
   return /^who am i$/i.test(ask) || facts.some(fact => /\bname\b|\bcall me\b/i.test(fact.text)) ? null : "You have not told me yet. Say “remember my name is”, then your name, and I will know it from then on.";
 }
 
+// ---- a fact with a name: "my locker combination is 12-30-8" ----
+const FACT = /^(?:(?:remember|note|fyi|btw|by the way|just so you know|also|and|oh|so|ok(?:ay)?)[,:]? (?:that )?)*(.{2,80}?)(?: is| are|:|=) (?!(?:not|very|so|too|really|pretty|quite|a bit|a little|getting|going|being|coming|gone|broken|late|done|over|off|on|out|back|up|down|here|there|killing|driving)\b)(.{1,160})$/i;
+/** "Dr. Lee" is one name, not the end of a sentence. */
+const TITLES = /\b(Dr|Mrs?|Ms|St|Prof|Jr|Sr|No|Apt)\.(?= )/g;
+const WHAT = new RegExp(String.raw`^(?:${KNOW})?(?:what|who)(?:'s|s| is| are| was)? (?:(my|our|the) )?(.{3,60}?)(?: is| are)?$`, "i"), WEAR = /^what (?:size (\w+)|(\w+) size) does ([\p{L}'-]+(?: [\p{L}'-]+)?) (?:wear|take|have|need)$/iu;
+/** The thing asked for when it is the owner's own, or one only somebody who was told can know. Else "". */
+function factAsked(ask) {
+  const size = WEAR.exec(ask); if (size) return `${size[3]}'s ${size[1] ?? size[2]} size`;
+  const m = WHAT.exec(ask), name = m?.[2] ?? "";
+  return !name || /\b(?:name|birthday|age|plan|plans|weather|schedule|calendar|day|time|date|news|next)\b/i.test(name) || !/^(?:my|our)$/i.test(m[1] ?? "") && !/\b(?:pass ?(?:word|code)|code|combination|combo|pin|plate|(?:account|member(?:ship)?|serial|model|phone|policy|room|locker) (?:number|no)|(?:shoe|ring|shirt|dress|pants|filter|tire) size)\b/i.test(name) ? "" : name;
+}
+/** Asked for by the name it was told under, a number or a code is read back as it stands: her model may miss a digit. */
+function factReply(ask, facts, now) {
+  const name = factAsked(ask), asked = name && stems(name); if (!asked?.length) return null;
+  const hits = [];
+  for (const fact of facts) for (const part of sentencesOf(fact.text.replace(TITLES, "$1\u2024")).reverse()) {
+    const sentence = part.replaceAll("\u2024", "."), said = trim(plain(sentence)), got = /\?\s*$/.test(plain(sentence)) || NOT_SAID.test(said) ? null : FACT.exec(said); if (!got) continue;
+    const words = stems(got[1]);
+    // Under the very same name, or one that only says more: "license plate" for "my car's license plate".
+    if (covers(words, asked) && words.length - asked.length < 3 && !hits.some(hit => same(hit.words, words))) hits.push({ words, thing: got[1], value: got[2], verb: / are /i.test(said.slice(0, got[1].length + 5)) ? "are" : "is", from: fact.text, ts: fact.ts });
+  }
+  const exact = hits.filter(hit => same(hit.words, asked)), hit = (exact.length ? exact : hits)[0];
+  if (!hit || !exact.length && hits.length > 1) return null;
+  // Only what is short enough to be the thing itself, and what no rule of hers reads otherwise.
+  if (hit.value.split(" ").length > 8) return null;
+  return { answer: `${capital(hit.thing.replace(/^(?:my|our) /i, "your "))} ${hit.verb} ${hit.value.replace(/\bmy\b/gi, "your")}. You told me that ${saidOn(hit.ts, now)}.`, from: hit.from };
+}
+
 /**
  * The answer to a question about something the owner told her, or null.
  * @param {string} said the owner's question
@@ -208,10 +236,10 @@ function nameReply(ask, facts) {
 export function parseToldAsk(said, facts = [], now = new Date()) {
   const ask = plain(said).replace(/^(?:(?:hey|hi|ok(?:ay)?|so|um|please|wait|and|athena)[,:]? )+/i, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|again|thanks|athena)$/i, "");
   if (!ask || ask.length > 110) return null;
-  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS].some(shape => shape.test(ask))) return null;
+  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS].some(shape => shape.test(ask)) && !factAsked(ask)) return null;
   const newest = (typeof facts === "function" ? facts() : facts).filter(fact => fact?.text && !Number.isNaN(new Date(fact.ts).getTime())).sort((a, b) => new Date(b.ts) - new Date(a.ts));
   const answer = nameReply(ask, newest) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now);
-  return answer ? { answer } : null;
+  return answer ? { answer } : factReply(ask, newest, now);
 }
 
 // "I left my laptop at work" is talk; a drawer, a level or a hiding place is
