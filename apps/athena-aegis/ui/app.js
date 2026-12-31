@@ -129,6 +129,7 @@ import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { plainView } from "./everyday-asks.mjs";
 import { quickNext } from "./quick-next.mjs";
+import { plainWish } from "./plain-wish.mjs";
 import { boardNext, bodyNext, crosswordNext, guessNext, jigsawNext, physicsNext, pressNext, repsNext, skyNext, tunerNext, wallcalNext, watchNext, worldNext } from "./press-next.mjs";
 import { parseToldAsk, planTold, toldDays } from "./told.mjs";
 import { parseMusicKind, parseMusicRequest } from "./music-source.mjs";
@@ -6253,7 +6254,9 @@ async function sendMessage(options={}){
   const page=goes&&!childHere&&{Models:"models",...(heard?{Files:"files",Folders:"files"}:{})}[goes.name];
   if(page&&goThere(page,options))return;
   if(goes?.pc&&platform==="android"){const ct=current();if(ct){answerLocally(ct,content,PC_ONLY_WORDS,"access",options);return;}}
-  if(goes?.ask)said=goes.ask;
+  // PLAIN-WISH-1: "I need to focus for 25 minutes" and "count down to New Year" name no tool, and one of them does it.
+  const wished=language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
+  if(goes?.ask||wished)said=goes?.ask||wished;
   else if(heard&&language==="en")said=withoutRunUp(said);
   // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
   // lists. Anything else is a question about them, or a change to them.
