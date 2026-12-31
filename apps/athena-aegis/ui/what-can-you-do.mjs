@@ -1,10 +1,20 @@
 /**
- * "What can you do?" is what most people ask first. The answer is a list of
- * things to say, made from the screens this device and this person have, so
- * it is quick and never promises what is not here.
+ * "What can you do?" is what most people ask first. The answer is a few things
+ * to say, made from the screens this device and this person have, so it is
+ * quick and never promises what is not here.
+ *
+ * SHORT-HELP-1: it once named all seventy at once, which nobody read and which
+ * took minutes to hear. It now names seven from different corners. "What else
+ * can you do?" goes on with what this chat has not heard yet, and "tell me everything you can do" is still the whole list.
  */
 const ASKED = /^(?:(?:hey|hi|hello|ok|okay),? )?(?:athena,? )?(?:so,? )?(?:what (?:else )?(?:can|could) (?:you|athena) (?:do|help(?: me)? with)(?: for me)?|what are you able to do|what (?:are|is) (?:your|all your) (?:features|skills|abilities)|how can you help(?: me)?|what can i (?:ask|do with)(?: you)?|(?:show|tell) me what you can do|what are you capable of|help)$/i;
-export const parseHelpRequest = content => ASKED.test(String(content ?? "").trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "")) ? { action: "help" } : null;
+const EVERYTHING = /^(?:(?:please )?(?:tell|show) me (?:everything|all(?: the things)?) (?:that )?you can do|(?:what(?:'s| is|’s)|what are) (?:everything|all(?: the things)?) (?:that )?you can do|list (?:everything|all(?: the things)?|all (?:of )?your (?:features|skills|abilities)) ?(?:(?:that )?you can do)?|what are all (?:of )?your (?:features|skills|abilities))$/i;
+export function parseHelpRequest(content) {
+  const said = String(content ?? "").trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "");
+  if (EVERYTHING.test(said)) return { action: "help", all: true };
+  if (ASKED.test(said)) return /\belse\b/i.test(said) ? { action: "help", more: true } : { action: "help" };
+  return null;
+}
 
 /** [what, the screens it needs (any), what to say] */
 const LINES = [
@@ -79,10 +89,25 @@ const LINES = [
   ["Teach a child letters, numbers, shapes and drawing", ["nav-kids"], "teach my child the alphabet"],
   ["Teach a child to code with blocks", ["nav-coding"], "coding for kids"],
 ];
-export function helpReply(tools, { child = false } = {}) {
-  const here = new Set(tools.map(tool => tool.target));
-  const lines = LINES.filter(([, needs]) => !needs || needs.some(target => here.has(target)));
-  return [child ? "Lots of things! You can say:" : "Quite a lot, and it stays on this device unless you ask for something online. For example:", "",
-    ...lines.map(([what, , say]) => `- **${what}:** “${say}”`), "",
-    child ? "What would you like to start with?" : "Everything else is in the stars around me and under Explore. Say “show me around” and I will take you through it."].join("\n");
+/** What is named first: one from each corner, what a newcomer can use the same minute. Then the rest, sorted so that every seven are a mix. */
+const FIRST = ["Answer, write and explain", "Remember things and remind you", "Keep your shopping list and your to-dos", "Scan a letter or receipts with the camera into one clean PDF", "Cook with you, one step at a time, hands free",
+  "Tell you what is going on in the world, on a live globe", "Make a greeting card to send, or to print and fold", "Show you the stars, planets, molecules and graphs", "Play chess"];
+const FEW = 7, STEP = 11;
+const ORDER = (() => {
+  const first = FIRST.map(what => LINES.find(line => line[0] === what)), rest = LINES.filter(line => !first.includes(line));
+  return [...first, ...Array.from({ length: STEP }, (_, from) => rest.filter((_, at) => at % STEP === from)).flat()];
+})();
+
+/**
+ * @param told what she said in this chat so far, so "what else" never says a thing twice
+ */
+export function helpReply(tools, { child = false, more = false, all = false, told = "" } = {}) {
+  const here = new Set(tools.map(tool => tool.target)), has = ([, needs]) => !needs || needs.some(target => here.has(target));
+  const list = lines => lines.map(([what, , say]) => `- **${what}:** “${say}”`);
+  if (all) return [child ? "Lots of things! You can say:" : "Quite a lot, and it stays on this device unless you ask for something online.", "", ...list(LINES.filter(has))].join("\n");
+  const open = (more ? ORDER.filter(([, , say]) => !told.includes(`“${say}”`)) : ORDER).filter(has), lines = open.slice(0, FEW);
+  if (!lines.length) return "That was all of it. You find everything under Explore, too.";
+  const end = open.length > FEW ? "Ask “what else can you do?” and I go on." : "That was all of it.";
+  return [child ? "Lots of things! You can say:" : more ? "You can also say:" : "Quite a lot, and it stays on this device unless you ask for something online. For example:", "", ...list(lines), "",
+    child ? `${end} What would you like to start with?` : more ? `${end} Everything is under Explore, too.` : `${end} “Show me around” takes you through me, and everything is under Explore.`].join("\n");
 }

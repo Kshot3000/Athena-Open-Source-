@@ -70,6 +70,7 @@ async function phoneApp(label, brain, memory, words) {
   assert.match(await part("advice").textContent(), words);
   assert.match(await part("intro").textContent(), /this phone.*Wi-Fi/);
   assert.equal(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth), true, "nothing is cut off sideways");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "first-title", "the first thing met is her name, not the cross that closes");
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(out, `${label}-start.png`) });
   await part("go").click();
