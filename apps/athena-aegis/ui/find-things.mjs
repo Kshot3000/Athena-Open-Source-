@@ -127,12 +127,16 @@ export function findThings(entities, query = "", { inLanguage = text => text } =
 /** Whole sentences and questions are for her, so they stand before what was found. */
 export const isQuestion = query => /[?？]\s*$/.test(query) || query.trim().split(/\s+/).length > 3;
 
+// Making one of these takes as long as writing a hundred dates with it, and each kept chat needs a date at every change.
+const writers = new Map(), once = (key, make) => writers.get(key) ?? writers.set(key, make()).get(key);
+const near = locale => once(locale, () => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }));
+const dated = (locale, kind) => once(`${kind} ${locale}`, () => new Intl.DateTimeFormat(locale, kind === "week" ? { weekday: "long" } : { month: "short", day: "numeric", ...(kind === "ever" && { year: "numeric" }) }));
 /** "today", "yesterday", "Monday", "Dec 3": when a chat was last used, in the owner's language. */
 export function dayWords(when, now = new Date(), locale = "en-US") {
   const at = new Date(when);
   if (Number.isNaN(+at)) return "";
   const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5);
-  const words = days >= 0 && days < 2 ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-days, "day")
-    : at.toLocaleDateString(locale, days > 1 && days < 7 ? { weekday: "long" } : { month: "short", day: "numeric", ...(at.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
+  const words = days >= 0 && days < 2 ? near(locale).format(-days, "day")
+    : dated(locale, days > 1 && days < 7 ? "week" : at.getFullYear() === new Date(now).getFullYear() ? "year" : "ever").format(at);
   return words.charAt(0).toLocaleUpperCase(locale) + words.slice(1);
 }
