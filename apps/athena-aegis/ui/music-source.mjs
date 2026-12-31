@@ -110,7 +110,7 @@ export function parseMusicRequest(content, { playing = false, piece = null, now 
   if (is(`(?:pause|hold|mute|quiet) ${it}|${playing ? "pause(?: it)?|quiet" : "$^"}`)) return { control: "pause" };
   if (is(`(?:stop|end|turn off|switch off|shut off|kill|close) ${it}|turn ${it} off|stop playing(?: ${it})?${playing ? "|stop it" : ""}`)) return { control: "stop" };
   if (is(`(?:resume|continue|unpause|restart) ${it}|(?:keep|go on) playing(?: ${it})?${playing ? "|resume|unpause|play on|go on|continue" : ""}`)) return { control: "resume" };
-  if (is(`(?:play |go to |skip to )?(?:the )?next (?:song|track|tune|piece|one)|skip (?:this |the )?(?:song|track|tune|piece|one)|skip ${it}${playing ? "|next|skip|skip it|another one" : ""}`)) return { control: "next" };
+  if (is(`(?:play |go to |skip to )?(?:the )?next (?:song|track|tune|piece)|skip (?:this |the )?(?:song|track|tune|piece)|skip ${it}${playing ? "|(?:play |go to |skip to )?(?:the )?next one|skip (?:this |the )?one|next|skip|skip it|another one" : ""}`)) return { control: "next" };
   if (is(`(?:play |go back to |go to )?(?:the )?(?:previous|last) (?:song|track|tune|piece)|go back a (?:song|track|piece)${playing ? "|previous|go back one" : ""}`)) return { control: "previous" };
   if (is(`(?:turn|crank) (?:up ${it}|${it} up)|(?:make )?${it} louder${playing ? "|louder|turn it up|(?:a bit |a little )?louder" : ""}`)) return { control: "louder" };
   if (is(`turn (?:down ${it}|${it} down)|(?:make )?${it} (?:softer|quieter)${playing ? "|softer|quieter|turn it down|(?:a bit |a little )?(?:softer|quieter)" : ""}`)) return { control: "softer" };
