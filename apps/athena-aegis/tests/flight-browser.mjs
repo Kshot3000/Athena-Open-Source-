@@ -14,7 +14,7 @@ const back = page => page.evaluate(() => document.querySelector("dialog[data-bes
 try {
   {
     const { page, errors, context } = await app.open({ viewport }, { init, storage }); await page.waitForTimeout(2500); await calm(page);
-    const from = await star(page, "Whiteboard");
+    const from = await star(page, "Whiteboard"); await page.waitForSelector("dialog.drawing[open]", { state: "attached" });
     // Under the light the view is open and takes the mouse; the menu is never covered.
     const now = await page.evaluate(() => ({ open: document.querySelector("dialog.drawing").open, top: document.elementFromPoint(800, 400).closest("dialog,.flight")?.className, tab: document.elementFromPoint(90, 153).closest(".oly-tab") !== null }));
     assert.equal(now.open, true); assert.match(now.top, /drawing/); assert.equal(now.tab, true);

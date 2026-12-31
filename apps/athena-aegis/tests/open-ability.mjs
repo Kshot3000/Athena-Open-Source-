@@ -13,6 +13,8 @@ export async function openPage(page, group) {
 export async function openAbility(page, id) {
   await openPage(page, GROUPS.find(({ abilities }) => abilities.includes(id)).id);
   await page.click(`#${id}`);
+  // A page's code is read when it is first opened (FAST-START-1). A card that opens no page waits for nothing longer.
+  await page.waitForSelector("dialog[open]", { timeout: 1500 }).catch(() => {});
 }
 
 /** Leave a view the way a person does: on a phone each press of the one arrow leads a step up, and then to the chat. */

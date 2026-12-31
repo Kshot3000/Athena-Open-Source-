@@ -1,4 +1,4 @@
-import { createAboutView } from "./about-view.mjs";
+import { later, readSoon } from "./later.mjs";
 import { getUpdateCapability } from "./update-bridge.js";
 import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
@@ -103,7 +103,6 @@ import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, qui
 import { phoneToolIntent } from "./phone-speed.mjs";
 import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun, planTeach, saveTasks, stepStopped, stoppedReply, taskListReply, taskReply, taskWindow, unknownTaskReply } from "./taught-tasks.mjs";
 import { parsePulseRequest } from "./pulse-rank.mjs";
-import { createPulse } from "./pulse-view.mjs";
 import { createPageOpener } from "./open-page.mjs";
 import { GO_ON, stoppedAnswer, withCutEnd } from "./go-on.mjs";
 import { asTyped } from "./typing.mjs";
@@ -119,21 +118,16 @@ import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
 import { NOW_PLACE_KEY, createNow } from "./now-view.mjs";
 import { admitNowPlace } from "./now-feeds.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
-import { createMarkets } from "./markets-view.mjs";
 import { parseLawRequest } from "./law-source.mjs";
-import { createLaw } from "./law-view.mjs";
 import { sceneOf } from "./answer-scene.mjs";
 import { parseOddsRequest, sumAnswer } from "./odds-ask.mjs";
-import { createSports } from "./odds-view.mjs";
 import { createTones } from "./tones.mjs";
 import { createBell, parseStopwatchAsk, planWatch, splitPaused, withPaused } from "./clocks.mjs";
 import { createClocks } from "./clocks-view.mjs";
 import { remindOffer, takesOffer } from "./remind-offer.mjs";
 import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
-import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
-import { askedBefore, parseQuickRequest } from "./quick-answers.mjs";
 import { quickNext } from "./quick-next.mjs";
 import { boardNext, bodyNext, crosswordNext, guessNext, jigsawNext, physicsNext, pressNext, repsNext, skyNext, tunerNext, wallcalNext, watchNext, worldNext } from "./press-next.mjs";
 import { parseToldAsk, planTold, toldDays } from "./told.mjs";
@@ -142,7 +136,6 @@ import { parseMusicStop } from "./music-until.mjs";
 import { parseMusicTalk, parseMusicWanted, takesYouTube } from "./music-talk.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-things.mjs";
-import { createGraphs } from "./graph-view.mjs";
 import { parseChessAsk } from "./chess-review.mjs";
 import { chessTalk } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
@@ -150,25 +143,17 @@ import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
 import { parseUniverseRequest } from "./universe-source.mjs";
-import { createSolarSystem } from "./solar-view.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
-import { createPlaces } from "./places-view.mjs";
 import { STOPS, parseBodyRequest } from "./body-source.mjs";
-import { createBody } from "./body-view.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
-import { createWaterView } from "./water-view.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
-import { createInstruments } from "./instrument-view.mjs";
 import { parsePlayRequest } from "./instrument-source.mjs";
-import { createPhysics } from "./physics-view.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
 import { createWiki } from "./wiki-view.mjs";
 import { parseDrawRequest } from "./draw-source.mjs";
-import { createDrawing } from "./draw-view.mjs";
 import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
-import { createRoom } from "./room-view.mjs";
 import { olympusState, plainRefusal } from "./olympus-state.mjs";
 import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
@@ -176,7 +161,6 @@ import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
-import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords, within } from "./calendar-source.mjs";
 import { about as aboutEvents, aboutReply, edgeReply, hourReply, nextAbout, parseCalendarAsk, slotsReply, startsAt } from "./calendar-talk.mjs";
 import { completeEntry, entryBefore, isPronoun, lacksHour, madeWith, parseEntryAsk } from "./calendar-add.mjs";
@@ -188,56 +172,37 @@ import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, li
 import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, recipeSays, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
-import { createListsView } from "./lists-view.mjs";
 import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
-import { createTrackView } from "./track-view.mjs";
 import { hideSecret, parseQrRequest, qrAnswer } from "./qr-source.mjs";
-import { createQrView } from "./qr-view.mjs";
 import { cardAnswer, parseCardRequest } from "./cards-source.mjs";
-import { createCardsView, paperFor } from "./cards-view.mjs";
+import { paperFor } from "./paper-size.mjs";
 import { parseSongRequest, parseSongbookRequest, songbookAnswer } from "./songbook-source.mjs";
-import { createSongbookView } from "./songbook-view.mjs";
 import { codeAnswer, parseCodeRequest } from "./code-read.mjs";
 import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
-import { createGuessView } from "./guess-view.mjs";
 import { parseSudokuRequest, sudokuAnswer } from "./sudoku-source.mjs";
-import { createSudokuView } from "./sudoku-view.mjs";
 import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
-import { createCrosswordView } from "./crossword-view.mjs";
 import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
 import { answerResumeTalk, parseResumeTalk } from "./resume-talk.mjs";
-import { createResumeView } from "./resume-view.mjs";
 import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
-import { createInvoiceView } from "./invoice-view.mjs";
 import { createFlash } from "./flash-store.mjs";
 import { answerFlash, parseFlashRequest } from "./flash-talk.mjs";
 import { readySet } from "./flash-ready.mjs";
-import { createFlashView } from "./flash-view.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
-import { createScoresView } from "./scores-view.mjs";
 import { createWheel } from "./wheel-logic.mjs";
 import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext } from "./page-next.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
 import { hearWheel, parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
-import { createWheelView } from "./wheel-view.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
-import { createWorkoutView } from "./workout-view.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
-import { createRepsView } from "./reps-view.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
-import { createTunerView } from "./tuner-view.mjs";
 import { parseRecorderRequest, recorderAnswer } from "./recorder-source.mjs";
 import { createRecordings, createSounds } from "./recorder-store.mjs";
-import { createRecorderView } from "./recorder-view.mjs";
 import { metronomeAnswer, parseMetronomeRequest } from "./metronome-source.mjs";
-import { createMetronomeView } from "./metronome-view.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
 import { codingAnswer, parseCodingRequest } from "./coding-source.mjs";
-import { createCodingView } from "./coding-view.mjs";
-import { createKidsView } from "./kids-view.mjs";
 import { isBook } from "./book-file.mjs";
 import { bookAnswer, parseBookRequest } from "./book-source.mjs";
 import { createBookFiles, createShelf } from "./book-shelf.mjs";
@@ -245,66 +210,45 @@ import { createBooks } from "./book-view.mjs";
 import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
 import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
-import { createSolitaireView } from "./solitaire-view.mjs";
 import { answerFamily, parseFamilyRequest } from "./family-source.mjs";
 import { answerFamilyTalk, parseFamilyTalk } from "./family-talk.mjs";
 import { createFamily } from "./family-tree.mjs";
-import { createFamilyView } from "./family-view.mjs";
 import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
-import { createJigsawView } from "./jigsaw-view.mjs";
 import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
-import { createCollageView } from "./collage-view.mjs";
 import { parsePosterRequest, posterAnswer } from "./poster-source.mjs";
-import { createPosterView } from "./poster-view.mjs";
 import { parseWallcalRequest, wallcalAnswer } from "./wallcal-source.mjs";
-import { createWallcalView } from "./wallcal-view.mjs";
 import { parseRoomTalk, parseRoomplanRequest, roomplanAnswer } from "./roomplan-source.mjs";
-import { createRoomplanView } from "./roomplan-view.mjs";
 import { beatAnswer, parseBeatRequest } from "./beats-source.mjs";
-import { createBeatsView } from "./beats-view.mjs";
 import { createHabits } from "./habits-logic.mjs";
 import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
-import { createHabitsView } from "./habits-view.mjs";
 import { bellRule, createBills } from "./bills-logic.mjs";
 import { answerBill, parseBillRequest } from "./bills-talk.mjs";
-import { createBillsView } from "./bills-view.mjs";
 import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
-import { createPrompterView } from "./prompter-view.mjs";
 import { parsePracticeRequest, practiceAnswer } from "./practice-source.mjs";
 import { parseProgramsRequest, programsAnswer } from "./programs-source.mjs";
-import { createProgramsView } from "./programs-view.mjs";
 import { movieAnswer, parseMovieRequest } from "./movie-source.mjs";
-import { createMovieView } from "./movie-view.mjs";
-import { createPracticeView } from "./practice-view.mjs";
 import { readSong } from "./practice-sound.mjs";
 import { createStudio as createPieceStudio } from "./music-render.mjs";
 import { PIECES, notesOf, pieceById } from "./music-pieces.mjs";
 import { pieceWav } from "./movie-logic.mjs";
 import { nearAnswer, parseNearRequest } from "./near-source.mjs";
-import { createNearView } from "./near-view.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
-import { createSheetView } from "./sheet-view.mjs";
 import { sheetKind } from "./sheet-logic.mjs";
 import { parseWriterRequest, writerAnswer } from "./writer-source.mjs";
-import { createWriterView } from "./writer-view.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
-import { createPasswordView } from "./password-view.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
 import { parseTextWork } from "./text-work.mjs";
 import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, translatesText, withSayIn } from "./say-in.mjs";
 import { createBook } from "./words-book.mjs";
 import { createWordSounds } from "./words-sound.mjs";
 import { formsOf, moreAnswer, wordAloud } from "./words-more.mjs";
-import { createWordsView } from "./words-view.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
 import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
 import { parseTextRequest, textAnswer } from "./text-source.mjs";
 import { fixAnswer, parseFixRequest } from "./fix-source.mjs";
 import { faceAnswer, parseFaceRequest } from "./face-source.mjs";
 import { createTextReader } from "./text-reader.mjs";
-import { createPdfView } from "./pdf-view.mjs";
 import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
-import { createScanView } from "./scan-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, peopleNamed as mailPeople } from "./mail-source.mjs";
 import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
 import { createMailView } from "./mail-view.mjs";
@@ -358,16 +302,12 @@ import { asksForText, storyInParts, tellInParts, withWriteHint } from "./write-i
 import { openLists, wantsBoxes, withBoxHint } from "./list-repair.mjs";
 import { withGreetings } from "./greetings.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
-import { createSitesView } from "./sites-view.mjs";
 import { WORKSHOP_STORAGE_KEY, decodeWorkshop, encodeWorkshop, kindOfBlock, parseWorkshopRequest } from "./workshop.mjs";
 import { createTester } from "./workshop-sandbox.mjs";
 import { createWorkshop, workshopReply } from "./workshop-runner.mjs";
-import { createWorkshopView } from "./workshop-view.mjs";
 import { CONNECT_STORAGE_KEY, decodeChoices, encodeChoices, parseConnectionRequest } from "./connections.mjs";
 import { connectionReply, createConnectionRunner } from "./connection-runner.mjs";
-import { createConnectionsView } from "./connections-view.mjs";
 import { createHome } from "./home-control.mjs";
-import { createHomeView } from "./home-view.mjs";
 import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
@@ -376,14 +316,11 @@ import { createDrop, kindOf } from "./drop.mjs";
 import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel, skillNow } from "./skill-library.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
-import { createAddonsView } from "./addons-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { READ_LIMITS, parseSiteRead, readSite, readWords, siteDocument } from "./site-read.mjs";
 import { loadWatches, newsWords, parseWatchRequest, saveWatches, siteOf } from "./watch-source.mjs";
 import { createWatchRunner } from "./watch-runner.mjs";
-import { createWatchView } from "./watch-view.mjs";
-import { createJobsView } from "./jobs-view.mjs";
 import { goBack, topDialog } from "./phone-back.mjs";
 
 const $ = id => document.getElementById(id);
@@ -700,6 +637,30 @@ watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
 const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow === message) info(""); }, 8000); };
+// FAST-START-1: the code of a page is read when the page is first needed (later.mjs), not while the
+// home screen is still dark. `awake` is for an ask whose answer needs the page itself; it is false
+// when the owner wrote something else or went to another chat meanwhile.
+const pageTrouble = () => info("This page could not be opened. Close Athena and open her again.");
+const pageLater = (load, make, asleep) => later(load, make, asleep, pageTrouble);
+// Her checked answers (first aid, crises, sums and the rest) are 45 files. They are read as soon as
+// the home screen stands there, and no question goes on without them: `sendMessage` waits.
+const answers = { here: null, coming: null };
+const readAnswers = () => answers.coming ??= import("./quick-answers.mjs").then(read => answers.here = read).catch(error => { answers.coming = null; throw error; });
+const parseQuickRequest = (...asked) => answers.here?.parseQuickRequest(...asked) ?? null;
+const askedBefore = said => answers.here?.askedBefore(said) ?? "";
+let waking = false;
+async function haveAnswers(draft) {
+  if (waking) return false;
+  waking = true;
+  try { await readAnswers(); } catch { info("Athena could not read her answers. Close her and open her again."); return false; } finally { waking = false; }
+  return el.prompt.value === draft;
+}
+async function awake(view, thread, draft = el.prompt.value) {
+  if (waking) return false;
+  waking = true;
+  try { await view.ready(); } catch { pageTrouble(); return false; } finally { waking = false; }
+  return current() === thread && el.prompt.value === draft;
+}
 // REFUSED-LINE-1: why something could not be done ("That time has already passed.") is about the
 // words that were refused. It leaves when the next message goes out, unless that one is refused too.
 let refusedLine = "";
@@ -1979,8 +1940,8 @@ function renderPersona(){
   renderComposer();
 }
 let firstRun=null;
-const aboutView=createAboutView(el.dialog,{phone:platform==="android",model:()=>state.model,starting:()=>Boolean(state.startingModel),
-  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click()});
+const aboutView=pageLater(()=>import("./about-view.mjs"),({createAboutView})=>createAboutView(el.dialog,{phone:platform==="android",model:()=>state.model,starting:()=>Boolean(state.startingModel),
+  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click()}),{draw(){}});
 function renderStatus(){
   firstRun?.woke();
   renderGreeting();
@@ -2276,12 +2237,18 @@ function receiveVoiceTranscript(text,isFinal){
   el.prompt.value=spokenAsk=quickAsk.spoken?.(plan.text)??plan.text;
   renderComposer();
   acted=false;
-  void sendMessage(typed.trim()?{keepDraft:typed}:{});
-  if(!acted&&!state.busy&&!state.pendingSend&&current()?.messages.length===before){
-    // Not accepted, and the notice says why. Leave it ready to send.
-    el.prompt.value=typed.trim()?typed+"\n"+plan.text:plan.text;
+  const asked=current(),went=()=>acted||state.busy||state.pendingSend||current()!==asked||asked?.messages.length!==before;
+  let over=false;const done=()=>{over=true;};
+  sendMessage(typed.trim()?{keepDraft:typed}:{}).then(done,done);
+  // FAST-START-1: a page may have to be read first, so she looks again until it went or was turned down.
+  const look=tries=>{
+    if(went())return;
+    if(!over){if(tries<9)queueMicrotask(()=>look(tries+1));else setTimeout(look,20,tries);return;}
+    // Not accepted, and the notice says why. Leave it ready to send. What was typed meanwhile stays.
+    if(el.prompt.value===spokenAsk)el.prompt.value=typed.trim()?typed+"\n"+plan.text:plan.text;
     stopTalking();renderComposer();
-  }
+  };
+  look(0);
   renderVoiceIn();
   return plan;
 }
@@ -3776,7 +3743,7 @@ const voiceInView=()=>state.speechStream==="speaking"&&neuralPlayer?mouthOpennes
 // LAST30-APP-1: "what's been happening with X in the last 30 days"
 // opens the view and searches. The answer that stays in the chat is the
 // view's own count and headlines, not the model's.
-const pulse=createPulse($("pulse"),{
+const pulse=pageLater(()=>import("./pulse-view.mjs"),({createPulse})=>createPulse($("pulse"),{
   phone:platform==="android"||mobileLayout.matches,
   native:nativeAvailable,
   permission:()=>state.toolPermissions["web-fetch"],
@@ -3804,12 +3771,13 @@ const pulse=createPulse($("pulse"),{
   stopAsking:()=>{if(pulseAsking)void cancelQwen().catch(()=>{});},
   page:url=>openPage(url),
   draft:draftFromView,
-});
+}));
 let pulseAsking=false;
 $("nav-pulse").addEventListener("click",()=>{closeMenu();pulse.open();});
-function handlePulseRequest(topic,content,t,options={}){
+async function handlePulseRequest(topic,content,t,options={}){
   const findings=screenInput(content);
   if(findings.length)return false;
+  if(!await awake(pulse,t))return true;
   const now=new Date(),message={role:"assistant",content:"",mode:"athena",ts:now,source:"last30"};
   const outcome=pulse.open(topic,{done:summary=>{
     message.content=summary;message.ts=new Date();
@@ -3867,7 +3835,7 @@ const jobHost={
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
 };
 const jobRunner=createJobRunner(jobHost,storedJobs.jobs);
-const jobsView=createJobsView($("jobs"),{
+const jobsView=pageLater(()=>import("./jobs-view.mjs"),({createJobsView})=>createJobsView($("jobs"),{
   runner:()=>jobRunner,problem:()=>storedJobs.problem,
   modelReady:()=>state.model.state==="ready",
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
@@ -3881,7 +3849,7 @@ const jobsView=createJobsView($("jobs"),{
     if(!made)throw new Error("There is nothing to save yet.");
     return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));
   },
-});
+}));
 $("nav-jobs").addEventListener("click",()=>{closeMenu();jobsView.open();});
 function handleJobRequest(request,content,t,options={}){
   let topic=request.topic,reply;
@@ -3927,8 +3895,8 @@ const watchRunner=createWatchRunner({
     if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedWatches.watches);
-const watchView=createWatchView($("watch"),{runner:()=>watchRunner,problem:()=>storedWatches.problem,page:url=>openPage(url),
-  when:date=>new Intl.DateTimeFormat(LOCALE,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(date)});
+const watchView=pageLater(()=>import("./watch-view.mjs"),({createWatchView})=>createWatchView($("watch"),{runner:()=>watchRunner,problem:()=>storedWatches.problem,page:url=>openPage(url),
+  when:date=>new Intl.DateTimeFormat(LOCALE,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(date)}));
 $("nav-watch").addEventListener("click",()=>{closeMenu();watchView.open();});
 if(!childHere)setInterval(()=>void watchRunner.tick(),30000);
 function handleWatchRequest(wish,content,t,options={}){
@@ -3983,10 +3951,10 @@ const siteRunner=createSiteRunner({
     if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedSites);
-const sitesView=createSitesView($("sites"),{
+const sitesView=pageLater(()=>import("./sites-view.mjs"),({createSitesView})=>createSitesView($("sites"),{
   runner:()=>siteRunner,available:()=>nativeAvailable()&&platform!=="android",copy:copyText,
   show:()=>{void siteCall("show").catch(()=>{});},forget:()=>siteCall("close",{forget:true}),
-});
+}));
 // WORKSHOP-1: she writes a small app or script, runs it in a sandbox with no
 // internet and no files, and fixes what breaks (docs/WORKSHOP.md).
 let storedShop=[];try{storedShop=decodeWorkshop(deviceStorage()?.getItem(WORKSHOP_STORAGE_KEY));}catch{}
@@ -4006,7 +3974,7 @@ const workshop=createWorkshop({
     if(!workshopView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedShop);
-const workshopView=createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile});
+const workshopView=pageLater(()=>import("./workshop-view.mjs"),({createWorkshopView})=>createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile}));
 $("nav-workshop").addEventListener("click",()=>{closeMenu();workshopView.open();});
 /** A code block in an answer gets a Run button when the Workshop can run it. */
 function runBlock(code,lang){
@@ -4041,7 +4009,7 @@ const linkRunner=createConnectionRunner({
     if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 });
-const linksView=createConnectionsView($("links"),{runner:()=>linkRunner,available:nativeAvailable,programs:()=>platform!=="android",ready:()=>state.model.state==="ready"});
+const linksView=pageLater(()=>import("./connections-view.mjs"),({createConnectionsView})=>createConnectionsView($("links"),{runner:()=>linkRunner,available:nativeAvailable,programs:()=>platform!=="android",ready:()=>state.model.state==="ready"}));
 $("nav-links").addEventListener("click",()=>{closeMenu();linksView.open();});
 if(nativeAvailable())void linkRunner.refresh().catch(()=>{});
 function handleConnectionRequest(request,content,t,options={}){
@@ -4057,7 +4025,7 @@ function handleConnectionRequest(request,content,t,options={}){
 }
 // HOME-1: lights, heating and locks through the owner's own Home Assistant.
 const home=createHome({native:homeCall,wait:jobHost.wait,changed:()=>homeView.render(),needs:()=>{if(!homeView.isOpen)homeView.open();}});
-const homeView=createHomeView($("home"),{home:()=>home,available:nativeAvailable});
+const homeView=pageLater(()=>import("./home-view.mjs"),({createHomeView})=>createHomeView($("home"),{home:()=>home,available:nativeAvailable}));
 $("nav-home").addEventListener("click",()=>{closeMenu();homeView.open();});
 if(nativeAvailable()&&!childHere)void home.start().catch(()=>{});
 const homeRequest=text=>parseHomeRequest(text,home.things,home.status.linked);
@@ -4082,7 +4050,7 @@ const addons=createAddons({
   save:list=>{try{deviceStorage()?.setItem(ADDON_STORAGE_KEY,encodeAddons(list));}catch{throw new Error("This device has no room to keep that.");}},
   changed:()=>{syncAddonButtons();addonsView.render();olympus.refresh();olympus.sync();},
 },storedAddons);
-const addonsView=createAddonsView($("addons"),{addons:()=>addons,save:saveMadeFile,useSkill:useAddonSkill});
+const addonsView=pageLater(()=>import("./addons-view.mjs"),({createAddonsView})=>createAddonsView($("addons"),{addons:()=>addons,save:saveMadeFile,useSkill:useAddonSkill}));
 $("nav-addons").addEventListener("click",()=>{closeMenu();addonsView.open();});
 /** Every added screen has its own light in the Constellation, opened by a button like the others. */
 const addonButton=id=>`nav-addon-${id}`;
@@ -4170,7 +4138,7 @@ const rightNow=createNow($("now"),{
 });
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
 // MARKETS-1: a chart to work with. The measures are sums of the app, never of the model.
-const markets=createMarkets($("markets"),{
+const markets=pageLater(()=>import("./markets-view.mjs"),({createMarkets})=>createMarkets($("markets"),{
   native:nativeAvailable,phone:platform==="android"||mobileLayout.matches,
   permission:()=>state.toolPermissions["web-fetch"],
   feed:nowFeed,storage:deviceStorage,
@@ -4181,10 +4149,11 @@ const markets=createMarkets($("markets"),{
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   page:(url,from)=>openPage(url,from),draft:draftFromView,
   elsewhere:id=>$(id).click(),
-});
+}));
 $("nav-markets").addEventListener("click",()=>{closeMenu();markets.open();});
-function handleMarketsRequest(request,content,t,options={}){
+async function handleMarketsRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
+  if(!await awake(markets,t))return true;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"markets"};let said="";
   const outcome=markets.open(request,{done:answer=>{said=answer;message.content=answer;message.ts=new Date();persistConversations();renderAll();}});
   message.content=said||(outcome==="searching"?"Looking that up…"
@@ -4197,17 +4166,18 @@ function handleMarketsRequest(request,content,t,options={}){
   return true;
 }
 // SPORTS-ODDS-1: games, lines and prediction prices. It shows prices; no bet can be placed from here.
-const sports=createSports($("sports"),{
+const sports=pageLater(()=>import("./odds-view.mjs"),({createSports})=>createSports($("sports"),{
   native:nativeAvailable,permission:()=>state.toolPermissions["web-fetch"],feed:nowFeed,storage:deviceStorage,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak||talking(),voiceLevel:voiceInView,speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   page:(url,from)=>openPage(url,from),draft:draftFromView,
-});
+}));
 $("nav-sports").addEventListener("click",()=>{closeMenu();sports.open();});
-function handleOddsRequest(request,content,t,options={}){
+async function handleOddsRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   if(request.kind==="sum"){answerLocally(t,content,sumAnswer(request),"exact",options);return true;}
+  if(!await awake(sports,t))return true;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"odds"};
   const outcome=sports.open(request,{done:answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();}});
   message.content=outcome==="searching"?"Looking that up…"
@@ -4559,7 +4529,7 @@ for(const [id,pick] of [["pc-allow",false],["pc-pick",true]])$(id).addEventListe
 });
 // MOLECULE-1: "show me caffeine" opens it in 3D and she points out its
 // parts. The shapes ship with the app, so there is no network and no model.
-const molecules=createMolecules($("molecules"),{
+const molecules=pageLater(()=>import("./molecule-view.mjs"),({createMolecules})=>createMolecules($("molecules"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
@@ -4567,9 +4537,10 @@ const molecules=createMolecules($("molecules"),{
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   draft:draftFromView,
-});
+}));
 $("nav-molecules").addEventListener("click",()=>{closeMenu();molecules.open();});
-function handleMoleculeRequest(request,content,t,options={}){
+async function handleMoleculeRequest(request,content,t,options={}){
+  if(!await awake(molecules,t))return;
   const now=new Date(),reply=molecules.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"molecule"});viewLately.set(t.messages.at(-1),{id:request.id});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -4607,7 +4578,7 @@ function handleMusicRequest(request,content,t,options={}){
 }
 // GRAPH-1: "plot sin(x)" draws it and she says what is true of it. The
 // numbers are worked out here, so there is no model and no network.
-const graphs=createGraphs($("graphs"),{
+const graphs=pageLater(()=>import("./graph-view.mjs"),({createGraphs})=>createGraphs($("graphs"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
@@ -4615,9 +4586,10 @@ const graphs=createGraphs($("graphs"),{
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   draft:draftFromView,save:saveMadeFile,
-});
+}));
 $("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
-function handleGraphRequest(request,content,t,options={}){
+async function handleGraphRequest(request,content,t,options={}){
+  if(!await awake(graphs,t))return;
   const now=new Date(),reply=graphs.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});viewLately.set(t.messages.at(-1),{formula:request.problem?"":request.formula});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -4628,8 +4600,10 @@ function handleGraphRequest(request,content,t,options={}){
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command==="tool_web_fetch"?webFetch(args):command!=="show_view"?agentInvoke(command,args)
   :platform==="android"&&["real_place","in_your_room"].includes(args.view)?Promise.reject(new Error(TOO_HEAVY_WORDS))
-  :openViewForHer(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
-    aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
+  :wakeHers(args).then(()=>openViewForHer(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+    aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()}));
+/** The page she is about to open herself, read first: she answers from what it says. */
+const wakeHers=async({view})=>void await ({solar_system:solar,real_place:places,human_body:anatomy,living_water:water,physics,in_your_room:room,molecule:molecules,graph:graphs,last_30_days:pulse})[view]?.ready();
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
 const chess=createChess($("chess"),{
@@ -4763,7 +4737,7 @@ async function handlePrivacyRequest({action,page},content,t,options={}){
 }
 // SOLAR-1: "take me to Saturn" flies there, with every planet where it is
 // at this moment. Worked out on this device, without the model.
-const solar=createSolarSystem($("solar"),{
+const solar=pageLater(()=>import("./solar-view.mjs"),({createSolarSystem})=>createSolarSystem($("solar"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
@@ -4771,9 +4745,10 @@ const solar=createSolarSystem($("solar"),{
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   draft:draftFromView,
-});
+}));
 $("nav-solar").addEventListener("click",()=>{closeMenu();solar.open();});
-function handleSolarRequest(request,content,t,options={}){
+async function handleSolarRequest(request,content,t,options={}){
+  if(!await awake(solar,t))return;
   const now=new Date(),reply=solar.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"solar"});viewLately.set(t.messages.at(-1),{body:request.body});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -4782,23 +4757,24 @@ function handleSolarRequest(request,content,t,options={}){
 }
 // PLACES-1: "take me for a walk" opens a real place, captured in 3D. A scan
 // of the owner's is read here and goes nowhere.
-const places=createPlaces($("places"),{
+const places=pageLater(()=>import("./places-view.mjs"),({createPlaces})=>createPlaces($("places"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-});
+}));
 $("nav-places").addEventListener("click",()=>{closeMenu();places.open();});
-function handlePlacesRequest(request,content,t,options={}){
+async function handlePlacesRequest(request,content,t,options={}){
+  if(!await awake(places,t))return;
   const now=new Date(),reply=places.open(request,{tell:!request.scan});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"places"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
-const anatomy=createBody($("body-view"),{
+const anatomy=pageLater(()=>import("./body-view.mjs"),({createBody})=>createBody($("body-view"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,
@@ -4806,16 +4782,17 @@ const anatomy=createBody($("body-view"),{
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-});
+}));
 $("nav-body").addEventListener("click",()=>{closeMenu();anatomy.open();});
-function handleBodyRequest(request,content,t,options={}){
+async function handleBodyRequest(request,content,t,options={}){
+  if(!await awake(anatomy,t))return;
   const now=new Date(),reply=anatomy.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"body"});viewLately.set(t.messages.at(-1),request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
-const water=createWaterView($("water"),{
+const water=pageLater(()=>import("./water-view.mjs"),({createWaterView})=>createWaterView($("water"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,
@@ -4823,16 +4800,17 @@ const water=createWaterView($("water"),{
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-});
+}));
 $("nav-water").addEventListener("click",()=>{closeMenu();water.open();});
-function handleWaterRequest(request,content,t,options={}){
+async function handleWaterRequest(request,content,t,options={}){
+  if(!await awake(water,t))return;
   const now=new Date(),reply=water.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"water"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
-const physics=createPhysics($("physics"),{
+const physics=pageLater(()=>import("./physics-view.mjs"),({createPhysics})=>createPhysics($("physics"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,
@@ -4841,23 +4819,25 @@ const physics=createPhysics($("physics"),{
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   sounds:()=>tones.on,
-});
+}));
 $("nav-physics").addEventListener("click",()=>{closeMenu();physics.open();});
 // PLAY-1: instruments for the owner's hands, and her answers.
-const instruments=createInstruments($("instruments"),{
+const instruments=pageLater(()=>import("./instrument-view.mjs"),({createInstruments})=>createInstruments($("instruments"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   voiceLevel:voiceInView,speak:speakInView,
   midi:platform!=="android"&&navigator.requestMIDIAccess?()=>navigator.requestMIDIAccess():null,
-});
+}));
 $("nav-play").addEventListener("click",()=>{closeMenu();instruments.open();});
-function handlePlayRequest(request,content,t,options={}){
+async function handlePlayRequest(request,content,t,options={}){
+  if(!await awake(instruments,t))return;
   const now=new Date(),reply=instruments.open(request,{tell:state.voice.autoSpeak});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"play"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;persistConversations();renderAll();scrollToLatest();
 }
-function handlePhysicsRequest(request,content,t,options={}){
+async function handlePhysicsRequest(request,content,t,options={}){
+  if(!await awake(physics,t))return;
   const now=new Date(),reply=physics.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"physics"});viewLately.set(t.messages.at(-1),request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -4866,7 +4846,7 @@ function handlePhysicsRequest(request,content,t,options={}){
 }
 // AR-1: Athena in the owner's own room, through the camera. It opens on a
 // question, and only "Turn on camera" there starts the camera.
-const room=createRoom($("room"),{
+const room=pageLater(()=>import("./room-view.mjs"),({createRoom})=>createRoom($("room"),{
   phone:platform==="android"||mobileLayout.matches,painting:$("hero-portrait"),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   mood:()=>olympusState(olympusSignals()),soundLevel:()=>olympusSound(),
@@ -4874,9 +4854,10 @@ const room=createRoom($("room"),{
   talking:()=>talking(),
   talk(){toggleVoiceIn();return talking()||state.hearing.available?"":state.hearing.reason||"She can't hear on this device yet.";},
   claimCamera:()=>hands.stop(),save:saveMadeFile,wait:ms=>new Promise(done=>setTimeout(done,ms)),
-});
+}));
 $("nav-room").addEventListener("click",()=>{closeMenu();room.open();});
-function handleRoomRequest(request,content,t,options={}){
+async function handleRoomRequest(request,content,t,options={}){
+  if(!await awake(room,t))return;
   const now=new Date(),reply=room.open(request);
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"room"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -5090,12 +5071,12 @@ async function handleWikiRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
 }
 // DRAW-1: the whiteboard, for the owner's hand and hers.
-const whiteboard=createDrawing($("whiteboard"),{
+const whiteboard=pageLater(()=>import("./draw-view.mjs"),({createDrawing})=>createDrawing($("whiteboard"),{
   storage:deviceStorage,random:Math.random,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   modelReady:()=>state.model.state==="ready",ask:askAside,stopAsking:stopAside,save:saveMadeFile,draft:draftFromView,
   look(canvas){try{return attachPhoto(photoFrom(canvas,"Whiteboard"));}catch(error){return error.message;}},
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-});
+}));
 $("nav-draw").addEventListener("click",()=>{closeMenu();void whiteboard.open();});
 async function handleDrawRequest(request,content,t,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
@@ -5181,7 +5162,7 @@ async function sayInTongue(words,lang,pace=1){
     if(mine===translateStop){languagePlaying=false;mixSpeech();}
   }
 }
-const translator=createTranslator($("translate"),{
+const translator=pageLater(()=>import("./translate-view.mjs"),({createTranslator})=>createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
   languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:async on=>nativeAvailable()&&nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
   cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
@@ -5191,9 +5172,10 @@ const translator=createTranslator($("translate"),{
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   downloads:openDownloads,
   screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),save:saveMadeFile,
-});
+}));
 $("nav-translate").addEventListener("click",()=>{closeMenu();translator.open();});
-function handleTranslateRequest(request,content,t,options={}){
+async function handleTranslateRequest(request,content,t,options={}){
+  if(!await awake(translator,t))return;
   const [mine,theirs]=translator.open(request);
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:`The translator is open for ${mine} and ${theirs}. Press Start listening, then just talk.`,mode:"athena",ts:new Date(),source:"translate"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -5227,8 +5209,8 @@ const remindersFollow=followLists({items:listItems,reminders:()=>state.reminders
   // After the list has said its own word.
   setTimeout(()=>listsView.tell(followWords(change,new Date()).trim()),0);
 }});
-const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,tone:name=>tones.play(name),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
-  copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false)});
+const listsView=pageLater(()=>import("./lists-view.mjs"),({createListsView})=>createListsView($("lists"),{book:()=>lists,screen:screenInput,tone:name=>tones.play(name),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false)}));
 $("nav-lists").addEventListener("click",()=>{closeMenu();listsView.open();});
 // COOK-1: a recipe, one step at a time. docs/COOK.md.
 let kitchenLight=null;
@@ -5308,33 +5290,33 @@ function handleCookRequest(request,content,t,options={}){
 // TRACK-1: spending, water, weight, a journal. The app writes them down and
 // answers from them; her model has nowhere to keep such a thing.
 const track=createTrack({storage:deviceStorage,changed(){trackView.render();},pounds:/^en-(?:US|LR)$|^my\b/i.test(navigator.language)});
-const trackView=createTrackView($("track"),{book:()=>track,screen:screenInput,save:saveMadeFile,locale:LOCALE});
+const trackView=pageLater(()=>import("./track-view.mjs"),({createTrackView})=>createTrackView($("track"),{book:()=>track,screen:screenInput,save:saveMadeFile,locale:LOCALE}));
 $("nav-track").addEventListener("click",()=>{closeMenu();trackView.open();});
 let readingCode=false;
 const pictureOfScreen=async()=>screenFile(await globalThis.__TAURI__.core.invoke("look_at_screen",{onlyWindow:false}));
 // QR-CODE-1: a code for the wifi, a link or a contact, drawn here and kept nowhere.
 // READ-CODE-1: the other half reads one. A child only makes them, for a code can lead anywhere.
-const qrView=createQrView($("qr"),{save:saveMadeFile,print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node)),
+const qrView=pageLater(()=>import("./qr-view.mjs"),({createQrView})=>createQrView($("qr"),{save:saveMadeFile,print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node)),
   reads:childHere?null:{locale:LOCALE,phone:platform==="android",openPage:onPc()?openPage:null,copy:copyText,claimCamera:()=>hands.stop(),
     screen:onPc()?pictureOfScreen:null,
     // The number goes into the Ask bar: whether it is looked up, and with it the internet used, is the owner's press.
-    look(number){if(el.prompt.value.trim()){info("Send or clear what is in the Ask bar first.");return;}toChat();el.prompt.value=`look up ${number}`;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}}});
+    look(number){if(el.prompt.value.trim()){info("Send or clear what is in the Ask bar first.");return;}toChat();el.prompt.value=`look up ${number}`;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}}}));
 $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // COLLAGE-1: the owner's photos in one picture, put together here. Nothing of it is stored or sent.
-const collageView=createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"});
+const collageView=pageLater(()=>import("./collage-view.mjs"),({createCollageView})=>createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"}),{count:0});
 $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();});
 // POSTER-1: posters, flyers and signs. Nothing of them is stored or sent.
-const posterView=createPosterView($("poster"),{save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),phone:platform==="android"});
+const posterView=pageLater(()=>import("./poster-view.mjs"),({createPosterView})=>createPosterView($("poster"),{save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),phone:platform==="android"}),{begun:false});
 $("nav-poster").addEventListener("click",()=>{closeMenu();void posterView.open();});
 // NEAR-SHARE-1: files between the owner's devices on the same Wi-Fi. Open only while its page is.
-const nearView=createNearView($("near"),{invoke:nativeAvailable()?nativeInvoke:null,listen:async(name,then)=>globalThis.__TAURI__.event?.listen(name,then),copy:copyAnswer,translate:inLanguage,phone:platform==="android"});
+const nearView=pageLater(()=>import("./near-view.mjs"),({createNearView})=>createNearView($("near"),{invoke:nativeAvailable()?nativeInvoke:null,listen:async(name,then)=>globalThis.__TAURI__.event?.listen(name,then),copy:copyAnswer,translate:inLanguage,phone:platform==="android"}));
 $("nav-near").addEventListener("click",()=>{closeMenu();void nearView.open();});
 // WALL-CAL-1: a calendar on paper. It reads whole days of the calendar, birthdays she was told, and those in the family tree; only the days written on it are kept.
-const wallcalView=createWallcalView($("wallcal"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,paper:paperFor(navigator.language),phone:platform==="android",
-  known:(from,to)=>({events:book.events(from,to).filter(e=>e.allDay),told:state.memory.flatMap(note=>toldDays(note)),people:family.tree?.people??[]})});
+const wallcalView=pageLater(()=>import("./wallcal-view.mjs"),({createWallcalView})=>createWallcalView($("wallcal"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,paper:paperFor(navigator.language),phone:platform==="android",
+  known:(from,to)=>({events:book.events(from,to).filter(e=>e.allDay),told:state.memory.flatMap(note=>toldDays(note)),people:family.tree?.people??[]})}));
 $("nav-wallcal").addEventListener("click",()=>{closeMenu();wallcalView.open();});
 // ROOM-PLAN-1: a room to scale with its furniture. The rooms are kept on this device; the look in 3D loads when it is asked for.
-const roomplanView=createRoomplanView($("roomplan"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,phone:platform==="android",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches});
+const roomplanView=pageLater(()=>import("./roomplan-view.mjs"),({createRoomplanView})=>createRoomplanView($("roomplan"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,locale:LOCALE,region:navigator.language,phone:platform==="android",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches}));
 $("nav-roomplan").addEventListener("click",()=>{closeMenu();roomplanView.open();});
 // HABITS-1: what somebody wants to keep up. A habit's reminder is an ordinary repeating one with the habit's name: it goes
 // along when the habit is renamed, given other days or deleted, and comes back with "Undo".
@@ -5350,14 +5332,14 @@ const habits=createHabits({storage:deviceStorage(),changed(before,after){
   if(moved)void persistRoutines();
 }});
 function bellIsHabit(routine){return habits.list.some(habit=>bellOf(habit.name)===routine);}
-const habitsView=createHabitsView($("habits"),{habits,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,reminder:habit=>bellOf(habit.name)?.times[0]??null,
+const habitsView=pageLater(()=>import("./habits-view.mjs"),({createHabitsView})=>createHabitsView($("habits"),{habits,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,reminder:habit=>bellOf(habit.name)?.times[0]??null,
   remind(habit,minutes){
     const old=bellOf(habit.name),others=state.routines.filter(r=>r!==old);
     if(minutes===null){if(old)dropRoutines([old]);return null;}
     const plan=planRoutine(others,{action:"add",kind:"say",text:habit.name,days:[...habit.days],times:[minutes]},{now:new Date(),reach:reminderReach()});
     if(!plan.ok)return plan.reply;
     state.routines=plan.routines;void persistRoutines();return null;
-  }});
+  }}),{forget:()=>habits.forget()});
 $("nav-habits").addEventListener("click",()=>{closeMenu();habitsView.open();});
 // BILLS-1: what has to be paid again and again. Notes only: nothing here pays anything. A bill's reminder is an ordinary
 // repeating one the bill knows by its id; it goes along when the bill changes, goes with it, and comes back with "Undo".
@@ -5373,7 +5355,7 @@ const bills=createBills({storage:deviceStorage(),money:homeMoney(Intl.DateTimeFo
   for(const {id} of after){const bell=billBells.get(id);if(!bell||before.some(was=>was.id===id))continue;billBells.delete(id);if(!state.routines.some(r=>r.id===bell.id)){state.routines=[...state.routines,bell];moved=true;}}
   if(moved)void persistRoutines();
 }});
-const billsView=createBillsView($("bills"),{bills,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,bell(bill){const bell=bellOfBill(bill);return bell?earlyOf(bill,bell):null;},ring:ringBill});
+const billsView=pageLater(()=>import("./bills-view.mjs"),({createBillsView})=>createBillsView($("bills"),{bills,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,bell(bill){const bell=bellOfBill(bill);return bell?earlyOf(bill,bell):null;},ring:ringBill}),{forget:()=>bills.forget()});
 /** Sets a bill's reminder, `early` 0 or 1 days before it is due, or takes it away with null. Tells what went wrong, or null. */
 function ringBill(bill,early){
     const old=bellOfBill(bill),others=state.routines.filter(r=>r!==old);
@@ -5386,23 +5368,23 @@ function ringBill(bill,early){
 const billsLately=new WeakMap();
 $("nav-bills").addEventListener("click",()=>{closeMenu();billsView.open();});
 // BEAT-MAKER-1: a beat made of squares. On a phone it ends when the app is put away, because Android stops its clock there.
-const beatsView=createBeatsView($("beats"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}});
+const beatsView=pageLater(()=>import("./beats-view.mjs"),({createBeatsView})=>createBeatsView($("beats"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}}));
 $("nav-beats").addEventListener("click",()=>{closeMenu();beatsView.open();});
 // SLOW-SONG-1: a song of the owner's, or one of the old pieces she plays, slower and in another key.
 const practicePiece=async id=>{const studio=createPieceStudio();try{const {left,right,rate}=await studio.render(pieceById(id).play());return{rate,channels:[left,right]};}finally{studio.close();}};
 /** The song that is playing now, if it can be practised: not rain, and not what she makes up as she goes. */
 const songOnNow=()=>{const song=music.player.song;if(song?.file)return{load:async()=>({name:song.name,song:await readSong(new Blob([await song.file.arrayBuffer()]))})};const piece=song?.piece&&pieceById(song.piece);return piece?.play&&!piece.own?{load:async()=>({name:piece.name,song:await practicePiece(piece.id)})}:null;};
-const practiceView=createPracticeView($("practice"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,example:async()=>({name:pieceById("elise").name,song:await practicePiece("elise")}),behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}});
+const practiceView=pageLater(()=>import("./practice-view.mjs"),({createPracticeView})=>createPracticeView($("practice"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,example:async()=>({name:pieceById("elise").name,song:await practicePiece("elise")}),behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}}));
 $("nav-practice").addEventListener("click",()=>{closeMenu();practiceView.open();});
 // PROGRAMS-1: Krita, Kdenlive and others, from their makers through Windows' own installer (programs.rs).
-const programsView=createProgramsView($("programs"),{
+const programsView=pageLater(()=>import("./programs-view.mjs"),({createProgramsView})=>createProgramsView($("programs"),{
   translate:inLanguage,offline:()=>privacy.offline,
   call(command,args={},seen){if(!seen)return nativeInvoke(command,args);const onProgress=new globalThis.__TAURI__.core.Channel();onProgress.onmessage=seen;return nativeInvoke(command,{...args,onProgress});},
-});
+}));
 $("nav-programs").hidden=!pictures.offered();
 $("nav-programs").addEventListener("click",()=>{closeMenu();programsView.open();});
 // MOVIE-1: cut and join the owner's videos, with music and her voice.
-const movieView=createMovieView($("movie"),{
+const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>createMovieView($("movie"),{
   translate:inLanguage,offered:()=>pictures.offered(),get(){pictures.get();},
   missing:()=>movieMissing(),
   call(command,args={},seen){
@@ -5414,64 +5396,64 @@ const movieView=createMovieView($("movie"),{
   // Her own moods come out a little different every time, as in Music.
   piece:async id=>{const band=createPieceStudio();try{const {left,right,rate}=await band.render(notesOf(pieceById(id),1+Math.floor(Math.random()*1e6)));return pieceWav([left,right],rate);}finally{band.close();}},
   quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();},
-});
+}));
 readMovies();
 // A film that was not saved does not stay on the drive.
 if(pictures.offered())void nativeInvoke("clear_movie").catch(()=>{});
 $("nav-movie").hidden=!pictures.offered();
 $("nav-movie").addEventListener("click",()=>{closeMenu();movieView.open();});
 // SPREADSHEET-1: Excel and CSV files, opened, changed and saved here. The one that is open is kept on this device.
-const sheetView=createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
-  how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}});
+const sheetView=pageLater(()=>import("./sheet-view.mjs"),({createSheetView})=>createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
+  how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}}),{get busy(){return Boolean(deviceStorage()?.getItem("athena.sheet.v1"));}});
 $("nav-sheet").addEventListener("click",()=>{closeMenu();void sheetView.open();});
 // WRITER-1: Word files, opened as pages, changed and saved here. The one that is open is kept on this device.
-const writer=createWriterView($("writer"),{storage:deviceStorage(),scans:createTextReader,save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),
-  ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,openPage:!childHere&&onPc()?openPage:null,print:platform==="android"?null:(pages,size)=>requestAnimationFrame(()=>printPages(pages,size))});
+const writer=pageLater(()=>import("./writer-view.mjs"),({createWriterView})=>createWriterView($("writer"),{storage:deviceStorage(),scans:createTextReader,save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),
+  ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,openPage:!childHere&&onPc()?openPage:null,print:platform==="android"?null:(pages,size)=>requestAnimationFrame(()=>printPages(pages,size))}));
 $("nav-writer").addEventListener("click",()=>{closeMenu();void writer.open();});
 // CARDS-1: a greeting card, painted here. Nothing of it is stored or sent.
-const cardsView=createCardsView($("cards"),{save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)});
+const cardsView=pageLater(()=>import("./cards-view.mjs"),({createCardsView})=>createCardsView($("cards"),{save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)}));
 $("nav-cards").addEventListener("click",()=>{closeMenu();cardsView.open();});
 // SHEET-MUSIC-1: old songs as notes, played on the recordings of the instruments. Nothing of it is stored or sent.
-const songbookView=createSongbookView($("songbook"),{save:saveMadeFile,paper:paperFor(navigator.language),voiceLevel:voiceInView,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches});
+const songbookView=pageLater(()=>import("./songbook-view.mjs"),({createSongbookView})=>createSongbookView($("songbook"),{save:saveMadeFile,paper:paperFor(navigator.language),voiceLevel:voiceInView,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches}));
 $("nav-songbook").addEventListener("click",()=>{closeMenu();songbookView.open();});
 // STRONG-PASSWORD-1: a new password, drawn here. It never enters a chat, the storage or the net.
-const passwordView=createPasswordView($("password"),{locale:LOCALE,copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),wifi:password=>qrView.open({kind:"wifi",fields:{password}})});
+const passwordView=pageLater(()=>import("./password-view.mjs"),({createPasswordView})=>createPasswordView($("password"),{locale:LOCALE,copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),wifi:password=>qrView.open({kind:"wifi",fields:{password}})}));
 $("nav-password").addEventListener("click",()=>{closeMenu();passwordView.open();});
 // DICTIONARY-1: what a word means, from a book of words on this device. A word that is not in it goes to her model.
 const wordBook=createBook(),wordSounds=createWordSounds();
-const wordsView=createWordsView($("words"),{book:wordBook,sounds:wordSounds,forms:formsOf,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}});
+const wordsView=pageLater(()=>import("./words-view.mjs"),({createWordsView})=>createWordsView($("words"),{book:wordBook,sounds:wordSounds,forms:formsOf,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}}));
 $("nav-words").addEventListener("click",()=>{closeMenu();void wordsView.open();});
 // GUESS-WORD-1: a hidden word and six tries. A try is looked up in the same book; a child has no way from here into it.
-const guessView=createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)});
+const guessView=pageLater(()=>import("./guess-view.mjs"),({createGuessView})=>createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)}),{letters:5,word:""});
 $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 // SUDOKU-1: puzzles made here that never need a guess, and hints that say why.
-const sudokuView=createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)});
+const sudokuView=pageLater(()=>import("./sudoku-view.mjs"),({createSudokuView})=>createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{level:undefined});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
 // CROSSWORD-1: crosswords made here from words and clues of her own, and the same one for everybody each day.
-const crosswordView=createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name)});
+const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{kind:"today"});
 $("nav-crossword").addEventListener("click",()=>{closeMenu();crosswordView.open();});
 // SCORES-1: the score of the game on the table, written by saying it or on the page.
 const scores=createScores({storage:deviceStorage()}),listedNames=names=>new Intl.ListFormat(LOCALE).format(names);
-const scoresView=createScoresView($("scores"),{scores,tone:name=>tones.play(name),translate:inLanguage,listed:listedNames});
+const scoresView=pageLater(()=>import("./scores-view.mjs"),({createScoresView})=>createScoresView($("scores"),{scores,tone:name=>tones.play(name),translate:inLanguage,listed:listedNames}),{forget:()=>scores.forget()});
 $("nav-scores").addEventListener("click",()=>{closeMenu();scoresView.open();});
 // WHEEL-1: names or choices on a wheel. Where it stops is said aloud only to somebody who talks with her.
 const wheel=createWheel({storage:deviceStorage()});
-const wheelView=createWheelView($("wheel"),{wheel,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,tone:name=>tones.play(name),translate:inLanguage,listed:listedNames,
-  quiet(){if(state.speechStream==="speaking")stopSpeech();},speak:text=>(state.voice.autoSpeak||talking())&&!mustBeQuiet()?speakInView(text):null});
+const wheelView=pageLater(()=>import("./wheel-view.mjs"),({createWheelView})=>createWheelView($("wheel"),{wheel,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,tone:name=>tones.play(name),translate:inLanguage,listed:listedNames,
+  quiet(){if(state.speechStream==="speaking")stopSpeech();},speak:text=>(state.voice.autoSpeak||talking())&&!mustBeQuiet()?speakInView(text):null}),{forget:()=>wheel.forget()});
 $("nav-wheel").addEventListener("click",()=>{closeMenu();wheelView.open();});
 // RESUME-1: the owner's resume, kept on this device. Her editor words a part of it better when asked to.
 const resume=createResume({storage:deviceStorage()});
-const resumeView=createResumeView($("resume"),{resume,save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??"",ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside});
+const resumeView=pageLater(()=>import("./resume-view.mjs"),({createResumeView})=>createResumeView($("resume"),{resume,save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??"",ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside}),{forget:()=>resume.forget()});
 $("nav-resume").addEventListener("click",()=>{closeMenu();resumeView.open();});
 // INVOICE-1: invoices and estimates, kept on this device. She fills in what the sentence said, by fixed rules.
 const invoices=createInvoices({storage:deviceStorage(),money:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)});
 const invoiceLately=new WeakMap();
-const invoiceView=createInvoiceView($("invoice"),{invoices,save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),moneys:MONEY.map(({code})=>code),ownerName:()=>ownerNameFromNotes(state.memory)??""});
+const invoiceView=pageLater(()=>import("./invoice-view.mjs"),({createInvoiceView})=>createInvoiceView($("invoice"),{invoices,save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),moneys:MONEY.map(({code})=>code),ownerName:()=>ownerNameFromNotes(state.memory)??""}),{forget:()=>invoices.forget()});
 $("nav-invoice").addEventListener("click",()=>{closeMenu();invoiceView.open();});
 // FLASH-CARDS-1: cards to learn from, and the day each one comes back. Her model writes them when asked to.
 const flash=createFlash({storage:deviceStorage()});
-const flashView=createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said),stop:stopAside,
-  speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:stopLanguage});
+const flashView=pageLater(()=>import("./flash-view.mjs"),({createFlashView})=>createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said),stop:stopAside,
+  speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:stopLanguage}),{forget:()=>flash.forget()});
 /** FLASH-TALK-1: what her last answer about flash cards was about. */
 const flashLately=new WeakMap();
 /** What the code and the password on the page were asked to be, by her answer. Never the secrets themselves. */
@@ -5479,10 +5461,10 @@ const flashLately=new WeakMap();
 const viewLately=new WeakMap(),farLately=new WeakMap(),qrLately=new WeakMap(),passwordLately=new WeakMap();
 $("nav-flash").addEventListener("click",()=>{closeMenu();flashView.open();});
 // SOLITAIRE-1: deals that can all be won, and hints that lie on a way to win.
-const solitaireView=createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)});
+const solitaireView=pageLater(()=>import("./solitaire-view.mjs"),({createSolitaireView})=>createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)}));
 $("nav-solitaire").addEventListener("click",()=>{closeMenu();solitaireView.open();});
 // JIGSAW-1: a photo of the owner, or a picture of hers, cut into pieces that fit.
-const jigsawView=createJigsawView($("jigsaw"),{storage:deviceStorage(),tone:name=>tones.play(name)});
+const jigsawView=pageLater(()=>import("./jigsaw-view.mjs"),({createJigsawView})=>createJigsawView($("jigsaw"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{count:0,sizes:[]});
 $("nav-jigsaw").addEventListener("click",()=>{closeMenu();jigsawView.open();});
 // FAMILY-TREE-1: the owner's family, kept here only. The chat reads it and adds to it.
 const family=createFamily({storage:deviceStorage()});
@@ -5490,39 +5472,39 @@ const familyLately=new WeakMap();
 const roomLately=new WeakMap();
 /** What her last answer about the resume was, for "cashier" or "undo that". */
 const resumeLately=new WeakMap();
-const familyView=createFamilyView($("family"),{family,save:saveMadeFile,locale:LOCALE,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??""});
+const familyView=pageLater(()=>import("./family-view.mjs"),({createFamilyView})=>createFamilyView($("family"),{family,save:saveMadeFile,locale:LOCALE,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??""}),{forget:()=>family.forget()});
 $("nav-family").addEventListener("click",()=>{closeMenu();familyView.open();});
 // WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
-const workoutView=createWorkoutView($("workout"),{ear:()=>talking(),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
-  log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved});
+const workoutView=pageLater(()=>import("./workout-view.mjs"),({createWorkoutView})=>createWorkoutView($("workout"),{ear:()=>talking(),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
+  log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved}),{chosen:{kind:"strong",minutes:7,parts:[]}});
 $("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
 // REP-COUNT-1: counts what the camera sees somebody do. The picture never leaves the page.
-const repsView=createRepsView($("reps"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),claimCamera:()=>hands.stop(),
-  log:childHere?null:(minutes,words)=>track.add([{kind:"exercise",value:minutes,unit:"min",text:words,at:Date.now()}]).length>0&&track.saved});
+const repsView=pageLater(()=>import("./reps-view.mjs"),({createRepsView})=>createRepsView($("reps"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),claimCamera:()=>hands.stop(),
+  log:childHere?null:(minutes,words)=>track.add([{kind:"exercise",value:minutes,unit:"min",text:words,at:Date.now()}]).length>0&&track.saved}));
 $("nav-reps").addEventListener("click",()=>{closeMenu();repsView.open();});
 // TUNER-1: she listens to one string at a time and says which way to turn. The sound is measured here and never kept.
-const tunerView=createTunerView($("tuner"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+const tunerView=pageLater(()=>import("./tuner-view.mjs"),({createTunerView})=>createTunerView($("tuner"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
-  quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar)});
+  quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar)}));
 $("nav-tuner").addEventListener("click",()=>{closeMenu();tunerView.open();});
 // VOICE-NOTES-1: a recording with its words, both kept on this device. The microphone is open only while the page is.
 const recordings=createRecordings({storage:deviceStorage(),sounds:createSounds(who.active.id)});
-const recorder=createRecorderView($("recorder"),{recordings,
+const recorder=pageLater(()=>import("./recorder-view.mjs"),({createRecorderView})=>createRecorderView($("recorder"),{recordings,
   saved:()=>{if(!mustBeQuiet())tones.play("keep");},
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   transcribe:hearWords,warm:()=>tongues.warm().catch(()=>{}),
   hearing:()=>state.hearing?.available?"":"To write down what is said she needs her hearing, under Downloads. Recording works without it.",
   cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
-  quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),behind:()=>platform!=="android",copy:words=>navigator.clipboard.writeText(words),save:saveMadeFile});
+  quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),behind:()=>platform!=="android",copy:words=>navigator.clipboard.writeText(words),save:saveMadeFile}),{forget(){recordings.forget();return true;}});
 $("nav-recorder").addEventListener("click",()=>{closeMenu();recorder.open();});
 // METRONOME-1: a steady beat to practice to. On a phone it ends when the app is put away, because Android stops its clock there.
-const metronomeView=createMetronomeView($("metronome"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();}});
+const metronomeView=pageLater(()=>import("./metronome-view.mjs"),({createMetronomeView})=>createMetronomeView($("metronome"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();}}));
 $("nav-metronome").addEventListener("click",()=>{closeMenu();metronomeView.open();});
 // KIDS-1: letters, numbers, shapes, colors and drawing for children, spoken by her.
-const kidsView=createKidsView($("kids"),{storage:deviceStorage(),language,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile});
+const kidsView=pageLater(()=>import("./kids-view.mjs"),({createKidsView})=>createKidsView($("kids"),{storage:deviceStorage(),language,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile}));
 $("nav-kids").addEventListener("click",()=>{closeMenu();kidsView.open();});
 // CODE-BLOCKS-1: children learn to code. Blocks bring a light to its gate, or make it draw.
-const codingView=createCodingView($("coding"),{storage:deviceStorage(),language,translate:inLanguage,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile});
+const codingView=pageLater(()=>import("./coding-view.mjs"),({createCodingView})=>createCodingView($("coding"),{storage:deviceStorage(),language,translate:inLanguage,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile}));
 $("nav-coding").addEventListener("click",()=>{closeMenu();void codingView.open();});
 // BOOKS-1: ebooks, opened by foliate-js and drawn anew, and her voice to read them.
 const bookFiles=createBookFiles(who.active.id);
@@ -5561,21 +5543,22 @@ async function handleWordRequest(request,content,t,options={}){
 const documentPlain=doc=>doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n\n");
 /** The words of a file somebody chose. */
 const wordsOfFile=async file=>{if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB.");return documentPlain(await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{scans:createTextReader}));};
-const law=createLaw($("law"),{
+const law=pageLater(()=>import("./law-view.mjs"),({createLaw})=>createLaw($("law"),{
   storage:deviceStorage,native:nativeAvailable,permission:()=>state.toolPermissions["web-fetch"],feed:lawFeed,key:lawKeyCall,now:()=>new Date(),
   search:async words=>{const url=webSearchUrl(words);return searchHits((await webFetch({url})).text,url);},readPage:readWebPage,
   ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,autoSpeak:()=>state.voice.autoSpeak||talking(),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},page:openPage,copy:copyText,
   read:wordsOfFile,
   saveWord:async(name,text)=>{const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);if(!made)throw new Error("There is nothing to save yet.");return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));},
-});
+}));
 $("nav-law").addEventListener("click",()=>{closeMenu();law.open();});
 // PROMPTER-1: talking with her ends when the words begin to roll, or she would answer the speech. Her name still reaches her.
 const promptable=file=>{const t=current();return lastScript(t?.messages,t?.document?documentPlain(t.document):"",file);};
-const prompterView=createPrompterView($("prompter"),{storage:deviceStorage(),translate:inLanguage,last:()=>lastScript(current()?.messages),read:wordsOfFile,quiet(){stopTalking();stopMic();if(state.speechStream==="speaking")stopSpeech();}});
+const prompterView=pageLater(()=>import("./prompter-view.mjs"),({createPrompterView})=>createPrompterView($("prompter"),{storage:deviceStorage(),translate:inLanguage,last:()=>lastScript(current()?.messages),read:wordsOfFile,quiet(){stopTalking();stopMic();if(state.speechStream==="speaking")stopSpeech();}}),{rolling:false});
 $("nav-prompter").addEventListener("click",()=>{closeMenu();prompterView.open();});
-function handleLawRequest(request,content,t,options={}){
+async function handleLawRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
+  if(!await awake(law,t))return true;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"law"};
   if(request.do==="contract"&&t.document)Object.assign(request,{text:documentPlain(t.document),name:t.document.name});
   message.content=law.open(request,{done:answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();}});
@@ -5586,10 +5569,10 @@ function handleLawRequest(request,content,t,options={}){
   return true;
 }
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
-const pdfView=createPdfView($("pdf"),{save:saveMadeFile,word:file=>void writer.take(file),locale:LOCALE});
+const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 // SCAN-PAPER-1: papers in front of the camera, or photos of them, become one clean PDF.
-const scanView=createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}});
+const scanView=pageLater(()=>import("./scan-view.mjs"),({createScanView})=>createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}}));
 $("nav-scan").addEventListener("click",()=>{closeMenu();scanView.open();});
 /** What her last answer wrote down or looked up, which is what "make that 15" means. */
 const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
@@ -6179,9 +6162,15 @@ function watchSays(wish){
   if(wish.do==="often")return `I look at “${name}” ${often[watch.every]}, while Athena is running.${watch.state==="paused"?" Right now it is paused.":""}`;
   return "";
 }
-function viewNext(content,t,options){
-  const last=t?.messages.at(-1),held=viewLately.get(last); if(last?.role!=="assistant")return false;
+const HAS_NEXT=new Set(["metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
+const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(viewLately.has(last)||skyAbout.has(last)||HAS_NEXT.has(last.source));};
+/** @returns true when it was answered, a whole question for the readers after this one, or false */
+async function viewNext(content,t,options,draft){
+  const last=t.messages.at(-1),held=viewLately.get(last);
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,content,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
+  // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
+  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,recorder,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView}[last.source];
+  if(page&&!await awake(page,t,draft))return true;
   if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
@@ -6201,11 +6190,11 @@ function viewNext(content,t,options){
   if(last.source==="body"){const now=bodyNext(content,held,STOPS);if(now?.open){handleBodyRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,held);}
   if(last.source==="world"){const now=worldNext(content,held);if(now?.command){handleWorldRequest({action:"command",text:now.command,place:now.place},content,t,options.keepDraft);return true;}return now?.ask??false;}
   if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
-  if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
-  if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
-  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){handleGraphRequest(now.open,content,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
-  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,content,t,options):handleMarketsRequest(now.markets,content,t,options));}
-  if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&handleMarketsRequest(now,content,t,options);}
+  if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
+  if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){await handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
+  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){await handleGraphRequest(now.open,content,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
+  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,content,t,options):await handleMarketsRequest(now.markets,content,t,options));}
+  if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&await handleMarketsRequest(now,content,t,options);}
   return false;
 }
 async function sendMessage(options={}){
@@ -6213,6 +6202,7 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.pendingSend)return;
+  if(!answers.here&&!await haveAnswers(draft))return;
   if(refusedLine){if(hintNow===refusedLine)info("");refusedLine="";}
   bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}
   // "Next" and "stop", said while she shows someone around, are for the tour.
@@ -6303,7 +6293,7 @@ async function sendMessage(options={}){
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   // A sentence such as "when does it set" comes back whole, for the readers below.
-  let viewed=pageNext&&!screenInput(content).length&&viewNext(content,current(),options);if(viewed instanceof Promise)viewed=await viewed;if(viewed===true)return;if(viewed)said=viewed;
+  const viewed=pageNext&&hasNext(current())&&!screenInput(content).length&&await viewNext(content,current(),options,draft);if(viewed===true)return;if(viewed)said=viewed;
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
   const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
@@ -6318,9 +6308,9 @@ async function sendMessage(options={}){
   if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?photoFile(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);viewLately.set(wt.messages.at(-1),wallcalWish);wallcalView.open({...wallcalWish,file});return;}}
   // ROOM-PLAN-1: a room and its furniture. "Will a queen bed fit" is worked out from the sizes, for a room that is named with its size or kept.
   const roomWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseRoomplanRequest(content)??parseRoomplanRequest(said):null;
-  if(roomWish){const rt=current();if(rt){const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind??""});if(opens)roomplanView.open(wish);return;}}
+  if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind??""});if(opens)roomplanView.open(wish);return;}}
   const roomTold=language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(content,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))}):null;
-  if(roomTold){const rt=current();if(rt){const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
+  if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
   // The words go on the poster as they were typed, so `content` comes first.
   const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
@@ -6330,7 +6320,7 @@ async function sendMessage(options={}){
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   // PROMPTER-1: the words go on it as they were typed, so `content` comes first.
   const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
-  if(promptWish){const pt=current();if(pt){const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
+  if(promptWish){const pt=current();if(pt){if(!await awake(prompterView,pt,draft))return;const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
   // PDF-WORD-1: "turn this PDF into Word" takes the one in this chat. "It" means the PDF only right after it was added.
   const writerHere=()=>{const wt=current();return{here:!!wordHere(wt),pdf:pdfHere(wt)?wt.document?.since===wt.messages.length?"new":true:false};};
@@ -6340,7 +6330,7 @@ async function sendMessage(options={}){
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
   const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(content,true):null;
-  if(cardNext){const gt=current(),told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);return;}}
+  if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
   if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});viewLately.set(gt.messages.at(-1),songWish);songbookView.open(songWish);return;}}
   // The address must arrive as it was typed, so `content` and not `said`.
@@ -6352,7 +6342,7 @@ async function sendMessage(options={}){
   if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
   // JIGSAW-1: with a photo in the chat, the puzzle is cut from that one.
   const jigsawWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseJigsawRequest(said,{photo:!!current()?.photo})??parseJigsawRequest(content,{photo:!!current()?.photo}):null;
-  if(jigsawWish){const jt=current();if(jt){const file=jigsawWish.here?photoFile(jt.photo):null,begun=jigsawView.begun;answerLocally(jt,content,jigsawAnswer(jigsawWish,{most:jigsawView.most,begun}),"jigsaw",options);jigsawView.open({...jigsawWish,file});return;}}
+  if(jigsawWish){const jt=current();if(jt){if(!await awake(jigsawView,jt,draft))return;const file=jigsawWish.here?photoFile(jt.photo):null,begun=jigsawView.begun;answerLocally(jt,content,jigsawAnswer(jigsawWish,{most:jigsawView.most,begun}),"jigsaw",options);jigsawView.open({...jigsawWish,file});return;}}
   // Names begin with a capital, so the owner's own letters are read first.
   // "Open my resume" on a PC is a file to find, until one was begun here.
   const resumeHere={here:resume.begun||platform==="android"};
@@ -6439,7 +6429,7 @@ async function sendMessage(options={}){
   if(billWish){const pt=current();if(pt){const told=answerBill(billWish,bills,{words:inLanguage,listed:listedNames,locale:LOCALE,ring:ringBill});answerLocally(pt,content,told.text,"bills",options);billsLately.set(pt.messages.at(-1),told.lately);if(told.open)billsView.open({id:told.id,form:told.form});else billsView.refresh();return;}}
   // BEAT-MAKER-1: after the metronome, whose "give me a beat at 90 bpm" is a click to play to.
   const makeBeat=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseBeatRequest(said)??parseBeatRequest(content):null;
-  if(makeBeat){const kt=current();if(kt){answerLocally(kt,content,beatAnswer(makeBeat,beatsView.open(makeBeat)),"beats",{...options,silent:true});return;}}
+  if(makeBeat){const kt=current();if(kt){if(!await awake(beatsView,kt,draft))return;answerLocally(kt,content,beatAnswer(makeBeat,beatsView.open(makeBeat)),"beats",{...options,silent:true});return;}}
   const codingWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCodingRequest(said)??parseCodingRequest(content):null;
   if(codingWish){const bt=current();if(bt){answerLocally(bt,content,codingAnswer(codingWish),"coding",options);void codingView.open(codingWish);return;}}
   const kidsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseKidsRequest(said)??parseKidsRequest(content):null;
@@ -6454,9 +6444,9 @@ async function sendMessage(options={}){
   if(passwordWish??passwordNext){const pt=current(),wish=passwordWish??passwordNext;if(pt){answerLocally(pt,content,passwordAnswer(wish),"password",options);passwordLately.set(pt.messages.at(-1),wish);passwordView.open(wish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   const oddsRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseOddsRequest(said):null;
-  if(oddsRequest){const ot=current();if(ot&&handleOddsRequest(oddsRequest,content,ot,options))return;}
+  if(oddsRequest){const ot=current();if(ot&&await handleOddsRequest(oddsRequest,content,ot,options))return;}
   const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
-  if(lawRequest){const lt=current();if(lt&&handleLawRequest(lawRequest,content,lt,options))return;}
+  if(lawRequest){const lt=current();if(lt&&await handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
   if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
@@ -6660,18 +6650,18 @@ async function sendMessage(options={}){
   const asked=plainView(said);
   // "Teach me Ode to Joy" is an instrument, not a course.
   const playRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlayRequest(asked):null;
-  if(playRequest){const ft=current();if(ft){handlePlayRequest(playRequest,content,ft,options);return;}}
+  if(playRequest){const ft=current();if(ft){void handlePlayRequest(playRequest,content,ft,options);return;}}
   const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
   if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked)??parseUniverseRequest(asked):null;
-  if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
+  if(solarRequest){const lt=current();if(lt){void handleSolarRequest(solarRequest,content,lt,options);return;}}
   const placesRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlacesRequest(asked):null;
-  if(placesRequest){const rt=current();if(rt){if(platform==="android"){answerLocally(rt,content,TOO_HEAVY_WORDS,"access",options);return;}handlePlacesRequest(placesRequest,content,rt,options);return;}}
+  if(placesRequest){const rt=current();if(rt){if(platform==="android"){answerLocally(rt,content,TOO_HEAVY_WORDS,"access",options);return;}void handlePlacesRequest(placesRequest,content,rt,options);return;}}
   const bodyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseBodyRequest(asked):null;
-  if(bodyRequest){const bt=current();if(bt){handleBodyRequest(bodyRequest,content,bt,options);return;}}
+  if(bodyRequest){const bt=current();if(bt){void handleBodyRequest(bodyRequest,content,bt,options);return;}}
   const waterRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWaterRequest(asked):null;
-  if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
+  if(waterRequest){const lt=current();if(lt){void handleWaterRequest(waterRequest,content,lt,options);return;}}
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
   // A child's dictionary would need another book: this one has every word, so handleWordRequest answers a child only about its forms and sounds.
@@ -6684,16 +6674,16 @@ async function sendMessage(options={}){
   const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved,current()?.messages.at(-1)?.source==="map"?streets.found:null,streets.names):null;
   if(mapRequest){const kt=current();if(kt){await handleMapRequest(mapRequest,content,kt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
-  if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
+  if(physicsRequest){const ft=current();if(ft){void handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   const roomRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomRequest(asked):null;
-  if(roomRequest){const it=current();if(it){if(platform==="android"){answerLocally(it,content,TOO_HEAVY_WORDS,"access",options);return;}handleRoomRequest(roomRequest,content,it,options);return;}}
+  if(roomRequest){const it=current();if(it){if(platform==="android"){answerLocally(it,content,TOO_HEAVY_WORDS,"access",options);return;}void handleRoomRequest(roomRequest,content,it,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(said)?.brief)?parseJobRequest(said):null;
-  if(jobRequest&&!parsePulseRequest(said)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
+  if(jobRequest&&!parsePulseRequest(said)){const jt=current();if(jt&&jobRequest.action==="start"&&!await awake(jobsView,jt,draft))return;if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
   const addonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAddonRequest(said,addons.installed):null;
   if(addonRequest){const dt=current();if(dt&&handleAddonRequest(addonRequest,content,dt,options))return;}
   const linkRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseConnectionRequest(said,linkRunner.connections):null;
@@ -6704,16 +6694,16 @@ async function sendMessage(options={}){
   const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(said):null;
   if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
-  if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
+  if(pulseTopic){const pt=current();if(pt&&await handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyBefore=skyAbout.get(current()?.messages.at(-1));
   const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyTalk(said,{last:skyBefore})??parseSkyAsk(asked,{last:skyBefore?.ask?null:skyBefore}):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
   const marketsRequest=!task&&!seeing&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMarketsRequest(asked):null;
-  if(marketsRequest){const mt=current();if(mt&&handleMarketsRequest(marketsRequest,content,mt,options))return;}
+  if(marketsRequest){const mt=current();if(mt&&await handleMarketsRequest(marketsRequest,content,mt,options))return;}
   const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
-  if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
+  if(moleculeRequest){const ot=current();if(ot){void handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicTalk(said,{playing:Boolean(music.player.song),on:music.player.playing||music.player.loading,last:current()?.messages.at(-1)?.source==="music"})??parseMusicRequest(asked,{playing:Boolean(music.player.song),piece:music.player.song?.piece})??music.find(asked)??parseMusicKind(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   // "Play Joy to the World": her own music files and the instruments were asked first.
@@ -6723,7 +6713,7 @@ async function sendMessage(options={}){
   const wantedMusic=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicWanted(said):null;
   if(wantedMusic){const ut=current();if(ut){handleMusicRequest(wantedMusic,content,ut,options);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
-  if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
+  if(graphRequest){const gt=current();if(gt){void handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){if(platform==="android"){answerLocally(ct,content,TOO_HEAVY_WORDS,"access",options);return;}handleHandsRequest(handsRequest,content,ct,options);return;}}
   const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessAsk(asked):null;
@@ -6745,7 +6735,7 @@ async function sendMessage(options={}){
   if(workshopRequest&&(workshopRequest.action==="open"||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const wt=current();if(wt&&handleWorkshopRequest(workshopRequest,content,wt,options))return;}
   const meetingRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMeetingRequest(said,{any:meeting.any,live:meeting.live}):null;
   const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(said):null;
-  if(translateRequest){const lt=current();if(lt){handleTranslateRequest(translateRequest,content,lt,options);return;}}
+  if(translateRequest){const lt=current();if(lt){void handleTranslateRequest(translateRequest,content,lt,options);return;}}
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
   // What most people ask first, answered at once and only with what is here.
   const helpAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseHelpRequest(said):null;
@@ -8096,6 +8086,16 @@ if(packApi.available){
   void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));picturePart.video=packReady(list.find(pack=>pack.id===VIDEO_PACK));}).catch(()=>{});
 }
 mountModelsPage();
+// FAST-START-1: a finger or a mouse that rests on a page's button has its code read
+// before the press is done, so the page is there with it.
+readSoon(document,{about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
+  molecules,graphs,solar,places,body:anatomy,water,physics,play:instruments,room,draw:whiteboard,translate:translator,lists:listsView,track:trackView,qr:qrView,collage:collageView,
+  poster:posterView,near:nearView,wallcal:wallcalView,roomplan:roomplanView,habits:habitsView,bills:billsView,beats:beatsView,practice:practiceView,programs:programsView,
+  movie:movieView,sheet:sheetView,writer,cards:cardsView,songbook:songbookView,password:passwordView,words:wordsView,guess:guessView,sudoku:sudokuView,crossword:crosswordView,
+  scores:scoresView,wheel:wheelView,resume:resumeView,invoice:invoiceView,flash:flashView,solitaire:solitaireView,jigsaw:jigsawView,family:familyView,workout:workoutView,
+  reps:repsView,tuner:tunerView,recorder,metronome:metronomeView,kids:kidsView,coding:codingView,law,prompter:prompterView,pdf:pdfView,scan:scanView});
+// FAST-START-1: first the home screen, then what her answers need.
+(globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),

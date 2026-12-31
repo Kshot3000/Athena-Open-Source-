@@ -160,6 +160,8 @@ export function createReminders(root, host) {
   let seen = null; // What the open window has shown already: only what comes after it lights up.
   const soon = () => { const first = host.reminders()[0], node = ui.next.querySelector(".remind-soon"); if (node && first) node.textContent = soonOf(new Date(first.due), host.now()); };
   function draw() {
+    // Opening draws it. Closed, every change would read all the ideas again for nobody.
+    if (!root.open) return;
     const now = host.now(), next = host.reminders(), repeats = host.routines();
     ui.next.replaceChildren(...byDay(next, now).flatMap(([day, ones]) => [make("li", day, "remind-day"), ...ones.map(one => {
       const time = make("time", timeOf(new Date(one.due))); time.dateTime = one.due;

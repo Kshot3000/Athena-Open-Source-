@@ -15,23 +15,15 @@ import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
 import { WITHOUT, cutOff } from "./now-reach.mjs";
 import { ideaCards } from "./start-page.mjs";
+import { planPulse } from "./pulse-plan.mjs";
+
+export { planPulse };
 
 /** Reading time for a caption nobody is speaking. */
 export const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
 
 /** A date or a count that a line break never cuts in two. */
 const inOnePiece = text => text.replaceAll(" ", "\u00a0");
-
-/** Decide a search before anything leaves the device. */
-export function planPulse(topic, { permission, native }) {
-  const words = plainTopic(topic);
-  if (!words) return { ok: false, reason: "Name a topic to look up." };
-  if (words.length > 120) return { ok: false, reason: "Keep the topic under 120 characters." };
-  if (screenInput(words).length) return { ok: false, aegis: true, reason: "Aegis blocked this search. The topic was not sent anywhere." };
-  if (permission === "deny") return { ok: false, reason: "Web access is set to Deny in Tool permissions, so nothing was searched." };
-  if (!native) return { ok: false, reason: "This browser preview cannot search. Open the installed Athena app." };
-  return { ok: true, topic: words, ask: permission !== "allow" };
-}
 
 /** Collect every source at once. One that fails never hides the rest. */
 export async function collectPulse(topic, { feed, onUpdate = () => {}, stale = () => false }) {

@@ -192,6 +192,10 @@
 /* BASE-BACK-1: where the orb cannot be drawn, or while the graphics chip is away, one picture of the same orb stands there. */
 .oly-core[data-still=true]{background:url("./assets/olympus/orb-still.webp") center/100% 100% no-repeat}
 .oly-core[data-still=true] canvas{display:none}
+/* FAST-START-2 (opening.js): the same picture from the first moment, until the orb has come up over it. When the words
+   under it are not those of the last time, it goes to its new place instead of jumping. */
+[data-opening=true] .oly-core{width:var(--opening-size);height:var(--opening-size);transform:translate3d(var(--opening-x),var(--opening-y),0);background:url("./assets/olympus/orb-still.webp") center/100% 100% no-repeat}
+[data-opening=true] .oly-core[style]{transition:transform .5s ease-out,width .5s ease-out,height .5s ease-out}
 .oly-touch{position:absolute;z-index:4;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .oly-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .oly-links line{stroke:#8fd0ff;stroke-width:1.2;opacity:.26;transition:opacity .3s,stroke-width .3s}
@@ -731,10 +735,10 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 
 /* PHONE-ORB-1: a phone keeps the orb over a still picture of Olympus and
    nothing else, and nothing on it blurs what is behind it. */
-.olympus[data-simple=true]::before{background:linear-gradient(#050b1400 60%,#050b14b3 92%),url("./assets/olympus/olympus-night.webp") 50% calc(62vh - .72*max(100vw,520px))/max(100vw,520px) auto no-repeat,var(--a-night)}
-.olympus[data-simple=true]:is([data-view=chat],[data-view=group],[data-view=scene])::before{opacity:.32}
-.olympus[data-simple=true]::after,.olympus[data-simple=true] .oly-try{display:none}
+[data-simple=true] .olympus::before{background:linear-gradient(#050b1400 60%,#050b14b3 92%),url("./assets/olympus/olympus-night.webp") 50% calc(62vh - .72*max(100vw,520px))/max(100vw,520px) auto no-repeat,var(--a-night)}
+[data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before{opacity:.32}
+[data-simple=true] .olympus::after,[data-simple=true] .olympus .oly-try{display:none}
 /* The temple stands right behind the words here, so they get a soft shade of night. */
-.olympus[data-simple=true] :is(.oly-under,.oly-voice)::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.86),rgb(4 10 28/.62) 58%,transparent);pointer-events:none}
-@media (max-height:600px){.olympus[data-simple=true] .oly-under{display:none}}
+[data-simple=true] .olympus :is(.oly-under,.oly-voice)::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.86),rgb(4 10 28/.62) 58%,transparent);pointer-events:none}
+@media (max-height:600px){[data-simple=true] .olympus .oly-under{display:none}}
 html[data-simple=true] *,html[data-simple=true] *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

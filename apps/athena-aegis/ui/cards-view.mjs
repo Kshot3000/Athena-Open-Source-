@@ -7,10 +7,11 @@
 import { DESIGNS, FONTS, PAPERS, PICTURE_SIZE, WIDE, heightOf, paintArt, paintFront, paintInside, paintPicture, paintSheet } from "./cards-art.mjs";
 import { KINDS, frontOf, kindOfDay, tonesOf, wordsFor } from "./cards-words.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
+import { paperFor } from "./paper-size.mjs";
+
+export { paperFor };
 
 const PHOTO_SIDE = 2000, PRINT = 1.28; // 2560 points across a sheet of paper is about 300 to the inch.
-/** The countries that print on Letter; everybody else has A4. */
-export const paperFor = locale => /^en$|-(?:US|CA|MX|CO|CL|VE|PH|PR|GT|CR|DO|SV|NI|PA)$/i.test(String(locale ?? "")) ? "letter" : "a4";
 /** "Card for Mom", without anything a file name may not hold. */
 export function fileName(name, translate = text => text) { const plain = String(name ?? "").replace(/[<>:"/\\|?*\p{C}]/gu, " ").replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 40).trim(); return translate(plain ? `Card for ${plain}` : "Greeting card").replace(/[<>:"/\\|?*]/g, " ").trim(); }
 
