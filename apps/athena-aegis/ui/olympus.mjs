@@ -14,6 +14,7 @@ import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups
 import { ORB, createOrb } from "./light-orb.mjs";
 import { keepOpening } from "./opening-place.mjs";
 import { createFirstLight } from "./first-light.mjs";
+import { lightCards } from "./card-light.mjs";
 import { AWAKE, createNight, runOut } from "./night.mjs";
 import { under } from "./skies.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
@@ -274,6 +275,7 @@ export function createOlympus(root, host) {
     ability.classList.add("ability-tall");
     ability.prepend(look);
   }
+  if (!simple) lightCards(root, { may: running });
   // Each card also offers words to try, so people learn that they can just ask.
   for (const [id, words] of Object.entries(TRY)) {
     const ability = document.getElementById(id);

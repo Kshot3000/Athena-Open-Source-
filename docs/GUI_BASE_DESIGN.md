@@ -875,6 +875,13 @@ snow mountains and a sea of clouds.
   breath of night behind them. Measure contrast again after any change
   (`tests/faintest.mjs`): 4.5 or more at every hour and sky.
 
+## A card answers the pointer (CARD-LIGHT-1)
+
+On a PC the card under the pointer is lit from where the pointer is, its edge
+shines there, and its picture moves a little against it, as if it stood behind
+glass (`ui/card-light.mjs`, looks in `ui/olympus.css`). It happens only while
+the pointer moves over a card, so a page at rest costs nothing.
+
 ## The sky follows the owner's day (SKY-HOUR-1)
 
 Olympus stays a night scene, but its sky is the owner's real one. The first
