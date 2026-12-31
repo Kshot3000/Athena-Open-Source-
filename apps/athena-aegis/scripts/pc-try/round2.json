@@ -1,0 +1,186 @@
+{
+ "time-hey": [
+  "hey",
+  "not bad, long day at work",
+  "my boss keeps changing the schedule",
+  "yeah, I might just quit"
+ ],
+ "time-cold": [
+  "I like the outdoors but it's cold",
+  "I baked my first bread today",
+  "my car won't start again"
+ ],
+ "time-sad": [
+  "my grandpa died last night",
+  "my dog died this morning"
+ ],
+ "translate2": [
+  "translate this to Spanish: I will be ten minutes late",
+  "translate this to French: where is the train station",
+  "translate this to Spanish: my son is sick and can't come to school today"
+ ],
+ "models": [
+  "open models"
+ ],
+ "paris": [
+  "show me a map of Paris"
+ ],
+ "talk-loved": [
+  "do you ever get lonely?",
+  "what do you think about pineapple on pizza",
+  "I have a headache"
+ ],
+ "talk-sure": [
+  "who wrote Hamlet",
+  "are you sure?"
+ ],
+ "talk-new-job": [
+  "I got the job!",
+  "I'm a little nervous though"
+ ],
+ "cook": [
+  "pancake recipe",
+  "double it",
+  "start cooking",
+  "next",
+  "go back a step"
+ ],
+ "cook2": [
+  "how do I make chicken alfredo",
+  "start cooking"
+ ],
+ "timers2": [
+  "start a 10 minute pasta timer",
+  "and one for the garlic bread, 8 minutes",
+  "stop the bread one",
+  "what timers are running",
+  "cancel it"
+ ],
+ "calendar": [
+  "lunch with Dana on Sunday at noon",
+  "where is it",
+  "make it at Olive Garden",
+  "cancel it"
+ ],
+ "family": [
+  "open my family tree",
+  "my mom is Linda Cole",
+  "who's the oldest?",
+  "undo that",
+  "who is in my family tree"
+ ],
+ "cards": [
+  "add a card: What is the capital of Spain? Madrid",
+  "how many cards do I have"
+ ],
+ "wiki-ask": [
+  "tell me about octopuses from wikipedia"
+ ],
+ "focus": [
+  "I need to focus for 25 minutes",
+  "how much time is left",
+  "cancel it"
+ ],
+ "run": [
+  "I went for a 3 mile run",
+  "how far did I run today"
+ ],
+ "wish": [
+  "count down to New Year",
+  "make a birthday invitation for Saturday"
+ ],
+ "can-do": [
+  "what can you do?",
+  "what else can you do?",
+  "what else can you do?"
+ ],
+ "sudoku": [
+  "let's play sudoku",
+  "make it harder",
+  "give me a hint",
+  "a new one"
+ ],
+ "graph": [
+  "graph y = x^2",
+  "and y = 2x + 1",
+  "where do they cross",
+  "zoom out",
+  "what is y when x is 3"
+ ],
+ "solar": [
+  "show me Saturn",
+  "how big is it",
+  "what about Jupiter",
+  "how many moons does it have"
+ ],
+ "molecule": [
+  "show me a water molecule",
+  "what is it made of",
+  "and caffeine"
+ ],
+ "stock": [
+  "how is Apple stock doing",
+  "and Tesla",
+  "over the last year"
+ ],
+ "book": [
+  "find me a book by Mark Twain",
+  "open the first one",
+  "next chapter"
+ ],
+ "beats": [
+  "make a beat",
+  "make it 120",
+  "add a clap",
+  "stop"
+ ],
+ "metronome": [
+  "start a metronome at 90",
+  "faster",
+  "stop it"
+ ],
+ "lessons": [
+  "teach me fractions",
+  "I don't understand",
+  "next"
+ ],
+ "crossword": [
+  "let's do a crossword",
+  "make it easier",
+  "give me a hint"
+ ],
+ "guess": [
+  "let's play guess the word",
+  "is it crane",
+  "I give up",
+  "again"
+ ],
+ "song": [
+  "show me the sheet music for twinkle twinkle",
+  "slower",
+  "stop"
+ ],
+ "draw": [
+  "open the whiteboard",
+  "draw a tree",
+  "undo"
+ ],
+ "sky": [
+  "is Jupiter up",
+  "when does it set",
+  "what about Mars"
+ ],
+ "body": [
+  "show me the heart",
+  "what does it do",
+  "and the lungs"
+ ],
+ "places": [
+  "take me to Paris",
+  "and Rome",
+  "what's the weather there"
+ ],
+ "passing": [
+  "I parked on level 3"
+ ]
+}
