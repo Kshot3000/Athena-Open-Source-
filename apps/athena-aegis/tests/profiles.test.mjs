@@ -36,7 +36,7 @@ test("requests", () => {
 
 test("nothing personal is stored outside a person's part", () => {
   // The device's own: update times, the license, the launcher's place, and the module that divides the storage.
-  const device = ["app.js", "device-storage.mjs", "license-dialog.js", "obelisk-window.mjs", "update-schedule.mjs", "who.mjs"];
+  const device = ["app.js", "device-storage.mjs", "license-dialog.js", "obelisk-window.mjs", "opening-place.mjs", "opening.js", "update-schedule.mjs", "who.mjs"];
   const direct = readdirSync(new URL("../ui/", import.meta.url)).filter(f => /\.m?js$/.test(f) && /(?:globalThis|window)\.localStorage|\blocalStorage[.),]/.test(read(`../ui/${f}`).replace(/^\s*(?:\/\/|\*).*$/gm, "")));
   assert.deepEqual(direct.filter(f => !device.includes(f)), [], "use deviceStorage()");
   assert.equal(read("../ui/app.js").match(/\blocalStorage\b/g).length, 1, "only the page that removes a person");

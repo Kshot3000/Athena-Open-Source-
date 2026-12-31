@@ -12,6 +12,7 @@ import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympu
 import { CHATS_FIRST, findThings, isQuestion } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
+import { keepOpening } from "./opening-place.mjs";
 import { createFirstLight } from "./first-light.mjs";
 import { createNight } from "./night.mjs";
 import { under } from "./skies.mjs";
@@ -30,6 +31,7 @@ import { planLook } from "./pc-work.mjs";
 
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
+const COVERED = 400;         // milliseconds between two looks whether a full page still covers her
 const ALONE_PHONE = 15000;    // the same on a phone, whose battery it is
 const SETTLE = 260;           // milliseconds for the orb to ease into a new state
 const FLOAT = 3.6;            // how briskly the orb floats up beside her when a chat begins
@@ -122,13 +124,14 @@ export function createOlympus(root, host) {
 
   // ── The orb ─────────────────────────────────────────────────
   const dawn = createFirstLight(root);
+  const opening = keepOpening(core_, { home: () => root.dataset.view === "home" && root.dataset.orb === "home" });
   const makeCore = () => createOrb(core_.querySelector("canvas"));
   let core = makeCore();
   meetCard(core?.card);
   const settle = (made, back = false) => {
     // Back from a drop, its picture stays until the orb can be drawn again: Windows can take a second over that.
     core_.dataset.still = String(back || !made || made.lost);
-    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; dawn.lit(); draw(); });
+    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; opening.lit(); dawn.lit(); draw(); });
   };
   settle(core);
   if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore(), true); });
@@ -223,6 +226,7 @@ export function createOlympus(root, host) {
   const minor = simple ? [] : ORB_GROUPS.flatMap(({ id }, from) => STARS[id].map(target => {
     const button = document.getElementById(target), star = make("span", "oly-star"), line = document.createElementNS("http://www.w3.org/2000/svg", "line");
     const node = action("", () => button.click(), "oly-orb oly-minor");
+    node.dataset.opens = target;
     star.setAttribute("aria-hidden", "true");
     for (const part of [node, line]) part.style.setProperty("--rank", rank(from));
     node.append(star, make("span", "oly-name", button.querySelector("b").textContent));
@@ -898,19 +902,31 @@ export function createOlympus(root, host) {
     if (arriving) arrive();
   }
 
+  // REST-1: between two pictures the whole screen rests. Asking for a picture 60
+  // times a second and drawing only half of them kept the phone awake for nothing.
+  let nap = 0;
+  const dialogs = document.getElementsByTagName("dialog");
+  const topmost = () => { for (const each of dialogs) if (each.open) return each; return null; };
+  const again = () => { nap = 0; frame = requestAnimationFrame(step); };
+  /** The next step comes in `ms`; a short wait is no rest. */
+  const rest = ms => { if (ms > 20) { frame = -1; nap = setTimeout(again, ms); } else again(); };
+  const wake = () => { if (nap) { clearTimeout(nap); again(); } };
+  // A page that covered her is gone: she moves again at once.
+  document.addEventListener("close", wake, true);
+
   function step(now) {
     frame = 0;
     if (!running()) return;
     const { fps: usual, busy } = host.pace(core?.card);
     // After a while with nobody there and nothing going on, half the pictures do.
     if (busy || mood.state !== "standby" || working.length) stirred = now;
-    const covered = document.querySelector("dialog[open]");
+    const covered = topmost();
     const fps = covered || now - stirred > (simple ? ALONE_PHONE : ALONE) ? Math.min(usual, IDLE_FPS) : usual;
     // A full-screen view needs the graphics chip; this screen waits under it.
-    if (covered?.matches(".pulse,.world")) { frame = requestAnimationFrame(step); return; }
+    if (covered?.matches(".pulse,.world")) { rest(COVERED); return; }
     // Between two pictures the orb still goes its way. Held to the few pictures
     // of a busy PC it flew into a chat in jerks (seen on the PC, 2026-12-23).
-    if (!pace.due(now, fps, busy)) { if (flying()) { float(now); place(); } else floated = now; frame = requestAnimationFrame(step); return; }
+    if (!pace.due(now, fps, busy)) { if (flying()) { float(now); place(); } else floated = now; again(); return; }
     if (pace.strained) root.dataset.strained = "true";
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
@@ -940,7 +956,8 @@ export function createOlympus(root, host) {
     if (!simple) lookAbout(now, elapsed);
     for (const axis of ["x", "y"]) gaze[axis] += (aim[axis] - gaze[axis]) * (1 - Math.exp(-elapsed / 420));
     draw();
-    frame = requestAnimationFrame(step);
+    // A picture asked for inside a screen refresh still belongs to that refresh, so the rest ends just at the next due one.
+    rest(flying() || !(fps > 0) ? 0 : 1000 / fps - 1);
   }
 
   /**
@@ -972,11 +989,12 @@ export function createOlympus(root, host) {
     address.dataset.action = !does ? "write" : instruction.startsWith("send") ? "send" : /^(stop|end)/.test(instruction) ? "stop" : "talk";
     if (touch.dataset.does !== does) touch.dataset.does = does;
     renderTalking(does);
-    if (on && !frame) { last = floated = performance.now(); frame = requestAnimationFrame(step); }
+    if (on && !frame) { last = floated = performance.now(); again(); }
     const settling = !on && Boolean(frame);
     if (settling) {
+      clearTimeout(nap);
       cancelAnimationFrame(frame);
-      frame = 0;
+      frame = nap = 0;
     }
     // Held still, the orb changes state at once instead of easing.
     if (!on) {

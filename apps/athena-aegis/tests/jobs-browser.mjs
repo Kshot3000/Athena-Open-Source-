@@ -163,7 +163,7 @@ async function run(label, options) {
   await press("Try the missing ones later"); assert.match(await page.textContent(".jobs-gap"), /She tries the missing ones again: .*Keep the app open/); await shot("gap");
 
   // 7. Dig deeper: off until ticked; then one more search of her own, about the topic, that says it is hers.
-  await page.evaluate(() => { rig.web = []; rig.refuse = false; }); await open(); await page.evaluate(() => { document.querySelector("#nav-jobs").click(); document.querySelector("[data-jobs=new]").click(); });
+  await page.evaluate(() => { rig.web = []; rig.refuse = false; }); await open(); await page.evaluate(() => document.querySelector("#nav-jobs").click()); await page.waitForSelector("#jobs[open]"); await page.evaluate(() => document.querySelector("[data-jobs=new]").click());
   await page.fill("#jobs-topic", "e-bikes for steep hills"); await page.press("#jobs-topic", "Enter"); await page.waitForSelector(".jobs-plan li:nth-child(4)");
   assert.equal(await page.isChecked("[data-jobs=deeper]"), false); await page.check("[data-jobs=deeper]"); await shot("dig-plan"); await press("Start");
   await page.waitForFunction(() => document.querySelectorAll(".jobs-report .jobs-parts > li").length === 5 && document.querySelector(".jobs-short"), null, { timeout: 25000 });

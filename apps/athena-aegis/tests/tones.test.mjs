@@ -102,7 +102,7 @@ test("the bell of a kitchen timer is louder, and rings with the sounds off, in h
 
 test("language playback owns the music fade until the latest phrase ends", async () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  const code = app.slice(app.indexOf("let languagePlaying="), app.indexOf("const translator=createTranslator"));
+  const code = app.slice(app.indexOf("let languagePlaying="), app.indexOf("const translator="));
   const pending = [], levels = [], state = { speechStream: "idle" };
   const player = { stop() {}, speakChunk: () => new Promise(done => pending.push(done)) };
   const { sayInTongue, stopLanguage } = new Function("state", "music", "translatePlayer", `
