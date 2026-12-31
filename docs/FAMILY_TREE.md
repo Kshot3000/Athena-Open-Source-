@@ -5,6 +5,7 @@ Your family drawn as a tree, with photos, years and notes. Ask for it in the cha
 - "Open my family tree", "Make a family tree", "Open a GEDCOM file"
 - "Add my grandmother Rose Miller, born 1932, to my family tree", "Add my sister's son Ben Miller to my family tree"
 - "Who are my cousins?", "How is Zoe related to me?", "When was Rose Miller born?"
+- While the page is open, or right after she spoke of the tree, plain talk is enough: "My mom is Linda Cole", "She was born in 1951", "I have two brothers, Tim and Mark", "Tim's wife is Ann", "How old is Emma?", "Who's the oldest?", "Change her last name to Park", "Take Mark out", "Undo that". She says back what went in. At any other time such a sentence is ordinary talk.
 - In the app's other languages: "Abre mi árbol genealógico", "Öffne meinen Stammbaum"
 
 The page speaks all six languages. Adding somebody and asking about the family in the chat work in English only.
@@ -38,11 +39,12 @@ The drawing is [Topola](https://github.com/PeWu/topola) 4.4.1 by Przemek Wiech (
 - `ui/family-tree.mjs`: the people, their families, the words for relatives, the store.
 - `ui/family-dates.mjs`: days that may be half known. `ui/family-file.mjs`: the letters of old files.
 - `ui/family-chart.mjs`: the cards, moving and sizing, and the picture to save.
-- `ui/family-source.mjs`: the sentences. `ui/family-view.mjs` and `ui/family.css`: the page.
+- `ui/family-source.mjs`: the sentences that name the tree. `ui/family-talk.mjs`: the plain ones after it. `ui/family-view.mjs` and `ui/family.css`: the page.
 
 ## Checking it
 
-- `node --test tests/family.test.mjs`
+- `node --test tests/family.test.mjs tests/family-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/family-browser.mjs <folder>`, with `ONLY=pc`, `phone`, `window`, `small`, `tall` or `german` for one part.
+- `NODE_PATH=$(npm root -g) node tests/family-talk-browser.mjs <folder>`: the family told in the chat, PC and phone.
 
 Not yet seen on a real PC or a real phone.
