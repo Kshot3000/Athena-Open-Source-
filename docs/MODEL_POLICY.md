@@ -357,14 +357,23 @@ Vulkan1"). The server kept running and answered every later question with
 - With two or more cards of their own memory, one that is more than half full
   is left alone from the start, if her brain fits on the others. A PC with one
   card starts exactly as before.
+- She takes one card alone when her brain fits on it with 2 GB to spare
+  (BRAIN-CARD-2, 2026-12-31), the one with the most room. Shared over two cards
+  she is never faster, and on a PC where another model server filled the second
+  one a recipe took 18 to 21 s instead of 2.6 s, 10 against 90 tokens a
+  second. A brain that just fits is shared as before.
+- What is free on each card comes from Windows' own counters, the numbers in Task
+  Manager (`own_cards` in `pc_check.rs`). The engine's `--list-devices` says what
+  Windows would let it have: 21,617 MiB on a card with 1,381 left. When Windows
+  does not say it for every card, she starts as before.
 - System readiness says when she stopped and did not start again, and when she
   runs without a card.
 
 Tried with the pinned engine's Linux build (b13636) on a card drawn in software:
 what `--list-devices` prints is read, and it answers with `--device Vulkan0` and
 `--device none`. Not tried: a real card that gives out, two real cards, Windows.
-Whether Windows reports a card that another program filled as full is also open
-(PC_TEST 4.303). Phones only get the first point, and not on the AI chip.
+The engine does not see that another program filled a card, hence BRAIN-CARD-2;
+its choice on two real cards is PC_TEST 4.303. Phones only get the first point, and not on the AI chip.
 
 ## Quick replies (QUICK-REPLY-1, 2026-12-22)
 

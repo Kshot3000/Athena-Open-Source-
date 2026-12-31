@@ -5139,7 +5139,7 @@ export default {
   "Everything Athena can do. Press a card to open it, or ask for it in your own words.": "Alles, was Athena kann. Klicke auf eine Karte, um sie zu öffnen, oder frag einfach danach.",
   "Search everything she can do": "Alles durchsuchen, was sie kann",
   "Nothing here matches that. Ask Athena below, she may still know.": "Hier passt nichts dazu. Frag Athena unten, vielleicht weiß sie es.",
-  "Your files, photos and this computer.": "Deine Dateien, deine Fotos und dieser Computer.",
+  "Your files, your photos and this device.": "Deine Dateien, deine Fotos und dieses Gerät.",
   "Choose files to ask about": "Wähle Dateien und frag danach",
   "Open a whole folder at once": "Öffne einen ganzen Ordner auf einmal",
   "Look at and edit your photos": "Sieh dir deine Fotos an und bearbeite sie",

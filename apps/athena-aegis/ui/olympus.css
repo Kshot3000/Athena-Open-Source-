@@ -221,12 +221,17 @@
 .oly-minor .oly-star{width:calc(var(--a-u)*2.8);height:calc(var(--a-u)*2.8);margin-bottom:calc(var(--a-u)*.15)}
 .oly-orb:nth-child(3n+2){--star:#ffd98a}
 .oly-orb:nth-child(3n){--star:#b9ccff}
-.olympus[data-live=true][data-view=home] .oly-star::before{animation:oly-twinkle 5.5s ease-in-out infinite alternate}
-.olympus[data-live=true][data-view=home] .oly-star::after{animation:oly-glint 4.1s ease-in-out infinite alternate}
+/* STARS-REST-1: an endless animation has the whole screen put together again at every refresh, 144 times a second on a fast
+   one, for as long as she is open. In steps of a thirtieth of a second, all at the same moments, it is 30 times and looks the
+   same. The timing goes for each part between two keyframes, so the keyframes carry the soft beginning and end. */
+.olympus[data-live=true][data-view=home] .oly-star::before{animation:oly-twinkle 5.6s steps(42) infinite alternate}
+.olympus[data-live=true][data-view=home] .oly-star::after{animation:oly-glint 4s steps(30) infinite alternate}
+/* With nobody there for minutes only she herself goes on. */
+.olympus[data-alone=true] .oly-star::before,.olympus[data-alone=true] .oly-star::after{animation-play-state:paused!important}
 .oly-orb:nth-child(2n) .oly-star::before,.oly-orb:nth-child(2n) .oly-star::after{animation-delay:-2.3s!important}
 .oly-orb:nth-child(3n) .oly-star::before,.oly-orb:nth-child(3n) .oly-star::after{animation-delay:-3.7s!important}
-@keyframes oly-twinkle{from{scale:.94;opacity:.86}to{scale:1.05;opacity:1}}
-@keyframes oly-glint{from{scale:.42;opacity:.45}to{scale:.56;opacity:.9}}
+@keyframes oly-twinkle{0%{scale:.94;opacity:.86}25%{scale:.956;opacity:.88}50%{scale:.995;opacity:.93}75%{scale:1.034;opacity:.98}100%{scale:1.05;opacity:1}}
+@keyframes oly-glint{0%{scale:.42;opacity:.45}25%{scale:.44;opacity:.516}50%{scale:.49;opacity:.675}75%{scale:.54;opacity:.834}100%{scale:.56;opacity:.9}}
 .oly-orb:is(:hover,:focus-visible) .oly-star{scale:1.22}
 .oly-orb[data-working=true] .oly-star{scale:1.4;filter:brightness(1.35)}
 .oly-name{text-shadow:0 0 .22em var(--a-night),0 0 .45em var(--a-night),0 0 .8em var(--a-night),0 0 1.1em var(--a-night)}

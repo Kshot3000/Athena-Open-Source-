@@ -901,6 +901,15 @@ which kept a phone's processor awake. It now sleeps between two pictures
 (`rest` in `ui/olympus.mjs`), and looks only about twice a second whether a
 full page still covers her. She moves again at once when such a page closes.
 
+An endless CSS animation undoes that rest: the browser puts the whole screen
+together again at every refresh, 144 times a second on a fast screen
+(STARS-REST-1). So what moves without end goes in steps, the stars 30 times a
+second and the sky behind the pages 15 times, all at the same moments. The soft
+beginning and end of each movement stand in its keyframes. After two minutes
+with nobody there (`data-alone`) the stars hold still and only she goes on. On
+a real PC with a 144 Hz screen the stars had been half of what the home screen
+cost at rest: 66 % of one processor core with them, 31 % without.
+
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
 - On a phone the cards of a group stand two in a row, with their picture, name

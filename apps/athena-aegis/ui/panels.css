@@ -23,9 +23,10 @@
 :is(.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 62% 60% at 50% 48%,#0a2c4494,#040b15cc),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat}
 .now::before,.privacy::before {background:linear-gradient(#040d19a8,#040d19c4),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat}
 @media (prefers-reduced-motion:no-preference) {
- :root[data-motion=running] :is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:pane-drift 80s ease-in-out infinite alternate}
+ :root[data-motion=running] :is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:pane-drift 80s steps(300) infinite alternate}
 }
-@keyframes pane-drift {from {transform:scale(1) rotate(-.6deg)} to {transform:scale(1.12) rotate(1.4deg)}}
+/* In steps of a fifteenth of a second, each far under a point wide (STARS-REST-1 in olympus.css). */
+@keyframes pane-drift {0% {transform:scale(1) rotate(-.6deg)} 25% {transform:scale(1.018) rotate(-.3deg)} 50% {transform:scale(1.06) rotate(.4deg)} 75% {transform:scale(1.102) rotate(1.1deg)} 100% {transform:scale(1.12) rotate(1.4deg)}}
 
 /* Panes inside the views. */
 .pulse-panel,.privacy-switch {

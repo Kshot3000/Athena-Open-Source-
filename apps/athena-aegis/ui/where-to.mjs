@@ -70,6 +70,7 @@ const PLACES = [
   ["Backup", "back-?ups?|back up", "open backup"],
   ["Profiles", "profiles?", "open profiles"],
   ["Updates", "updates?(?: (?:and|&) versions?)?|versions?", "open updates"],
+  ["About Athena", "about(?: athena| her| you)?", "open about athena"],
   ["License", "licen[cs]es?", "open license"],
   ["Skills", "skills", "open skills"],
   ["Add-ons", "add-?ons?|add ons?", "open add-ons"],

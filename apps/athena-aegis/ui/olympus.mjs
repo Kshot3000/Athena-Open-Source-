@@ -906,11 +906,18 @@ export function createOlympus(root, host) {
   // times a second and drawing only half of them kept the phone awake for nothing.
   let nap = 0;
   const dialogs = document.getElementsByTagName("dialog");
-  const topmost = () => { for (const each of dialogs) if (each.open) return each; return null; };
+  // There are over a hundred windows, so they are asked a few times a second and not at each picture.
+  let covers = null, asked = -Infinity;
+  const topmost = now => {
+    if (now - asked < 100 && !(covers && !covers.open)) return covers;
+    asked = now; covers = null;
+    for (const each of dialogs) if (each.open) { covers = each; break; }
+    return covers;
+  };
   const again = () => { nap = 0; frame = requestAnimationFrame(step); };
   /** The next step comes in `ms`; a short wait is no rest. */
   const rest = ms => { if (ms > 20) { frame = -1; nap = setTimeout(again, ms); } else again(); };
-  const wake = () => { if (nap) { clearTimeout(nap); again(); } };
+  const wake = () => { asked = -Infinity; if (nap) { clearTimeout(nap); again(); } };
   // A page that covered her is gone: she moves again at once.
   document.addEventListener("close", wake, true);
 
@@ -920,8 +927,9 @@ export function createOlympus(root, host) {
     const { fps: usual, busy } = host.pace(core?.card);
     // After a while with nobody there and nothing going on, half the pictures do.
     if (busy || mood.state !== "standby" || working.length) stirred = now;
-    const covered = topmost();
-    const fps = covered || now - stirred > (simple ? ALONE_PHONE : ALONE) ? Math.min(usual, IDLE_FPS) : usual;
+    const covered = topmost(now), alone = now - stirred > (simple ? ALONE_PHONE : ALONE);
+    if (alone !== (root.dataset.alone === "true")) root.dataset.alone = String(alone);
+    const fps = covered || alone ? Math.min(usual, IDLE_FPS) : usual;
     // A full-screen view needs the graphics chip; this screen waits under it.
     if (covered?.matches(".pulse,.world")) { rest(COVERED); return; }
     // Between two pictures the orb still goes its way. Held to the few pictures

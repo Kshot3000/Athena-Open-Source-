@@ -60,7 +60,9 @@ for (const [name, options] of [["phone", PHONE], ["desktop", DESKTOP]].filter(([
   // Every card there is opens the same page when it is asked for by name.
   await page.evaluate(() => document.querySelector("#voice-in").click());
   const cards = await page.evaluate(() => [...document.querySelectorAll(".ability[id^=nav-]")].filter(card => !card.hidden && !card.disabled && !card.hasAttribute("aria-pressed")).map(card => [card.id, card.querySelector("b").textContent.trim()]));
-  const where = () => page.evaluate(() => { const at = [...document.querySelectorAll("dialog[open]")].map(node => node.id || node.className).join(), view = document.querySelector("#olympus").dataset; return at || `${[...document.querySelectorAll(".oly-page")].find(part => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))?.id ?? `the ${view.view}`}`; });
+  const seen = () => page.evaluate(() => { const at = [...document.querySelectorAll("dialog[open]")].map(node => node.id || node.className).join(), view = document.querySelector("#olympus").dataset; return at || `${[...document.querySelectorAll(".oly-page")].find(part => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))?.id ?? `the ${view.view}`}`; });
+  // Between two groups neither is there yet, longer on a busy machine.
+  const where = async () => { let at = await seen(); for (let i = 0; i < 20 && at === "the group"; i++) { await page.waitForTimeout(60); at = await seen(); } return at; };
   const lost = [];
   for (const [id, title] of cards) {
     if (id === "nav-folders" || id === "nav-files") continue; // They open the device's own window.
