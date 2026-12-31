@@ -52,6 +52,8 @@ const ENDS = new RegExp(`^(?:(?:make|have) )?${NAME} (?:ends?|goes|go|lasts?|run
 const RENAME = [new RegExp(`^(?:rename|retitle) ${NAME} (?:to|as) ["“]?(.{2,80}?)["”]?$`, "i"), new RegExp(`^(?:call|name|title) (it|that|this) ["“]?(.{2,80}?)["”]?$`, "i"), new RegExp(`^change (?:the |its )(?:name|title)(?: of ${NAME})? to ["“]?(.{2,80}?)["”]?$`, "i")];
 const PLACE = [new RegExp(`^(?:it's|it is|that's|it'll be) (?:at|in) ((?:the )?(?:[A-Z]|\\d+ [A-Z]).{1,})$`), new RegExp(`^(?:the |its )?(?:place|location|address)(?: (?:of|for) ${NAME})? is (.{2,})$`, "i"), new RegExp(`^(?:set|change|add) (?:the |its )?(?:place|location|address)(?: (?:of|for) ${NAME})?(?: to|:)? (.{2,})$`, "i")];
 const AT_PLACE = new RegExp(`^(?:[Mm]y |[Tt]he |[Oo]ur )(.{2,60}?)(?:'s| is| will be| is going to be)(?: now)? (?:at ((?:the )?(?:\\d+ )?\\p{Lu}.+)|in ((?:the )?(?:conference |meeting )?[Rr]oom \\S.*))$`, "u");
+/** "Invite Tom too", "Tom is coming as well": the name goes into the title. Capital letters only, so "add milk" stays a list's. */
+const COMPANY = [/^(?:invite|bring|include|add) ((?:my )?\p{Lu}[\p{L}'-]+(?:(?:,| and| &) \p{Lu}[\p{L}'-]+){0,3})(?: along)?(?: too| as well| to (?:it|that))?$/u, /^((?:my )?\p{Lu}[\p{L}'-]+(?: and \p{Lu}[\p{L}'-]+)?) (?:is|are|'s) (?:coming|joining(?: us| me)?|going)(?: along)?(?: too| as well| with (?:us|me))?$/u];
 const DROP = new RegExp(`^(?:cancel|delete|remove|scrap|drop|take off|call off|skip|erase|get rid of|take|cross off) (all (?:of )?)?${NAME}(?: (?:off|from)(?: (?:my |the )?(?:calendar|schedule))?)?$`, "i");
 const GONE = [
   new RegExp(`^${NAME} (?:(?:has|have|had) been |'s been |was |were |is |are |got |just got |'s )?(?:just |been |now )?(?:cancell?ed|called off|off(?: now| the table)?|not happening(?: anymore| any more)?)$`, "i"),
@@ -122,6 +124,7 @@ export function parseChangeAsk(content, now = new Date(), events = [], just = nu
   if (just && HOW_LONG.test(ask)) return { do: "again", tell: "long", event: just };
   for (const each of RENAME) if ((m = each.exec(ask))) { const one = m.length > 2 && m[1] === undefined ? just && { event: just } : who(m.length > 2 ? m[1] : "it"), title = split(m.at(-1)).title; if (one && title && !NOT_NAME.test(m.at(-1))) return put(one, { do: "name", title }); }
   for (const [i, each] of PLACE.entries()) if ((m = each.exec(ask))) { const one = i && m[1] ? who(m[1]) : just && { event: just }; if (one && !readWhen(m.at(-1), now)) return put(one, { do: "name", place: m.at(-1).replace(/[.!,;]+$/, "") }); }
+  if (just && !just.allDay) for (const each of COMPANY) if ((m = each.exec(ask)) && !readWhen(m[1], now)) return { do: "name", event: just, title: `${just.title}${/ with /i.test(just.title) ? " and" : " with"} ${m[1]}`, invited: m[1] };
   // "Make it 30 minutes" is how long it takes, "make it 30 minutes later" when it is.
   if ((m = LONG[0].exec(ask)) && !(/^make/i.test(ask) && /\bdays?|\bweeks?/i.test(m[2]))) {
     const one = who(m[1]), much = amountIn(m[2]), by = /^(?:extend|lengthen)/i.test(ask) && !/ to /i.test(ask) || /^(?:longer|more)$/i.test(m[3] ?? "") ? 1 : /^(?:shorten|cut)/i.test(ask) && !/ to /i.test(ask) || /^(?:shorter|less)$/i.test(m[3] ?? "") ? -1 : 0;
