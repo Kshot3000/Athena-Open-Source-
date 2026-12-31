@@ -376,7 +376,10 @@ Vulkan1"). The server kept running and answered every later question with
   instructions read again (`brainBack` in `app.js`). `/health` does not wake the
   engine and answers "ok" while it rests. Without a card of its own nothing
   rests: a processor would need half a minute to read her instructions again.
-  MEASURED
+  Measured on an RTX 3090 with the 4B, three times: the card goes from 5.9 to
+  2.5 GB used, ordinary memory from 3.7 to 0.9 GB, and a question to the resting
+  engine with 2,100 tokens to read is answered after 2.9 to 3.2 s. The file was
+  still in Windows' memory; from a cold disk it takes longer.
 
 Tried with the pinned engine's Linux build (b13636) on a card drawn in software:
 what `--list-devices` prints is read, and it answers with `--device Vulkan0` and
