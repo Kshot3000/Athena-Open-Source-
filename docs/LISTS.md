@@ -16,6 +16,8 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 - "Which list is the tent on?", "What did I already buy?", "What have I crossed off?", "Did I call the plumber?"
 - "Move everything from Costco to my shopping list", "Copy my camping list to my Costco list", "Merge my Costco list into my shopping list", "Rename eggs to brown eggs"
 - "Move call Sam to the top", "Put the tent before the lamp", "Put milk last", "Add pay the rent to the top of my to-do list", "Sort my to-do list alphabetically"
+- "Start a packing list for our trip to Florida", then only the things, and "And flip flops". "Make me a packing list" is hers to write
+- "And mow the lawn", "How many things is that?", "Copy it to my shopping list", "Rename it to Beach trip", "Delete the list", right after an answer about a list
 - "Start a list called Camping with tent and lamp", "Rename my camping list to Lake trip", "Clear my shopping list", "Put it back"
 - "Add pay the rent tomorrow at 5pm to my to-do list" also sets a [reminder](REMINDERS.md)
 

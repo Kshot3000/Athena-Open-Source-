@@ -4,6 +4,7 @@ A resume from a few plain fields. Ask for it in the chat, by voice or by typing,
 
 - "Help me make a resume", "I need a CV", "Update my resume"
 - "I need a resume for a cashier job" writes the job under your name
+- While the page is open, right after she spoke of it, or where the resume is named, plain sentences fill it in: "My name is Dana Cole", "Add my job at Target from 2019 to 2023", then "cashier" and "I stocked shelves and ran the register", "Add skills: Excel, customer service", "I graduated from Lincoln High School in 2015", "What's missing?", "Take out Excel", "Undo that", "Make it classic", "Save it as a PDF". English only. Only what was said goes in, the newest job first
 - "Find my resume" still looks for a file on the PC, and so does "Open my resume" there until one was begun here
 
 ## How it goes
@@ -29,10 +30,11 @@ What you wrote, on this device only (`athena.resume.v1`), named on the Privacy p
 
 ## How it works
 
-`ui/resume-store.mjs` keeps the words, `ui/resume-layout.mjs` plans where each one stands, and both the preview and the PDF (`ui/resume-files.mjs`, with pdf-lib) are drawn from that plan. `ui/resume-source.mjs` reads the sentences and asks her model, `ui/resume-view.mjs` and `ui/resume.css` are the page.
+`ui/resume-talk.mjs` reads what is told in the chat, `ui/resume-store.mjs` keeps the words, `ui/resume-layout.mjs` plans where each one stands, and both the preview and the PDF (`ui/resume-files.mjs`, with pdf-lib) are drawn from that plan. `ui/resume-source.mjs` reads the sentences and asks her model, `ui/resume-view.mjs` and `ui/resume.css` are the page.
 
 ## Proofs
 
-- `node --test tests/resume.test.mjs`
+- `node --test tests/resume.test.mjs tests/resume-talk.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/resume-talk-browser.mjs <folder>`: a resume and a room told in the chat
 - `NODE_PATH=$(npm root -g) node tests/resume-browser.mjs <folder>`
 - "Word it better" was tried with the real Qwen3.5 4B on eight sets of notes in English, German and Spanish, on 2026-12-26. Not yet tried on a real PC or phone, nor with the phone's 2B.

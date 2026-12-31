@@ -3,9 +3,9 @@
  * moved by finger, mouse or keys; the look in 3D is only loaded when it is
  * asked for. Rooms are kept on this device.
  */
-import { GROUPS, KINDS, LARGEST, MOST_ROOMS, MOST_THINGS, SMALLEST, THINGS, addThing, boxOf, cleanRooms, furnish, forget, isMetric, keep, load, newRoom, readLength, settle, showArea, showLength, titleOf, troubles, wallLong } from "./roomplan-logic.mjs";
+import { GROUPS, KINDS, LARGEST, MOST_ROOMS, MOST_THINGS, SMALLEST, THINGS, addThing, boxOf, cleanRooms, findSpot, fitsIn, furnish, forget, isMetric, keep, load, make, newRoom, readLength, settle, showArea, showLength, titleOf, troubles, wallLong } from "./roomplan-logic.mjs";
 import { drawPlan, planFile } from "./roomplan-draw.mjs";
-import { hearRoomplan } from "./roomplan-source.mjs";
+import { hearRoomplan, roomTalkAnswer, roomplanAnswer } from "./roomplan-source.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 
 /**
@@ -135,7 +135,7 @@ export function createRoomplanView(root, host) {
   /** Does what was asked. @returns the room it is about, or null */
   function carry(wish) {
     if (wish.wrong) { if (room()) say(`A room can be from ${long(SMALLEST)} to ${long(LARGEST)} wide.`, "error"); return room(); }
-    if (wish.look) { if (room()) { starting = false; void openLook(wish.look); } } else if (wish.undo) undo(); else if (wish.turn) turnBy(90);
+    if (wish.look) { if (room()) { starting = false; void openLook(wish.look); } } else if (wish.undo) undo(); else if (wish.turn) { if (wish.kind) picked = room()?.items.findLast(({ kind }) => kind === wish.kind)?.id ?? null; if (picked === null) say("I don't see that on the plan."); else turnBy(90); }
     else if (wish.away) { const here = room(); if (wish.kind && here) picked = here.items.findLast(({ kind }) => kind === wish.kind)?.id ?? null; if (picked === null) say("I don't see that on the plan."); else away(); }
     else if (wish.add) { if (!room()) return null; starting = false; for (const { many, kind, w, d } of wish.things) for (let at = 0; at < many; at++) put(kind, { ...(w && { w }), ...(d && { d }) }); }
     else if (!wish.kind && wish.w && room()) resize(wish.w, wish.d);
@@ -153,6 +153,19 @@ export function createRoomplanView(root, host) {
     plan(asked) { const mine = asked.fit && !asked.w && !asked.wrong ? kept.rooms.find(({ kind }) => kind === asked.kind) : null, wish = mine ? { ...asked, w: mine.w, d: mine.d } : asked, none = wish.wrong || wish.fit && !wish.w || wish.add && !room(); return { wish, room: none ? null : wish.kind ? newRoom(wish.kind, wish.w, wish.d) : room(), opens: !none }; },
     forget() { kept = forget(host.storage); past = []; picked = null; trial = fresh = false; look = "plan"; if (root.open) render(); },
     open(wish = {}) { if (!root.open) root.showModal(); starting = !kept.rooms.length; if (look !== "plan") look = "plan"; scene?.stop(); clearTimeout(saying); saying = 0; ui.said.textContent = ""; render(); root.scrollTop = 0; ui.side.scrollTop = 0; root.querySelector("h2").focus({ preventScroll: true }); return carry(wish); },
+    /** ROOM-TALK-1: does what was said in the chat. Questions are answered there, a change is shown on the page. @returns {{ text, kind }} */
+    talk(wish) {
+      const here = room(), before = here && JSON.stringify(here), had = past.length, how = { metric: metric(), locale }, named = here && titleOf(kept.rooms, here).toLowerCase(), asked = one => ({ w: one.w ?? THINGS[one.kind].w, d: one.d ?? THINGS[one.kind].d });
+      if (!here || wish.tell || wish.size || wish.wrong) return { text: roomTalkAnswer(wish, { room: here, named }, how) };
+      // Furniture that only came with the room is nobody's own yet, so it is not in the way.
+      if (wish.fit && fresh) return { kind: wish.fit.kind, text: roomplanAnswer(wish, here, how).replace(" Here is the room to scale.", "") };
+      if (wish.fit) { const item = make(here, wish.fit.kind, asked(wish.fit)); return { kind: wish.fit.kind, text: roomTalkAnswer(wish, { room: here, named, fits: THINGS[item.kind].flat ? !!fitsIn(here, item) : !!findSpot(here, item), bare: !!fitsIn(here, item) }, how) }; }
+      if ((wish.away || wish.turn) && wish.kind && !here.items.some(({ kind }) => kind === wish.kind) || wish.undo && !had) return { text: roomTalkAnswer(wish, { room: here, named, done: false }, how) };
+      if (wish.turn && !wish.kind && picked === null) picked = here.items.at(-1)?.id ?? null; const turned = wish.turn ? wish.kind ?? thing()?.kind : null; if (wish.away && !wish.kind && picked === null) return { text: roomTalkAnswer(wish, { room: here, named, done: false }, how) };
+      const pick = picked; if (!root.open) this.open(); picked = pick; carry(wish); if (wish.save) ui.save.click();
+      const after = room(), first = after && troubles(after).find(({ kind }) => kind !== "window"), trouble = !first ? "" : first.kind === "over" ? `${nameOf(first.a)} and ${nameOf(first.b).toLowerCase()} are in the same place, outlined in red.` : `${nameOf(first.a)} stands where the door opens.`;
+      return { kind: wish.things?.at(-1)?.kind ?? turned ?? "", text: roomTalkAnswer(wish, { room: after, named: after ? titleOf(kept.rooms, after).toLowerCase() : "", trouble, kind: turned, done: JSON.stringify(after) !== before }, how) };
+    },
     /** Words spoken while the page is open. @returns whether they were for the plan */
     hear(text) { if (!root.open) return false; const wish = hearRoomplan(text, { region: host.region }); if (!wish || wish.fit) return false; carry(wish); return true; },
   };
