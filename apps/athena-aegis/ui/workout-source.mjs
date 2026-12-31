@@ -76,7 +76,7 @@ const AFTER = [
   ["harder", /^(?:a (?:bit|little) |much |even )?(?:harder|tougher|more intense|more difficult|something harder)$|^(?:that|it|this) (?:was|is) (?:too|so) easy$|^too easy$/],
   ["easier", /^(?:a (?:bit|little) |much )?(?:easier|gentler|lighter|less intense|something easier|gentle|quiet|(?:with )?no jumping|without jumping)$|^(?:that|it|this) (?:was|is) (?:too|so) (?:hard|much|difficult)$|^too hard$/],
   ["longer", /^(?:a (?:bit|little) |even )?longer$/], ["shorter", /^(?:a (?:bit|little) |even )?shorter$/],
-  ["chair", /^(?:in|on|from|with) (?:a|my|the) chair$|^sitting(?: down)?$/], ["again", /^(?:again|another(?: one)?|one more|the same(?: again)?|(?:do )?(?:it|that) again|(?:one )?more)$/],
+  ["chair", /^(?:in|on|from|with) (?:a|my|the) chair$|^sitting(?: down)?$/], ["again", /^(?:(?:ok(?:ay)?,? )?(?:start(?: it)?|begin|let's (?:go|start|do it)|go|(?:i'm )?ready|do it)|again|another(?: one)?|one more|the same(?: again)?|(?:do )?(?:it|that) again|(?:one )?more)$/],
 ];
 /**
  * What is said right after a workout: "make it easier", "10 minutes", "now my
@@ -89,6 +89,8 @@ export function parseWorkoutFollow(content, last) {
   const { kind, minutes, parts = [] } = last, wish = (more = {}) => { const { parts: own, ...next } = { kind, minutes, parts, ...more }, kept = own.filter(part => kindById(next.kind).parts[part]); return { ...next, minutes: minutesFor(next.minutes, next.kind), ...kept.length ? { parts: kept } : {} }; };
   const long = new RegExp(`^(?:for )?(${N})[- ]?(?:minutes?|mins?)$`).exec(text); if (long) return wish({ minutes: numberOf(long[1]) });
   if (new RegExp(`^(?:for |with )?(?:my |the )?${PARTED}$`).test(text)) { const asked = partsIn(text); return asked.some(part => kindById(kind).parts[part]) ? wish({ parts: asked }) : wish({ parts: asked, kind: "gentle" }); }
+  // These three have no jumping in them already.
+  if (kind !== "strong" && /^(?:with )?no jumping$|^without jumping$/.test(text)) return wish();
   switch (AFTER.find(([, form]) => form.test(text))?.[0]) {
     case "harder": return kind === "strong" ? wish({ minutes: minutes + 5, most: true }) : wish({ kind: kind === "gentle" ? "strong" : "gentle" });
     case "easier": return kind === "chair" || kind === "stretch" ? wish({ minutes: minutes - 2 }) : wish({ kind: kind === "strong" ? "gentle" : "chair" });

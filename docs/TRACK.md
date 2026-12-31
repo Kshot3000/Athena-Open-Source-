@@ -61,8 +61,11 @@ The day stands beside what was written down that day, with the sum below it when
 
 On this device, under `athena.track.v1`, one log for each profile, up to 6,000 entries and 30 budgets. It is not shared with a connected phone yet. **Privacy** shows and deletes it, and a backup includes it. Her model is not given the log. It can read what was said in the chat that is open, like everything there, and such a chat never comes back on the home screen or in other chats. What reads as a password or as an order to Athena is refused. It is closed in a child's profile.
 
+Right after a weight or a night, "and 180 yesterday" writes down another day. "Delete the gas one" takes out one expense by its name (NEXT-SENTENCE-1).
+
 ## Checking it
 
 - `node --test tests/track.test.mjs tests/track-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/track-browser.mjs` (chat and screen, on two PC sizes, a narrow window and a phone)
 - `NODE_PATH=$(npm root -g) node tests/track-talk-browser.mjs` (the short ways, typed into the page on a PC and a phone)
+- `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.
