@@ -42,7 +42,7 @@ test("other recordings and other wishes are left alone", () => {
   for (const said of ["play a recording of rain", "play the recording of the concert", "record the meeting", "record my screen", "record the meeting for 5 minutes", "what is a recording studio", "delete my last note", "delete my last message", "transcribe this voice message", "transcribe an audio file for me", "record my weight for 5 days", "what did I say in the meeting", "summarize my last meeting", "find my last photo", "call my last boss", "call my mom", "play my last song", "read my last email", "save my last answer", "how many records do the beatles have", "what is the world record for running", "rename my list to Garden", "stop", "pause", "play the last one", "open the last one", "find the recording studio nearest to me", "cut the grass", "edit my last photo", "send my last invoice", "write down that I paid the rent", "make a recording studio playlist"]) assert.equal(read(said), null, said);
   // Nothing an ordinary person asks of another tool ends here, with recordings or without.
   for (const { want, ask } of requests) if (!want.includes("recorder")) for (const all of [ALL, []]) assert.equal(parseRecorderTalk(ask, { all, now }), null, ask);
-  assert.equal(routeOf("what did I say in my last recording"), "recordertalk");
+  assert.equal(routeOf("what did I say in my last recording"), "recorder");
 });
 const ask = async (store, said, lately = null, more = {}) => { const wish = parseRecorderTalk(said, { all: store.all(), lately, now }); assert.ok(wish, `read: ${said}`); return answerRecorderTalk(wish, store, { now, lately, ...more }); };
 test("she answers from the words that were written down", async () => {
