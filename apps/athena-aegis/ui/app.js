@@ -6051,7 +6051,12 @@ function prepareModel(){
   const {webTools,views,openTools}=toolOffers();
   const continuity={memory:sentNotes=memoryPromptNotes(state.memory,{keep:sentNotes}),moment:momentLabel(new Date())};
   prepareQwen(state.mode,state.reasoning.level,{tools:state.shared.length>0||state.writeShared.length>0||webTools||views||openTools,webTools,views,openTools,continuity,quick:state.quickReplies})
-    .then(helper=>{if(state.preparedFor===brain){state.quickHelper=helper;renderQuickReplies();}})
+    .then(({quick,read})=>{
+      if(state.preparedFor!==brain)return;
+      state.quickHelper=quick;renderQuickReplies();
+      // READ-ON-1: "hey" right after she opens stops the reading. It goes on once she has answered (refreshStatus), not at the next real question.
+      if(!read)state.preparedFor="";
+    })
     .catch(()=>{/* she still answers; the first answer is just slower */});
 }
 function renderQuickReplies(){
@@ -6948,6 +6953,7 @@ async function sendMessage(options={}){
       if(id!==state.requestSeq)return;
       if(!quick)onStreamEvent(t,id,{kind:"reset"});
     }
+    if(!quick&&!task)state.preparedFor=state.model.model;// Her instructions are read with this question.
     for(let step=0;!task&&!quick;step++){
       if(state.agentCancelled)throw new Error("Generation cancelled");
       const offer=agentOn&&canContinueAgent(exchanges)&&!(platform==="android"&&searchFirst&&step>0);
