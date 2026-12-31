@@ -45,6 +45,18 @@ try {
   await page.locator("#solar button", { hasText: "Saturn" }).first().click(); assert.equal(await on(page), true);
   await page.keyboard.press("Escape"); assert.equal(await on(page), false); assert.equal(await page.isVisible("#solar"), false); assert.equal(await page.getAttribute("#olympus", "data-view"), "home");
 
+  // With motion on, the orb takes its time to fly home, and the light goes the whole way with it.
+  const moving = await app.open({ viewport: { width: 1396, height: 889 } });
+  await moving.page.waitForTimeout(800); await openPage(moving.page, "explore"); await moving.page.click("#tour-start"); await moving.page.waitForSelector("#tour:popover-open");
+  await moving.page.waitForFunction(() => {
+    const middle = node => { const { x, y, width, height } = document.querySelector(node).getBoundingClientRect(); return [x + width / 2, y + height / 2]; };
+    const orb = middle("#oly-touch"), now = performance.now(), still = window.orbWas?.at.every((n, i) => Math.abs(n - orb[i]) < 1);
+    if (!still) window.orbWas = { at: orb, since: now };
+    if (now - window.orbWas.since < 1500) return false;
+    return middle("[data-tour=light]").every((n, i) => Math.abs(n - orb[i]) < 6);
+  }, null, { timeout: 15000 });
+  await moving.shot("pc-from-explore"); await moving.context.close();
+
   // A real button pressed ends it, and stays where it leads.
   await openPage(page, "explore"); await page.click("#tour-start"); await page.click('.oly-tab[data-group="learn"]');
   assert.equal(await on(page), false); assert.equal(await page.getAttribute("#olympus", "data-group"), "learn");
@@ -66,7 +78,14 @@ try {
   await context.close();
 
   // A narrow window: no view that would cover the tour, no stars that are not there.
-  const phone = await app.open({ ...PHONE, reducedMotion: "reduce" }); await openPage(phone.page, "explore"); await phone.shot("phone-explore"); await phone.page.click("#tour-start");
+  const phone = await app.open({ ...PHONE, reducedMotion: "reduce" }); await openPage(phone.page, "explore"); await phone.shot("phone-explore");
+  // SHORT-PAGES-1: two cards stand side by side, so nobody scrolls through forty screens.
+  const cards = await phone.page.evaluate(() => {
+    const seen = [...document.querySelectorAll(".ability-box")].filter(node => node.checkVisibility() && !node.closest(".oly-set")).map(node => node.getBoundingClientRect());
+    return { pairs: seen.filter((box, i) => i && Math.abs(box.top - seen[i - 1].top) < 2).length, count: seen.length, wide: document.documentElement.scrollWidth - innerWidth, long: Math.max(...[...document.querySelectorAll(".oly-pages, .oly-page")].map(node => node.scrollHeight)) / innerHeight };
+  });
+  assert.ok(cards.count > 60 && cards.pairs > cards.count * .4, `two in a row: ${JSON.stringify(cards)}`); assert.ok(cards.wide <= 0); assert.ok(cards.long < 18, `Explore is ${cards.long.toFixed(1)} screens long`);
+  await phone.page.click("#tour-start");
   assert.deepEqual(await walk(phone.page, phone.shot, "phone"), ["home", "ask", "explore", "day", "yours", "end"]); assert.deepEqual(phone.errors, []); await phone.context.close();
   console.log("Tour proof passed");
 } finally { await app.close(); }

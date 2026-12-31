@@ -71,6 +71,7 @@ const PRESSED = "button,a,input,textarea,select,summary,label,[role=switch],[rol
 
 /**
  * @param host.show    opens a place: "home", a page, or the view "solar"
+ * @param host.ready   reads the view "solar" ahead, so it is there when its turn comes
  * @param host.roomy   whether a full-screen view stands beside the tabs
  * @param host.speak   says these texts and answers "done", "stopped" or "silent"
  * @param host.look    turns her eyes to a point on the screen
@@ -106,13 +107,23 @@ export function createTour(root, host) {
   function follow() {
     for (const timer of timers) clearTimeout(timer);
     // A page settles and the orb flies home: the light goes with them.
-    timers = [0, 120, 400, 900].map(wait => setTimeout(aim, wait));
+    // Coming from a page it takes her longer than a second, so look on until it rests.
+    let last = "", still = 0;
+    const look = () => {
+      aim();
+      const box = stops[at] && lit(stops[at])?.getBoundingClientRect(), now = box ? [box.x, box.y, box.width, box.height].map(Math.round).join() : "";
+      still = now === last ? still + 1 : 0; last = now;
+      if (still >= 4 || ++looks > 30) clearInterval(looking);
+    };
+    let looks = 0;
+    const looking = setInterval(look, 200);
+    timers = [...[0, 120, 400, 900].map(wait => setTimeout(aim, wait)), looking];
   }
   async function go(to, { alone = false } = {}) {
     const mine = ++turn, stop = stops[to], last = to === stops.length - 1, text = host.phone && stop.phone || stop.text;
     host.hush();
     at = to;
-    host.show(stop.at);
+    const opening = host.show(stop.at);
     if (stop.beside.length) lit(stop)?.scrollIntoView({ block: "center", behavior: "instant" });
     root.dataset.stop = stop.id;
     $("title").textContent = stop.title;
@@ -127,13 +138,18 @@ export function createTour(root, host) {
     follow();
     // A view takes the keyboard when it opens; the tour takes it back.
     next.focus({ preventScroll: true });
+    // The first time, a view is read before it opens. Whoever went on meanwhile is not called back.
+    if (opening?.then) void opening.then(() => {
+      if (mine === turn) { follow(); next.focus({ preventScroll: true }); }
+      else host.show(at < 0 ? "home" : stops[at].at);
+    });
     if (!host.aloud()) return;
     const said = await host.speak([stop.title, text]);
     // While she speaks the tour goes on by itself, until someone takes over.
     if (mine === turn && said === "done" && !last && (alone || to === 0)) timers.push(setTimeout(() => { if (mine === turn) void go(to + 1, { alone: true }); }, 700));
   }
   function start() {
-    host.show("home");
+    host.show("home"); host.ready?.();
     if (!root.matches(":popover-open")) root.showPopover();
     root.dataset.on = doc.documentElement.dataset.touring = "";
     at = -1; taken = true;
