@@ -13,20 +13,26 @@ export const PRACTICE = Object.freeze(["What should I cook for my friends tomorr
 
 const between = globalThis.requestIdleCallback ? run => requestIdleCallback(run, { timeout: 2000 }) : run => setTimeout(run, 40);
 
+// A pattern is first run as it is written and only built for speed at its second use, so each sentence is read twice.
+const ROUND = [...PRACTICE, ...PRACTICE];
+
+const SHORT = 6;
+
 /** @param {Function[]} readers each is called with one sentence; what it answers is ignored
  *  @returns {Promise<number>} how many have practised */
-export function warmUp(readers, wait = between) {
+export function warmUp(readers, wait = between, clock = () => performance.now()) {
   return new Promise(done => {
     let at = 0;
-    const next = deadline => {
-      // As many as fit before the next picture, one at the least.
+    const next = () => {
+      // One sentence for one reader at a time, and as many of those as nobody can see.
+      const began = clock();
       do {
-        if (at >= readers.length) return done(at);
-        // A pattern is first run as it is written and only built for speed at its second use, so each sentence is read twice.
+        const reader = readers[Math.floor(at / ROUND.length)];
+        if (!reader) return done(readers.length);
         // A reader that can't cope with practice still gets its chance with the real thing.
-        try { for (const words of [...PRACTICE, ...PRACTICE]) readers[at](words); } catch { /* it is only practice */ }
+        try { reader(ROUND[at % ROUND.length]); } catch { /* it is only practice */ }
         at++;
-      } while (deadline?.timeRemaining?.() > 4);
+      } while (clock() - began < SHORT);
       wait(next);
     };
     wait(next);

@@ -12,8 +12,9 @@ test("every reader practises, each sentence twice, and one that fails stops nobo
   assert.equal(done, 3);
   assert.deepEqual(heard, ["a", "b"].flatMap(name => [...PRACTICE, ...PRACTICE].map(words => [name, words])));
   // Between two pictures as many as fit, and one when there is no time at all.
-  let rounds = 0; const left = [9, 9, 0, 0]; await warmUp([() => {}, () => {}, () => {}, () => {}], run => { rounds++; queueMicrotask(() => run({ timeRemaining: () => left.shift() ?? 0 })); });
-  assert.equal(rounds, 3);
+  let rounds = 0, now = 0; const all = PRACTICE.length * 2, count = run => { rounds++; queueMicrotask(run); };
+  await warmUp([() => {}, () => {}], count, () => 0); assert.equal(rounds, 1, "quick ones go together");
+  rounds = 0; await warmUp([() => {}, () => {}], count, () => now += 9); assert.equal(rounds, all * 2 + 1, "a slow one goes alone");
 });
 
 test("each reader a question passes is on the list that practises", () => {
