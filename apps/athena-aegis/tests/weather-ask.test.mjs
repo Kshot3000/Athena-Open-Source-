@@ -7,6 +7,7 @@ import { followWeather, parseWeatherAsk } from "../ui/weather-ask.mjs";
 import { weatherAnswer } from "../ui/weather-words.mjs";
 import { daysAsked, parseWeather, weatherWords } from "../ui/now-feeds.mjs";
 import { parseRoutineCommand } from "../ui/routines.mjs";
+process.env.TZ = "UTC"; // The degrees follow the owner's clock; this one names no country.
 
 const AT = new Date(2026, 11, 22, 11), DENVER = { name: "Denver", region: "Colorado", country: "United States", code: "US" };
 // Tuesday 22 December 2026, 11 AM in Denver: rain from 3 to 8 PM, snow on Friday.

@@ -46,6 +46,12 @@ async function run(size, options) {
   await tap(part("back")); await stage("shelf"); await page.waitForFunction(() => document.querySelectorAll("#books .book-cover img").length === 5); await shot(`${size}-shelf`); await inside("shelf"); await tap(part("tofind")); await stage("find"); await found(); assert.match(await page.textContent("#books [data-free=g2701]"), /On your shelf/);
   // The second time it is here already, also after a restart.
   const before = calls.filter(([command]) => command === "library_book").length; await page.reload(); await page.waitForTimeout(1200); await say("open Moby Dick"); await stage("read"); assert.equal(calls.filter(([command]) => command === "library_book").length, before); await tap(part("close"));
+  // "Next chapter" in the chat, before the book has come and after its page was closed.
+  if (size === "pc") {
+    const chapter = async () => { const before = await text("place"); await say("next chapter"); await page.waitForFunction(was => { const now = document.querySelector("#books [data-book=place]").textContent; return now && now !== was; }, before); await page.waitForTimeout(600); return text("place"); };
+    await say("find books by Jane Austen"); await found(); await tap(part("close")); await say("open the first one"); await page.waitForTimeout(200); await tap(part("close"));
+    const one = await chapter(), name = await text("title"); assert.match(await page.textContent(".message:last-of-type"), /Here is/); await tap(part("close")); assert.notEqual(await chapter(), one); assert.equal(await text("title"), name); await tap(part("close"));
+  }
   // Something is being read now, so the menu opens the shelf.
   await openAbility(page, "nav-books"); await stage("shelf");
   // A textbook without a file opens its page.

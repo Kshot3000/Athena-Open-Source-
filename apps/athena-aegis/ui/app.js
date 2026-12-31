@@ -195,6 +195,7 @@ import { readySet } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
 import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext } from "./page-next.mjs";
+import { piecesNext, sheetNext } from "./studio-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
 import { hearWheel, parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
@@ -6191,7 +6192,20 @@ function watchSays(wish){
   if(wish.do==="often")return `I look at “${name}” ${often[watch.every]}, while Athena is running.${watch.state==="paused"?" Right now it is paused.":""}`;
   return "";
 }
-const HAS_NEXT=new Set(["metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
+/** STUDIO-TALK-1: "make the rent 1400", "what's the total", "make it shorter", about what is in the Studio. */
+function studioNext(content,t,tell){
+  const work=studio.work,sheet=work?.kind==="sheet"&&work.pieces[0]?.state==="done"?work.pieces[0].sheet:null;
+  if(!work||studio.busy||!sheet&&!["slides","document"].includes(work.kind))return false;
+  if(/^(?:please )?(?:undo(?: (?:that|it|the last (?:one|change)))?|(?:take|put) (?:that|it) back)[.! ]*$/i.test(content))return studio.undo()&&tell("Taken back.");
+  const wish=sheet?sheetNext(content,{title:work.title,sheet}):piecesNext(content,work);if(!wish)return false;
+  if(wish.answer!==undefined){if(wish.sheet||wish.title||wish.drop!==undefined)studio.revise(wish,"Changed. Say “undo” to take it back.");return tell(wish.answer);}
+  if(state.model.state!=="ready"||state.recapping)return false;
+  const changing=studio.change(wish.change,sheet?null:wish.at);if(!changing)return false;
+  tell(`I'm changing “${work.title}”.`);const message=t.messages.at(-1);
+  void changing.then(done=>{message.content=done?`I changed “${work.title}”. Look it over in the Studio. Say “undo” and it is as before.`:`The change to “${work.title}” is not finished. ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});
+  return true;
+}
+const HAS_NEXT=new Set(["studio","metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
 const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(viewLately.has(last)||skyAbout.has(last)||HAS_NEXT.has(last.source));};
 /** @returns true when it was answered, a whole question for the readers after this one, or false */
 async function viewNext(content,t,options,draft){
@@ -6200,6 +6214,7 @@ async function viewNext(content,t,options,draft){
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
   const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView}[last.source];
   if(page&&!await awake(page,t,draft))return true;
+  if(last.source==="studio")return studioNext(content,t,words=>tell(words,null));
   if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}

@@ -10,6 +10,7 @@ import { parseWorldRequest } from "../ui/world-brief.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
 import { badgeLook } from "../ui/now-draw.mjs";
 import * as F from "./now-fixtures.mjs";
+process.env.TZ = "UTC"; // The degrees follow the owner's clock; this one names no country.
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const text = value => typeof value === "string" ? value : JSON.stringify(value);

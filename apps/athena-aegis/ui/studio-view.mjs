@@ -557,6 +557,27 @@ export function createStudio(root, host) {
     root.removeAttribute("data-browse"); const to = work, last = work.pieces.length + (work.kind === "slides" ? 1 : 0);
     return add(about).then(() => { if (work === to && !busy) { at = last; render(); } return to.pieces.at(-1).state === "done"; });
   }
+  // STUDIO-TALK-1: what the owner says about it in the chat. The last change can be taken back.
+  let earlier = null;
+  const held = () => { earlier = { work, title: work.title, pieces: structuredClone(work.pieces), at }; };
+  function shows(line) { stopTalk(); showing = false; if (!root.open) root.showModal(); root.removeAttribute("data-browse"); say(line); keep(); render(); }
+  /** A new sheet, a new name, or one slide or section less. False while she is writing. */
+  function revise({ sheet, title, drop }, line = "Changed.") {
+    if (busy || !work) return false; held();
+    if (sheet) work.pieces[0].sheet = sheet; if (title) work.title = title;
+    if (drop !== undefined) { work.pieces.splice(drop, 1); at = Math.max(0, Math.min(at, pieces() - 1)); }
+    shows(line); return true;
+  }
+  /** One piece, or all of them, written again the way it was asked. Null when there is nothing to change. */
+  function change(words, only = null) {
+    const list = work && !busy && !painted(work.kind) ? (only === null ? work.pieces : [work.pieces[only]]).filter(piece => piece?.state === "done") : []; if (!list.length) return null;
+    held(); shows("Rewriting…"); const mine = ++job, to = work; let failed = 0;
+    return working(mine, async () => { for (const piece of list) { at = work.kind === "slides" ? work.pieces.indexOf(piece) + 1 : work.pieces.indexOf(piece); await writePiece(piece, mine, words); if (mine !== job) return; if (piece.state !== "done") failed++; keep(); } say(failed ? "Not all of it could be changed." : "Changed."); }).then(() => work === to && !busy && !failed && mine === job);
+  }
+  function undo() {
+    if (busy || !earlier || earlier.work !== work) return false;
+    work.title = earlier.title; work.pieces = earlier.pieces; at = Math.min(earlier.at, pieces() - 1); earlier = null; shows("Taken back."); return true;
+  }
   /** VIDEO-1: "make it move". Null when no finished picture is open. */
   function move() {
     const piece = work?.kind === "picture" && !busy ? work.pieces[at] : null;
@@ -587,5 +608,5 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, take, extend, move, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, take, extend, move, revise, change, undo, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
 }

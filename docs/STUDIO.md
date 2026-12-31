@@ -28,6 +28,22 @@ device: the local model writes, the app draws and saves.
   for cutting, music and her voice.
 - The last 12 are kept on this device until you delete them.
 
+## Going on by talking
+
+Right after the Studio made something, the next sentence is about it
+(STUDIO-TALK-1, `ui/studio-talk.mjs`).
+
+- A sheet: "make the rent 1400", "we spent 550 on groceries", "add pets 50",
+  "add 25 to pets", "remove insurance", "add a column for due dates", "biggest
+  first", "what's the total", "how much is left", "what costs the most". Fixed
+  rules do these, no model, so the sums are right.
+- Slides and documents: "remove the last slide", "make slide 2 simpler", "make it
+  shorter", "translate it into Spanish", "call it Mountains of Fire", "how many
+  slides are there". What needs writing goes to her model, piece by piece.
+- "Undo" takes the last change back.
+
+A cover letter is not a Studio document: she writes it in the chat, as a letter.
+
 ## How it works
 
 - `ui/studio-source.mjs`: recognises the request, writes the prompts, reads
