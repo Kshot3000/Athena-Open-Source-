@@ -23,6 +23,8 @@ pub struct Lexicon {
 
 /// Capitals that are said letter by letter although they also make a word.
 const SPELLED: &[&str] = &["AARP", "ACLU", "ALS", "ASPCA", "COO", "EMF", "EMS", "EST", "ETA", "LAX", "LED", "NAACP", "SEC", "UCLA", "UPS", "USAF", "USDA", "WHO"];
+/// Letters also where every word is in capitals: "WE SAW IT ON TV".
+const ALWAYS_LETTERS: &[&str] = &["AM", "PM", "TV", "CD", "DVD", "ATM", "USB", "URL", "ID", "PDF", "FBI", "CIA", "IRS", "DIY", "RSVP", "ETA", "AKA", "USA", "UK", "UPS", "GPS", "SUV", "BBQ", "CEO", "PC"];
 /// Two capitals are an abbreviation (AI, US, IT, TV), but not these.
 const SHORT_WORDS: &[&str] = &["AN", "AS", "AT", "BE", "BY", "DO", "GO", "HE", "IF", "IN", "IS", "ME", "MY", "NO", "OF", "OH", "OK", "ON", "OR", "SO", "TO", "UP", "WE"];
 /// Short forms whose full stop does not end anything.
@@ -273,6 +275,8 @@ impl Lexicon {
                         let part = match part { "feet" if one => "foot", "hertz" => part, _ if one => part.strip_suffix('s').unwrap_or(part), _ => part };
                         push_word(&mut out, &self.word(part));
                     }
+                    // "3 oz. cheese": the full stop belongs to the short form.
+                    if at(i) == '.' && at(i + 1) == ' ' && at(i + 2).is_lowercase() { i += 1; }
                 } else if TITLES.contains(&small.as_str()) && at(i) == '.' {
                     let name_next = at(i + 1) == ' ' && at(i + 2).is_uppercase();
                     let street = small == "st" && !name_next;
@@ -280,11 +284,13 @@ impl Lexicon {
                     if at(i + 1) == ' ' && (name_next || at(i + 2).is_alphanumeric()) { i += 1; }
                 } else if small == "a" && at(i) == ' ' && at(i + 1).is_alphanumeric() && (w == "a" || out.is_empty() || out.ends_with(['.', '?', ' '])) {
                     // "a dog", not "ay dog"; the letter in "vitamin A" stays.
-                    push_word(&mut out, "ɐ");
+                    // "A plus" and "A minus" are grades.
+                    let next: String = chars[i + 1..].iter().take_while(|c| c.is_alphabetic()).collect();
+                    push_word(&mut out, if w == "A" && matches!(next.as_str(), "plus" | "minus") { LETTERS[0] } else { "ɐ" });
                 } else if let Some(said) = senses.other(start).and_then(|reading| self.other(&reading)) {
                     push_word(&mut out, &said);
                 } else {
-                    push_word(&mut out, &self.word(if loud && !matches!(w.as_str(), "AM" | "PM") { &small } else { &w }));
+                    push_word(&mut out, &self.word(if loud && !ALWAYS_LETTERS.contains(&w.as_str()) { &small } else { &w }));
                 }
             } else {
                 let inside = i > 0 && chars[i - 1].is_alphanumeric();
@@ -296,6 +302,8 @@ impl Lexicon {
                         let scale = match at(i + 1) { 'C' => "celsius", 'F' => "fahrenheit", _ => "" };
                         if !scale.is_empty() && !at(i + 2).is_alphanumeric() { push_word(&mut out, &self.word(scale)); i += 1; }
                     }
+                    // "on Main St., then": one pause, not two.
+                    '.' if matches!(at(i + 1), ',' | ';' | ':') => {}
                     '.' | '!' | '?' | ',' | ';' | ':' => { while out.ends_with(' ') { out.pop(); } out.push(if c == '!' { '.' } else { c }); out.push(' '); }
                     '—' | '–' => { while out.ends_with(' ') { out.pop(); } out.push_str(", "); }
                     // An aside is set off by two short pauses; "item(s)" and "f(x)" are not asides.

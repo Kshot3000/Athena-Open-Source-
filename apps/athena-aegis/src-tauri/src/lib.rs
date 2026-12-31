@@ -87,6 +87,7 @@ mod hub;
 mod went_online;
 mod speech_lexicon;
 mod speech_plain;
+mod speech_short;
 mod speech_sense;
 mod speech_letters;
 mod meaning;
