@@ -2,6 +2,8 @@
 
 A calendar on paper, for a whole year or for one month, with your own photos, birthdays and holidays. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Wall calendar** under **Create**.
 
+Then in the chat, right after it: "start on Monday", "only January", "print it" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Make me a calendar for next year", "Make a 2027 calendar"
 - "Print a calendar for January", "Print a blank calendar for next month"
 - "Make a photo calendar", "Make a calendar with this photo" with a photo in the chat

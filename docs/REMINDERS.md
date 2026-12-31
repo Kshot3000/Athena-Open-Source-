@@ -2,6 +2,8 @@
 
 Say "remind me at 5pm to call Sam", "set a timer for 10 minutes" or "wake me at 7". Athena repeats the exact time she understood. "What are my reminders?" lists them, and "cancel the reminder about Sam" removes one. They are kept on this device only.
 
+Said without the word timer: "I need to focus for 25 minutes", "let me take a 20 minute nap", "I'm putting a pizza in for 18 minutes" (PLAIN-WISH-1, `ui/plain-wish.mjs`).
+
 Times and days can be said the everyday way: "at half past 3", "in an hour and a half", "on 28 December at 5pm", "the day after tomorrow", "tomorrow 3pm". A day she can't pin down ("next week at 5") is asked about, never taken as today. "Cancel my timer", "turn off my alarm" and "delete my 5pm reminder" work too; if several match, she asks which one. The rules are in `ui/reminder-times.mjs`.
 
 **She asks for what is missing (REMIND-ASK-1, 2026-12-23).** A reminder without a time used to be refused with a line under the Ask bar. Now she asks in the chat, and the next message is the answer:

@@ -5,6 +5,8 @@ you can look away from the screen. A person of light on the page does what you
 do. Say "count my squats" or "count 20 push-ups", or open **Rep counter** under
 My day. The camera starts only when you press **Turn on camera**.
 
+Then in the chat, right after it: "do 3 sets of 10", "now squats", "again", "stop" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 ## What she counts
 
 | Exercise | Stand or lie | One is |

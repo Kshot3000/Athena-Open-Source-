@@ -203,3 +203,8 @@ test("on a phone she says that she cannot look, and only about files", () => {
   for (const said of ["show my downloads", "find my resume", "tidy my downloads", "open the file I just downloaded"]) assert.match(phoneFiles(said), /can't look through the files on this phone/, said);
   for (const said of ["open Spotify", "find me a recipe", "show me photos of cats", "where are my keys"]) assert.equal(phoneFiles(said), "", said);
 });
+
+test("start over and start on Monday name no program", () => {
+  for (const said of ["start over", "start again", "start on Monday", "start with the first one"]) assert.equal(parsePcRequest(said), null, said);
+  assert.ok(parsePcRequest("open Notepad")); assert.ok(parsePcRequest("start Overwatch"));
+});

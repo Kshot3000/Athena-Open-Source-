@@ -8,6 +8,8 @@ open-source God's Eye View project and shares its CesiumJS engine:
   retain the upstream MIT license text and copyright notices, per
   that license. See `THIRD_PARTY_NOTICES.md`.
 
+Then in the chat, right after it: "and Rome", "zoom in", "what's the weather there", "what time is it there" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 ## Athena's twist on top
 
 - Athena's Greek-goddess theme and presence; home stays the close-up

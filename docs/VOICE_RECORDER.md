@@ -2,6 +2,8 @@
 
 "Record a voice note", "record a voice memo called Shopping", "play my last recording", "transcribe this voice message", "take the noise out of my last recording", or Explore, My day, **Voice recorder**. On the PC and the phone.
 
+Then in the chat, right after it: "stop", "play it back", "save it" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 ## What it does
 
 - **Record**: the microphone opens, the sound is drawn as it comes in, and what was said is written down during the pauses. Pause and go on as often as you like. One recording can be an hour long.

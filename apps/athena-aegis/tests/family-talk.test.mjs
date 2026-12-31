@@ -44,3 +44,8 @@ test("ordinary talk stays ordinary talk", () => {
   // Nothing at all while the tree was not spoken of.
   assert.equal(parseFamilyTalk("my mom is Linda Cole", createFamily(), null), null);
 });
+
+test("everybody told before the owner's name is kept, and who is in it", () => {
+  const family = talk([["add my mom Linda", /What is your name\?$/], ["and my dad Robert", /What is your name\?$/], ["my sister is Amy", /What is your name\?$/], ["Dana Cole", /Linda as your mother, Robert.* as your father and Amy/], ["and my dad Robert is sick", null], ["and my mom Linda called", null]], { owner: "" });
+  assert.equal(names(family).length, 4);
+});

@@ -7,6 +7,19 @@ import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 
 const TALKS = {
+  sky: [["is Jupiter up", /Jupiter/], ["when does it set", /^Jupiter sets/], ["what about Mars", /Mars/]],
+  body: [["show me the heart", /^Heart/], ["what does it do", /^Heart: /], ["and the lungs", /^Lungs/]],
+  wallcal: [["make a wall calendar for 2027", /^Here is your calendar for 2027/], ["start on Monday", "The weeks start on Monday now."], ["only January", /^Here is January 2027/]],
+  solitaire: [["let's play solitaire", /^Here is a game/], ["undo", "There is nothing to take back yet."], ["give me a hint", /./], ["new game", "Here is a new game."]],
+  crossword: [["let's do a crossword", /^Here is a crossword/], ["make it easier", /^Here is a small crossword/], ["give me a hint", "There is a letter for you."], ["a new one", /./]],
+  guess: [["let's play guess the word", /^I have a word/], ["I give up", /^The word is [A-Z]{5}\.$/], ["again", "Here is another word."], ["is it crane", "I put CRANE in for you."]],
+  jigsaw: [["let's do a jigsaw puzzle", /^Choose a picture/], ["more pieces", /^\d+ pieces\./]],
+  songbook: [["show me the sheet music for twinkle twinkle", /^Here is Twinkle/], ["slower", "Slower."], ["a bit higher", "One step higher."], ["play it", "Here it is."], ["stop", /^Stopped\.$|^It isn't playing/]],
+  draw: [["open the whiteboard", /^The whiteboard is open/], ["undo", "There is nothing to take back yet."], ["zoom in", "Larger."]],
+  recorder: [["record my voice", /^I.m recording/, 3000], ["play it back", /./], ["save it", /./]],
+  prompter: [["open the teleprompter", /^Here is the teleprompter/], ["slower", "Slower."], ["bigger text", "Put your words there first."]],
+  tuner: [["tune my guitar", /^Play one string/], ["now the low E", /^Just play it/], ["it's a ukulele", /^Play one string/], ["stop", "I stopped listening."]],
+  words: [["what does ephemeral mean", /^ephemeral/], ["give me a synonym", /^Other words for ephemeral/], ["and gregarious", /^gregarious, adjective/], ["how do you pronounce it", /^gregarious is said/]],
   metronome: [["start a metronome at 90", /90 beats a minute/], ["faster", /100 beats a minute/], ["3 4 time", /100 beats a minute/], ["stop it", "Stopped."]],
   beats: [["make a beat", /^Here is your beat/], ["make it 120", /120 beats a minute/], ["add a clap", /120 beats a minute/], ["stop", "Stopped."]],
   sudoku: [["let's play sudoku", /^Here is a sudoku/], ["make it harder", /^Here is a medium sudoku/], ["give me a hint", /^Look at/], ["a new one", /^Here is a sudoku/]],
@@ -33,15 +46,15 @@ const TALKS = {
   cook: [["pancake recipe", /Pancakes/], ["double it", /4 cups flour/], ["how many eggs", /^4 eggs\.$/], ["start cooking", /^Let's cook/], ["next", /^Step 1 of 3: Whisk/], ["next", /^Step 2 of 3/], ["how long is that", /2 minutes/], ["go back a step", /^Step 1 of 3/], ["add the ingredients to my shopping list", /4 cups flour, 4 eggs and 3 cups milk/], ["save this recipe", /is in the Studio/]],
 };
 const RECIPE = "# Pancakes\n\nServes 4\n\n## Ingredients\n- 2 cups flour\n- 2 eggs\n- 1 1/2 cups milk\n\n## Instructions\n1. Whisk the flour, eggs and milk in a bowl.\n2. Pour the batter into a hot pan and cook for 2 minutes.\n3. Flip and cook for 1 minute more. Serve warm.";
-const app = await launch(process.argv[2] ?? "/tmp/follow-on", { answer: asked => /full recipe/.test(JSON.stringify(asked)) ? RECIPE : "ASKED HER MODEL" });
+const app = await launch(process.argv[2] ?? "/tmp/follow-on", { answer: asked => /full recipe/.test(JSON.stringify(asked)) ? RECIPE : "ASKED HER MODEL", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 try {
-  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "greeting", "qr", "graph", "sudoku", "book"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(async ([name, talk]) => {
+  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "crossword", "songbook", "greeting", "qr", "graph", "sudoku", "book"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(async ([name, talk]) => {
     const { context, errors, say, lastReply, shot, page } = await app.open({ ...options, timezoneId: "America/Chicago", reducedMotion: "reduce" });
-    for (const [words, want] of talk) {
+    for (const [words, want, wait] of talk) {
       await page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });
       const count = await page.locator("#messages .message").count(); await say(words);
       await page.waitForFunction(count => document.querySelectorAll("#messages .message").length > count + 1 && !/^One moment/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent), count);
-      const got = (await lastReply()).trim(); if (typeof want === "string") assert.equal(got, want, words); else assert.match(got, want, words);
+      const got = (await lastReply()).trim(); if (typeof want === "string") assert.equal(got, want, words); else assert.match(got, want, words); if (wait) await page.waitForTimeout(wait);
     }
     if (name === "qr") assert.equal(await page.evaluate(() => /sunny123|rainy456/.test(document.querySelector("#messages").textContent + JSON.stringify(localStorage))), false, "no wifi password in the chat or in storage");
     await shot(`${size}-${name}`); assert.deepEqual(errors, []); await context.close();

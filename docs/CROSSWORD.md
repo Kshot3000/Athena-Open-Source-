@@ -2,6 +2,8 @@
 
 Crosswords in three sizes, and one for every day that is the same on every device. Ask for it in the chat, by voice or by typing, or open **Crossword** under **Play**. On the PC and on the phone, with no internet.
 
+Then in the chat, right after it: "give me a hint", "make it easier", "next clue", "check my letters", "a new one" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Give me a crossword", "Today's crossword", "A big crossword puzzle", "A mini crossword"
 - In the app's other languages too: "Hazme un crucigrama", "Gib mir ein Kreuzworträtsel". The words and clues are in English, and the page says so.
 

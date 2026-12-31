@@ -20,11 +20,11 @@ const TAIL = /(?:,? (?:please|for me|thanks|thank you|too|as well|also))+$/i;
 const whole = source => new RegExp(`^(?:${source})$`, "i");
 const THE = "(?:the |my |some |our )?", THING = "([a-z][\\w' -]{1,40}?)";
 const SIZE = "((?:about |around )?(?:\\d[\\w:. -]*?|(?:an? |one |two |three |four |five |six |seven |eight |nine |ten |twelve |fifteen |twenty |thirty |forty |half )[\\w -]*?)(?: ?(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)))";
-const NEW = "(?:(?:set|start|add|make|give me|do|put on) )?(?:me )?(?:(?:another|a second|a third|one more|an extra|a new|a different)(?: one| timer)?,? )?";
+const NEW = "(?:(?:set|start|add|make|give me|do|put on) )?(?:me )?(?:(?:another|a second|a third|one more|an extra|a new|a different)(?: one| timer)?,? |one (?=for ))?";
 
 const ONE_MORE = whole(`${NEW}(?:for )?${SIZE}(?: timer)?(?: for| on) ${THE}${THING}`);
 const THING_THEN = whole(`${NEW}(?:for |the )${THE}${THING},?(?: for| at)? ${SIZE}`);
-const PLAIN_MORE = whole(`(?:(?:set|start|make|give me|do) )?(?:me )?(?:another|a second|one more|a new)(?:(?: one| timer)(?: for|,)?| for) ${SIZE}`);
+const PLAIN_MORE = whole(`(?:(?:set|start|make|give me|do) )?(?:me )?(?:(?:another|a second|one more|a new)(?:(?: one| timer)(?: for|,)?| for)|one for) ${SIZE}`);
 const LEFT_ON = whole(`how (?:long|much (?:more )?(?:time|longer)|many (?:more )?minutes)(?: is| are|'s| does| do)?(?: there)?(?: left| to go| remaining)?(?: on| for| until| till| in| before)? ${THE}${THING}(?: (?:has|have|is|are|got))?(?: left| to go| done| ready| need)?|how(?:'s| is| are) ${THE}${THING}(?: (?:doing|coming(?: along)?|going|looking))|when(?:'s| is| are| will)? ${THE}${THING}(?: be)? (?:done|ready|finished)|(?:is|are) ${THE}${THING} (?:done|ready|finished)(?: yet)?`);
 const MORE_FOR = whole(`(add|give|put|take)(?: another| an extra)? (${SPAN})(?: more| extra| off)? (to|on|onto|for|off|from) ${THE}${THING}`), GIVE_MORE = whole(`give ${THE}${THING} (?:another |an extra )?(${SPAN})(?: more| extra| longer)?`);
 const DO_TO = whole(`(stop|cancel|pause|resume|restart|end|kill|turn off|delete|clear) ${THE}${THING}(?: one)?`);

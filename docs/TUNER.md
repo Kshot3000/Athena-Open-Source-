@@ -2,6 +2,8 @@
 
 Athena listens to an instrument, says which string is being played and which way to turn it, and marks each string in gold once it is right. Ask in the chat, by voice or by typing, or open **Tuner** under **Play**. On the PC and on the phone, with no internet.
 
+Then in the chat, right after it: "now the low E", "it's a ukulele", "stop" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Tune my guitar", "My ukulele is out of tune", "Guitar tuner"
 - "Tune my guitar to drop D", "Tune my guitar half a step down"
 - "What note is this", "What note am I singing"

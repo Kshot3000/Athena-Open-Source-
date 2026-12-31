@@ -5,6 +5,8 @@ Say "show me the human body", "show me the heart", "where is the pancreas" or
 also opens from the menu and from its own orb. It works offline and uses no
 language model.
 
+Then in the chat, right after it: "what does it do", "and the lungs", "take it apart" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 ## Using it
 
 - The buttons show everything, or only muscles, bones, blood vessels, brain and
