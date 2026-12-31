@@ -76,3 +76,11 @@ test("a button that is pressed, or that a mouse rests on, has its page read; one
   const table = /readSoon\(document,\{([^}]+)\}/.exec(app)[1].split(",").map(each => each.trim().split(":").at(-1));
   assert.deepEqual([...table].sort(), PAGES.map(({ name }) => name).sort(), "a new page is in the list in app.js");
 });
+
+test("a question is under way until the page it opens was read", () => {
+  // Spoken words that reached nobody end the talk. With "void" sendMessage was over while the page was still
+  // being read, so "open the graphs", said aloud, switched the microphone off (2026-12-31).
+  const waits = [...app.matchAll(/async function (\w+)\(/g)].filter(hit => /await awake\(/.test(app.slice(hit.index, app.indexOf("\n}\n", hit.index)))).map(hit => hit[1]);
+  assert.ok(waits.length > 12);
+  assert.deepEqual(waits.filter(name => new RegExp(`(?<!await |function )\\b${name}\\(`).test(app.slice(app.indexOf("async function viewNext("), app.indexOf("DIAGRAM-1", app.indexOf("async function sendMessage("))))), []);
+});
