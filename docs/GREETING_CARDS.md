@@ -8,6 +8,8 @@ Athena makes a card with a painted front and words inside, to send as a picture 
 
 "Write a card for my mom" and "What do I write in a card for my boss" still get the words alone, in the chat. When the request tells something about the person ("who loves golf"), her model writes, also in the chat.
 
+Say the rest in the chat (PAGE-NEXT-1, `ui/page-next.mjs`): "change the message to Have a wonderful day!", "make it funny", "another message", "sign it from Kim", "make it blue", "put balloons on it", "print it", "save it".
+
 ## The page
 
 - Eighteen occasions, eight painted fronts, and an own photo on the front if wanted.

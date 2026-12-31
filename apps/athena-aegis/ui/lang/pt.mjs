@@ -9707,6 +9707,8 @@ export default {
   "Up to 60 choices fit on the wheel.": "Cabem até 60 opções na roleta.",
   "Here is the wheel. Write what goes on it, one to a line, and press Spin.": "Aqui está a roleta. Escreva o que vai nela, um por linha, e aperte Girar.",
   "It is on the wheel now.": "Já está na roleta.",
+  "It is off the wheel now.": "Não está mais na roleta.",
+  "Everyone is back on the wheel.": "Todos estão de volta na roleta.",
   "The wheel is turning.": "A roleta está girando.",
   "The wheel stopped at {}.": "A roleta parou em {}.",
   "The names and choices on your spinning wheel": "Os nomes e as opções da sua roleta",

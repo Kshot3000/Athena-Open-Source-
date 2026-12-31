@@ -100,8 +100,23 @@ export function createCardsView(root, host) {
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.card);
   root.style.setProperty("--card-shape", String(WIDE / H)); drawList();
 
-  return {
-    get isOpen() { return root.open; },
+  /**
+   * PAGE-NEXT-1: what was said about this card in the chat. @returns her words, or null when there is no card
+   */
+  function change(wish) {
+    if (!card) return null; let told = "";
+    if (wish.words !== undefined) { card.own = card.words = wish.words; told = `Inside it says now: “${wish.words}”`; }
+    else if (wish.title !== undefined) { card.title = wish.title; card.titled = true; told = `The front says now: “${wish.title}”`; }
+    else if (wish.name !== undefined) { card.name = wish.name; if (card.words !== card.own) card.words = texts(); told = `It is for ${wish.name} now.`; }
+    else if (wish.from !== undefined) { card.from = wish.from; told = `It is signed: ${wish.from}.`; }
+    else if (wish.tone) { const has = tonesOf(card.kind, language); if (!has.includes(wish.tone)) return "I have no other words of that kind for this card. You can write your own inside."; choose({ tone: wish.tone }); told = `It says now: “${card.words}”`; }
+    else if (wish.more) { if (wordsFor(card, language).length < 2) return "I have no other words for this card. You can write your own inside."; choose({ turn: card.words === card.own ? card.turn : card.turn + 1 }); told = `It says now: “${card.words}”`; }
+    else if (wish.design) { const all = Object.keys(DESIGNS); card.design = wish.design === "next" ? all[(all.indexOf(card.design) + 1) % all.length] : wish.design; told = `The front shows this now: ${DESIGNS[card.design].name}.`; }
+    else if (wish.save || wish.print) { api.open(); (wish.save ? ui.save : ui.print).click(); return wish.save ? "Saving it as a picture." : "I'm making a page of it to print. Fold it twice, and it is a card."; }
+    api.open(); if (wish.words !== undefined || wish.from !== undefined || wish.tone || wish.more) turn(true); return told;
+  }
+  const api = {
+    change, get isOpen() { return root.open; },
     /** @param wish what parseCardRequest found: a new card. With nothing, the card that was begun goes on. */
     open(wish = {}) {
       if (!card || wish.kind) begin(wish);
@@ -111,4 +126,5 @@ export function createCardsView(root, host) {
       if (ready) start(); else Promise.race([Promise.all(FONTS.map(font => document.fonts.load(font))), new Promise(done => setTimeout(done, 2500))]).then(start, start);
     },
   };
+  return api;
 }

@@ -4,7 +4,7 @@
  * poster-logic.mjs, so the saved poster is the one on the screen. Posters and
  * photos stay while the app runs, and nothing of them is stored or sent.
  */
-import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, colorOf, fitting, fontOf, forgetWidths, isEmpty, newId, newPoster, paintPoster, paintThing, redesign, reshape, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
+import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, colorOf, fitting, fontOf, forgetWidths, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 
 const GOLD = "#f1cc74", STEPS = 60, MARGIN = 22, PAGES = Object.freeze({ letter: [612, 792], a4: [595.28, 841.89] });
@@ -166,8 +166,30 @@ export function createPosterView(root, host) {
   root.addEventListener("close", () => { say(""); chosen = null; });
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.stage);
 
-  return {
-    get isOpen() { return root.open; }, get begun() { return !!poster; },
+  /** PAGE-NEXT-1: what was said about this poster in the chat. @returns her words, "" for something it does not hold, or null when there is none */
+  async function change2(wish) {
+    if (!poster) return null; const at = role => poster.things.find(thing => thing.role === role && "text" in thing); let told = "", do_ = null;
+    if (wish.set) {
+      const { more, ...said } = wish.set, fit = fitting(poster.design, said); if (more) fit.details = [fit.details ?? (writtenOn(poster).details || ""), more].filter(Boolean).join("\n"); if (!Object.keys(fit).every(at)) return "This design has no place for that. Press “Words” on the page to add it.";
+      if (Object.hasOwn(fit, "details") && !Object.hasOwn(said, "details") && !more) fit.details = [writtenOn(poster).details, fit.details].filter(Boolean).join("\n");
+      do_ = () => { for (const [role, text] of Object.entries(fit)) { const thing = at(role); thing.text = text; settle(thing); } }; told = `It says now: ${Object.values(fit).join(", ").replace(/\n/g, ", ")}.`;
+    } else if (wish.swap) {
+      const [from, to] = wish.swap, form = new RegExp(`(?<![\\p{L}\\d])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "giu"), hits = poster.things.filter(thing => "text" in thing && thing.text.search(form) >= 0); if (!hits.length) return "";
+      const like = found => /^\p{Lu}/u.test(found) ? to.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase()) : to; do_ = () => { for (const thing of hits) { thing.text = thing.text.replace(form, like); settle(thing); } }; told = `It says ${like(from.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase()))} now.`;
+    } else if (wish.size) {
+      const thing = at(wish.size[0]) ?? at("title"); if (!thing?.text.trim()) return "That is not on it."; await api.open(); const by = wish.size[1], shown = one => layWords(one, one.caps ? one.text.trim().toLocaleUpperCase() : one.text.trim(), ruler(ruling, one.font)).size, now = shown(thing), next = resized(thing, poster, by, now * by);
+      if (by > 1 && shown(next) < now * 1.04) return "There is no more room for it here. Make the words shorter, or press them on the poster to move them.";
+      do_ = () => Object.assign(thing, next); told = by > 1 ? "It is bigger now." : "It is smaller now.";
+    }
+    else if (wish.palette) { do_ = () => { poster.palette = wish.palette; }; told = `The colors are ${translate(PALETTES[wish.palette].name)} now.`; }
+    else if (wish.shape) { do_ = () => { poster = reshape(poster, wish.shape, { paper }); for (const thing of poster.things) settle(thing); }; told = `Its shape now: ${translate(SHAPES[wish.shape].name)}.`; }
+    else if (wish.drop) { const thing = at(wish.drop); if (!thing?.text.trim()) return "That is not on it."; do_ = () => { thing.text = ""; delete poster.rest[wish.drop]; }; told = "It is off the poster."; }
+    else if (wish.undo) { if (!before.length) return ""; await api.open(); undo(); return "Taken back."; }
+    else if (wish.save || wish.print) { await api.open(); (wish.save === "picture" ? ui.saveImage : ui.save).click(); return wish.print ? "I'm making a page of it. Open the file to print it." : "Saving it."; }
+    await api.open(); change("", do_); return told;
+  }
+  const api = {
+    change: change2, get isOpen() { return root.open; }, get begun() { return !!poster; },
     /** @param wish what parsePosterRequest found, and the photo of the chat as `file` */
     async open({ design, texts = {}, file = null } = {}) {
       if (!root.open) root.showModal(); say("");
@@ -177,4 +199,5 @@ export function createPosterView(root, host) {
       if (!root.open) return; if (ui.start.hidden) { for (const thing of poster.things) settle(thing); render(); } else paintList();
     },
   };
+  return api;
 }

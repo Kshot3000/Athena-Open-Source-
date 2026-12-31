@@ -99,8 +99,8 @@ export function hearWheel(content) {
   const more = /^(?:add|put on) (.+?)$/i.exec(text); return more && !/ (?:to|on|in) (?:the|my|our) /i.test(more[1]) && more[1].split(" ").length < 12 ? { add: readList(more[1]) ?? [cleanEntry(more[1])] } : null;
 }
 
-export const wheelAnswer = ({ limits, look, add }, count = 0) => limits ? `Up to ${MOST} choices fit on the wheel.`
-  : look || count < 2 ? "Here is the wheel. Write what goes on it, one to a line, and press Spin."
-    : add ? "It is on the wheel now." : "The wheel is turning.";
+export const wheelAnswer = ({ limits, look, add, out, back, missing }, count = 0) => limits ? `Up to ${MOST} choices fit on the wheel.`
+  : missing ? `“${missing}” is not on the wheel.` : look || count < 2 ? "Here is the wheel. Write what goes on it, one to a line, and press Spin."
+    : out ? "It is off the wheel now." : back ? "Everyone is back on the wheel." : add ? "It is on the wheel now." : "The wheel is turning.";
 /** Written in the chat once it stands still. @param names those it stopped at, in order  @param listed(names) "Anna and Ben" */
 export const stoppedAt = (names, listed) => `The wheel stopped at ${listed(names)}.`;

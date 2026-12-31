@@ -98,7 +98,7 @@ export function hideSecret(text) {
   return at < 0 ? whole : `${whole.slice(0, at)}••••••${whole.slice(at + said.length)}`;
 }
 
-function readRest(rest, wifi) {
+export function readRest(rest, wifi) {
   const said = rest.trim(), says = SAYS.exec(said)?.[1];
   if (says) return { kind: "text", fields: { text: bare(says) } };
   if (quoted(said) && !wifi) { const link = address(quoted(said)); return link ? { kind: "link", fields: { link: quoted(said) } } : { kind: "text", fields: { text: quoted(said) } }; }
@@ -106,7 +106,7 @@ function readRest(rest, wifi) {
   if (wifi || !link && WIFI.test(said)) {
     const password = secretIn(said), open = OPEN.test(said);
     // A name in quotes is that name, whatever words are in it.
-    const before = password ? said.slice(0, said.lastIndexOf(password)) : said, name = /["“]([^"”]+)["”]/.exec(before)?.[1].trim() ?? NAMED.exec(said)?.[1]?.trim() ?? "";
+    const before = password ? said.slice(0, said.lastIndexOf(password)) : said, name = /["“]([^"”]+)["”]/.exec(before)?.[1].trim() ?? NAMED.exec(said)?.[1]?.trim() ?? /\b(?:network|wi-?fi) (?:is )?((?!(?:name|and|with|at|in|for|so|to|guest|password|is)\b)\S+(?: \S+){0,3}?),? (?:and |with )?(?:the )?(?:password|passcode)\b/i.exec(said)?.[1]?.trim() ?? "";
     return { kind: "wifi", fields: { ...(name && { name }), ...(password && { password }), ...(open && { open }) } };
   }
   const email = /[^\s@<>"“]+@[^\s@<>]+\.[a-z]{2,}/i.exec(said)?.[0];
