@@ -100,11 +100,13 @@ export function createGuessView(root, host) {
     get isOpen() { return root.open; },
     /** Privacy deleted the games: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(GUESS_KEY); },
-    /** @param wish {kind} from parseGuessRequest */
-    open({ kind } = {}) {
+    get letters() { return play?.game.word.length ?? 5; }, get word() { return play?.game.word ?? ""; },
+    /** @param wish {kind} from parseGuessRequest, {word} somebody said as a guess, or {skip} for another word */
+    open({ kind, word, skip } = {}) {
       play ??= createGuess({ storage: host.storage, book: host.book, now: host.now });
-      if (KINDS.includes(kind)) play.choose(kind);
+      if (KINDS.includes(kind)) play.choose(kind); if (skip) play.skip();
       typed = ""; if (!root.open) root.showModal(); draw(); ui.board.focus({ preventScroll: true });
+      if (word && !over(play.game)) { typed = word.slice(0, play.game.word.length); draw(); void enter(); }
     },
   };
 }

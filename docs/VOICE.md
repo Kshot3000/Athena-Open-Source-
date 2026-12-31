@@ -454,6 +454,33 @@ takes its fifth of a second to the end. The hearing model drops and adds
 digits in a row of the same one. For numbers, the printed words and the
 length of the sound are the proof.
 
+## Short forms and numbers that are names (SHORT-FORMS-1, 2026-12-31)
+
+312 of her real answers and about 200 lines full of short forms were turned
+into the words she would say, and read. Her everyday answers were right. The
+short forms were not: "Oak Rd." was "Oak odd", "closed Sun." was "closed sun",
+"2x4s" was "two by four seconds", "Boeing 747" was "seven hundred and forty
+seven". `src-tauri/src/speech_short.rs` is now the first step before the rules
+above:
+
+| Written | Said |
+|---|---|
+| 1600 Pennsylvania Ave NW, 405 Oak Dr., Tulsa, OK 74103 | sixteen hundred Pennsylvania Avenue Northwest, four oh five Oak Drive, Tulsa, Oklahoma, each figure of the ZIP |
+| Boeing 747, Room 1204, RTX 4090, I-35 N, a 1099 | seven forty seven, twelve oh four, forty ninety, I thirty five North, ten ninety nine |
+| Mon-Fri 9-5, closed Sun. | Monday to Friday nine to five, closed Sunday |
+| $10-15, $1.5-2 million, 10k steps, 2x4s | ten to fifteen dollars, one point five to two million dollars, ten thousand steps, two by fours |
+| e.g., i.e., approx., incl., max. 10, pp. 5, Ph.D. | for example, that is, approximately, including, maximum ten, pages five, P H D |
+| 1 pt. cream, 10 sq ft, 6 mo. old, a B- | one pint cream, ten square feet, six months old, a B minus |
+| Sgt. Lee, # of people, v2.0.1, 8 PM ET | Sergeant Lee, number of people, version two point zero point one, eight P M Eastern |
+
+A smiley is not read. The full stop of a short form makes no pause in the
+middle of a sentence ("3 oz. cheese"). What only looks like a short form stays:
+"you are apt to slip", "I said no. 7 came", "rest 10 min. 2 more sets", "a 10k
+race", "14k gold", "won Sunday 21-17", "Sing Ave Maria".
+
+Not done: "3M" is read as three million, "the 101" as one hundred and one, and
+"desert me" and "a minute amount" get the wrong one of their two sounds.
+
 ## How fast she speaks (PACE-1)
 
 Her speed is the owner's: "speak slower",

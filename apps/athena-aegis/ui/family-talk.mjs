@@ -50,6 +50,7 @@ function namesIn(text) {
   return out;
 }
 
+const AND_MY = new RegExp(`^(?:(?:and|plus) )+(?=(?:[Mm]y|[Oo]ur) (?:${KIN_WORDS}|${GROUP}) \\p{Lu}[\\p{L}'.-]*(?:(?:,| and)? \\p{Lu}[\\p{L}'.-]*)*(?:,? (?:who was |was )?born .+| too| as well| also)?[.!]*$)`, "u");
 /**
  * What a sentence says about the tree she just spoke of, or null.
  * @param {object} family from createFamily()
@@ -58,7 +59,8 @@ function namesIn(text) {
 export function parseFamilyTalk(content, family, lately) {
   if (!lately || !family) return null;
   const raw = flat(content); if (!raw || raw.length > 260 || /\?\s*$/.test(raw) && !/^(?:who|how|what|when|tell)/i.test(raw.replace(START, ""))) return null;
-  const text = raw.replace(START, "").replace(LEAD, "").replace(END, "").trim(); if (!text) return null;
+  // "And my dad Robert", after somebody else was put in.
+  const text = raw.replace(AND_MY, "add ").replace(START, "").replace(LEAD, "").replace(END, "").trim(); if (!text) return null;
   const { read, me } = family, last = read.person(lately.person) ? lately.person : ""; let m;
   /** One person by name or by "she": an id, null for several, undefined for nobody. */
   const who = words => { const said = flat(words).replace(/'s$/i, ""); if (/^(?:me|i|myself|my)$/i.test(said)) return me || undefined; if (HER.test(said)) { const sex = /^(?:she|her)$/i.test(said) ? "f" : /^(?:he|him|his)$/i.test(said) ? "m" : ""; const near = [...new Set([last, ...lately.recent ?? []])].filter(id => { const one = read.person(id); return one && (!sex || !one.sex || one.sex === sex); }); return near.find(id => id === last || read.person(id).sex === sex) ?? near[0]; } const kin = new RegExp(`^(?:my|our) (${GROUP}|wife|husband|partner|spouse)$`, "i").exec(said), found = (kin ? relatives(family, me, kin[1]) : read.named(said.replace(/^my (?=\p{Lu})/u, ""))).map(({ id }) => id); return found.length === 1 ? found[0] : found.length ? null : undefined; };
@@ -66,6 +68,14 @@ export function parseFamilyTalk(content, family, lately) {
 
   if (lately.pending?.sides) { const said = SIDE.exec(text)?.[1], ids = lately.pending.sides.ids, hit = said && ids.filter(id => read.named(said).some(one => one.id === id) || new RegExp(`^(?:${{ f: "mom|mother|mum|maternal|mama", m: "dad|father|paternal|papa" }[read.person(id).sex] ?? "(?!)"})$`, "i").test(said)); if (hit?.length === 1) return { do: "adds", rows: lately.pending.rows.map(row => ({ ...row, side: hit[0] })) }; }
   if (lately.pending?.rows && !family.size) { m = ME.exec(text); const names = namesIn(m ? m.groups.names : text); if (names?.length === 1) return { do: "me", name: names[0], born: day(m?.groups.born) ?? "", rows: lately.pending.rows }; }
+  // Nobody is in the tree before the owner is, so what was said so far waits with her question.
+  if (lately.pending?.rows && !family.size) {
+    const rows = lately.pending.rows, gone = OUT.exec(text)?.groups.who.toLowerCase();
+    if (BACK.test(text)) return { do: "waits", rows: rows.slice(0, -1) };
+    if (gone && rows.some(row => row.name.toLowerCase().split(" ").includes(gone.split(" ")[0]))) return { do: "waits", rows: rows.filter(row => !row.name.toLowerCase().split(" ").includes(gone.split(" ")[0])) };
+    if (gone && namesIn(gone)?.length === 1 && /^\p{Lu}/u.test(OUT.exec(text).groups.who)) return { do: "nobody", name: OUT.exec(text).groups.who };
+    if (COUNTS.test(text) || EXTREME.test(text)) return { do: "adds", rows: [] };
+  }
   if (BACK.test(text)) return family.canUndo && lately.steps ? { do: "undo", steps: lately.steps } : null;
 
   if (COUNTS.test(text) && family.size) return { do: "count" };
@@ -83,7 +93,7 @@ export function parseFamilyTalk(content, family, lately) {
   }
   if (!family.size && (m = ME.exec(text))) { const names = namesIn(m.groups.names), born = day(m.groups.born); if (names?.length === 1 && born !== null) return { do: "me", name: names[0], born, rows: [] }; }
   for (const [at, shape] of RENAME.entries()) if ((m = shape.exec(text))) { const id = at === 2 ? last : who(m.groups.who), names = namesIn(m.groups.name); if (id && names?.length === 1) return { do: "rename", id, name: names[0], part: /\blast name\b/i.test(text) ? "last" : /\bfirst name\b/i.test(text) ? "first" : "" }; }
-  if ((m = OUT.exec(text))) { const id = who(m.groups.who); if (id) return { do: "out", id }; if (id === null) return { do: "several" }; return null; }
+  if ((m = OUT.exec(text))) { const id = who(m.groups.who); if (id) return { do: "out", id }; if (id === null) return { do: "several" }; return id === undefined && family.size && /^\p{Lu}/u.test(m.groups.who) && namesIn(m.groups.who)?.length === 1 ? { do: "nobody", name: m.groups.who } : null; }
 
   for (const shape of [HAS, ...ADDS]) {
     if (!(m = shape.exec(text))) continue;
@@ -112,14 +122,17 @@ function ageOf(person, me, locale, now) {
   return exact !== null ? `${name} ${person.id === me ? "are" : "is"} ${exact}, born ${on(person.born, locale)}.` : `${name} ${was} born ${on(person.born, locale)}, so ${end - born ? `${end - born - 1} or ${end - born}` : "not one yet"}. With the whole birthday I can say it exactly.`;
 }
 
+/** Questions change nothing, so "undo that" after one is still about the last change. */
+const ASKS = new Set(["count", "extreme", "age", "theirs", "about", "nobody", "several", "who", "no_day"]);
 /**
  * Does it. `lately` in the answer is what the next sentence may lean on.
  * @returns {{ text: string, person: string, lately: object }}
  */
 export function answerFamilyTalk(wish, family, { locale = "en-US", owner = "", now = new Date(), lately = null } = {}) {
-  const recent = [...new Set([lately?.person, ...lately?.recent ?? []])].filter(Boolean).slice(0, 6), told = (text, person = "", more = {}) => ({ text, person, lately: { person, recent, ...more } }), name = id => id === family.me ? "you" : nameOf(family.read.person(id)), room = () => family.kept ? "" : " There is no room to keep this. It is gone when you close Athena.";
+  const recent = [...new Set([lately?.person, ...lately?.recent ?? []])].filter(Boolean).slice(0, 6), told = (text, person = "", more = {}) => ({ text, person, lately: { person, recent, ...(lately?.steps && ASKS.has(wish.do) ? { steps: lately.steps } : {}), ...(lately?.pending?.rows && !family.size ? { pending: lately.pending } : {}), ...more } }), name = id => id === family.me ? "you" : nameOf(family.read.person(id)), room = () => family.kept ? "" : " There is no room to keep this. It is gone when you close Athena.";
   switch (wish.do) {
     case "undo": { let done = 0; while (done < wish.steps && family.undo()) done++; return told("Taken back.", ""); }
+    case "waits": return { ...told(wish.rows.length ? "Taken back. What is your name? Then I put the others in." : "Taken back."), lately: { person: "", pending: { rows: wish.rows } } };
     case "several": return told("There is more than one person with that name in your family tree. Say the whole name.");
     case "who": return told("Who do you mean? Say the name.");
     case "nobody": return told(`I found nobody called ${wish.name} in your family tree.`);
@@ -140,8 +153,10 @@ export function answerFamilyTalk(wish, family, { locale = "en-US", owner = "", n
     default: {
       if (family.size) return addAll(wish.rows, 0);
       // The first one hangs from the owner, so the tree needs their name before.
-      const mine = split(flat(owner)); if (!mine.first) return { ...told("First I need you in the tree. What is your name?"), lately: { person: "", pending: { rows: wish.rows } } };
-      const id = family.start(mine); return addAll(wish.rows.map(row => ({ ...row, at: id })), 1);
+      // Two people said one after the other both wait for that name.
+      const waits = lately?.pending?.sides ? [] : lately?.pending?.rows ?? [], rows = [...waits.filter(row => !wish.rows.some(one => one.name === row.name && one.kin === row.kin)), ...wish.rows];
+      const mine = split(flat(owner)); if (!mine.first) return { ...told("First I need you in the tree. What is your name?"), lately: { person: "", pending: { rows } } };
+      const id = family.start(mine); return addAll(rows.map(row => ({ ...row, at: id })), 1);
     }
   }
   function addAll(rows, before) {

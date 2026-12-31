@@ -70,3 +70,7 @@ test("words that say more, or something else, are left alone", () => {
 test("long and odd messages are read quickly", () => {
   for (const text of ["1 ".repeat(75), "what is the ".repeat(12) + "5", "12.99 + ".repeat(18) + "x", "9".repeat(150)]) { const from = performance.now(); saySum(text); assert.ok(performance.now() - from < 500, text.slice(0, 20)); }
 });
+
+test("fractions the way they are said aloud", () => {
+  all([["which is bigger three eighths or five sixteenths", /3\/8/], ["is half bigger than a third", /./]]);
+});

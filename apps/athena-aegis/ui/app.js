@@ -129,6 +129,8 @@ import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { plainView } from "./everyday-asks.mjs";
 import { quickNext } from "./quick-next.mjs";
+import { plainWish } from "./plain-wish.mjs";
+import { boardNext, bodyNext, crosswordNext, guessNext, jigsawNext, physicsNext, pressNext, repsNext, skyNext, tunerNext, wallcalNext, watchNext, worldNext } from "./press-next.mjs";
 import { parseToldAsk, planTold, toldDays } from "./told.mjs";
 import { parseMusicKind, parseMusicRequest } from "./music-source.mjs";
 import { parseMusicStop } from "./music-until.mjs";
@@ -144,7 +146,7 @@ import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
 import { parseUniverseRequest } from "./universe-source.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
-import { parseBodyRequest } from "./body-source.mjs";
+import { STOPS, parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
 import { parsePlayRequest } from "./instrument-source.mjs";
@@ -199,7 +201,7 @@ import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workou
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
 import { parseRecorderRequest, recorderAnswer } from "./recorder-source.mjs";
-import { answerRecorderTalk, parseRecorderTalk, savedWords } from "./recorder-talk.mjs";
+import { answerRecorderTalk, justRecorded, parseRecorderTalk, savedWords } from "./recorder-talk.mjs";
 import { createRecordings, createSounds } from "./recorder-store.mjs";
 import { metronomeAnswer, parseMetronomeRequest } from "./metronome-source.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
@@ -3463,7 +3465,7 @@ function handleWorldRequest(request,content,t,draft=""){
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
   const message={role:"assistant",content:request.action==="open"?"World view is open.":request.action==="command"?"I'm showing you in World view.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
-  t.messages.push(message);
+  t.messages.push(message);if(request.action==="command")viewLately.set(message,{text:request.text,place:request.place});
   worldReply=request.action!=="brief"?null:{thread:t,message};
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=draft;t.draft=draft;
@@ -4795,7 +4797,7 @@ $("nav-body").addEventListener("click",()=>{closeMenu();anatomy.open();});
 async function handleBodyRequest(request,content,t,options={}){
   if(!await awake(anatomy,t))return;
   const now=new Date(),reply=anatomy.open(request,{tell:true});
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"body"});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"body"});viewLately.set(t.messages.at(-1),request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -4847,7 +4849,7 @@ async function handlePlayRequest(request,content,t,options={}){
 async function handlePhysicsRequest(request,content,t,options={}){
   if(!await awake(physics,t))return;
   const now=new Date(),reply=physics.open(request,{tell:true});
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"physics"});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"physics"});viewLately.set(t.messages.at(-1),request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -5432,13 +5434,13 @@ const wordBook=createBook(),wordSounds=createWordSounds();
 const wordsView=pageLater(()=>import("./words-view.mjs"),({createWordsView})=>createWordsView($("words"),{book:wordBook,sounds:wordSounds,forms:formsOf,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}}));
 $("nav-words").addEventListener("click",()=>{closeMenu();void wordsView.open();});
 // GUESS-WORD-1: a hidden word and six tries. A try is looked up in the same book; a child has no way from here into it.
-const guessView=pageLater(()=>import("./guess-view.mjs"),({createGuessView})=>createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)}));
+const guessView=pageLater(()=>import("./guess-view.mjs"),({createGuessView})=>createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)}),{letters:5,word:""});
 $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 // SUDOKU-1: puzzles made here that never need a guess, and hints that say why.
 const sudokuView=pageLater(()=>import("./sudoku-view.mjs"),({createSudokuView})=>createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{level:undefined});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
 // CROSSWORD-1: crosswords made here from words and clues of her own, and the same one for everybody each day.
-const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name)}));
+const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{kind:"today"});
 $("nav-crossword").addEventListener("click",()=>{closeMenu();crosswordView.open();});
 // SCORES-1: the score of the game on the table, written by saying it or on the page.
 const scores=createScores({storage:deviceStorage()}),listedNames=names=>new Intl.ListFormat(LOCALE).format(names);
@@ -5472,7 +5474,7 @@ $("nav-flash").addEventListener("click",()=>{closeMenu();flashView.open();});
 const solitaireView=pageLater(()=>import("./solitaire-view.mjs"),({createSolitaireView})=>createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)}));
 $("nav-solitaire").addEventListener("click",()=>{closeMenu();solitaireView.open();});
 // JIGSAW-1: a photo of the owner, or a picture of hers, cut into pieces that fit.
-const jigsawView=pageLater(()=>import("./jigsaw-view.mjs"),({createJigsawView})=>createJigsawView($("jigsaw"),{storage:deviceStorage(),tone:name=>tones.play(name)}));
+const jigsawView=pageLater(()=>import("./jigsaw-view.mjs"),({createJigsawView})=>createJigsawView($("jigsaw"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{count:0,sizes:[]});
 $("nav-jigsaw").addEventListener("click",()=>{closeMenu();jigsawView.open();});
 // FAMILY-TREE-1: the owner's family, kept here only. The chat reads it and adds to it.
 const family=createFamily({storage:deviceStorage()});
@@ -5582,7 +5584,7 @@ const law=pageLater(()=>import("./law-view.mjs"),({createLaw})=>createLaw($("law
 $("nav-law").addEventListener("click",()=>{closeMenu();law.open();});
 // PROMPTER-1: talking with her ends when the words begin to roll, or she would answer the speech. Her name still reaches her.
 const promptable=file=>{const t=current();return lastScript(t?.messages,t?.document?documentPlain(t.document):"",file);};
-const prompterView=pageLater(()=>import("./prompter-view.mjs"),({createPrompterView})=>createPrompterView($("prompter"),{storage:deviceStorage(),translate:inLanguage,last:()=>lastScript(current()?.messages),read:wordsOfFile,quiet(){stopTalking();stopMic();if(state.speechStream==="speaking")stopSpeech();}}));
+const prompterView=pageLater(()=>import("./prompter-view.mjs"),({createPrompterView})=>createPrompterView($("prompter"),{storage:deviceStorage(),translate:inLanguage,last:()=>lastScript(current()?.messages),read:wordsOfFile,quiet(){stopTalking();stopMic();if(state.speechStream==="speaking")stopSpeech();}}),{rolling:false});
 $("nav-prompter").addEventListener("click",()=>{closeMenu();prompterView.open();});
 async function handleLawRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
@@ -6160,18 +6162,61 @@ function goThere(to,options={},back=false){
   return true;
 }
 // VIEW-NEXT-1: "and y = 2x + 1", "how big is it", "and Tesla", "faster", "give me a hint", right after the page that showed it.
-const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(viewLately.has(last)||["metronome","beats","sudoku","lesson"].includes(last.source));};
+/** The button of a page, pressed by what was said. A game that was closed opens again where it was. */
+const PRESSED={solitaire:["solitaire","sol",()=>solitaireView.open()],guess:["guess","guess",()=>guessView.open()],crossword:["crossword","cw",()=>crosswordView.open()],jigsaw:["jigsaw","jig",()=>jigsawView.open()],songbook:["songbook","sb",held=>songbookView.open(held?.song?{song:held.song}:{})],
+  draw:["whiteboard","draw",()=>whiteboard.open()],prompter:["prompter","prm",()=>prompterView.open()],reps:["reps","reps",null],sheet:["sheet","sht",()=>sheetView.open()],wallcal:["wallcal","wc",()=>wallcalView.open()],physics:["physics","physics",held=>physics.open(held??{})]};
+async function pressHere(wish,source,held,tell){
+  const [id,data,open]=PRESSED[source],root=$(id),find=name=>root.querySelector(`[data-${data}="${name}"]`),wait=ms=>new Promise(done=>setTimeout(done,ms)),shown=node=>!!node&&!node.disabled&&!node.hidden&&(source==="draw"||source==="sheet"||!node.closest("[hidden]")),silent=source==="songbook";
+  if(!root.open){if(open)void open(held);else return wish.off?tell(wish.off,held,source,silent):false;for(let n=0;n<25&&!shown(find(wish.press));n++)await wait(100);}
+  // On the page that rolls, the same two buttons stand a second time.
+  const rolls=source==="prompter"&&root.dataset.page==="roll",node=find(rolls&&/^(?:slower|faster)$/.test(wish.press)?`roll${wish.press}`:rolls&&wish.press==="start"?"play":wish.press);
+  const on=source==="prompter"&&wish.press==="play"?prompterView.rolling:(node?.getAttribute("aria-checked")??node?.getAttribute("aria-pressed"))==="true";
+  if(wish.want===true||wish.want===false){if(source==="prompter"?on!==wish.want:!shown(node))return tell(wish.off||wish.say,held,source,silent);if(source!=="prompter"&&on===wish.want)return tell(wish.say,held,source,silent);}
+  else if(wish.want==="off"){if(on)return tell(wish.say,held,source,silent);}
+  else if(wish.want&&!node?.textContent.includes(wish.want))return tell(wish.off||wish.say,held,source,silent);
+  if(!shown(node))return tell(wish.off||"That is not possible just now.",held,source,silent);
+  // What the page itself says about it, such as "Letter 3 is A.", is the better answer.
+  const line=find("said"),before=line?.textContent??"";node.click();await wait(0);const after=line?.textContent.trim()??"";
+  return tell(after&&after!==before.trim()&&source!=="wallcal"&&!after.endsWith("…")?after:wish.say,held,source,silent);
+}
+/** "Check it now", "how often do you check": about the page she watches, the newest one. */
+function watchSays(wish){
+  const [watch]=watchRunner.watches;if(!wish)return "";
+  if(!watch){const go=[...$("watch").querySelectorAll("button")].find(node=>node.textContent==="Watch it");if(wish.do==="begin"&&go){go.click();return "I'm watching it. I'll tell you when there is something new.";}return wish.do==="pause"||wish.do==="often"||wish.do==="look"?"I'm not watching it yet. Choose what to wait for and press Watch it.":"";}
+  const name=watch.name,often={hour:"every hour",six:"every 6 hours",day:"once a day"};
+  if(wish.do==="look"){if(watch.state==="paused")watchRunner.pause(watch.id,false);if(!watchRunner.lookNow(watch.id))return state.toolPermissions["web-fetch"]==="deny"?"Web access is set to Deny in Tool permissions. Turn it on first.":"I'm looking at a page right now already.";return `I'm looking at “${name}” now. If there is something new, I'll tell you here.`;}
+  if(wish.do==="pause"){watchRunner.pause(watch.id,true);return `I stopped watching “${name}”. Say “keep watching it” and I go on.`;}
+  if(wish.do==="resume"){watchRunner.pause(watch.id,false);return `I'm watching “${name}” again, ${often[watch.every]}.`;}
+  if(wish.do==="often")return `I look at “${name}” ${often[watch.every]}, while Athena is running.${watch.state==="paused"?" Right now it is paused.":""}`;
+  return "";
+}
+const HAS_NEXT=new Set(["metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
+const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(viewLately.has(last)||skyAbout.has(last)||HAS_NEXT.has(last.source));};
+/** @returns true when it was answered, a whole question for the readers after this one, or false */
 async function viewNext(content,t,options,draft){
   const last=t.messages.at(-1),held=viewLately.get(last);
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,content,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
-  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null}[last.source];
+  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView}[last.source];
   if(page&&!await awake(page,t,draft))return true;
   if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
   if(last.source==="lesson"){const wish=lessonNext(content),words=wish&&lessons.asked(wish);return !!words&&tell(words);}
+  if(last.source==="sky"){const whole=skyNext(content,skyAbout.get(last));if(whole)return whole;}
+  if(last.source==="watch"){const said=watchSays(watchNext(content));return !!said&&tell(said,null,"watch");}
+  if(last.source==="guess"){const wish=guessNext(content,guessView.letters);if(wish?.give)return tell(`The word is ${guessView.word.toUpperCase()}.`);if(wish){tell(wish.word?`I put ${wish.word.toUpperCase()} in for you.`:wish.skip?"Here is another word.":"Here is a word of that length.");guessView.open(wish);return true;}}
+  if(last.source==="crossword"){const wish=crosswordNext(content,crosswordView.kind);if(wish){tell(crosswordAnswer(wish));crosswordView.open(wish);return true;}}
+  if(last.source==="jigsaw"){const wish=jigsawNext(content,jigsawView.count,jigsawView.sizes);if(wish){tell(wish.count?`${wish.count} pieces. Now choose a picture.`:"Choose another picture, or a photo of your own.");jigsawView.open(wish);return true;}}
+  if(last.source==="tuner"){const wish=tunerNext(content);if(wish?.string)return tell("Just play it. I hear by myself which string it is.",null,"tuner",true);if(wish&&"listen" in wish){if(wish.listen!==tunerView.listening){if(!tunerView.isOpen)tunerView.open();$("tuner").querySelector('[data-tuner="listen"]').click();}return tell(wish.listen?"I'm listening.":"I stopped listening.",null,"tuner",true);}if(wish){tell(tunerAnswer(wish.open),null,"tuner",true);tunerView.open(wish.open);return true;}}
+  if(last.source==="reps"&&!childHere){const wish=repsNext(content,held);if(wish){tell(`${repsAnswer(wish.open)}${wish.sets?` That is one set. Say “again” for each of the other ${wish.sets-1}.`:""}`,wish.open);repsView.open(wish.open);return true;}}
+  if(last.source==="wallcal"){const wish=wallcalNext(content,held);if(wish){tell(wallcalAnswer(wish,LOCALE),wish);wallcalView.open(wish);return true;}}
+  if(last.source==="physics"){const wish=physicsNext(content,held);if(wish?.open){handlePhysicsRequest(wish.open,content,t,options);return true;}if(wish)return pressHere(wish,"physics",held,tell);}
+  const drawn=last.source==="draw"?boardNext(content):null;if(drawn){void handleDrawRequest(drawn,content,t,options);return true;}
+  const press=pressNext(content,last.source);if(press)return pressHere(press,last.source,held,tell);
   if(!held)return false;
+  if(last.source==="body"){const now=bodyNext(content,held,STOPS);if(now?.open){handleBodyRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,held);}
+  if(last.source==="world"){const now=worldNext(content,held);if(now?.command){handleWorldRequest({action:"command",text:now.command,place:now.place},content,t,options.keepDraft);return true;}return now?.ask??false;}
   if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
   if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
   if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){await handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
@@ -6217,7 +6262,9 @@ async function sendMessage(options={}){
   const page=goes&&!childHere&&{Models:"models",...(heard?{Files:"files",Folders:"files"}:{})}[goes.name];
   if(page&&goThere(page,options))return;
   if(goes?.pc&&platform==="android"){const ct=current();if(ct){answerLocally(ct,content,PC_ONLY_WORDS,"access",options);return;}}
-  if(goes?.ask)said=goes.ask;
+  // PLAIN-WISH-1: "I need to focus for 25 minutes" and "count down to New Year" name no tool, and one of them does it.
+  const wished=language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
+  if(goes?.ask||wished)said=goes?.ask||wished;
   else if(heard&&language==="en")said=withoutRunUp(said);
   // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
   // lists. Anything else is a question about them, or a change to them.
@@ -6275,7 +6322,8 @@ async function sendMessage(options={}){
   // The chat keeps the sentence without the password.
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
-  if(pageNext&&hasNext(current())&&!screenInput(content).length&&await viewNext(content,current(),options,draft))return;
+  // A sentence such as "when does it set" comes back whole, for the readers below.
+  const viewed=pageNext&&hasNext(current())&&!screenInput(content).length&&await viewNext(content,current(),options,draft);if(viewed===true)return;if(viewed)said=viewed;
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
   const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
@@ -6287,7 +6335,7 @@ async function sendMessage(options={}){
   if(nearWish){const nt=current();if(nt){const file=nearWish.here?photoFile(nt.photo):null;answerLocally(nt,content,nearAnswer(nearWish),"near",options);void nearView.open({file});return;}}
   // WALL-CAL-1: a calendar to print. What is on the owner's own calendar is asked for in other words.
   const wallcalWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseWallcalRequest(said,{photo:!!current()?.photo})??parseWallcalRequest(content,{photo:!!current()?.photo}):null;
-  if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?photoFile(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);wallcalView.open({...wallcalWish,file});return;}}
+  if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?photoFile(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);viewLately.set(wt.messages.at(-1),wallcalWish);wallcalView.open({...wallcalWish,file});return;}}
   // ROOM-PLAN-1: a room and its furniture. "Will a queen bed fit" is worked out from the sizes, for a room that is named with its size or kept.
   const roomWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseRoomplanRequest(content)??parseRoomplanRequest(said):null;
   if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind??""});if(opens)roomplanView.open(wish);return;}}
@@ -6314,7 +6362,7 @@ async function sendMessage(options={}){
   const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(content,true):null;
   if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
-  if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});songbookView.open(songWish);return;}}
+  if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});viewLately.set(gt.messages.at(-1),songWish);songbookView.open(songWish);return;}}
   // The address must arrive as it was typed, so `content` and not `said`.
   const watchWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWatchRequest(content)??parseWatchRequest(said):null;
   if(watchWish){const wt=current();if(wt){handleWatchRequest(watchWish,content,wt,options);return;}}
@@ -6360,7 +6408,7 @@ async function sendMessage(options={}){
   const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?null:familyNow&&parseFamilyTalk(content,family,familyNow);
   if(familyTold||familyWish){const ft=current();if(ft){
     const told=familyTold?answerFamilyTalk(familyTold,family,{locale:LOCALE,owner:ownerNameFromNotes(state.memory)??"",lately:familyNow}):answerFamily(familyWish,family,{locale:LOCALE});
-    answerLocally(ft,content,told.text,"family",options);familyLately.set(ft.messages.at(-1),told.lately??{person:told.person??"",...(told.added?{steps:1}:{}),...(told.sides?{pending:{sides:told.sides,rows:[{...familyWish,at:family.me}]}}:{})});
+    answerLocally(ft,content,told.text,"family",options);familyLately.set(ft.messages.at(-1),told.lately??{person:told.person??"",...(familyNow?.pending?.rows&&!family.size?{pending:familyNow.pending}:{}),...(told.added?{steps:1}:{}),...(told.sides?{pending:{sides:told.sides,rows:[{...familyWish,at:family.me}]}}:{})});
     if(told.open||familyView.isOpen)familyView.open({person:told.person});return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
   if(solitaireWish){const st=current();if(st){answerLocally(st,content,solitaireAnswer(solitaireWish),"solitaire",options);solitaireView.open(solitaireWish);return;}}
@@ -6383,7 +6431,7 @@ async function sendMessage(options={}){
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
   const repsWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRepsRequest(said)??parseRepsRequest(content):null;
-  if(repsWish){const rt=current();if(rt){answerLocally(rt,content,repsAnswer(repsWish),"reps",options);repsView.open(repsWish);return;}}
+  if(repsWish){const rt=current();if(rt){answerLocally(rt,content,repsAnswer(repsWish),"reps",options);viewLately.set(rt.messages.at(-1),repsWish);repsView.open(repsWish);return;}}
   const workoutWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkoutRequest(said)??parseWorkoutRequest(content)??(current()?.messages.at(-1)?.source==="workout"?parseWorkoutFollow(said,workoutView.chosen):null):null;
   if(workoutWish){const wt=current();if(wt){const spoken=(state.voice.autoSpeak||talking())&&!mustBeQuiet();answerLocally(wt,content,workoutAnswer(workoutWish),"workout",{...options,silent:true});workoutView.open(workoutWish,{spoken});return;}}
   // SLOW-SONG-1: before the music, whose own words ("play it") are about what is on.
@@ -6402,7 +6450,7 @@ async function sendMessage(options={}){
   // A document in the chat is what "it" means, unless it is a recording she put there herself.
   const recordLast=current()?.messages.at(-1),recordHere={all:recordings.all(),lately:recorderLately.get(recordLast)??null,live:recorder.listening};
   const recordTold=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&(!current()?.document||current().document.kind==="recording")&&!recordLast?.recordings?.length&&!meeting.live
-    ?parseRecorderTalk(content,recordHere)??parseRecorderTalk(said,recordHere):null;
+    ?parseRecorderTalk(recordLast?.source==="recorder"&&!Object.values(recordHere.lately??{}).some(Boolean)?justRecorded(content):content,recordHere)??parseRecorderTalk(said,recordHere):null;
   if(recordTold){const vt=current();if(vt){
     if(await handleRecorderTalk(recordTold,content,vt,options))return;
     // The words are beside the chat now, and the question is for her model alone.
@@ -6698,7 +6746,7 @@ async function sendMessage(options={}){
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   // "Play Joy to the World": her own music files and the instruments were asked first.
   const songRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSongRequest(asked):null;
-  if(songRequest){const ut=current();if(ut){answerLocally(ut,content,songbookAnswer(songRequest),"songbook",{...options,silent:true});songbookView.open(songRequest);return;}}
+  if(songRequest){const ut=current();if(ut){answerLocally(ut,content,songbookAnswer(songRequest),"songbook",{...options,silent:true});viewLately.set(ut.messages.at(-1),songRequest);songbookView.open(songRequest);return;}}
   // MUSIC-TALK-1: last, so what she can play herself never ends here.
   const wantedMusic=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicWanted(said):null;
   if(wantedMusic){const ut=current();if(ut){handleMusicRequest(wantedMusic,content,ut,options);return;}}

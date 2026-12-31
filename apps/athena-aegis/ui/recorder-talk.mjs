@@ -101,6 +101,13 @@ const ENDING = whole("(?:stop|finish|end|quit)(?: the| this| my)?(?: (?:voice|au
 const YES = /^(?:yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|please do|delete (?:it|them)(?: all)?|yes,? (?:please|do it|go ahead|delete (?:it|them)(?: all)?))$/i, NO = /^(?:no|nope|nah|don't|no,? (?:thanks|thank you|don't|keep (?:it|them))|keep (?:it|them)|cancel|never ?mind|forget it|leave it)$/i, UNDO = /^(?:undo(?: (?:that|it|this))?|take (?:that|it) back|change (?:it|that) back|put (?:it|that) back)$/i;
 const NOT_THAT = /\b(?:meeting|screen|video|song|album|band|music|lecture|interview|podcast|movie|tv|show|call|calls|phone|artists?|studio)\b/i;
 
+/** Right after "record my voice", when none was spoken of yet: "stop" is for the recording, and "play it back" is about the one just made. */
+export function justRecorded(content) {
+  const text = squeeze(String(content ?? "").replace(/[‘’]/g, "'")).replace(TAIL, "").replace(LEAD, ""); if (!text || text.length > 80) return content;
+  if (/^(?:stop|stop it|end|end it|finish(?: it)?|(?:that's|that is) (?:it|all|enough)|(?:i'm |i am )?(?:done|finished))$/i.test(text)) return "stop recording";
+  if (/^(?:pause(?: it)?|hold on|wait)$/i.test(text)) return "pause recording"; if (/^(?:go on|continue|resume|keep going)$/i.test(text)) return "continue recording";
+  return /^(?:play|hear|listen to|save|export|download|delete|send|share|rename|read|transcribe|open|trim|cut) /i.test(text) ? text.replace(/ (?:it|that|this)(?= |$)/i, " my last recording") : content;
+}
 /**
  * @param all the recordings, newest first  @param lately what her last answer was about, when that was a recording: { id?, among?, wish?, sure?, was? }
  * @param live whether one is being recorded  @returns {{ do: string, ref?, ... } | null}
