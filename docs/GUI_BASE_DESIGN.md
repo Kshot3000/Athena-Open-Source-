@@ -914,3 +914,14 @@ full page still covers her. She moves again at once when such a page closes.
   field, never on the cross that closes it.
 - The light of "Show me around" follows what it lights until that rests, and
   the view it opens is read ahead.
+
+## A long chat stays quick (LONG-CHAT-SMOOTH-1, SMOOTH-CHAT-1)
+
+- Messages far outside the view are neither styled nor laid out
+  (`content-visibility` in `olympus.css`). The newest six always are, because a
+  new answer that begins at a guessed height would jump. Read a message with
+  `textContent`: `innerText` is empty where nothing is laid out.
+- The readers of a question practise while nobody is waiting
+  (`ui/warm-up.mjs`): two questions, a wish and something that is only told,
+  each twice, because a browser builds a pattern for speed at its second use.
+  Every new reader in `sendMessage` goes on that list, the costly ones first.

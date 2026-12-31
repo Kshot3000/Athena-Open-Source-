@@ -19,7 +19,7 @@ const halted = [{ role: "user", mode: "athena", ts: new Date(began - 90_000).toI
 const kept = JSON.stringify({ v: 1, savedAt: new Date(began).toISOString(), threads: [{ id: "one-for-everything", title: "One chat for everything", messages }, { id: "halted", title: "Stopped in the middle", messages: halted }] });
 try {
   const { page, errors, say, shot } = await app.open(DESKTOP, { storage: { "athena.keepConversations": "on", "athena.conversations.v1": kept } });
-  const shown = () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].map(node => node.innerText.trim()));
+  const shown = () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].map(node => node.textContent.trim()));
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("athena.conversations.v1")).threads.find(t => t.id === "one-for-everything").messages.map(m => m.content));
   const openIt = async () => { await page.evaluate(() => [...document.querySelectorAll("button")].find(button => /One chat for everything/.test(button.innerText)).click()); await page.waitForFunction(() => document.querySelectorAll("#messages .message").length >= 200); };
   const answered = async count => { await page.waitForFunction(count => document.querySelectorAll("#messages .message").length >= count && document.querySelector("#cancel-chat").hidden, count); await page.waitForTimeout(700); };
