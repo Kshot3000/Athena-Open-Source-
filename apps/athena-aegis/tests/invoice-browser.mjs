@@ -53,6 +53,6 @@ async function proof([size, options]) {
   // An estimate that was taken becomes the next invoice.
   await way("all"); await tap("#invoice .iv-row:nth-child(1) .iv-pick"); await tap("#invoice [data-iv-kind=invoice]"); assert.equal(await page.inputValue(field("number")), "003"); await page.fill(field("to"), "Łucja"); await way("see"); await press("pdf"); await told("A PDF from here cannot hold these letters: Ł"); await inside("letters");
 
-  await press("close"); await page.reload(); await page.waitForTimeout(900); await say("who owes me money"); await page.waitForSelector("#invoice[open]"); assert.equal((await lastReply()).trim(), "2 invoices are unpaid: $1,555.02."); assert.equal(await page.locator("#invoice .iv-row").count(), 3); assert.deepEqual(errors, []); await context.close();
+  await press("close"); await page.reload(); await page.waitForTimeout(900); await say("who owes me money"); await page.waitForSelector("#invoice[open]"); assert.equal((await lastReply()).trim(), "2 invoices are unpaid: $1,555.02. They are: Sarah Lee, $1,284.39; Łucja, $270.63."); assert.equal(await page.locator("#invoice .iv-row").count(), 3); assert.deepEqual(errors, []); await context.close();
 }
 try { for (const one of SIZES) await proof(one); console.log(`Invoices: passes, pictures in ${folder}`); } finally { await app.close(); }
