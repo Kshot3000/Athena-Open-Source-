@@ -893,3 +893,17 @@ With nobody touching her, the home screen draws 30 pictures a second and not
 which kept a phone's processor awake. It now sleeps between two pictures
 (`rest` in `ui/olympus.mjs`), and looks only about twice a second whether a
 full page still covers her. She moves again at once when such a page closes.
+
+## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
+
+- On a phone the cards of a group stand two in a row, with their picture, name
+  and one line. The words to try stand on each tool's own first page. One below
+  the other, *Explore* was forty screens long and is now about fifteen.
+- "What can you do?" names seven things from different corners, never the whole
+  list. "What else can you do?" goes on with what this chat has not heard, and
+  "tell me everything you can do" is still all of it. A new line in
+  `ui/what-can-you-do.mjs` needs nothing else.
+- A window that opens by itself puts the keyboard on its title or its first
+  field, never on the cross that closes it.
+- The light of "Show me around" follows what it lights until that rests, and
+  the view it opens is read ahead.

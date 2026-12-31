@@ -6766,7 +6766,7 @@ async function sendMessage(options={}){
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
   // What most people ask first, answered at once and only with what is here.
   const helpAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseHelpRequest(said):null;
-  if(helpAsked){const ht=current();if(ht){answerLocally(ht,content,helpReply(READY_TOOLS,{child:childHere}),undefined,options);return;}}
+  if(helpAsked){const ht=current();if(ht){answerLocally(ht,content,helpReply(READY_TOOLS,{...helpAsked,child:childHere,told:ht.messages.filter(m=>m.role==="assistant").map(m=>m.content).join("\n")}),undefined,options);return;}}
   // A screen asked for by its name. Her model can open only some of them.
   const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(said,READY_TOOLS):null;
   if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){openNamed(button,line=>answerLocally(st,content,line??`${screenAsked.name} is open.`,undefined,options));return;}}
@@ -7796,6 +7796,7 @@ const olympus=createOlympus($("olympus"),{
 });
 tour=createTour($("tour"),{
   show:place=>place==="home"?olympus.home():place==="solar"?solar.open():olympus.open(place),
+  ready:()=>void solar.ready().catch(()=>{}),
   roomy:()=>matchMedia(BESIDE).matches,child:childHere,phone:platform==="android",
   aloud:()=>state.voice.autoSpeak,speak:texts=>speakInView(texts.map(inLanguage).join(". ")),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
