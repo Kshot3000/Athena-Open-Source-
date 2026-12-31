@@ -52,14 +52,18 @@ export function readAddon(text, taken = []) {
   }
   return Object.freeze({ id, name, about: told, author, version, license, kind, say: Object.freeze(say), uses: Object.freeze({ mind: kind === "view" && wants.mind === true, web: Object.freeze(kind === "view" ? web : []) }), source: kind === "skill" ? body : source });
 }
-/** What it may do, in words, for the owner to agree to. */
-export function abilityWords(addon) {
-  if (addon.kind === "skill") return ["Instructions she follows when you use it. It runs no code."];
-  return ["Runs in a closed box: no files, chats, notes, camera or commands",
-    addon.uses.mind ? "Can ask Athena's own brain questions. It never sees your chats" : null,
-    ...addon.uses.web.map(host => `Can read from ${host}, and what you type in it can go there`),
-    addon.uses.web.length ? null : "Cannot go online"].filter(Boolean);
+/** What it may do, for the owner to agree to: a sign and the words. */
+export function abilitySigns(addon) {
+  if (addon.kind === "skill") return [["read", "Instructions she follows when you use it. It runs no code."]];
+  return [["privacy", "Runs in a closed box: no files, chats, notes, camera or commands"],
+    addon.uses.mind ? ["reasoning", "Can ask Athena's own brain questions. It never sees your chats"] : null,
+    ...addon.uses.web.map(host => ["web", `Can read from ${host}, and what you type in it can go there`]),
+    addon.uses.web.length ? null : ["offline", "Cannot go online"]].filter(Boolean);
 }
+export const abilityWords = addon => abilitySigns(addon).map(([, line]) => line);
+const KNOWN = { "best-hour": "weather", "flash-cards": "flash", "focus-timer": "pace", "kind-no": "mail", "plain-words": "words" };
+/** The picture of an add-on in lists: its own for the ones on Athena's list, else one for its kind. */
+export const addonSign = ({ id, kind }) => Object.hasOwn(KNOWN, id) ? KNOWN[id] : kind === "skill" ? "skills" : "float";
 const numbers = version => version.split(".").map(Number);
 export function newer(a, b) { const [x, y] = [numbers(a), numbers(b)]; for (let at = 0; at < 3; at++) if (x[at] !== y[at]) return x[at] > y[at]; return false; }
 /** Does an update want something the owner has not agreed to? */
