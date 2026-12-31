@@ -115,6 +115,13 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
       if (!live) { assert.match(await page.textContent("#now .now-match"), /Next game.*(?:Tomorrow|Today)/s); assert.doesNotMatch(await page.textContent("#now .now-day"), /Lost/); }
       assert.ok(await page.evaluate(() => [...document.querySelectorAll("#now .now-badge")].every(node => node.scrollWidth <= node.clientWidth + 1)), "letters fit their badge");
     }
+    // SCORES-ROOM-1: days with one game each stand side by side on a PC; on a phone the time stands beside the teams, also on a small one.
+    if (name === "scores") {
+      const games = () => page.evaluate(() => { const box = node => node.getBoundingClientRect(), days = [...document.querySelectorAll("#now .now-day")].map(box), row = document.querySelector("#now .now-games li"), [when, team] = [row.querySelector("p"), row.querySelector("div")].map(box);
+        return { together: days[0].top === days[1].top && days[1].left > days[0].right, beside: when.left >= team.right, cut: [...document.querySelectorAll("#now .now-games :is(li,p,strong)")].filter(node => node.scrollWidth > node.clientWidth + 1).length }; });
+      if (!live) assert.deepEqual(await games(), { together: label === "desktop", beside: label === "phone", cut: 0 }, `${label}: games use the room`);
+      if (label === "phone") { await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(150); if (!live) assert.deepEqual(await games(), { together: false, beside: true, cut: 0 }, "a small phone"); await shot("small-scores"); await page.setViewportSize(options.viewport); await page.waitForTimeout(150); }
+    }
     // The wide forecast and the large lead story are really drawn on a PC.
     if (label === "desktop" && ["weather", "war"].includes(name)) assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#now :is(.now-weather, .now-card[data-big] .now-stories)")).display), "grid", `${name} uses the width`);
     await shot(`${label}-${name}`);

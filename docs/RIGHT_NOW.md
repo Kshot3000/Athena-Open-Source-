@@ -189,6 +189,10 @@ national channel in the US when ESPN names one. "When do they play next?"
 and "do they play tonight?" are answered with the game to come, "did they
 win?" with the last one.
 
+SCORES-ROOM-1: on a wide card days with few games stand side by side, each as
+wide as its games are many. In a narrow card, on a phone and in *Everything*,
+the time stands beside the two teams instead of over them.
+
 A team wears a badge with its letters in its own two colours, never its
 crest, which is the team's mark. `badgeLook()` in `ui/now-draw.mjs` makes
 a middling colour a little deeper until white letters can be read on it,

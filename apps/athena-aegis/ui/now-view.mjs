@@ -313,7 +313,7 @@ export function createNow(root, host) {
     games(data, card) {
       const games = data.items.slice(0, card.limit ?? 12), mixed = new Set(games.map(g => g.league)).size > 1 || !card.big;
       const list = (items, more) => { const out = make("ul", "now-games"); out.append(...items.map(g => gameRow(g, { mixed, ...more }))); return out; };
-      const under = (title, node) => { const part = make("section", "now-day"); part.append(make("h4", "", title), node); return part; };
+      const under = (title, node) => { const part = make("section", "now-day"); part.style.setProperty("--games", String(node.childElementCount)); part.append(make("h4", "", title), node); return part; };
       if (!card.big) return list(games);
       const out = make("div", "now-slate"), main = card.team ? card.main?.(games) || mainGame(games) : null;
       if (!card.team) { out.append(...byDay(games).map(day => under(day.title, list(day.items, { dated: true })))); return out; }

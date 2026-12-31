@@ -130,7 +130,7 @@
 .now-hero .now-chart {height:calc(190*var(--a-px));margin-top:calc(22*var(--a-px))}
 /* Scores */
 .now-slate,.now-day {display:grid;gap:calc(18*var(--a-px));min-width:0}
-.now-day {gap:calc(9*var(--a-px))}
+.now-day {gap:calc(9*var(--a-px));align-content:start}
 .now-day h4 {margin:0;font-size:var(--a-type-small);font-weight:600;color:#a9c0cf}
 .now-games {display:grid;gap:calc(8*var(--a-px));grid-template-columns:repeat(auto-fill,minmax(calc(230*var(--a-px)),1fr))}
 .now-games li {border-radius:calc(12*var(--a-px));background:#04101e8c;border:1px solid #62e5ff1c;padding:calc(10*var(--a-px)) calc(12*var(--a-px));display:grid;gap:calc(7*var(--a-px));align-content:start}
@@ -143,6 +143,27 @@
 .now-games small {font-size:var(--a-type-small);color:#8fa9ba;font-variant-numeric:tabular-nums}
 .now-games b {font-size:var(--a-type-lead);min-width:calc(30*var(--a-px));text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .now-games [data-won] :is(strong,b) {color:#fff;font-weight:700}
+.now-games p span::first-letter {text-transform:uppercase}
+/* SCORES-ROOM-1: days with few games stand side by side, as wide as their games are many, so every card is one width. */
+@container (min-width:30em) {
+ .now-slate {--cols:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(18*var(--a-px)) calc(8*var(--a-px))}
+ .now-slate>* {grid-column:1/-1}
+ .now-slate>.now-day {grid-column:span min(var(--games),var(--cols))}
+ @supports (grid-template-columns:subgrid) {
+  .now-slate>.now-day {grid-template-columns:subgrid}
+  .now-day>* {grid-column:1/-1}
+  .now-day>.now-games {grid-template-columns:subgrid}
+ }
+}
+@container (min-width:46em) {.now-slate {--cols:3;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (min-width:62em) {.now-slate {--cols:4;grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* In a narrow card the time stands beside the two teams, not over them: half as many games again fit in sight. */
+@container (max-width:29.99em) {
+ .now-games li {grid-template-columns:minmax(0,1fr) calc(88*var(--a-px));column-gap:calc(12*var(--a-px));align-items:center;padding-block:calc(9*var(--a-px))}
+ .now-games li>div {grid-column:1}
+ .now-games li>p {grid-area:1/2/3/3;align-self:stretch;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding-left:calc(12*var(--a-px));border-left:1px solid #62e5ff1f;line-height:1.35}
+ .now-games li>p span {max-width:100%;overflow-wrap:break-word}
+}
 .now-badge {flex:none;display:inline-grid;place-items:center;min-width:calc(46*var(--a-px));height:calc(28*var(--a-px));padding:0 calc(5*var(--a-px));border-radius:calc(9*var(--a-px));font-size:max(12px,calc(12.5*var(--a-px)));font-weight:700;line-height:1;color:var(--ink);background:var(--fill);border:1.5px solid var(--edge)}
 .now-badge[data-big] {width:calc(104*var(--a-px));height:calc(104*var(--a-px));padding:0;border-width:calc(3*var(--a-px));border-radius:50%;font-size:calc(32*var(--a-px));box-shadow:0 0 0 calc(5*var(--a-px)) #050b1466,0 calc(14*var(--a-px)) calc(34*var(--a-px)) #0009,inset 0 calc(14*var(--a-px)) calc(26*var(--a-px)) #ffffff1f}
 .now-badge[data-big][data-long] {font-size:calc(24*var(--a-px))}
