@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SCORE, SOUNDS_KEY, createTones } from "../ui/tones.mjs";
+import { REST_AFTER, SCORE, SOUNDS_KEY, createTones } from "../ui/tones.mjs";
 
 function rig(options = {}) {
   const heard = [], kept = new Map(), gains = [];
@@ -14,7 +14,7 @@ function rig(options = {}) {
   const clock = { time: 0 }, state = { quiet: false };
   const storage = options.storage ?? { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
   const tones = createTones({ storage, quiet: () => state.quiet, makeContext: () => context, now: () => clock.time });
-  return { tones, heard, kept, gains, clock, state, wires };
+  return { tones, heard, kept, gains, clock, state, wires, context };
 }
 
 test("the wake confirmation honours mute and stays out of the speech fade", () => {
@@ -121,4 +121,22 @@ test("language playback owns the music fade until the latest phrase ends", async
   state.speechStream = "idle";
   stopLanguage();
   assert.equal(levels.at(-1), false);
+});
+
+test("SOUND-REST-1: the sound card is let go in silence, and the next tone is heard at once", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { tones, heard, clock, context } = rig();
+  const asked = [];
+  context.suspend = async () => { asked.push("suspend"); context.state = "suspended"; };
+  context.resume = async () => { asked.push("resume"); context.state = "running"; };
+  const [name] = Object.keys(SCORE).filter(name => name !== "wake"), longest = Math.max(...Object.values(SCORE).flat().map(({ at, rise, fade }) => at + rise + fade));
+  assert.ok(REST_AFTER / 1000 > longest + 3, "no tone and no echo is cut off");
+  assert.ok(tones.play(name));
+  t.mock.timers.tick(REST_AFTER - 1); assert.deepEqual(asked, []);
+  t.mock.timers.tick(1); assert.deepEqual(asked, ["suspend"]);
+  const before = heard.length; clock.time = 60_000;
+  assert.equal(tones.play(name), true); assert.ok(heard.length > before); assert.deepEqual(asked, ["suspend", "resume"]);
+  // One that the device itself holds back still stays silent.
+  context.state = "suspended"; clock.time = 120_000;
+  assert.equal(tones.play(name), false);
 });

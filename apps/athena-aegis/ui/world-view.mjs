@@ -1066,7 +1066,9 @@ export function createWorld(dialog, deps) {
   });
   for (const name of ["layers", "events"]) $(`${name}-tab`).addEventListener("click", () => { dialog.dataset.panel = dialog.dataset.panel === name ? "" : name; renderTabs(); });
   const renderTabs = () => { for (const name of ["layers", "events"]) $(`${name}-tab`).setAttribute("aria-expanded", String(dialog.dataset.panel === name)); };
-  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); clearTimeout(again); clearTimeout(looking); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, restAfter()); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
+  // Closed while the Earth was still being made, it went on drawing for as long as the app was open.
+  function still() { globe?.stop(); clearTimeout(resting); resting = setTimeout(() => { if (!dialog.open) globe?.rest(); }, restAfter()); }
+  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; still(); clearTimeout(again); clearTimeout(looking); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
   globalThis.addEventListener("online", () => setTimeout(retry, 1500));
   document.addEventListener("visibilitychange", () => { if (!dialog.open) return; if (document.hidden) globe?.stop(); else globe?.start(); });
   function renderVoice() {
@@ -1087,7 +1089,7 @@ export function createWorld(dialog, deps) {
  }
     renderVoice(); renderLayers(); renderList(); renderTime(); renderTabs();
     await ready();
-    if (!dialog.open) return;
+    if (!dialog.open) { still(); return; }
     globe?.start();
     for (const l of LAYERS) if (layers.get(l.id).on) void load(l.id);
   }

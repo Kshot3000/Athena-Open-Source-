@@ -415,6 +415,12 @@ Proof: `tests/ask-part-browser.mjs`.
   are in `ui/find-things.mjs`: a name beats a word beside it, a word beats what
   was said in a chat, and technical tools come last. One slip in a word is
   forgiven when nothing else fits.
+- FIND-MEANT-1: a word with one everyday meaning leads there, whatever else has
+  it in its name: "word" is Writer, not "Guess the word". Such words stand in
+  `MEANT`; the whole name of a thing still beats them. Check new pages with the
+  words of somebody who does not know the name.
+- A line out of view is not styled or laid out (`content-visibility`), so
+  opening Find costs what the screen shows, not what the list holds.
 - The first line is the best match, stands on a lighter ground, and Enter opens
   it. A chat opens at the place that was found, which glows once.
 - Nothing is a dead end: "Ask Athena" at the end of the list sends what was
@@ -954,6 +960,14 @@ beginning and end of each movement stand in its keyframes. After two minutes
 with nobody there (`data-alone`) the stars hold still and only she goes on. On
 a real PC with a 144 Hz screen the home screen at rest took 66 % of one
 processor core before, 44 % with the steps, and 19 % once nobody is there.
+
+An open sound card costs too, also in silence (SOUND-REST-1): 1.5 to 2 % of a
+core for as long as the app ran, from the first soft sound on. Her voice and
+the soft sounds let it go after 20 quiet seconds and take the same one back
+with the next word. A new page closes or suspends its `AudioContext` when it
+closes. A page that builds something slowly looks again, when that is ready,
+whether it is still open: World went on drawing its Earth behind the home screen
+when it had been closed while loading.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 

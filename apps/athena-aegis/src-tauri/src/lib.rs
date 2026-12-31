@@ -215,6 +215,8 @@ struct Engine {
     /// Why the server stopped by itself. Kept until the next start, so the
     /// reason does not vanish at the next look.
     stopped: Option<&'static str>,
+    /// BRAIN-REST-1: what the running server was told about resting, for the small one beside it.
+    rest: Vec<String>,
     /// BRAIN-CARD-1: the graphics cards that gave out since the app was opened,
     /// one entry for each time, and what this server was told about them.
     lost: Vec<String>,
@@ -898,7 +900,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
 
     let try_vision = { let inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?; !(inner.vision_failed && inner.brain == brain) };
     let lost = state.engine.lock().map_err(|_| "Runtime lock unavailable")?.lost.clone();
-    let (model, runtime, eyes, cards) = tauri::async_runtime::spawn_blocking(move || {
+    let (model, runtime, eyes, cards, rest) = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(target_os = "android")]
         { let _ = (app, try_vision, lost);
           let prepared = android_bundle::prepare();
@@ -906,7 +908,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
           // the first spoken answer does not wait on extraction. A
           // voice failure never blocks Qwen starting.
           if prepared.is_ok() { let _ = android_bundle::prepare_voice(); }
-          prepared.map(|(model, runtime)| (model, runtime, None::<PathBuf>, engine_cards::Cards::Any)) }
+          prepared.map(|(model, runtime)| (model, runtime, None::<PathBuf>, engine_cards::Cards::Any, Vec::new())) }
         #[cfg(not(target_os = "android"))]
         {
             let (bundled, runtime) = files(&app)?;
@@ -932,7 +934,8 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
                 let files: Vec<&Path> = [Some(model.as_path()), eyes.as_deref()].into_iter().flatten().collect();
                 engine_cards::choose(&engine_cards::ask(&runtime), &own, &lost, engine_cards::need_mib(&files))
             };
-            Ok::<_, String>((model, runtime, eyes, cards))
+            let rest = engine_cards::rest_args(&cards, &own);
+            Ok::<_, String>((model, runtime, eyes, cards, rest))
         }
     }).await.map_err(|_| "Model verification was interrupted")??;
 
@@ -967,9 +970,12 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             port, &key, window, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
             eyes.as_deref().and_then(Path::to_str));
         args.extend(cards.args());
+        // BRAIN-REST-1: a card's memory goes back to other programs when nobody asks for a while.
+        args.extend(rest.iter().cloned());
         let child = spawn_runner(&runtime, &args, runner_log_path())?;
         inner.child = Some(child);
         inner.cards = cards;
+        inner.rest = rest;
         inner.stopped = None;
         inner.port = Some(port);
         inner.brain = brain;
@@ -2935,7 +2941,7 @@ async fn start_quick_helper(app: &AppHandle, state: &AppState) -> Result<&'stati
         std::thread::available_parallelism().map_or(8, |n| n.get()), None);
     args.extend(["--parallel".to_string(), "1".to_string()]);
     // BRAIN-CARD-1: it stays off a card that gave out, as the big one does.
-    args.extend(state.engine.lock().map_err(|_| "Runtime lock unavailable")?.cards.args());
+    { let main = state.engine.lock().map_err(|_| "Runtime lock unavailable")?; args.extend(main.cards.args()); args.extend(main.rest.iter().cloned()); }
     {
         let mut inner = state.quick.lock().map_err(|_| "Runtime lock unavailable")?;
         // The owner may have switched or stopped the brain meanwhile.
