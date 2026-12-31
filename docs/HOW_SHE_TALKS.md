@@ -51,6 +51,29 @@ all read side by side.
    "Where are you? I need the city and state". Only a line beside the question
    helped (`withTalkNote` in `ui/just-talk.mjs`).
 
+## What the real app showed (2026-12-31, on a PC and in long chats)
+
+- **A question and its answer in the examples get told to everybody.** "Do you ever
+  get lonely?" brought the example about being bored, word for word. An example
+  about herself is now one that nobody asks in those words.
+- **A small matter of taste gets a side** (TASTE-1, `ui/just-talk.mjs`). "Cats or
+  dogs?" got "Tell me." with four different sets of examples. One line beside the
+  question worked: pick one, say why, ask back. Only pets, food, seasons and the
+  like. On politics, faiths, brands and people no such line goes along.
+- **Yes and no are answers** (ANSWER-HER-1). While she waits for an approval, a typed
+  "yes" or "no" gives it. Going on to something else counts as no. A voice never
+  approves anything.
+- **"Are you sure?" is not a search.** She goes through her last answer once more.
+- **A headache** (HEADACHE-1, `ui/first-help.mjs`) comes with the signs the NHS page
+  names. She had made up "red spots".
+- **One question used to make the next two lines slow.** A greeting, "not much, just
+  got off work", "haha good idea" and "I'll try that" no longer count as part of a
+  question (JUST-TALK-2).
+- **"Hey" right after opening stopped the reading of her instructions for good**
+  (READ-ON-1). The next answer then waited for all of it: 49 s on 4 cores without a
+  graphics card, 5 s now that she goes on reading after the greeting.
+- **A recipe that stops after its list** is written once more (WHOLE-RECIPE-1).
+
 ## The phone's small brain
 
 PHONE-TALK-1. Qwen3.5 2B has its own prompt, `SMALL_BRAIN_PROMPT`. Before, "I got

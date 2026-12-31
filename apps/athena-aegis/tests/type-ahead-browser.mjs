@@ -138,6 +138,13 @@ try {
   assert.match(JSON.stringify(await page.evaluate(() => rig.asked.at(-1))), /Go through your last answer once more/);
   await end("Yes. In the tales, anyway."); await free();
 
+  // WHOLE-RECIPE-1: a recipe that stops after its list is written once more, and only the whole one is shown.
+  n = await asks();
+  await send("pancake recipe"); await waitAsks(n + 1);
+  await end("**Pancakes**\n\n- 2 cups flour\n- 1 cup milk\n- 2 cups flour\n- 1 cup milk"); await waitAsks(n + 2);
+  await end("**Pancakes**\n\n- 2 cups flour\n- 1 cup milk\n- 2 eggs\n\n1. Whisk it all.\n2. Fry both sides."); await free();
+  assert.match((await chat()).at(-1)[1], /Whisk it all/); assert.equal(await asks(), n + 2);
+
   // Her own buttons, asked for in words.
   const before = await asks();
   await send("open youtube"); await page.waitForFunction(() => rig.opened.length === 1);

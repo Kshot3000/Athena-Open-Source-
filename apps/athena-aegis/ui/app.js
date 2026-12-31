@@ -170,7 +170,7 @@ import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } fro
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
-import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, recipeSays, soundAmounts } from "./cook.mjs";
+import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, onlyIngredients, recipeSays, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
@@ -7043,6 +7043,14 @@ async function sendMessage(options={}){
         {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
       if(!answer||id!==state.requestSeq)return;
     }
+    // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
+    if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
+      onStreamEvent(t,id,{kind:"reset"});
+      const whole=await chatWithQwenStream(mode,agentWindow(plan.messages,exchanges),reasoning,event=>onStreamEvent(t,id,event),{said:content,talk:true,tools:agentOn&&canContinueAgent(exchanges),webTools,views,openTools,continuity})
+        .catch(error=>{if(state.agentCancelled)throw error;return null;});
+      if(id!==state.requestSeq)return;
+      if(whole?.content&&!onlyIngredients(whole.content))answer=whole;
+    }
     if(recipeAsked&&answer.content)answer={...answer,content:soundAmounts(answer.content)};
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
@@ -7052,6 +7060,8 @@ async function sendMessage(options={}){
       // It says the same, so it stands on the same pages.
       if(!documents.length&&reshape.answer.documents)documents.push(...reshape.answer.documents);
     }
+    // Without thinking first she often begins with a space, and Copy kept it.
+    if(/^ \S/.test(answer.content??""))answer={...answer,content:answer.content.slice(1)};
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
     const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>{const at=dueLabel(due,new Date());return dueWords(at,language)??at;},inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),

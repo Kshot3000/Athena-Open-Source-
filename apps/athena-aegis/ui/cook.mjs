@@ -418,6 +418,16 @@ export function soundAmounts(text, { done = true } = {}) {
   return sound === recipe ? recipe : sound.replace(/^(\s*(?:[-*•]|\d+[.)])\s+(?:\*\*)?)([a-z])(?=[^\n]* to taste)/gm, (all, lead, letter) => lead + letter.toUpperCase());
 }
 
+// WHOLE-RECIPE-1, found on a real PC: once in a while her small model lists flour, milk and sugar twice
+// and stops there. A list of things and nothing to do with them is no recipe, in any language.
+/** True for a list with no step under it: neither a numbered line nor a sentence. */
+export function onlyIngredients(text) {
+  const lines = String(text ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+  const first = lines.findIndex(line => /^[-*•]\s+\S/.test(line));
+  if (first < 0 || lines.filter(line => /^[-*•]\s+\S/.test(line)).length < 3) return false;
+  return !lines.slice(first).some(line => /^(?:\*\*)?\d+[.)]\s+\S+\s+\S/.test(line) || line.replace(/^[-*•]\s+/, "").split(/\s+/).length > 7 && /[.!。]\**$/.test(line) || /[\u3040-\u30ff\u4e00-\u9fff].{12,}。$/.test(line));
+}
+
 // ── A change to the recipe she just wrote ─────────────────────
 // RECIPE-CHANGE-1, found on a real PC: after a recipe, "add blueberries" got a sentence or a
 // refusal for an answer, and "then cook it with me" opened the recipe without them, because

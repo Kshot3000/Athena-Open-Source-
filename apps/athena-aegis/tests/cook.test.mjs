@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
-import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, soundAmounts, timerName, timesIn } from "../ui/cook.mjs";
+import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, onlyIngredients, parseCookRequest, fitsDish, readRecipe, recipeAmong, soundAmounts, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
 const COOKIES = `Sugar Cookie
@@ -191,4 +191,14 @@ test("a change to the recipe she just wrote asks for the whole recipe again", ()
   const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(appJs, /const recipeChanged=!recipeWanted&&[^;]{0,120}changesRecipe\(question\)&&!!recipeAmong\(baseMessages,\{only:true\}\);/);
   assert.match(appJs, /views=offers\.views&&!toList&&!toWord&&!recipeAsked/);
+});
+
+test("WHOLE-RECIPE-1: a list without steps is noticed, a whole recipe and a plain answer are not", () => {
+  const list = "**Pancakes**\nServes 4\n\n**Ingredients**\n- 2 cups flour\n- 1 cup milk\n- 2 tbsp sugar\n- 2 cups flour\n- 1 cup milk\n- 2 tbsp sugar";
+  assert.equal(onlyIngredients(list), true);
+  assert.equal(onlyIngredients(`${list}\n\n**Instructions**`), true);
+  assert.equal(onlyIngredients(`${list}\n\nEnjoy!`), true);
+  for (const whole of [`${list}\n\n**Instructions**\n1. Whisk the flour, sugar and milk.\n2. Fry.`, `${list}\n\n**Zubereitung**\n**1.** Mehl mit Milch verrühren.`.replace("**1.** ", "1) "),
+    `${list}\n\nWhisk everything together in a bowl, then fry it on both sides.`, `${list}\n\n- Whisk the flour and the sugar with the milk until smooth.`,
+    "I don't know that dish.", "1. Mix.\n2. Bake.", ""]) assert.equal(onlyIngredients(whole), false, whole);
 });
