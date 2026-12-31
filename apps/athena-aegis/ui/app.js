@@ -19,7 +19,8 @@ import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequ
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
-import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
+import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
+import { justTalking, thinkingFor } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -64,7 +65,7 @@ import { isClock, isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
-import { dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
+import { asksWhatToDo, dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
 import { newWords, parseMendAsk, planOff } from "./reminder-mend.mjs";
 import { briefingApart, parseBriefingAsk, planBriefing } from "./briefing-talk.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, refuseWords, toldText } from "./reminder-moves.mjs";
@@ -6425,8 +6426,11 @@ async function sendMessage(options={}){
   if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
   // REMIND-DONE-1: "what's due tomorrow". Before the lists, which only know today.
   const plainAsk=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure,dueAsk=plainAsk?parseDueAsk(said,new Date()):null;
-  if(dueAsk&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
-  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
+  // OPEN-DAY-1: "what should I do this weekend", with nothing planned and nothing on the list, is a wish for ideas.
+  // "What should I do now", in the middle of talking something over with her, is about that.
+  const span=dueAsk?.span??{from:new Date(),to:new Date(new Date().setHours(24,0,0,0))},lastSaid=current()?.messages.at(-1),openDay=plainAsk&&asksWhatToDo(said)&&(!dueAsk&&lastSaid?.role==="assistant"&&!lastSaid.source||!lists.open(TODO).length&&!book.links.length&&!dayRows(span,new Date()).length&&(childHere||!book.events(span.from,span.to).length));
+  if(dueAsk&&!openDay&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
+  const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -6734,7 +6738,8 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const reasoning=reshape||translates?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
+  const talks=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&platform!=="android"&&mode==="athena"&&justTalking(content,baseMessages.filter(m=>m.role==="user").map(m=>m.content));
+  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
@@ -6816,6 +6821,11 @@ async function sendMessage(options={}){
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
       answer=step===0&&searchFirst?{content:"",tool_call:lookUpCall(lookUp.query)}:await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
+      // JUST-TALK-1: "he taught me how to fish" is no search for how to fish. Asked again with no tool to call; her prompt is not read again.
+      if(step===0&&talks&&answer.tool_call&&!state.agentCancelled){
+        onStreamEvent(t,id,{kind:"reset"});
+        answer=await chatWithQwenStream(mode,work,"off",event=>onStreamEvent(t,id,event),{said:content,talk:true,tools:offer,webTools,views,openTools,continuity});
+      }
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
       // "Let me look that up" is said to its end. The answer comes after it.
@@ -7214,7 +7224,7 @@ async function sayVoice(){
 const voicesPage=createVoicesPage($("voices"),{current:()=>state.voice.who,choose(who){setVoice(who);if(!talkingNow())neuralPlayer?.stop();void sayVoice();},hush(){paceAsked++;if(!talkingNow())neuralPlayer?.stop();}});
 $("nav-voices").addEventListener("click",()=>{closeMenu();voicesPage.open();});
 // What the owner had chosen before asking her to think more or less; a choice by hand ends it.
-let thoughtBefore=null;
+let thoughtBefore=null,pickedBefore=false;
 $("reasoning-select").addEventListener("change",event=>{
   thoughtBefore=null;
   state.reasoning=saveReasoningSettings({level:event.target.value});
@@ -7397,8 +7407,9 @@ const settingsHost={
     else if(set==="think"){
       // "Think normally" leads back to what the owner had chosen before asking for more or less.
       const pick=$("reasoning-select"),back=to==="default"&&thoughtBefore!==null?thoughtBefore:to;
-      const before=to==="default"?null:thoughtBefore??pick.value;
-      pick.value=back;pick.dispatchEvent(new Event("change"));thoughtBefore=before;
+      const before=to==="default"?null:thoughtBefore??pick.value,unpicked=to==="default"&&thoughtBefore!==null&&!pickedBefore;
+      if(thoughtBefore===null)pickedBefore=reasoningPicked(deviceStorage());
+      pick.value=back;pick.dispatchEvent(new Event("change"));thoughtBefore=before;if(unpicked)forgetReasoningPick(deviceStorage());
     }
     else if(set==="quick"){if(platform==="android")return "Quick replies are part of Athena on the PC.";tick("quick-replies",to);}
     else if(!nativeAvailable())return "This browser preview shows no notices. Open the installed Athena app.";

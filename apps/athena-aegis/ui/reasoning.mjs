@@ -127,6 +127,15 @@ export function saveReasoningSettings(settings, storage = defaultStorage()) {
   return clean;
 }
 
+/** JUST-TALK-1: true once the owner chose a level by hand; the starting level is not a choice. */
+export function reasoningPicked(storage = defaultStorage()) {
+  try { return Boolean(storage?.getItem(REASONING_SETTINGS_KEY)); } catch { return false; }
+}
+/** "Think normally" leads back to the starting level, which nobody chose. */
+export function forgetReasoningPick(storage = defaultStorage()) {
+  try { storage?.removeItem(REASONING_SETTINGS_KEY); } catch { /* storage unavailable */ }
+}
+
 // Endpoint mode (LM Studio-compatible / OpenAI-style request body).
 // Returns a fresh object to merge into the request; "default" is an
 // empty object on purpose — omitting the fields IS the behaviour.

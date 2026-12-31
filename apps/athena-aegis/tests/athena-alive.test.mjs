@@ -309,7 +309,7 @@ test("app wiring: a memory load problem is surfaced at startup, never silently f
 test("the Athena system prompt carries her voice guide and stays honest about tools", () => {
   const start = libRs.indexOf('"athena" => Ok(');
   const athena = libRs.slice(start, libRs.indexOf('"aegis" => Ok(', start));
-  for (const phrase of ["goddess of wisdom", "No exclamation marks", "unverified", "no access to tools", "Never pretend that actions were completed"]) {
+  for (const phrase of ["goddess of wisdom", "No hype, slang or emoji", "when you are not sure", "no access to tools", "Never pretend that actions were completed"]) {
     assert.ok(athena.includes(phrase), phrase);
   }
 });
@@ -359,13 +359,15 @@ test("the Athena prompt scopes evidence rules to supplied documents, not to draf
     "Never invent a filename or line number",
     "when no document was supplied, answer from knowledge plainly",
     "with a placeholder such as [name] for anything the owner did not tell you",
-    "encourage warmly",
-    "Be evidentiary about facts",
-    "Encouragement needs no evidence",
-    "never hedge it with claims about data you cannot see",
+    "Say so when you are not sure of a fact",
+    "Never call a fact verified or well known",
+    "Never pretend that actions were completed",
   ]) {
     assert.ok(athena.includes(phrase), phrase);
   }
+  // KITCHEN-TABLE-1: the words that made her demand evidence are gone, and the examples stand last.
+  assert.doesNotMatch(athena, /evidentiary|unverified/);
+  assert.match(athena, /This is how you talk:[^]*Owner: guess what[^]*Athena: Tell me\.[^"]*"\),\s*$/);
 });
 
 test("KEEP-WHOLE-1: a chat of hundreds of messages is kept whole, and a cut is reported", () => {

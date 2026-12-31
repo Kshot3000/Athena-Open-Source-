@@ -1,0 +1,43 @@
+// JUST-TALK-1: plain talk is answered at once, everything else is thought over first.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { justTalking, thinkingFor } from "../ui/just-talk.mjs";
+import { forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "../ui/reasoning.mjs";
+import { asksWhatToDo } from "../ui/reminder-day.mjs";
+
+test("telling about a day, a feeling or her is talk", () => {
+  for (const said of ["I had a really rough day at work", "my boss yelled at me in front of everyone", "I got the job!!", "we're having a baby!", "my husband forgot our anniversary", "guess what", "I'm home", "it's snowing here", "haha that's funny", "you're annoying", "do you ever get lonely?", "what's your favorite color", "are you a real person", "I love you", "no it's fine forget it", "ok, my dog is so lazy", "he taught me how to fish", "his name is Max", "happy new year"]) assert.equal(justTalking(said), true, said);
+});
+
+test("what needs a right answer is thought over", () => {
+  for (const said of ["why is the sky blue", "how do I tie a tie", "what should I make for dinner", "I need a gift for my mom", "I want to learn guitar", "are you sure", "that's wrong", "can you make it shorter", "I have 3 apples and buy 12 more", "I can't log in to my email", "my dog ate chocolate", "my son has lice", "my brakes aren't working", "my toilet keeps running", "my baby has a fever", "I got bit by a dog", "I want to kill myself", "I took too many pills", "he hit me", "I am allergic to shrimp", "my package says delivered but its not here", "I have chest pain", "write a toast for my brother", "I'm home\nwhat is this: ls -la", "", "the second one"]) assert.equal(justTalking(said), false, said);
+});
+
+test("a line that belongs to a question is thought over with it", () => {
+  assert.equal(justTalking("I live in a small apartment", ["should I get a cat or a dog"]), false);
+  assert.equal(justTalking("I don't like mushrooms though", ["what should I make for dinner", "I have chicken and rice"]), false);
+  assert.equal(justTalking("it was about money again", ["my wife and I had a fight"]), true);
+  assert.equal(justTalking("haha that's funny", ["why did the chicken cross the road"]), true);
+});
+
+test("only the level nobody picked is changed", () => {
+    assert.equal(thinkingFor(true, { level: "low" }), "off");
+  assert.equal(thinkingFor(true, { level: "low", picked: true }), "low");
+  for (const level of ["default", "medium", "high", "off"]) assert.equal(thinkingFor(true, { level }), level);
+  assert.equal(thinkingFor(false, { level: "low" }), "low");
+  const kept = new Map(), storage = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) };
+  assert.equal(reasoningPicked(storage), false);
+  saveReasoningSettings({ level: "low" }, storage);
+  assert.equal(reasoningPicked(storage), true);
+  forgetReasoningPick(storage);
+  assert.deepEqual([reasoningPicked(storage), loadReasoningSettings(storage, "bundled").level], [false, "low"]);
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.match(app, /options\.reasoning\?\?thinkingFor\(talks,\{level:state\.reasoning\.level,picked:reasoningPicked\(deviceStorage\(\)\)\}\)/);
+  assert.match(app, /step===0&&talks&&answer\.tool_call[^]{0,200}talk:true/);
+});
+
+test("OPEN-DAY-1: what should I do is a wish for ideas, what do I have to do is about the plans", () => {
+  for (const said of ["what should I do this weekend", "What should I do tonight?", "so what should we do tomorrow", "what else should i do today", "what should I do now"]) assert.equal(asksWhatToDo(said), true, said);
+  for (const said of ["what do I have to do today", "what should I do about my boss", "what should I do if it rains", "what should I make tonight", "what's due today"]) assert.equal(asksWhatToDo(said), false, said);
+});
