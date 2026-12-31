@@ -26,7 +26,7 @@ const OPEN = new RegExp(`^(?:${WISH}(?:open|show(?: me)?|see|go to|go back to|pu
 const ABOUT = /^(?:about|on|for|of|from|with|covering|to (?:learn|study|practi[cs]e|help me (?:learn|study)))(?: (?:learning|studying))? (?<topic>.+)$/i;
 const POINTING = /^(?:it|this|that|these|those|(?:this|that|the|my|these|those|your|our) (?:one|document|file|pdf|article|chapter|book|paper|answer|page|report|notes?|text|chat|conversation|last answer|words))$/i;
 const PERSON = /^(?:for|with) (?:(?:my|our|a|the|his|her) (?:\d+[- ]year[- ]old )?(?:little |older |younger )?(?:daughter|son|kids?|child(?:ren)?|sister|brother|wife|husband|friend|students?|class|grandson|granddaughter|grandkids|boy|girl|mom|dad)|school|kids|children|us|myself)$/i;
-export const NOT_A_KIND = /^(?:flash|memory|sd|gift|greeting|birthday|business|post|credit|debit|playing|christmas|report|trading|baseball|football|pok[eé]mon|magic|tarot|score|gym|id|library|graphics|video|sound|valentine'?s|thank you|bank|visa|sim|yellow|red)$/i;
+export const NOT_A_KIND = /^(?:flash|memory|sd|gift|greeting|birthday|business|post|credit|playing)$/i;
 
 const G = "(?:karteikarten|lernkarten|vokabelkarten|flashcards)", S = "(?:tarjetas(?: de (?:estudio|memoria|aprendizaje))?|fichas de estudio|flashcards)", F = "(?:flashcards|cartes(?: de (?:révision|mémoire))|fiches(?: de révision)?|cartes mémoire)", I = "(?:flashcards?|schede(?: di studio)|carte(?: di (?:studio|memoria)))", P = "(?:flashcards?|cartões(?: de (?:estudo|memorização)))";
 /** The other languages of the app, in their short forms. */

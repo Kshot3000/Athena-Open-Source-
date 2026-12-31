@@ -12,6 +12,8 @@ import { LIMITS, hardest, nextDay, practice, todays, whole } from "./flash-store
 
 const squeeze = words => String(words ?? "").replace(/\s+/g, " ").trim();
 const FLASH = new RegExp(`\\b${CARDS}\\b`, "i"), KIND_OF_SET = "(?:(?:flash ?-?|study |index )?(?:cards?|decks?|sets?|stacks?)(?: (?:decks?|sets?|stacks?|cards?))?)", TIME = /(?:,? (?:today|tonight|now|right now|for today|again|then|first))+$/i;
+/** Cards of other kinds, unless somebody says "flash cards". */
+const OTHER = /^(?:debit|christmas|report|trading|baseball|football|pok[eé]mon|magic|tarot|score|gym|id|library|graphics|video|sound|valentine'?s|thank you|bank|visa|sim|yellow|red)$/i;
 const first = (forms, text) => { for (const form of forms) { const hit = form.exec(text); if (hit) return hit; } return null; };
 
 // ---- which set ----
@@ -112,7 +114,7 @@ function readOne(text, sets) {
   if (/^add (?:a |another |a new )?flash ?-?card$/i.test(text)) return { do: "half" };
   const onto = ONTO.exec(text); if (!onto) return null;
   const { name, kind } = called(onto[2]), many = readPairs(onto[1]), pair = readPair(onto[1], { sure: true }); if (!pair || !kind || NOT_A_KIND.test(name)) return null;
-  const found = meant(name, sets); return found.length || FLASH.test(onto[2]) || sets.length && name && /cards|deck/i.test(kind) ? { do: "put", cards: many.length ? many : [pair], ids: found.map(({ id }) => id), name: /^(?:a|new|another)?$/i.test(name) ? "" : name } : null;
+  const found = meant(name, sets); return found.length || FLASH.test(onto[2]) || sets.length && name && /cards|deck/i.test(kind) && !OTHER.test(name) ? { do: "put", cards: many.length ? many : [pair], ids: found.map(({ id }) => id), name: /^(?:a|new|another)?$/i.test(name) ? "" : name } : null;
 }
 /** What fits the answer she gave last. */
 function readFollow(plain, lately, flash) {
@@ -141,7 +143,7 @@ export function parseFlashRequest(content, own = "en", { flash = null, lately = 
     // "My biology notes" are no cards, but "my biology exam cards" are those about biology.
     const { name, kind } = called(said), titled = / (?:set|deck)$/i.test(said) && sets.find(set => set.name.toLowerCase() === said.toLowerCase().replace(/^the | (?:set|deck)$/g, "")), found = titled ? [titled] : meant(name, sets, !!kind); if (found.length) return { ids: ids(found), kind, name };
     if (kind && (!name || EVERY_SET.test(name)) && !/^(?:set|deck|stack)$/i.test(kind)) return sets.length ? { ids: ids(sets), every: true, kind } : null;
-    return name && kind && !NOT_A_KIND.test(name) && (FLASH.test(said) || sets.length && /card|deck/i.test(kind)) ? { ids: [], kind, name } : null;
+    return name && kind && !NOT_A_KIND.test(name) && (FLASH.test(said) || sets.length && /card|deck/i.test(kind) && !OTHER.test(name)) ? { ids: [], kind, name } : null;
   };
 
   if (sets.length) {
