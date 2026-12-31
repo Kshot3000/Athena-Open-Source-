@@ -44,6 +44,14 @@ const STOP = /^(?:(?:ok|okay|please|now|no) )*(?:stop|stop it|stop talking|stop 
 /** True when the owner only wants her to stop. */
 // LANG-1: the same in the languages of her menus.
 const STOP_ELSEWHERE = /^(?:(?:athena|por favor|s il vous plaît|bitte|per favore) )*(?:para|para ya|basta|silencio|cállate|detente|arrête|arrêtez|silence|tais toi|ça suffit|stopp|hör auf|genug|ruhe|ferma|fermati|silenzio|pare|chega|silêncio)(?: (?:athena|por favor|s il vous plaît|bitte|per favore))*$/u;
+/** ANSWER-HER-1: "yes" or "no" typed while she asks for an approval: true, false, or null for anything else.
+ *  Only for typed words. A voice, perhaps not the owner's, never answers an approval. */
+const ALLOWS = /^(?:(?:yes|yeah|yep|yup|sure|ok|okay|allow|allow it|do it|go ahead|go for it|please do|fine|thats fine|approve|approved|of course|absolutely|si|sí|oui|ja|sim|claro|vale|daccord|gerne)(?: |$))+(?:please|athena|thanks|thank you)?$/;
+const REFUSES = /^(?:(?:no|nope|nah|dont|do not|dont do it|do not do it|deny|not now|never mind|nevermind|cancel|cancel it|skip it|skip|leave it|no need|non|nein|não)(?: |$))+(?:please|athena|thanks|thank you|merci|danke|gracias|obrigado|obrigada|grazie)?$/;
+export function approvalAnswer(text) {
+  const said = (String(text ?? "").toLowerCase().normalize("NFC").replace(/['’]/g, "").match(/\p{L}+/gu) ?? []).join(" ");
+  return ALLOWS.test(said) ? true : REFUSES.test(said) ? false : null;
+}
 export const isStop = text => STOP.test(words(text).join(" ")) || STOP_ELSEWHERE.test((String(text).toLowerCase().normalize("NFC").match(/\p{L}+/gu) ?? []).join(" "));
 
 const all = (said, list) => said.every(word => list.has(word));

@@ -17,13 +17,13 @@ import { helpKind } from "./everyday-help.mjs";
 import { firstHelp } from "./first-help.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim()
-  .replace(/^(?:(?:hey|hi|ok|okay|so|well|and|but|oh|ugh|wow|yay|no|yes|yeah|well|athena)[,!.]* )+/, "").replace(/[?!. ]+$/, "");
+  .replace(/^(?:(?:hey|hi|ok|okay|so|well|and|but|oh|ugh|wow|yay|no|yes|yeah|(?:ha)+h?|lol|not much|nothing much|same old|athena)[,!.]* )+/, "").replace(/[?!. ]+$/, "");
 
 // Something about them or theirs, told and not asked.
 const TOLD = /^(?:i|i'm|im|i've|ive|i'd|i'll|we|we're|we've|my|our|it's|its|it is|it was|that's|he|he's|she|she's|they|they're|his|her|their|the|today|tonight|yesterday|this morning|last night|finally|just|got|had|guess (?:what|who|where)|nobody|everyone|everybody)\b/;
 // Said to her, about her: "do you ever get lonely", "you're annoying", "what's your favorite color".
-const ABOUT_HER = /^(?:do you (?:ever |really |even )?(?:get|feel|like|love|dream|sleep|have feelings|miss|have (?:a )?(?:friends?|favou?rites?))|are you (?:ok|okay|happy|sad|bored|lonely|tired|real|a real person|there|alive|busy|mad|angry)|you're|you are|what's your favou?rite|what are you (?:up to|doing)|how was your|how are you|did you (?:sleep|miss me))\b/;
-const LITTLE = /^(?:(?:ha)+h?|lol|nice|cool|ok(?:ay)?(?: cool)?|great|awesome|same|true|fair enough|good point|no worries|never ?mind|forget it|whatever|sorry\b.{0,30}|yeah|yep|yes|no|nope|not (?:really|much)|nothing much|happy (?:new year|birthday|holidays|easter|thanksgiving)|merry christmas|good ?night|goodbye|bye|love you)(?:[, ]+(?:that's funny|athena|to you too|you too|then|thanks))*$/;
+const ABOUT_HER = /^(?:do you (?:ever |really |even )?(?:get|feel|like|love|dream|sleep|have feelings|miss|have (?:a )?(?:friends?|favou?rites?))|are you (?:ok|okay|happy|sad|bored|lonely|tired|real|a real person|there|alive|busy|mad|angry)|you're|you are|what's your favou?rite|what are you (?:up to|doing)|how was your|how are you|did you (?:sleep|miss me)|what do you do (?:all day|for fun|(?:when|while) (?:i'm|im|i am))|how do you feel (?:today|now|right now|about me)|how(?:'s| is| does) your (?:heart|soul|day))\b/;
+const LITTLE = /^(?:(?:ha)+h?|lol|hey|hi|hello|good (?:idea|one|morning|evening|afternoon)|nice|cool|ok(?:ay)?(?: cool)?|great|awesome|same|true|fair enough|good point|that's (?:funny|hilarious|cool|nice|great|good|true|awesome|so (?:cool|funny|nice))|no worries|never ?mind|forget it|whatever|sorry\b.{0,30}|yeah|yep|yes|no|nope|not (?:really|much)|nothing much|happy (?:new year|birthday|holidays|easter|thanksgiving)|merry christmas|good ?night|goodbye|bye|love you)(?:[, ]+(?:that's funny|athena|to you too|you too|then|thanks))*$/;
 // Something is wanted, or has to be right.
 const WANTS = /\b(?:need|want|wanna|looking for|would like|'d like|help|(?<!taught (?:me|us) )how|what(?!'s (?:left|his|her))|which|why|when's|where|whether|should|could you|can you|would you|please|tell me|show|find|write|make me|remind|remember|save|add|set|plan|idea|recipe|explain|translate|calculate|don't (?:understand|get|know (?:if|how|what))|trying to|wondering|wonder|supposed to|allowed|legal|lawyer|sue|plants?|leaves|engine|wrong|not (?:right|true|what i))\b|\bthe (?:first|second|third|last|other|next|same) one\b/;
 const SERIOUS = /\b(?:kill|die myself|suicid\w*|hurt(?:ing)? myself|end it|don't want to (?:live|be here)|overdos\w*|pills?|dose|mg|pregnan\w*|bleeding|chest|breath\w*|allerg\w*|diabet\w*|medicine|medication|poison\w*|swallowed|hits? me|hit me|abus\w*|gun|police|fire|smoke|gas)\b/;
@@ -31,19 +31,25 @@ const SERIOUS = /\b(?:kill|die myself|suicid\w*|hurt(?:ing)? myself|end it|don't
 const TROUBLE = /\b(?:can't (?!stop thinking|wait|believe|stand)|cant (?!stop thinking|wait|believe|stand)|won't|wont|aren't working|arent working|isn't working|not working|stuck|broke (?:my|his|her|the)|ate\b.{0,20}\b(?:chocolate|food|grapes|raisins|onions?|gum|plants?)|bit|stung|missing|leak\w*|flood\w*|frozen|lumpy|too much (?:salt|water|pepper|sugar|flour)|locked|lockdown|shocked|hit a|stepped on|fell (?:off|in|down)|knocked|lice|drunk|panic attack|gambl\w*|drinking|scam\w*|gift card|package|password|log ?in|lost my|stolen|out of tune|too (?:dark|fast|slow|loud|quiet)|laggy|don't have|dont have|forgot (?:to|my|the)|santa|toothache|fever|sick to|throwing up|infect\w*|swollen|poison\w*|posioning|super glue|left the)\b/;
 const COUNTS = /\d.*\d|[$€£%]|\b(?:percent|dollars|miles|kilometers|calories|error|code|file|folder|windows|excel)\b/;
 
+// The question before it is done with: "I'll try that", "I'm gonna go to bed".
+const DONE_WITH = /^(?:(?:i'll|i will|i'm gonna|im gonna|we'll) (?:try|do|give) (?:that|it|this|the \w+(?: thing)?|your \w+)\b|(?:i'm |im |i am |i )?(?:gonna|going to|gotta|got to|have to|off to|heading to) (?:go(?: to (?:bed|sleep|work))?|bed|sleep|work|run|get (?:some sleep|going|ready))(?: now| soon)?$)/;
+
 const talk = said => {
   if (!said || said.length > 200 || COUNTS.test(said) || SERIOUS.test(said) || TROUBLE.test(said)) return false;
-  if (LITTLE.test(said) || ABOUT_HER.test(said) && said.length < 80) return true;
+  if (LITTLE.test(said) || DONE_WITH.test(said) && !WANTS.test(said) || ABOUT_HER.test(said) && said.length < 80) return true;
   return TOLD.test(said) && (/^guess /.test(said) || !WANTS.test(said));
 };
 
 /** True when she can answer at once. `before`: what the owner said before this, the newest last. */
 export function justTalking(text, before = []) {
   const raw = String(text ?? "").trim(), said = plain(raw);
-  if (remarksOnWeather(raw)) return true;
+  if (remarksOnWeather(raw) || asksHerTaste(raw)) return true;
   if (/[\r\n]/.test(raw) || /\?/.test(raw) && !ABOUT_HER.test(said) || ["fix", "abroad"].includes(helpKind(raw)) || firstHelp(raw)) return false;
   // "I live in a small apartment", after "should I get a cat or a dog", belongs to the question.
-  return talk(said) && (LITTLE.test(said) || ABOUT_HER.test(said) || before.slice(-2).every(line => talk(plain(line))));
+  if (!talk(said)) return false;
+  if (LITTLE.test(said) || DONE_WITH.test(said) || ABOUT_HER.test(said)) return true;
+  const near = before.slice(-2).map(plain), done = near.findLastIndex(line => DONE_WITH.test(line));
+  return near.slice(done + 1).every(line => talk(line) || remarksOnWeather(line) || asksHerTaste(line));
 }
 
 /** How long she thinks before this answer: the owner's own pick, or no thinking for plain talk. */
@@ -56,9 +62,24 @@ const WEATHER = new RegExp(`^(?:it's|its|it is|it was|still) (?:(?:so|really|fin
   + `|^it (?:won't|wont|will not|just won't|doesn't) stop (?:snowing|raining|pouring)$|^(?:(?:it's|its|what) (?:such )?an? )?(?:beautiful|gorgeous|lovely|nice|miserable|gloomy|rainy|snowy|sunny) (?:day|morning|evening|night)${PLACE}*$|^(?:the )?(?:snow|rain) is (?:beautiful|lovely|pretty|coming down)${PLACE}*$`);
 export const remarksOnWeather = text => !/\?/.test(String(text ?? "")) && WEATHER.test(plain(text));
 
-/** A line that goes along with a remark on the weather, to the model only. */
+// TASTE-1: "cats or dogs?" got "Tell me." or a lecture on both. Only small matters of taste are named here:
+// on parties, faiths, countries, brands and people she takes no side.
+const TASTE = "(?:cats?|dogs?|kittens?|pupp(?:y|ies)|birds?|horses?|coffee|tea|cocoa|hot chocolate|lemonade|water|juice|soda|milk|beach(?:es)?|mountains?|ocean|sea|lakes?|forests?|city|country(?:side)?|summer|winter|spring|autumn|fall|rain|sun(?:shine|ny days?)?|snow|sunrises?|sunsets?|mornings?|nights?|evenings?|early bird|night owl|pancakes?|waffles?|pizza|pineapple(?: on pizza)?|tacos?|burgers?|pasta|sushi|soup|salad|chocolate|vanilla|strawberry|cake|pies?|cookies?|ice cream|ketchup|mustard|butter|jam|honey|bacon|eggs?|cheese|fries|chips|sweet|salty|savory|spicy|mild|crunchy|smooth|baths?|showers?|books?|movies?|films?|music|puzzles?|chess|board games?|camping|hotels?|hiking|swimming|gardening|dancing|red|blue|green|yellow|purple|pink|orange|black|white|roses?|tulips?|flowers?|stars?|moon|silence|poems?|poetry|jokes?|riddles?|stories)";
+const PICK = new RegExp(`^(?:(?:ok|okay|so|quick question|would you rather have|do you (?:like|prefer)|are you (?:more of )?an?|which is better|what's better),? )?(?:the |a )?${TASTE}(?: person)?,? or (?:the |a )?${TASTE}(?: person)?$`
+  + `|^(?:so |and )?do you (?:really |even )?(?:like|love|enjoy|prefer) (?:the |a )?${TASTE}$`
+  + `|^(?:so |and )?(?:what is|what's|whats) your fav(?:ou?rite|e)? (?:colou?r|movie|film|food|meal|dish|dessert|drink|season|animal|song|book|flower|tree|ice cream(?: flavou?r)?|flavou?r|time of (?:the )?(?:day|year)|game|planet|star|poem|joke|instrument|weather|fruit|vegetable)$|^do you have a favou?rite (?:colou?r|movie|film|food|season|animal|song|book|flower)$`);
+/** "Cats or dogs?", "do you like pineapple on pizza", "what's your favorite color". */
+export const asksHerTaste = text => PICK.test(plain(text));
+
+const NOTES = [
+  [remarksOnWeather, "They are only remarking on the weather. Say something about it, the way a friend does. No forecast, and do not ask where they are."],
+  [asksHerTaste, "They want to know what you like, as a friend asks. Pick one side and say why in a few words, in one or two sentences, then ask what they like. Do not explain both sides, and do not say that you have no preferences."],
+];
+/** A line that goes along with a remark on the weather or a question of taste, to the model only. */
 export function withTalkNote(messages, question) {
-  const last = messages.at(-1);
-  return last?.role === "user" && remarksOnWeather(question)
-    ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(They are only remarking on the weather. Say something about it, the way a friend does. No forecast, and do not ask where they are.)` }] : messages;
+  const last = messages.at(-1), note = last?.role === "user" && NOTES.find(([fits]) => fits(question))?.[1];
+  return note ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${note})` }] : messages;
 }
+const DOUBTS = /^(?:(?:hmm+|um|uh|wait|but|no|ok|okay|so|really|seriously) )*(?:(?:are|r) (?:you|u) (?:really |absolutely |100 |100% |completely |quite |very |so )?(?:sure|certain|positive)(?: (?:about|of) (?:that|this|it))?|is that (?:really )?(?:right|true|correct)|(?:that|this)(?:'s| is|s) (?:wrong|not right|not true|incorrect)|you(?:'re| are|re) wrong|(?:i )?(?:don't|dont) think (?:so|that's right|thats right)|really|seriously|says who)$/;
+/** "Are you sure?" and "that's wrong", with nothing else said. */
+export const onlyDoubts = text => DOUBTS.test(plain(text).replace(/,/g, ""));

@@ -1354,8 +1354,8 @@ fn system_prompt(mode: &str) -> Result<&'static str, String> {
              Athena: Oh no. How is she?\n\
              Owner: I baked my first bread\n\
              Athena: Look at you. How did it come out?\n\
-             Owner: do you ever get bored?\n\
-             Athena: Not with you around. You're rarely dull.\n\
+             Owner: are my questions silly?\n\
+             Athena: Not yet. Keep trying.\n\
              Owner: tea or coffee?\n\
              Athena: Tea. It lasts longer, like a good talk."),
         "aegis" => Ok(
@@ -2908,7 +2908,11 @@ fn stop_warming(state: &AppState) {
 /// the bundled 4B), "beside" (a second 4B server), or why the active
 /// brain gives them itself: "no_room", "unavailable".
 #[derive(Serialize)]
-struct PrepareReport { quick: &'static str }
+struct PrepareReport {
+    quick: &'static str,
+    /// READ-ON-1: her instructions were read to the end. A first "hey" stops the reading.
+    read: bool,
+}
 
 /// Start the bundled 4B beside a larger brain, when this PC has room.
 #[cfg(not(target_os = "android"))]
@@ -2981,7 +2985,7 @@ async fn warm_up(state: &AppState, request: &mut ChatRequest) -> Result<(), Stri
 #[tauri::command]
 async fn qwen_prepare(app: AppHandle, mut request: ChatRequest, state: State<'_, AppState>) -> Result<PrepareReport, String> {
     #[cfg(target_os = "android")]
-    { let _ = (app, request, state); return Ok(PrepareReport { quick: "off" }); }
+    { let _ = (app, request, state); return Ok(PrepareReport { quick: "off", read: true }); }
     #[cfg(not(target_os = "android"))]
     {
         let state = &*state;
@@ -2994,6 +2998,7 @@ async fn qwen_prepare(app: AppHandle, mut request: ChatRequest, state: State<'_,
             start_quick_helper(&app, state).await.unwrap_or("unavailable")
         };
         let busy = state.cancel.lock().map(|slot| slot.is_some()).unwrap_or(true);
+        let mut read = false;
         if !busy {
             stop_warming(state);
             let token = CancellationToken::new();
@@ -3001,10 +3006,10 @@ async fn qwen_prepare(app: AppHandle, mut request: ChatRequest, state: State<'_,
             // Best effort: a failure only leaves the first answer slower.
             tokio::select! {
                 _ = token.cancelled() => {}
-                _ = warm_up(state, &mut request) => {}
+                _ = warm_up(state, &mut request) => { read = true; }
             }
         }
-        Ok(PrepareReport { quick })
+        Ok(PrepareReport { quick, read })
     }
 }
 

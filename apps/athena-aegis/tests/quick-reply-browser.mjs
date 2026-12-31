@@ -22,7 +22,7 @@ function scriptedNative() {
   const rig = window.rig = { asked: [], prepared: [], replies: [] };
   const commands = {
     qwen_status: () => ({ model: "Qwen3.8-27B", platform: "windows", state: "ready", local_only: true, description: "" }),
-    qwen_prepare: ({ request }) => { rig.prepared.push(request); return { quick: request.quick ? "beside" : "off" }; },
+    qwen_prepare: ({ request }) => { rig.prepared.push(request); return { quick: request.quick ? "beside" : "off", read: !rig.interrupted }; },
     shared_folders: () => [], writable_folders: () => [], pc_model_list: () => [],
     qwen_chat_stream: ({ request }) => {
       rig.asked.push(request);
@@ -120,6 +120,21 @@ async function run(label, options) {
   assert.deepEqual((await asked()).map(r => r.quick), [undefined]);
   await page.evaluate(() => { const box = document.querySelector("#quick-replies"); box.checked = true; box.dispatchEvent(new Event("change", { bubbles: true })); });
   await page.waitForFunction(() => /Qwen3\.5-4B is loaded beside Qwen3\.8-27B/.test(document.querySelector("#quick-replies-hint").textContent));
+
+  // 7. READ-ON-1: a greeting that stopped her reading her instructions does not leave it for the next real question.
+  await page.evaluate(() => { rig.prepared.length = 0; rig.interrupted = true; const box = document.querySelector("#quick-replies"); for (const on of [false, true]) { box.checked = on; box.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await page.waitForFunction(() => rig.prepared.length >= 1);
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { rig.prepared.length = 0; rig.interrupted = false; });
+  await script({ content: "Hello again." });
+  await say("hey");
+  await answered("Hello again.");
+  await page.waitForFunction(() => rig.prepared.length === 1);
+  await script({ content: "The old town first." });
+  await say("Plan three days in Cusco for my family");
+  await answered("old town");
+  await page.waitForTimeout(500);
+  assert.equal((await prepared()).length, 1);
 
   // The switch as the owner sees it.
   await openAbility(page, "nav-model");

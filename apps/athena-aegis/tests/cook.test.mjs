@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { scaleRecipe } from "../ui/recipe-scale.mjs";
 import { kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
-import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, soundAmounts, timerName, timesIn } from "../ui/cook.mjs";
+import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, onlyIngredients, parseCookRequest, fitsDish, readRecipe, recipeAmong, soundAmounts, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
 const COOKIES = `Sugar Cookie
@@ -194,10 +194,22 @@ test("a change to the recipe she just wrote asks for the whole recipe again", ()
   assert.match(appJs, /views=offers\.views&&!toList&&!toWord&&!recipeAsked/);
 });
 
+test("WHOLE-RECIPE-1: a list without steps is noticed, a whole recipe and a plain answer are not", () => {
+  const list = "**Pancakes**\nServes 4\n\n**Ingredients**\n- 2 cups flour\n- 1 cup milk\n- 2 tbsp sugar\n- 2 cups flour\n- 1 cup milk\n- 2 tbsp sugar";
+  assert.equal(onlyIngredients(list), true);
+  assert.equal(onlyIngredients(`${list}\n\n**Instructions**`), true);
+  assert.equal(onlyIngredients(`${list}\n\nEnjoy!`), true);
+  for (const whole of [`${list}\n\n**Instructions**\n1. Whisk the flour, sugar and milk.\n2. Fry.`, `${list}\n\n**Zubereitung**\n**1.** Mehl mit Milch verrühren.`.replace("**1.** ", "1) "),
+    `${list}\n\nWhisk everything together in a bowl, then fry it on both sides.`, `${list}\n\n- Whisk the flour and the sugar with the milk until smooth.`,
+    "I don't know that dish.", "1. Mix.\n2. Bake.", ""]) assert.equal(onlyIngredients(whole), false, whole);
+  assert.equal(onlyIngredients("Pancakes\nIngredients\n1 cup flour\n1/2 cup milk\n2 tbsp sugar\n1 cup flour"), true, "without a mark");
+});
+
 test("PLAIN-RECIPE-1: a recipe her model wrote without a mark is cooked and doubled like any other", () => {
   const plain = "Pancakes\nServes 4\nIngredients\n1 cup flour\n2 eggs\n1 cup milk\n2 tbsp sugar\n1 tsp baking powder\nPinch of salt\nButter\nInstructions\n1. Mix flour, sugar, baking powder, and salt in a bowl.\n2. Whisk eggs and milk, then stir into the dry mix.\n3. Heat a pan over medium heat and pour in 1/4 cup batter.\n4. Flip when bubbles pop, then cook 1 more minute.\nTips\nServe warm.";
   const r = readRecipe(plain, "pancake recipe"); assert.equal(r.title, "Pancakes"); assert.equal(r.serves, 4); assert.equal(r.steps.length, 4);
   assert.deepEqual(r.needs, ["1 cup flour", "2 eggs", "1 cup milk", "2 tbsp sugar", "1 tsp baking powder", "Pinch of salt", "Butter"]);
+  assert.equal(onlyIngredients(plain), false); assert.equal(onlyIngredients(plain.replace(/\n\d\. /g, "\n")), false);
   assert.match(scaleRecipe(plain, "", { by: [2, 1], words: "twice" }), /- 2 cups flour\n- 4 eggs\n- 2 cups milk[\s\S]*- Pinch of salt/);
   assert.equal(readRecipe(plain.replace(/\n\d\. /g, "\n"), "pancake recipe").steps.length, 4, "steps without a number");
   assert.equal(readRecipe("Steps\nYou can walk.\nNotes\nMethod\nI like it", "hi"), null);
