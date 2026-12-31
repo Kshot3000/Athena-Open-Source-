@@ -1,0 +1,28 @@
+{
+ "time-hey": [
+  "hey",
+  "not bad, long day at work",
+  "my boss keeps changing the schedule",
+  "yeah, I might just quit"
+ ],
+ "time-cold": [
+  "I like the outdoors but it's cold",
+  "I baked my first bread today",
+  "my car won't start again"
+ ],
+ "time-sad": [
+  "my grandpa died last night",
+  "my dog died this morning"
+ ],
+ "translate2": [
+  "translate this to Spanish: I will be ten minutes late",
+  "translate this to French: where is the train station",
+  "translate this to Spanish: my son is sick and can't come to school today"
+ ],
+ "models": [
+  "open models"
+ ],
+ "paris": [
+  "show me a map of Paris"
+ ]
+}
