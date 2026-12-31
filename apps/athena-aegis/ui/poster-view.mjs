@@ -5,6 +5,7 @@
  * photos stay while the app runs, and nothing of them is stored or sent.
  */
 import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, colorOf, fitting, fontOf, forgetWidths, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
+import { whenWith } from "./page-next.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 
 const GOLD = "#f1cc74", STEPS = 60, MARGIN = 22, PAGES = Object.freeze({ letter: [612, 792], a4: [595.28, 841.89] });
@@ -170,7 +171,7 @@ export function createPosterView(root, host) {
   async function change2(wish) {
     if (!poster) return null; const at = role => poster.things.find(thing => thing.role === role && "text" in thing); let told = "", do_ = null;
     if (wish.set) {
-      const { more, ...said } = wish.set, fit = fitting(poster.design, said); if (more) fit.details = [fit.details ?? (writtenOn(poster).details || ""), more].filter(Boolean).join("\n"); if (!Object.keys(fit).every(at)) return "This design has no place for that. Press “Words” on the page to add it.";
+      const { more, ...said } = wish.set; if (wish.part) said.when = whenWith(at("when")?.text, said.when, wish.part); const fit = fitting(poster.design, said); if (more) fit.details = [fit.details ?? (writtenOn(poster).details || ""), more].filter(Boolean).join("\n"); if (!Object.keys(fit).every(at)) return "This design has no place for that. Press “Words” on the page to add it.";
       if (Object.hasOwn(fit, "details") && !Object.hasOwn(said, "details") && !more) fit.details = [writtenOn(poster).details, fit.details].filter(Boolean).join("\n");
       do_ = () => { for (const [role, text] of Object.entries(fit)) { const thing = at(role); thing.text = text; settle(thing); } }; told = `It says now: ${Object.values(fit).join(", ").replace(/\n/g, ", ")}.`;
     } else if (wish.swap) {

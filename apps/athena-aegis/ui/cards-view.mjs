@@ -106,6 +106,7 @@ export function createCardsView(root, host) {
    */
   function change(wish) {
     if (!card) return null; let told = "";
+    if (wish.add) { const said = `${ui.words?.value ?? card.words}`.trim(); card.own = card.words = [said, wish.add].filter(Boolean).join("\n\n"); told = `Inside it says now: “${card.words}”`; }
     if (wish.words !== undefined) { card.own = card.words = wish.words; told = `Inside it says now: “${wish.words}”`; }
     else if (wish.title !== undefined) { card.title = wish.title; card.titled = true; told = `The front says now: “${wish.title}”`; }
     else if (wish.name !== undefined) { card.name = wish.name; if (card.words !== card.own) card.words = texts(); told = `It is for ${wish.name} now.`; }
@@ -114,7 +115,7 @@ export function createCardsView(root, host) {
     else if (wish.more) { if (wordsFor(card, language).length < 2) return "I have no other words for this card. You can write your own inside."; choose({ turn: card.words === card.own ? card.turn : card.turn + 1 }); told = `It says now: “${card.words}”`; }
     else if (wish.design) { const all = Object.keys(DESIGNS); card.design = wish.design === "next" ? all[(all.indexOf(card.design) + 1) % all.length] : wish.design; told = `The front shows this now: ${DESIGNS[card.design].name}.`; }
     else if (wish.save || wish.print) { api.open(); (wish.save ? ui.save : ui.print).click(); return wish.save ? "Saving it as a picture." : "I'm making a page of it to print. Fold it twice, and it is a card."; }
-    api.open(); if (wish.words !== undefined || wish.from !== undefined || wish.tone || wish.more) turn(true); return told;
+    api.open(); if (wish.add || wish.words !== undefined || wish.from !== undefined || wish.tone || wish.more) turn(true); return told;
   }
   const api = {
     change, get isOpen() { return root.open; },

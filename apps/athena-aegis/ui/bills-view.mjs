@@ -57,7 +57,8 @@ export function createBillsView(root, host) {
   function drawMonth() {
     const { from, rows } = bills.month(ahead), open = rows.filter(({ paid }) => !paid), here = new Set(rows.map(({ bill }) => bill.id)), rest = bills.list.filter(bill => !here.has(bill.id)).map(bill => ({ bill, day: bills.current(bill) })).sort((a, b) => a.day - b.day);
     ui.which.textContent = says(from, { month: "long", year: "numeric" }); ui.earlier.disabled = ahead <= -BACK; ui.later.disabled = ahead >= AHEAD;
-    ui.sum.textContent = !rows.length ? "Nothing to pay this month" : !open.length ? "Everything is paid" : `${sum(open)} still to pay`; ui.all.textContent = rows.length ? `In all: ${sum(rows)}` : ""; const part = rows.length ? 1 - open.length / rows.length : 0; ui.ring.style.setProperty("--bl-part", part); ui.ring.toggleAttribute("data-full", rows.length > 0 && !open.length);
+    ui.sum.textContent = !rows.length ? "Nothing to pay this month" : !open.length ? "Everything is paid" : `${sum(open)} still to pay`; const soon = !open.length && ahead === 0 && rest[0]; ui.all.textContent = rows.length ? `In all: ${sum(rows)}` : ""; ui.soon.hidden = !soon;
+    if (soon) { const next = make("b", "", `${soon.bill.name}, ${price(soon.bill)}`), at = make("span", "", says(soon.day, { weekday: "long", month: "long", day: "numeric" })); next.translate = at.translate = false; ui.soon.replaceChildren(make("small", "", "Next"), next, at); } const part = rows.length ? 1 - open.length / rows.length : 0; ui.ring.style.setProperty("--bl-part", part); ui.ring.toggleAttribute("data-full", rows.length > 0 && !open.length);
     ui.list.replaceChildren(...rows.map(one => row(one.bill, one.day, one)), ...(rest.length ? [make("li", "bl-later", "Not in this month"), ...rest.map(({ bill, day }) => row(bill, day, null))] : [])); lit = ""; ui.add.disabled = bills.full; ui.undo.disabled = !bills.canUndo;
   }
   function drawYear() {

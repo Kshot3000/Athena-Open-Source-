@@ -30,7 +30,7 @@ test("a line fills in the day, the time and how often", () => {
 
 test("the form offers a full hour that is still to come", () => {
   assert.deepEqual(fieldsOf(firstOffer(NOW)), { day: "2026-12-22", time: "20:00" });
-  assert.deepEqual(fieldsOf(firstOffer(new Date(2026, 11, 31, 23, 40))), { day: "2027-01-01", time: "01:00" });
+  assert.deepEqual(fieldsOf(firstOffer(new Date(2026, 11, 31, 23, 40))), { day: "2027-01-01", time: "09:00" }); assert.deepEqual(fieldsOf(firstOffer(new Date(2026, 11, 31, 21, 10))), { day: "2027-01-01", time: "09:00" }); assert.deepEqual(fieldsOf(firstOffer(new Date(2026, 11, 31, 2, 0))), { day: "2026-12-31", time: "09:00" });
   assert.equal(dateOf("", "10:00"), null);
   assert.equal(dateOf("2026-12-24", ""), null);
 });

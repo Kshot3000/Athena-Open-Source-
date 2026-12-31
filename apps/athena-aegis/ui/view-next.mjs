@@ -15,7 +15,7 @@ import { bodyById, distanceAU, findBody, kilometres, lightTime, sizeWords, the }
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|then|cool|wow|great|nice|thanks|athena)[,.! ]+)*(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:tell|show) me |do you know |please )*/i;
 const tidy = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(COURTESY, "").replace(/(?:[,\s]+(?:please|thanks|athena|instead|for me))*[.?!\s]*$/i, "").trim();
 const start = text => text[0].toUpperCase() + text.slice(1), list = parts => parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
-const OTHER = /^(?:(?:and|or) |(?:and |or )?(?:what|how) about |(?:let's |go |switch |change (?:it )?)(?:to |see |do ))+/i;
+const OTHER = /^(?:(?:and|or) |(?:and |or )?(?:what|how) about |(?:let's |go |switch |change (?:it )?)(?:back )?(?:to |see |do ))+/i;
 
 // ---- sudoku ----
 const LEVELS = ["easy", "medium", "hard", "expert"];

@@ -9,10 +9,12 @@ import { completeRepeat } from "./routines.mjs";
 import { bareReminder, completeReminder, reminderQuestion } from "./remind-ask.mjs";
 
 const LEAD = "(?:(?:hey|hi|ok|okay|so)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |please |pls |i need |i want |i'd like )?(?:please )?";
-const START = "(?:set|start|create|make|give me|run|put on)(?: me)?(?: up)?";
+const START = "(?:set|start|create|make|give me|run|put on|open|bring up|pull up)(?: me)?(?: up)?";
 const TIMER = new RegExp(`^${LEAD}(?:${START} )?(?:an? |the |my )?(?:([a-z][\\w'-]*(?: [a-z][\\w'-]*){0,2}) )?timer(?: (?:for|on|to) (?:the |my |some |a |an )?([a-z][\\w' -]{1,40}))?(?: please| pls| thanks)?[.!? ]*$`, "i");
 const ALARM = new RegExp(`^${LEAD}(?:${START} (?:an? |the |my )?alarm|wake me(?: up)?)(?: (?:for )?(tomorrow(?: morning)?|in the morning|tonight))?(?: please| pls| thanks)?[.!? ]*$`, "i");
 // "What is a timer", "stop the timer", "the kitchen timer is broken".
+/** "Open the timer" shows the ones that run, if any do. */
+export const opensTimer = text => /^\W*(?:(?:hey|ok|okay|athena|please|can you|could you)[, ]+)*(?:open|bring up|pull up)\b/i.test(String(text ?? ""));
 const NOT_A_START = /^(?:what|how|why|where|which|is|are|was|does|do|did|stop|cancel|delete|remove|turn|show|end|pause|check|add|my|the)\b/i, NO_NAME = /^(?:set|start|create|make|give|run|new|quick|short|another|visual|egg timer|countdown)$/i;
 
 const EVERYDAY = /^(?:(?:soft|hard)[ -]boiled egg|eggs?|tea|coffee|pasta|rice|pizza|bread|cookies?|cake|steak|chicken|oven|kitchen|cooking|nap|laundry|washer|dryer|workout|exercise|plank|homework|study|focus|reading|break|shower|screen time|toothbrush(?:ing)?|meditation)$/i;

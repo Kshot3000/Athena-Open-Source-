@@ -29,6 +29,9 @@ Nothing is stored or sent. A card that was begun waits while the app is open, an
 - `ui/cards-source.mjs`: the sentences that ask for a card.
 - `ui/cards-view.mjs` and `ui/cards.css`: the page.
 
+"Write love you on it" adds words inside, "write love Tom" signs it.
+
+
 ## Checking it
 
 - `node --test tests/cards.test.mjs`

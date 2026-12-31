@@ -113,20 +113,40 @@ const front = (item, deep) => { const [x, y] = spotOf(item, 0, item.d / 2 + deep
  * in the middle of the wall when nothing speaks for another place.
  * @returns the thing in its place, or null where no place is left
  */
-export function findSpot(room, item, { walls = [0, 3, 1, 2], corner = false } = {}) {
+export function findSpot(room, item, { walls = [0, 3, 1, 2], corner = false, at = null } = {}) {
   const wish = THINGS[item.kind], tries = [];
   if (wish.wall || corner) for (const [rank, wall] of walls.entries()) {
     const long = wallLong(room, wall), turn = wall * 90, half = item.w / 2; if (item.w > long + .6) continue;
     for (const along of [long / 2, half, long - half, ...Array.from({ length: 59 }, (_, nr) => half + (long - item.w) * (nr + 1) / 60)]) { const [x, y] = wallSpot(room, wall, along, item.d / 2), middle = Math.abs(along - long / 2), end = Math.min(along - half, long - half - along); tries.push({ item: { ...item, x: round(x), y: round(y), turn }, cost: rank * 40 + (corner ? end : middle * .5) }); }
   } else for (const turn of [0, 90]) for (let x = 0; x <= room.w; x += 12) for (let y = 0; y <= room.d; y += 12) tries.push({ item: { ...item, x, y, turn }, cost: Math.hypot(x - room.w / 2, y - room.d / 2) + turn / 9 });
+  // "By the window": the nearest free place to that, whatever wall it is on.
+  if (at) for (const one of tries) one.cost = Math.hypot(one.item.x - at[0], one.item.y - at[1]);
   const solid = room.items.filter(other => !flat(other)); let best = null;
   for (const { item: there, cost } of tries) { if (best && cost >= best.cost || !free(room, there)) continue; let more = cost; if (wish.wall && item.h > 0) { const place = front(there, 50); more += solid.some(other => meet([place], partsOf(other))) || place.some(([x, y]) => x < -1 || y < -1 || x > room.w + 1 || y > room.d + 1) ? 260 : 0; more += solid.some(other => { const [ox, oy] = spotOf(other, 0, other.d / 2 + 25); return THINGS[other.kind].wall && crosses(cornersOf({ x: ox, y: oy, w: other.w * .7, d: 50, turn: other.turn }), cornersOf(there)); }) ? 260 : 0; } if (!best || more < best.cost) best = { item: there, cost: more }; }
   return best?.item ?? null;
 }
+const KIN = [["queen", "king", "full", "twin", "bunk"], ["sofa", "corner", "loveseat"], ["table", "round"], ["chair", "officechair"]];
+/** What a room has one of. A sample bed makes way for the bed that was asked for; a second chair is a second chair. */
+const ONE_OF = [KIN[0], KIN[1], KIN[2], ["dresser"], ["wardrobe"], ["desk"], ["tv"], ["bookcase"], ["coffee"], ["sideboard"], ["fridge"], ["stove"], ["kitchensink"], ["tub", "shower"], ["toilet"], ["sink"], ["washer"]];
+/** The thing among `sample` (ids of what only came with the room) that this kind takes the place of, or null. */
+export function sampleFor(room, kind, sample) { const kin = ONE_OF.find(all => all.includes(kind)); return kin && room.items.find(one => sample.has(one.id) && kin.includes(one.kind)) || null; }
+/** The kind that stands in the room for what was said: "the bed" is a king size bed where that is the one there. */
+export function kindIn(room, kind) { const has = one => room?.items.some(item => item.kind === one); return !kind || has(kind) ? kind : KIN.find(all => all[0] === kind)?.find(has) ?? kind; }
+/** Where the window, the door or another thing is that was said beside a thing; null when the room has none. */
+export function placeOf(room, near, but = null) {
+  const hole = ["window", "door"].includes(near) && room.holes.find(({ kind }) => kind === near); if (hole) return wallSpot(room, hole.wall, hole.at);
+  const thing = room.items.findLast(one => one.kind === near && one.id !== but) ?? null; return thing && [thing.x, thing.y];
+}
+/** Whether a thing really came to stand there, so that she only says so when it did. */
+export function standsBy(room, item, near) {
+  const { left, right, top, bottom } = boxOf(item); if (near === "corner") return Math.min(left, room.w - right) < 30 && Math.min(top, room.d - bottom) < 30;
+  const at = placeOf(room, near, item.id); if (!at) return false; const other = room.items.findLast(one => one.kind === near && one.id !== item.id), reach = other ? Math.max(other.w, other.d) / 2 + 60 : 100;
+  return Math.hypot(Math.max(left - at[0], 0, at[0] - right), Math.max(top - at[1], 0, at[1] - bottom)) < reach;
+}
 /** Puts one more thing in. @returns { item, fits }: without a free place it stands in the middle, to be moved. */
-export function addThing(room, kind, more = {}) {
+export function addThing(room, kind, { near = "", at = null, ...more } = {}) {
   const item = make(room, kind, more); if (THINGS[kind].flat) { const lies = room.w < item.w || room.w < room.d && item.w > item.d && room.d >= item.w; const put = settle(room, { ...item, turn: lies ? 90 : 0 }, room.w / 2, room.d / 2); room.items.push(put); return { item: put, fits: inside(room, put) }; }
-  const spot = findSpot(room, item, { corner: kind === "plant" || kind === "lamp" }), put = spot ?? settle(room, item, room.w / 2, room.d / 2); room.items.push(put); return { item: put, fits: !!spot };
+  const spot = findSpot(room, item, { corner: near === "corner" || kind === "plant" || kind === "lamp", at: placeOf(room, near) ?? at }), put = spot ?? settle(room, item, room.w / 2, room.d / 2); room.items.push(put); return { item: put, fits: !!spot };
 }
 
 /* ---- Rooms that come furnished ---- */

@@ -231,6 +231,8 @@ export function whereTo(content, { bare = false } = {}) {
     const tab = leads && TABS.find(([, said]) => said.test(short) || said.test(words.replace(KIND, ""))); if (tab) return { do: tab[0] };
     // "Check the timer" asks how long is left, "show me my memory" what she knows.
     if (!alone && !leads && /^(?:alarms?|timers?|memory)$/i.test(short)) return null;
+    // "Open the timer" wants one: she asks how long it should run.
+    if (/^timer$/i.test(short)) return null;
     if (/^(?:pc|computer)$/i.test(short) && !leads) return null;
     const place = PLACES.find(each => each.said.test(plain) || each.said.test(short)) ?? (leads ? MISHEARD.find(([heard]) => heard.test(short))?.[1] : null);
     if (place) return { ask: place.ask, name: place.name, ...(place.pc ? { pc: true } : {}) };

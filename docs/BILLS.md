@@ -48,6 +48,9 @@ The bills and the days they were paid, on this device only (`athena.bills.v1`), 
 
 Right after a bill, "and internet 60 on the 15th" is the next one, and "actually the internet is 65" puts its price right (NEXT-SENTENCE-1).
 
+What a household pays needs no verb: "car insurance 600 every 6 months", and after that "add rent 1200 on the 1st" (BILLS-HOUSE-1). "My rent is 1200 a month", told in passing, is not written down. When everything for the month is paid, the page says what comes next and when.
+
+
 ## Proofs
 
 - `node --test tests/bills.test.mjs tests/bills-talk.test.mjs`

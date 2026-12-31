@@ -7,7 +7,7 @@
 import { LOCALE, language } from "./language.mjs";
 import { everyWords, moveAll, ruleKind, simpleRule, untilWords } from "./calendar-repeats.mjs";
 import { parseEntryAsk } from "./calendar-add.mjs";
-import { clockWords, dayName, dayStart, fixedReason, movedTo, parseCalendarRequest, sameDay, timeWords } from "./calendar-source.mjs";
+import { clockWords, dayName, dayStart, eventWords, fixedReason, movedTo, parseCalendarRequest, sameDay, timeWords } from "./calendar-source.mjs";
 
 const HOUR_PX = 60, DAY_MIN = 1440;
 const SERVICES = Object.freeze([
@@ -122,12 +122,16 @@ export function createCalendarView(root, host) {
     root.style.setProperty("--cols", [...ui.columns.children].map(column => `minmax(0,${column.querySelector("[data-lanes]") ? 1.4 : 1}fr)`).join(" "));
     wholeLines();
     ui.free.hidden = events.some(event => !narrow.matches || covers(event, chosen)) || !!panel;
-    ui.free.textContent = narrow.matches ? "Nothing is planned on this day." : "Nothing is planned this week.";
+    ui.none.textContent = narrow.matches ? "Nothing is planned on this day." : "Nothing is planned this week.";
+    // Nothing here: what comes next, in the four weeks after, is one press away.
+    const after = ui.free.hidden ? null : new Date(Math.max(here, narrow.matches ? chosen : start)), next = after && book().events(after, dayStart(after, 28)).filter(e => e.start > after).sort((a, b) => a.start - b.start)[0]; ui.soon.hidden = !next;
+    if (next) { ui.soon.replaceChildren(make("span", "", "Next"), own(make("strong", "", eventWords({ ...next, one: true }, here)))); ui.soon.onclick = () => go(next.start); }
     ui.links.textContent = book().links.length ? `Linked (${book().links.length})` : "Link a calendar";
     paint();
     // The scroll bar takes room from the columns only, so the days above leave the same room free.
     root.style.setProperty("--bar", `${ui.grid.offsetWidth - ui.grid.clientWidth}px`);
     if (panel?.live) renderPanel();
+    outOfSight();
   }
   /** Only whole lines are drawn: a name takes as many as its entry has room for, and a time that does not fit is left out (calendar.css). */
   function wholeLines() {
@@ -138,11 +142,23 @@ export function createCalendarView(root, host) {
     }
   }
   document.defaultView.addEventListener("resize", () => { if (root.open) wholeLines(); });
+  /** CAL-MORE-1: what lies above or below the hours in sight, by its number. Pressed, the nearest of them comes into sight. */
+  function outOfSight() {
+    ui.above.style.setProperty("--over", `${ui.grid.offsetTop + 10}px`); const top = ui.grid.scrollTop, bottom = top + ui.grid.clientHeight, all = [...ui.columns.querySelectorAll(".cal-event")].filter(node => node.offsetParent), ahead = all.filter(node => !node.dataset.over), rows = ahead.length ? ahead : all;
+    for (const [node, word, hidden] of [[ui.above, "Earlier", rows.filter(each => each.offsetTop + each.offsetHeight <= top + 6).sort((a, b) => b.offsetTop - a.offsetTop)], [ui.below, "Later", rows.filter(each => each.offsetTop >= bottom - 6).sort((a, b) => a.offsetTop - b.offsetTop)]]) {
+      const count = panel || !ui.grid.clientHeight ? 0 : hidden.length; if (node.hidden === !count && node.dataset.count === String(count)) { node.goal = hidden[0]; continue; }
+      node.hidden = !count; node.dataset.count = count; node.goal = hidden[0]; node.replaceChildren(make("span", "", word), make("b", "", String(count)));
+    }
+  }
+  for (const node of [ui.above, ui.below]) node.addEventListener("click", () => { const at = node.goal; if (at) ui.grid.scrollTo({ top: Math.max(0, at.offsetTop - 30), behavior: document.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+  ui.grid.addEventListener("scroll", outOfSight, { passive: true });
   const covers = (event, day) => event.start < dayStart(day, 1) && event.end > day;
   function mark(node, day) { node.dataset.chosen = String(sameDay(day, chosen)); if (sameDay(day, now())) node.dataset.today = "true"; }
+  /** "9:30 to 10:30 am": a day of the week is narrow, and half of it needs no second am. */
+  const inShort = words => words.replace(/^(\d{1,2}(?::\d\d)?) ([ap]m) to (\d{1,2}(?::\d\d)? \2)$/, "$1 to $3");
   function pill(event, timed = false) {
     const node = button("", () => look(event), "cal-event"); node.style.setProperty("--of", event.source === "own" ? "#62e5ff" : sound(event.color)); if (event.end <= now()) node.dataset.over = "true";
-    node.append(own(make("strong", "", event.title))); if (timed) node.append(make("span", "", timeWords(event))); if (timed && event.place) node.append(own(make("span", "", event.place)));
+    node.append(own(make("strong", "", event.title))); if (timed) node.append(make("span", "", inShort(timeWords(event)))); if (timed && event.place) node.append(own(make("span", "", event.place)));
     node.append(make("span", "sr-only", dayName(event.start, now()))); if (panel?.event?.id === event.id) node.setAttribute("aria-current", "true"); return node;
   }
   // CAL-SHARED-1: entries that share an hour stand beside or over each other, and a narrow or short one has no room for all its words.
@@ -163,8 +179,9 @@ export function createCalendarView(root, host) {
   ui.columns.addEventListener("focusout", () => tell(null));
   /** The day's first entry near the top; today, what is on now or comes next. A little above the hour, so its name is not cut. */
   function scrollToHour() {
-    const day = chosen ?? now(), today = sameDay(day, now()), first = book().events(start, dayStart(start, 7)).find(e => !e.allDay && sameDay(e.start, day) && (!today || e.end > now()));
-    ui.grid.scrollTop = Math.max(0, (Math.min(first ? first.start.getHours() : 24, today ? now().getHours() : 8) - 1) * HOUR_PX - 14);
+    const day = chosen ?? now(), today = sameDay(day, now()), rest = !today || narrow.matches ? [] : book().events(start, dayStart(start, 7)).filter(e => !e.allDay && e.end > now()); if (rest.length && !rest.some(e => sameDay(e.start, day) || e.start < now())) { ui.grid.scrollTop = Math.max(0, (Math.min(...rest.map(e => e.start.getHours())) - 1) * HOUR_PX - 14); return outOfSight(); }
+    const first = book().events(start, dayStart(start, 7)).find(e => !e.allDay && sameDay(e.start, day) && (!today || e.end > now()));
+    ui.grid.scrollTop = Math.max(0, (Math.min(first ? first.start.getHours() : 24, today ? now().getHours() : 8) - 1) * HOUR_PX - 14); outOfSight();
   }
   function go(day) { note = ["", ""]; chosen = dayStart(day); start = monday(day); render(); scrollToHour(); void book().need(start, dayStart(start, 7)).then(render, () => {}); }
 
