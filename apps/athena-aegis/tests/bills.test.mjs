@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BILLS_KEY, MOST, aMonth, bellRule, createBills, dateOf, dayNumber, turnsIn } from "../ui/bills-logic.mjs";
-import { answerBill, parseBillRequest, priceText, readBill } from "../ui/bills-source.mjs";
+import { priceText, readBill } from "../ui/bills-source.mjs";
+import { answerBill, parseBillRequest } from "../ui/bills-talk.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import { KEPT, countKept } from "../ui/privacy.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";

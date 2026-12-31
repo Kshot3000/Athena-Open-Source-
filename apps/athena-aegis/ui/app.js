@@ -258,7 +258,7 @@ import { createHabits } from "./habits-logic.mjs";
 import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
 import { createHabitsView } from "./habits-view.mjs";
 import { bellRule, createBills } from "./bills-logic.mjs";
-import { answerBill, parseBillRequest } from "./bills-source.mjs";
+import { answerBill, parseBillRequest } from "./bills-talk.mjs";
 import { createBillsView } from "./bills-view.mjs";
 import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
 import { createPrompterView } from "./prompter-view.mjs";
@@ -5340,14 +5340,17 @@ const bills=createBills({storage:deviceStorage(),money:homeMoney(Intl.DateTimeFo
   for(const {id} of after){const bell=billBells.get(id);if(!bell||before.some(was=>was.id===id))continue;billBells.delete(id);if(!state.routines.some(r=>r.id===bell.id)){state.routines=[...state.routines,bell];moved=true;}}
   if(moved)void persistRoutines();
 }});
-const billsView=createBillsView($("bills"),{bills,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,bell(bill){const bell=bellOfBill(bill);return bell?earlyOf(bill,bell):null;},
-  ring(bill,early){
+const billsView=createBillsView($("bills"),{bills,tone:name=>tones.play(name),translate:inLanguage,locale:LOCALE,bell(bill){const bell=bellOfBill(bill);return bell?earlyOf(bill,bell):null;},ring:ringBill});
+/** Sets a bill's reminder, `early` 0 or 1 days before it is due, or takes it away with null. Tells what went wrong, or null. */
+function ringBill(bill,early){
     const old=bellOfBill(bill),others=state.routines.filter(r=>r!==old);
     if(early===null){if(old)dropRoutines([old]);bills.ring(bill.id,"");return null;}
     const {from,every}=billRule(bill,early),plan=planRoutine(others,{action:"add",kind:"say",text:billText(bill.name,early),days:[0,1,2,3,4,5,6],times:[540],every,from},{now:new Date(),reach:reminderReach()});
     if(!plan.ok)return plan.reply;
     state.routines=plan.routines;bills.ring(bill.id,plan.routine.id);void persistRoutines();return null;
-  }});
+}
+/** BILLS-WORDS-1: what her last answer about bills was about, for "I paid it", "the 5th" and "undo that". */
+const billsLately=new WeakMap();
 $("nav-bills").addEventListener("click",()=>{closeMenu();billsView.open();});
 // BEAT-MAKER-1: a beat made of squares. On a phone it ends when the app is put away, because Android stops its clock there.
 const beatsView=createBeatsView($("beats"),{storage:deviceStorage(),save:saveMadeFile,translate:inLanguage,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();}});
@@ -6282,8 +6285,8 @@ async function sendMessage(options={}){
   const habitWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseHabitRequest(content,habits)??parseHabitRequest(said,habits):null;
   if(habitWish){const ht=current();if(ht){const told=answerHabit(habitWish,habits,{words:inLanguage,listed:listedNames});answerLocally(ht,content,told.text,"habits",options);if(told.open)habitsView.open({id:told.id,form:told.form});else habitsView.refresh();return;}}
   // BILLS-1: "I paid the rent" is one only while there is such a bill; with a sum in it, it is spending and goes into the log.
-  const billWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseBillRequest(content,bills)??parseBillRequest(said,bills):null;
-  if(billWish){const pt=current();if(pt){const told=answerBill(billWish,bills,{words:inLanguage,listed:listedNames,locale:LOCALE});answerLocally(pt,content,told.text,"bills",options);if(told.open)billsView.open({id:told.id,form:told.form});else billsView.refresh();return;}}
+  const billWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseBillRequest(content,bills,new Date(),billsLately.get(current()?.messages.at(-1)))??parseBillRequest(said,bills):null;
+  if(billWish){const pt=current();if(pt){const told=answerBill(billWish,bills,{words:inLanguage,listed:listedNames,locale:LOCALE,ring:ringBill});answerLocally(pt,content,told.text,"bills",options);billsLately.set(pt.messages.at(-1),told.lately);if(told.open)billsView.open({id:told.id,form:told.form});else billsView.refresh();return;}}
   // BEAT-MAKER-1: after the metronome, whose "give me a beat at 90 bpm" is a click to play to.
   const makeBeat=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseBeatRequest(said)??parseBeatRequest(content):null;
   if(makeBeat){const kt=current();if(kt){answerLocally(kt,content,beatAnswer(makeBeat,beatsView.open(makeBeat)),"beats",{...options,silent:true});return;}}

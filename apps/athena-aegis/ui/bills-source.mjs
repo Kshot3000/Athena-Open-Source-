@@ -10,8 +10,8 @@ import { stems } from "./list-words.mjs";
 import { DAY_SAID, MONTHS, namedDays } from "./named-days.mjs";
 import { PAID, moneyOf } from "./track-words.mjs";
 
-const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i, END = /(?:[,\s]+(?:please|thanks|thank you|athena))*[.!?\s]*$/i;
-const WISH = /^(?:(?:can|could|would|will) you (?:please )?(?:help me (?:to )?)?|i(?:'d like| would like| want| wanna| need)(?: you)? to |help me (?:to )?|let's |let me |please )+/i;
+export const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i, END = /(?:[,\s]+(?:please|thanks|thank you|athena))*[.!?\s]*$/i;
+export const WISH = /^(?:(?:can|could|would|will) you (?:please )?(?:help me (?:to )?)?|i(?:'d like| would like| want| wanna| need)(?: you)? to |help me (?:to )?|let's |let me |please )+/i;
 const OFTEN = "(?:weekly|fortnightly|bi-?weekly|monthly|quarterly|yearly|annual|recurring|regular)", BILLS = `(?:${OFTEN} )?(?:bills?(?: and subscriptions?)?|subscriptions?(?: and bills?)?|memberships?)`, MINE = "(?:my |our |the |all (?:of )?(?:my |our )?)?";
 const OPEN = new RegExp(`^(?:(?:open|show(?: me)?|see|bring up|pull up|go to|look at|check|track|keep track of|manage|organi[sz]e|start tracking|list|read(?: me)?|give me|i need|make(?: me)?) )?${MINE}(?:a )?${BILLS}(?: ?(?:tracker|list|page|calendar|manager|organi[sz]er|reminder))?(?: app)?$`, "i");
 const NEW = new RegExp(`^(?:(?:add|create|enter|write down|put in|track) (?:an?|another|some|my) (?:new )?|(?:a )?new )${BILLS}$`, "i");
@@ -24,7 +24,7 @@ const COUNT = "two|2|three|3|six|6", EACH = "(?:a|an|per|each|every)";
 const RHYTHMS = [["fortnight", new RegExp(`\\b(?:(?:every|each) (?:other|two|2|second) weeks?|fortnightly|bi-?weekly|${EACH} fortnight)\\b`, "i")], ["quarter", new RegExp(`\\b(?:every (?:three|3|third) months?|quarterly|${EACH} quarter|four times a year)\\b`, "i")],
   ["half", /\b(?:every (?:six|6) months?|twice (?:a|per) year|(?:every )?half[- ]year(?:ly)?|semi-?annual(?:ly)?)\b/i], ["week", new RegExp(`\\b(?:${EACH} (?:single )?week|weekly)\\b|/ ?w(?:ee)?k\\b`, "i")], ["month", new RegExp(`\\b(?:of )?(?:${EACH} (?:single )?month|monthly)\\b|/ ?mo(?:nth)?\\b`, "i")], ["year", new RegExp(`\\b(?:${EACH} (?:single )?year|yearly|annual(?:ly)?|once a year)\\b|/ ?y(?:ea)?r\\b`, "i")]];
 /** Takes how often out of a sentence: { rest, every }. */
-function takeRhythm(text) { if (new RegExp(`\\bevery (?!${COUNT}|other|second|third|single)\\d+ (?:weeks|months|years)\\b|\\bevery (?:other|two|2) (?:months?|years?)\\b|\\b${EACH} day\\b`, "i").test(text)) return { rest: text, every: null, odd: true }; for (const [every, form] of RHYTHMS) { const hit = form.exec(text); if (hit) return { rest: cut(text, hit), every }; } return { rest: text, every: null }; }
+export function takeRhythm(text) { if (new RegExp(`\\bevery (?!${COUNT}|other|second|third|single)\\d+ (?:weeks|months|years)\\b|\\bevery (?:other|two|2) (?:months?|years?)\\b|\\b${EACH} day\\b`, "i").test(text)) return { rest: text, every: null, odd: true }; for (const [every, form] of RHYTHMS) { const hit = form.exec(text); if (hit) return { rest: cut(text, hit), every }; } return { rest: text, every: null }; }
 const cut = (text, hit) => `${text.slice(0, hit.index)} ${text.slice(hit.index + hit[0].length)}`.replace(/\s+/g, " ").trim();
 
 const NTHS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth"], MONTH = `(?:${MONTHS.map(name => `${name}|${name.slice(0, 3)}`).join("|")}|sept)\\.?`;
@@ -54,13 +54,14 @@ export function centsOf(said, home = "USD") { const got = moneyOf(said); return 
 
 const AIMLESS = /^(?:it|this|that|these|those|them|one|new|bill|bills|subscription|subscriptions|list|tracker|page|app|reminder|me|us|everything|stuff|due|calendar|all)$/i, TALK = /[?;"\n]|\b(?:because|but|if|so that|how|why|what|when|should|would|could|can|don't|didn't|isn't|too much|than|from last|about)\b/i;
 /** What comes in, or comes once, is no bill, also with a price and a day. */
-const NO_BILL = /\b(?:salary|income|wages?|pay ?check|pension|allowance|bonus|refund|flights?|tickets?|fine|tax(?:es)?|homework|assignment|project|essay|deposit|baby|score|goal|budget)\b/i;
+export const NO_BILL = /\b(?:salary|income|wages?|pay ?check|pension|allowance|bonus|refund|flights?|tickets?|fine|tax(?:es)?|homework|assignment|project|essay|deposit|baby|score|goal|budget)\b/i;
 /** A name somebody would give a bill, not half a sentence. */
-function nameOf(text) {
+export function nameOf(text) {
   const name = text.replace(/^[\s,:;-]+|[\s,:;-]+$/g, "").replace(/^(?:(?:my|our|the|a|an|for|to|i pay|we pay|i'm paying|we're paying)\b ?)+/i, "").replace(/(?:,? (?:is|are|costs?(?: me| us)?|for|of|at|and|bill|payment|every|each|on|it's|that's))+$/i, "").replace(/^['"“]|['"”]$/g, "").trim();
   return !name || AIMLESS.test(name) || name.includes(",") || name.length > NAME_MOST || name.split(" ").length > 5 || TALK.test(name) || /\d{3}|[$€£]/.test(name) ? "" : cleanName(/^electric$/i.test(name) ? "Electricity" : name);
 }
-const NAME_MOST = 40, KNOWN = /\b(?:netflix|hulu|disney|spotify|apple (?:music|tv|one)|icloud|youtube|amazon prime|prime(?: video)?|hbo|max|paramount|peacock|audible|kindle unlimited|xbox|game ?pass|playstation|nintendo|dropbox|google one|adobe|canva|office 365|microsoft 365|patreon|crunchyroll|dazn|gym|chatgpt|duolingo|tinder|costco|new york times|times|magazine)\b/i;
+const NAME_MOST = 40;
+export const KNOWN = /\b(?:netflix|hulu|disney|spotify|apple (?:music|tv|one)|icloud|youtube|amazon prime|prime(?: video)?|hbo|max|paramount|peacock|audible|kindle unlimited|xbox|game ?pass|playstation|nintendo|dropbox|google one|adobe|canva|office 365|microsoft 365|patreon|crunchyroll|dazn|gym|chatgpt|duolingo|tinder|costco|new york times|times|magazine)\b/i;
 
 /** All of a bill that stands in the words: { name, cents, money, every, first, auto }, with null for what was not said. */
 export function readBill(text, { now = new Date(), home = "USD", auto = false } = {}) {
@@ -137,14 +138,20 @@ export const sumText = (sums, locale = "en-US") => sums.map(({ money, cents }) =
 /** Whole cents as a price. Money without cents, such as yen, is rounded to its own coin. */
 export function priceText(cents, money, locale = "en-US") { const digits = new Intl.NumberFormat("en-US", { style: "currency", currency: money }).resolvedOptions().maximumFractionDigits; return moneyText(BigInt(Math.round(cents * 10 ** (digits - 2))), money, locale); }
 
-/** Does what was said. @param words turns a text into the owner's language  @returns {{text, open, form, id, ahead}} `form` is what to fill the page's form with */
-export function answerBill(wish, bills, { words = text => text, listed = names => names.join(", "), locale = "en-US" } = {}) {
+/** The parts her answers are made of: a price, a day, how often, a list that ends with how many more. */
+export function tellers(bills, { words = text => text, listed = names => names.join(", "), locale = "en-US" } = {}) {
   const often = bill => { const said = words(EVERY_WORDS[bill.every]); return said[0].toLocaleLowerCase(locale) + said.slice(1); };
   // Said and translated in one piece, so a long list ends with how many more there are.
   const some = rows => { const shown = []; for (const row of rows) if (shown.join("; ").length + row.length < 210) shown.push(row); else break; const more = rows.length - shown.length; return [...shown, ...(more ? [words(more === 1 ? "1 more bill" : `${more} more bills`)] : [])].join("; "); };
   const today = bills.today(), price = (cents, money) => priceText(cents, money, locale), sum = sums => sumText(sums, locale), cost = bill => price(bill.cents, bill.money), far = day => dateOf(day).getFullYear() !== dateOf(today).getFullYear() && day - today > 60;
   const date = day => dateOf(day).toLocaleDateString(locale, { month: "long", day: "numeric", ...(far(day) && { year: "numeric" }) }), which = ids => ({ open: true, text: `Which one do you mean: ${listed(ids.map(id => bills.find(id).name))}?` });
   const totals = list => [sum(addUp(list.map(bill => ({ money: bill.money, cents: aMonth(bill) })))), sum(addUp(list.map(bill => ({ money: bill.money, cents: aYear(bill) }))))];
+  return { often, some, price, sum, cost, date, which, totals };
+}
+
+/** Does what was said. @param words turns a text into the owner's language  @returns {{text, open, form, id, ahead}} `form` is what to fill the page's form with */
+export function answerBill(wish, bills, { words = text => text, listed = names => names.join(", "), locale = "en-US" } = {}) {
+  const { often, some, price, sum, cost, date, which, totals } = tellers(bills, { words, listed, locale }), today = bills.today();
   if (wish.do === "add") {
     const { name, cents, first, auto } = wish, there = bills.list.find(bill => bill.name.toLocaleLowerCase() === name.toLocaleLowerCase()); if (there) return { open: true, form: { ...there, ...(cents && { cents, money: wish.money }), ...(first && { first }), ...(wish.every && { every: wish.every }) }, text: `${there.name} is one of your bills already.` };
     if (bills.full) return { open: true, text: `${MOST} bills fit here. Delete one first.` };

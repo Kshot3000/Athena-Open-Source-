@@ -10,12 +10,25 @@ These are notes. Athena pays nothing, cancels nothing, and sees no bank account.
 - "How much are my bills a month?", "What subscriptions do I have?", "How much is Netflix a year?"
 - "Netflix went up to 17.99", "I cancelled Netflix", "Delete Netflix from my bills". **Undo** on the page brings it back
 
+- "What do I owe this month?", "Am I behind on any bills?", "What bills are due by the 15th?", "What bills do I have in March?", "Which bills have I paid?"
+- "Paid rent", "I paid the rent yesterday", "I paid the phone and the internet", "I paid all my bills"
+- "What's my biggest bill?", "How much would I save if I cancelled Netflix?", "I make 4000 a month, what's left after my bills?"
+- "Rent went up by 50", "Move the phone bill to the 15th", "Rename phone to Verizon", "Put rent on autopay"
+- "Add Hulu 7.99 a month", then "on the 5th" when she asks for the day
+- "Remind me when the rent is due", "Remind me the day before my bills are due", "Stop reminding me about the rent"
+- After her answer: "I paid it", "I paid them all", "Undo that"
+
 The sentences are in English only. The page and her answers have all six languages.
 
 ## What counts
 
 - When the price or the day is missing, the page opens with what was said filled in and asks for the rest. Nothing is guessed.
 - "I paid the rent" marks a bill only while there is one with that name. "I paid 1200 for rent" is spending and goes to Keep track. "My rent is 1200 a month" becomes a bill only for somebody who has bills here; before that it is talk.
+- "I paid all my bills" marks what is late and what is due until the end of this month, and names each one. "Undo that" takes all of it back, as long as nothing was changed since.
+- "I paid it", "I paid them all", "the loan" and "the 5th" are about her last answer, and only when that was about bills.
+- A bill moved to another day keeps its place: a month that is paid stays paid.
+- "Pay my electric bill" and "Cancel Netflix" are answered plainly: she can do neither.
+- What is left of the pay is counted by the year: every two weeks is 26 times, a week is 52 times.
 - A bill due on the 31st is due on the last day of a shorter month.
 - One that **pays itself**, like a subscription, is done on its day and is never late. Known services are set to that; the switch changes it.
 - Only the last turn can be late. Older ones that were never marked are let go.
@@ -31,10 +44,11 @@ The bills and the days they were paid, on this device only (`athena.bills.v1`), 
 
 ## How it works
 
-`ui/bills-logic.mjs` holds the bills, their days and the sums, `ui/bills-source.mjs` reads the sentences and answers them, `ui/bills-view.mjs` and `ui/bills.css` are the page. Her model has no part in it.
+`ui/bills-logic.mjs` holds the bills, their days and the sums, `ui/bills-source.mjs` reads the sentences and answers them, `ui/bills-talk.mjs` reads everything said more loosely and what follows an answer, `ui/bills-view.mjs` and `ui/bills.css` are the page. Her model has no part in it.
 
 ## Proofs
 
-- `node --test tests/bills.test.mjs`
+- `node --test tests/bills.test.mjs tests/bills-talk.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/bills-talk-browser.mjs <folder>` has a chat about bills on a PC and a phone.
 - `NODE_PATH=$(npm root -g) node tests/bills-browser.mjs <folder>` does it all on six screen sizes.
 - Not yet tried on a real PC or phone, nor with a real voice.

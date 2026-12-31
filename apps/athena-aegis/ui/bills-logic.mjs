@@ -72,6 +72,8 @@ export function createBills({ storage = null, now = () => new Date(), money = "U
     remove(id) { if (!find(id)) return false; change(() => { list = list.filter(bill => bill.id !== id); }); return true; },
     /** Marks one turn as paid or not. One that pays itself is not marked. */
     mark(id, day, done) { const bill = find(id); if (!bill || bill.auto || turnsIn(bill, day, day).length !== 1 || bill.paid.includes(day) === done) return false; change(() => { bill.paid = done ? [...bill.paid, day].sort((a, b) => a - b).slice(-PAID_KEPT) : bill.paid.filter(one => one !== day); }); return true; },
+    /** Marks the turn each of these is about now, as one step, so one "Undo" takes them all back. */
+    markAll(ids) { const all = ids.map(find).filter(bill => bill && !bill.auto).map(bill => ({ bill, day: current(bill) })); if (!all.length) return false; change(() => { for (const { bill, day } of all) bill.paid = [...bill.paid, day].sort((a, b) => a - b).slice(-PAID_KEPT); }); return true; },
     /** Which routine reminds of it. No step of its own, so "Undo" is for what the owner did last. */
     ring(id, bell) { const bill = find(id); if (bill) { bill.bell = bell; for (const was of before ?? []) if (was.id === id) was.bell = bell; keep(); } },
     /** What falls between two days, by day. `late` also brings what is still open from before. */
