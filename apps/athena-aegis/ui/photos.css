@@ -78,7 +78,7 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
 .photos-save label {display:grid;gap:calc(4*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-3)}
 .photos-save select {width:100%;min-height:var(--a-tap);padding:0 calc(10*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);color-scheme:dark;font:inherit;font-size:var(--a-type)}
 .photos-save output {grid-column:1/-1;font-size:var(--a-type-small);color:var(--a-ink-3);font-variant-numeric:tabular-nums}
-.photos-fix .photos-do .photos-gold {flex:1 1 100%}.photos-fix .photos-do button {flex:1 1 auto}
+.photos-fix .photos-do .photos-gold {flex:1 1 100%;order:-1}.photos-fix .photos-do button {flex:1 1 auto}
 /* READ-TEXT-1: the words of the photo stand beside it, or below it in an upright window. */
 .photos:is([data-text],[data-fix]) :is(.photos-strip,.photos-step) {display:none!important}
 .photos:is([data-text],[data-fix]) {grid-template-columns:minmax(0,1.25fr) minmax(calc(340*var(--a-px)),1fr);column-gap:calc(24*var(--a-px))}

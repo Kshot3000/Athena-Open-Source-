@@ -4894,15 +4894,23 @@ async function askAside(prompt,level="off",said=undefined,edit=false){
 const stopAside=()=>{if(asideAsking)void cancelQwen().catch(()=>{});};
 /** Files made here leave through the system's save window. Resolves to the
  * name it was saved under, or null when the owner closed the window. */
-async function saveMadeFile(name,bytes){
+function inLetters(bytes){
   let binary="";
   for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
-  if(nativeAvailable()){takeFileTurn();return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:btoa(binary)});}
+  return btoa(binary);
+}
+async function saveMadeFile(name,bytes){
+  if(nativeAvailable()){takeFileTurn();return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:inLetters(bytes)});}
   const link=document.createElement("a");
   link.href=URL.createObjectURL(new Blob([bytes]));link.download=name;link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),10000);
   return name;
 }
+/** PHOTO-MANY-1: many files into one folder the owner picks once. `folder()` gives its name, or nothing when they changed their mind. */
+const saveMany={
+  async folder(){if(!nativeAvailable())return "Downloads";takeFileTurn();return globalThis.__TAURI__.core.invoke("made_folder");},
+  add:(name,bytes)=>nativeAvailable()?globalThis.__TAURI__.core.invoke("made_folder_add",{name,data:inLetters(bytes)}):saveMadeFile(name,bytes)
+};
 /** What a view should write from: {name, pick(question)}, or null for what she knows. */
 function briefMaterial(brief,budget){
   const t=current();
@@ -6516,8 +6524,8 @@ async function sendMessage(options={}){
   const faceRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFaceRequest(said,{photo:!!current()?.photo}):null;
   if(faceRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,faceAnswer(faceRequest,!!file),"photos",options);photos.hide(faceRequest,file);return;}}
   // PHOTO-FIX-1: "crop this picture", "make my photo smaller", "rotate it": done on the Photos page, not only promised.
-  const fixRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFixRequest(said,{photo:!!current()?.photo}):null;
-  if(fixRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,fixAnswer(fixRequest,!!file),"photos",options);if(!fixRequest.heic)photos.fix(fixRequest,file);return;}}
+  const fixRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFixRequest(said,{photo:!!current()?.photo,region:navigator.language}):null;
+  if(fixRequest){const pt=current();if(pt){const file=pt.photo&&!fixRequest.many?wholePhoto(pt.photo):null;answerLocally(pt,content,fixAnswer(fixRequest,!!file),"photos",options);if(!fixRequest.heic&&!fixRequest.cannot)photos.fix(fixRequest,file);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open(parseProfileRequest(said));answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
   // EXACT-ANSWERS-1: letters counted, words counted, a list put in order. Read as it was typed, since every letter counts.
@@ -7638,7 +7646,7 @@ document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)void refreshStatus(true);
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
-const photos=mountPhotos({save:saveMadeFile,copy:copyText,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+const photos=mountPhotos({save:saveMadeFile,saveMany,copy:copyText,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   askText:(words,name)=>void attachDocument(new File([words],name,{type:"text/plain"})),permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,canDrop:()=>!childHere,phone:platform==="android",
   canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
