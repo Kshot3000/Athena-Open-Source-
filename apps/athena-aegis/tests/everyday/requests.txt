@@ -1946,6 +1946,13 @@ bill | what bills do i have left this month
 bill | how much are my bills a month
 bill | how much do i spend on subscriptions
 bill | what subscriptions do i have
+bill | add hulu 7.99 a month
+bill | add netflix 15.49 monthly
+bill | i signed up for hulu, 7.99 a month
+bill | i make 4000 a month, how much is left after my bills
+chat | i paid the rent and the internet
+chat | what do i owe this month
+chat | i started running 5 miles a week
 chat | my rent is 1200 a month
 chat | how can i lower my bills
 chat | why is my electric bill so high
