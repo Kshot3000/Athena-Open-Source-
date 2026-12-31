@@ -44,6 +44,8 @@ try {
     // The same names in a question about earthquakes: Hawaii was a village in Guatemala.
     await say("any earthquakes near Hawaii today?");
     await page.waitForFunction(() => /USGS lists one earthquake within 500 kilometres of Hawaii/.test(document.querySelector("#world [data-w=caption]").textContent), null, { timeout: 15_000 });
+    // A town is seen from close by, so the close-ups are on.
+    assert.equal(await page.$eval("#world [data-w=layer-imagery] input", box => box.checked), true);
     assert.deepEqual(errors, []);
     await page.close();
   }

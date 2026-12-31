@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { parseNowRequest } from "../ui/now-ask.mjs";
 import { followWeather, parseWeatherAsk } from "../ui/weather-ask.mjs";
 import { bothWords, weatherAnswer } from "../ui/weather-words.mjs";
-import { parseWeather, weatherWords } from "../ui/now-feeds.mjs";
+import { parseWeather, usesFahrenheit, weatherWords } from "../ui/now-feeds.mjs";
 import { planCards } from "../ui/now-view.mjs";
+process.env.TZ = "UTC"; // The degrees follow the owner's clock; this one names no country.
 
 const AT = new Date(2026, 11, 22, 11), DENVER = { name: "Denver", region: "Colorado", country: "United States", code: "US" };
 // Tuesday 22 December 2026, 11 AM in Denver: rain from 3 to 8 PM, snow on Friday.
@@ -78,4 +79,13 @@ test("a short question afterwards changes only what it names", () => {
   assert.deepEqual(followWeather("what about tomorrow", than, AT), { ...than, when: "tomorrow" });
   assert.deepEqual(followWeather("and in Boston", than, AT), { kind: "weather", place: "Boston", when: "now" });
   assert.deepEqual(followWeather("what about Friday", parseWeatherAsk("hottest day this week", AT), AT), { kind: "weather", place: "", when: "friday" });
+});
+
+test("somebody in Chicago hears of Rome in the degrees they know, and which ones they are", () => {
+  const rome = { ...DENVER, name: "Rome", region: "", country: "Italy", code: "IT" }, was = process.env.TZ, say = (place, ask) => { const asked = parseWeatherAsk(ask, AT); return weatherAnswer(place, sky(), asked) ?? weatherWords(place, sky(), asked.when); };
+  try {
+    process.env.TZ = "America/Chicago"; assert.match(say(rome, "weather in Rome"), /^It's 43°F in Rome, Italy/); assert.match(say(rome, "hottest day this week"), /up to 64°F\. Next comes Sunday, up to 63°\.$/); assert.match(say(DENVER, "weather in Denver"), /^It's 43° in Denver/);
+    process.env.TZ = "Europe/Berlin"; assert.match(say(DENVER, "weather in Denver"), /^It's 6°C in Denver/); assert.match(say(rome, "weather in Rome"), /^It's 6° in Rome/);
+    assert.equal(usesFahrenheit({ code: "US" }, "UTC"), true, "a clock without a country leaves it to the place");
+  } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
 });

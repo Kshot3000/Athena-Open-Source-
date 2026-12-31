@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { RIBBON, ribbonOf, sceneOf } from "../ui/answer-scene.mjs";
 import { parseCoinSpot, parseCoins, parsePlace, parseQuote, parseWeather } from "../ui/now-feeds.mjs";
 import * as F from "./now-fixtures.mjs";
+process.env.TZ = "UTC"; // The degrees follow the owner's clock; this one names no country.
 
 const got = (item, more = {}) => ({ at: F.NOW, stale: false, items: [item], withheld: 0, ...more });
 const text = value => typeof value === "string" ? value : JSON.stringify(value);

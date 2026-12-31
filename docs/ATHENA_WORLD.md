@@ -150,6 +150,8 @@ the chat with its sources.
 - **Night close by (WORLD-LOOK-1).** The bundled picture of the city lights is
   drawn as bright near the ground as it is from afar, and dimmer where no
   close-up has come. Before, a city at night was a white screen without one.
+- A town asked for by name is seen from 90 km up, with the satellite close-ups
+  switched on for it. Switched off by hand, or with no internet, she stays high.
 - **Living wind.** "Show the wind", "show the jet stream" or "where is the
   strongest wind?" The numbers are NOAA's GFS forecast (public domain, no
   key), read from its open archive: the native side finds the newest run,
