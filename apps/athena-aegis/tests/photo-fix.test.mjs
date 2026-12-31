@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fixAnswer, parseFixRequest } from "../ui/fix-source.mjs";
-import { WHOLE, filterOf, fixedName, freshLook, growth, mirroredLook, pictureOf, pulled, shapeRatio, shapedBox, sizeOf, turnedLook, weight } from "../ui/photo-fix.mjs";
+import { WHOLE, filterOf, fixedName, freshLook, growth, mirroredLook, pictureOf, pulled, sameLook, shapeRatio, shapedBox, sizeOf, turnedLook, unusedName, weight } from "../ui/photo-fix.mjs";
+import { allWords } from "../ui/photo-fix-view.mjs";
 import { keepWhole, wholePhoto } from "../ui/photo-ask.mjs";
 
 const near = (got, want, words) => { for (const key of Object.keys(want)) assert.ok(Math.abs(got[key] - want[key]) < 1e-9, `${words ?? ""} ${key}: ${got[key]} is not ${want[key]}`); };
@@ -68,4 +69,43 @@ test("a crop is made of the chosen file, not of the chat's small picture", () =>
 test("the save window knows both kinds, and a child's profile has none of it", () => {
   const rust = readFileSync(new URL("../src-tauri/src/made_file.rs", import.meta.url), "utf8"); for (const type of ["jpg", "png"]) assert.match(rust, new RegExp(`\\("${type}", `));
   assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /closedToChild[\s\S]{0,1700}parseFixRequest/);
+});
+
+test("PHOTO-MANY-1: many photos, and why they must be smaller", () => {
+  for (const [ask, want] of [
+    ["make a photo smaller for email", { under: 1e6 }], ["my picture is too large to send", { under: 1e6 }], ["make my photos smaller so I can email them", { under: 1e6, many: true }], ["make 10 photos smaller at once", { under: 1e6, many: true }], ["shrink all of my pictures for the website", { under: 1e6, many: true }], ["my photos are too big to email", { under: 1e6, many: true }],
+    ["batch resize photos", { under: 1e6, many: true }], ["bulk resize images to 1280 px", { size: { long: 1280 }, many: true }], ["resize these 12 photos to 800 pixels wide", { size: { wide: 800 }, many: true }], ["convert all my pngs to jpg", { type: "jpg", many: true }], ["turn all my photos black and white", { gray: true, many: true }], ["edit my photos", { crop: true, many: true }], ["crop one of my photos", { crop: true }],
+    ["remove the location and date from my photos", { clean: true, many: true }], ["strip gps data from a photo before I post it", { clean: true }], ["delete the exif data from this picture", { clean: true }], ["fix my photo", { crop: true }],
+    ["réduis mes photos", { under: 1e6, many: true }], ["mach meine Fotos kleiner", { under: 1e6, many: true }], ["reduce todas mis fotos", { under: 1e6, many: true }], ["riduci le foto", { under: 1e6, many: true }], ["reduza minhas fotos", { under: 1e6, many: true }], ["riduci la foto", { under: 1e6 }],
+  ]) assert.deepEqual(parseFixRequest(ask), want, ask);
+  for (const ask of ["make some pictures of cats", "make 5 pictures of a sunset", "make a collage of 10 photos", "delete my photos", "all my photos are gone", "restore my photos", "get my photos from my phone", "make the picture bigger", "fix my picture frame", "enlarge the map", "find the place in my photo", "remove the date from my calendar", "what is the location of this photo"]) assert.equal(parseFixRequest(ask), null, ask);
+  assert.match(fixAnswer({ under: 1, many: true }, false), /Save all/);
+});
+test("PHOTO-MANY-1: a passport picture is cut from the owner's photo and always stands up", () => {
+  const shape = (ask, region) => { const { shape, passport, crop } = parseFixRequest(ask, { region }) ?? {}; return crop && [shape, passport]; };
+  for (const ask of ["make a passport photo", "I need a passport photo", "crop my photo to passport size", "make a photo for my passport", "make an id photo from my picture", "visa photo"]) assert.deepEqual(shape(ask, "en-US"), ["1:1", "2 × 2 in"], ask);
+  assert.deepEqual(shape("make a passport photo", "de-DE"), ["35:45", "35 × 45 mm"]); assert.deepEqual(shape("make a passport photo", "en-CA"), ["5:7", "50 × 70 mm"]); assert.deepEqual(shape("make a passport photo"), ["35:45", "35 × 45 mm"]);
+  for (const ask of ["renew my passport", "what size is a passport photo", "make me a picture of a passport", "make a passport photo checklist"]) assert.equal(parseFixRequest(ask), null, ask);
+  assert.equal(shapeRatio("35:45", 3000, 2000), 35 / 45, "also from a photo that lies down"); assert.deepEqual(sizeOf(3000, 2000, { ...freshLook(), box: shapedBox(WHOLE, "35:45", 3000, 2000) }), [1556, 2000]);
+});
+test("PHOTO-MANY-1: what she can't do to a photo is said, not promised", () => {
+  for (const ask of ["sharpen my photo", "make my photo bigger", "enlarge this photo", "my picture is blurry", "remove red eyes from my photo", "make this picture hd", "sharpen my photos"]) { const wish = parseFixRequest(ask); assert.deepEqual(wish, { cannot: true }, ask); assert.match(fixAnswer(wish, true), /^I can't sharpen/); }
+});
+test("PHOTO-MANY-1: the same change for a photo of another shape and turn", () => {
+  const flat = { width: 3000, height: 2000 }, tall = { width: 2000, height: 3000 }, square = { ...freshLook(), shape: "1:1", box: shapedBox(WHOLE, "1:1", 3000, 2000) };
+  near(sameLook(square, 0, flat, 0, tall).box, shapedBox(WHOLE, "1:1", 2000, 3000)); near(sameLook({ ...square, box: { x: 0, y: 0, w: 1 / 3, h: .5 } }, 0, flat, 0, { width: 1500, height: 1000 }).box, { x: 0, y: 0, w: 1 / 3, h: .5 }, "the same sides, the same cut");
+  const turned = turnedLook({ ...freshLook(1), light: 20, gray: true }); assert.equal(turned.turn, 2);
+  const other = sameLook(turned, 1, flat, 3, flat); assert.deepEqual([other.turn, other.light, other.gray], [0, 20, true], "one turn more than it had");
+  assert.deepEqual(sameLook({ ...freshLook(), box: { x: .1, y: .1, w: .5, h: .5 } }, 0, flat, 0, tall).box, { x: .1, y: .1, w: .5, h: .5 }, "a free cut takes the same shares");
+});
+test("PHOTO-MANY-1: no name twice, and an honest count", () => {
+  const used = new Set(); assert.deepEqual(["a edited.jpg", "A edited.jpg", "a edited.jpg", "b.png"].map(name => unusedName(name, used)), ["a edited.jpg", "A edited 2.jpg", "a edited 3.jpg", "b.png"]);
+  const words = more => allWords({ saved: 12, count: 12, where: "Holiday", before: 48e6, after: 9.3e6, ...more });
+  assert.equal(words(), "All 12 photos saved in Holiday: 9.3 MB instead of 48.0 MB. Your own photos are unchanged."); assert.equal(words({ after: 60e6 }), "All 12 photos saved in Holiday. Your own photos are unchanged.");
+  assert.equal(words({ saved: 11, missed: ["x.webp"] }), "11 of 12 photos saved in Holiday. Not opened: x.webp"); assert.match(words({ saved: 3, stopped: true }), /^3 of 12 .* You stopped the rest\.$/); assert.match(words({ saved: 3, broken: "The rest could not be saved there." }), /^3 of 12 .* could not be saved there\.$/);
+  assert.equal(allWords({ saved: 0, count: 2, where: "x", missed: ["a", "b"] }), "None of these photos could be opened.");
+});
+test("PHOTO-MANY-1: the page can only add new files to the folder the owner picked", () => {
+  const rust = readFileSync(new URL("../src-tauri/src/made_file.rs", import.meta.url), "utf8"), list = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+  assert.match(rust, /create_new\(true\)/); assert.match(rust, /blocking_pick_folder/); for (const command of ["made_folder", "made_folder_add"]) assert.match(list, new RegExp(`made_file::${command},`));
 });

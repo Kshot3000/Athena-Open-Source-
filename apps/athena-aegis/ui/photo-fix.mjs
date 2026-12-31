@@ -18,9 +18,10 @@ export const sides = (width, height, turn) => turn % 2 ? [height, width] : [widt
 /** How much a leaning photo must grow to fill its own frame. */
 export function growth(lean, W, H) { const a = Math.abs(lean) * Math.PI / 180; return Math.cos(a) + Math.sin(a) * Math.max(W / H, H / W); }
 
-/** Width through height of a shape such as "4:3", lying down or standing up like the photo. Null for free. */
+/** Width through height of a shape such as "4:3", lying down or standing up like the photo. "35:45" always stands up. Null for free. */
 export function shapeRatio(shape, W, H) {
   const [a, b] = String(shape).split(":").map(Number); if (!(a > 0 && b > 0)) return null;
+  if (a < b) return a / b;
   const long = Math.max(a, b) / Math.min(a, b); return H > W ? 1 / long : long;
 }
 /** The largest box of this shape, round the middle of the box before. */
@@ -97,6 +98,24 @@ export async function pictureOf(photo, look, { size = {}, type = "jpg", under = 
     }
     throw Error("no picture");
   } finally { canvas.width = canvas.height = 0; }
+}
+/**
+ * PHOTO-MANY-1: the same change for another photo. Turned and mirrored like the
+ * first one, on top of its own turn. A shape is cut from its own middle, unless
+ * both photos have the same sides; a free cut takes the same shares of each.
+ * @param base the quarter turns the first photo had before it was changed
+ * @param first,other {width, height} as the files are
+ */
+export function sameLook(look, base, first, turn, other) {
+  const own = (turn + look.turn - base + 4) % 4, [W, H] = sides(other.width, other.height, own), [w, h] = sides(first.width, first.height, look.turn);
+  const alike = Math.abs(W / H - w / h) < .005 * w / h;
+  return { ...look, turn: own, box: alike ? { ...look.box } : shapedBox(look.shape === "free" ? look.box : WHOLE, look.shape, W, H) };
+}
+/** A name nobody in this batch has yet: "Beach edited.jpg", then "Beach edited 2.jpg". */
+export function unusedName(name, used) {
+  const at = name.lastIndexOf("."), stem = name.slice(0, at), ending = name.slice(at); let mine = name;
+  for (let n = 2; used.has(mine.toLowerCase()); n++) mine = `${stem} ${n}${ending}`;
+  used.add(mine.toLowerCase()); return mine;
 }
 /** A file name from the photo's own, without what a file name may not hold. */
 export function fixedName(name, type) {

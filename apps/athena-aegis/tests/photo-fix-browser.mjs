@@ -1,12 +1,13 @@
 // PHOTO-FIX-1 browser proof: a photo is cropped, turned, brightened and made
 // smaller on the Photos page, and the saved file holds what was on screen.
-// Usage: NODE_PATH=$(npm root -g) [ONLY=pc,large,phone,side] node tests/photo-fix-browser.mjs [folder]
+// Usage: NODE_PATH=$(npm root -g) [ONLY=pc,large,phone,side,ask] node tests/photo-fix-browser.mjs [folder]
 // The photo is drawn here and the native layer is a stand-in: this proves the
 // page, not Windows, a real phone or its save window.
 import assert from "node:assert/strict";
 import { PHONE, launch, tooWide } from "./view-harness.mjs";
 
-const saved = [], app = await launch(process.argv[2] ?? "/tmp/photo-fix", { native: (command, args) => { if (command === "save_made_file") { saved.push(args); return args.name; } throw new Error("Not in this stand-in"); } });
+let folder = "Holiday", full = Infinity, hold = null;
+const saved = [], app = await launch(process.argv[2] ?? "/tmp/photo-fix", { native: async (command, args) => { if (command === "made_folder") return folder; if (command === "made_folder_add") { if (saved.length >= full) throw new Error("The file could not be written there."); saved.push(args); await hold?.(); return args.name; } if (command === "save_made_file") { saved.push(args); return args.name; } throw new Error("Not in this stand-in"); } });
 /** Four quarters in four colours, 3000 x 2000: red, green / blue, yellow, with a landscape's worth of detail. */
 const photo = async page => ({ name: "Beach day.jpg", mimeType: "image/jpeg", buffer: Buffer.from(await page.evaluate(() => {
   const canvas = document.createElement("canvas"); canvas.width = 3000; canvas.height = 2000; const pen = canvas.getContext("2d");
@@ -58,11 +59,32 @@ try {
     await say("resize my picture to 700 pixels wide"); await page.setInputFiles("#photo-files", file); await line(page, "Done."); assert.equal(await pixels(), "700 × 467 px"); await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
     await say("make my photo 9000 pixels wide"); await page.setInputFiles("#photo-files", file); await line(page, "The photo is smaller"); assert.equal(await pixels(), "3000 × 2000 px"); await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
     await say("convert this heic to jpg"); assert.match(await lastReply(), /can't open HEIC/); assert.equal(await page.isVisible("#photo-dialog"), false);
+    // PHOTO-MANY-1: said once, then done to all of them; the one that is no photo is named.
+    const many = [file, { ...file, name: "Lake.jpg" }, { ...file, name: "beach day.jpg" }], start = saved.length, names = () => saved.slice(start).map(each => each.name);
+    await say("make my photos smaller for email"); assert.match(await lastReply(), /Save all/); await page.setInputFiles("#photo-files", many); await line(page, "Done with this one."); await page.waitForTimeout(80); await shot(`${size}-many`);
+    assert.equal(await page.textContent("#photo-fix-all"), "Save all 3"); const seen = await page.evaluate(() => { const at = document.getElementById("photo-fix-all").getBoundingClientRect(); return at.top >= 0 && at.bottom <= innerHeight; }); assert.ok(seen || size === "side", "Save all is in sight, except on a phone on its side, where the list scrolls");
+    await press("#photo-fix-all"); await line(page, "All 3 photos saved in Holiday: "); assert.deepEqual(names(), ["Beach day edited.jpg", "Lake edited.jpg", "beach day edited 2.jpg"]); for (const each of saved.slice(start)) assert.ok(each.data.length * .75 <= 1e6); await shot(`${size}-many-saved`);
+    // Turned and in black and white, all of them; then a folder nobody picks, a full disk, and a photo that is none.
+    const turns = saved.length; await page.selectOption("#photo-fix-size", "long:800"); await press("#photo-fix-turn"); await press("#photo-gray"); await press("#photo-fix-all"); await line(page, "All 3 photos saved"); for (const each of saved.slice(turns)) assert.deepEqual((({ size, at }) => [size, at])(await look(page, each.data, "image/jpeg")), [[533, 800], "gray gray gray gray"]);
+    folder = null; await press("#photo-fix-all"); await line(page, "Drag the corners"); assert.equal(saved.length, turns + 3); folder = "Holiday"; full = saved.length + 1; await press("#photo-fix-all"); await line(page, "1 of 3 photos saved in Holiday. The rest could not be saved there."); full = Infinity;
+    await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
+    await say("remove the location from my photos"); await page.setInputFiles("#photo-files", [file, { name: "Broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no photo") }]); await line(page, "What you save here has no place"); await press("#photo-fix-all"); await line(page, "1 of 2 photos saved in Holiday. Not opened: Broken.jpg"); await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
+    await say("I need a passport photo"); await page.setInputFiles("#photo-files", file); await line(page, "Passport shape, 2 × 2 in"); assert.equal(await page.isVisible("#photo-fix-all"), false, "one photo has no Save all"); await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
+    await say("sharpen my photo"); assert.match(await lastReply(), /^I can't sharpen/); assert.equal(await page.isVisible("#photo-dialog"), false);
     if (size === "pc") {
       // A photo in the chat: "rotate it" is about that one, with all of its pixels.
       await page.setInputFiles("#attach-photo-file", file); await page.waitForFunction(() => !document.getElementById("attached-document").hidden);
       await say("Rotate it to the left"); await line(page, "Done."); assert.match(await lastReply(), /^Here is your photo/); assert.equal(await pixels(), "2000 × 3000 px"); assert.equal((await save()).at, "green yellow red blue");
     }
     assert.deepEqual(errors, []); await context.close(); console.log(`${size}: ok`);
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(",").includes("ask")) {
+    // Files wait for a yes: Save all asks once more, for all of them. Stop ends it after the photo it is at.
+    saved.length = 0; const { page, errors, shot, context, say } = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, { storage: { "athena.tool.permissions.v1": JSON.stringify({ "file-read": "ask" }) } }), file = await photo(page), press = id => page.evaluate(id => document.querySelector(id).click(), id);
+    await say("make my photos smaller"); await page.setInputFiles("#photo-files", [1, 2, 3].map(n => ({ ...file, name: `P${n}.jpg` }))); await page.waitForSelector("#photo-approve", { state: "visible" }); await press("#photo-approve"); await line(page, "Done with this one.");
+    await press("#photo-fix-all"); await line(page, "Aegis asks first: may this page open all 3 photos once?"); assert.equal(await page.textContent("#photo-fix-all"), "Allow and save all"); await shot("ask-many"); assert.equal(saved.length, 0);
+    hold = () => press("#photo-fix-all"); await press("#photo-fix-all"); await line(page, "1 of 3 photos saved in Holiday. You stopped the rest."); hold = null; assert.equal(saved.length, 1); assert.equal(await page.textContent("#photo-fix-all"), "Save all 3");
+    await press("#photo-fix-all"); await line(page, "Aegis asks first"); // The yes was for once.
+    assert.deepEqual(errors, []); await context.close(); console.log("ask: ok");
   }
 } finally { await app.close(); }

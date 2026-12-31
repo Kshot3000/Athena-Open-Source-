@@ -57,6 +57,19 @@ picture** as JPEG or PNG. **Under 1 MB** lowers the quality first, then the
 size, until the file fits. With a photo in the chat, "crop it" or "rotate it"
 opens that one, with all the pixels of the file it came from.
 
+**Many at once (PHOTO-MANY-1).** Choose several photos, or say "make 10 photos
+smaller at once" or "convert my photos to jpg". The first one is changed on the
+page, and **Save all** does the same to the rest. On a PC the folder is chosen
+once; on a phone they go to Downloads. A photo keeps its own turn, a shape is
+cut from the middle of each, and nothing that is in the folder is written over.
+The page says how many were saved and names those that could not be opened;
+**Stop** ends it after the photo it is at.
+
+"Make a passport photo" cuts the usual shape where the owner lives: 2 × 2 inches
+in the USA, 50 × 70 mm in Canada, 33 × 48 mm in China, else 35 × 45 mm. She says
+to check it with the office. "Remove the location from my photos" saves copies
+without place, date and camera.
+
 - The owner's file is never written to; the new one is named "... edited". It
   is drawn anew, so the place, camera and time in the old file are not in it.
 - `ui/fix-source.mjs` reads the words, `ui/photo-fix.mjs` does the sums and
@@ -65,7 +78,9 @@ opens that one, with all the pixels of the file it came from.
   page before starts them anew.
 - Limits: JPEG, PNG and WebP up to 16 MB, so no HEIC; she says so. A picture is
   never enlarged, and never more than 40 megapixels on a PC or 24 on a phone.
-  Photos are changed one at a time. Colors end up in the common sRGB range.
+  She can't sharpen a photo or take out red eyes, and says so. Colors end up in the common sRGB range.
+- `made_folder` in `src-tauri/src/made_file.rs` asks for the folder and
+  `made_folder_add` adds a new file to it; the page never learns the path.
 - `node tests/photo-fix-browser.mjs` drives the page and looks into the saved
   files. Not yet seen on Windows or a real phone.
 

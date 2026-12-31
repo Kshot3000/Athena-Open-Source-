@@ -1548,7 +1548,16 @@ fix | rotate my photo to the left
 fix | turn this photo black and white
 fix | my picture came out too dark
 fix | convert a png to jpg
+fix | make a photo smaller for email
+fix | make 10 photos smaller at once
+fix | my photos are too big to email
+fix | convert my photos to jpg
+fix | remove the location from my photos
+fix | I need a passport photo
+fix | fix my photo
+fix | sharpen my photo
 chat | how do I crop a photo in word
+chat | delete my photos
 face | blur the faces in my photo
 face | can you blur out everyone's face in this picture
 face | hide my son's face in a photo
