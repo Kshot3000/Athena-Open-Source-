@@ -417,8 +417,16 @@ export function createLessons(root, host) {
   ui.browse.addEventListener("click", () => { const on = root.toggleAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", String(on)); });
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { stopTalk(); if (review && !review.items[review.at]) review = null; });
+  /** VIEW-NEXT-1: "I don't understand", "next", "read it to me", said in the chat. @returns her words, or "" when no step is open */
+  function asked(what) {
+    const now = lesson && !review && at >= 0 ? step() : null; if (!now) return lesson && !review && !lesson.steps.length && !lesson.problem ? "This step is still being written. Ask me again in a moment." : ""; if (!root.open) { root.showModal(); render(true); }
+    if (what === "next") { advance(); return at < 0 ? `You finished “${lesson.title}”. It is open so you can go through it again.` : `We are at step ${at + 1} of “${lesson.title}”.`; }
+    if (!now.text.length) return "This step is still being written. Ask me again in a moment.";
+    if (what === "read") { if (!talking) void read(now.text.filter(text => !text.startsWith("```")).join("\n\n")); return "I'm reading it to you."; }
+    if (!(extras.get(now) ?? []).some(each => !each.text && !each.problem)) void more(now, "Another way to see it", () => teacher.again(lesson, lesson.steps.indexOf(now))); return "I'm explaining it another way. You find it on the lesson's page, under the step.";
+  }
   return Object.freeze({
-    open, close: () => { if (root.open) root.close(); },
+    asked, open, close: () => { if (root.open) root.close(); },
     forget() { stopTalk(); review = null; lesson = null; at = 0; place = { page: "welcome" }; for (const id of Object.keys(courses)) delete courses[id]; teacher.forget(); if (root.open) render(true); },
     due: () => due().length, get lessons() { return teacher.lessons; }, get isOpen() { return root.open; },
   });

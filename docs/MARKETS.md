@@ -10,6 +10,8 @@ Charts for stocks, funds, indexes, metals and coins, with the usual indicators, 
 
 A plain price question, such as "Apple stock", still gets the quick answer in [Right now](RIGHT_NOW.md). Its card has **Open the full chart**.
 
+Then in the chat, right after it: "and Tesla", "over the last year", "compare it with Microsoft", also after a price on Right now (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## What is on the page
 
 - **The chart:** candles or a line, from one day to all of it. Move over it to read a bar; drag, scroll or pinch to look closer. The arrow keys work too.

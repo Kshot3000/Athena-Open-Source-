@@ -4,6 +4,8 @@ Say "teach me about black holes". Athena plans a few small steps, writes them
 one at a time in front of you, and asks a question after each. She remembers
 how you did and brings the questions back on later days.
 
+Then in the chat, right after it: "I don't understand", "next", "read it to me" (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## Subjects and courses
 
 Lessons opens on a library: 21 subjects with 99 courses, from fractions to

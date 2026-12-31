@@ -7,6 +7,13 @@ import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 
 const TALKS = {
+  metronome: [["start a metronome at 90", /90 beats a minute/], ["faster", /100 beats a minute/], ["3 4 time", /100 beats a minute/], ["stop it", "Stopped."]],
+  beats: [["make a beat", /^Here is your beat/], ["make it 120", /120 beats a minute/], ["add a clap", /120 beats a minute/], ["stop", "Stopped."]],
+  sudoku: [["let's play sudoku", /^Here is a sudoku/], ["make it harder", /^Here is a medium sudoku/], ["give me a hint", /^Look at/], ["a new one", /^Here is a sudoku/]],
+  graph: [["graph y = x^2", /^Here is y = x²/], ["and y = 2x + 1", "Here are y = x² and y = 2x + 1."], ["where do they cross", /meet at \(−0\.41, 0\.17\) and \(2\.41, 5\.83\)/], ["zoom out", "It shows more now."], ["what is y when x is 3", /x² is 9\. .*2x \+ 1 is 7/]],
+  solar: [["show me Saturn", /^This is Saturn/], ["how big is it", /^Saturn is 116,464 km across/], ["what about Jupiter", /^This is Jupiter/], ["how many moons does it have", "Jupiter has more than 100 moons."]],
+  molecule: [["show me a water molecule", /^Water/], ["what is it made of", "One molecule of water has 3 atoms: 2 hydrogen and 1 oxygen."], ["and caffeine", /^Caffeine/]],
+  book: [["read me Alice in Wonderland", /I'll read it to you/], ["next chapter", /^Here is “Alice/], ["read it to me", /I'll read it to you/]],
   qr: [["make a QR code for my wifi, network Home password sunny123", /^Here is the code for your wifi/], ["change the password to rainy456!", /^Here is the code for your wifi/], ["make one for my website example.com", /^Here is your code/]],
   greeting: [["make a birthday card for my sister Emma", /^Here is your card/], ["change the message to have a wonderful day!", "Inside it says now: “Have a wonderful day!”"], ["make it blue", /Moon and stars/], ["make it funny", /^It says now: “Emma/], ["sign it from Kim", "It is signed: Kim."], ["print it", /^I'm making a page of it to print/]],
   poster: [["make a poster for our garage sale on Saturday at 9", /^Here it is/], ["add the address 12 Main Street", "It says now: 12 Main Street."], ["change saturday to sunday", "It says Sunday now."], ["make it green", /Leaf green/], ["add that we have toys and books", "It says now: Toys and books."], ["make the title bigger", "It is bigger now."]],
@@ -28,7 +35,7 @@ const TALKS = {
 const RECIPE = "# Pancakes\n\nServes 4\n\n## Ingredients\n- 2 cups flour\n- 2 eggs\n- 1 1/2 cups milk\n\n## Instructions\n1. Whisk the flour, eggs and milk in a bowl.\n2. Pour the batter into a hot pan and cook for 2 minutes.\n3. Flip and cook for 1 minute more. Serve warm.";
 const app = await launch(process.argv[2] ?? "/tmp/follow-on", { answer: asked => /full recipe/.test(JSON.stringify(asked)) ? RECIPE : "ASKED HER MODEL" });
 try {
-  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "greeting", "qr"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(async ([name, talk]) => {
+  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "greeting", "qr", "graph", "sudoku", "book"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(async ([name, talk]) => {
     const { context, errors, say, lastReply, shot, page } = await app.open({ ...options, timezoneId: "America/Chicago", reducedMotion: "reduce" });
     for (const [words, want] of talk) {
       await page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });

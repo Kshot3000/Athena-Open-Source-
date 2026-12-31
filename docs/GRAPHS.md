@@ -9,6 +9,8 @@ Say "fly into the Mandelbrot set", "show me a Klein bottle", "plot sin(x)",
 "graph x^2 and 2x + 1" or "make a bar chart of rent 900, food 450". It also
 opens from the menu.
 
+Then in the chat, right after it: "and y = 2x + 1", "where do they cross", "what is y when x is 3", "zoom out", "what about y = x^3". Meeting points are looked for between x = −100 and 100, touches too (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## Formulas
 
 | You type | You get |
