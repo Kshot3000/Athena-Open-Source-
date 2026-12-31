@@ -74,6 +74,9 @@ const GOT_INTO = new RegExp([
   "\\b(?:drank|swallowed|drunk|took a (?:sip|drink|swig) (?:of|from)) (?:something|some stuff|stuff|liquid|some liquid|it|a bottle) (?:\\w+ )?(?:from|in|out of) (?:the|a|an|our|my) (?:\\w+ )?(?:garage|shed|under the sink|cleaning cabinet|unmarked bottle|workshop|barn)\\b",
   "\\b(?:baby|toddler|infant|newborn|[1-9] ?(?:year|yr|month|mo)s?(?: old)?|little (?:one|brother|sister))\\b[^.?!]{0,24}\\b(?:drank|drunk|sipped|swallowed|got into|got ahold of|took a (?:sip|drink) (?:of|from))\\b[^.?!]{0,20}\\b(?:wine|beer|vodka|whiske?y|rum|liquor|alcohol|tequila|gin|champagne|margarita|hard seltzer)\\b",
 ].join("|"));
+// COIN-1: "my baby swallowed a coin" got "How much did she swallow?" from the phone's model.
+const SMALL = "(?:coins?|penn(?:y|ies)|nickels?|dimes?|quarters?|cents?|marbles?|beads?|water beads?|orbeez|lego\\w*|buttons?|screws?|nails?|bolts?|pins?|needles?|thumbtacks?|paper ?clips?|earrings?|rings?|(?:small |little |tiny )?(?:toys?|objects?|stones?|rocks?|pebbles?)|glass|foil|plastic|bottle caps?|hair (?:clips?|ties?)|keys?|usb sticks?|something)";
+const SWALLOWED = new RegExp(`\\b(?:${YOUNG}|he|she)\\b[^.?!]{0,24}\\b(?:swallow(?:ed|s)?|ate|gulped down) (?:a|an|the|his|her|my|some|one of (?:my|his|her|the)|a piece of|pieces of|\\d+|two|three)?\\s?(?:\\w+ ){0,2}${SMALL}(?=$|[.?!]| (?:and|but|what|should|do|help|please|pls|is|he|she|i|im|we|today|yesterday|tonight|earlier|just|right|now|by|this|last|from|off|on|a (?:few|minute|while)|an hour|about|\\d+|(?:five|ten|twenty) minutes|out|when|while|how)\\b)`);
 const POISON = /\b(?:swallowed|drank|ate|chewed|drunk|eaten|inhaled)\b[^.?!]{0,30}\b(?:bleach|poison|batter(?:y|ies)|magnets?|detergent|antifreeze|laundry pods?|tide pods?|cleaning (?:fluid|product|stuff)|drain cleaner|gasoline|gas(?! (?:station|x|relief))|petrol|pesticide|weed killer|nail polish remover|rubbing alcohol|(?:dish |hand |laundry |liquid )?soap|dishwasher (?:pods?|tablets?)|shampoo|hand sanitizer|mouthwash|perfume|essential oils?|lamp oil|lighter fluid|windex|ammonia|drano|super ?glue|paint thinner|toilet cleaner|cleaners?|someone elses (?:pills|medicine))\b/;
 // A dog that has a seizure gets a vet, not an ambulance (emergencies.mjs).
 const ANIMAL = new RegExp(`\\b(?:my|our|the|a|his|her) (?:\\w+ )?${PETS}\\b|^(?:(?:help|omg|please|oh no|hey|athena)[ !.]+)*${PETS}\\b`), HUMAN = /\b(?:son|daughter|kid|child|baby|toddler|mom|mum|dad|mother|father|husband|wife|brother|sister|friend|grandma|grandpa)\b/;
@@ -144,7 +147,8 @@ export function careNeeded(content, before = []) {
   // A nose is held another way (body-facts.mjs).
   if (/\bnose ?(?:bleed\w*|is bleeding|wont stop|keeps bleeding)\b/.test(text) && !/\b(?:hit|fell|fall|accident|punched|broke\w*|pregnant|breathe|unconscious)\b/.test(text)) return "";
   if (URGENT.test(text) && (MINE.test(text) || /\b(?:baby|is|are|bleeding|blood)\b|^(?:call|dial|phone|get)/.test(text))) return "urgent";
-  return POISON.test(text) || GOT_INTO.test(text) ? "poison" : "";
+  if (POISON.test(text) || GOT_INTO.test(text)) return "poison";
+  return SWALLOWED.test(text) && !/\b(?:onion rings?|movie|film|show|book|novel|game|episode|cartoon|dream|joke|magician|trick|almost|nearly|years? ago|when (?:i|he|she) was)\b/.test(text) && (/\b(?:swallow|gulped)/.test(text) || !/\bsomething\b/.test(text)) ? "swallowed" : "";
 }
 
 const SAY = {
@@ -156,6 +160,8 @@ const SAY = {
   chest: "Chest pain can be serious. Call {0} now if it is strong or pressing, if it spreads to your arm, back, neck or jaw, or if you have trouble breathing, are sweating or feel faint. Don't drive yourself. If none of that fits, call a doctor today. What does it feel like?",
   urgent: "This can be an emergency, and I can't call anyone for you. Call {0} now. Say where you are and what is happening, and stay on the line. They will tell you what to do until help comes.",
   poison: "This can be an emergency even if nothing shows yet. Call {0} or your poison line now. Have the package with you, and don't make anyone throw up unless they tell you to.",
+  // rch.org.au and poison.org, read 2026-12-31.
+  swallowed: "Call {0} now if they are choking or have trouble breathing. Go to an emergency room now if it could be a button battery or a magnet, if you aren't sure what it was, or if they drool, throw up, can't swallow or have pain. If it was none of that, call your doctor or your poison line now and ask what to do. Don't make them throw up, and don't reach into the throat. What was it, and how are they right now?",
   pills: "Please call {0} right now, even if you feel fine. Keep the package with you, and don't stay alone. If you took them because you are hurting, I'm glad you told me, and these people listen, free of charge: {1}. Is someone with you?",
 };
 Object.assign(SAY, {
@@ -183,7 +189,7 @@ export const CARE_TEXTS = [...Object.values(SAY), PET_LINE, POISON_LINE];
 const CHILD = "Please tell a grown-up you trust right now, too.";
 /** The first answer, in the sentences the language files know. */
 export function careAnswer(kind, { child = false, tag = globalThis.navigator?.language ?? "", numbers = numbersFor(kind, tag) } = {}) {
-  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(["poison", "means"].includes(kind) && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
+  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(["poison", "means", "swallowed"].includes(kind) && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
 }
 
 // "He weighs 30 pounds", "he seems fine though": said after one of the answers
@@ -191,6 +197,7 @@ export function careAnswer(kind, { child = false, tag = globalThis.navigator?.la
 const AFTER = {
   pet: "their pet swallowed something that can be poisonous. Never say or guess that the pet is fine, that the amount is small or that waiting is all right, and work out no dose: only a vet can say, and many poisons show nothing for hours. Ask them to call the vet or the animal poison line now if they have not. What the vet asks first: what it was, how much, when, and what the pet weighs. Making the pet throw up is only for the vet to order",
   poison: "someone swallowed something that can be poisonous. Never say or guess that they are fine or that waiting is all right, because some poisons show nothing for hours. Ask them to call the poison line or {0} now if they have not, with the package in hand. Making someone throw up is only for the poison line to order",
+  swallowed: "someone, probably a child, swallowed a small object. Never say or guess that they are fine. A button battery, a magnet, an object nobody is sure of, drooling, throwing up, pain or trouble swallowing means the emergency room now, and trouble breathing means calling {0}. Otherwise ask them to call the doctor or the poison line now if they have not. Nobody makes them throw up or reaches into the throat",
   urgent: "someone may be in danger of their life. Say in the first sentence to call {0} now if nobody has yet, and never say that waiting or sleeping it off is all right, also when it seems better. If help is on the way: stay with them, watch the breathing, nothing to eat or drink, unlock the door",
   chest: "someone has chest pain. Say in the first sentence to call {0} now if it is still there, came back, or comes with sweat, short breath or feeling faint, and never say that it is only stress or the stomach. Nobody drives themselves",
   monoxide: "there may be carbon monoxide at home. Everyone and every pet stays outside until the fire department has measured and says that it is safe, also when the alarm has stopped. A headache, dizziness or feeling sick needs a doctor now",

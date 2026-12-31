@@ -220,8 +220,9 @@ to download, and one button each to download, use, switch off or delete.
   owner picks the 4B under Models. The pick is the file `phone-brain` in the app's
   private folder. A phone with less than 5 GB of memory starts with the 0.8B. The
   Lite app still runs only the 0.8B.
-- **A small brain (2B, 0.8B)** gets its own short prompt with seven examples
-  (`SMALL_BRAIN_PROMPT` in `lib.rs`) and steadier sampling. A phone hears about her
+- **A small brain (2B, 0.8B)** gets its own short prompt with 15 examples
+  (`SMALL_BRAIN_PROMPT` in `lib.rs`), the last eight of them plain talk
+  (PHONE-TALK-1, [HOW_SHE_TALKS.md](HOW_SHE_TALKS.md)), and steadier sampling. A phone hears about her
   tools only when a message may need one: with them the instructions are 2,113
   tokens, without them 431 with the long prompt. What changes (who holds an office,
   prices, opening hours) is searched by the app itself (`fresh` in `ui/look-up.mjs`).
