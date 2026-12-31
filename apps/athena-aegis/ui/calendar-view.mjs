@@ -36,6 +36,32 @@ export function lanes(events) {
   close(); return out;
 }
 
+/** What starts at least this long after another entry leaves that one's name in sight above it. */
+const NAME_MIN = 30, INSETS = [0, .14, .26, .36];
+/**
+ * CAL-WHOLE-1: entries that share an hour, laid so that their names have room. What starts at about the same time
+ * stands side by side; what starts later lies a little inward over the earlier one.
+ * @returns {{ part: object, left: number, width: number, of: number, edge: boolean, room: number }[]} `left` and `width` as parts of
+ *   the column, `of` how many share the hour, `edge` whether it would hide the right edge of the one it lies on, `room` the minutes until something else covers it
+ */
+export function cascade(parts) {
+  const rows = [], laid = lanes(parts), shared = new Map(laid.map(([part, , of]) => [part, of]));
+  for (const [part] of laid) {
+    const last = rows.at(-1);
+    if (last && part.start < last.until && part.start - last.from < NAME_MIN * 60_000) { last.parts.push(part); last.until = Math.max(last.until, part.end); continue; }
+    const under = rows.filter(row => row.until > part.start).map(row => row.depth);
+    rows.push({ from: part.start.getTime(), until: part.end.getTime(), depth: under.length ? Math.max(...under) + 1 : 0, parts: [part] });
+  }
+  return rows.flatMap((row, at) => {
+    const inset = INSETS[Math.min(row.depth, INSETS.length - 1)];
+    return lanes(row.parts).map(([part, lane, of]) => {
+      const width = (1 - inset) / of, left = inset + lane * width;
+      const over = rows.slice(at + 1).find(next => next.from < part.end.getTime() && INSETS[Math.min(next.depth, INSETS.length - 1)] < left + width);
+      return { part, left, width, of: shared.get(part), edge: row.depth > 0 && lane === of - 1, room: ((over?.from ?? part.end) - part.start) / 60_000 };
+    });
+  });
+}
+
 export function createCalendarView(root, host) {
   const document = root.ownerDocument, book = () => host.book(), now = () => host.now();
   const ui = Object.fromEntries([...root.querySelectorAll("[data-cal]")].map(node => [node.dataset.cal, node]));
@@ -82,13 +108,19 @@ export function createCalendarView(root, host) {
       const next = dayStart(day, 1);
       const parts = events.filter(e => !e.allDay && e.start < next && e.end > day).map(e => ({ event: e, start: e.start < day ? day : e.start, end: e.end > next ? next : e.end }));
       // A very short event still gets a height one can read and press.
-      column.append(...lanes(parts.map(p => ({ ...p, end: new Date(Math.max(p.end.getTime(), p.start.getTime() + 28 * 60_000)) }))).map(([part, lane, of]) => {
+      column.append(...cascade(parts.map(p => ({ ...p, end: new Date(Math.max(p.end.getTime(), p.start.getTime() + 28 * 60_000)) }))).map(({ part, left, width, of, edge, room }) => {
         const block = pill(part.event, true), from = part.start.getHours() * 60 + part.start.getMinutes(), long = Math.min((part.end - part.start) / 60_000, DAY_MIN - from);
-        block.style.top = `${from / 60 * HOUR_PX}px`; block.style.height = `${Math.max(long / 60 * HOUR_PX - 3, 25)}px`; block.style.left = `calc(${lane / of * 100}% + 3px)`; block.style.width = `calc(${100 / of}% - 6px)`; if (long < 45) block.dataset.short = "true"; if (of > 1) block.dataset.lanes = String(of); return block;
+        const high = Math.max(long / 60 * HOUR_PX - 3, 25), seen = Math.min(high, room / 60 * HOUR_PX);
+        block.style.top = `${from / 60 * HOUR_PX}px`; block.style.height = `${high}px`; block.style.left = `calc(${left * 100}% + 3px)`; block.style.width = `calc(${width * 100}% - ${edge ? 10 : 6}px)`; if (long < 45) block.dataset.short = "true"; if (of > 1) block.dataset.lanes = String(of);
+        // The words keep to the part that nothing lies on.
+        block.dataset.seen = String(seen); block.style.setProperty("--under", `${high - seen}px`); return block;
       }));
       if (sameDay(day, here)) { const line = make("div", "cal-now"); line.style.top = `${(here.getHours() * 60 + here.getMinutes()) / 60 * HOUR_PX}px`; line.setAttribute("aria-hidden", "true"); column.append(line); }
       return column;
     }));
+    // A day on which entries share an hour gets more of the week's width.
+    root.style.setProperty("--cols", [...ui.columns.children].map(column => `minmax(0,${column.querySelector("[data-lanes]") ? 1.4 : 1}fr)`).join(" "));
+    wholeLines();
     ui.free.hidden = events.some(event => !narrow.matches || covers(event, chosen)) || !!panel;
     ui.free.textContent = narrow.matches ? "Nothing is planned on this day." : "Nothing is planned this week.";
     ui.links.textContent = book().links.length ? `Linked (${book().links.length})` : "Link a calendar";
@@ -97,6 +129,15 @@ export function createCalendarView(root, host) {
     root.style.setProperty("--bar", `${ui.grid.offsetWidth - ui.grid.clientWidth}px`);
     if (panel?.live) renderPanel();
   }
+  /** Only whole lines are drawn: a name takes as many as its entry has room for, and a time that does not fit is left out (calendar.css). */
+  function wholeLines() {
+    const blocks = [...ui.columns.querySelectorAll(".cal-event")]; if (!blocks.length) return;
+    const line = parseFloat(getComputedStyle(blocks.find(block => block.checkVisibility()) ?? blocks[0]).lineHeight) || 18;
+    for (const block of blocks) {
+      const lines = Math.max(1, Math.floor((Number(block.dataset.seen) - 8) / line)); block.style.setProperty("--lines", String(lines)); block.toggleAttribute("data-one", lines === 1);
+    }
+  }
+  document.defaultView.addEventListener("resize", () => { if (root.open) wholeLines(); });
   const covers = (event, day) => event.start < dayStart(day, 1) && event.end > day;
   function mark(node, day) { node.dataset.chosen = String(sameDay(day, chosen)); if (sameDay(day, now())) node.dataset.today = "true"; }
   function pill(event, timed = false) {
@@ -104,12 +145,12 @@ export function createCalendarView(root, host) {
     node.append(own(make("strong", "", event.title))); if (timed) node.append(make("span", "", timeWords(event))); if (timed && event.place) node.append(own(make("span", "", event.place)));
     node.append(make("span", "sr-only", dayName(event.start, now()))); if (panel?.event?.id === event.id) node.setAttribute("aria-current", "true"); return node;
   }
-  // CAL-SHARED-1: entries that share an hour stand side by side, and a narrow or short one cuts its name ("Lun…").
+  // CAL-SHARED-1: entries that share an hour stand beside or over each other, and a narrow or short one has no room for all its words.
   // Under the mouse or the keyboard's focus the whole name and time stand above it, without covering its neighbour.
   let tip = null;
   function tell(block) {
     tip?.remove(); tip = null; if (!block?.isConnected) return;
-    const name = block.querySelector("strong"), cut = name.scrollWidth > name.clientWidth + 1 || name.offsetTop + name.offsetHeight > block.clientHeight + 1 || block.dataset.short === "true";
+    const name = block.querySelector("strong"), time = block.querySelector("strong ~ span:not(.sr-only)"), cut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1 || time.offsetLeft >= block.clientWidth || block.dataset.short === "true";
     if (!cut) return;
     tip = make("div", "cal-tip"); tip.setAttribute("aria-hidden", "true"); tip.style.setProperty("--of", block.style.getPropertyValue("--of"));
     tip.append(...[...block.children].filter(part => !part.classList.contains("sr-only")).map(part => { const copy = make(part.tagName.toLowerCase(), "", part.textContent); if (part.translate === false) copy.translate = false; return copy; }));

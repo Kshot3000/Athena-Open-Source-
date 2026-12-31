@@ -113,7 +113,21 @@ test("entries that share an hour get more room for words, and the whole name on 
   assert.match(view, /if \(of > 1\) block\.dataset\.lanes = String\(of\);/, "the view says which entries stand side by side");
   assert.match(css, /dialog\.pulse\.calendar button\.cal-event\[data-lanes\] \{padding-left:calc\(6\*var\(--a-px\)\);padding-right:calc\(3\*var\(--a-px\)\)\}/, "less of their width goes to the edges");
   // The whole name and time stand beside a cut entry under the mouse or the keyboard's focus, and never take a press.
-  assert.match(view, /cut = name\.scrollWidth > name\.clientWidth \+ 1 \|\| name\.offsetTop \+ name\.offsetHeight > block\.clientHeight \+ 1 \|\| block\.dataset\.short === "true";\s*if \(!cut\) return;/);
+  assert.match(view, /cut = name\.scrollWidth > name\.clientWidth \+ 1 \|\| name\.scrollHeight > name\.clientHeight \+ 1 \|\| time\.offsetLeft >= block\.clientWidth \|\| block\.dataset\.short === "true";\s*if \(!cut\) return;/);
   assert.match(view, /if \(event\.pointerType === "mouse"\) tell\(/, "not on a touch, where a tap opens the entry"); assert.match(view, /block\?\.matches\(":focus-visible"\)\) tell\(block\)/);
   assert.match(css, /\.cal-tip \{[^}]*pointer-events:none/); assert.match(view, /tip\.setAttribute\("aria-hidden", "true"\)/, "a screen reader has the words in the entry already");
 });
+test("CAL-WHOLE-1: entries that share an hour leave each other's names in sight", async () => {
+  const { cascade } = await import("../ui/calendar-view.mjs"), at = (h, m = 0) => new Date(2026, 11, 23, h, m), entry = (name, start, end) => ({ name, start, end });
+  const show = parts => Object.fromEntries(cascade(parts).map(({ part, left, width, of, room }) => [part.name, [left, width, of, room].map(n => Math.round(n * 100) / 100)]));
+  assert.deepEqual(show([entry("alone", at(9), at(10))]), { alone: [0, 1, 1, 60] });
+  // Half an hour later: a little inward, and the first keeps the half hour above it for its words.
+  assert.deepEqual(show([entry("lunch", at(12), at(13)), entry("call", at(12, 30), at(13, 30)), entry("club", at(19), at(20))]), { lunch: [0, 1, 2, 30], call: [.14, .86, 2, 60], club: [0, 1, 1, 60] });
+  // At the same time, or minutes later: side by side, because one would hide the other's name.
+  assert.deepEqual(show([entry("swim", at(16), at(17)), entry("school", at(16, 15), at(17))]), { swim: [0, .5, 2, 60], school: [.5, .5, 2, 45] });
+  // A long shift is no reason to squeeze what lies in it, and what does not touch lies equally far in.
+  assert.deepEqual(show([entry("shift", at(9), at(17)), entry("haircut", at(13), at(14)), entry("vet", at(15), at(15, 30))]), { shift: [0, 1, 2, 240], haircut: [.14, .86, 2, 60], vet: [.14, .86, 2, 30] });
+  // However many begin one after another, each still has a width of its own and time above the next.
+  const many = cascade(Array.from({ length: 7 }, (_, i) => entry(String(i), at(9, i * 30), at(18)))); assert.ok(many.every(each => each.width > .6 && each.room >= 30 && each.left + each.width < 1.001));
+});
+
