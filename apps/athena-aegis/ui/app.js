@@ -1,4 +1,4 @@
-import { later } from "./later.mjs";
+import { later, readSoon } from "./later.mjs";
 import { getUpdateCapability } from "./update-bridge.js";
 import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
@@ -7934,6 +7934,14 @@ if(packApi.available){
   void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));picturePart.video=packReady(list.find(pack=>pack.id===VIDEO_PACK));}).catch(()=>{});
 }
 mountModelsPage();
+// FAST-START-1: a finger or a mouse that rests on a page's button has its code read
+// before the press is done, so the page is there with it.
+readSoon(document,{about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
+  molecules,graphs,solar,places,body:anatomy,water,physics,play:instruments,room,draw:whiteboard,translate:translator,lists:listsView,track:trackView,qr:qrView,collage:collageView,
+  poster:posterView,near:nearView,wallcal:wallcalView,roomplan:roomplanView,habits:habitsView,bills:billsView,beats:beatsView,practice:practiceView,programs:programsView,
+  movie:movieView,sheet:sheetView,writer,cards:cardsView,songbook:songbookView,password:passwordView,words:wordsView,guess:guessView,sudoku:sudokuView,crossword:crosswordView,
+  scores:scoresView,wheel:wheelView,resume:resumeView,invoice:invoiceView,flash:flashView,solitaire:solitaireView,jigsaw:jigsawView,family:familyView,workout:workoutView,
+  reps:repsView,tuner:tunerView,recorder,metronome:metronomeView,kids:kidsView,coding:codingView,law,prompter:prompterView,pdf:pdfView,scan:scanView});
 // FAST-START-1: first the home screen, then what her answers need.
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first

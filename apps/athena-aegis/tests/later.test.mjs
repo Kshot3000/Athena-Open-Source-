@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASLEEP, later } from "../ui/later.mjs";
+import { ASLEEP, later, readSoon } from "../ui/later.mjs";
 
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), app = readFileSync(`${ui}app.js`, "utf8");
 const PAGES = [...app.matchAll(/^const (\w+)=pageLater\(\(\)=>import\("\.\/([\w-]+\.mjs)"\),\(\{(\w+)\}\)=>\3\(/gm)].map(([, name, file]) => ({ name, file }));
@@ -41,7 +41,7 @@ test("the start stays small: what is read before the home screen", () => {
   };
   read(`${ui}app.js`); const size = [...seen.values()].reduce((sum, each) => sum + each, 0), largest = () => [...seen].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([file, each]) => `${relative(ui, file)} ${each}`).join(", ");
   // On 2026-12-31 it was 648 files and 10.9 MB, and a phone stayed dark for four seconds. A new page belongs behind pageLater in app.js.
-  assert.ok(seen.size <= 540 && size <= 9_200_000, `${seen.size} files, ${size} characters: ${largest()}`);
+  assert.ok(seen.size <= 500 && size <= 8_300_000, `${seen.size} files, ${size} characters: ${largest()}`);
 });
 
 test("the home screen stands there first: the night, and the orb where it was", () => {
@@ -57,4 +57,17 @@ test("the home screen stands there first: the night, and the orb where it was", 
   assert.deepEqual(start("Windows NT 10.0", kept, 1396), {}, "another window: no guess");
   for (const odd of [null, "{broken", '{"w":390,"h":844,"x":"0;}","y":1,"size":300}', '{"w":390,"h":844,"x":1,"y":1,"size":1e9}']) assert.deepEqual(start("Windows", odd), {}, String(odd));
   assert.match(css, /\[data-opening=true\] \.oly-core\{[^}]*orb-still\.webp/);
+});
+
+test("a button that is pressed, or that a mouse rests on, has its page read; one passed over does not", () => {
+  const heard = {}, read = [], waits = new Map(); let nr = 0;
+  const pages = Object.fromEntries(["draw", "water"].map(name => [name, { ready: () => { read.push(name); return Promise.resolve(); } }]));
+  readSoon({ addEventListener: (name, run) => { heard[name] = run; } }, pages, run => { waits.set(++nr, run); return nr; }, timer => waits.delete(timer));
+  const on = (id, opens) => ({ pointerType: "mouse", target: { closest: () => id || opens ? { id, dataset: opens ? { opens } : {} } : null } }), later = () => { for (const [timer, run] of [...waits]) { waits.delete(timer); run(); } };
+  heard.pointerover(on("nav-draw")); heard.pointerover(on("")); later(); assert.deepEqual(read, []);
+  heard.pointerover(on("nav-draw")); heard.pointerover(on("nav-draw")); later(); assert.deepEqual(read, ["draw"]);
+  heard.pointerover({ ...on("nav-water"), pointerType: "touch" }); later(); heard.pointerdown(on("nav-chess")); heard.pointerdown(on("nav-toString")); assert.deepEqual(read, ["draw"]);
+  heard.pointerdown(on("", "nav-water")); assert.deepEqual(read, ["draw", "water"]);
+  const table = /readSoon\(document,\{([^}]+)\}/.exec(app)[1].split(",").map(each => each.trim().split(":").at(-1));
+  assert.deepEqual([...table].sort(), PAGES.map(({ name }) => name).sort(), "a new page is in the list in app.js");
 });

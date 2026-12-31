@@ -35,3 +35,23 @@ export function later(load, make, asleep = {}, problem = () => {}) {
     },
   });
 }
+
+/** How long a mouse rests on a button before it means it: one that only passes over reads nothing. */
+export const DWELL = 90;
+/**
+ * Reads a page while its button is being pressed, or while a mouse rests on it.
+ * @param {Record<string, {ready: () => Promise<object>}>} pages by the name of their button, without "nav-"
+ */
+export function readSoon(document, pages, wait = (run, ms) => setTimeout(run, ms), stop = timer => clearTimeout(timer)) {
+  let over = "", timer = 0;
+  const of = event => { const node = event.target.closest?.("[id^=nav-],[data-opens]"), name = (node?.dataset.opens ?? node?.id ?? "").replace(/^nav-/, ""); return Object.hasOwn(pages, name) ? name : ""; };
+  // What goes wrong here is told when the page is opened.
+  const read = name => void pages[name].ready().catch(() => {});
+  document.addEventListener("pointerdown", event => { const name = of(event); if (name) read(name); }, { capture: true, passive: true });
+  document.addEventListener("pointerover", event => {
+    const name = event.pointerType === "mouse" ? of(event) : "";
+    if (name === over) return;
+    stop(timer); over = name;
+    if (name) timer = wait(() => read(name), DWELL);
+  }, { capture: true, passive: true });
+}

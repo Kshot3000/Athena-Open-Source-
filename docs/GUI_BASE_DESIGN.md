@@ -871,7 +871,8 @@ not on the home screen is now read when it is first needed.
 - In `ui/app.js` a new page is made with `pageLater(() => import("./x-view.mjs"),
   ({ createX }) => createX(...))`, never with an `import` at the top. Its
   button can call `open()` at once. A page that fails to load is told and tried
-  again at the next press.
+  again at the next press. Add it to the list of `readSoon` near the end of the
+  file too: its code is then read while the button is still being pressed.
 - Until it is read, a sleeping page answers `isOpen`, `running` and the like
   with false (`ui/later.mjs`). Code that needs a real answer from it at once
   calls `if (!await awake(view, thread)) return;` first.
@@ -884,3 +885,11 @@ not on the home screen is now read when it is first needed.
   else is read; `ui/opening-place.mjs` keeps that place on the device.
 - `tests/later.test.mjs` holds the number of files and their size at the start.
   `tests/later-browser.mjs` opens every such page twice, on a PC and a phone.
+
+## Between two pictures the screen rests (REST-1)
+
+With nobody touching her, the home screen draws 30 pictures a second and not
+60. It used to ask the screen for 60 all the same and throw half of them away,
+which kept a phone's processor awake. It now sleeps between two pictures
+(`rest` in `ui/olympus.mjs`), and looks only about twice a second whether a
+full page still covers her. She moves again at once when such a page closes.

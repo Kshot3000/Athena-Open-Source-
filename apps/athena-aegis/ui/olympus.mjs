@@ -226,6 +226,7 @@ export function createOlympus(root, host) {
   const minor = simple ? [] : ORB_GROUPS.flatMap(({ id }, from) => STARS[id].map(target => {
     const button = document.getElementById(target), star = make("span", "oly-star"), line = document.createElementNS("http://www.w3.org/2000/svg", "line");
     const node = action("", () => button.click(), "oly-orb oly-minor");
+    node.dataset.opens = target;
     star.setAttribute("aria-hidden", "true");
     for (const part of [node, line]) part.style.setProperty("--rank", rank(from));
     node.append(star, make("span", "oly-name", button.querySelector("b").textContent));
