@@ -7,7 +7,7 @@ const send = app.slice(app.indexOf("async function sendMessage("), app.indexOf("
 // Only the views are asked with the plain wording; the rest get the owner's own.
 const plainly = new Set([...send.matchAll(/\bparse(\w+?)(?:Request|Command|Ask)\(asked/g)].map(hit => hit[1].toLowerCase()));
 const order = [...new Set([...send.matchAll(/\b(parse[A-Z]\w+|homeRequest)\((?:content|said|asked)/g)].map(hit => hit[1].replace(/^home/, "parseHome"))), "parseDiagramRequest"];
-const home = name => new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from "(\\./[^"]+)"`).exec(app)?.[1];
+const home = name => new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from "(\\./[^"]+)"`).exec(app)?.[1] ?? { parseQuickRequest: "./quick-answers.mjs" }[name]; // read after the home screen stands there
 const parsers = await Promise.all(order.map(async name =>
   [name.replace(/^parse|Request$|Command$|Ask$/g, "").toLowerCase(), (await import(new URL("../../ui/" + home(name), import.meta.url)))[name]]));
 

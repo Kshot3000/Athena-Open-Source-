@@ -109,13 +109,16 @@ export function grainPixels(size = ORB.grain) {
     for (let octave = 0, cells = 4, weight = 1; octave < 5; octave++, cells *= 2, weight *= .48) {
       let seed = 97 + channel * 131 + octave * 17;
       const values = Float32Array.from({ length: cells * cells }, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      // Each line of values is spread over the width once. Working both ways out for every
+      // point held the first picture back for a fifth of a second on a phone.
+      const lines = new Float64Array(cells * size);
+      for (let x = 0; x < size; x++) {
+        const u = x / size * cells, i = Math.floor(u), fx = (u - i) ** 2 * (3 - 2 * (u - i)), right = (i + 1) % cells;
+        for (let j = 0; j < cells; j++) lines[j * size + x] = mix(values[j * cells + i], values[j * cells + right], fx);
+      }
       for (let y = 0; y < size; y++) {
-        const v = y / size * cells, j = Math.floor(v), fy = (v - j) ** 2 * (3 - 2 * (v - j)), below = (j + 1) % cells;
-        for (let x = 0; x < size; x++) {
-          const u = x / size * cells, i = Math.floor(u), fx = (u - i) ** 2 * (3 - 2 * (u - i)), right = (i + 1) % cells;
-          sum[y * size + x] += weight * mix(mix(values[j * cells + i], values[j * cells + right], fx),
-            mix(values[below * cells + i], values[below * cells + right], fx), fy);
-        }
+        const v = y / size * cells, j = Math.floor(v), fy = (v - j) ** 2 * (3 - 2 * (v - j)), above = j * size, below = (j + 1) % cells * size;
+        for (let x = 0; x < size; x++) sum[y * size + x] += weight * mix(lines[above + x], lines[below + x], fy);
       }
     }
     for (const value of sum) { low = Math.min(low, value); high = Math.max(high, value); }
