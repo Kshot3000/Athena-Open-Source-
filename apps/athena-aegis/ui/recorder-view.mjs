@@ -21,7 +21,7 @@ export function createRecorderView(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; if (act) node.addEventListener("click", act); return node; };
   const own = node => { node.translate = false; return node; };
   let page = "home", take = null, live = null, opening = 0, frame = 0, lock = null;
-  let one = null, about = null, surfer = null, regions = null, picked = null, media = null, address = "", turn = 0, speed = 0, sure = 0, until = 0;
+  let one = null, about = null, surfer = null, regions = null, picked = null, media = null, address = "", turn = 0, speed = 0, sure = 0, until = 0, clockOut = 0;
   // CLEAN-SOUND-1: the sound as it was recorded, the same without its noise, and the work on it.
   let raw = null, clear = null, work = null, cleanNext = false;
   // What she still has to write down, one stretch after the other.
@@ -43,7 +43,8 @@ export function createRecorderView(root, host) {
   }
 
   // ---- making one ----
-  async function record(name = "") {
+  /** @param most seconds after which it ends by itself, or 0 */
+  async function record(name = "", most = 0) {
     if (take || live) return; const problem = host.cannotHear() || (store.full ? "There are 200 recordings already. Delete one first." : ""); say(problem, "error"); if (problem) return;
     closeOne(); host.quiet(); const mine = ++opening; ui.record.disabled = true; live = { entry: null, lines: [], pieces: 0, saving: Promise.resolve(), full: false, heard: 0 }; const own = live;
     host.changed();
@@ -52,7 +53,10 @@ export function createRecorderView(root, host) {
       if (mine !== opening || !root.open) { await got.stop(); return; }
       take = got; own.entry = store.add({ name }); if (!own.entry) { await stopTake(); live = null; say("This device has no room left to keep a recording.", "error"); return; }
       void host.warm(); void window.navigator.wakeLock?.request("screen").then(held => { if (take) lock = held; else void held.release(); }, () => {});
-      say(host.hearing()); ui.lines.replaceChildren(); setWords(ui.pause, "Pause"); root.removeAttribute("data-paused"); show("making"); ui.done.focus({ preventScroll: true }); window.cancelAnimationFrame(frame); lastDraw = -Infinity; hotUntil = 0; loop();
+      say([most && `It stops by itself at ${clock(most)}.`, host.hearing()].filter(Boolean).join(" ")); ui.lines.replaceChildren();
+      // A timer of its own: nothing is drawn while the window is put away.
+      window.clearInterval(clockOut); if (most) clockOut = window.setInterval(() => { if (take === got && take.seconds >= most) void finish(); }, 200);
+      setWords(ui.pause, "Pause"); root.removeAttribute("data-paused"); show("making"); ui.done.focus({ preventScroll: true }); window.cancelAnimationFrame(frame); lastDraw = -Infinity; hotUntil = 0; loop();
     } catch (error) {
       if (mine !== opening) return; live = null;
       say(error?.name === "NotAllowedError" ? "Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press Record again." : error?.name === "NotFoundError" ? "No microphone was found. Connect one, then press Record again." : "The microphone could not be opened.", "error"); if (page === "making") show("home");
@@ -79,7 +83,7 @@ export function createRecorderView(root, host) {
   }
   const spoken = text => { const item = make("li"); item.append(own(make("span", "", text))); return item; };
   function drawWaiting() { ui.writing.hidden = !waiting; }
-  async function stopTake() { const was = take; take = null; void lock?.release().catch(() => {}); lock = null; window.cancelAnimationFrame(frame); await was?.stop(); host.changed(); }
+  async function stopTake() { const was = take; take = null; window.clearInterval(clockOut); void lock?.release().catch(() => {}); lock = null; window.cancelAnimationFrame(frame); await was?.stop(); host.changed(); }
   /** @returns the recording that was made */
   async function finish(why = "") {
     if (!take || !live || live.ending) return null; const own = live, { entry } = own; own.ending = true; own.heights = take.heights; const seconds = take.seconds; ui.done.disabled = ui.pause.disabled = true;
@@ -131,7 +135,7 @@ export function createRecorderView(root, host) {
 
   // ---- one of them ----
   function closeOne() { turn++; window.clearTimeout(sure); sure = 0; setWords(ui.drop, "Delete"); work?.abort(); raw = clear = work = null; picked = null; surfer?.destroy(); surfer = regions = null; media?.removeAttribute("src"); media = null; if (address) URL.revokeObjectURL(address); address = ""; one = about = null; }
-  async function openOne(id, { after = null, said = "", play = false, clean = false } = {}) {
+  async function openOne(id, { after = null, said = "", play = false, clean = false, at = 0, cut = false } = {}) {
     closeOne(); const entry = store.find(id); if (!entry) return show("home"); const mine = turn; one = entry; until = 0; say(said, said ? "error" : ""); show("one"); drawOne(); ui.words.replaceChildren(); setWords(ui.wordsay, "");
     let sound = null; try { let without; [sound, about, without] = await Promise.all([store.sounds.sound(id), store.sounds.about(id), store.sounds.clean(id).catch(() => null)]); if (mine === turn) { raw = sound; clear = without; } } catch { /* Said below. */ }
     if (mine !== turn) return; ui.playing.hidden = !sound; if (!sound) { ui.wave.replaceChildren(); return say("The sound of this recording is not on this device.", "error"); }
@@ -140,7 +144,7 @@ export function createRecorderView(root, host) {
     address = URL.createObjectURL(heardNow()); media = new window.Audio(); media.preload = "auto"; media.src = address; ui.wave.replaceChildren();
     surfer = WaveSurfer.create({ container: ui.wave, media, peaks: [picture()], duration: entry.seconds, height: "auto", normalize: true, barWidth: 3, barGap: 2, barRadius: 3, barMinHeight: 3, barHeight: .84, cursorWidth: 2, cursorColor: "#f1cc74", waveColor: "#6d9fd6", progressColor: "#d9f3ff", dragToSeek: true, hideScrollbar: true });
     regions = surfer.registerPlugin(Regions.create()); surfer.on("timeupdate", passed); surfer.on("play", drawPlay); surfer.on("pause", drawPlay); surfer.on("interaction", () => { until = 0; }); surfer.on("finish", () => { until = 0; surfer?.setTime(past(one.cuts, 0)); }); surfer.on("error", () => { if (mine === turn) say("This sound could not be played on this device.", "error"); });
-    speed = 0; drawSpeed(); drawCuts(); passed(0); drawClean(); if (play) void start(); if (clean) void cleaned(true);
+    speed = 0; drawSpeed(); drawPlay(); drawCuts(); passed(0); drawClean(); if (at) surfer.setTime(past(one.cuts, Math.max(0, at - .2))); if (play) void start(); if (cut) cutting(); if (clean) void cleaned(true);
     if (after) { writing(true); await after; if (mine !== turn) return; about = { ...about, ...await store.sounds.about(id).catch(() => null) }; one = store.find(id) ?? one; writing(false); drawOne(); drawWords(); }
     if (about.heard < entry.seconds - .5) void writeDown(sound, mine);
   }
@@ -235,12 +239,20 @@ export function createRecorderView(root, host) {
   async function bringBack() { if (!one.cuts.length) return; store.change(one.id, { cuts: [] }); one = store.find(one.id); if (about.whole) about.lines = about.whole; about.whole = null; drawCuts(); drawOne(); drawWords(); await firstWords(); await keepAbout(); say("It is whole again."); }
 
   // ---- taking it along ----
+  async function fileOfSound(entry, sound) { const rate = rateFor(lengthOf(entry.cuts, 0, entry.seconds)), samples = await samplesOf(sound, rate, window); return host.save(fileNameOf(nameOf(entry), "wav"), wavOf(samples, kept(entry.cuts, 0, samples.length / rate), rate)); }
+  const fileOfWords = (entry, { lines }) => host.save(fileNameOf(nameOf(entry), "txt"), new TextEncoder().encode(`${nameOf(entry)}\n${dated(entry.at)}\n\n${wordsOf(lines)}\n`));
+  /** RECORDING-TALK-1: a file of one that need not be open. @returns its name, or null when nobody wanted it after all */
+  async function saveOne(id, kind) {
+    const entry = store.find(id); if (!entry) throw new Error("That recording is not here any more.");
+    if (kind === "words") { const about = await store.sounds.about(id); if (!about?.lines?.some(line => line.text)) throw new Error("Nothing is written down in it yet. Open it once, and I write down what is said."); return fileOfWords(entry, about); }
+    const clean = entry.clean ? await store.sounds.clean(id).catch(() => null) : null, sound = clean?.sound ?? await store.sounds.sound(id); if (!sound) throw new Error("The sound of this recording is not on this device."); return fileOfSound(entry, sound);
+  }
   async function saveSound() {
     const entry = one, mine = turn; ui.save.disabled = true; say("I'm making the file…");
-    try { const sound = heardNow(), rate = rateFor(lengthOf(entry.cuts, 0, entry.seconds)), samples = await samplesOf(sound, rate, window), name = await host.save(fileNameOf(nameOf(entry), "wav"), wavOf(samples, kept(entry.cuts, 0, samples.length / rate), rate)); if (mine === turn) say(name ? "The sound is saved." : ""); }
+    try { const name = await fileOfSound(entry, heardNow()); if (mine === turn) say(name ? "The sound is saved." : ""); }
     catch (error) { if (mine === turn) say(String(error?.message ?? error) || "The file could not be made.", "error"); } finally { ui.save.disabled = false; }
   }
-  async function saveWords() { try { const name = await host.save(fileNameOf(nameOf(one), "txt"), new TextEncoder().encode(`${nameOf(one)}\n${dated(one.at)}\n\n${wordsOf(about.lines)}\n`)); if (name) say("The words are saved."); } catch (error) { say(String(error?.message ?? error), "error"); } }
+  async function saveWords() { try { const name = await fileOfWords(one, about); if (name) say("The words are saved."); } catch (error) { say(String(error?.message ?? error), "error"); } }
   async function openFile(file) {
     const clean = cleanNext; cleanNext = false; if (!file) return; if (store.full) return say("There are 200 recordings already. Delete one first.", "error"); if (file.size > LIMITS.file) return say("That sound file is too large. The most is 40 MB.", "error");
     closeOne(); const mine = turn; say("I'm opening the file…"); let samples; try { samples = await samplesOf(file, undefined, window); } catch { if (mine === turn) say("That file could not be read as sound.", "error"); return; }
@@ -258,7 +270,7 @@ export function createRecorderView(root, host) {
   /** @param wish from parseRecorderRequest */
   function open(wish = { do: "open" }) {
     if (!root.open) { root.showModal(); root.scrollTop = 0; if (!take) { show("home"); say(""); } void store.tidy().catch(() => {}); } if (take) return; cleanNext = false;
-    if (wish.do === "record") return void record(wish.name); const [last] = store.all(); if (wish.do === "last" && last) return void openOne(last.id, { play: true }); if (wish.do === "clean" && last) return void openOne(last.id, { clean: true });
+    if (wish.do === "record") return void record(wish.name, wish.most); if (wish.do === "one") return void openOne(wish.id, wish); const [last] = store.all(); if (wish.do === "last" && last) return void openOne(last.id, { play: true }); if (wish.do === "clean" && last) return void openOne(last.id, { clean: true });
     cleanNext = /^clean/.test(wish.do);
     if (page !== "home") { closeOne(); show("home"); say(""); } (wish.do === "file" || cleanNext ? ui.toFile : ui.record).focus({ preventScroll: true });
   }
@@ -278,5 +290,10 @@ export function createRecorderView(root, host) {
   root.addEventListener("close", () => { opening++; ui.record.disabled = false; if (take) void finish(); else if (live && !live.entry) live = null; closeOne(); writing(false); host.changed(); });
   // Android gives an app that was put away silence instead of sound.
   document.addEventListener("visibilitychange", () => { if (document.hidden && take && !take.paused && !host.behind()) pause("Paused, because Athena was put away."); });
-  return Object.freeze({ open, forget() { if (take) return false; closeOne(); store.forget(); if (root.open) show("home"); return true; }, get isOpen() { return root.open; }, get listening() { return !!take || !!live && !live.entry; } });
+  /** After something was renamed or deleted in the chat. */
+  function refresh() {
+    if (!root.open) return; if (page === "home") return drawList(); if (page !== "one" || !one) return;
+    if (!store.find(one.id)) { closeOne(); return show("home"); } one = store.find(one.id); drawOne();
+  }
+  return Object.freeze({ open, refresh, save: saveOne, stop: () => finish(), /** @param on whether the microphone should be heard */ hold(on) { if (take && take.paused === on) pause(); }, quiet() { surfer?.pause(); }, forget() { if (take) return false; closeOne(); store.forget(); if (root.open) show("home"); return true; }, get isOpen() { return root.open; }, get listening() { return !!take || !!live && !live.entry; } });
 }

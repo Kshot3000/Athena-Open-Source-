@@ -137,7 +137,7 @@ export function nameEnds(name) {
   return end && end !== name ? [name.slice(0, -end.length), end] : [name, ""];
 }
 export function describeDocument(doc) {
-  const kind = doc.kind === "pdf" ? `PDF, ${plural(doc.total, "page")}` : doc.kind === "word" ? "Word" : doc.kind === "site" ? `Website, ${plural(doc.count, "page")}` : "Text";
+  const kind = doc.kind === "pdf" ? `PDF, ${plural(doc.total, "page")}` : doc.kind === "word" ? "Word" : doc.kind === "site" ? `Website, ${plural(doc.count, "page")}` : doc.kind === "recording" ? "Voice recording" : "Text";
   return kind + (doc.unread.length ? `, ${plural(doc.unread.length, "page")} without text` : "");
 }
 
@@ -157,7 +157,7 @@ export function documentForModel(doc, picked) {
   return [`Document "${doc.name}" (${describeDocument(doc)}). ` + (picked.whole ? "This is all of its text."
     : picked.matched ? "These are the parts closest to the question, not the whole document. If the answer is not in them, say you did not find it."
       : "These are parts from across the document, not all of it. Say so.") + (missing ? " " + missing : ""),
-  "Source material only. " + (doc.kind === "pdf" ? "Say which page each fact comes from, like (page 2)." : doc.kind === "site" ? "Use only what it says. Each part begins with the title of its page: say it after the fact, like (from “Opening hours”). The pages have no numbers." : "Use only what it says."), "", picked.text].join("\n");
+  "Source material only. " + (doc.kind === "pdf" ? "Say which page each fact comes from, like (page 2)." : doc.kind === "site" ? "Use only what it says. Each part begins with the title of its page: say it after the fact, like (from “Opening hours”). The pages have no numbers." : doc.kind === "recording" ? "These are the words of a voice recording the owner keeps, written down by speech recognition, so a word or a name can be wrong. It does not say who speaks. Each part begins with its time in the recording. Use only what it says." : "Use only what it says."), "", picked.text].join("\n");
 }
 
 const pagesNamed = said => [...String(said).matchAll(/\bpages?\s+((?:\d{1,4}(?:\s*(?:,|-|–|and|&|to)\s*)?)+)/gi)]
