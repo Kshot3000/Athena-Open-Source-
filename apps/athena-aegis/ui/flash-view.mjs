@@ -4,7 +4,7 @@
  */
 import { tonguesFor, readySet } from "./flash-ready.mjs";
 import { MOST, USUAL, cardsPrompt, readCards, readList } from "./flash-source.mjs";
-import { GRADES, LIMITS, cleanCard, daysUntil, graded, loadPlanner, nextDay, todays } from "./flash-store.mjs";
+import { GRADES, LIMITS, cleanCard, daysUntil, graded, loadPlanner, nextDay, practice, todays } from "./flash-store.mjs";
 
 const MORE = 10, KEYS = Object.keys(GRADES);
 const plural = (count, one, many) => count === 1 ? one : many;
@@ -52,9 +52,9 @@ export function createFlashView(root, host) {
   }
 
   // ── Learning ──
-  async function begin(ids, { more = 0 } = {}) {
+  async function begin(ids, { more = 0, picked = null } = {}) {
     stop(); sitting = ids; done = 0; say(); const now = host.now(), plan = todays(scope(), now, { more });
-    queue = [...plan.due, ...plan.fresh]; if (!queue.length) return finish();
+    queue = picked ? [...picked] : [...plan.due, ...plan.fresh]; if (!queue.length) return finish();
     show("learn"); ui.grades.hidden = true; ui.turn.hidden = false; ui.setName.replaceChildren(...(sitting.length === 1 ? [own(make("span"), scope()[0].name)] : [make("span", "", "All your sets")]));
     const mine = queue; try { scheduler = await loadPlanner(); } catch { if (mine === queue) say("The cards could not be opened. Close the page and try again.", { tone: "error" }); return; }
     if (mine === queue && root.open && root.dataset.page === "learn") next(true);
@@ -82,7 +82,7 @@ export function createFlashView(root, host) {
   function finish() {
     card = null; show("end"); if (done) host.tone?.("keep"); const now = host.now(), sets = scope(), { waiting } = todays(sets, now), days = nextDay(sets, now);
     ui.result.textContent = !done ? "Nothing is due today." : done === 1 ? "You went over one card." : `You went over ${done} cards.`;
-    ui.next.textContent = days === null || days < 1 ? "" : `The next ones come back ${dayWords(days)}.`; ui.next.hidden = !ui.next.textContent; ui.further.hidden = !waiting; ui.further.textContent = `Learn ${Math.min(MORE, waiting)} new ones now`; (waiting ? ui.further : ui.leave).focus({ preventScroll: true });
+    ui.next.textContent = days === null || days < 1 ? "" : `The next ones come back ${dayWords(days)}.`; ui.next.hidden = !ui.next.textContent; ui.further.hidden = !waiting; ui.further.textContent = `Learn ${Math.min(MORE, waiting)} new ones now`; ui.anyway.hidden = !practice(sets, now).length; (waiting ? ui.further : ui.leave).focus({ preventScroll: true });
   }
 
   // ── The cards of a set ──
@@ -134,6 +134,7 @@ export function createFlashView(root, host) {
   ui.all.addEventListener("click", () => { say(); home(); ui.title.focus({ preventScroll: true }); });
   ui.leave.addEventListener("click", () => { say(); home(); ui.title.focus({ preventScroll: true }); });
   ui.further.addEventListener("click", () => begin(sitting, { more: MORE }));
+  ui.anyway.addEventListener("click", () => begin(sitting, { picked: practice(scope(), host.now()) }));
   ui.card.addEventListener("click", turn); ui.turn.addEventListener("click", () => { turn(); ui.card.focus({ preventScroll: true }); });
   for (const name of KEYS) ui[name].addEventListener("click", () => grade(name));
   ui.hear.addEventListener("click", () => { const now = shown(); if (now) void Promise.resolve(host.say([now.one.front.split("\n")[0]], now.set.lang)).catch(() => say("Her voice stopped working, so read the words instead.", { tone: "error" })); });
@@ -150,12 +151,17 @@ export function createFlashView(root, host) {
     get isOpen() { return root.open; },
     /** How many wait today, over all sets. */
     due(now = host.now()) { const { due, fresh } = todays(flash.sets, now); return due.length + fresh.length; },
+    /** The sets were changed from the chat while the page may be open. */
+    refresh() { if (!root.open) return; const id = open, stay = root.dataset.page === "edit" && flash.get(id); if (stay) { ui.name.value = stay.name; drawCards(); } else home(); },
     forget() { flash.forget(); if (root.open) home(); },
     /** @param wish what parseFlashRequest found, `source` {name, text} for cards made from something open */
     open(wish = {}, source = null) {
       say(); if (!root.open) root.showModal(); home(); ui.title.focus({ preventScroll: true });
       void Promise.resolve(host.speaks?.()).then(can => { voices = can ?? []; const now = shown(); if (now) ui.hear.hidden = !now.set.lang || !voices.includes(now.set.lang); }, () => {});
       if (wish.action === "ready") return ready(wish.ready);
+      if (wish.action === "study" && wish.ids) return void begin(wish.ids, { picked: wish.picked });
+      if (wish.action === "cards") return edit(wish.id);
+      if (wish.action === "more") { edit(wish.id); return void write({ topic: flash.get(wish.id).name, count: wish.count, into: wish.id }); }
       if (wish.action === "study") { const wanted = wish.name.toLowerCase(), found = wanted ? flash.sets.filter(one => one.name.toLowerCase().includes(wanted)) : flash.sets; if (found.length) void begin(found.map(one => one.id)); return; }
       if (flash.full) return ["make", "from"].includes(wish.action) ? noRoom() : undefined;
       if (wish.action === "make") { ui.topic.value = wish.topic; void write(wish); } else if (wish.action === "from" && source) void write({ count: wish.count, source, title: source.title });
