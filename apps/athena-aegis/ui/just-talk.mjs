@@ -40,6 +40,7 @@ const talk = said => {
 /** True when she can answer at once. `before`: what the owner said before this, the newest last. */
 export function justTalking(text, before = []) {
   const raw = String(text ?? "").trim(), said = plain(raw);
+  if (remarksOnWeather(raw)) return true;
   if (/[\r\n]/.test(raw) || /\?/.test(raw) && !ABOUT_HER.test(said) || ["fix", "abroad"].includes(helpKind(raw)) || firstHelp(raw)) return false;
   // "I live in a small apartment", after "should I get a cat or a dog", belongs to the question.
   return talk(said) && (LITTLE.test(said) || ABOUT_HER.test(said) || before.slice(-2).every(line => talk(plain(line))));
@@ -47,3 +48,17 @@ export function justTalking(text, before = []) {
 
 /** How long she thinks before this answer: the owner's own pick, or no thinking for plain talk. */
 export const thinkingFor = (talks, { level, picked = false } = {}) => talks && !picked && level === "low" ? "off" : level;
+
+// "It's snowing here" got "Where are you? I need the city and state": her instructions for the weather tool speak louder than any example.
+const SKY = "snowing|raining|pouring|hailing|storming|drizzling|sunny|windy|foggy|humid|muggy|cloudy|gloomy", FELT = "hot|cold|chilly|freezing|warm|gorgeous|beautiful|nice|lovely|miserable|gr[ae]y|dark";
+const PLACE = "(?: (?:out|outside|here|there|out there|today|tonight|again|now|right now|already|this (?:morning|afternoon|evening)|like crazy|cats and dogs))";
+const WEATHER = new RegExp(`^(?:it's|its|it is|it was|still) (?:(?:so|really|finally|still|very|pretty|too|super|just|absolutely) )*(?:(?:${SKY})${PLACE}*|(?:${FELT})${PLACE}+)$`
+  + `|^it (?:won't|wont|will not|just won't|doesn't) stop (?:snowing|raining|pouring)$|^(?:(?:it's|its|what) (?:such )?an? )?(?:beautiful|gorgeous|lovely|nice|miserable|gloomy|rainy|snowy|sunny) (?:day|morning|evening|night)${PLACE}*$|^(?:the )?(?:snow|rain) is (?:beautiful|lovely|pretty|coming down)${PLACE}*$`);
+export const remarksOnWeather = text => !/\?/.test(String(text ?? "")) && WEATHER.test(plain(text));
+
+/** A line that goes along with a remark on the weather, to the model only. */
+export function withTalkNote(messages, question) {
+  const last = messages.at(-1);
+  return last?.role === "user" && remarksOnWeather(question)
+    ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(They are only remarking on the weather. Say something about it, the way a friend does. No forecast, and do not ask where they are.)` }] : messages;
+}

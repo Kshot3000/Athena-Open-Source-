@@ -90,7 +90,10 @@ test("Fighting kids, in-laws, politics at the table, and how to say no: the word
 });
 
 test("The first Christmas without somebody", () => {
-  for (const text of ["first christmas without mom", "christmas without my dad is so hard", "my dad died last month"]) { assert.equal(helpKind(text), "gone", text); assert.match(helpHint(text), /light a candle/); assert.ok(answersHerself(text)); }
+  for (const text of ["first christmas without mom", "christmas without my dad is so hard", "my dad died last month"]) { assert.equal(helpKind(text), "gone", text); assert.ok(answersHerself(text)); }
+  for (const text of ["first christmas without mom", "christmas without my dad is so hard"]) assert.match(helpHint(text), /light a candle/);
+  // HARD-DAY-1: right after a death, and on a hard day, she just talks.
+  for (const text of ["my dad died last month", "my grandpa died last night", "i had a fight with my wife", "i feel so lonely"]) assert.equal(helpHint(text), "", text);
   for (const text of ["first christmas without snow", "my grandpa died what do i do about his bank account", "write a card for a friend whose mom died", "my first christmas without the kids they are with their dad"]) assert.notEqual(helpKind(text), "gone", text);
   assert.equal(helpKind("im so tired of cooking lol"), "hard");
 });
