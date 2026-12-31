@@ -2,7 +2,7 @@
  * ADDON-1: the "Add-ons" view. The list to pick from, what one may do before
  * it is added, and the running add-on itself. Layout is jobs.css.
  */
-import { abilityWords, addonAddress, newer, wantsMore } from "./addons.mjs";
+import { abilitySigns, addonAddress, addonSign, newer, wantsMore } from "./addons.mjs";
 import { createSandbox, keepInSight } from "./workshop-sandbox.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 
@@ -13,6 +13,10 @@ export function createAddonsView(root, host) {
   const ui = Object.fromEntries(["form", "topic", "file", "status", "list", "body", "close"].map(name => [name, $(name)]));
   let selected = null, offer = null, box = null, fit = null, session = null, drawn = "";
   const all = () => host.addons(), say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
+  const sign = (name, className = "") => { const node = make("span", `start-glyph ${className}`.trim()); node.style.setProperty("--icon", `url(./assets/olympus/app-${name}.svg)`); node.setAttribute("aria-hidden", "true"); return node; };
+  const by = ({ kind, author }) => `${kind === "skill" ? "Skill" : "Screen"} by ${author}`;
+  /** Its sign, its name and who made it, side by side. */
+  function head(addon, title) { const node = make("header", "addon-head"), words = make("div"); words.append(make("h3", "", title), make("p", "addon-by", by(addon))); node.append(sign(addonSign(addon), "addon-sign"), words); return node; }
   const wrong = error => say(String(error?.message ?? error).replace(/^Error: /, ""), "error");
   const endRun = () => { session?.close(); fit?.close(); box?.close(); session = box = fit = null; };
 
@@ -20,27 +24,27 @@ export function createAddonsView(root, host) {
     root.dataset.any = String(all().installed.length > 0);
     ui.list.replaceChildren(...all().installed.map(addon => {
       const row = make("li"), pick = button("", () => select(addon.id), "jobs-pick"), words = make("span");
-      pick.dataset.state = "done"; pick.style.setProperty("--done", 1); pick.setAttribute("aria-pressed", String(addon.id === selected));
+      pick.setAttribute("aria-pressed", String(addon.id === selected));
       words.append(make("strong", "", addon.name), make("small", "", all().updateFor(addon) ? "Update available" : addon.kind === "skill" ? "Skill" : "Screen"));
-      pick.append(make("i", "jobs-dial"), words); row.append(pick); return row;
+      pick.append(sign(addonSign(addon)), words); row.append(pick); return row;
     }));
   }
-  function abilities(addon) { const list = make("ul", "addon-can"); list.append(...abilityWords(addon).map(line => make("li", "", line))); return list; }
+  function abilities(addon) { const list = make("ul", "addon-can"); list.append(...abilitySigns(addon).map(([name, line]) => { const row = make("li"); row.append(sign(name), make("span", "", line)); return row; })); return list; }
 
   function renderOffer() {
-    const { addon, from, file } = offer, old = all().find(addon.id), box = make("section", "jobs-sheet"), actions = make("div", "pulse-actions"), problem = make("p", "jobs-problem"); problem.setAttribute("role", "alert");
-    box.append(make("h3", "", old ? `Update ${addon.name}?` : `Add ${addon.name}?`), make("p", "jobs-lead", addon.about), make("p", "links-place", `${addon.kind === "skill" ? "Skill" : "Screen"} by ${addon.author}. Version ${addon.version}${old ? `, you have ${old.version}` : ""}. License ${addon.license}. From ${from}`));
+    const { addon, from, file } = offer, old = all().find(addon.id), box = make("section", "jobs-sheet addon-sheet"), actions = make("div", "pulse-actions"), problem = make("p", "jobs-problem"); problem.setAttribute("role", "alert");
+    box.append(head(addon, old ? `Update ${addon.name}?` : `Add ${addon.name}?`), make("p", "jobs-lead", addon.about));
     if (old && !newer(addon.version, old.version) && old.file !== file) box.append(make("p", "jobs-flag", "This is not newer than the one you have."));
     if (old && wantsMore(old, addon)) box.append(make("p", "jobs-flag", "It wants to do more than the one you have."));
     if (from !== "Athena's list") box.append(make("p", "jobs-flag", "Nobody has reviewed this one for Athena's list. The closed box holds either way."));
     box.append(make("h4", "links-heading", "What it can do"), abilities(addon));
     if (addon.kind === "skill") box.append(make("h4", "links-heading", "Its instructions"), make("pre", "links-command", addon.source));
     actions.append(button(old ? "Update it" : "Add it", () => { try { const made = all().add(offer); offer = null; say(`${made.name} is ${old ? "updated" : "added"}.`); select(made.id); } catch (error) { problem.textContent = error.message; } }, "jobs-main"), button("Not now", () => { offer = null; select(old?.id ?? null); }));
-    box.append(problem, actions); return box;
+    box.append(problem, actions, make("p", "links-place", old ? `Version ${addon.version}, you have ${old.version}. License ${addon.license}. From ${from}` : `Version ${addon.version}. License ${addon.license}. From ${from}`)); return box;
   }
   function renderOne(addon) {
-    const view = addon.kind === "view", sheet = make("section", "jobs-sheet shop-sheet"), actions = make("div", "pulse-actions"), update = all().updateFor(addon);
-    sheet.append(make("h3", "", addon.name), make("p", "jobs-lead", addon.about));
+    const view = addon.kind === "view", sheet = make("section", `jobs-sheet ${view ? "shop-sheet" : "addon-sheet"}`), actions = make("div", "pulse-actions"), update = all().updateFor(addon);
+    sheet.append(head(addon, addon.name), make("p", "jobs-lead", addon.about));
     if (view) sheet.append(make("div", "shop-stage addon-stage"));
     else {
       const form = make("form", "addon-use"), text = make("textarea"), use = make("button", "jobs-main", "Use it in the chat"); text.rows = 5; text.maxLength = 6000; text.placeholder = "Paste or type what it should work on"; text.setAttribute("aria-label", text.placeholder); use.type = "submit";
@@ -51,7 +55,9 @@ export function createAddonsView(root, host) {
     if (view) actions.append(button("Start over", () => run(addon)));
     const remove = button("Remove", () => { if (!remove.dataset.sure) { remove.dataset.sure = "yes"; remove.textContent = view ? "Remove it and what it saved?" : "Remove it?"; return; } endRun(); try { all().remove(addon.id); say(`${addon.name} is removed.`); select(null); } catch (error) { wrong(error); } });
     actions.append(remove);
-    sheet.append(actions, make("h4", "links-heading", "What it can do"), abilities(addon), make("p", "links-place", `By ${addon.author}. Version ${addon.version}. License ${addon.license}. From ${addon.from}`));
+    const can = [make("h4", "links-heading", "What it can do"), abilities(addon)];
+    // Under a screen its buttons stay close to it; a skill has only Remove, which comes last.
+    sheet.append(...view ? [actions, ...can] : [...can, actions], make("p", "links-place", `Version ${addon.version}. License ${addon.license}. From ${addon.from}`));
     return sheet;
   }
   function run(addon) {
@@ -74,7 +80,7 @@ export function createAddonsView(root, host) {
     return startPage(root.ownerDocument, { picture: "addons", title: "Add-ons people have made", words: "New screens and skills for Athena, free. You see what each one can do before you add it, and it runs in a closed box.",
       ideas: all().catalog.map(entry => {
         const have = all().find(entry.id), newer = have && all().updateFor(have);
-        return { title: entry.name, line: entry.about, icon: entry.kind === "skill" ? "skills" : "float", tag: have ? newer ? `Update to ${entry.version}` : "Added" : `${entry.kind === "skill" ? "Skill" : "Screen"} by ${entry.author}`, act: () => have && !newer ? select(entry.id) : propose(() => all().fromList(entry)) };
+        return { title: entry.name, line: entry.about, icon: addonSign(entry), tag: have ? newer ? `Update to ${entry.version}` : "Added" : by(entry), act: () => have && !newer ? select(entry.id) : propose(() => all().fromList(entry)) };
       }), more: [actions, make("p", "pulse-note", "Looking online reads the list from the project's page on GitHub. To make your own, build an app in the Workshop and press “Share as an add-on”.")] });
   }
   async function propose(find) {

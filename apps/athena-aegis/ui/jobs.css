@@ -239,17 +239,41 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 }
 
 /* ADDON-1 */
-.addon-can {margin:calc(10*var(--a-px)) 0 0;padding-left:calc(20*var(--a-px));font-size:var(--a-type);line-height:1.6;color:#c3d5e0}
+.addon-head {display:flex;align-items:center;gap:calc(16*var(--a-px))}
+.addon-head>div {min-width:0}
+.start-glyph.addon-sign {width:calc(52*var(--a-px));height:calc(52*var(--a-px));margin:0;-webkit-mask:none;mask:none;display:grid;place-items:center;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(160deg,var(--a-raised),var(--a-card))}
+.addon-sign::before {content:"";width:54%;height:54%;background:var(--a-gold);-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.jobs .addon-by {margin:calc(4*var(--a-px)) 0 0;font-size:var(--a-type-small);line-height:1.4;color:var(--a-light);overflow-wrap:anywhere}
+#addons .jobs-pick .start-glyph {margin:0}
+#addons .jobs-pick[aria-pressed=true] .start-glyph {background:var(--a-gold)}
+/* One thing to read or to agree to: a card in the middle. */
+.addon-sheet {max-width:calc(700*var(--a-px));box-sizing:border-box;margin-block:clamp(0px,5vh,calc(56*var(--a-px))) calc(40*var(--a-px));padding:calc(28*var(--a-px)) calc(30*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
+.addon-sheet h3 {font-size:clamp(calc(22*var(--a-px)),2vw,calc(30*var(--a-px)))}
+.addon-sheet .jobs-lead {margin-top:calc(18*var(--a-px))}
+.addon-sheet .links-heading {margin-top:calc(24*var(--a-px))}
+.addon-sheet .links-command {max-height:calc(260*var(--a-px));overflow:auto}
+.addon-sheet .pulse-actions {margin-top:calc(24*var(--a-px))}
+.addon-sheet>.links-place {margin-top:calc(18*var(--a-px));padding-top:calc(14*var(--a-px));border-top:1px solid var(--a-line);color:var(--a-ink-3)}
+.addon-can {list-style:none;margin:calc(10*var(--a-px)) 0 0;padding:0;display:grid;gap:calc(12*var(--a-px));font-size:var(--a-type);line-height:1.45;color:var(--a-ink-2)}
+.addon-can li {display:flex;align-items:flex-start;gap:calc(12*var(--a-px))}
+.addon-can li>span:last-child {min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
 .addon-stage {height:clamp(calc(420*var(--a-px)),68vh,calc(900*var(--a-px)))}
 .addon-use {display:grid;gap:calc(12*var(--a-px));margin-top:calc(20*var(--a-px));justify-items:start}
 .addon-use textarea {width:100%;resize:vertical;border-radius:calc(12*var(--a-px));border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:var(--a-type)/1.45 inherit;font-family:inherit;padding:calc(10*var(--a-px)) calc(14*var(--a-px))}
 .addon-use textarea:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
-#addons[data-any=false] .sites-forget {display:none}
+/* "Find more" leads to the first page, so it is not on the first page. */
+#addons:is([data-any=false],:not([data-picked=true])) .sites-forget {display:none}
 .shop-share {display:grid;gap:0;margin-top:calc(18*var(--a-px));padding:calc(6*var(--a-px)) calc(20*var(--a-px)) calc(20*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #62e5ff30;background:#071826b0}
 @media (max-width:760px) {
  #addons[open]:not([data-picked=true]) {grid-template-rows:auto auto minmax(0,1fr)}
  #addons:not([data-picked=true]) .jobs-body {display:block}
  #addons:not([data-picked=true]) .jobs-side {max-height:34vh}
+ .addon-sheet {margin-block:calc(4*var(--a-px)) calc(24*var(--a-px));padding:calc(20*var(--a-px)) calc(18*var(--a-px))}
+ /* The screen itself gets the room, with its buttons still in sight. */
+ #addons .shop-sheet>.jobs-lead {display:none}
+ #addons .shop-sheet .addon-stage {height:clamp(calc(340*var(--a-px)),100dvh - 300*var(--a-px),calc(640*var(--a-px)))}
+ #addons .addon-sheet .pulse-actions button {flex:1 1 auto}
+ #addons[data-picked=true] .jobs-side>[data-addons=status]:not(:empty) {padding:calc(10*var(--a-px)) calc(14*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-panel)}
  #addons[data-any=false] .jobs-side:not(:has([data-addons=status]:not(:empty))) {display:none}
  #addons[data-any=false][open]:not([data-picked=true]) {grid-template-rows:auto minmax(0,1fr)}
 }

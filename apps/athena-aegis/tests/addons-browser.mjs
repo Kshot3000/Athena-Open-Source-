@@ -70,12 +70,16 @@ async function run(label, options) {
   // 3. One that reads two named sites, and one that tries for more.
   await back(); await page.locator(".start-idea", { hasText: "Best hour outside" }).click(); assert.match(await page.textContent("#addons .addon-can"), /api\.open-meteo\.com, and what you type/); await press("Add it");
   await inside().locator("#town").fill("Denver"); await inside().locator("button").click(); await inside().locator("#why", { hasText: "Feels like" }).waitFor(); await shot("hour");
-  await back(); await page.fill("#addons-topic", "https://kim.example/nosy.html"); await page.press("#addons-topic", "Enter"); await page.locator("#addons .jobs-flag", { hasText: "Nobody has reviewed" }).waitFor(); await press("Add it");
+  await back(); await page.fill("#addons-topic", "https://kim.example/nosy.html"); await page.press("#addons-topic", "Enter"); await page.locator("#addons .jobs-flag", { hasText: "Nobody has reviewed" }).waitFor(); await shot("stranger");
+  // ADDON-LOOK-1: a card in the middle with a sign for each thing it can do, and signs in the list where rings stood.
+  assert.deepEqual(await page.$$eval("#addons .addon-can .start-glyph", signs => signs.map(each => /app-([a-z]+)\.svg/.exec(each.style.getPropertyValue("--icon"))[1])), ["privacy", "web"]);
+  assert.deepEqual(await page.evaluate(() => { const body = document.querySelector("#addons .jobs-body").getBoundingClientRect(), card = document.querySelector("#addons .addon-sheet").getBoundingClientRect(); return [Math.abs(card.left - body.left - (body.right - card.right)) < 20, document.querySelectorAll("#addons .jobs-dial").length, document.querySelectorAll("#addons .jobs-pick .start-glyph").length]; }), [true, 0, 3]);
+  await press("Add it");
   await inside().locator("#p", { hasText: "allowed" }).waitFor(); assert.equal(await inside().locator("#p").textContent(), "direct no, other site no, brain no, app no, allowed yes");
   assert.deepEqual(outside, [], "nothing left except through the app");
 
   // 4. The public list, and an update that is not the reviewed file.
-  await back(); await press("Look for new ones online"); await page.locator(".start-idea em", { hasText: "Update to 1.1.0" }).waitFor();
+  await back(); await shot("store"); await press("Look for new ones online"); await page.locator(".start-idea em", { hasText: "Update to 1.1.0" }).waitFor();
   await page.locator(".start-idea", { hasText: "Focus timer" }).click(); await page.waitForFunction(() => document.querySelector('[data-addons="status"]').dataset.tone === "error");
   await shut();
 
