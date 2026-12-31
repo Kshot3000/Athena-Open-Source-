@@ -15,6 +15,9 @@ quantum computing, with history, law, music, money, coding and 12 languages.
 - "Give me a course on beekeeping" plans a course the library does not have.
 - On a course's page you say how much you know: *New to me*, *I know the basics*
   or *Go deep*. It counts for steps not written yet.
+- The same page shows the way through the course: a ring round the sign fills
+  as lessons are done, the lessons hang on one line that turns gold behind you,
+  and the next one is lit.
 - Lessons in science hold formulas, lessons in coding hold code that can be
   copied and, where the Workshop can run it, run.
 - *Test me on it* asks the questions of the lessons you have done.

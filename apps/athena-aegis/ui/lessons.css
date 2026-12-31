@@ -107,15 +107,6 @@ dialog.pulse button.lessons-card {position:relative;overflow:hidden;padding:calc
 .lessons-meter {position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--a-gold) calc(var(--done)*100%),#ffffff1c 0)}
 .lessons-page.lessons-wide {max-width:calc(1040*var(--a-px))}
 .lessons-courses {width:100%!important}
-.lessons-course .lessons-where {margin:calc(8*var(--a-px)) 0 0}
-.lessons .lessons-up {margin-bottom:calc(12*var(--a-px));font-size:var(--a-type-small)}
-.lessons-levels {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));margin-top:calc(18*var(--a-px))}
-.lessons-row {list-style:none;margin:calc(24*var(--a-px)) 0;padding:0;display:grid;gap:calc(6*var(--a-px))}
-.lessons .lessons-row button {display:flex;align-items:center;gap:calc(14*var(--a-px));width:100%;text-align:left;font-weight:400}
-.lessons-row b {flex:none;width:calc(28*var(--a-px));height:calc(28*var(--a-px));display:grid;place-items:center;border-radius:50%;border:1px solid var(--a-line-strong);font-size:var(--a-type-small);color:var(--a-ink-2)}
-.lessons-row [data-state=done] b {background:var(--a-gold);border-color:var(--a-gold);color:#101a26}
-.lessons-row [data-state=next] b {border-color:var(--a-light);color:var(--a-light)}
-.lessons-row span {flex:1;min-width:0;overflow-wrap:anywhere}.lessons-row small {font-size:var(--a-type-small);color:var(--a-ink-3)}
 dialog.pulse.lessons button.lessons-remove {margin-top:calc(28*var(--a-px));background:none;border-color:transparent;font-weight:400;font-size:var(--a-type-small);color:var(--a-ink-3)}
 .lessons-page h4 .md-math,.lessons-words .md-math {white-space:normal}
 .lessons-page :is(.md-math-wide,.katex-display) {display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0}
@@ -145,4 +136,37 @@ dialog.pulse.lessons button.lessons-remove {margin-top:calc(28*var(--a-px));back
  .lessons[data-finished]:not([data-many]) .lessons-star span {display:-webkit-box;-webkit-line-clamp:3}
  .lessons[data-many] .lessons-star:nth-child(n) {--size:calc(8*var(--a-px))}
  .lessons[data-finished][data-many] .lessons-sky {margin-block:calc(30*var(--a-px)) calc(16*var(--a-px))}
+}
+/* COURSE-LOOK-1: a subject's and a course's page. The sign wears a ring that fills as lessons are done, and the lessons hang on one line. */
+.lessons-lead {display:flex;align-items:center;gap:calc(20*var(--a-px))}
+.lessons-lead>div {flex:1;min-width:0}.lessons-lead .lessons-where {margin:calc(4*var(--a-px)) 0 0}
+.lessons-sign {flex:none;box-sizing:border-box;width:calc(88*var(--a-px));height:calc(88*var(--a-px));display:grid;place-items:center;border-radius:50%;border:1px solid var(--a-line-strong);background:radial-gradient(circle at 50% 30%,var(--a-raised),var(--a-card))}
+.lessons-sign .start-glyph {width:calc(36*var(--a-px));height:calc(36*var(--a-px));margin:0}
+.lessons-sign[data-ring] {border:calc(5*var(--a-px)) solid transparent;background:radial-gradient(circle at 50% 30%,var(--a-raised),var(--a-card)) padding-box,conic-gradient(var(--a-gold) calc(var(--done)*1turn),#9cc8ff33 0) border-box}
+dialog.pulse.lessons button.lessons-up {display:inline-flex;align-items:center;gap:calc(8*var(--a-px));min-height:var(--a-tap);margin:calc(-10*var(--a-px)) 0 calc(-6*var(--a-px)) calc(-10*var(--a-px));padding:0 calc(10*var(--a-px));border-color:transparent;background:none;font-weight:400;font-size:var(--a-type-small);color:var(--a-light);text-align:left}
+.lessons-up::before {content:"";flex:none;width:calc(7*var(--a-px));height:calc(7*var(--a-px));border:solid;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
+.lessons-known {margin-top:calc(24*var(--a-px))}.lessons-page .lessons-known p {margin:0 0 calc(8*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
+.lessons-levels {display:grid;grid-template-columns:repeat(3,auto);gap:4px;padding:4px;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#04101e99}
+dialog.pulse.lessons .lessons-levels button {min-width:0;padding:calc(8*var(--a-px)) calc(6*var(--a-px));border-color:transparent;background:none;font-weight:400;color:var(--a-ink-2);text-wrap:balance}
+dialog.pulse.lessons .lessons-levels button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:#fff;font-weight:600}
+.lessons-row {list-style:none;margin:calc(26*var(--a-px)) 0 0;padding:0;--dot:calc(32*var(--a-px));--in:calc(14*var(--a-px))}
+.lessons-row li {position:relative}
+/* The line from one lesson to the next, gold where the way is done. It stops at the circles. */
+.lessons-row li:not(:last-child)::after {content:"";position:absolute;left:calc(var(--in) + var(--dot)/2);top:calc(50% + var(--dot)/2);height:calc(100% - var(--dot));width:2px;margin-left:-1px;background:var(--a-line-strong);pointer-events:none;z-index:1}
+.lessons-row li:has(>[data-state=done]):not(:last-child)::after {background:var(--a-gold)}
+dialog.pulse.lessons .lessons-row button {display:flex;align-items:center;gap:calc(16*var(--a-px));width:100%;min-height:calc(56*var(--a-px));padding:calc(8*var(--a-px)) var(--in);border-color:transparent;background:none;text-align:left;font-weight:400}
+dialog.pulse.lessons .lessons-row button:not([data-state=next]):hover {border-color:transparent;background:#9cc8ff14}
+dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-line-strong);background:var(--a-card);color:#fff;font-weight:600}
+.lessons-row b {flex:none;box-sizing:border-box;width:var(--dot);height:var(--dot);display:grid;place-items:center;border-radius:50%;border:1px solid var(--a-line-strong);background:var(--a-deep);font-size:var(--a-type-small);font-weight:500;color:var(--a-ink-2)}
+.lessons-row [data-state=done] b {background:var(--a-gold);border-color:var(--a-gold)}
+.lessons-row [data-state=done] b::before {content:"";width:calc(6*var(--a-px));height:calc(12*var(--a-px));border:solid var(--a-gold-ink);border-width:0 2px 2px 0;transform:translateY(-12%) rotate(45deg)}
+.lessons-row [data-state=next] b {border-color:var(--a-light);color:var(--a-light);box-shadow:0 0 calc(12*var(--a-px)) #8fe0ff55}
+.lessons-row span {flex:1;min-width:0;overflow-wrap:anywhere}.lessons-row small {font-size:var(--a-type-small);font-weight:400;color:var(--a-ink-3)}
+.lessons-row [data-state=next] small {color:var(--a-light)}
+@media (max-width:760px) {
+ .lessons-lead {gap:calc(14*var(--a-px))}.lessons-sign {width:calc(68*var(--a-px));height:calc(68*var(--a-px))}.lessons-sign .start-glyph {width:calc(28*var(--a-px));height:calc(28*var(--a-px))}
+ .lessons-course .pulse-actions button {flex:1 1 auto}
+ .lessons-courses strong {hyphens:auto}
+ dialog.pulse.lessons .lessons-row button {min-height:calc(50*var(--a-px))}
+ .lessons-row {--in:calc(10*var(--a-px));margin-top:calc(18*var(--a-px))}
 }
