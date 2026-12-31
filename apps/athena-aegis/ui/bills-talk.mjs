@@ -117,6 +117,15 @@ function readNew(plain, now, home) {
   if (wish.every === null && !(joined && /\b(?:subscription|membership)\b/i.test(plain))) return null;
   return wish.name.split(" ").length > (put || joined ? 4 : 3) ? null : { do: "add", ...wish };
 }
+/** What stands after a bill just spoken of: the next bill, or the right price for one of them. */
+function readNext(raw, plain, list, now, home) {
+  const body = plain.replace(/^(?:(?:also|another|then|plus|no|nope|sorry|wait|actually|oops)[,.]? )+/i, ""), mended = /^(?:no|nope|sorry|wait|actually|oops)\b/i.test(plain);
+  const costs = new RegExp(`^(?:my |the |our )?(.+?)${KIND} (?:is|was|costs?|should be) (?:only |really |actually )?(${PAID})(?: now)?$`, "i").exec(body), [bill, two] = costs ? meant(costs[1], list) : [], sum = bill && !two && centsOf(costs[2], home);
+  if (sum && (mended || /\b(?:is|costs?|should be) /i.test(body))) return { do: "price", ids: [bill.id], cents: sum.cents, money: bill.money };
+  if (!/^(?:and|also|another|then|plus)\b/i.test(raw) || body.split(" ").length > 12) return null;
+  const wish = readBill(body.replace(/^(?:add|put in|note|track) /i, ""), { now, home });
+  return wish.name && wish.cents !== null && wish.first !== null && !wish.odd && wish.name.split(" ").length < 4 && !NO_BILL.test(wish.name) && !MEETS.test(wish.name) ? { do: "add", ...wish } : null;
+}
 /** "I make 4000 a month, what's left after my bills": what comes in, by the year. */
 function readLeft(plain, home) {
   if (!LEFT.test(plain) || !AFTER.test(plain)) return null;
@@ -130,6 +139,8 @@ export function parseBillRequest(content, bills = null, now = new Date(), lately
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 200 || /\n/.test(raw)) return null;
   const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = text.replace(WISH, ""), list = bills?.list ?? [], home = bills?.home ?? "USD", asks = /\?\s*$/.test(raw);
   const follow = lately && bills ? readFollow(text, plain, lately, bills, now) : null; if (follow) return follow;
+  // "And internet 60 on the 15th", right after a bill: a name, a price and a day are the next one.
+  const next = lately && bills && !asks ? readNext(raw, plain, list, now, home) : null; if (next) return next;
   // These would be half understood by the plain reader.
   if (list.length && first(LATE, plain)) return { do: "late" };
   const known = parsePlain(content, bills, now); if (known) return known;

@@ -1,3 +1,5 @@
+What follows a sum, a date or a word leans on it: "plus 8% tax", "2 of them", "how much do I save", "what day is that", "and in French" (QUICK-NEXT-1, `ui/quick-next.mjs`).
+
 # Sums in the chat
 
 Ask in the chat, by voice or by typing, on the PC or the phone. The app works it out itself, offline, so the figures are exact and not a guess of her model (`ui/quick-answers.mjs`, `ui/sum-words.mjs`, `ui/next-sum.mjs`, `ui/time-work.mjs`, `ui/text-work.mjs`, `ui/school-math.mjs`, `ui/algebra.mjs`).

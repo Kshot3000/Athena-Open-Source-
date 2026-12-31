@@ -37,9 +37,12 @@ Nothing by itself. **Write it down** adds the minutes to **Keep track** as exerc
 - `ui/workout-plan.mjs`: which move comes when. `ui/workout-source.mjs`: the sentences that ask for it.
 - `ui/workout-view.mjs` and `ui/workout.css`: the page.
 
+After a workout, "start" opens it again, and "no jumping" keeps one that has none (NEXT-SENTENCE-1).
+
 ## Proofs
 
 - `node --test tests/workout.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/workout-browser.mjs <folder>`: whole workouts on a PC and a phone with the clock moved on, and every move whole on the picture.
 - `ONLY=voice` runs the spoken orders with scripted hearing.
 - Not yet tried on a real PC or phone, nor heard with her real voice.
+- `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.

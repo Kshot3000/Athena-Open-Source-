@@ -43,7 +43,10 @@ The sets and how well you know each card, on this device only (`athena.flash.v1`
 
 The days come from [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) 6.0.1 (MIT), with its FSRS-7 method as its makers set it, except that no card waits longer than a year and a card is due either within three hours or on another day. It is loaded when somebody first learns. `ui/flash-store.mjs` keeps the sets and asks it, `ui/flash-ready.mjs` holds the ready sets, `ui/flash-source.mjs` reads sentences, lists and her answers, `ui/flash-view.mjs` and `ui/flash.css` are the page.
 
+Right after an answer about cards, "add a card: What is the capital of France? Paris", "add another one: ..." and "how many cards do I have" work also when there is no set yet (NEXT-SENTENCE-1).
+
 ## Proofs
 
 - `node --test tests/flash.test.mjs tests/flash-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/flash-browser.mjs <folder>`, and `tests/flash-talk-browser.mjs` for what is said in the chat
+- `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.

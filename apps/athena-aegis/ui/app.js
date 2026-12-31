@@ -133,6 +133,7 @@ import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
 import { askedBefore, parseQuickRequest } from "./quick-answers.mjs";
+import { quickNext } from "./quick-next.mjs";
 import { parseToldAsk, planTold, toldDays } from "./told.mjs";
 import { parseMusicKind, parseMusicRequest } from "./music-source.mjs";
 import { parseMusicStop } from "./music-until.mjs";
@@ -182,7 +183,7 @@ import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } fro
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
-import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, soundAmounts } from "./cook.mjs";
+import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, recipeSays, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
@@ -3290,6 +3291,13 @@ function reminderLately(t=current()){
   const last=t?.messages.at(-1);if(last?.source!=="reminder")return null;
   return reminderAbout.get(last)??(toldText(last.content)?{kind:"told",told:toldJust(t)}:null);
 }
+/** QUICK-NEXT-1: the last question the app answered itself, whole: "and Christmas" is kept as "how many days until Christmas". */
+let wholeAsk=null;
+function quickHere(){
+  const messages=current()?.messages??[],last=messages.at(-1),asked=messages.at(-2);if(last?.role!=="assistant"||asked?.role!=="user"||!["exact","words","sayin","chance",undefined].includes(last.source))return null;
+  const ask=wholeAsk?.said===asked.content?wholeAsk.ask:asked.content;return {ask,answer:last.content,wants:wholeAsk?.said===asked.content?wholeAsk.wants:"",word:parseWordRequest(ask)?.word??/\bspell (?:the word )?([\p{L}'-]+)[?.!]*$/iu.exec(ask)?.[1]??""};
+}
+const answeredHere=ask=>parseQuickRequest(ask,new Date(),"",[])?.answer??!!(parseWordRequest(ask)||parseSayInRequest(ask));
 /** FOLLOW-ON-1: what a short second sentence can lean on. After a calendar answer "it" is the entry. */
 function followHere(){
   const lately=reminderLately(),open=openReminders(),ids=lately?.told?[]:lately?.ids??[];
@@ -5599,11 +5607,17 @@ function handleTrackRequest(request,content,t,options={}){
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
 const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook","track"].includes(m.source));
+/** "Add the ingredients", said a few sentences after the recipe: what it needs, or "". */
+function dishNeeds(request,t){
+  if(request.do!=="take"||request.which!=="ingredients"||request.about||/ingredients|zutaten|ingr[eé]di/i.test(t.messages[answerAt(t)]?.content??""))return "";
+  const dish=recipeAmong(t.messages.slice(-30));return dish?`Ingredients:\n${dish.needs.map(need=>`- ${need}`).join("\n")}`:"";
+}
 /** LISTS-3: what her model has to write before the app can put it on a list, or null. */
 function herFirst(request,t){
   if(request.do!=="take")return null;
   // A photo that was just added is what "these" means.
   const photo=t.photo&&!t.photo.message,at=answerAt(t),answer=t.messages[at]?.content??"",paper=request.from&&(t.photo??t.document);
+  if(!photo&&!paper&&dishNeeds(request,t))return null;
   // What she read a moment ago is on the screen; only what she hasn't read yet she looks at again.
   const read=paper&&at>=paper.since?{question:t.messages[at-1]?.content,answer,food:request.food}:null,shop=request.list===SHOPPING;
   if(read&&shop&&readBefore(read).length)return null;
@@ -5621,7 +5635,9 @@ function listFromAnswer(request,reply){
 function handleListRequest(request,content,t,options={}){
   const now=new Date(),at=answerAt(t);
   followed=null;
-  const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,photos:!!state.model.vision,
+  // "Add the ingredients to my shopping list", two questions after the recipe.
+  const needs=dishNeeds(request,t);
+  const got=answerList(request,lists,{screen:screenInput,answer:needs||t.messages[at]?.content,question:t.messages[at-1]?.content,photos:!!state.model.vision,
     remind(set){const plan=planReminder(state.reminders,set,{findings:screenInput(set.text),now,whenClosed:""});if(!plan.ok)return plan.reply;state.reminders=plan.reminders;void persistReminders();return `I will remind you ${dueLabel(set.due,now)}.`;},
     also(){const due=remindersToday(dayRows({from:dayStart(now),to:dayStart(now,1)},now),now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
   if(!got)return false;
@@ -6401,6 +6417,10 @@ async function sendMessage(options={}){
     else if(follows.say||follows.reply)sayReminder(answerReminder(content,follows.say??follows.reply,reminderLately(ft),ft,options));
     else handleReminderCommand(follows,content,ft,options);
     return;}}
+  const quickLast=about||task||filled||offered||follows||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere(),quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
+  if(quickOn?.answer){const qt=current();if(qt){wholeAsk={said:content,ask:quickLast.ask,wants:quickOn.wants};handleQuickRequest(quickOn,content,qt,options);return;}}
+  if(quickOn)said=quickOn;
+  wholeAsk={said:content,ask:quickOn||(quickLast&&!answeredHere(said)?quickLast.ask:said)};
   // MUSIC-ASK-1: "set a sleep timer for 30 minutes" while music plays ends the music. A timer would ring.
   const musicStop=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:parseMusicStop(said,{playing:Boolean(music.player.song),until:music.player.until});
   if(musicStop){const ut=current();if(ut){handleMusicRequest(musicStop,content,ut,options);return;}}
@@ -6434,6 +6454,12 @@ async function sendMessage(options={}){
   const toWord=!about&&!toList&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"?thenDocument(content):"";
   if(toList||toWord)said="";
   else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
+  // COOK-CHAT-1: "next" after the kitchen was closed, and "how many eggs" about the recipe in this chat.
+  if(!task&&!toList&&!toWord&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!options.cook&&!current()?.document&&!current()?.photo){const ct=current(),before=ct?.messages.at(-1);
+    // A question to her model in between, about butter, does not close the kitchen for "next".
+    const cooked=ct?.messages.slice(-5).findLast(m=>m.role==="assistant"&&m.source);
+    const stands=cooked?.source==="cook"?kitchen.asked(said):null;if(stands){answerLocally(ct,content,stands.text,"cook",options);if(stands.open)kitchen.open();return;}
+    const recipe=before&&said.length<60?recipeAmong(ct.messages.slice(-12)):null,told=recipe?recipeSays(said,recipe):"";if(told){answerLocally(ct,content,told,"cook",options);return;}}
   // COOK-1: "cook this with me". A dish without a recipe she writes first, also when asked again.
   const again=!!(options.replaceTail||options.restoreOnFailure),cookRequest=options.cook?{do:"cook"}:!task&&!toList&&!toWord&&!about&&!childHere&&!state.editing?parseCookRequest(said):null;
   const cooking=!cookRequest||!current()?null:!again?handleCookRequest(cookRequest,content,current(),options):cookRequest.dish?{ask:`Give me a recipe for ${cookRequest.dish}`}:null;
@@ -6563,7 +6589,7 @@ async function sendMessage(options={}){
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
   // A child's dictionary would need another book: this one has every word, so handleWordRequest answers a child only about its forms and sounds.
-  const wordRequest=!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(content)??parseWordRequest(said):null;
+  const wordRequest=!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(quickOn||content)??parseWordRequest(said):null;
   if(wordRequest){const vt=current();if(vt&&await handleWordRequest(wordRequest,content,vt,options))return;
     // "What does gracias mean": no English word, and one the app knows.
     const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}

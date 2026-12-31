@@ -117,13 +117,19 @@ function spans(ask, now) {
   return /^weeks$/i.test(unit ?? "") ? `${inWeeks}.` : `${count(days, "day")}${weeks > 1 ? `, which is ${inWeeks}` : ""}.`;
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 function ages(ask, now) {
-  const said = /^how old (?:am i|is (?:he|she|someone|somebody|a person)|are they|would (?:i|he|she|someone|somebody|they) be|do i turn) (?:if (?:i was|he was|she was|they were|i'm|i am|he's|she's) |if )?(?:born )?(?:in|on)? ?(.{4,30})$/i.exec(ask) ?? /^(?:i was|he was|she was|they were) born (?:in|on)? ?(.{4,30}?)[,.]? (?:so )?how old (?:am i|is he|is she|are they)$/i.exec(ask) ?? /^born (?:in|on) (.{4,30}?),? how old$/i.exec(ask);
+  // "What year was I born if I'm 42": this year's birthday may still be to come.
+  const year = /^(?:what|which) year (?:was|were) (?:i|he|she|they|someone|somebody|my \p{L}+) born if (?:i'm|i am|he's|he is|she's|she is|they're|they are) (\d{1,3})$/iu.exec(ask) ?? /^(?:i'm|i am|he's|she's) (\d{1,3}),? (?:so )?(?:what|which) year was (?:i|he|she) born$/i.exec(ask);
+  if (year && Number(year[1]) <= 120) return `${now.getFullYear() - year[1]}, or ${now.getFullYear() - year[1] - 1} if this year's birthday is still to come.`;
+  const said = /^how old (?:am i|is (?:he|she|someone|somebody|a person|my \p{L}+(?: \p{L}+)?)|are they|would (?:i|he|she|someone|somebody|they) be|do i turn) (?:if (?:i was|he was|she was|they were|i'm|i am|he's|she's) |if )?(?:(?:who |if (?:he|she|they) )?(?:was|is|were) )?(?:born )?(?:in|on)? ?(.{4,30})$/iu.exec(ask) ?? /^(?:i was|he was|she was|they were) born (?:in|on)? ?(.{4,30}?)[,.]? (?:so )?how old (?:am i|is he|is she|are they)$/i.exec(ask) ?? /^born (?:in|on) (.{4,30}?),? how old$/i.exec(ask);
   if (!said || !/born/i.test(ask)) return null;
   if (/^\d{4}$/.test(said[1])) {
     const age = now.getFullYear() - Number(said[1]);
     return age < 1 || age > 130 ? null : `${age}, or ${age - 1} if this year's birthday is still to come.`;
   }
+  const month = /^(\p{L}{3})\p{L}*,? (?:of )?(\d{4})$/iu.exec(said[1]), at = month ? MONTHS.indexOf(month[1].toLowerCase()) : -1;
+  if (at >= 0) { const age = now.getFullYear() - Number(month[2]), turned = now.getMonth() - at; return age < 1 || age > 130 ? null : turned ? `${turned > 0 ? age : age - 1}.` : `${age}, or ${age - 1} if the birthday this month is still to come.`; }
   const date = /\d{4}$/.test(said[1]) ? dayOf(said[1], now) : null, today = midnight(now);
   if (!date || date > today) return null;
   const had = now.getMonth() > date.getMonth() || now.getMonth() === date.getMonth() && now.getDate() >= date.getDate(), age = now.getFullYear() - date.getFullYear() - (had ? 0 : 1);
