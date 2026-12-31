@@ -5420,7 +5420,7 @@ $("nav-words").addEventListener("click",()=>{closeMenu();void wordsView.open();}
 const guessView=pageLater(()=>import("./guess-view.mjs"),({createGuessView})=>createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)}));
 $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 // SUDOKU-1: puzzles made here that never need a guess, and hints that say why.
-const sudokuView=pageLater(()=>import("./sudoku-view.mjs"),({createSudokuView})=>createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)}));
+const sudokuView=pageLater(()=>import("./sudoku-view.mjs"),({createSudokuView})=>createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{level:undefined});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
 // CROSSWORD-1: crosswords made here from words and clues of her own, and the same one for everybody each day.
 const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name)}));
@@ -6125,20 +6125,23 @@ function goThere(to,options={},back=false){
   return true;
 }
 // VIEW-NEXT-1: "and y = 2x + 1", "how big is it", "and Tesla", "faster", "give me a hint", right after the page that showed it.
-function viewNext(content,t,options){
+async function viewNext(content,t,options,draft){
   const last=t?.messages.at(-1),held=viewLately.get(last); if(last?.role!=="assistant")return false;
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,content,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
+  // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
+  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null}[last.source];
+  if(page&&!await awake(page,t,draft))return true;
   if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
   if(last.source==="lesson"){const wish=lessonNext(content),words=wish&&lessons.asked(wish);return !!words&&tell(words);}
   if(!held)return false;
   if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
-  if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
-  if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
-  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){handleGraphRequest(now.open,content,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
-  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,content,t,options):handleMarketsRequest(now.markets,content,t,options));}
-  if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&handleMarketsRequest(now,content,t,options);}
+  if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
+  if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){await handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
+  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){await handleGraphRequest(now.open,content,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
+  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,content,t,options):await handleMarketsRequest(now.markets,content,t,options));}
+  if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&await handleMarketsRequest(now,content,t,options);}
   return false;
 }
 async function sendMessage(options={}){
@@ -6236,7 +6239,7 @@ async function sendMessage(options={}){
   // The chat keeps the sentence without the password.
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
-  if(pageNext&&!screenInput(content).length&&viewNext(content,current(),options))return;
+  if(pageNext&&!screenInput(content).length&&await viewNext(content,current(),options,draft))return;
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
   const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
