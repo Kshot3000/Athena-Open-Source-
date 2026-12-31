@@ -5,12 +5,12 @@
 .calendar .pulse-form {max-width:calc(430*var(--a-px))}
 .cal-nav {position:absolute;left:calc(18*var(--a-px));right:calc(18*var(--a-px));top:calc(74*var(--a-px));display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:calc(44*var(--a-px))}
 .cal-nav strong {font:500 var(--a-type-lead)/1.2 "Cinzel",Georgia,serif;color:#f3e3c0;letter-spacing:.02em}
-.cal-nav button[data-cal=prev],.cal-nav button[data-cal=next] {width:calc(44*var(--a-px));padding:0;font-size:var(--a-type-lead);font-weight:400}
+dialog.pulse.calendar .cal-nav button:is([data-cal=prev],[data-cal=next]) {width:calc(44*var(--a-px));padding:0 0 calc(4*var(--a-px));font-size:calc(28*var(--a-px));line-height:1;font-weight:400}
 .cal-nav [data-cal=status] {margin:0 0 0 auto;font-size:var(--a-type-small);color:#cfe0ea;text-align:right}
 .cal-nav [data-cal=status][data-tone=error] {color:#ffd7a0}
 .cal-week {position:absolute;inset:calc(130*var(--a-px)) calc(18*var(--a-px)) max(calc(18*var(--a-px)),env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:0;border-radius:calc(18*var(--a-px));border:1px solid #62e5ff2e;background:#060f1cd9;overflow:hidden;transition:right .35s cubic-bezier(.2,.8,.2,1)}
 .calendar[data-panel] .cal-week {right:calc(402*var(--a-px))}
-.cal-days,.cal-allday,.cal-columns {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-days,.cal-allday,.cal-columns {display:grid;grid-template-columns:var(--cols,repeat(7,minmax(0,1fr)))}
 .cal-days {padding:calc(8*var(--a-px)) var(--bar,0px) calc(8*var(--a-px)) var(--gutter);border-bottom:1px solid #62e5ff1f}
 /* CAL-LOOK-1: the frame's rule for every button (view-frame.css) outweighs two classes, and all entries had
    lost their calendar's color to it. What a calendar draws itself is therefore named with the dialog. */
@@ -44,6 +44,14 @@ dialog.pulse.calendar button.cal-event:hover {border-color:var(--of)}
 .cal-allday .cal-event strong,.cal-event[data-short] strong {white-space:nowrap}
 .cal-event span {display:block;font-weight:400;font-size:var(--a-type-small);color:#dce8f0;overflow:hidden;text-overflow:ellipsis}
 .cal-event[data-short] {padding-block:2px!important}
+/* CAL-WHOLE-1: no line is cut through. The name takes the whole lines there are (--lines, calendar-view.mjs), and what
+   does not fit under it wraps into a second column outside the entry. --under is the part another entry lies on. */
+dialog.pulse.calendar .cal-column button.cal-event {flex-wrap:wrap;align-content:flex-start;column-gap:calc(24*var(--a-px));padding-bottom:calc(3px + var(--under,0px))}
+.cal-column .cal-event>:not(.sr-only) {width:100%}
+.cal-column .cal-event strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,1);white-space:normal;overflow-wrap:anywhere;hyphens:auto}
+.cal-column .cal-event:is([data-one],[data-short]) strong {display:block;white-space:nowrap}
+dialog.pulse.calendar .cal-column button.cal-event[data-lanes] {box-shadow:0 0 0 2px #071321b0,0 calc(6*var(--a-px)) calc(16*var(--a-px)) #0009}
+dialog.pulse.calendar .cal-column button.cal-event[aria-current] {z-index:1}
 /* CAL-SHARED-1: side by side there is little room, so less of it goes to the edges; the whole name stands above under the mouse. */
 dialog.pulse.calendar button.cal-event[data-lanes] {padding-left:calc(6*var(--a-px));padding-right:calc(3*var(--a-px))}
 .cal-tip {position:absolute;left:3px;right:3px;z-index:5;padding:calc(7*var(--a-px)) calc(10*var(--a-px));border:1px solid color-mix(in srgb,var(--of) 60%,transparent);border-left:4px solid var(--of);border-radius:calc(9*var(--a-px));background:#071321fa;color:#fff;font-size:var(--a-type);line-height:1.35;box-shadow:0 calc(8*var(--a-px)) calc(22*var(--a-px)) #000a;pointer-events:none;overflow-wrap:anywhere}
@@ -96,7 +104,7 @@ dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:#6
  .cal-nav strong {font-size:var(--a-type);flex:1}
  .cal-nav [data-cal=status] {flex-basis:100%;margin:0;text-align:left;font-size:var(--a-type-small);min-height:calc(19*var(--a-px))}
  .cal-week,.calendar[data-panel] .cal-week {inset:calc(194*var(--a-px)) calc(10*var(--a-px)) max(calc(10*var(--a-px)),env(safe-area-inset-bottom))}
- .cal-days {padding:4px 2px}
+ .cal-days {padding:4px 2px;grid-template-columns:repeat(7,minmax(0,1fr))}
  dialog.pulse.calendar .cal-days button.cal-day {flex-direction:column;gap:2px;font-size:var(--a-type-small);min-height:calc(58*var(--a-px));border-radius:calc(12*var(--a-px))}
  .cal-day strong,.cal-day[data-today] strong {display:grid;place-items:center;width:calc(28*var(--a-px));height:calc(28*var(--a-px));font-size:var(--a-type)}
  .cal-day i {display:block;width:5px;height:5px;border-radius:50%}.cal-day .cal-has {background:var(--energy)}

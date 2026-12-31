@@ -45,7 +45,7 @@ By name, or "it" right after she spoke of one (CAL-TALK-3, `ui/calendar-change.m
 
 When the name fits several, she asks which one, with a button for each. A name counts only when something on the calendar is called that: "move the file to Friday" is about a file.
 
-In the week, entries that share an hour stand side by side. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
+In the week, entries that begin at about the same time stand side by side. One that begins half an hour later or more lies a little inward over the earlier one, so both names have room, and a day with such entries is a little wider on a PC (CAL-WHOLE-1). An entry draws whole lines only: a time or a place that does not fit is left out. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
 
 When her answer named one entry alone ("what do I have on Wednesday", "am I free at 3"), "it" is that entry: "push it back an hour", "add the address 12 Main Street", "cancel it". "Invite Tom too" writes Tom into the title, and she says that telling Tom is still up to you (FOLLOW-ON-1).
 
