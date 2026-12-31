@@ -9707,6 +9707,8 @@ export default {
   "Up to 60 choices fit on the wheel.": "La roue peut contenir jusqu'à 60 choix.",
   "Here is the wheel. Write what goes on it, one to a line, and press Spin.": "Voici la roue. Écris ce qui va dessus, un par ligne, puis appuie sur Lancer.",
   "It is on the wheel now.": "C'est sur la roue maintenant.",
+  "It is off the wheel now.": "Ce n’est plus sur la roue.",
+  "Everyone is back on the wheel.": "Tout le monde est de nouveau sur la roue.",
   "The wheel is turning.": "La roue tourne.",
   "The wheel stopped at {}.": "La roue s'est arrêtée sur {}.",
   "The names and choices on your spinning wheel": "Les noms et les choix de ta roue",

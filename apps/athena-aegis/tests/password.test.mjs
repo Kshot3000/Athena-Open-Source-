@@ -78,7 +78,7 @@ test("a saved, forgotten or built one is another matter", () => {
 
 test("the password stays out of the chat, the storage and the net", () => {
   for (const file of ["password-view.mjs", "password-make.mjs", "password-source.mjs"]) assert.doesNotMatch(read(file), /localStorage|deviceStorage|fetch\(|invoke|console\./, file);
-  assert.match(read("app.js"), /answerLocally\(pt,content,passwordAnswer\(passwordWish\),"password",options\)/);
+  assert.match(read("app.js"), /answerLocally\(pt,content,passwordAnswer\(wish\),"password",options\)/);
   assert.match(passwordAnswer({}), /not in this chat/); assert.match(passwordAnswer({ kind: "characters", length: 200 }), /kept its length/); assert.doesNotMatch(passwordAnswer({ kind: "characters", length: 16 }), /kept its length/); assert.match(passwordAnswer({ kind: "pin" }), /random PIN/);
   assert.match(/<p class="pass-text"[^>]*>/.exec(read("index.html"))[0], /translate="no"/);
 });

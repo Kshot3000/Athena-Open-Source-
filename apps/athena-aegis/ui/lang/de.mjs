@@ -9707,6 +9707,8 @@ export default {
   "Up to 60 choices fit on the wheel.": "Auf das Rad passen bis zu 60 Möglichkeiten.",
   "Here is the wheel. Write what goes on it, one to a line, and press Spin.": "Hier ist das Rad. Schreib, was darauf kommt, eins pro Zeile, und drück auf Drehen.",
   "It is on the wheel now.": "Es ist jetzt auf dem Rad.",
+  "It is off the wheel now.": "Das steht nicht mehr auf dem Glücksrad.",
+  "Everyone is back on the wheel.": "Alle sind wieder auf dem Glücksrad.",
   "The wheel is turning.": "Das Rad dreht sich.",
   "The wheel stopped at {}.": "Das Rad blieb stehen bei: {}.",
   "The names and choices on your spinning wheel": "Die Namen und Möglichkeiten auf deinem Glücksrad",

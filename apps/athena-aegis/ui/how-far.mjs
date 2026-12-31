@@ -80,7 +80,7 @@ export function measure({ from, to }) {
   const air = miles / 500 + 0.5;
   return {
     line: `${count(near(line, step(line)))} ${unit}`, other: us ? `${count(near(km, step(km)))} km` : `${count(near(miles, step(miles)))} miles`,
-    road: drivable ? `${span(near(low, step(low)), near(high, step(high)), unit)}` : null, time: drivable ? time : null,
+    road: drivable ? `${span(near(low, step(low)), near(high, step(high)), unit)}` : null, time: drivable ? time : null, hours: drivable ? hours : null,
     flight: miles > 120 ? `about ${air < 1.75 ? near(air * 60, 10) + " minutes" : near(air, 0.5) + " hours"}` : null,
   };
 }
@@ -110,7 +110,11 @@ export function howFar(text) {
   if (!way) return null;
   const rest = way.words.reduce((left, words) => left.replace(words, " "), said).replace(ONLY, " ").replace(/[^\p{L}\p{N}]/gu, "");
   if (rest) return null;
-  const m = measure(way), flying = FLYING.test(said), names = `${way.from.name} to ${way.to.name}`;
+  return wayAnswer(way, FLYING.test(said));
+}
+/** What is said about the way between two cities. */
+function wayAnswer(way, flying) {
+  const m = measure(way), names = `${way.from.name} to ${way.to.name}`;
   const line = `${names} is about ${m.line} (${m.other}) in a straight line.`;
   if (flying) return m.flight ? `${line} A direct flight takes ${m.flight} in the air. Look at the airline's page for the real times.` : `${line} That is too short for a normal flight.`;
   if (!m.road) return `${line}${m.flight ? ` A direct flight takes ${m.flight} in the air.` : ""}`;
@@ -159,6 +163,40 @@ export function farFromHome({ to, flying, how }, home) {
   if (!m.road) return `${line}${m.flight ? ` A direct flight takes ${m.flight} in the air.` : ""}`;
   return `${line} By road it is roughly ${m.road}, so about ${m.time} of driving without breaks.${how && m.flight ? ` A direct flight takes ${m.flight} in the air.` : ""}${turns || " That is my estimate. Mountains, water and traffic add to it, so check the route in a map app before you leave."}`;
 }
+// FAR-NEXT-1: what is asked next about a way she just measured. "And to Detroit?",
+// "how long by plane", "what time would I get there if I leave at 3".
+const LEAD = /^(?:(?:so|and|ok|okay|hey|athena|then|now|well|great|thanks|alright)[, ]+)*/, IT = "(?:(?:will|would|does|did|should|is|might) (?:that|it|this|the (?:drive|trip|flight|ride|way)) )?";
+const BY = "(?: (?:by (?:car|road|plane|air)|(?:in|with) (?:a|the|my) (?:car|plane)|(?:if|when) (?:i|we) (?:drive|fly|drove|flew)|driving|flying|to (?:drive|fly)|to get there|there))*";
+const HOW_LONG = new RegExp(`^(?:(?:about )?how (?:long|many hours) ${IT}(?:(?:the )?(?:drive|flight|trip|ride)|take|be)?(?: me| us)?${BY}|how long(?: is| will| would)?(?: the| that| it)?(?: drive| flight| trip| ride)?(?: be| take)?${BY}|(?:what|how) (?:about )?(?:if (?:i|we) )?(?:by (?:car|road|plane|air)|driving|flying|drive|fly)|by (?:car|road|plane|air)|(?:can|could) (?:i|we) (?:drive|fly)(?: there| that| it)?)$`);
+const clock = minutes => { const at = ((Math.round(minutes / 5) * 5) % 1440 + 1440) % 1440, h = Math.floor(at / 60); return `${h % 12 || 12}:${String(at % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+/** @param way {from, to, flying} she measured last  @returns {{answer, way}|null} */
+export function farNext(text, way, now = new Date()) {
+  if (!way?.from || !way.to) return null; const said = plain(text).replace(/[?!.\s]+$/, "").replace(LEAD, "").replace(/ (?:please|instead|then)$/, ""); if (!said || said.length > 100) return null;
+  const answer = (next, flying) => ({ answer: wayAnswer(next, flying), way: { ...next, flying } });
+  const other = /^(?:(?:what|how) (?:about|if (?:i|we) (?:go|start|leave|drive|fly)) |how far (?:is it |is that )?|)(?:(to|from) )?(.+)$/.exec(said), city = other && cityAt(other[2]);
+  // A bare "Paris" may be a new subject: it counts only with "and", "to" or "what about".
+  if (city && city.words === other[2] && (other[1] || /^(?:what|how) /.test(said) || /^(?:(?:so|then|ok|okay)[, ]+)*and\b/.test(plain(text)))) {
+    const away = other[1] === "from", kept = away ? way.to : way.from, [a, b] = settle({ name: kept.name, spots: [kept] }, city); if (!b || city.name === kept.name) return null;
+    const there = { ...b, name: city.name }; return answer(away ? { from: there, to: way.to } : { from: way.from, to: there }, way.flying);
+  }
+  if (HOW_LONG.test(said)) return answer(way, FLYING.test(said) || !!way.flying && !/\b(?:driv\w*|drove|car|road)\b/.test(said));
+  const m = measure(way);
+  if (/^(?:how (?:far|many (?:miles|km|kilomet(?:er|re)s)) (?:is (?:it|that)|would (?:it|that) be) )?(?:(?:there|here) and back|round ?trip)$|^(?:how (?:far|long) (?:is|would) (?:it|that)(?: be)?|and|what about) (?:there and back|the round ?trip|both ways)$/.test(said)) {
+    if (!m.road) return null; const [low, high] = m.hours.map(hours => Math.max(1, Math.round(hours * 2))), miles = m.road.replace(/[\d,]+/g, figure => count(Number(figure.replace(/,/g, "")) * 2));
+    return { answer: `There and back is roughly ${miles} by road, so about ${low === high ? low : `${low} to ${high}`} hours of driving without breaks. That is my estimate from the map.`, way };
+  }
+  const leave = /^(?:(?:what time|when) (?:would|will|do|could|can|should) (?:i|we) (?:get|be|arrive|make it)(?: there| to [a-z ]+?)?|(?:then )?(?:would|will) (?:i|we) (?:get|be) there by when) (?:if|when) (?:i|we) (?:leave|left|start|go|drive off|set off|head out)(?: here| home)? (?:(now|right now)|(?:at )?(noon|midnight|(\d{1,2})(?::([0-5]\d))? ?([ap]\.?m)?\.?)(?: in the (morning|afternoon|evening))?)$/.exec(said);
+  if (leave) {
+    if (!m.hours) return { answer: "No road leads the whole way there, so I can't work out a time by car. For a flight, look at the airline's page for the real times.", way };
+    const [, right, at, hour, minute = "0", half = "", part] = leave; let start = now.getHours() * 60 + now.getMinutes();
+    if (!right) { const h = Number(hour); if (hour && (h > 23 || h === 0 && half)) return null; const late = /^p/.test(half) || /afternoon|evening/.test(part ?? "") || !half && !part && h < 7; start = at === "noon" ? 720 : at === "midnight" ? 0 : (h > 12 ? h : h % 12 + (late || !half && !part && h === 12 ? 12 : 0)) * 60 + Number(minute); }
+    const [low, high] = m.hours.map(hours => start + hours * 60), days = Math.floor(low / 1440), far = Math.abs(way.from.lon - way.to.lon) > 6, first = clock(low), last = clock(high);
+    return { answer: `If you leave ${way.from.name} at ${clock(start)}, you would be in ${way.to.name} ${first === last ? `around ${first}` : `between ${first} and ${last}`}${days ? days === 1 ? " the next day" : `, ${days} days later` : ""}, without breaks.${far ? ` That is by the clock in ${way.from.name}.` : ""} It is my estimate from the map, and traffic adds to it.`, way };
+  }
+  return null;
+}
+/** The way in an answer measured from home, for what is asked next. */
+export function wayFromHome({ to, flying }, home) { if (!home) return null; const near = citiesNear(home), away = spot => distanceKm(home, spot), spot = by(to.spots, ALWAYS[to.name.toLowerCase()]) ?? to.spots.toSorted((a, b) => away(a) - away(b))[0]; return { from: { ...home, code: /^[A-Z]{2}$/.test(home.code ?? "") ? home.code : near?.code ?? "" }, to: { ...spot, name: to.name }, flying }; }
 /** The city of the table a spot lies closest to, or null when none is within 700 km. */
 function citiesNear(at) {
   const [best] = citiesIn().map(p => ({ ...p, km: distanceKm(at, p) })).sort((a, b) => a.km - b.km);

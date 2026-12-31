@@ -7,6 +7,13 @@ import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 
 const TALKS = {
+  qr: [["make a QR code for my wifi, network Home password sunny123", /^Here is the code for your wifi/], ["change the password to rainy456!", /^Here is the code for your wifi/], ["make one for my website example.com", /^Here is your code/]],
+  greeting: [["make a birthday card for my sister Emma", /^Here is your card/], ["change the message to have a wonderful day!", "Inside it says now: “Have a wonderful day!”"], ["make it blue", /Moon and stars/], ["make it funny", /^It says now: “Emma/], ["sign it from Kim", "It is signed: Kim."], ["print it", /^I'm making a page of it to print/]],
+  poster: [["make a poster for our garage sale on Saturday at 9", /^Here it is/], ["add the address 12 Main Street", "It says now: 12 Main Street."], ["change saturday to sunday", "It says Sunday now."], ["make it green", /Leaf green/], ["add that we have toys and books", "It says now: Toys and books."], ["make the title bigger", "It is bigger now."]],
+  wheel: [["spin a wheel with pizza, tacos, burgers", /^The wheel/], ["again", /^The wheel/], ["take out tacos", "It is off the wheel now."], ["add sushi", "It is on the wheel now."], ["take out soup", /is not on the wheel\.$/]],
+  password: [["make me a strong password", /^Here is a strong password/], ["longer", /^Here is a strong password/], ["without symbols", /^Here is a strong password/], ["copy it", /Press Copy/], ["another one", /^Here is a strong password/]],
+  far: [["how far is it from Chicago to Milwaukee", /^Chicago to Milwaukee is about 85 miles/], ["and to Detroit", /^Chicago to Detroit is about 240 miles/], ["how long would that take by car", /4 to 5 hours/], ["what time would I get there if I leave at 3", /^If you leave Chicago at 3:00 PM, you would be in Detroit between/], ["and by plane", /in the air/]],
+  score: [["keep score for Anna and Ben", /^I am keeping score/], ["Anna got 5", /^Anna has 5/], ["no, Anna had 4", /Anna 4, Ben 0/]],
   timers: [["set a timer for 12 minutes", /^Your timer is set: 12 minutes/], ["set another one for 20 minutes for the rice", /^Your rice timer is set: 20 minutes/], ["and 5 minutes for the sauce", /^Your sauce timer is set: 5 minutes/], ["how long on the rice", /^Your rice timer has 20 minutes left\./],
     ["add 2 minutes to the sauce", /^Your sauce timer now goes off/], ["cancel both", /^There are 3: /], ["cancel the first one", "Cancelled: your timer."], ["cancel both", /^There is only|^Nothing|^Cancelled both/]],
   reminders: [["remind me to take the chicken out of the freezer", /^When should I/], ["on friday at 4pm", /at 4:00 pm: take the chicken/], ["also remind me to preheat the oven an hour later", /at 5:00 pm: preheat the oven\./], ["what day is that", /at 5:00 pm: preheat the oven\.$/], ["cancel both", /^Cancelled both:/], ["put them back", "Put back, both."]],
@@ -21,7 +28,7 @@ const TALKS = {
 const RECIPE = "# Pancakes\n\nServes 4\n\n## Ingredients\n- 2 cups flour\n- 2 eggs\n- 1 1/2 cups milk\n\n## Instructions\n1. Whisk the flour, eggs and milk in a bowl.\n2. Pour the batter into a hot pan and cook for 2 minutes.\n3. Flip and cook for 1 minute more. Serve warm.";
 const app = await launch(process.argv[2] ?? "/tmp/follow-on", { answer: asked => /full recipe/.test(JSON.stringify(asked)) ? RECIPE : "ASKED HER MODEL" });
 try {
-  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || name === "timers" || name === "cook") && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(async ([name, talk]) => {
+  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "greeting", "qr"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(async ([name, talk]) => {
     const { context, errors, say, lastReply, shot, page } = await app.open({ ...options, timezoneId: "America/Chicago", reducedMotion: "reduce" });
     for (const [words, want] of talk) {
       await page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });
@@ -29,6 +36,7 @@ try {
       await page.waitForFunction(count => document.querySelectorAll("#messages .message").length > count + 1 && !/^One moment/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent), count);
       const got = (await lastReply()).trim(); if (typeof want === "string") assert.equal(got, want, words); else assert.match(got, want, words);
     }
+    if (name === "qr") assert.equal(await page.evaluate(() => /sunny123|rainy456/.test(document.querySelector("#messages").textContent + JSON.stringify(localStorage))), false, "no wifi password in the chat or in storage");
     await shot(`${size}-${name}`); assert.deepEqual(errors, []); await context.close();
   })));
   console.log(`Follow-on: passes, pictures in ${app.out}`);

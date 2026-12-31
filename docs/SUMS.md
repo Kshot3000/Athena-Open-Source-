@@ -1,4 +1,4 @@
-What follows a sum, a date or a word leans on it: "plus 8% tax", "2 of them", "how much do I save", "what day is that", "and in French" (QUICK-NEXT-1, `ui/quick-next.mjs`).
+What follows a sum, a date or a word leans on it: "plus 8% tax", "2 of them", "how much do I save", "what day is that", "and until my birthday on March 3", "how many weekends is that", "and in French" (QUICK-NEXT-1, `ui/quick-next.mjs`).
 
 # Sums in the chat
 

@@ -10,6 +10,8 @@ Names or choices on a wheel that decides: what to eat, who goes first, whose tur
 
 Asked like this, it spins at once, and the chat then says where it stopped. While the page is open, say "spin it again", "add Cara", "take out Ben" or "put everybody back". These words don't go into the chat.
 
+In the chat, right after the wheel: "again", "take out tacos", "add sushi", "put everybody back".
+
 ## On the page
 
 - With nothing on it yet, the wheel shows example names faintly, and three ready wheels stand beside it.

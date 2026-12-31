@@ -22,6 +22,8 @@ press the button. After that it works with no internet.
   to Miami". Measured on the device from the spot or town "near me" counts from
   (`ui/how-far.mjs`), about 1,450 larger cities. The road is an estimate and is called one.
   With no town known she says so and guesses nothing.
+  Then "and to Detroit?", "how long by plane", "what time would I get there if I
+  leave at 3", "there and back" (FAR-NEXT-1, `farNext` in `ui/how-far.mjs`).
 - **I'm here** on a place's card marks the spot that "near me" and directions start from.
   Press it again to forget it. Until then she counts from the middle of your town (the one
   kept for the weather, or the one you type) and says so.

@@ -8,6 +8,8 @@ A QR code that a phone's camera reads: it joins the wifi, opens a link, calls a 
 - "Make a QR code for my phone number 555 010 0199", "... for my contact details"
 - "Make a QR code that says happy birthday"
 
+Then in the chat: "change the password to ...", "change the name to Garden", "make one for my website example.com" (PAGE-NEXT-1). A new wifi password is shown as dots there too, and is not kept.
+
 The code is drawn with every letter that is typed. **Save picture** writes a PNG of about 1200 dots a side. **Print** puts it alone on a page (PC only).
 
 ## Reading a code

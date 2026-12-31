@@ -73,7 +73,8 @@ test("a wifi password said in the chat is left out of it", () => {
   assert.equal(hideSecret("make a qr code for my wifi named Den with password hunter22!"), "make a qr code for my wifi named Den with password ••••••");
   assert.equal(hideSecret("haz un código QR para mi wifi, contraseña: sol y mar 9"), "haz un código QR para mi wifi, contraseña: ••••••");
   for (const plain of ["make a QR code for my wifi", "make a QR code for wifi with no password called Beach Bar", "make a QR code for my wifi password"]) assert.equal(hideSecret(plain), plain);
-  const app = read("app.js"); assert.match(app, /answerLocally\(qt,qrRequest\.kind==="wifi"\?hideSecret\(content\):content,qrAnswer\(qrRequest\)/);
+  const app = read("app.js"); assert.match(app, /const kept=qrNext\?\.secret\?\(content\.includes\(qrNext\.secret\)\?content\.replaceAll\(qrNext\.secret,\(\)=>"••••••"\):"Change the password to ••••••"\):qrWish\.kind==="wifi"\?hideSecret\(content\):content;\s*answerLocally\(qt,kept,qrAnswer\(qrWish\)/);
+  assert.match(app, /const \{password:_,\.\.\.fields\}=qrWish\.fields;qrLately\.set\([^;]+\{kind:qrWish\.kind,fields\}\)/);
   // Nothing on the page is stored or sent.
   for (const file of ["qr-view.mjs", "qr-source.mjs", "qr-code.mjs"]) assert.doesNotMatch(read(file), /localStorage|storage|fetch\(|invoke/i, file);
 });
