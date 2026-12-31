@@ -55,6 +55,8 @@ pub struct ToolSet {
     pub open: bool,
     /// OFFLINE-1: the Wikipedia on this device.
     pub wiki: Option<&'static str>,
+    /// JUST-TALK-1: in the prompt as always, but not to be called this turn.
+    pub talk: bool,
 }
 
 impl ToolSet {
@@ -816,7 +818,7 @@ mod tests {
         assert_eq!(views(ToolSet { view: true, web: true, ..Default::default() }), Some(json!(VIEW_NAMES)));
         assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "solar_system", "real_place", "human_body", "living_water", "physics", "in_your_room", "molecule", "graph", "chess", "music"])),
             "with web access off, a view that searches is not offered");
-        let all = ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: Some("November 2023") };
+        let all = ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: Some("November 2023"), talk: false };
         assert_eq!(all.count(), 13);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));

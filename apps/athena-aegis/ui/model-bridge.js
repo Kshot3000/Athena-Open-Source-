@@ -561,7 +561,7 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false, edit = false, said = "" } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false, edit = false, talk = false, said = "" } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity, long ? MAX_LONG_BYTES : undefined);
   screenRequest(request);
   // LANG-1: `said` is what the owner wrote. Prompts the app makes leave it out.
@@ -571,6 +571,8 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
   if (tools && openTools) request.open_tools = true;
+  // JUST-TALK-1: her tools stay in the prompt and none is called.
+  if (tools && talk) request.talk = true;
   // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
   if (quick) request.quick = true;
   if (long) request.long = true;

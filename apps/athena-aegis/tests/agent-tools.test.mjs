@@ -83,7 +83,7 @@ test("native side: fixed schemas, re-validated scope, folder picked natively", (
   const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
   const tools = readFileSync(new URL("../src-tauri/src/agent_tools.rs", import.meta.url), "utf8");
   assert.match(lib, /body\["tools"\] = agent_tools::tool_schemas\(tools\);/);
-  assert.match(lib, /agent_tools::ToolSet \{ read: !shared\.is_empty\(\), write: !write_shared\.is_empty\(\), web: request\.web_tools, view: request\.views,\s+tidy: request\.tidy_tools, open: request\.open_tools, wiki: request\.wiki \}/);
+  assert.match(lib, /agent_tools::ToolSet \{ read: !shared\.is_empty\(\), write: !write_shared\.is_empty\(\), web: request\.web_tools, view: request\.views,\s+tidy: request\.tidy_tools, open: request\.open_tools, wiki: request\.wiki, talk: request\.talk \}/);
   assert.match(lib, /blocking_pick_folder\(\)/);
   assert.match(lib, /generate_handler!\[[\s\S]*share_folder[\s\S]*tool_read_file/);
   assert.match(tools, /real\.starts_with\(root\)/);
