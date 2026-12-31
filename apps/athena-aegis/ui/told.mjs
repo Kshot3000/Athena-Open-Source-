@@ -10,6 +10,7 @@ import { identityName, planRemember } from "./athena-memory.mjs";
 import { MONTHS } from "./named-days.mjs";
 import { dayOf } from "./date-sums.mjs";
 import { capital, flat, stems } from "./list-words.mjs";
+import { asksDeal, dealReply } from "./told-deals.mjs";
 
 const plain = text => flat(text).replace(/[\u2018\u2019]/g, "'");
 const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -185,6 +186,27 @@ function dayReply(ask, facts, now) {
   return LEFT.test(ask) ? `${many(days, "day")}${weeks}. ${capital(name)} is ${date}.${turning}` : `${capital(name)} is ${words(next, { month: "long", day: "numeric" })}. The next one is ${days === 1 ? "tomorrow" : `a ${words(next, { weekday: "long" })}, ${far}`}.${turning}`;
 }
 
+// NEXT-BIRTHDAY-1: "whose birthday is next?", "any birthdays coming up this month?" Every birthday told or on the calendar, the soonest first.
+const NEXT_DAYS = /^(?:(?:who(?:'?s|se)?|who has (?:a|the)|whose) (?:next )?(?:birthday|bday|b-day)(?: is| comes)?(?: (?:next|coming up(?: next)?|(?:up )?soon|first))*|(?:when|what|who)(?:'?s| is) (?:the )?next (?:birthday|bday)|(?:what|which|whose|are there any|do i have any|any)(?: upcoming)? (?:birthdays|bdays)(?: (?:are|do i have|do we have|is|there|coming|up|next|soon))*(?: (?:in )?(this|next) (week|month))?|upcoming birthdays|(?:list|show me|tell me)(?: (?:all|the|my))* (?:upcoming )?birthdays(?: you know)?|birthdays? (?:coming up|(this|next) (week|month)))$/i;
+function nextDays(ask, facts, now) {
+  const m = NEXT_DAYS.exec(ask); if (!m) return null;
+  const known = [];
+  for (const fact of facts) for (const sentence of sentencesOf(fact.text)) for (const day of toldDays({ text: fact.date ? fact.text : sentence, ts: fact.ts, date: fact.date })) {
+    // The newest that was said of somebody stands; an older day for the same one is out of date.
+    if (day.kind === "birthday" && !known.some(each => same(each.who, day.who))) { const date = coming(day, now); if (date) known.push({ ...day, date, name: day.who.length ? holderSaid(fact.date ? fact.text : sentence) : "yours" }); }
+  }
+  if (!known.length) return "You have not told me any birthdays yet. Say “remember that Mom's birthday is”, then the day, and I will know it from then on.";
+  const reach = m[1] ?? m[3], unit = (m[2] ?? m[4] ?? "").toLowerCase(), today = midnight(now), at = add => unit === "month" ? new Date(now.getFullYear(), now.getMonth() + add, 1) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + 7 * add);
+  known.sort((a, b) => a.date - b.date); const later = /next/i.test(reach ?? "") ? 1 : 0, held = unit ? known.filter(each => each.date >= at(later) && each.date < at(later + 1)) : known;
+  const line = each => { const days = daysTo(today, each.date); return `${capital(each.name)}, ${words(each.date, { weekday: "long", month: "long", day: "numeric" })}, ${days ? days === 1 ? "tomorrow" : `in ${many(days, "day")}` : "today"}`; };
+  if (!held.length) return `None that I know of ${reach.toLowerCase()} ${unit}. The next one is ${lower(line(known[0]))}.`;
+  if (held.length === 1 || !unit && !/birthdays|bdays/i.test(ask)) return `${line(held[0])}.${held[1] ? ` After that comes ${lower(line(held[1]))}.` : ""}`;
+  return held.slice(0, 12).map(each => `- ${line(each)}`).join("\n");
+}
+const lower = text => text.replace(/^(?:Your|Yours|The)\b/, all => all.toLowerCase());
+/** "My mom's birthday is May 3" is about "your mom". */
+const holderSaid = sentence => { const said = trim(plain(sentence)), m = BIRTHDAY.exec(said)?.[1] ?? BIRTHDAY_TURNED.exec(said)?.[2] ?? BORN.exec(said)?.[1] ?? /^(.+?) (?:birthday|bday)$/i.exec(said)?.[1] ?? ""; return plain(m).replace(/'s$|(?<=s)'$/i, "").replace(/^(?:my|our) /i, "your "); };
+
 // ---- the owner's name ----
 const NAME = new RegExp(String.raw`^(?:${KNOW})?(?:what(?:'s| is)? my (?:first )?name(?: is)?|my name|what am i called|what do you call me|who am i)$`, "i");
 function nameReply(ask, facts) {
@@ -236,9 +258,9 @@ function factReply(ask, facts, now) {
 export function parseToldAsk(said, facts = [], now = new Date()) {
   const ask = plain(said).replace(/^(?:(?:hey|hi|ok(?:ay)?|so|um|please|wait|and|athena)[,:]? )+/i, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|again|thanks|athena)$/i, "");
   if (!ask || ask.length > 110) return null;
-  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS].some(shape => shape.test(ask)) && !factAsked(ask)) return null;
+  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask)) return null;
   const newest = (typeof facts === "function" ? facts() : facts).filter(fact => fact?.text && !Number.isNaN(new Date(fact.ts).getTime())).sort((a, b) => new Date(b.ts) - new Date(a.ts));
-  const answer = nameReply(ask, newest) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now);
+  const answer = nameReply(ask, newest) ?? nextDays(ask, newest, now) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now) ?? dealReply(ask, newest, now, saidOn);
   return answer ? { answer } : factReply(ask, newest, now);
 }
 

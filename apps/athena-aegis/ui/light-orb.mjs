@@ -8,7 +8,7 @@
 // gathers when she listens, churns when she thinks and moves with her voice.
 // One small canvas and no picture files, light enough for a phone.
 
-import { burning, kindle } from "./kindle.mjs";
+import { breath, burning, kindle } from "./kindle.mjs";
 
 /** The share of the canvas the globe fills. The rest is its light. */
 export const ORB = Object.freeze({ share: .62, most: 1100, phone: 720, large: 1440, grain: 256 });
@@ -102,34 +102,42 @@ const FRAGMENT = fragment(INSIDE);
 /** Soft noise that repeats at its edges, four kinds in one small picture. */
 export function grainPixels(size = ORB.grain) {
   const pixels = new Uint8Array(size * size * 4);
-  const mix = (a, b, share) => a + (b - a) * share;
-  for (let channel = 0; channel < 4; channel++) {
-    const sum = new Float32Array(size * size);
-    let low = Infinity, high = -Infinity;
-    for (let octave = 0, cells = 4, weight = 1; octave < 5; octave++, cells *= 2, weight *= .48) {
-      let seed = 97 + channel * 131 + octave * 17;
-      const values = Float32Array.from({ length: cells * cells }, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
-      // Each line of values is spread over the width once. Working both ways out for every
-      // point held the first picture back for a fifth of a second on a phone.
-      const lines = new Float64Array(cells * size);
-      for (let x = 0; x < size; x++) {
-        const u = x / size * cells, i = Math.floor(u), fx = (u - i) ** 2 * (3 - 2 * (u - i)), right = (i + 1) % cells;
-        for (let j = 0; j < cells; j++) lines[j * size + x] = mix(values[j * cells + i], values[j * cells + right], fx);
-      }
-      for (let y = 0; y < size; y++) {
-        const v = y / size * cells, j = Math.floor(v), fy = (v - j) ** 2 * (3 - 2 * (v - j)), above = j * size, below = (j + 1) % cells * size;
-        for (let x = 0; x < size; x++) sum[y * size + x] += weight * mix(lines[above + x], lines[below + x], fy);
-      }
-    }
-    for (const value of sum) { low = Math.min(low, value); high = Math.max(high, value); }
-    sum.forEach((value, at) => { pixels[at * 4 + channel] = Math.round((value - low) / (high - low) * 255); });
-  }
+  for (let channel = 0; channel < 4; channel++) grainKind(pixels, size, channel);
   return pixels;
 }
+let grain = null;
+/** The same, one kind at a time with a breath between, so the home screen can be used meanwhile. Made once for the orb and the night. */
+export const grainSoon = () => grain ??= (async () => {
+  const pixels = new Uint8Array(ORB.grain * ORB.grain * 4);
+  for (let channel = 0; channel < 4; channel++) { await breath(); grainKind(pixels, ORB.grain, channel); }
+  return pixels;
+})();
+function grainKind(pixels, size, channel) {
+  const mix = (a, b, share) => a + (b - a) * share;
+  const sum = new Float32Array(size * size);
+  let low = Infinity, high = -Infinity;
+  for (let octave = 0, cells = 4, weight = 1; octave < 5; octave++, cells *= 2, weight *= .48) {
+    let seed = 97 + channel * 131 + octave * 17;
+    const values = Float32Array.from({ length: cells * cells }, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    // Each line of values is spread over the width once. Working both ways out for every
+    // point held the first picture back for a fifth of a second on a phone.
+    const lines = new Float64Array(cells * size);
+    for (let x = 0; x < size; x++) {
+      const u = x / size * cells, i = Math.floor(u), fx = (u - i) ** 2 * (3 - 2 * (u - i)), right = (i + 1) % cells;
+      for (let j = 0; j < cells; j++) lines[j * size + x] = mix(values[j * cells + i], values[j * cells + right], fx);
+    }
+    for (let y = 0; y < size; y++) {
+      const v = y / size * cells, j = Math.floor(v), fy = (v - j) ** 2 * (3 - 2 * (v - j)), above = j * size, below = (j + 1) % cells * size;
+      for (let x = 0; x < size; x++) sum[y * size + x] += weight * mix(lines[above + x], lines[below + x], fy);
+    }
+  }
+  for (const value of sum) { low = Math.min(low, value); high = Math.max(high, value); }
+  sum.forEach((value, at) => { pixels[at * 4 + channel] = Math.round((value - low) / (high - low) * 255); });
+}
 
-function loadGrain(gl) {
+function loadGrain(gl, pixels) {
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ORB.grain, ORB.grain, 0, gl.RGBA, gl.UNSIGNED_BYTE, grainPixels());
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ORB.grain, ORB.grain, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 }
@@ -141,7 +149,6 @@ export function createOrb(canvas) {
   const info = gl.getExtension("WEBGL_debug_renderer_info");
   let lost = false, tell = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; canvas.hidden = true; });
-  loadGrain(gl);
   const program = kindle(gl, VERTEX, FRAGMENT, "p");
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -151,7 +158,7 @@ export function createOrb(canvas) {
     const at = name => gl.getUniformLocation(program, name);
     return { program, scalars: ["sound", "stir", "ward", "ripple", "swirl", "fault", "heat"].map(name => [name, at(name)]), time: at("time"), energy: at("energy"), tint: at("tint") };
   };
-  const ready = burning(gl, [program]).then(() => { tell = learn(program); }).catch(() => { lost = true; canvas.hidden = true; });
+  const ready = burning(gl, [program]).then(grainSoon).then(pixels => { loadGrain(gl, pixels); tell = learn(program); }).catch(() => { lost = true; canvas.hidden = true; });
   return {
     canvas,
     ready,

@@ -73,7 +73,9 @@ export function scaleRecipe(answer, ask, asked) {
   const from = asked.people ? servingsOf(answer, ask) : null; if (asked.people && (!from || from === asked.people)) return null;
   const by = asked.people ? asked.people / from : asked.by[0] / asked.by[1], lines = String(answer ?? "").replace(/[½⅓⅔¼¾⅕⅙⅛⅜⅝⅞]/g, (glyph, at, all) => `${/\d/.test(all[at - 1] ?? "") ? " " : ""}${GLYPHS[glyph]}`).split("\n");
   // Only what stands under "Ingredients", when the recipe has such a heading.
-  const start = lines.findIndex(line => /^\W*(?:\d+[.)] )?ingredients\b/i.test(line)), rest = start < 0 ? lines : lines.slice(start + 1), end = rest.findIndex(line => /^\W*(?:instructions?|directions?|steps?|method|preparation|how to|to make|cooking)\b/i.test(line)), list = end < 0 ? rest : rest.slice(0, end);
+  const start = lines.findIndex(line => /^\W*(?:\d+[.)] )?ingredients\b/i.test(line)), rest = start < 0 ? lines : lines.slice(start + 1), end = rest.findIndex(line => /^\W*(?:instructions?|directions?|steps?|method|preparation|how to|to make|cooking)\b/i.test(line)), under = end < 0 ? rest : rest.slice(0, end);
+  // PLAIN-RECIPE-1: her model may write the whole list without a mark. Under "Ingredients" every line is one of them, a line that names a part ("For the sauce:") is not.
+  const bare = start >= 0 && !under.some(line => /^\s*(?:[-*•]|\d+[.)])\s+\S/.test(line)), list = bare ? under.map(line => !line.trim() || /:\W*$/.test(line) || /^\s*(?:#|\*\*)/.test(line) ? line : `- ${line.trim()}`) : under;
   let count = 0, eggs = false; const out = [];
   for (const line of list) {
     const m = LINE.exec(line);

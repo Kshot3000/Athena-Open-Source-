@@ -11,7 +11,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("asking for Wikipedia opens it on the right thing", () => {
   for (const [text, action, about] of [["open Wikipedia", "open", ""], ["show me the encyclopedia", "open", ""], ["/wiki", "open", ""], ["Athena, can you download Wikipedia?", "download", ""], ["get Wikipedia for offline use", "download", ""], ["show me a random Wikipedia article", "surprise", ""],
-    ["look up Ada Lovelace on Wikipedia", "find", "Ada Lovelace"], ["search Wikipedia for black holes", "find", "black holes"], ["what does Wikipedia say about octopuses?", "find", "octopuses"], ["/wiki Ancient Egypt", "find", "Ancient Egypt"], ["show me the Wikipedia article on Volcanoes", "find", "Volcanoes"]])
+    ["look up Ada Lovelace on Wikipedia", "find", "Ada Lovelace"], ["search Wikipedia for black holes", "find", "black holes"], ["what does Wikipedia say about octopuses?", "find", "octopuses"], ["tell me about octopuses from Wikipedia", "find", "octopuses"], ["what is a volcano according to Wikipedia?", "find", "a volcano"], ["/wiki Ancient Egypt", "find", "Ancient Egypt"], ["show me the Wikipedia article on Volcanoes", "find", "Volcanoes"]])
     assert.deepEqual(parseWikiRequest(plainView(text)), { action, about }, text);
   for (const text of ["who was Ada Lovelace", "is Wikipedia reliable?", "who founded Wikipedia", "open chess", "look up the weather", "search Wikipedia for cats online", "how do I edit Wikipedia", "download the report"]) assert.equal(parseWikiRequest(plainView(text)), null, text);
 });

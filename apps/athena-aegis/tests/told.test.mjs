@@ -124,3 +124,15 @@ test("app.js reads the notes, this chat, earlier chats and the calendar, and nev
   assert.deepEqual(make([])(t).map(f => f.text), ["a", "c", "b", "Mom's birthday"]);
   assert.deepEqual(make(["t"], true)(t).map(f => f.text), ["a", "b"]);
 });
+
+test("whose birthday is next, from everything told and the calendar", () => {
+  const now = new Date(2026, 11, 31, 10), ts = now.getTime() - 1e6;
+  const facts = [{ text: "My mom's birthday is May 3.", ts }, { text: "Emma was born on January 9 2015", ts: ts - 5 }, { text: "Emma's birthday is January 11", ts: ts - 99 }, { text: "my birthday is February 2", ts: ts - 9 }, { text: "our anniversary is January 2", ts }, { text: "Grandpa birthday", ts: 0, date: new Date(2026, 0, 4) }];
+  const say = (ask, from = facts) => parseToldAsk(ask, from, now)?.answer ?? null, first = "Grandpa, Monday, January 4, in 4 days. After that comes Emma, Saturday, January 9, in 9 days.";
+  for (const ask of ["whose birthday is next?", "who's birthday is coming up", "when is the next birthday"]) assert.equal(say(ask), first, ask);
+  assert.equal(say("any birthdays this month?"), "None that I know of this month. The next one is Grandpa, Monday, January 4, in 4 days.");
+  assert.equal(say("any birthdays next month"), "- Grandpa, Monday, January 4, in 4 days\n- Emma, Saturday, January 9, in 9 days");
+  assert.equal(say("what birthdays are coming up").split("\n").at(-1), "- Your mom, Monday, May 3, in 123 days");
+  assert.match(say("whose birthday is next", []), /^You have not told me any birthdays yet/);
+  for (const ask of ["happy birthday", "plan a birthday party", "whose birthday was it"]) assert.equal(say(ask), null, ask);
+});

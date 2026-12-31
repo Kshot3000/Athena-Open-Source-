@@ -108,3 +108,7 @@ test("app.js stores a proposal only through planTold (planRemember's own checks)
   assert.doesNotMatch(store, /memoryProposal/);
   assert.equal(PROPOSAL_LABELS.keep, "Remember");
 });
+test("who has what and who owes whom is offered as a note, what is settled is not", () => {
+  assert.equal(noteFromSentence("I lent my ladder to Steve")?.note, "I lent my ladder to Steve."); assert.equal(noteFromSentence("Dave owes me 20 dollars")?.note, "Dave owes me 20 dollars.");
+  for (const said of ["Dave paid me back", "life owes me nothing", "who has my ladder?"]) assert.equal(noteFromSentence(said), null, said);
+});

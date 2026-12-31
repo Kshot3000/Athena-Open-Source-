@@ -7,13 +7,15 @@
 import { JULIAS, PLACES, WHOLE, bigWords, eyeOf, sizeOf } from "./graph-deep.mjs";
 import { lifeById, lifeStart } from "./graph-life.mjs";
 import { NUMBERS_EXAMPLE, lineThrough, numberFacts, readNumbers, written } from "./graph-numbers.mjs";
-import { GraphError, areaFact, describe, features, frameFor, number, readFormulas, spoken, startValues, ticks } from "./graph-source.mjs";
+import { GraphError, areaFact, describe, features, frameFor, number, readFormulas, readMath, spoken, startValues, ticks } from "./graph-source.mjs";
 import { flowById, shapeById } from "./graph-space.mjs";
 import { TABS, THINGS, graphsAnswer, thingById } from "./graph-things.mjs";
 import { INKS, createPlane } from "./graph-scene.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
+
+await readMath();
 
 const readingTime = text => Math.max(2600, text.split(/\s+/).length * 330), FIRST = "mandelbrot";
 const STAGES = { formula: "flat", life: "flat", numbers: "flat", shape: "solid", flow: "solid", mandelbrot: "deep", julia: "deep" };

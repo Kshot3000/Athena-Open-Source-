@@ -6,7 +6,7 @@ Free books of every kind: novels, mysteries, poems, history, science, and textbo
 - "Find me a book about volcanoes", "Find books by Mark Twain", "Show me some history books", "Get me a textbook on calculus"
 - "Read me Moby Dick", "Open War and Peace": the 1,500 best known books open by name
 
-Then in the chat, right after it: "open the first one", then "read it to me", "next chapter" (VIEW-NEXT-1, `ui/view-next.mjs`).
+Then in the chat, right after it: "open the first one", then "read it to me", "next chapter" (VIEW-NEXT-1, `ui/view-next.mjs`). A book that is still on its way, or whose page was closed too soon, is waited for.
 
 ## What is in it
 

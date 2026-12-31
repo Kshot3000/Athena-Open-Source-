@@ -17,9 +17,11 @@ export const STAR_COUNT = STARS.length / 4;
 
 // ---- Places -------------------------------------------------------------
 const cityName = zone => zone.split("/").at(-1).replaceAll("_", " ");
-const PLACES = Object.entries(ZONES).map(([zone, [lat, lon]]) => ({ name: cityName(zone), lat, lon, zone }))
+let places = null;
+/** Sorted when first asked for: four hundred names took a phone a moment at every start. */
+const allPlaces = () => places ??= Object.entries(ZONES).map(([zone, [lat, lon]]) => ({ name: cityName(zone), lat, lon, zone }))
   .sort((a, b) => a.name.localeCompare(b.name));
-export const PLACE_NAMES = Object.freeze([...new Set(PLACES.map(place => place.name))]);
+export const placeNames = () => [...new Set(allPlaces().map(place => place.name))];
 const fold = text => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** The city a device's time zone is named after. It can be far from the
@@ -38,7 +40,7 @@ export function findPlace(text, zone) {
     if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
     return { name: `${Math.abs(lat)}°${lat < 0 ? "S" : "N"} ${Math.abs(lon)}°${lon < 0 ? "W" : "E"}`, lat, lon, zone: ZONES[zone] || ZONE_ALIASES[zone] ? zone : "UTC" };
   }
-  const found = said && PLACES.find(place => fold(place.name) === said);
+  const found = said && allPlaces().find(place => fold(place.name) === said);
   return found ? { ...found } : null;
 }
 /** Re-admit a saved place; anything odd is dropped. */
