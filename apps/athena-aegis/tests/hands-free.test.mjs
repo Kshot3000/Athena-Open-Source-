@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createHandsFree, hasName, isStop, judgeOver, saveWakeWord, wakeWordOn, withoutName } from "../ui/hands-free.mjs";
+import { approvalAnswer, createHandsFree, hasName, isStop, judgeOver, saveWakeWord, wakeWordOn, withoutName } from "../ui/hands-free.mjs";
 import { createEar, utteranceCollector } from "../ui/voice-capture.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -196,4 +196,13 @@ test("a voice never approves, and spoken words still go through Aegis", () => {
   const app = read("../ui/app.js"), taken = app.slice(app.indexOf("async function takeFloorWords"), app.indexOf("function endSpokenTurn"));
   assert.ok(taken.indexOf("if(state.approval)return") > 0 && taken.indexOf("if(state.approval)return") < taken.indexOf("receiveVoiceTranscript(text,true)"));
   assert.ok(!/resolveApproval|sendMessage/.test(taken));
+});
+
+test("ANSWER-HER-1: a typed yes or no answers what she asks, a voice never does", () => {
+  for (const said of ["yes", "Yes please!", "ok go ahead", "sure", "do it", "Sí", "oui", "ja bitte ja".slice(0, 2)]) assert.equal(approvalAnswer(said), true, said);
+  for (const said of ["no", "No thanks.", "don't", "never mind", "not now", "nein danke"]) assert.equal(approvalAnswer(said), false, said);
+  for (const said of ["yes but make it blue", "no make it blue", "what is it", "okay then what about lunch", ""]) assert.equal(approvalAnswer(said), null, said);
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.match(app, /if\(state\.approval\)return again\("Answer the request on the screen first/);
+  assert.match(app, /if\(asked\)resolveApproval\(false\);/);
 });

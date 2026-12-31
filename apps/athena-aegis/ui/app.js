@@ -20,7 +20,7 @@ import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
-import { justTalking, thinkingFor, withTalkNote } from "./just-talk.mjs";
+import { justTalking, onlyDoubts, thinkingFor, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -38,7 +38,7 @@ import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
-import { createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
+import { approvalAnswer, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
 import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
@@ -171,7 +171,7 @@ import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } fro
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
-import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, recipeSays, soundAmounts } from "./cook.mjs";
+import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, onlyIngredients, recipeSays, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
@@ -1895,8 +1895,12 @@ async function attachDocument(file){
 let turnWatch=0;
 function waitTurn(content,draft){
   if(isStop(content)){el.prompt.value="";syncComposerDraft();renderComposer();el.cancel.click();return;}
+  // ANSWER-HER-1: "yes" and "no" are the answer to what she asks. Going on to something else is a no.
+  const asked=!!state.approval,reply=asked?approvalAnswer(content):null;
+  if(reply!==null){el.prompt.value="";syncComposerDraft();renderComposer();resolveApproval(reply);return;}
   state.pendingSend={thread:current(),draft};renderComposer();
-  info(state.approval?"Answer her question above first. Then your message goes out.":"Your message goes out when she has finished. Press Stop to send it now, or Esc to keep it here.");
+  if(asked)resolveApproval(false);
+  info(asked?"She leaves that undone. Your message is next.":"Your message goes out when she has finished. Press Stop to send it now, or Esc to keep it here.");
   clearInterval(turnWatch);
   turnWatch=setInterval(()=>{
     if(state.busy&&state.pendingSend)return;
@@ -6065,7 +6069,12 @@ function prepareModel(){
   const {webTools,views,openTools}=toolOffers();
   const continuity={memory:sentNotes=memoryPromptNotes(state.memory,{keep:sentNotes}),moment:momentLabel(new Date())};
   prepareQwen(state.mode,state.reasoning.level,{tools:state.shared.length>0||state.writeShared.length>0||webTools||views||openTools,webTools,views,openTools,continuity,quick:state.quickReplies})
-    .then(helper=>{if(state.preparedFor===brain){state.quickHelper=helper;renderQuickReplies();}})
+    .then(({quick,read})=>{
+      if(state.preparedFor!==brain)return;
+      state.quickHelper=quick;renderQuickReplies();
+      // READ-ON-1: "hey" right after she opens stops the reading. It goes on once she has answered (refreshStatus), not at the next real question.
+      if(!read)state.preparedFor="";
+    })
     .catch(()=>{/* she still answers; the first answer is just slower */});
 }
 function renderQuickReplies(){
@@ -6976,6 +6985,7 @@ async function sendMessage(options={}){
       if(id!==state.requestSeq)return;
       if(!quick)onStreamEvent(t,id,{kind:"reset"});
     }
+    if(!quick&&!task)state.preparedFor=state.model.model;// Her instructions are read with this question.
     for(let step=0;!task&&!quick;step++){
       if(state.agentCancelled)throw new Error("Generation cancelled");
       const offer=agentOn&&canContinueAgent(exchanges)&&!(platform==="android"&&searchFirst&&step>0);
@@ -7003,6 +7013,10 @@ async function sendMessage(options={}){
       if(decision.unasked){
         if((answer.content??"").trim().length>=80){answer={content:answer.content};break;}
         exchanges.push({call:answer.tool_call,text:decision.reason,state:"refused"});continue;
+      }
+      // "Are you sure?" is for her to think about again, not a reason to ask for the internet.
+      if(decision.decision==="ask"&&needsInternet(decision)&&onlyDoubts(content)){
+        exchanges.push({call:answer.tool_call,text:"Nothing is looked up for this. Go through your last answer once more yourself, and say in one or two sentences if it holds.",state:"refused"});continue;
       }
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
@@ -7061,6 +7075,14 @@ async function sendMessage(options={}){
         {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
       if(!answer||id!==state.requestSeq)return;
     }
+    // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
+    if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
+      onStreamEvent(t,id,{kind:"reset"});
+      const whole=await chatWithQwenStream(mode,agentWindow(plan.messages,exchanges),reasoning,event=>onStreamEvent(t,id,event),{said:content,talk:true,tools:agentOn&&canContinueAgent(exchanges),webTools,views,openTools,continuity})
+        .catch(error=>{if(state.agentCancelled)throw error;return null;});
+      if(id!==state.requestSeq)return;
+      if(whole?.content&&!onlyIngredients(whole.content))answer=whole;
+    }
     if(recipeAsked&&answer.content)answer={...answer,content:soundAmounts(answer.content)};
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
@@ -7070,6 +7092,8 @@ async function sendMessage(options={}){
       // It says the same, so it stands on the same pages.
       if(!documents.length&&reshape.answer.documents)documents.push(...reshape.answer.documents);
     }
+    // Without thinking first she often begins with a space, and Copy kept it.
+    if(/^ \S/.test(answer.content??""))answer={...answer,content:answer.content.slice(1)};
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
     const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>{const at=dueLabel(due,new Date());return dueWords(at,language)??at;},inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
