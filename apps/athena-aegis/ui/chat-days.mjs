@@ -91,8 +91,8 @@ export function moreIn({ scrollTop = 0, scrollHeight = 0, clientHeight = 0 } = {
 export function watchEdges(list) {
   const tell = () => { const more = moreIn(list); if ((list.dataset.more ?? "") !== more) { if (more) list.dataset.more = more; else delete list.dataset.more; } };
   list.addEventListener("scroll", tell, { passive: true });
-  if (typeof ResizeObserver === "function") new ResizeObserver(tell).observe(list);
+  // It tells once by itself when the list is first laid out. Measuring here made the start lay everything out early.
+  if (typeof ResizeObserver === "function") new ResizeObserver(tell).observe(list); else tell();
   if (typeof MutationObserver === "function") new MutationObserver(tell).observe(list, { childList: true });
-  tell();
   return tell;
 }

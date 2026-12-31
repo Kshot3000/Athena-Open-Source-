@@ -9,7 +9,7 @@ const html = await readFile(new URL("../ui/index.html", import.meta.url), "utf8"
 const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("the constellation has the last word over the materials sheet", () => {
-  const links = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map(m => m[1]);
+  const links = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"(?: data-page disabled)?>/g)].map(m => m[1]);
   assert.ok(links.indexOf("chrome-materials.css") > links.indexOf("app.css"));
   // Only the high contrast rules come after it.
   assert.deepEqual(links.slice(-2), ["olympus.css", "access.css"]);

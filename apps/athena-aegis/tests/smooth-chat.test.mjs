@@ -6,11 +6,15 @@ import { PRACTICE, warmUp } from "../ui/warm-up.mjs";
 
 const ui = new URL("../ui/", import.meta.url), app = readFileSync(new URL("app.js", ui), "utf8");
 
-test("every reader practises once, and one that fails stops nobody", async () => {
+test("every reader practises, each sentence twice, and one that fails stops nobody", async () => {
   const heard = [], wait = run => queueMicrotask(run);
   const done = await warmUp([words => heard.push(["a", words]), () => { throw new Error("no"); }, words => heard.push(["b", words])], wait);
   assert.equal(done, 3);
-  assert.deepEqual(heard, ["a", "b"].flatMap(name => PRACTICE.map(words => [name, words])));
+  assert.deepEqual(heard, ["a", "b"].flatMap(name => [...PRACTICE, ...PRACTICE].map(words => [name, words])));
+  // Between two pictures as many as fit, and one when there is no time at all.
+  let rounds = 0, now = 0; const all = PRACTICE.length * 2, count = run => { rounds++; queueMicrotask(run); };
+  await warmUp([() => {}, () => {}], count, () => 0); assert.equal(rounds, 1, "quick ones go together");
+  rounds = 0; await warmUp([() => {}, () => {}], count, () => now += 9); assert.equal(rounds, all * 2 + 1, "a slow one goes alone");
 });
 
 test("each reader a question passes is on the list that practises", () => {
@@ -26,4 +30,13 @@ test("no style hangs the whole screen on something inside it", () => {
   assert.match("html:has(.x) *{}", wide);
   for (const name of readdirSync(ui).filter(file => file.endsWith(".css")))
     assert.doesNotMatch(readFileSync(new URL(name, ui), "utf8"), wide, name);
+});
+
+// LONG-CHAT-SMOOTH-1: a chat of sixty answers froze a phone for seconds at each question.
+test("old messages far outside the view cost nothing, and the newest are always laid out", () => {
+  const css = readFileSync(new URL("olympus.css", ui), "utf8");
+  assert.match(css, /#messages>\.message:not\(:nth-last-child\(-n\+6\)\)\{content-visibility:auto\}/);
+  assert.match(css, /#messages>\.message\{contain-intrinsic-size:auto /, "every height is kept from the first time it is seen");
+  // innerText is empty where nothing is laid out.
+  assert.doesNotMatch(app, /\.innerText(?!\s*=)/);
 });

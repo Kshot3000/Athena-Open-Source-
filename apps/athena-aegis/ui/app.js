@@ -137,6 +137,7 @@ import { parseMusicStop } from "./music-until.mjs";
 import { parseMusicTalk, parseMusicWanted, takesYouTube } from "./music-talk.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-things.mjs";
+import { readMath } from "./graph-source.mjs";
 import { parseChessAsk } from "./chess-review.mjs";
 import { chessTalk } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
@@ -312,6 +313,7 @@ import { connectionReply, createConnectionRunner } from "./connection-runner.mjs
 import { createHome } from "./home-control.mjs";
 import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
+import { dressPages } from "./dress.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
 import { createTour, parseTourRequest } from "./tour.mjs";
 import { createDrop, kindOf } from "./drop.mjs";
@@ -647,7 +649,7 @@ const pageLater = (load, make, asleep) => later(load, make, asleep, pageTrouble)
 // Her checked answers (first aid, crises, sums and the rest) are 45 files. They are read as soon as
 // the home screen stands there, and no question goes on without them: `sendMessage` waits.
 const answers = { here: null, coming: null };
-const readAnswers = () => answers.coming ??= import("./quick-answers.mjs").then(read => answers.here = read).catch(error => { answers.coming = null; throw error; });
+const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => answers.here = read).catch(error => { answers.coming = null; throw error; });
 const parseQuickRequest = (...asked) => answers.here?.parseQuickRequest(...asked) ?? null;
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 let waking = false;
@@ -676,6 +678,8 @@ const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.client
 // How far to scroll for a question to stand at the top. The first one of a chat already does.
 const topFor = asked => asked===el.messages.firstElementChild?0:asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
 function latestTop(){
+  // An empty chat has nothing to measure, and measuring lays the whole screen out.
+  if(!el.messages.childElementCount)return 0;
   const asked=[...el.messages.querySelectorAll(".message-user")].at(-1);
   if(!asked)return endOfChat();
   return Math.max(0,Math.min(endOfChat(),topFor(asked)));
@@ -1065,8 +1069,12 @@ function showMessages(nodes){
   nodes.forEach((node,at)=>{if(el.messages.children[at]!==node)el.messages.insertBefore(node,el.messages.children[at]??null);});
 }
 function renderMessages(){
-  const scrollTop=el.workspace.scrollTop,thread=current();
+  const thread=current();
   if(!thread){el.messages.replaceChildren();return;}
+  if(!thread.messages.length&&!state.progress&&!el.messages.childElementCount&&!spare){
+    el.workspace.classList.remove("has-messages");el.jumpLatest.hidden=true;readAlong?.sync();bookAlong?.sync();return;
+  }
+  const scrollTop=el.workspace.scrollTop;
   showMessages(thread.messages.map(m=>messageNode(thread,m)));
   // APP-CHAT-UX-1 + APP-STREAM-1: while a reply is generating, the
   // conversation shows a live placeholder — staged status + elapsed
@@ -8127,17 +8135,20 @@ readSoon(document,{about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sit
   movie:movieView,sheet:sheetView,writer,cards:cardsView,songbook:songbookView,password:passwordView,words:wordsView,guess:guessView,sudoku:sudokuView,crossword:crosswordView,
   scores:scoresView,wheel:wheelView,resume:resumeView,invoice:invoiceView,flash:flashView,solitaire:solitaireView,jigsaw:jigsawView,family:familyView,workout:workoutView,
   reps:repsView,tuner:tunerView,recorder,metronome:metronomeView,kids:kidsView,coding:codingView,law,prompter:prompterView,pdf:pdfView,scan:scanView});
+// DRESS-LATER-1: and the looks of the pages, which nothing on the home screen needs.
+void dressPages(document);
 // FAST-START-1: first the home screen, then what her answers need.
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
+setTimeout(()=>void warmUp([parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+  said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseQuickRequest,parseFarRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
-]),3000);
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+]),1500);

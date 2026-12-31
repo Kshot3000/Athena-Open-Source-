@@ -49,7 +49,8 @@ await memory(phone.page); const borrow = phone.page.getByLabel("Think with the b
 await until("she says where she thinks", async () => /thinking on Studio PC now/.test(await phone.page.locator("#share-brain").innerText())); await phone.shot("on");
 assert.ok((await phone.page.locator("#share-brain .memory-keep").boundingBox()).height >= 44, "easy to press");
 await phone.page.keyboard.press("Escape"); await phone.say("tell me something about the oldest trees in the world"); await until("the PC's brain answered", async () => /Glimmer/.test(await phone.lastReply()));
-assert.match(await phone.page.locator("#about-runtime").textContent(), /thinking on Studio PC\. Your words go only there/);
+await phone.page.evaluate(() => document.getElementById("nav-about").click()); await until("About says so too", async () => /thinking on/.test(await phone.page.locator("#about-runtime").textContent()));
+assert.match(await phone.page.locator("#about-runtime").textContent(), /thinking on Studio PC\. Your words go only there/); await phone.page.keyboard.press("Escape");
 
 // Out of the door in the middle of a question: the phone's own brain wakes and answers it.
 phone.own = "not_installed"; phone.fail = true; const starts = phone.starts;

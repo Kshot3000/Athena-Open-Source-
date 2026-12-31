@@ -18,7 +18,8 @@ export function kindle(gl, vertex, fragment, first) {
   return program;
 }
 
-const breath = () => new Promise(done => setTimeout(done, 12));
+/** A moment for the screen, between two pieces of work. */
+export const breath = () => new Promise(done => setTimeout(done, 12));
 
 /** Resolves once all of them can be drawn with, and rejects when one cannot. */
 export async function burning(gl, programs) {

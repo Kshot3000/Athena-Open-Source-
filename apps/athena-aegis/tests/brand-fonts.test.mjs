@@ -16,7 +16,7 @@ test("fonts are bundled with their OFL licences and loaded from the app itself",
   assert.match(sheet, /font-family:"Cinzel"[^}]*url\("\.\/assets\/fonts\/cinzel-latin-wght-normal\.woff2"\)/);
   assert.match(sheet, /font-family:"DM Sans"[^}]*url\("\.\/assets\/fonts\/dm-sans-latin-wght-normal\.woff2"\)/);
   assert.doesNotMatch(sheet, /https?:\/\//, "no font CDN: the app must work offline");
-  const links = [...(await read("index.html")).matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map(m => m[1]);
+  const links = [...(await read("index.html")).matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"(?: data-page disabled)?>/g)].map(m => m[1]);
   assert.equal(links[0], "brand-fonts.css");
 });
 

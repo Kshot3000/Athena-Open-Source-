@@ -8,7 +8,7 @@
  * city of the device's time zone and says so.
  */
 import { deviceStorage } from "./device-storage.mjs";
-import { PLACE_NAMES, admitPlace, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
+import { placeNames, admitPlace, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
 import { skyTalk } from "./sky-words.mjs";
 import { createSkyScene, starColor } from "./sky-scene.mjs";
@@ -93,7 +93,6 @@ export function createSky(root, host) {
   let place = null, date = null, why = "now", sky = null, selected = null, start = null, scene = null, pending = null, touring = false, tour = 0, near = 0, playing = 0, figures = true, following = false, visiting = false, timer = 0, settle = 0;
 
   ui.names.replaceChildren(...["Moon", "Venus", "Mars", "Jupiter", "Saturn", "Orion", "Ursa Major", "Cassiopeia", "Scorpius", "Lyra", "Cygnus", "Sirius", "Vega", "Polaris"].map(name => { const o = make("option"); o.value = name; return o; }));
-  ui.cities.replaceChildren(...PLACE_NAMES.map(name => { const o = make("option"); o.value = name; return o; }));
 
   const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
   function loadPlace() {
@@ -249,6 +248,7 @@ export function createSky(root, host) {
   /** Open on a request from parseSkyRequest; returns the words that stay
    * in the conversation. */
   function open(request = { target: null }, { aloud = host.autoSpeak(), tell: talk = false } = {}) {
+    if (!ui.cities.childElementCount) ui.cities.replaceChildren(...placeNames().map(name => { const o = make("option"); o.value = name; return o; }));
     if (!root.open) root.showModal();
     endTour(); playing = 0;
     // A place that was only asked about is not kept as the owner's own.

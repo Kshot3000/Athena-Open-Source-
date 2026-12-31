@@ -35,21 +35,29 @@ const TALK = {
     marks: [["ponto de interrogação", "?"], ["ponto de exclamação", "!"], ["ponto e vírgula", ";"], ["vírgula", ","]], wait: "não|oh|espera|desculpa", scratch: "(?:apaga|apague|risca) isso" },
 };
 const HERE = "(?<![\\p{L}\\p{N}'-])", OVER = "(?![\\p{L}\\p{N}'-])";
-const RULES = new Map(Object.entries(TALK).map(([code, talk]) => {
-  const alone = `(?<!(?<![\\p{L}\\p{N}])(?:${talk.own})\\s)`, um = `${HERE}(?:${talk.um})${OVER}`;
-  return [code, { alone,
+/** Not after a word that owns the next one, as in "a long period". */
+const aloneOf = talk => `(?<!(?<![\\p{L}\\p{N}])(?:${talk.own})\\s)`;
+const made = new Map();
+/** The rules of one language, made when it is first heard. */
+function rulesOf(code) {
+  if (made.has(code)) return made.get(code);
+  const talk = TALK[code];
+  const alone = aloneOf(talk), um = `${HERE}(?:${talk.um})${OVER}`;
+  const rules = { alone,
     umFirst: new RegExp(`(^|[.!?]\\s*)${um}[\\s,.…]*`, "giu"), um: new RegExp(`,?\\s*${um}(?:\\.{2,}|…)?,?(?=\\s|[.!?]|$)`, "giu"),
     twice: new RegExp(`${HERE}(${talk.twice}) \\1${OVER}`, "giu"),
     marks: talk.marks.map(([said, mark]) => [new RegExp(`[\\s,.;:]*${alone}${HERE}(?:${said})${OVER}[.,;:!?]*`, "giu"), mark]),
-    scratch: new RegExp(`(?:^|(?<=[.!?,;:\\n]\\s*|${HERE}(?:${talk.wait})\\s))(?:(?:${talk.wait})[, ]+)*(?:${talk.scratch})(?=$|[.!?,;:])[.!?,;:]*\\s*${talk.late ? `|\\s+(?:${talk.late})\\s*[.!?]?$` : ""}`, "iu") }];
-}));
+    scratch: new RegExp(`(?:^|(?<=[.!?,;:\\n]\\s*|${HERE}(?:${talk.wait})\\s))(?:(?:${talk.wait})[, ]+)*(?:${talk.scratch})(?=$|[.!?,;:])[.!?,;:]*\\s*${talk.late ? `|\\s+(?:${talk.late})\\s*[.!?]?$` : ""}`, "iu") };
+  made.set(code, rules);
+  return rules;
+}
 
 const LINE = "(?:new|next) line|nueva l[ií]nea|nouvelle ligne|[àa] la ligne|neue zeile|nuova riga|nova linha", PARAGRAPH = "new paragraph|next paragraph|nuevo p[aá]rrafo|nouveau paragraphe|neuer absatz|nuovo paragrafo|novo par[aá]grafo";
 const LEAD = Object.values(TALK).map(talk => talk.own).join("|");
 const BREAK = new RegExp(`[\\s,;]*(?<!(?<![\\p{L}\\p{N}])(?:${LEAD})\\s)${HERE}(?:(${PARAGRAPH})|(${LINE}))(?! (?:of|for|items?|is|was|are|will|that|and new|de|do|da|di|von|für|pour|para|per)(?![\\p{L}]))${OVER}[\\s.,;:]*`, "giu");
 
 // "Period" and "colon" are words of their own: they are marks only where a sentence can end.
-const OF_ITS_OWN = RULES.get("en").alone;
+const OF_ITS_OWN = aloneOf(TALK.en);
 const PERIOD = new RegExp(`[\\s,]*${OF_ITS_OWN}(?<!\\b(?:trial|time|long|short|grace|waiting|notice|free|same|brief|whole)\\s)(?<![\\p{L}\\p{N}'-])period(?=[\\s.,]*(?:$|\\n)|[.,]? \\p{Lu})[.,]*`, "gu");
 const COLON = new RegExp(`[\\s,]*${OF_ITS_OWN}(?<![\\p{L}\\p{N}'-])colon(?=[\\s.,]*(?:$|\\n)|[,:.] ?|\\s(?:\\p{Lu}|\\d))[.,:]*`, "gu");
 const PAIRS = [["open quotes?|open quotation marks?|begin quote", "close quotes?|close quotation marks?|end quote|unquote", "“", "”"], ["open (?:parenthes[ie]s|brackets?|paren)", "close (?:parenthes[ie]s|brackets?|paren)", "(", ")"]];
@@ -57,7 +65,7 @@ const PAIRS = [["open quotes?|open quotation marks?|begin quote", "close quotes?
 const capital = text => text.replace(/^([\s“"(¿¡«]*)(\p{Ll})/u, (_, before, letter) => before + letter.toUpperCase());
 
 function marks(text, code) {
-  for (const [said, mark] of RULES.get(code).marks) text = text.replace(said, mark);
+  for (const [said, mark] of rulesOf(code).marks) text = text.replace(said, mark);
   if (code !== "en") return text.replace(/([,;:!?…])(?=\p{L})/gu, "$1 ");
   text = text.replace(PERIOD, ".").replace(COLON, ":");
   for (const [open, close, first, last] of PAIRS) {
@@ -78,8 +86,8 @@ function marks(text, code) {
  * still has to be `joined` to what is left then
  */
 export function written(heard, before = "", code = "en") {
-  if (!RULES.has(code)) code = "en";
-  const rules = RULES.get(code); let text = flat(heard), back = false;
+  if (!Object.hasOwn(TALK, code)) code = "en";
+  const rules = rulesOf(code); let text = flat(heard), back = false;
   if (!/[\p{L}\p{N}]/u.test(text)) return { text: "", back };
   // "Come Monday. Scratch that. Come Tuesday." keeps what comes after.
   for (let at; (at = rules.scratch.exec(text));) {

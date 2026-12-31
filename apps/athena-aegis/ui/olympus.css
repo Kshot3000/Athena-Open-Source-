@@ -301,6 +301,11 @@
 .oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}
 .olympus .messages{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--a-gap-5)}
 .olympus .message{position:relative;display:block;margin:0}
+/* LONG-CHAT-SMOOTH-1: what is far outside the view is neither styled nor laid out. A chat of sixty answers froze a phone
+   for two seconds when it was opened, and again with each question. The browser keeps each height once it was seen.
+   The newest six are always laid out: a new answer would begin at a guessed height and jump. */
+.olympus #messages>.message:not(:nth-last-child(-n+6)){content-visibility:auto}
+.olympus #messages>.message{contain-intrinsic-size:auto calc(var(--a-u)*20)}
 /* FIND-1: what a search led to glows once. */
 @keyframes oly-found{0%,45%{background:#f1cc7417;box-shadow:0 0 0 12px #f1cc7417,0 0 44px 12px #f1cc7422}}
 [data-found]{animation:oly-found 2.4s ease-out}

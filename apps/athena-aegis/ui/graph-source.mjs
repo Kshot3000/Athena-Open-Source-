@@ -6,7 +6,12 @@
  * functions, so a formula can only ever be arithmetic. No eval, no model:
  * every number she says about a graph is computed from it.
  */
-import { derivative, parse } from "./vendor/mathjs/mathjs.min.js";
+let derivative = null, parse = null, coming = null;
+/** math.js takes a phone a moment to set up, so it is read after the home screen.
+ *  app.js asks for it with her answers, and no question goes on before those are here. */
+export const readMath = () => coming ??= import("./vendor/mathjs/mathjs.min.js").then(math => { ({ derivative, parse } = math); }).catch(error => { coming = null; throw error; });
+// Tests and tools without a screen have it from the start.
+if (typeof document === "undefined") await readMath();
 
 const gamma = n => { if (n < 0 || n > 170 || !Number.isInteger(n)) return NaN; let out = 1; for (let i = 2; i <= n; i++) out *= i; return out; };
 const FUNCTIONS = Object.freeze({ __proto__: null,

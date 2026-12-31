@@ -120,7 +120,7 @@ test("app wiring: lit where she reads, read on from where she stopped", () => {
   // Lit when it is heard: the place comes from the sound that plays.
   assert.match(appJs, /place:neuralPlayer\?\.place\(\)\?\?null,grows:!!draft/);
   // What is lit goes with the answer when the chat or the draft is drawn again.
-  assert.equal(appJs.split("readAlong?.sync()").length - 1, 4);
+  assert.equal(appJs.split("readAlong?.sync()").length - 1, 5);
   // An answer she began to read while writing is the finished answer afterwards.
   assert.match(appJs, /if\(hers\)\{state\.speechMessage=reply;if\(state\.speaking===e\.message\)state\.speaking=reply;e\.message=reply;renderMessages\(\);\}/);
   // So a passage is known by its plan alone: the message may have become the finished one.

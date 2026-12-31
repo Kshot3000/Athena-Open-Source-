@@ -44,6 +44,11 @@ test("the start stays small: what is read before the home screen", () => {
   assert.ok(seen.size <= 500 && size <= 8_300_000, `${seen.size} files, ${size} characters: ${largest()}`);
 });
 
+test("the looks of closed pages wait for the first picture", () => {
+  const links = [...readFileSync(`${ui}index.html`, "utf8").matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"( data-page disabled)?>/g)], first = links.filter(link => !link[2]);
+  assert.ok(first.length <= 30, `${first.length} stylesheets hold the first picture back: ${first.map(link => link[1]).join(", ")}`); assert.ok(links.length - first.length >= 70);
+  assert.match(app, /^void dressPages\(document\);$/m); assert.match(readFileSync(`${ui}dialogs.css`, "utf8"), /:root\[data-dressing\] dialog\[open\]/);
+});
 test("the home screen stands there first: the night, and the orb where it was", () => {
   const html = readFileSync(`${ui}index.html`, "utf8"), css = readFileSync(`${ui}olympus.css`, "utf8"), code = readFileSync(`${ui}opening.js`, "utf8");
   assert.ok(html.indexOf('src="./opening.js"') < html.indexOf('rel="stylesheet"'), "before everything else");

@@ -20,7 +20,7 @@ const claims = all => all.map(([kind, source]) => [kind, pattern(source)]);
 const OPENING = "(?:ok|okay|listo|hecho|vale|claro|perfecto|entendido|de acuerdo|c'est fait|d'accord|parfait|entendu|bien sûr|très bien|erledigt|fertig|alles klar|in ordnung|verstanden|klar|gut|fatto|certo|perfetto|va bene|pronto|feito|perfeito|combinado|tudo bem)";
 const first = `^(?:${OPENING}[,.!: ]*)?`;
 
-const ES = (() => {
+const ES = () => {
   const thing = "(?:recordatorios?|temporizador(?:es)?|alarmas?|despertador|cron[oó]metro|cuenta atrás)";
   const done = "(?:configurad|programad|establecid|puest|cread|añadid|agregad|guardad|cancelad|anulad|eliminad|borrad|quitad|movid|cambiad|actualizad|reprogramad|pospuest|aplazad|iniciad|activad|fijad|ajustad|anotad|apuntad|registrad)[oa]s?";
   const did = "(?:configuré|programé|establecí|puse|creé|añadí|agregué|guardé|cancelé|anulé|eliminé|borré|quité|moví|cambié|actualicé|reprogramé|pospuse|aplacé|inicié|activé|fijé|ajusté|anoté|apunté|registré)";
@@ -46,9 +46,9 @@ const ES = (() => {
     ]),
     not: pattern(`\\?\\s*$|<(?:si|a menos que|quieres que|quiere que|te gustaría|le gustaría|deseas|debo|puedo|podría|no (?:puedo|he|ha|hemos|está|están|tengo|se ha|fue|pude|hay)|ningún|ninguna?|aún no|todavía no|cuando me (?:digas|diga|indiques)|una vez que|por ejemplo|di|dime|diga|escribe|escriba|debes|puedes|necesitas|necesitarías|para (?:que|configurar|establecer|programar|crear|añadir|agregar|guardar))>`),
   };
-})();
+};
 
-const FR = (() => {
+const FR = () => {
   const thing = "(?:rappels?|minuteurs?|minuteries?|alarmes?|réveils?|chronom[eè]tres?|comptes? à rebours)";
   const done = "(?:réglé|mis|programmé|défini|créé|ajouté|configuré|enregistré|annulé|supprimé|effacé|retiré|enlevé|déplacé|modifié|changé|reporté|lancé|démarré|activé|noté|planifié|mis à jour|sauvegardé|arrêté)";
   const i = verbs => `<(?:j'ai|nous avons|je viens d[e'] ?|je l'ai|je les ai)(?: bien| déjà| aussi| donc)? ?(?:${verbs})(?:e|s|es|r)?>`;
@@ -72,9 +72,9 @@ const FR = (() => {
     ]),
     not: pattern(`\\?\\s*$|<(?:si|à moins que|voulez-vous|veux-tu|souhaitez-vous|souhaites-tu|aimeriez-vous|dois-je|puis-je|je peux|je pourrais|n'ai (?:pas|aucun|rien)|aucune?|n'a pas|n'avons pas|n'est pas|ne sont pas|ne peux|ne puis|pas encore|dès que vous|une fois que vous|lorsque vous|quand (?:vous|tu) (?:me )?(?:dites|dis|direz)|par exemple|dites|dis|écrivez|écris|vous pouvez|tu peux|vous devez|tu dois|pour (?:que|régler|créer|définir|programmer|ajouter|enregistrer))>`),
   };
-})();
+};
 
-const DE = (() => {
+const DE = () => {
   const thing = "(?:Erinnerung(?:en)?|Timer|Wecker|Alarm|Weckruf|Stoppuhr|Countdown)";
   const done = "(?:gesetzt|gestellt|eingestellt|eingerichtet|erstellt|angelegt|gespeichert|hinzugefügt|gelöscht|entfernt|storniert|abgebrochen|verschoben|geändert|aktualisiert|gestartet|gestoppt|aktiviert|notiert|eingetragen|vermerkt|festgelegt|angepasst)";
   const i = "<(?:ich habe|habe ich|ich hab|wir haben)>", your = "(?:deine[rnm]?|ihre[rnm]?|eure[rnm]?)";
@@ -97,9 +97,9 @@ const DE = (() => {
     ]),
     not: pattern(`\\?\\s*$|<(?:wenn|falls|sobald (?:du|sie)|ob|möchtest du|möchten sie|soll ich|darf ich|kann|könnte|konnte|noch nicht|nichts|nicht ${some(20)}${done}|keine?[rnms]?|zum beispiel|z\\. ?b\\.|sag|sage|sagen sie|schreib|schreiben sie|tippe|um [^.!?\\n]{0,60} zu)>`),
   };
-})();
+};
 
-const IT = (() => {
+const IT = () => {
   const thing = "(?:promemoria|timer|sveglia|sveglie|allarme|cronometro|conto alla rovescia)";
   const done = "(?:impostat|creat|aggiunt|configurat|programmat|salvat|annullat|cancellat|eliminat|rimoss|tolt|spostat|modificat|cambiat|aggiornat|avviat|attivat|fissat|mess|inserit|segnat|annotat|registrat|rimandat|posticipat|fermat)[oaie]";
   const i = verbs => `<(?:ho|abbiamo)(?: appena| già| anche)? (?:${verbs})>`;
@@ -123,9 +123,9 @@ const IT = (() => {
     ]),
     not: pattern(`\\?\\s*$|<(?:se|a meno che|vuoi che|vuole che|desideri|ti piacerebbe|devo|posso|potrei|non (?:posso|ho|è|sono|ha|abbiamo|riesco)|ho non|non ancora|ancora non|nessun[oa]?|quando mi (?:dici|dirai)|una volta che|per esempio|ad esempio|di'|dimmi|scrivi|puoi|devi|per (?:impostare|creare|aggiungere|salvare))>`),
   };
-})();
+};
 
-const PT = (() => {
+const PT = () => {
   const thing = "(?:lembretes?|timer|temporizador|cronômetro|alarmes?|despertador|contagem regressiva)";
   const done = "(?:configurad|definid|criad|programad|agendad|salv|cancelad|excluíd|apagad|removid|movid|alterad|mudad|atualizad|reagendad|adiad|iniciad|ativad|ajustad|anotad|registrad|colocad|adicionad|parad)[oa]s?";
   const did = "(?:configurei|defini|criei|adicionei|coloquei|programei|agendei|salvei|cancelei|excluí|apaguei|removi|tirei|movi|mudei|alterei|atualizei|reagendei|adiei|iniciei|ativei|ajustei|anotei|registrei|guardei|marquei|inseri|incluí|parei)";
@@ -150,7 +150,9 @@ const PT = (() => {
     ]),
     not: pattern(`\\?\\s*$|<(?:se|a menos que|quer que|gostaria|deseja|devo|posso|poderia|não (?:posso|consigo|tenho|foi|está)|não (?:te |lhe |me )?[\\p{L}]+(?:ei|i|í)|ainda não|nenhuma?|quando você|assim que você|depois que você|por exemplo|diga|digite|escreva|você pode|você precisa|para (?:definir|criar|configurar|adicionar|salvar))>`),
   };
-})();
+};
 
 /** Each language's claims with their kind, and what is no claim in it. */
-export const TONGUES = Object.freeze({ es: ES, fr: FR, de: DE, it: IT, pt: PT });
+const made = {}, MAKE = { es: ES, fr: FR, de: DE, it: IT, pt: PT };
+// Each is made when an answer is first checked, not at every start.
+export const TONGUES = Object.freeze(Object.defineProperties({}, Object.fromEntries(Object.keys(MAKE).map(code => [code, { enumerable: true, get: () => made[code] ??= MAKE[code]() }]))));
