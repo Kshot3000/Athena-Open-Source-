@@ -9,8 +9,8 @@ Athena is a **free, open-source AI assistant for Windows and Android**. She is l
 
 Get the latest release: **[Athena 0.1.7 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)**. This is an **early test build**, not a finished product.
 
-- **Windows:** download `Athena-0.1.7-windows-x64-setup.exe` from that page.
-- **Android:** download `Athena-0.1.7-android.apk` from that page.
+- **Windows:** download `Athena-0.1.7-windows-x64-setup.exe` from that page. Needs Windows 10 or 11, 64-bit; 8 GB of memory or more; about 6 GB of free space. A graphics card with 6 GB of its own memory makes her quick; without one she still works, but longer answers take a while.
+- **Android:** download `Athena-0.1.7-android.apk` from that page. Needs an Android phone with a 64-bit ARM processor. 8 GB of memory or more is best; with less than 5 GB she starts with a smaller brain. About 5 GB of free space.
 - **Site:** [https://athenaaegissystems.com](https://athenaaegissystems.com)
 
 The first start needs the internet so Athena can download her brain, voice, and hearing. After that, she thinks on your PC or phone. What you write stays on the device. If she looks something up, those search words go to that service; **Privacy** in the app can keep her offline.
