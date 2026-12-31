@@ -25,6 +25,11 @@ const native = (command, args) => {
   throw new Error("Not in this stand-in");
 };
 let sent = [];
+/** Names and times that are partly inside their entry and partly cut off by its edge, or under another entry. */
+const cutWords = page => page.evaluate(() => [...document.querySelectorAll("#calendar .cal-column .cal-event")].filter(node => node.checkVisibility()).flatMap(node => {
+  const box = node.getBoundingClientRect(), end = box.bottom - (parseFloat(node.style.getPropertyValue("--under")) || 0);
+  return [...node.children].filter(part => !part.classList.contains("sr-only") && part.checkVisibility()).filter(part => { const r = part.getBoundingClientRect(); return r.left < box.right && (r.bottom > end + .5 || r.top < box.top); }).map(part => part.textContent);
+}));
 const app = await launch(process.argv[2] ?? "/tmp/calendar", { native, answer: () => "Understood." });
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   reset(); const { page, errors, shot, say, lastReply } = await app.open(options, { init: clock, storage: { "athena.world.sources.v6": "{}" } });
@@ -54,6 +59,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     await day(4).click(); await wait(200); assert.equal(await range(), "December 25"); assert.equal(await page.isVisible("#calendar .cal-allday .cal-event"), true); await shot("phone-friday");
     await day(6).click(); await wait(200); assert.equal(await page.textContent("#calendar [data-cal=free]"), "Nothing is planned on this day."); assert.ok(await page.isVisible("#calendar [data-cal=free]")); await shot("phone-empty"); await day(1).click(); await wait(200); await shot("phone-today"); await day(2).click(); await wait(200);
   }
+  assert.deepEqual(await cutWords(page), [], "whole lines of words only");
   assert.deepEqual(await tooWide(page, "#calendar .cal-week, #calendar .cal-nav, #calendar .pulse-bar, #calendar .cal-days"), []);
   if (label === "desktop") {
     // CAL-SHARED-1: lunch and a call share the hour after noon and stand side by side. The call is short and narrow, so its name is cut.
@@ -67,6 +73,9 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     assert.ok(boxes.tip[0] >= boxes.column[0] && boxes.tip[2] <= boxes.column[2], `the words stay in the day's column: ${JSON.stringify(boxes)}`);
     assert.ok(boxes.tip[3] <= boxes.own[1] || boxes.tip[1] >= boxes.own[3], "and do not lie on the entry itself"); assert.ok(boxes.tip[1] >= boxes.grid[1] && boxes.tip[3] <= boxes.grid[3], "nor outside what is seen"); assert.ok(boxes.small >= 12);
     await shot("desktop-shared-hour");
+    // CAL-WHOLE-1: the call lies on lunch, whose name stays in sight above it, and no entry cuts a line of words through.
+    const over = await page.evaluate(() => { const named = name => [...document.querySelectorAll("#calendar .cal-column .cal-event")].find(node => node.textContent.includes(name)).getBoundingClientRect(), lunch = named("Lunch"), call = named("Call the bank"); return { inward: call.left - lunch.left, words: call.top - lunch.top, wide: call.width / lunch.width }; });
+    assert.ok(over.inward > 10 && over.words >= 28 && over.wide > .75, JSON.stringify(over));
     await entry("Concert").hover(); await wait(100); assert.equal(await tip.count(), 0, "an entry that shows its whole name needs no second one");
     await page.mouse.move(5, 5); await wait(100); assert.equal(await tip.count(), 0);
     await entry("Lunch with Sam").focus(); await page.keyboard.press("Tab"); await wait(100); assert.match(await tip.innerText(), /^Call the bank\n/, "the same from the keyboard");

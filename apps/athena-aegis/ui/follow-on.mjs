@@ -70,6 +70,23 @@ const WHAT_TIME = /^(?:(?:at |for )?(?:what|which) (?:time|day|date)|when)(?: is
 const NEXT = /^(?:what(?:'s| is) (?:next|the next one|coming up(?: next)?|after that)|and next|what(?:'s| is) my next one)$/i;
 const TURN_OFF = /^(?:turn|switch|shut) (?:it|that|them) off$|^(?:turn|switch|shut) off (?:it|that)$/i;
 
+/**
+ * FOLLOW-ROUTINE-1: "and the recycling every other Tuesday", "and on Thursdays
+ * too", right after a reminder that repeats. An hour that is not said is the
+ * one of the reminder before.
+ */
+const WEEKDAY = "(?:mon|tues|wednes|thurs|fri|satur|sun)days?", DAYS = `(?:(?:every|each) )?${WEEKDAY}(?:(?:,? and |, )(?:(?:every|each) )?${WEEKDAY})*`;
+const EVERY = "(?:every (?:other |second |single )?(?:day|week|month|morning|evening|night|weekday|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days|weekdays|weekends)|daily|weekly|once a (?:week|month|day))";
+const AND = /^(?:(?:ok|okay|oh|yes|great|thanks|thank you)[, ]+)*(?:and|also|plus|then)\b/i, MORE_DAYS = new RegExp(`^(?:the same |same (?:thing )?|it |that )?(?:on )?(${DAYS})$`, "i"), HOUR = /\bat (?:\d|noon|midnight)|\b\d{1,2}(?::\d\d)? ?[ap]\.?m\b|\b(?:morning|evening|night|noon)\b/i;
+const MORE_THING = new RegExp(`^(?:remind me )?(?:(?:to|about) )?(.{3,80}?,? ${EVERY}(?: .{1,40})?)$`, "i"), A_THING = /^(?:the|my|our|a|an|some|his|her|their) /i, NOT_THIS = /^(?:how|what|when|where|who|why|which|is|are|do|does|did|can|could|will|would|should|show|tell|i|we|it|he|she|they|cancel|stop|delete|remove|change|move|set|wake|give|add|put|alarm|timer)\b/i;
+function moreOften(said, text, again) {
+  if (!again?.text || !AND.test(flat(said))) return "";
+  const at = again.times?.length === 1 ? ` at ${Math.floor(again.times[0] / 60) % 12 || 12}:${String(again.times[0] % 60).padStart(2, "0")} ${again.times[0] < 720 ? "am" : "pm"}` : "", days = MORE_DAYS.exec(text)?.[1];
+  if (days) return `remind me every ${days.replace(/\b(?:every|each) /gi, "").replace(/days\b/gi, "day")}${at} to ${again.text}`;
+  const thing = MORE_THING.exec(text)?.[1]; if (!thing || NOT_THIS.test(thing)) return "";
+  return `remind me ${A_THING.test(thing) ? "about" : "to"} ${thing}${HOUR.test(thing) ? "" : at}`;
+}
+
 /** @param {{ open: object[], lately: object|null, just: object|null, routine: boolean }} on */
 function aboutReminders(text, { open, lately, just, routine }, now) {
   // One that repeats leaves no single reminder behind for "it".
@@ -132,14 +149,14 @@ function aboutNotes(text, notes) {
  * a string for the readers in app.js, `{ drop: ids }` for reminders that go,
  * `{ say }` for an answer, a reminder command, or null.
  * @param {string} said
- * @param {{ open?: object[], lately?: object|null, just?: object|null, routine?: boolean, notes?: object[] }} on
+ * @param {{ open?: object[], lately?: object|null, just?: object|null, routine?: boolean, again?: { text: string, times: number[] }|null, notes?: object[] }} on
  *   `open` are the reminders and timers she holds, `lately` what her last answer
  *   about them was, `just` the one it named, `notes` what she was told to keep
  */
-export function followOn(said, { open = [], lately = null, just = null, routine = false, notes = [] } = {}, now = new Date()) {
+export function followOn(said, { open = [], lately = null, just = null, routine = false, again = null, notes = [] } = {}, now = new Date()) {
   const text = flat(said).replace(/[’]/g, "'").replace(/[?.!\s]+$/, "").replace(LEAD, "").replace(TAIL, "").replace(/\b(\d{1,3}|an?|one|two|three|five|ten) (?:more|extra) (seconds?|minutes?|mins?|hours?)$/i, "$1 $2 more");
   if (!text || text.length > 200) return null;
   const timers = open.filter(r => isKind(r, "timer")), rang = lately?.told?.some(r => isKind(r, "timer"));
   const lastTimer = !!rang || !!lately?.ids?.some(id => timers.some(r => r.id === id)) || lately?.kind === "timers";
-  return aboutTimers(text, timers, lastTimer) || aboutReminders(text, { open, lately, just, routine }, now) || aboutNotes(text, notes) || null;
+  return moreOften(said, text, again) || aboutTimers(text, timers, lastTimer) || aboutReminders(text, { open, lately, just, routine }, now) || aboutNotes(text, notes) || null;
 }

@@ -49,7 +49,7 @@ const momentClocks = text => (new RegExp(`(?:^|\\s)${CLOCK}`, "i").test(text) ? 
 // "Remind me tomorrow about the monthly report" is one time only.
 const OF_A_THING = /^(?!.*\b(?:every|each)\b).*\b(?:an?|the|my|our|your|his|her|their|this) (?:\w+ )?(?:hourly|weekly|bi-?weekly|fortnightly|monthly|yearly|annual)\b/i;
 const NOT_YET = /\b(?:every|each) (?:other |second |single )?(?:\d+ |few |couple of )?(?:minutes?|hours?|weeks?|months?|years?|quarters?)\b|\bevery (?:other|second|\d+)\b|\b(?:hourly|monthly|yearly|fortnightly)\b/i;
-const LEAD = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i;
+const LEAD = /^(?:(?:hey|hi|ok|okay|and|also)[, ]+)*(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i;
 
 /** "Every Monday and Friday evening at 7" as days and minutes of the day. */
 function readWhen(phrase, looseClock = "") {

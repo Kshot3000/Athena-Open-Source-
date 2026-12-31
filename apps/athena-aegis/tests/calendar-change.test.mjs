@@ -105,3 +105,12 @@ test("where it is, said right after it", () => {
   assert.equal(place("make it at Olive Garden"), "Olive Garden"); assert.equal(place("at my mom's place"), "my mom's place");
   for (const said of ["make it at 3", "make it in the evening", "it's in the kitchen", "make it in an hour", "say it in Spanish"]) assert.equal(place(said), undefined, said);
 });
+
+test("I can't make it: she names it and asks for another time, or takes it off", () => {
+  const now = new Date(2026, 11, 28, 9), call = makeEvent({ title: "Call with Sam", when: { start: new Date(2026, 11, 28, 15), end: new Date(2026, 11, 28, 16) } }, "c"), events = [call], ask = (said, just = null) => parseChangeAsk(said, now, events, just);
+  for (const said of ["I can't make my 3pm", "sorry, I can't make it to my call with Sam", "I don't think I can make the call with Sam", "I won't be able to make my call today", "I can't make the call with Sam"]) { const got = ask(said); assert.equal(got?.do, "ask", said); assert.equal(got.cant, true, said); }
+  assert.equal(ask("I can't make it", call)?.event, call);
+  for (const said of ["I can make my 3pm", "I can't make it", "I can't do my homework", "I can't make sense of this", "I can't make dinner without eggs"]) assert.equal(ask(said), null, said);
+  const open = { move: { event: call } }; assert.deepEqual(changeSteps({ ...open, cant: true }, now)[0], { label: "Take it off", request: { do: "drop", event: call } }); assert.notEqual(changeSteps(open, now)[0].label, "Take it off");
+  assert.deepEqual(completeChange(open, "cancel it", now), { do: "drop", event: call }); assert.deepEqual(completeChange(open, "take it off", now), { do: "drop", event: call }); assert.deepEqual(completeChange(open, "cancel", now), { do: "none" });
+});

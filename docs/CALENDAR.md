@@ -36,6 +36,7 @@ One press under the answer takes the change back: *Take it off*, *Change it back
 By name, or "it" right after she spoke of one (CAL-TALK-3, `ui/calendar-change.mjs`; PC_TEST 4.196):
 
 - **Another time.** "Push the dentist back an hour", "Move lunch to Thursday", "The meeting got moved to 4", "Make it 30 minutes", "It goes until 5". "Reschedule the dentist" makes her ask when, with three times to press.
+- **"I can't make my 3pm"** (CAL-CANT-1; PC_TEST 4.378): she names what it is and asks for a new time, with **Take it off** beside the three times to press. "Cancel it" does the same.
 - **Off.** "Cancel the meeting", "The dentist was cancelled", "Lunch with Mara is off". "Clear my Friday" shows what is there and asks before anything goes. After "cancel the dentist" she says that telling them is still up to the owner.
 - **Its name and place.** "Rename it to Dr. Lee", "It's at Rosa's".
 - **By its hour.** "Cancel my 3pm", "Push my 3 o'clock back an hour", "Move the meeting at 5 to 6", "When is my 3pm?" (CAL-HOUR-1; PC_TEST 4.327). That is today's, or else tomorrow's. When nothing starts then she says so, names the next thing at that hour and changes nothing.
@@ -44,7 +45,7 @@ By name, or "it" right after she spoke of one (CAL-TALK-3, `ui/calendar-change.m
 
 When the name fits several, she asks which one, with a button for each. A name counts only when something on the calendar is called that: "move the file to Friday" is about a file.
 
-In the week, entries that share an hour stand side by side. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
+In the week, entries that begin at about the same time stand side by side. One that begins half an hour later or more lies a little inward over the earlier one, so both names have room, and a day with such entries is a little wider on a PC (CAL-WHOLE-1). An entry draws whole lines only: a time or a place that does not fit is left out. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
 
 When her answer named one entry alone ("what do I have on Wednesday", "am I free at 3"), "it" is that entry: "push it back an hour", "add the address 12 Main Street", "cancel it". "Invite Tom too" writes Tom into the title, and she says that telling Tom is still up to you (FOLLOW-ON-1).
 

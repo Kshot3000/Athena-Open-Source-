@@ -29,6 +29,8 @@ const WISHES = [
   // Her log knows "I ran 3 miles today".
   [`(?:i|i've) (?:just )?(?:went|gone|got back|came back|been)(?: for| on| from)? (?:an?|my) (\\d{1,3}(?:\\.\\d)?|half|one|two|three|four|five|six)[- ](mile|k|km|kilometer|minute|hour) (run|jog|walk|hike|swim|bike ride|ride)(?: ${DAY})?`, m => `I ${RAN[m[3].toLowerCase()]} ${m[1]} ${/^k/i.test(m[2]) ? "km" : `${m[2].toLowerCase()}s`} ${m[4] ?? "today"}`],
   [`i just (ran|walked|jogged|hiked|swam|biked|cycled) (\\d{1,3}(?:\\.\\d)?) (miles?|km|k|kilometers?|minutes?)`, m => `I ${m[1]} ${m[2]} ${m[3]} today`],
+  // "Alarm every weekday at 6:30": an order without its verb.
+  ["(?:an? |my |new )?(alarm|reminder) ((?:every|each|on|daily|weekdays?|weekends?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?)\\b.*\\d.*)", m => `set an ${m[1].toLowerCase()} ${m[2]}`.replace("an r", "a r")],
   // Lists and pages.
   [`(?:make|start|create|give me|write)(?: me)? (?:a |my )?(?:to[- ]?do|todo) list for (?:today|tomorrow|this week|the week|the day|this weekend|the weekend)`, () => "make a to-do list"],
   [`(?:make|create|design|do|print|i need|i want)(?: me| us)? (?:an? |some |the )?(?:(?:party|printable|nice|cute) )*invitations?(?: cards?)? (?:for|to) (.*\\b(?:party|birthday|shower)\\b.*)`, m => /\bwedding\b/i.test(m[1]) ? null : `make a flyer for ${m[1]}`],

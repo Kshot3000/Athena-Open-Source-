@@ -4,7 +4,7 @@
  * the last days went. The chart draws only what was written down: a day without
  * an entry is a gap, never a zero.
  */
-import { HINTS, NAMES, TRACKED, TRACK_REFUSED, amount, asTable, bySort, cash, daily, hours, line, moveTotal, parseTrackRequest, readQuick, refusal, standing, total, urgent, waterTotal } from "./track.mjs";
+import { HINTS, NAMES, TRACKED, TRACK_REFUSED, amount, asTable, bySort, cash, charted, chartedName, daily, hours, line, moveTotal, parseTrackRequest, readQuick, refusal, standing, total, urgent, waterTotal } from "./track.mjs";
 import { dayStart, moneyOf } from "./track-words.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", WIDE = 400, HIGH = 210, PAD = { left: 46, right: 8, top: 14, bottom: 26 };
@@ -43,6 +43,8 @@ export function createTrackView(root, host) {
       node.append(make("span", "", NAMES[each]), make("small", "", last ? dayLabel(last.at) : "")); if (each === kind) node.setAttribute("aria-current", "true"); row.append(node); return row;
     }));
   }
+  /** On a phone the names are one row that moves sideways: the open one stays in sight. */
+  const nameInSight = () => { const node = ui.names.querySelector("[aria-current]"), row = node?.closest(".track-side"); if (row && row.scrollWidth > row.clientWidth) row.scrollLeft += node.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - node.offsetWidth) / 2; };
   function choose(next) { kind = next; shown = page(); writing = null; ui.limit.hidden = true; ui.care.hidden = true; say(""); render(); }
 
   // ── What was written down ───────────────────────────────────
@@ -80,12 +82,12 @@ export function createTrackView(root, host) {
   function drawLook() {
     const from = dayStart(now(), 1 - days).getTime(), rows = book().of(kind, from); ui.look.hidden = kind === "journal" || kind === "medicine" || !book().of(kind).length && !(kind === "money" && book().limits.length); root.toggleAttribute("data-wide", ui.look.hidden); if (ui.look.hidden) return;
     for (const each of spans) each.setAttribute("aria-pressed", String(Number(each.dataset.days) === days));
-    const newest = rows.at(-1), points = newest ? daily(book(), kind, days, now()) : [], full = points.filter(p => p.value !== null), unit = newest?.unit, adds = ADDS.has(kind), alone = !adds && rows.length === 1;
+    const newest = rows.at(-1), points = newest ? daily(book(), kind, days, now()) : [], full = points.filter(p => p.value !== null), of = charted(kind, rows), unit = of?.unit, adds = ADDS.has(kind), alone = !adds && rows.length === 1;
     const mean = key => full.reduce((sum, p) => sum + p[key], 0) / full.length;
     ui.sum.textContent = !newest ? "Nothing" : kind === "sleep" ? hours(mean("value")) : adds ? sumOf(rows) : kind === "pressure" ? `${Math.round(mean("value"))} over ${Math.round(mean("low"))}` : amount({ ...newest, value: mean("value") });
     ui.about.textContent = !newest ? `in the last ${days} days` : kind === "sleep" ? "a night, on average" : adds ? `in the last ${days} days` : alone ? `only one entry in the last ${days} days` : "on average";
     // One day of readings has no course to draw: the number says it all.
-    ui.chart.replaceChildren(...(newest && (adds || full.length > 1) ? chart(points, full, unit, adds) : []));
+    ui.chart.replaceChildren(...(newest && (adds || full.length > 1) ? chart(points, full, unit, adds, of.text, chartedName(kind, rows)) : []));
     const signs = new Set(rows.map(r => r.unit)), sorts = kind === "money" && signs.size === 1 ? bySort(rows) : [];
     ui.sorts.replaceChildren(...(sorts.length > 1 ? [bars(sorts, unit)] : [])); drawBudgets();
   }
@@ -110,8 +112,8 @@ export function createTrackView(root, host) {
     if (!book().limit(limit, old)) { say("That is more budgets than she can keep. Take one out first.", { tone: "error" }); return false; }
     say("Budget set.", { undo: true }); kept(); return true;
   }
-  const words = (value, unit) => kind === "money" ? cash(value, unit) : kind === "sleep" ? hours(value) : kind === "water" ? amount({ kind, unit: "glass", value }) : amount({ kind, unit, value: Math.round(value * 10) / 10 });
-  function chart(points, full, unit, adds) {
+  const words = (value, unit, text) => kind === "money" ? cash(value, unit) : kind === "sleep" ? hours(value) : kind === "water" ? amount({ kind, unit: "glass", value }) : amount({ kind, unit, text, value: Math.round(value * 10) / 10 });
+  function chart(points, full, unit, adds, text = "", name = "") {
     const top = Math.max(...full.map(p => p.value)), least = Math.min(...full.map(p => p.low ?? p.value)), room = Math.max((top - least) * .15, top * .01), marks = adds ? steps(0, top) : steps(least - room, top + room), low = marks[0], high = marks.at(-1);
     const slot = (WIDE - PAD.left - PAD.right) / points.length, x = i => PAD.left + slot * (i + .5), y = value => PAD.top + (HIGH - PAD.top - PAD.bottom) * (1 - (value - low) / (high - low)), svg = part("svg", { viewBox: `0 0 ${WIDE} ${HIGH}`, role: "img", "aria-label": `${NAMES[kind]}, day by day. The same numbers are in the list.` });
     for (const mark of marks) { const text = part("text", { x: PAD.left - 8, y: y(mark) + 4, "text-anchor": "end" }); text.textContent = kind === "money" ? cash(mark, unit) : mark.toLocaleString("en-US"); svg.append(part("line", { x1: PAD.left, x2: WIDE - PAD.right, y1: y(mark), y2: y(mark) }, "track-grid"), text); }
@@ -124,11 +126,11 @@ export function createTrackView(root, host) {
     // The nearest day with something on it, wherever the pointer is.
     const point = event => {
       const box = svg.getBoundingClientRect(), at = (event.clientX - box.left) / box.width * WIDE, p = seen.reduce((a, b) => Math.abs(x(b.i) - at) < Math.abs(x(a.i) - at) ? b : a);
-      cross.setAttribute("x1", x(p.i)); cross.setAttribute("x2", x(p.i)); cross.setAttribute("visibility", "visible"); tip.hidden = false; tip.replaceChildren(make("strong", "", kind === "pressure" ? `${Math.round(p.value)} over ${Math.round(p.low)}` : words(p.value, unit)), make("span", "", dayLabel(p.at)));
+      cross.setAttribute("x1", x(p.i)); cross.setAttribute("x2", x(p.i)); cross.setAttribute("visibility", "visible"); tip.hidden = false; tip.replaceChildren(make("strong", "", kind === "pressure" ? `${Math.round(p.value)} over ${Math.round(p.low)}` : words(p.value, unit, text)), make("span", "", dayLabel(p.at)));
       const share = x(p.i) / WIDE; tip.style.left = `${share * 100}%`; tip.style.translate = `${share < .25 ? 0 : share > .75 ? -100 : -50}% 0`;
     };
     svg.addEventListener("pointermove", point); svg.addEventListener("pointerdown", point); svg.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
-    return [svg, tip];
+    return [...(name ? [make("p", "track-of", name)] : []), svg, tip];
   }
   function bars(sorts, unit) {
     const list = make("ul", "track-sorts"), most = sorts[0][1]; for (const [name, sum] of sorts) { const row = make("li"), bar = make("i"); bar.style.width = `${Math.max(1.5, sum / most * 100)}%`; row.append(make("span", "", name), make("span", "track-value", cash(sum, unit)), bar); list.append(row); } list.setAttribute("aria-label", "What it went to"); return list;
@@ -146,7 +148,7 @@ export function createTrackView(root, host) {
     const rows = readQuick(kind, said, now()); if (!rows) { say(`She can't read that. Write it like “${TYPE[kind]}”.`, { tone: "error" }); return; } if (refused(rows)) return;
     const added = book().add(rows); if (!added.length) { say("Her log is full. Take out what you no longer need first.", { tone: "error" }); return; }
     // What named another measure went there, and the page follows it.
-    const moved = added[0].kind !== kind; if (moved) { kind = added[0].kind; shown = page(); writing = null; render(); }
+    const moved = added[0].kind !== kind; if (moved) { kind = added[0].kind; shown = page(); writing = null; render(); nameInSight(); }
     input.value = ""; ui.care.textContent = urgent(added[0], now()).replaceAll("**", ""); ui.care.hidden = !ui.care.textContent; say(moved ? `Written down under ${NAMES[kind]}.` : "Written down.", { undo: true }); kept();
   });
   ui.page.addEventListener("keydown", event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); ui.form.requestSubmit(); } });
@@ -163,5 +165,8 @@ export function createTrackView(root, host) {
   ui.save.addEventListener("click", () => void Promise.resolve(host.save(`${NAMES[kind]}.csv`, new TextEncoder().encode(`\ufeff${asTable(book().of(kind))}`))).then(name => { if (name) say("Saved. Any spreadsheet opens it."); }, () => say("That could not be saved.", { tone: "error" })));
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { writing = null; ui.limit.hidden = true; ui.care.hidden = true; say(""); });
-  return { render, open(to) { if (to) kind = to; shown = page(); writing = null; if (!root.open) root.showModal(); render(); if (to) focusOn(); }, get isOpen() { return root.open; } };
+  return { render, open(to) {
+    // The page opens where something stands: on what was written down last, when the kind it shows is empty.
+    if (to) kind = to; else if (!book().last(kind)) kind = TRACKED.filter(each => book().last(each)).sort((a, b) => book().last(b).at - book().last(a).at)[0] ?? kind;
+    shown = page(); writing = null; if (!root.open) root.showModal(); render(); nameInSight(); if (to) focusOn(); }, get isOpen() { return root.open; } };
 }
