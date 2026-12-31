@@ -209,7 +209,7 @@ import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
 import { createInvoiceView } from "./invoice-view.mjs";
 import { createFlash } from "./flash-store.mjs";
-import { flashAnswer, parseFlashRequest } from "./flash-source.mjs";
+import { answerFlash, parseFlashRequest } from "./flash-talk.mjs";
 import { readySet } from "./flash-ready.mjs";
 import { createFlashView } from "./flash-view.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
@@ -5450,6 +5450,8 @@ $("nav-invoice").addEventListener("click",()=>{closeMenu();invoiceView.open();})
 const flash=createFlash({storage:deviceStorage()});
 const flashView=createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said),stop:stopAside,
   speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:stopLanguage});
+/** FLASH-TALK-1: what her last answer about flash cards was about. */
+const flashLately=new WeakMap();
 $("nav-flash").addEventListener("click",()=>{closeMenu();flashView.open();});
 // SOLITAIRE-1: deals that can all be won, and hints that lie on a way to win.
 const solitaireView=createSolitaireView($("solitaire"),{storage:deviceStorage(),tone:name=>tones.play(name)});
@@ -6247,12 +6249,14 @@ async function sendMessage(options={}){
   const invoiceWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseInvoiceRequest(content,invoiceHere)??parseInvoiceRequest(said,invoiceHere):null;
   if(invoiceWish){const it=current();if(it){const told=answerInvoice(invoiceWish,invoices,{locale:LOCALE});answerLocally(it,content,told.text,"invoice",options);invoiceView.open(told);return;}}
   // What her model is asked for is held to a child's limits like any other question.
-  const flashWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument&&!screenInput(content).length?parseFlashRequest(content,language)??parseFlashRequest(said,language):null;
+  // FLASH-TALK-1: "it", "yes" and "undo" are about her last answer, when that was one about flash cards.
+  const flashHere={flash,lately:flashLately.get(current()?.messages.at(-1))};
+  const flashWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument&&!screenInput(content).length?parseFlashRequest(content,language,flashHere)??parseFlashRequest(said,language,flashHere):null;
   if(flashWish){const ft=current();if(ft){
-    const material=flashWish.action==="from"?briefMaterial("this",3500):null,text=material?.pick("the main facts"),source=text?{name:material.name,title:material.name==="your chat"?"":material.name.replace(/\.[a-z0-9]{2,5}$/i,""),text}:null;
-    const full=flash.full,due=flashView.due();
-    answerLocally(ft,content,flashAnswer(flashWish,{due,sets:flash.sets.length,full,from:source?.name??"",name:flashWish.ready?inLanguage(readySet(flashWish.ready,language).name):""}),"flash",options);
-    flashView.open(flashWish,source);return;}}
+    const material=flashWish.action==="from"?briefMaterial("this",3500):null,text=flashWish.action==="text"?flashWish.text.slice(0,3500):material?.pick("the main facts"),source=text?{name:material?.name??"",title:flashWish.title??(material.name==="your chat"?"":material.name.replace(/\.[a-z0-9]{2,5}$/i,"")),text}:null;
+    const told=answerFlash(flashWish,flash,{listed:listedNames,words:inLanguage,from:source?.name??"",name:flashWish.ready?inLanguage(readySet(flashWish.ready,language).name):""});
+    answerLocally(ft,content,told.text,"flash",options);flashLately.set(ft.messages.at(-1),told.lately??{});
+    if(told.open)flashView.open(told.open,source);else flashView.refresh();return;}}
   const familyWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
   if(familyWish){const ft=current();if(ft){const told=answerFamily(familyWish,family,{locale:LOCALE});answerLocally(ft,content,told.text,"family",options);if(told.open)familyView.open({person:told.person});return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;

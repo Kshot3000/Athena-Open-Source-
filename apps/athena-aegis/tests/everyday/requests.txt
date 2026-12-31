@@ -1767,6 +1767,10 @@ flash | spanish flash cards
 flash | turn this into flash cards
 flash | study my flash cards
 flash | what flash cards are due today
+flash | add a flash card: perro = dog
+flash | make flash cards from this list: perro - dog, gato - cat
+flash | delete my planets flash cards
+flash | quiz me on my chemistry flash cards
 card | make a birthday card for mom
 lesson | teach me about the planets
 chat | what is a flash card

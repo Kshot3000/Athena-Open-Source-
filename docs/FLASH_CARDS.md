@@ -7,6 +7,19 @@ Cards with a question on one side and the answer on the other, a few a day, each
 - "Spanish flash cards", "Times tables flash cards", "Flash cards of the state capitals" open a set that is ready
 - "Study my flash cards", "What flash cards are due today?"
 
+## Say it
+
+Once there is a set, she understands what people say about it. Names need not be exact: "my Spanish cards" finds *Spanish phrases*.
+
+- "Quiz me on my Spanish cards", "quiz me on biology", "quiz me on all my biology cards", "quiz me on the cards I get wrong". On a day with nothing due you are quizzed anyway, and **Practice anyway** stands on the last page.
+- "Add a card to my biology set: What is DNA? The genetic code", "add a flash card: perro = dog". Without a set she asks which one. A card with the same front gets the new answer.
+- "Make Spanish flash cards from this list: perro - dog, gato - cat" makes your own cards, with no model. "Make flash cards from these notes:" and the text lets her model write them.
+- "Add 10 more cards to my planets set", "rename my biology set to Cell biology", "start my Spanish cards over"
+- "Delete my Spanish deck", "remove the card about osmosis", then "undo". She asks first before she deletes all of them.
+- "How many cards are due today?", "what flash cards do I have?", "when should I review my biology cards?", "how am I doing with my Spanish cards?", "which cards do I keep getting wrong?"
+
+These sentences are in English for now; her answers come in the app's language. Without the words "flash cards" they count only while a set fits, so "delete my credit cards" is not about this page. `ui/flash-talk.mjs` reads and answers them by fixed rules.
+
 ## How it goes
 
 - **Her model writes** twelve cards, or as many as you asked for up to 30. She can be wrong, so the cards are shown to read, change or remove before you learn them. **Add 10 more** writes others.
@@ -32,5 +45,5 @@ The days come from [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) 
 
 ## Proofs
 
-- `node --test tests/flash.test.mjs`
-- `NODE_PATH=$(npm root -g) node tests/flash-browser.mjs <folder>`
+- `node --test tests/flash.test.mjs tests/flash-talk.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/flash-browser.mjs <folder>`, and `tests/flash-talk-browser.mjs` for what is said in the chat

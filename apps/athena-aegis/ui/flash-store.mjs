@@ -24,7 +24,7 @@ export function cleaned(value) {
   const seen = new Set(); let room = LIMITS.all;
   return (Array.isArray(value?.sets) ? value.sets : []).map(cleanSet).filter(set => set && !seen.has(set.id) && seen.add(set.id)).slice(0, LIMITS.sets).map(set => { const cards = set.cards.slice(0, room); room -= cards.length; return { ...set, cards }; });
 }
-const whole = card => !!(card.front && card.back);
+export const whole = card => !!(card.front && card.back);
 export const midnight = (now, days = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).getTime();
 
 let planner;
@@ -56,6 +56,14 @@ export function todays(sets, now, { more = 0 } = {}) {
   }
   return { due: due.sort((a, b) => a.when - b.when).map(({ set, at }) => ({ set, at })), fresh: [...fresh, ...later.slice(0, Math.max(0, more - fresh.length))], waiting };
 }
+/** Cards to go over on a day with nothing due: those seen before that come back soonest. `all` takes every card, what is due and new ones first. */
+export function practice(sets, now, { all = false, most = 20 } = {}) {
+  const { due, fresh } = todays(sets, now, { more: Infinity }), taken = new Set(due.map(({ set, at }) => `${set} ${at}`));
+  const seen = sets.flatMap(set => set.cards.map((card, at) => ({ set: set.id, at, card }))).filter(({ set, at, card }) => whole(card) && card.plan && !taken.has(`${set} ${at}`)).sort((a, b) => a.card.plan[0] - b.card.plan[0]).map(({ set, at }) => ({ set, at }));
+  return all ? [...due, ...fresh, ...seen] : seen.slice(0, most);
+}
+/** The cards that were forgotten most, or that the planner counts as hard, worst first. */
+export const hardest = sets => sets.flatMap(set => set.cards.map((card, at) => ({ set: set.id, at, card }))).filter(({ card }) => whole(card) && card.plan && (card.plan[8] > 0 || card.plan[4] >= 7)).sort((a, b) => b.card.plan[8] - a.card.plan[8] || b.card.plan[4] - a.card.plan[4]).map(({ set, at }) => ({ set, at }));
 /** Days until the next card of these sets, or null when none is planned. */
 export function nextDay(sets, now) { const days = sets.flatMap(set => set.cards).filter(card => card.plan && whole(card)).map(card => daysUntil(card, now)); return days.length ? Math.min(...days) : null; }
 
@@ -80,6 +88,8 @@ export function createFlash({ storage = null } = {}) {
     change(id, change) { return keep(sets.map(set => set.id === id ? { ...set, ...change } : set)); },
     card(id, at, card) { return keep(sets.map(set => set.id === id ? { ...set, cards: set.cards.map((one, n) => n === at ? card : one) } : set)); },
     remove(id) { const was = sets; keep(sets.filter(set => set.id !== id)); return () => keep(was); },
+    /** All sets as they were before, for "undo". False when they could not be kept. */
+    restore(before) { const was = sets; if (keep(before)) return true; keep(was); return false; },
     room: id => Math.max(0, Math.min(LIMITS.cards - (sets.find(set => set.id === id)?.cards.length ?? 0), LIMITS.all - size())),
     forget() { sets = []; try { storage?.removeItem(FLASH_KEY); } catch { /* nothing was kept */ } },
   };

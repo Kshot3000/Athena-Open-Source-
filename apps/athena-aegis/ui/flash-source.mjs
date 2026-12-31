@@ -9,11 +9,11 @@ export const USUAL = 12, MOST = 30;
 const squeeze = words => String(words ?? "").replace(/\s+/g, " ").trim();
 
 // ── What was asked for ────────────────────────────────────────
-const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
-const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|right now))*[.?!\s]*$/i;
-const CARDS = "(?:flash ?-?cards?|study cards?|index cards?)";
-const WISH = "(?:(?:can|could|would|will) (?:you|we|i)(?: please)?(?: help me)?(?: to)? |(?:i|we)(?:'d like| would like| want| need| wanna)(?: you)? to |help me (?:to )?|let's |let me |please )?";
-const NUMBERS = { five: 5, six: 6, eight: 8, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "a dozen": 12 };
+export const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
+export const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|right now))*[.?!\s]*$/i;
+export const CARDS = "(?:flash ?-?cards?|study cards?|index cards?)";
+export const WISH = "(?:(?:can|could|would|will) (?:you|we|i)(?: please)?(?: help me)?(?: to)? |(?:i|we)(?:'d like| would like| want| need| wanna)(?: you)? to |help me (?:to )?|let's |let me |please )?";
+export const NUMBERS = { five: 5, six: 6, eight: 8, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "a dozen": 12 };
 const HOWMANY = `(?:(?<count>\\d{1,3}|${Object.keys(NUMBERS).join("|")}) )?`;
 const KIND = "(?:(?:some|a few|a set of|a deck of|a pack of|a|an|the|new|my|more|good|simple|easy|quick) ){0,3}";
 const MAKE = new RegExp(`^(?:${WISH}(?:make|create|write|build|prepare|generate|get|give|start|do)(?: me| us)?|(?:i|we)(?:'d like| would like| want| need)|(?:can|could|may) i (?:have|get)|give me) ${KIND}${HOWMANY}${KIND}(?:(?<kind>\\p{L}[\\p{L} ]{1,30}?) )??${CARDS}(?: (?<rest>.+))?$`, "iu");
@@ -26,7 +26,7 @@ const OPEN = new RegExp(`^(?:${WISH}(?:open|show(?: me)?|see|go to|go back to|pu
 const ABOUT = /^(?:about|on|for|of|from|with|covering|to (?:learn|study|practi[cs]e|help me (?:learn|study)))(?: (?:learning|studying))? (?<topic>.+)$/i;
 const POINTING = /^(?:it|this|that|these|those|(?:this|that|the|my|these|those|your|our) (?:one|document|file|pdf|article|chapter|book|paper|answer|page|report|notes?|text|chat|conversation|last answer|words))$/i;
 const PERSON = /^(?:for|with) (?:(?:my|our|a|the|his|her) (?:\d+[- ]year[- ]old )?(?:little |older |younger )?(?:daughter|son|kids?|child(?:ren)?|sister|brother|wife|husband|friend|students?|class|grandson|granddaughter|grandkids|boy|girl|mom|dad)|school|kids|children|us|myself)$/i;
-const NOT_A_KIND = /^(?:flash|memory|sd|gift|greeting|birthday|business|post|credit|playing)$/i;
+export const NOT_A_KIND = /^(?:flash|memory|sd|gift|greeting|birthday|business|post|credit|playing)$/i;
 
 const G = "(?:karteikarten|lernkarten|vokabelkarten|flashcards)", S = "(?:tarjetas(?: de (?:estudio|memoria|aprendizaje))?|fichas de estudio|flashcards)", F = "(?:flashcards|cartes(?: de (?:révision|mémoire))|fiches(?: de révision)?|cartes mémoire)", I = "(?:flashcards?|schede(?: di studio)|carte(?: di (?:studio|memoria)))", P = "(?:flashcards?|cartões(?: de (?:estudo|memorização)))";
 /** The other languages of the app, in their short forms. */
@@ -84,7 +84,7 @@ One fact on each card. The answer has at most eight words${words ? "" : " and do
 const bare = side => side.replace(/<br\s*\/?>/gi, " ").replace(/<\/?[a-z][^>]{0,200}>/gi, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim();
 const key = side => side.toLowerCase().replace(/[^\p{L}\p{N}×÷+−-]+/gu, " ").trim();
 /** A line in two at the first `mark`, minding "words, in quotes". */
-function halves(line, mark) {
+export function halves(line, mark) {
   if (mark.source === "," && line.startsWith('"')) { const quoted = /^"((?:[^"]|"")*)"\s*,\s*(.+)$/.exec(line); if (quoted) return [quoted[1], quoted[2].replace(/^"([^]*)"$/, "$1")].map(side => side.replace(/""/g, '"')); }
   const found = mark.exec(line); return found ? [line.slice(0, found.index), line.slice(found.index + found[0].length).replace(/^"([^"]*)"$/, "$1")] : null;
 }
