@@ -723,45 +723,55 @@ function showRung(){
 // The owner asked for a chat, so a full-screen view steps aside for it.
 const toChat=()=>olympus.open("chat");
 const CHATS_SHOWN=60;
+// CHATS-STAY-1: the list is asked for with every message, and a row that says the same is kept.
+const threadRows=new WeakMap();
+function threadRow(t){
+  // Until her first answer names it, a chat goes by what the owner asked.
+  const name=t.title==="New conversation"?chatName(t.title,t.messages):t.title,chosen=state.selectedId===t.id;
+  // An empty conversation is the home screen, not a chat to go back to.
+  const empty=!t.messages.length,says=JSON.stringify([name,t.title,chosen,empty,!!t.pinned]),held=threadRows.get(t);
+  if(held?.says===says)return held.row;
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="thread" + (chosen?" selected":"");
+  button.setAttribute("aria-current",chosen?"page":"false");
+  button.hidden=empty;
+  const symbol=document.createElement("span");
+  symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
+  const label=document.createElement("span");
+  label.className="thread-title";label.textContent=name;
+  button.append(symbol,label);
+  button.addEventListener("click",()=>{
+    if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+    toChat();selectConversation(t);
+  });
+  const row=document.createElement("div");row.className="thread-row";row.dataset.chat=t.id;row.hidden=empty;row.append(button);
+  if(t.pinned){const pin=sign(document,"pin");pin.classList.add("thread-pin");row.dataset.pinned="true";row.append(pin);}
+  row.append(chatMore(t,row));
+  threadRows.set(t,{says,row});
+  return row;
+}
 function renderThreads(){
-  // The list is drawn anew with every message; a name being typed stays.
+  // The list is looked at with every message; a name being typed stays.
   if(naming&&state.threads.includes(naming.thread)&&el.threads.contains(naming.field))return;
   state.threads=inOrder(state.threads);
   // A chat that began with "hi" takes the name of what it turned out to be about.
   const open=current();
   if(open&&open.title!=="New conversation"&&!state.busy)open.title=chatName(open.title,open.messages);
-  el.threads.replaceChildren();
-  el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
+  setWords(el.historyCount,state.threads.length + (state.threads.length===1?" chat":" chats"));
   // A long history is drawn a piece at a time; Find reaches all of it.
   const shown=Math.max(state.chatsShown??CHATS_SHOWN,state.threads.findIndex(t=>t.id===state.selectedId)+1);
-  for(const t of state.threads.slice(0,shown)){
-    const button=document.createElement("button");
-    button.type="button";
-    button.className="thread" + (state.selectedId===t.id?" selected":"");
-    button.setAttribute("aria-current",state.selectedId===t.id?"page":"false");
-    // An empty conversation is the home screen, not a chat to go back to.
-    button.hidden=!t.messages.length;
-    const symbol=document.createElement("span");
-    symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
-    const label=document.createElement("span");
-    // Until her first answer names it, a chat goes by what the owner asked.
-    label.className="thread-title";label.textContent=t.title==="New conversation"?chatName(t.title,t.messages):t.title;
-    button.append(symbol,label);
-    button.addEventListener("click",()=>{
-      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
-      toChat();selectConversation(t);
-    });
-    const row=document.createElement("div");row.className="thread-row";row.dataset.chat=t.id;row.hidden=button.hidden;row.append(button);
-    if(t.pinned){const pin=sign(document,"pin");pin.classList.add("thread-pin");row.dataset.pinned="true";row.append(pin);}
-    row.append(chatMore(t,row));
-    el.threads.append(row);
-  }
+  const list=state.threads.slice(0,shown).map(threadRow);
   if(state.threads.length>shown){
     const more=document.createElement("button");more.type="button";more.className="thread thread-more";more.textContent="Show older chats";
     more.addEventListener("click",()=>{const first=shown;state.chatsShown=shown+100;renderThreads();el.threads.children[first]?.querySelector("button")?.focus();});
-    el.threads.append(more);
+    list.push(more);
   }
-  if(state.dropped)el.threads.insertBefore(droppedRow("div"),el.threads.children[state.dropped.index]??null);
+  if(state.dropped)list.splice(state.dropped.index,0,droppedRow("div"));
+  // Only what is new, gone or in another place moves; the row the keyboard is on stays.
+  const stay=new Set(list);
+  for(const node of [...el.threads.children])if(!stay.has(node))node.remove();
+  list.forEach((node,at)=>{if(el.threads.children[at]!==node)el.threads.insertBefore(node,el.threads.children[at]??null);});
   // Whoever has a chat worth keeping is asked once whether to keep them.
   $("keep-ask").hidden=childHere||state.keepConversations||state.keepAsked||!state.threads.some(t=>t.messages.length>1);
 }
@@ -822,7 +832,8 @@ function nameChat(t){
     else if(event.key==="Escape"){event.preventDefault();event.stopPropagation();done(false);}
   });
   field.addEventListener("blur",()=>done(true));
-  row.replaceChildren(field);row.scrollIntoView({block:"nearest"});field.focus({preventScroll:true});field.select();return true;
+  // This row is a field now, so the list makes a new one afterwards.
+  threadRows.delete(t);row.replaceChildren(field);row.scrollIntoView({block:"nearest"});field.focus({preventScroll:true});field.select();return true;
 }
 function droppedRow(tag){
   const row=document.createElement(tag),undo=document.createElement("button");
@@ -1187,8 +1198,9 @@ function onStreamEvent(thread,id,event){
   state.progressFrame=requestAnimationFrame(()=>{
     state.progressFrame=0;
     if(!state.progress||current()!==thread)return;
-    syncOlympus();
+    // Measured before anything changes: nothing has to be laid out again for it.
     const followLatest=nearLatest();
+    syncOlympus();
     const text=document.getElementById("chat-progress-content");
     if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();readAlong?.sync();bookAlong?.sync();}
     else renderMessages();

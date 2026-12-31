@@ -16,6 +16,9 @@ try {
   await ask("a letter to my landlord"); await page.click("#new-chat"); await ask("a trip to Rome"); await page.click("#new-chat"); await ask("bread at home");
   assert.deepEqual((await rows()).slice(0, 2), ["Bread at home", "A trip to Rome"]);
 
+  // CHATS-STAY-1: a chat that says the same keeps its row, also with the keyboard on it, while another one is written in.
+  await page.evaluate(() => { globalThis.kept = document.querySelectorAll("#threads .thread-row:not([hidden])")[1]; });
+  await ask("and rye"); assert.equal(await page.evaluate(() => globalThis.kept.isConnected), true);
   // The chat used last moves to the top.
   await row("A trip to Rome").locator(".thread").click(); await ask("and in winter?"); assert.equal((await rows())[0], "A trip to Rome");
 

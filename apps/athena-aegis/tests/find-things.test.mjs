@@ -78,3 +78,13 @@ test("a card in Settings without a line or a sign does not stop the app", async 
   const app = await (await import("node:fs/promises")).readFile(new URL("../ui/app.js", import.meta.url), "utf8"), cards = app.slice(app.indexOf("const settingCards="), app.indexOf("const settingCards=") + 700);
   assert.match(cards, /querySelector\("\.ability-line"\)\?\./); assert.match(cards, /querySelector\("\.oly-glyph"\)\?\./); assert.match(cards, /filter\(card=>card\.name\)/);
 });
+
+test("two hundred kept chats need three writers of dates, not two hundred", () => {
+  // Making one took as long as a hundred dates, and a new chat waited a third of a second for them on a phone (2026-12-31).
+  const { DateTimeFormat, RelativeTimeFormat } = Intl, now = new Date("2026-12-31T12:00:00"); let made = 0;
+  const counted = Kind => function (...args) { made++; return new Kind(...args); };
+  Intl.DateTimeFormat = counted(DateTimeFormat); Intl.RelativeTimeFormat = counted(RelativeTimeFormat);
+  try { for (let day = 0; day < 200; day++) dayWords(new Date(+now - day * 864e5 * 2), now, "en-GB"); } finally { Object.assign(Intl, { DateTimeFormat, RelativeTimeFormat }); }
+  assert.ok(made > 0 && made <= 4, String(made));
+  assert.deepEqual([0, 1, 3, 10, 400].map(day => dayWords(new Date(+now - day * 864e5), now, "en-US")), ["Today", "Yesterday", "Monday", "Dec 21", "Nov 26, 2025"]);
+});
