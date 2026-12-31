@@ -21,6 +21,18 @@ test("everyday words lead to the right thing first", () => {
     assert.equal(names(query)[0], first, query);
 });
 
+test("a word with one everyday meaning leads there, whatever else has it in its name", () => {
+  for (const [query, first] of [["word", "Writer"], ["excel", "Spreadsheets"], ["book", "Library"], ["draw", "Whiteboard"], ["news", "Right now"], ["photo", "Photos"], ["voice", "Voice"], ["change voice", "Voice"], ["games", "Chess"], ["storage", "Free up space"],
+    ["notes", "Something to remember"], ["phone", "Send files"], ["translate", "Translator"], ["convert pdf", "PDF pages"], ["notifications", "Reminders"]]) assert.equal(names(query)[0], first, query);
+  // A thing's own name still wins, also when it holds such a word.
+  for (const name of ["Guess the word", "Meeting notes", "Photo collage", "Voice recorder", "Sheet music"]) assert.equal(names(name.toLowerCase())[0], name);
+});
+
+test("what a newcomer types when lost leads to an answer of the app", () => {
+  for (const [query, first] of [["help", "What Athena can do"], ["tutorial", "Show me around"], ["feedback", "Report a problem"], ["bug", "Report a problem"], ["delete history", "Delete all my chats"], ["settings", "Settings"], ["trash", "Recycle bin"],
+    ["zip", "Zip files"], ["brightness", "Screen brightness"], ["clipboard", "Copy and paste"], ["bluetooth", "Bluetooth"]]) assert.equal(names(query)[0], first, query);
+});
+
 test("a word typed with one slip is found when nothing else is, and nonsense finds nothing", () => {
   assert.equal(names("chesss")[0], "Chess"); assert.equal(names("claendar")[0], "Calendar"); assert.equal(names("wether")[0], "Right now");
   assert.deepEqual(names("zzzz"), []);
