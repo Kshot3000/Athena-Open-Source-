@@ -6,6 +6,7 @@ Money, water, weight, blood pressure, blood sugar, medicine, sleep, exercise and
 - "I drank a glass of water", "another one", "Log my weight 180", "I weighed 181 this morning"
 - "Log my blood pressure 120 over 80", "Log my blood sugar 105", "I took my pills"
 - "Log 7 hours of sleep", "Log a 3 mile run", "Log 8000 steps"
+- "I did 30 pushups today", "Log 20 squats", "How many pushups did I do this week?", "and squats?": push-ups, sit-ups, pull-ups, squats, crunches, lunges, burpees, jumping jacks and curls are counted, each by itself (TRACK-REPS-1; PC_TEST 4.378)
 - "Write in my journal that we went to the lake", "Dear diary, ..."
 - "How much did I spend this week?", "What did I spend on food in November?", "And last month?"
 - "How much weight have I lost this month?", "What's my average blood pressure this week?", "Did I take my pills today?", "What did I write in my journal about the lake?"

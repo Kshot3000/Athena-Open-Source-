@@ -1,7 +1,7 @@
 // REMIND-DONE-1: what is due on a day, what was missed, and a reminder crossed off before it rings.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "../ui/reminder-day.mjs";
+import { dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply, whenOfThing } from "../ui/reminder-day.mjs";
 import { planMove } from "../ui/reminder-moves.mjs";
 import { isPast } from "../ui/list-words.mjs";
 import { createLists, TODO } from "../ui/lists.mjs";
@@ -77,4 +77,11 @@ test("nothing found is said, not claimed", () => {
   const items = [{ text: "Oat milk", done: 0 }, { text: "Eggs", done: 5 }];
   assert.equal(missReply("tent", items), "“Tent” is not on any of your lists, and no reminder says it. I crossed nothing off."); assert.equal(missReply("eggs", items), "“Eggs” is crossed off already.");
   assert.equal(nearItem("milk", items), items[0]); assert.equal(nearItem("tent", items), undefined);
+});
+
+test("when one thing is, asked without the word reminder", () => {
+  const trash = { text: "take out the trash" }, held = { open, repeats: [pills, trash] }, ask = said => whenOfThing(said, held);
+  for (const [said, want] of [["when do I pay the rent", "pay the rent"], ["what time am I calling the bank?", "call the bank"], ["when should I take my pills", "take my pills"], ["when is trash day", "take out the trash"], ["when is garbage day?", "take out the trash"], ["when do I take the trash out", "take out the trash"]]) assert.equal(ask(said), `when is my ${want} reminder`, said);
+  for (const said of ["when is recycling day", "when do I start school", "when is Christmas", "when is mom's birthday", "when do I eat", "what time is it", "when does the bank open", "when did I call mom", "how do I pay the rent"]) assert.equal(ask(said), "", said);
+  assert.equal(whenOfThing("when do I pay the rent"), "");
 });

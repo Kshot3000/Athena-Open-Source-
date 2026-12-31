@@ -179,9 +179,15 @@ const MOVES = { run: "run|ran|running|jog|jogged|jogging", walk: "walk|walked|wa
 const MOVE = Object.values(MOVES).join("|"), FAR = "minutes?|mins?|hours?|hrs?|miles?|mi|kilometers?|kilometres?|km|k";
 export { FAR, MOVE as EXERCISE };
 export const moveOf = word => Object.keys(MOVES).find(name => new RegExp(`^(?:${MOVES[name]})$`, "i").test(word));
+// TRACK-REPS-1: "I did 30 pushups today". What is counted and not timed.
+const COUNTED = { "push-ups": "push[- ]?ups?|press[- ]?ups?", "sit-ups": "sit[- ]?ups?", "pull-ups": "pull[- ]?ups?|chin[- ]?ups?", squats: "squats?", crunches: "crunch(?:es)?", lunges: "lunges?", burpees: "burpees?", "jumping jacks": "jumping jacks?|star jumps?", "bicep curls": "(?:bicep |arm )?curls?" };
+const REPS = Object.values(COUNTED).join("|");
+export { REPS, COUNTED };
+export const countedOf = word => Object.keys(COUNTED).find(name => new RegExp(`^(?:${COUNTED[name]})$`, "i").test(word));
 const farUnit = word => /^(?:min|hour|hr)/i.test(word) ? "min" : /^mi/i.test(word) ? "mi" : "km";
 function exercise(text, day) {
   const steps = new RegExp(`^(?:${LOG} (?:that i (?:walked|took|did) )?|${day ? "i (?:walked|took|did) " : "(?!)"})(${NUMBER}) steps$`, "i").exec(text); if (steps) { const value = numberOf(steps[1]); return value > 0 && value <= 200_000 ? [{ kind: "exercise", value, unit: "steps", text: "steps" }] : null; }
+  const reps = new RegExp(`^(?:${LOG} (?:that i (?:did|got|finished) )?|${day ? "i(?:'ve| have)? (?:just )?(?:did|done|got|finished) " : "(?!)"})(${NUMBER}) (?:more )?(${REPS})$`, "i").exec(text); if (reps) { const value = numberOf(reps[1]); return value > 0 && value <= 10_000 && Number.isInteger(value) ? [{ kind: "exercise", value, unit: "reps", text: countedOf(reps[2]) }] : null; }
   const a = new RegExp(`^${LOG} (?:an? |my )?(${NUMBER}|half an?|an?)[ -]?(${FAR})(?:,| of| on)?(?: the)? (${MOVE})$`, "i").exec(text), b = !a && (new RegExp(`^${LOG} (?:that i |an? |my )?(${MOVE})(?: of| for|:|,)? (${NUMBER}|half an?|an?)[ -]?(${FAR})$`, "i").exec(text) ?? (day && new RegExp(`^i (${MOVE})(?: for)? (${NUMBER}|half an?|an?)[ -]?(${FAR})$`, "i").exec(text)));
   const [many, unit, move] = a ? a.slice(1) : b ? [b[2], b[3], b[1]] : []; if (!move) return null;
   const count = /half/i.test(many) ? .5 : /^an?$/i.test(many) ? 1 : numberOf(many), value = /^h/i.test(unit) ? count * 60 : count; return value > 0 && value <= 1440 ? [{ kind: "exercise", value: Math.round(value * 100) / 100, unit: farUnit(unit), text: moveOf(move) }] : null;
@@ -212,6 +218,8 @@ function question(text, now) {
   if (/^how (?:much|long|many hours)(?: of)?(?: sleep)? (?:did i|have i|do i) (?:sleep|slept|get|got|gotten|usually sleep)(?: on average)?$/i.test(rest) && /sle(?:ep|pt)/i.test(rest)) return ask({ kind: "sleep", ...(/\blast night\b/i.test(text) && { period: { ...periodOf("today", now), words: "last night" } }) });
   hit = new RegExp(`^how (?:much|far|long|many (steps|miles|minutes|kilometers|km|hours))(?: exercise)? (?:did i|have i) (${MOVE}|take|taken|do|done|get|got)$`, "i").exec(rest);
   if (hit && (hit[1] || moveOf(hit[2]) || /exercise/i.test(rest))) return ask({ kind: "exercise", what: /steps/i.test(hit[1] ?? "") ? "steps" : moveOf(hit[2]) === "workout" ? "" : moveOf(hit[2]) ?? "" });
+  if (/^what (?:exercises?|workouts?|training) (?:did i do|have i done|did i get)$/i.test(rest)) return ask({ kind: "exercise", what: "" });
+  hit = new RegExp(`^how many (${REPS}) (?:did i|have i) (?:do|done|get|got)$`, "i").exec(rest); if (hit) return ask({ kind: "exercise", what: countedOf(hit[1]), shown: true });
   hit = new RegExp(`^(?:did i(?: already| just)?|have i(?: already)?) (?:take|taken|took|have|had) my (${MEDS})(?: (?:yet|already))?$`, "i").exec(rest); if (hit) return ask({ kind: "medicine", what: hit[1].toLowerCase(), period: period ?? periodOf("today", now) });
   hit = new RegExp(`^when did i (?:last )?(?:take|have) my (${MEDS})(?: last)?$`, "i").exec(rest); if (hit) return ask({ kind: "medicine", what: hit[1].toLowerCase(), last: true });
   hit = new RegExp(`^(?:what did i (?:write|say|put)(?: down)? in my ${BOOK}(?: about (.+?))?|(?:read|tell)(?: me)?(?: what's in)? my ${BOOK}(?: (?:entry|entries))?(?: from| of)?(?: about (.+?))?|what(?:'s| is) in my ${BOOK}|(?:search|look in|look through) my ${BOOK} for (.+?)|find (.+?) in my ${BOOK})$`, "i").exec(rest);
@@ -224,7 +232,8 @@ function question(text, now) {
 function follow(text, now, lately) {
   const bare = text.replace(/^(?:(?:no|nope|sorry|oops|wait|actually|hmm|wrong|correction|my (?:mistake|bad)|(?:that|this|it)(?:'s| is| was)(?: wrong| not right| incorrect| a mistake)|(?:that|it) (?:isn't|wasn't) right)[,.;:]? (?:but )?)+/i, "");
   if (/^(?:undo(?: (?:that|it))?|(?:delete|remove|scratch|erase|take back) (?:that|it|this)(?: one| entry)?|take (?:that|it) back|cancel that|never ?mind|nvm)$/i.test(bare)) return { do: "undo" };
-  if (lately.asked) { const hit = new RegExp(`^(?:and |what about |how about |and what about )(${PERIOD})$`, "i").exec(text), period = hit && periodOf(hit[1], now); if (period) return { ...lately.asked, do: "ask", period }; }
+  if (lately.asked) { const hit = new RegExp(`^(?:and |what about |how about |and what about )(${PERIOD})$`, "i").exec(text), period = hit && periodOf(hit[1], now); if (period) return { ...lately.asked, do: "ask", period };
+    const move = lately.asked.kind === "exercise" && new RegExp(`^(?:and |what about |how about |and what about )(?:my |the )?(${REPS}|steps|${MOVE})$`, "i").exec(text), name = move && (countedOf(move[1]) ?? (/^steps$/i.test(move[1]) ? "steps" : moveOf(move[1]))); if (name) return { ...lately.asked, do: "ask", what: name === "workout" ? "" : name }; }
   if (!lately.id) return null;
   const hit = new RegExp(`^(?:(?:make|change) (?:that|it)(?: to)?|(?:that|it) was(?: actually)?|(?:that|it) should be|i mean|i meant)? ?(${PAID}) ?(?:${LB}|glasses|hours|minutes|miles)?(?:,? (?:and )?not [^,]+)?$`, "i").exec(bare);
   if (hit && (bare !== text || !/^[\d$€£]/.test(bare)) && lately.kind !== "pressure" && lately.kind !== "journal" && lately.kind !== "medicine") { const got = moneyOf(hit[1]); if (got) return { do: "fix", value: got.value, ...(lately.kind === "money" && got.unit && { unit: got.unit }) }; }

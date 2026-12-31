@@ -20,6 +20,8 @@ const ASKS = [
 ].map(([words, to]) => [new RegExp(`^${words}$`, "i"), to]);
 /** With a Word file in the chat, "it" is that file. */
 const HERE = /^(?:(?:open|edit|change) (?:it|this|that|this file|that file|the file|this document|the document|my document)(?: (?:in|with) (?:the )?writer)?|(?:let me |i want to )?(?:edit|change) (?:it|this|the document|the file) myself|make changes(?: (?:to|in) (?:it|this|the document|the file))?)$/i;
+// WORD-PDF-1: the other way round is Print, which saves as a PDF as well.
+const PDF_OUT = "(?:(?:a|an) )?pdf(?: (?:file|document|format))?", TO_PDF = [`(?:turn|convert|change|make|transform|export|save|print|get|put) ${ONE}${FILE}s? (?:in(?:to)?|to|as) ${PDF_OUT}`, `(?:make|create|get)(?: me)? ${PDF_OUT} (?:from|out of|of) ${ONE}${FILE}s?`, "(?:word|docx?) (?:to|into) pdf(?: converter)?"].map(words => new RegExp(`^${words}$`, "i"));
 const TONGUES = [
   /^(?:quiero |puedes |podrías )?(?:abre|abrir|edita[r]?) (?:una?|el|mi) (?:documento|archivo) (?:de )?word$/iu, /^(?:je veux |peux-tu |tu peux )?(?:ouvre|ouvrir|modifie[r]?) (?:une?|le|mon) (?:document|fichier) word$/iu,
   /^(?:ich möchte |kannst du |bitte )?(?:öffne|bearbeite)? ?(?:eine?|die|das|mein|meine) word-?(?:datei|dokument)(?: (?:öffnen|bearbeiten))$/iu, /^(?:öffne|bearbeite) (?:eine?|die|das|mein|meine) word-?(?:datei|dokument)$/iu,
@@ -47,11 +49,14 @@ export function parseWriterRequest(content, { here = false, pdf = false } = {}) 
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /\n/.test(raw)) return null; const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "");
   if (here && (HERE.test(text) || HERE.test(plain))) return { here: true };
   if (pdf === "new" && THIS_TO_WORD.test(plain)) return { pdf: true, here: true };
+  if (TO_PDF.some(form => form.test(plain))) return here && !/\b(?:an?|another|one of my|some) (?:\w+ )?(?:word|docx?)/i.test(text) ? { out: true, here: true } : { out: true };
   if (TO_WORD.some(form => form.test(plain)) || PDF_TONGUES.some(form => form.test(text))) return pdf && !/\b(?:an?|another|some|one of my|un|ein|eine|um) (?:\w+ )?pdf/i.test(text) ? { pdf: true, here: true } : { pdf: true };
   const to = ASKS.find(([form]) => form.test(plain))?.[1] ?? (TONGUES.some(form => form.test(text)) ? "file" : null); return !to ? null : to === "file" ? here ? { here: true } : {} : { [to]: true };
 }
 /** @param open whether a document is already there */
-export function writerAnswer({ fresh, letter, here, pdf } = {}, { open = false } = {}) {
+export function writerAnswer({ fresh, letter, here, pdf, out } = {}, { open = false, phone = false } = {}) {
+  if (out && phone) return "I can't make a PDF on the phone. In Athena on a PC, open the Word file here and press Print: there you save it as a PDF.";
+  if (out) return here ? "Here it is. Press Print, and in the window that opens choose to save it as a PDF." : "Choose your Word file. Then press Print, and in the window that opens choose to save it as a PDF.";
   if (pdf) return here ? "I'm making a Word document of your PDF. You can change it here and save it as Word. The PDF itself stays as it is." : "Choose the PDF, and I make a Word document of it that you can change. The PDF itself stays as it is.";
   if (here) return "Here it is, to change as you like. Your own file stays as it is until you save over it.";
   if (letter) return "Here is a letter to fill in. Write over the parts in brackets. It saves as a Word file.";

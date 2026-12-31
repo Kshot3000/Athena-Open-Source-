@@ -58,3 +58,9 @@ test("the answers stay short and promise nothing that depends on the device with
   assert.match(app, /show\?\.needs&&\$\(show\.needs\)\.hidden/);
   assert.match(app, /parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc/, "both readers are warmed up");
 });
+
+test("a song she only hears is one she can't name", () => {
+  for (const said of ["what song is this", "What's this song called?", "name that tune", "can you recognize this song"]) assert.equal(parseOwnHowTo(said)?.id, "name-song", said);
+  for (const said of ["what song is number one", "name a song by Queen", "what song is this line from"]) assert.notEqual(parseOwnHowTo(said)?.id, "name-song", said);
+  assert.match(app, /name-song"&&music\.player\.song\?null/);
+});

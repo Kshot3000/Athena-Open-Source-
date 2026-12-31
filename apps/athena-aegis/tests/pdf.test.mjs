@@ -122,6 +122,12 @@ test("everything she and the page say has its translation", () => {
   const page = /<dialog id="pdf"[\s\S]*?<\/dialog>/.exec(read("index.html"))[0], packs = ["de", "es", "fr", "it", "pt"].map(code => [code, read(`lang/${code}.mjs`)]);
   const texts = new Set([...page.matchAll(/(?:>|aria-label="|placeholder=")([A-Z][^<"]+)[<"]/g)].map(([, text]) => text)); for (const [, text] of read("pdf-view.mjs").matchAll(/(?:say\(|plain\(|\? |: |= )"([A-Z][^"]{8,})"/g)) texts.add(text);
   for (const [, text] of read("pdf-view.mjs").matchAll(/`((?:\$\{[^}]+\} |The |That |Page )[^`]*)`/g)) if (!/turn|px/.test(text)) texts.add(text.replace(/\$\{[^}]+\}/g, "{}"));
-  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", "smaller", "guard", "number", ""]) for (const here of [false, true]) texts.add(pdfAnswer(task, here)); assert.ok(texts.size > 60, String(texts.size));
+  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", "smaller", "guard", "number", "pictures", ""]) for (const here of [false, true]) texts.add(pdfAnswer(task, here)); assert.ok(texts.size > 60, String(texts.size));
   for (const text of texts) if (!/^(?:Athena PDF|PasswordException|Backspace)/.test(text)) for (const [code, pack] of packs) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), `${code}: ${text}`);
+});
+
+test("a PDF as pictures is not hers to make, and one page is asked for as often as the file", () => {
+  for (const ask of ["turn a pdf into pictures", "convert my pdf to jpg", "pdf to png", "save a page of a pdf as an image"]) assert.deepEqual(parsePdfRequest(ask), { task: "pictures" }, ask);
+  assert.match(pdfAnswer("pictures"), /^I can't/); for (const ask of ["rotate a pdf page", "delete pdf pages"]) assert.deepEqual(parsePdfRequest(ask), { task: "pages" }, ask);
+  assert.deepEqual(parsePdfRequest("turn my photos into a pdf"), { task: "photos" });
 });

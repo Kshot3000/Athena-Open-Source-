@@ -70,3 +70,10 @@ test("the engine is the pinned one, whole, and carries no tracking", () => {
   for (const [name, sum] of sums) { const bytes = readFileSync(new URL(name, folder)); assert.equal(createHash("sha256").update(bytes).digest("hex"), sum, name); if (name.endsWith(".js")) assert.doesNotMatch(bytes.toString("latin1"), /sendBeacon|new WebSocket|EventSource|posthog|segment\.io|sentry\.io|google-analytics/i, name); }
   assert.match(JSON.stringify(manifest), /2\.46\.0/); assert.match(readFileSync(new URL("LICENSE", folder), "utf8"), /Apache License/); assert.doesNotMatch(read("app.js"), /^import .*docxedit/m);
 });
+
+test("a Word file becomes a PDF by printing it", () => {
+  for (const ask of ["turn a word file into a pdf", "convert a word document to pdf", "word to pdf", "can you make a pdf from my word document"]) assert.deepEqual(parseWriterRequest(ask), { out: true }, ask);
+  assert.deepEqual(parseWriterRequest("turn the word file into a pdf", { here: true }), { out: true, here: true });
+  assert.match(writerAnswer({ out: true }), /press Print/); assert.match(writerAnswer({ out: true }, { phone: true }), /can't make a PDF on the phone/);
+  assert.deepEqual(parseWriterRequest("turn a pdf into word"), { pdf: true });
+});
