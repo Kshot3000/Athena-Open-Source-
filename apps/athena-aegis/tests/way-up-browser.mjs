@@ -27,6 +27,8 @@ const gesture = page => page.evaluate(async () => { const { goBack } = await imp
   // The six that keep a list of what she made share one bar.
   const shared = await page.evaluate(() => [...document.querySelectorAll(".jobs .view-up")].map(node => node.closest("dialog").id)); assert.equal(shared.length, 6);
   for (const id of shared) {
+    // A page's code is read when it is first opened the way an owner opens it (FAST-START-1).
+    await page.evaluate(id => { const button = document.getElementById(`nav-${id}`); button.hidden = false; button.click(); }, id); await page.waitForSelector(`#${id}[open]`); await page.evaluate(id => document.getElementById(id).close(), id);
     const listed = await page.evaluate(id => { const view = document.getElementById(id); view.showModal(); view.dataset.picked = "false"; return view.open; }, id); assert.ok(listed);
     assert.deepEqual((await arrows(page, id)).map(one => one.up), [false], id);
     await page.evaluate(id => { document.getElementById(id).dataset.picked = "true"; }, id);
