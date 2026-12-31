@@ -35,7 +35,7 @@ It needs one download, "Other languages, for the translator" (375 MB), besides h
 
 Asked in the chat, this needs no translator screen (SAY-IN-1).
 
-- **What people ask most is answered at once**, without her model: 97 phrases and words in Spanish, French, Italian, Portuguese, German, Dutch, Japanese, Chinese, Korean, Russian, Arabic and Hindi, each with how to say it. They are the phrases of the language courses (`ui/lesson-phrases.mjs`) and the words in `ui/say-in-words.mjs`. An AI wrote them, and no native speaker has read them.
+- **What people ask most is answered at once**, without her model: 102 phrases and words, and "count to ten", in Spanish, French, Italian, Portuguese, German, Dutch, Japanese, Chinese, Korean, Russian, Arabic and Hindi, each with how to say it. They are the phrases of the language courses (`ui/lesson-phrases.mjs`) and the words in `ui/say-in-words.mjs`. An AI wrote them, and no native speaker has read them.
 - "And in French?" and "how do you pronounce that" go with the question before. "What does gracias mean" works the other way round; an English word goes to the dictionary first.
 - **Hear it** and **Slower** stand under an answer in Spanish, French, Italian or Portuguese. **Listen** says those words in their own language too. For the other languages she says that the words are on the screen; she never reads them with English sounds.
 - **Anything else goes to her model**, which is asked for the words and nothing more. Asked how they sound, the 4B made it up, so she does not write that. In languages the app holds no phrases of, such as Greek, she can be wrong: the 4B gave "good morning" for "cheers".

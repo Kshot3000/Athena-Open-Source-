@@ -310,6 +310,11 @@ together with that question, after the chat, instead of in her instructions;
 that changes how her small model sees her notes and needs its own evaluation
 with the real model first.
 
+In the middle of plain talk no line of another chat comes in any more
+(TALK-STEADY-1). "I miss him already", said about a boyfriend, brought back "I
+had to put my dog down this morning" from the chat before: 34 s of reading, and
+the wrong "him". The first line of a chat still calls them up.
+
 For new work: anything that differs from question to question belongs at the
 end of a request, with the question. Whatever stands in her instructions has
 to stay word for word the same between questions, or every answer on a PC

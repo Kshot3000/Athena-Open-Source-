@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TRACK_KEY, TRACK_LIMITS, answerTrack, asTable, createTrack, daily, parseTrackRequest, readQuick, readTrack, sortOf, urgent, waterTotal } from "../ui/track.mjs";
+import { TRACK_KEY, TRACK_LIMITS, answerTrack, asTable, charted, chartedName, createTrack, daily, parseTrackRequest, readQuick, readTrack, sortOf, urgent, waterTotal } from "../ui/track.mjs";
 import { pastDay, periodOf } from "../ui/track-words.mjs";
 import { steps } from "../ui/track-view.mjs";
 import { isPrivate } from "../ui/athena-brief.mjs";
@@ -196,4 +196,18 @@ test("how the spending goes", () => {
 
 test("Privacy counts a budget that is alone in the log", () => {
   const { say, storage } = chat(); say("set a grocery budget of $400 a month"); assert.equal(countKept(KEPT.find(kind => kind.id === "track"), storage), 1);
+});
+
+test("what is counted: push-ups, squats and the like", () => {
+  assert.deepEqual(rows("I did 30 pushups today"), ["exercise 30 reps push-ups"]); assert.deepEqual(rows("I did twenty sit ups today"), ["exercise 20 reps sit-ups"]);
+  // In passing, with no day: nothing is kept.
+  assert.equal(rows("I did 30 pushups"), null);
+  const { say: told } = chat(); assert.match(told("I did 30 pushups today"), /30 push-ups/); told("I did 25 push ups today"); told("I did 40 squats today");
+  assert.match(told("how many pushups did I do today"), /^55 push-ups/); assert.match(told("and squats"), /^40 squats/); assert.match(told("how many burpees did I do this week"), /burpees/); assert.match(told("what exercise did I do today"), /55 push-ups.* and 40 squats/);
+});
+
+test("the bars show one kind of move, never push-ups and squats together", () => {
+  const { book, say } = chat(); for (const said of ["I did 30 pushups today", "I did 25 pushups yesterday", "I did 40 squats today", "I ran 3 miles today"]) say(said);
+  const rows = book.of("exercise"); assert.equal(charted("exercise", rows).text, "push-ups"); assert.equal(chartedName("exercise", rows), "Push-ups"); assert.deepEqual(daily(book, "exercise", 3, NOW).map(d => d.value), [null, 25, 30]);
+  const alone = chat(); alone.say("I ran 3 miles today"); assert.equal(chartedName("exercise", alone.book.of("exercise")), ""); assert.deepEqual(daily(alone.book, "exercise", 2, NOW).map(d => d.value), [null, 3]);
 });

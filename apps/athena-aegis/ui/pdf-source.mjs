@@ -58,6 +58,9 @@ const ASKS = [
   ["unlock", `(?:unlock|remove the password (?:from|on|of)|take the password off(?: of)?|get the password off(?: of)?) ${ONE}`],
   ...guard(ONE).map(words => ["guard", words]), ["guard", "(?:pdf (?:password(?: protection)?|encryption|locker)|password[- ]?protected pdf)"],
   ...number(ONE).map(words => ["number", words]), ["number", `(?:page numbers|pdf page numbers|page numbering)(?: (?:on|in|for|to) ${ONE})?`],
+  ["pages", `(?:rotate|turn|flip|straighten|delete|remove|take out|move|reorder|rearrange|swap|extract|sort) ${ANY}pdf pages?(?: (?:around|over|upright|sideways|the right way up))?`],
+  // Not hers to do: said plainly, with the way that works.
+  ["pictures", `(?:turn|convert|change|make|save|export|get) (?:${PART} ${IN} )?(?:${ONE}|${ANY}pdf pages?) (?:in(?:to)?|to|as) ${PICTURES}`], ["pictures", "pdf (?:to|into) (?:an? )?(?:photos?|pictures?|images?|jpe?gs?|pngs?)(?: converter)?"],
   ["", `(?:open|show(?: me)?|go to|pull up|start|use) (?:the |your |my )?(?:pdf (?:pages?|editor|tools?|page|maker|screen)|pdf)`], ["", "pdf (?:pages|editor|tools?)"],
 ].map(([task, words]) => [task, new RegExp(`^${words}$`, "i")]);
 // The five other languages of the app, in their short forms.
@@ -117,6 +120,7 @@ export const pdfAnswer = (task, here = false) => here ? ({
   guard: "Your PDF is on the page. Type the password there twice and save a locked copy. Yours stays as it is.",
   number: "Your PDF is on the page. Choose where the numbers stand, then save it as a new file. Yours stays as it is.",
 })[task] ?? "Your PDF is open on the page. What you save there is a new file, so yours stays as it is." : ({
+  pictures: "I can't save the pages of a PDF as pictures. You can take a picture of a page yourself: open the PDF, and on a PC press Windows + Shift + S and drag over the page. On a phone, take a screenshot.",
   smaller: "Here is the page. Choose the PDF, and I show you how small it can get before you save it.",
   join: "Here is the page. Choose the PDFs and photos that belong together, put the pages in order, and save them as one.",
   photos: "Here is the page. Choose your photos, put them in order, and save them as one PDF.",

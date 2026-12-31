@@ -29,6 +29,7 @@ After an answer about a list, the next sentence can be short.
 - "It" and "that" are what she just named: "Is the milk on there?", then "Take it off". "Make that 3", "I meant oat milk", "Cross it off", "Move it to my to-do list".
 - "Is butter on my list?" gets "No, butter is not on your shopping list. Shall I put it there?" Say yes, or press **Put it there**.
 - When two things fit ("Remove milk", with oat milk and almond milk), each of them is a button under her question.
+- Right under a packing list she wrote, "add sunscreen" or "you forgot sunscreen" keeps the whole list with that on it, and nothing lands on the shopping list (LIST-PACK-1). "Make it a list" keeps what she wrote as it is.
 - "Make a list" asks for its name. Then say the things one after another, and "that's all" at the end.
 - "What should I do first?" after your to-do list names the first thing on it.
 - A list emptied by mistake comes back with **Put it back**.

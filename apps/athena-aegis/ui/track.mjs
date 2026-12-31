@@ -16,7 +16,7 @@ import { bodyFacts } from "./body-facts.mjs";
 import { isFood, isGrocery } from "./list-aisles.mjs";
 import { parseSpending } from "./spend-words.mjs";
 import { parseTrackTalk } from "./track-talk.mjs";
-import { capital, dateWords, dayStart, isWeight, moneyOf, moveOf, parseTrackRequest as parseEntry, periodOf, toMl, weekStart, withoutDay } from "./track-words.mjs";
+import { COUNTED, capital, dateWords, dayStart, isWeight, moneyOf, moveOf, parseTrackRequest as parseEntry, periodOf, toMl, weekStart, withoutDay } from "./track-words.mjs";
 
 /** What is asked of her log, or null: a budget first (spend-words.mjs), then the rest (track-words.mjs), then,
  *  with the log at hand as `book`, what is short or said in passing (track-talk.mjs). */
@@ -24,7 +24,8 @@ export const parseTrackRequest = (said, now = new Date(), more = {}) => parseSpe
 export const TRACK_KEY = "athena.track.v1";
 export const TRACK_LIMITS = Object.freeze({ items: 6000, text: 80, journal: 6000, said: 12, limits: 30 });
 export const TRACKED = Object.freeze(["money", "water", "weight", "pressure", "sugar", "medicine", "sleep", "exercise", "journal"]);
-const UNITS = Object.freeze({ money: ["$", "€", "£"], water: ["glass", "cup", "bottle", "oz", "ml", "liter"], weight: ["lb", "kg"], pressure: [""], sugar: ["mg/dL", "mmol/L"], medicine: [""], sleep: ["h"], exercise: ["min", "mi", "km", "steps"], journal: [""] });
+const COUNTS = new Set(Object.keys(COUNTED));
+const UNITS = Object.freeze({ money: ["$", "€", "£"], water: ["glass", "cup", "bottle", "oz", "ml", "liter"], weight: ["lb", "kg"], pressure: [""], sugar: ["mg/dL", "mmol/L"], medicine: [""], sleep: ["h"], exercise: ["min", "mi", "km", "steps", "reps"], journal: [""] });
 
 // ---- what is kept ----
 const isTime = value => Number.isFinite(value) && value > 0 && value < 8e15;
@@ -107,6 +108,7 @@ export function amount(item) {
   if (item.kind === "sugar") return `${number(item.value)} ${item.unit}`;
   if (item.kind === "sleep") return hours(item.value);
   if (item.unit === "steps") return `${number(item.value)} steps`;
+  if (item.unit === "reps") return `${number(item.value)} ${item.value === 1 ? item.text.replace(/(ch)?es$|s$/, "$1") : item.text}`;
   if (item.kind === "exercise" && item.unit === "min") return item.value >= 60 ? hours(item.value / 60) : many(item.value, "minute");
   return MEASURE[item.unit] ? many(item.value, ...MEASURE[item.unit]) : item.text;
 }
@@ -153,7 +155,7 @@ export function waterTotal(rows) {
   const units = new Set(rows.map(r => r.unit)), sum = rows.reduce((all, r) => all + r.value, 0); if (units.size === 1) return amount({ ...rows[0], value: sum });
   const ml = rows.reduce((all, r) => all + toMl(r), 0); return units.has("ml") || units.has("liter") ? `about ${number(ml / 1000)} liters` : `about ${Math.round(ml / 29.5735)} ounces`;
 }
-export function moveTotal(rows) { const sums = new Map(); for (const row of rows) sums.set(row.unit, (sums.get(row.unit) ?? 0) + row.value); return andList([...sums].map(([unit, value]) => amount({ kind: "exercise", unit, value: Math.round(value * 100) / 100 }))); }
+export function moveTotal(rows) { const sums = new Map(); for (const row of rows) { const of = row.unit === "reps" ? row.text : row.unit; sums.set(of, (sums.get(of) ?? 0) + row.value); } return andList([...sums].map(([unit, value]) => amount({ kind: "exercise", ...(COUNTS.has(unit) ? { unit: "reps", text: unit } : { unit }), value: Math.round(value * 100) / 100 }))); }
 const inUnit = (item, unit) => item.unit === unit ? item.value : unit === "kg" ? item.value * .45359237 : item.value / .45359237;
 const perSugar = (item, unit) => item.unit === unit ? item.value : unit === "mg/dL" ? item.value * 18.018 : item.value / 18.018;
 const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
@@ -178,7 +180,7 @@ export function urgent(item, now = new Date()) {
   return "";
 }
 /** How it reads in a list: "$12 for lunch". */
-export const line = item => item.kind === "money" ? `${amount(item)}${item.text ? ` for ${item.text}` : ""}` : item.kind === "exercise" ? `${amount(item)}${item.unit === "steps" ? "" : `, ${item.text}`}` : item.kind === "medicine" ? item.text : item.kind === "journal" ? item.text : amount(item);
+export const line = item => item.kind === "money" ? `${amount(item)}${item.text ? ` for ${item.text}` : ""}` : item.kind === "exercise" ? `${amount(item)}${["steps", "reps"].includes(item.unit) ? "" : `, ${item.text}`}` : item.kind === "medicine" ? item.text : item.kind === "journal" ? item.text : amount(item);
 
 /** What an entry is called when it is taken out or put back: "$12 for lunch", "1 glass of water". */
 const named = item => item.kind === "journal" ? "what you wrote in your journal" : item.kind === "medicine" ? `your ${item.text}` : item.kind === "water" || item.kind === "sleep" ? `${amount(item)} of ${item.kind}` : line(item);
@@ -278,7 +280,7 @@ function kept(rows, book, now) {
   }
 }
 function look(request, book, now) {
-  const { kind, period, what = "" } = request, all = book.of(kind), said = period ? ` ${period.words}` : "", hint = `Say “${HINTS[kind]}”, and I write it down.`;
+  const { kind, period, what = "" } = request, all = book.of(kind), said = period ? ` ${period.words}` : "", hint = `Say “${COUNTS.has(what) ? `I did 30 ${what} today` : HINTS[kind]}”, and I write it down.`;
   // She may have been told in the chat, or remember it. Her model can answer that.
   if (!all.length && !period) return kind === "journal" || request.last || request.shown ? { reply: `You have not told me about ${NOT_YET[kind]} yet. ${hint}` } : null;
   if (!all.length) return { reply: `Nothing is written down yet about ${NOT_YET[kind].replace(/^(?:any|a) /, "")}. ${hint}` };
@@ -318,10 +320,10 @@ function look(request, book, now) {
     return { reply: `Yes, you told me you took your ${what}${said} at ${andList(rows.map(r => clock(r.at)))}.` };
   }
   if (kind === "exercise" && what) rows = rows.filter(row => row.text === what);
-  if (!rows.length) return { reply: `Nothing is written down about ${kind === "exercise" && what ? what === "steps" ? "steps" : `a ${what}` : NOT_YET[kind].replace(/^(?:any|a) /, "")}${said}.` };
+  if (!rows.length) return { reply: `Nothing is written down about ${kind === "exercise" && what ? what === "steps" || COUNTS.has(what) ? what : `a ${what}` : NOT_YET[kind].replace(/^(?:any|a) /, "")}${said}.` };
   const end = rows.at(-1), days = new Set(rows.map(r => dayStart(r.at).getTime())).size, where = period ? said : "";
   if (kind === "water") return { reply: `${capital(waterTotal(rows))} of water${where}.${request.enough ? " I only count it: how much is enough differs from person to person." : ""}${days > 1 ? ` That is over ${days} days.` : ""}` };
-  if (kind === "exercise") return { reply: `${capital(moveTotal(rows))}${what && what !== "steps" ? ` (${what})` : ""}${period ? where : ` since ${dateWords(rows[0].at)}`}${rows.length > 1 ? `, ${rows.length} times` : ""}.` };
+  if (kind === "exercise") return { reply: `${capital(moveTotal(rows))}${what && what !== "steps" && !COUNTS.has(what) ? ` (${what})` : ""}${period ? where : ` since ${dateWords(rows[0].at)}`}${rows.length > 1 ? `, ${rows.length} times` : ""}.` };
   if (kind === "sleep") { const sum = rows.reduce((a, r) => a + r.value, 0); return { reply: days === 1 ? `${capital(hours(sum))} of sleep, ${period ? period.words : dayWords(end.at, now)}.` : `${capital(hours(sum / days))} of sleep a night${where}, over the ${days} nights you told me about.` }; }
   if (request.change) {
     if (rows.length < 2) return { reply: `There is only one weight${where}: ${amount(end)}, ${dayWords(end.at, now)}. With a second one I can compare.` };
@@ -392,10 +394,19 @@ export function readQuick(kind, text, now = new Date(), elsewhere = false) {
   return null;
 }
 /** One value a day for the last days: sums for what adds up, the mean for what is measured. */
+/** What a move is counted in: push-ups are no squats, miles are no minutes. */
+const movedIn = row => row.unit === "reps" ? row.text : row.unit;
+/** The entry whose like the bars show: what was done on the most days, and of two the newer one. */
+export function charted(kind, rows) {
+  if (kind !== "exercise" || !rows.length) return rows.at(-1); const on = new Map();
+  for (const row of rows) { const key = movedIn(row), held = on.get(key) ?? { days: new Set() }; held.days.add(+dayStart(row.at)); held.row = row; on.set(key, held); }
+  return [...on.values()].sort((a, b) => b.days.size - a.days.size || b.row.at - a.row.at)[0].row;
+}
+export const chartedName = (kind, rows) => kind === "exercise" && new Set(rows.map(movedIn)).size > 1 ? { min: "Minutes", mi: "Miles", km: "Kilometers", steps: "Steps" }[charted(kind, rows).unit] ?? capital(charted(kind, rows).text) : "";
 export function daily(book, kind, days, now = new Date()) {
-  const from = dayStart(now, 1 - days), rows = book.of(kind, from.getTime()), newest = rows.at(-1);
+  const from = dayStart(now, 1 - days), rows = book.of(kind, from.getTime()), newest = charted(kind, rows);
   return Array.from({ length: days }, (_, i) => {
-    const start = dayStart(from, i), own = rows.filter(r => r.at >= start.getTime() && r.at < dayStart(start, 1).getTime() && (kind !== "money" && kind !== "exercise" || r.unit === newest.unit)), at = start.getTime();
+    const start = dayStart(from, i), own = rows.filter(r => r.at >= start.getTime() && r.at < dayStart(start, 1).getTime() && (kind === "exercise" ? movedIn(r) === movedIn(newest) : kind !== "money" || r.unit === newest.unit)), at = start.getTime();
     if (!own.length) return { at, value: null };
     if (kind === "weight") return { at, value: mean(own.map(r => inUnit(r, newest.unit))) }; if (kind === "sugar") return { at, value: mean(own.map(r => perSugar(r, newest.unit))) };
     if (kind === "pressure") return { at, value: mean(own.map(r => r.value)), low: mean(own.map(r => r.low)) };

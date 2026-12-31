@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { linesOf } from "../ui/list-from-answer.mjs";
-import { LISTS_KEY, LIST_LIMITS, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest, readLists } from "../ui/lists.mjs";
+import { LISTS_KEY, LIST_LIMITS, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, packedToo, parseListAsk, parseListRequest, readLists } from "../ui/lists.mjs";
 import { aisleOf, apart, isGrocery, AISLES } from "../ui/list-aisles.mjs";
 import { noAmount, sameThing, splitItems, stems } from "../ui/list-words.mjs";
 import { starsOf } from "../ui/lists-view.mjs";
@@ -198,4 +198,15 @@ test("told in passing that something is bought, whatever list it is on", () => {
   // The same thing on both: the shop comes first. And what stands on no list is only talk.
   say("add batteries to my shopping list"); say("add batteries to my to-do list"); assert.match(say("got the batteries"), /shopping list/);
   for (const talk of ["got a new job", "got the flu", "I got the joke", "bought a house"]) assert.equal(say(talk), null, talk);
+});
+
+test("one more thing for the packing list she just wrote", () => {
+  const question = "make me a packing list for Rome", answer = "**To wear**\n\n- 3 tops\n- 2 pairs of pants\n- comfortable shoes", chat = [{ role: "user", content: question }, { role: "assistant", content: answer }], ask = said => packedToo(said, chat);
+  for (const said of ["add sunscreen", "add sunscreen to it", "and sunscreen", "you forgot sunscreen", "don't forget sunscreen", "add sunscreen to the list"]) assert.deepEqual(ask(said)?.plus, ["sunscreen"], said);
+  for (const said of ["add milk to my shopping list", "add a reminder to call mom", "and what about shoes", "thanks", "and how cold is it there", "add lunch to my calendar"]) assert.equal(ask(said), null, said);
+  assert.equal(packedToo("add milk", [{ role: "user", content: "hello" }, chat[1]]), null); assert.equal(packedToo("add milk", []), null);
+  const book = createLists(), got = answerList(ask("add sunscreen"), book, { question, answer }); assert.match(got.reply, /^I started a list called Packing for Rome.*sunscreen/i); assert.equal(book.open(got.list).length, 4);
+  // "Make it a list" takes her answer; an answer with no list in it goes on to her.
+  assert.equal(answerList(parseListAsk("make it a list"), createLists(), { question, answer })?.reply.includes("Packing for Rome"), true); assert.equal(answerList(parseListAsk("make it a list"), createLists(), { question: "why is the sky blue", answer: "Because of the air." }), null);
+  assert.equal(parseListAsk("make it a numbered list"), null);
 });

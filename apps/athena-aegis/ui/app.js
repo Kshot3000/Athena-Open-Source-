@@ -65,7 +65,7 @@ import { isClock, isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
-import { asksWhatToDo, dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply } from "./reminder-day.mjs";
+import { asksWhatToDo, dueReply, dueRows, followLists, followWords, missReply, missedReply, nearItem, parseDoneAsk, parseDueAsk, remindersReply, whenOfThing } from "./reminder-day.mjs";
 import { newWords, parseMendAsk, planOff } from "./reminder-mend.mjs";
 import { briefingApart, parseBriefingAsk, planBriefing } from "./briefing-talk.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, refuseWords, toldText } from "./reminder-moves.mjs";
@@ -78,6 +78,7 @@ import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer
 import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
+import { notAgain } from "./not-again.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { createOwnWindow } from "./own-window.mjs";
@@ -170,7 +171,7 @@ import { BACK_LABEL, asksBack, difference, restored } from "./take-back.mjs";
 import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } from "./calendar-change.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
-import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
+import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, packedToo, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
 import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, onlyIngredients, recipeSays, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
@@ -1190,7 +1191,7 @@ function onStreamEvent(thread,id,event){
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft=state.progress.raw="";dropEarly(early);beginEarly(early);}
   // SOUND-AMOUNTS-1: a recipe is shown, and read aloud, without salt or pepper by the cup from its first letter on.
-  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else state.progress.draft+=event.text;olympus.beat();readEarly();}
+  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else if(state.progress.before){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=notAgain(state.progress.raw,state.progress.before,{done:false});}else state.progress.draft+=event.text;olympus.beat();readEarly();}
   // No frame is drawn while this window is minimized; the bar needs none.
   quickAsk.sync();
   if(state.progressFrame)return;
@@ -3299,7 +3300,7 @@ const answeredHere=ask=>parseQuickRequest(ask,new Date(),"",[])?.answer??!!(pars
 /** FOLLOW-ON-1: what a short second sentence can lean on. After a calendar answer "it" is the entry. */
 function followHere(){
   const lately=reminderLately(),open=openReminders(),ids=lately?.told?[]:lately?.ids??[];
-  return {open,lately,just:ids.length===1?open.find(r=>r.id===ids[0])??null:null,routine:!!routineLately(),notes:childHere?[]:state.memory};
+  return {open,lately,just:ids.length===1?open.find(r=>r.id===ids[0])??null:null,routine:!!routineLately(),again:routineLately()?.kind==="say"?routineLately():null,notes:childHere?[]:state.memory};
 }
 /** The one reminder her last answer was about, set or just told. */
 function justSpoken(){
@@ -5728,6 +5729,7 @@ function dayRows(span,now){
   const repeats=state.routines.filter(r=>r.kind==="say").map(r=>({text:r.text,when:whenWords(r),times:nextTimes(r,now,Math.max(1,Math.min(200,r.times.length*(Math.ceil((span.to-now)/864e5)+1))))}));
   return dueRows(state.reminders,repeats,span,now);
 }
+const whenKept=text=>{const ask=whenOfThing(text,{open:state.reminders,repeats:state.routines.filter(r=>r.kind==="say")});return ask&&!parseCalendarAsk(text,new Date(),book.events())?ask:"";};
 const doneSaid=text=>parseDoneAsk(text,{now:new Date(),open:state.reminders,repeats:state.routines.filter(r=>r.kind==="say"),lately:reminderLately()});
 /** What is due, and the reminders of one day. What she told in the last day is read from the chats. */
 function handleDueRequest(request,content,t,options={}){
@@ -5831,7 +5833,7 @@ async function calendarReply(request,message){
   if(request.do==="find")return found.slice(0,3).map(e=>e.every?`${eventWords({...e,one:false},now)}. The next one is ${dayName(e.start,now)}.`:`${eventWords(e,now)}.`).join(" ")+missed;
   if(found.length>1&&found[0].id.split("|")[2]!==found[1].id.split("|")[2]||found.length>1&&found[0].source==="own"){calendarOpen.set(message,{pick:found.slice(0,6),request:{...request,what:undefined,day:undefined,span:undefined,at:undefined}});return `I found more than one. Which do you mean?\n${found.slice(0,6).map(e=>`- ${eventWords(e,now)}`).join("\n")}`;}
   const event=found[0],fixed=fixedReason(event);if(fixed)return `${event.title} can't be changed here. ${fixed}`;
-  if(request.do==="ask"){calendarOpen.set(message,{move:{event},whole:event.allDay});return `When should it be? Now it is ${eventWords(event,now)}.`;}
+  if(request.do==="ask"){calendarOpen.set(message,{move:{event},whole:event.allDay,...(request.cant?{cant:true}:{})});return request.cant?`${eventWords(event,now)}. Tell me a new time and I will move it, or say “cancel it”.`:`When should it be? Now it is ${eventWords(event,now)}.`;}
   const named=request.do==="name",when=request.do==="drop"?null:named?{start:event.start,end:event.end,allDay:event.allDay}:request.when?movedTo(event,request.when):changedTime(event,request),words={title:request.title??event.title,place:request.place??event.place};
   if(request.do==="move"&&!when)return event.allDay?`${event.title} is there all day. Say “at 3” to give it an hour.`:"That would leave no time for it.";
   if(request.do==="move"&&+when.start===+event.start&&+when.end===+event.end&&when.allDay===event.allDay){if(event.source==="own")calendarAbout.set(message,event.id);return `That is how it is on your calendar: ${eventWords(event,now)}.`;}
@@ -6310,6 +6312,8 @@ async function sendMessage(options={}){
   // PLAIN-WISH-1: "I need to focus for 25 minutes" and "count down to New Year" name no tool, and one of them does it.
   const wished=language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
   if(goes?.ask||wished)said=goes?.ask||wished;
+  // REMIND-WHEN-1: "when do I call the dentist" and "when is trash day": a reminder says it, unless the calendar does.
+  else if(language==="en"&&/^\W*(?:\w+,? ){0,2}(?:when|what (?:time|day))\b/i.test(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!childHere&&!current()?.about)said=whenKept(said)||said;
   else if(heard&&language==="en")said=withoutRunUp(said);
   // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
   // lists. Anything else is a question about them, or a change to them.
@@ -6400,7 +6404,7 @@ async function sendMessage(options={}){
   // PDF-WORD-1: "turn this PDF into Word" takes the one in this chat. "It" means the PDF only right after it was added.
   const writerHere=()=>{const wt=current();return{here:!!wordHere(wt),pdf:pdfHere(wt)?wt.document?.since===wt.messages.length?"new":true:false};};
   const writerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWriterRequest(said,writerHere())??parseWriterRequest(content,writerHere()):null;
-  if(writerWish){const wt=current();if(wt){const held=writerWish.here?writerWish.pdf?pdfHere(wt):wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
+  if(writerWish){const wt=current();if(wt){const held=writerWish.here?writerWish.pdf?pdfHere(wt):wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy,phone:platform==="android"}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
   if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
@@ -6531,6 +6535,7 @@ async function sendMessage(options={}){
   const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
   if(lawRequest){const lt=current();if(lt&&await handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
+  if(pdfRequest?.task==="pictures"){const pt=current();if(pt){answerLocally(pt,content,pdfAnswer("pictures"),"pdf",options);return;}}
   if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
   const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
@@ -6602,7 +6607,7 @@ async function sendMessage(options={}){
   // "What should I do now", in the middle of talking something over with her, is about that.
   const span=dueAsk?.span??{from:new Date(),to:new Date(new Date().setHours(24,0,0,0))},lastSaid=current()?.messages.at(-1),openDay=plainAsk&&asksWhatToDo(said)&&(!dueAsk&&lastSaid?.role==="assistant"&&!lastSaid.source||!lists.open(TODO).length&&!book.links.length&&!dayRows(span,new Date()).length&&(childHere||!book.events(span.from,span.to).length));
   if(dueAsk&&!openDay&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
-  const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
+  const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?packedToo(said,current()?.messages??[])??parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -6706,7 +6711,7 @@ async function sendMessage(options={}){
   const ownOk=!task&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const talkAsk=ownOk?parseTalkAsk(said):null;
   if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
-  const ownHow=ownOk?parseOwnHowTo(said):null;
+  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=howAsk?.id==="name-song"&&music.player.song?null:howAsk;
   if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   const inWindows=!task&&onPc()&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const settingsRequest=inWindows?parseSettingsPage(said)??(opensThat(said)?settingsFor.get(current()?.messages.at(-1)):null):null;
@@ -6888,7 +6893,11 @@ async function sendMessage(options={}){
     state.busy=true;
     try{score=await meaning.ask(question);}finally{state.busy=false;}
   }
-  const recalled=state.earlier.on&&!about&&mode==="athena"?sentEarlier=steadyEarlier(pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}),sentEarlier,state.statements,{threadId:t.id,notes:state.memory}):[];
+  const ownLines=baseMessages.filter(m=>m.role==="user").map(m=>m.content);
+  // TALK-STEADY-1: in the middle of plain talk no other chat is called up. "I miss him already", about a boyfriend, brought back the line
+  // about the dog, and made her read everything again (34 s on a PC without a graphics card).
+  const midTalk=ownLines.length>0&&justTalking(content,ownLines);
+  const recalled=state.earlier.on&&!about&&mode==="athena"?sentEarlier=steadyEarlier(midTalk?[]:pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}),sentEarlier,state.statements,{threadId:t.id,notes:state.memory}):[];
   // DOCS-READ-1: the parts of an attached document that fit this question go
   // to the model only. The owner's message stays as they wrote it.
   const attached=!task&&!about&&t.document,documents=[],skill=!task&&!about&&t.skill,way=skill?skillForModel(skill):"";
@@ -6921,7 +6930,8 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const talks=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&platform!=="android"&&mode==="athena"&&justTalking(content,baseMessages.filter(m=>m.role==="user").map(m=>m.content));
+  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(content,ownLines);
+  const talks=chatty&&platform!=="android";
   if(talks)plan.messages=withTalkNote(plan.messages,question);
   const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
@@ -6945,7 +6955,10 @@ async function sendMessage(options={}){
   t.draft="";
   startProgress(t,mode);
   // BOXES-1: tick boxes that were asked for are there, also while she writes.
-  state.progress.draft="";state.progress.recipe=recipeAsked;const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
+  state.progress.draft="";state.progress.recipe=recipeAsked;
+  // NOT-AGAIN-1: what she said in her last three answers, for plain talk.
+  const lately=state.progress.before=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
+  const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
   let reading=null;
@@ -7089,6 +7102,7 @@ async function sendMessage(options={}){
         {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
       if(!answer||id!==state.requestSeq)return;
     }
+    if(chatty&&!answer.tool_call&&answer.content)answer={...answer,content:notAgain(answer.content,lately)};
     // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
     if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
       onStreamEvent(t,id,{kind:"reset"});

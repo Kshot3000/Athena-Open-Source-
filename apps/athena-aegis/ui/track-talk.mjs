@@ -8,7 +8,7 @@
  * owner who has written down a weight before, so each of these looks into the
  * `book` first. What names a price or a purchase ("bought milk for $4") needs no such habit.
  */
-import { EXERCISE, FAR, LB, LOG, NUMBER, PAID, fits, isWeight, moneyOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
+import { EXERCISE, FAR, LB, LOG, NUMBER, PAID, REPS, fits, isWeight, moneyOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
 
 const rule = source => new RegExp(source, "i"), DAY = 86_400_000;
 const W = "(.{1,60}?)", DID = "(?:(?:i|we)(?:'ve| have)? )?(?:just |also |only )*", ABOUT = "(?:only |just |about |around |like |almost |nearly |maybe )*";
@@ -78,6 +78,7 @@ function sleep(text, { uses }) {
 function exercise(text, { uses }) {
   if (!uses("exercise")) return "";
   let hit = rule(`^${DID}(?:walked|took|did|got(?: in)?|hit) ${ABOUT}(${NUMBER}) steps$`).exec(text); if (hit) return `log ${hit[1]} steps`;
+  hit = rule(`^${DID}(?:did|got(?: in)?|finished|knocked out) ${ABOUT}(${NUMBER}) (?:more )?(${REPS})$`).exec(text); if (hit) return `log ${hit[1]} ${hit[2]}`;
   const far = `(?:${NUMBER}|half an?|an?)[ -]?(?:${FAR})`;
   hit = rule(`^${DID}(${EXERCISE}) (?:for )?${ABOUT}(${far})$`).exec(text); if (hit) return `log ${hit[1]} ${hit[2]}`;
   hit = rule(`^${DID}(?:did|went (?:for|on)|had|finished|got in) (?:an? )?${ABOUT}(${far})(?: of)? (${EXERCISE})$`).exec(text); return hit ? `log ${hit[1]} ${hit[2]}` : "";
