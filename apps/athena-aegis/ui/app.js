@@ -5444,6 +5444,7 @@ const resumeView=createResumeView($("resume"),{resume,save:saveMadeFile,translat
 $("nav-resume").addEventListener("click",()=>{closeMenu();resumeView.open();});
 // INVOICE-1: invoices and estimates, kept on this device. She fills in what the sentence said, by fixed rules.
 const invoices=createInvoices({storage:deviceStorage(),money:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)});
+const invoiceLately=new WeakMap();
 const invoiceView=createInvoiceView($("invoice"),{invoices,save:saveMadeFile,translate:inLanguage,locale:LOCALE,paper:paperFor(navigator.language),moneys:MONEY.map(({code})=>code),ownerName:()=>ownerNameFromNotes(state.memory)??""});
 $("nav-invoice").addEventListener("click",()=>{closeMenu();invoiceView.open();});
 // FLASH-CARDS-1: cards to learn from, and the day each one comes back. Her model writes them when asked to.
@@ -6245,9 +6246,13 @@ async function sendMessage(options={}){
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
   if(resumeWish){const rt=current();if(rt){answerLocally(rt,content,resumeAnswer(resumeWish,{begun:resume.begun}),"resume",options);resumeView.open(resumeWish);return;}}
   // "Show my invoices" on a PC is a file to find, until one was made here.
-  const invoiceHere={here:invoices.begun||platform==="android"};
+  // INVOICE-TALK-1: "he paid" and "add 8% tax" are about the one she spoke of last, or the one on the open page.
+  const invoiceLast=invoiceLately.get(current()?.messages.at(-1)),invoiceHere={here:invoices.begun||platform==="android",book:invoices,lately:invoiceView.isOpen||invoiceLast!==undefined,about:invoiceView.isOpen?invoices.now?.id:invoiceLast};
   const invoiceWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseInvoiceRequest(content,invoiceHere)??parseInvoiceRequest(said,invoiceHere):null;
-  if(invoiceWish){const it=current();if(it){const told=answerInvoice(invoiceWish,invoices,{locale:LOCALE});answerLocally(it,content,told.text,"invoice",options);invoiceView.open(told);return;}}
+  if(invoiceWish){const it=current();if(it){
+    const told=answerInvoice(invoiceWish,invoices,{locale:LOCALE,words:inLanguage,listed:listedNames,fromName:ownerNameFromNotes(state.memory)??""});
+    answerLocally(it,content,told.text,"invoice",options);invoiceLately.set(it.messages.at(-1),told.about??"");
+    if(told.still)invoiceView.refresh();else{invoiceView.open(told);if(told.save&&told.made)void invoiceView.save();}return;}}
   // What her model is asked for is held to a child's limits like any other question.
   // FLASH-TALK-1: "it", "yes" and "undo" are about her last answer, when that was one about flash cards.
   const flashHere={flash,lately:flashLately.get(current()?.messages.at(-1))};

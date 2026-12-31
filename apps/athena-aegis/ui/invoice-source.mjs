@@ -5,14 +5,15 @@
  */
 import { LIMITS } from "./invoice-store.mjs";
 import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
+import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";
 import { numberOf } from "./track-words.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|right now|real quick))*[.?!\s]*$/i;
 const WISH = "(?:(?:can|could|would|will) (?:you|we|i)(?: please)?(?: help me)?(?: to)? |(?:i|we)(?:'d like| would like| want| need| have| wanna)(?: you)? to |help me (?:to )?|let's |let me |please )?";
 const NOUN = "(?:invoice|bill|estimate|price quote|quote|quotation)", LOOKS = "(?:(?:new|quick|simple|professional|proper|nice|short|another|blank|empty) ){0,2}";
-const MAKE = new RegExp(`^(?:${WISH}(?:make|create|write|draft|prepare|start|do|generate|put together|type up|begin|write up|draw up)(?: (?:me|us|up))?|(?:i|we)(?:'d like| would like| want| need)|give me) (?:a |an |my |the |another )?${LOOKS}(?<noun>${NOUN})(?<rest>(?:[ :,]).*)?$`, "i");
-const SEND = new RegExp(`^${WISH}(?:send|give|write|make) (?<to>(?!me\\b|us\\b|it\\b|this\\b|that\\b|the\\b|an? )[^\\d$€£,]{1,60}?) (?:a |an |another )${LOOKS}(?<noun>${NOUN})(?<rest>(?:[ :,]).*)?$`, "i");
+const MAKE = new RegExp(`^(?:${WISH}(?:make|create|write up|draw up|write|draft|prepare|start|do|generate|put together|type up|begin)(?: (?:me|us|up))?|(?:i|we)(?:'d like| would like| want| need)|give me) (?:a |an |my |the |another )?${LOOKS}(?<noun>${NOUN})(?<rest>(?:[ :,]).*)?$`, "i");
+const SEND = new RegExp(`^${WISH}(?:send|give|write|make) (?<to>(?!me\\b|us\\b|it\\b|this\\b|that\\b|the\\b|up\\b|out\\b|an? )[^\\d$€£,]{1,60}?) (?:a |an |another )${LOOKS}(?<noun>${NOUN})(?<rest>(?:[ :,]).*)?$`, "i");
 const VERB = new RegExp(`^${WISH}(?<noun>invoice|bill)(?: to)? (?<to>(?!me\\b|us\\b|it\\b|this\\b|that\\b|them\\b|number\\b|no\\b|for\\b)[^\\d$€£:]{1,60}?)(?<rest>(?: for |, ?(?=\\d|[$€£])|: ?| (?=[$€£\\d])).+)$`, "i");
 const PAGE = /^(?:(?:open|show(?: me)?|start|go to|pull up|use)(?: the| your| my| a| an)? )?(?:invoice|estimate|invoicing) (?:maker|builder|page|tool|creator|editor|generator)$|^\/invoice$/i;
 const SHOW = new RegExp(`^(?:${WISH}(?:open|see|look at|show(?: me)?|pull up|bring up|list|go to|check)) (?:all )?(?:of )?(?:my |the )?(?<open>unpaid |open |outstanding |overdue |late )?(?:invoices|estimates|bills i sent)$|^(?:(?:my|all my) )?(?<open2>unpaid|outstanding|overdue) invoices$|^(?:what|which) invoices (?:are|is) (?:still )?(?:unpaid|open|outstanding|overdue|late|not paid)(?: yet)?$`, "i");
@@ -36,7 +37,7 @@ const TONGUES = [
 const WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety", SPOKEN = `(?:(?:${WORDS}|an?) hundred(?:(?: and)? (?:${WORDS})(?:[ -](?:${WORDS}))?)?|(?:${WORDS})(?:[ -](?:${WORDS}))?)`;
 const FIGURE = `(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,4})?|${SPOKEN})`;
 const CASH = `(?:[$€£] ?${FIGURE}|${FIGURE} ?(?:dollars?|bucks|euros?|quid|[€£$]|pounds?(?! of\\b)))`, BARE = `(?:${CASH}|${FIGURE})`;
-const PER = "(?: each| apiece| a piece| per (?:\\w+)| an hour| a (?:day|week|month|night|visit|session|lesson|yard|room|window|person|head))", UNIT = "hours?|hrs?|days?|weeks?|months?|nights?";
+const PER = "(?: each| apiece| a piece| ?/ ?(?:hour|hr|h|day|week|month|night|visit|yard|room|window|person|piece|each|bag)| per (?:\\w+)| an hour| a (?:day|week|month|night|visit|session|lesson|yard|room|window|person|head))", UNIT = "hours?|hrs?|days?|weeks?|months?|nights?";
 const FORMS = [
   ["count", new RegExp(`^(?<many>half an|${FIGURE}|an?) (?<what>.+?) (?<how>at|@|for) (?<cash>${BARE})(?<per>${PER})?$`, "i")],
   ["count", new RegExp(`^(?<cash>${CASH})(?<per>${PER}) (?:for|x|times) (?<many>half an|${FIGURE}|an?) (?<what>.+)$`, "i")],
@@ -44,6 +45,7 @@ const FORMS = [
   ["count", new RegExp(`^(?<name>\\D+?)(?:,| for|:)? (?<many>half an|${FIGURE}|an?) (?<what>${UNIT}) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "i")],
   ["sum", new RegExp(`^(?<what>.+?)(?:,|:| -)?(?: (?:for|at|is|was|costs?))? (?<cash>${CASH})(?<per>${PER})?$`, "i")],
   ["sum", new RegExp(`^(?:for |at )?(?<cash>${CASH})$`, "i")],
+  ["sum", new RegExp(`^(?<cash>${CASH}) (?!(?:each|per|an?|off|in|more|less|deposit)\\b)(?<what>\\D+)$`, "i")],
 ];
 const HAS_CASH = new RegExp(CASH, "i"), capital = text => text.charAt(0).toUpperCase() + text.slice(1), tidy = text => capital(text.replace(/^(?:some|the|of) /i, "").replace(/[\s,;:]+$/, "").trim());
 const figure = said => { const bare = said.replace(/[$€£]|dollars?|bucks|euros?|quid|pounds?/gi, "").trim(), value = /^half an$/i.test(bare) ? .5 : /^an?$/i.test(bare) ? 1 : numberOf(bare); return Number.isFinite(value) && value > 0 && value < 1e9 ? String(Math.round(value * 1e4) / 1e4) : ""; };
@@ -54,7 +56,7 @@ function lineOf(said) {
     if (kind === "sum") return { what: tidy(got.what ?? ""), many: "", each };
     // "3 hours of gardening for $120" is a price for all of it.
     if (got.how === "for" && !got.per) return HAS_CASH.test(got.cash) ? { what: tidy(/^an?$/i.test(got.many) ? got.what : `${got.many} ${got.what}`), many: "", each } : null;
-    const timed = new RegExp(`^(${UNIT})(?: of (.+))?$`, "i").exec(got.what), many = figure(got.many); if (!many) continue;
+    const timed = new RegExp(`^(${UNIT})(?: (?:of )?(.+))?$`, "i").exec(got.what), many = figure(got.many); if (!many) continue;
     return { what: timed ? `${tidy(got.name ?? timed[2] ?? "Work")}, per ${{ h: "hour", d: "day", w: "week", m: "month", n: "night" }[timed[1][0].toLowerCase()]}` : tidy(got.what), many, each };
   }
   return null;
@@ -62,10 +64,12 @@ function lineOf(said) {
 /** Everything after the name. Nothing said is lost: what is not understood goes in as it was said. */
 export function readWork(said) {
   const parts = said.split(/(,? and |, (?:and )?| plus |; ?)/), whole = []; let open = "";
-  for (let at = 0; at < parts.length; at += 2) { open += parts[at]; if (HAS_CASH.test(open) || new RegExp(` (?:at|@) ${FIGURE}${PER}?$`, "i").test(open)) { whole.push(open); open = ""; } else open += parts[at + 1] ?? ""; }
+  for (let at = 0; at < parts.length; at += 2) { open += parts[at]; if (HAS_CASH.test(open) || new RegExp(` (?:at|@) ${FIGURE}(?:${PER})?$`, "i").test(open)) { whole.push(open); open = ""; } else open += parts[at + 1] ?? ""; }
   if (open) { if (whole.length && !/^\S+ing\b/.test(open)) whole[whole.length - 1] += (parts.length > 1 ? parts.at(-2) : " ") + open; else whole.push(open); }
   return whole.map(part => part.trim()).filter(Boolean).slice(0, LIMITS.lines).map(part => lineOf(part) ?? { what: tidy(part).slice(0, LIMITS.line), many: "", each: "" });
 }
+/** "Two dollars and fifty cents" is $2.50. */
+const COINS = new RegExp(`(${FIGURE}) (dollars?|bucks|euros?|pounds?)(?: and)? (${FIGURE}) (?:cents?|pence)`, "gi");
 const signIn = said => /€|\beuros?\b/i.test(said) ? "€" : /£|\bquid\b|\bpounds\b(?! of)/i.test(said) ? "£" : /\$|\bdollars?\b|\bbucks\b/i.test(said) ? "$" : "";
 const nameOf = said => { const name = said.trim().replace(/^(?:my|our) (?:client|customer|neighbou?r|friend|landlord|tenant|student) (?=\S)/i, "").replace(/[,:]$/, ""); return !name || PEOPLE.test(name) || /^(?:him|her|them|someone|somebody|me|myself|us)$/i.test(name) ? "" : capital(name).slice(0, LIMITS.line); };
 const WHERE = new RegExp(`^(?<to>[^\\d$€£:]{1,60}?)(?:(?: for|,|:) | (?=(?:at |of )?${CASH})| (?=\\d))(?<work>.+)$`, "i"), BEGINS = new RegExp(`^(?:${CASH}|(?:half an|${FIGURE}|an?) \\S+ .*\\b(?:at|for|@) )`, "i");
@@ -80,14 +84,16 @@ function readRest(rest) {
 
 /**
  * @param here an invoice was begun in the app, so "show my invoices" means those and not files on the PC
+ * @param book the store, lately she spoke of invoices last, about the id of the one she spoke of: see invoice-talk.mjs
  * @returns { action: "make", kind, to?, lines?, sign?, send? } | { action: "paid", number? , to? } | { action: "show", open } | { action: "page" } | null
  */
-export function parseInvoiceRequest(content, { here = false } = {}) {
-  const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 400) return null;
+export function parseInvoiceRequest(content, { here = false, book = null, lately = false, about = "" } = {}) {
+  const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").replace(COINS, (all, whole, coin, part) => `${/^e/i.test(coin) ? "€" : /^p/i.test(coin) ? "£" : "$"}${numberOf(whole)}.${String(numberOf(part)).padStart(2, "0")}`).trim(); if (!raw || raw.length > 400) return null;
   const said = raw.replace(START, "").replace(END, ""); if (PAGE.test(said)) return { action: "page" };
+  if (book?.begun || lately && book?.taken.size) { const wish = invoiceTalk(said, { book, lately, about, readWork, signIn, hasCash: text => HAS_CASH.test(text) }); if (wish) return { action: "talk", ...wish }; }
   if (here) {
     const show = SHOW.exec(said); if (show) return { action: "show", open: !!(show.groups.open || show.groups.open2 || /^wh/i.test(said)) }; if (OWED.test(said)) return { action: "show", open: true };
-    for (const form of PAID) { const got = form.exec(said)?.groups; if (got) return got.number ? { action: "paid", number: got.number } : { action: "paid", to: got.to.replace(/^(?:the|my) /i, "") }; }
+    for (const form of PAID) { const got = form.exec(said)?.groups; if (got && !/^(?:has|have|did|is|was|who|when|if)\b/i.test(got.to ?? "")) return got.number ? { action: "paid", number: got.number } : { action: "paid", to: got.to.replace(/^(?:the|my) /i, "") }; }
   }
   for (const tongue of TONGUES) { const got = tongue.exec(said)?.groups; if (got) return { action: "make", kind: "invoice", ...(nameOf(got.to ?? "") && { to: nameOf(got.to) }) }; }
   const verb = VERB.exec(said), send = !verb && SEND.exec(said), made = !verb && !send && MAKE.exec(said), hit = verb || send || made; if (!hit) return null;
@@ -107,20 +113,27 @@ export function owedText(open, locale) {
   return [...sums].map(([money, sum]) => moneyText(sum, money, locale)).join(" + ");
 }
 /** Does what was asked in the store. @returns { text, way: "write" | "all", made? } */
-export function answerInvoice(wish, invoices, { locale = "en-US", today = invoices.today } = {}) {
-  const owed = () => { const open = invoices.unpaid; return !open.length ? "Every invoice is paid." : open.length === 1 ? `One invoice is unpaid: ${owedText(open, locale)}.` : `${open.length} invoices are unpaid: ${owedText(open, locale)}.`; };
-  if (wish.action === "show") return { text: wish.open ? owed() : "Here are your invoices.", way: "all" };
+export function answerInvoice(wish, invoices, { locale = "en-US", today = invoices.today, words = text => text, listed, fromName = "" } = {}) {
+  const cash = one => moneyText(sumsOf(one).total, one.money, locale), called = one => one.to.trim() || words(`${one.kind} ${one.number.trim()}`.trim());
+  const owed = () => { const open = invoices.unpaid; return !open.length ? "Every invoice is paid." : `${open.length === 1 ? "One invoice is" : `${open.length} invoices are`} unpaid: ${owedText(open, locale)}. ${open.length === 1 ? `It is for ${called(open[0])}${invoices.isLate(open[0]) ? ", and it is late" : ""}.` : they(open, { book: invoices, cash, called, words })}`; };
+  if (wish.action === "talk") return answerTalk(wish, invoices, { locale, words, listed, fromName, moneyFor, opened, owed: list => owedText(list, locale) });
+  if (wish.action === "show") return { text: wish.open ? owed() : "Here are your invoices.", way: "all", about: wish.open && invoices.unpaid.length === 1 ? invoices.unpaid[0].id : "" };
   if (wish.action === "page") return { text: invoices.begun ? "Here are your invoices." : "Here is your invoice page. Fill it in and the finished page grows with it. It stays on this device.", way: invoices.begun ? "all" : "write" };
   if (wish.action === "paid") {
     const same = text => String(text).trim().toLowerCase(), open = invoices.unpaid, name = same(wish.to ?? ""), plain = text => same(text).replace(/^0+(?=.)/, "");
     const hits = wish.number ? open.filter(one => plain(one.number) === plain(wish.number)) : open.filter(one => same(one.to) === name) .concat(open.filter(one => same(one.to) !== name && same(one.to).split(/\s+/).includes(name)));
-    if (hits.length === 1) { invoices.change({ paid: today }, hits[0].id); return { text: hits[0].to ? `Invoice ${hits[0].number} for ${hits[0].to} is marked as paid.` : `Invoice ${hits[0].number} is marked as paid.`, way: "all" }; }
+    if (hits.length === 1) { invoices.act(() => invoices.change({ paid: today }, hits[0].id)); return { text: marked(hits[0]), way: "all", about: hits[0].id }; }
     if (hits.length) return { text: "More than one of those is unpaid. Press the one that was paid.", way: "all" };
     return { text: wish.number ? `There is no unpaid invoice ${wish.number}.` : `There is no unpaid invoice for ${wish.to}.`, way: "all" };
   }
   const { kind, to = "", lines = [], sign } = wish, last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
-  const made = invoices.start({ kind, to, lines, ...(money && { money }) }); if (!made) return { text: "There is no room for more invoices. Delete one you no longer need.", way: "all" };
-  const estimate = kind === "estimate", sums = sumsOf(made), sum = hasPrice(made) ? moneyText(sums.total, made.money, locale) : "", all = sums.tax ? "in all, with tax" : "in all", word = estimate ? "estimate" : "invoice";
-  const text = sum ? to ? `Here is the ${word} for ${to}, ${sum} ${all}.` : `Here is the ${word}, ${sum} ${all}.` : to ? `Here is the ${word} for ${to}.` : estimate ? "Here is a new estimate." : "Here is a new invoice.";
-  return { text: `${text} ${wish.send ? "I can't send it from here: save it as a PDF and send that." : sum ? "Check it, then save it as a PDF." : "Fill it in and save it as a PDF."}`, way: "write", made };
+  const made = invoices.act(() => invoices.start({ kind, to, lines, ...(money && { money }) })); if (!made) return { text: "There is no room for more invoices. Delete one you no longer need.", way: "all" };
+  const text = opened(made), sum = hasPrice(made);
+  return { text: `${text} ${wish.send ? "I can't send it from here: save it as a PDF and send that." : sum ? "Check it, then save it as a PDF." : "Fill it in and save it as a PDF."}`, way: "write", made, about: made.id };
+
+  /** "Here is the invoice for Sarah, $120.00 in all." */
+  function opened(made) {
+    const { to } = made, estimate = made.kind === "estimate", sums = sumsOf(made), sum = hasPrice(made) ? moneyText(sums.total, made.money, locale) : "", all = sums.tax ? "in all, with tax" : "in all", word = estimate ? "estimate" : "invoice";
+    return sum ? to ? `Here is the ${word} for ${to}, ${sum} ${all}.` : `Here is the ${word}, ${sum} ${all}.` : to ? `Here is the ${word} for ${to}.` : estimate ? "Here is a new estimate." : "Here is a new invoice.";
+  }
 }

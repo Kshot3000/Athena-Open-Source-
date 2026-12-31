@@ -33,7 +33,7 @@ export const dueDay = invoice => dayAfter(invoice.date, invoice.days);
 
 export function createInvoices({ storage = null, money = "USD", now = () => new Date(), id = () => globalThis.crypto.randomUUID() } = {}) {
   const today = () => dayOf(now()), clean = value => cleaned(value, { today: today(), money });
-  let all = [], at = "";
+  let all = [], at = "", back = null;
   const load = () => { try { const kept = JSON.parse(storage?.getItem(INVOICES_KEY) ?? "null"), seen = new Set(); all = (Array.isArray(kept?.invoices) ? kept.invoices : []).map(clean).filter(one => one.id && !seen.has(one.id) && seen.add(one.id)).slice(0, LIMITS.invoices); at = all.some(one => one.id === kept?.at) ? kept.at : all.at(-1)?.id ?? ""; } catch { all = []; at = ""; } };
   load();
   const find = id => all.find(one => one.id === id) ?? null, before = id => all.filter(one => one.id !== id).at(-1);
@@ -49,6 +49,8 @@ export function createInvoices({ storage = null, money = "USD", now = () => new 
     do { const [, front, digits, end] = /^(.*?)(\d+)(\D*)$/s.exec(next); next = `${front}${String(BigInt(digits) + 1n).padStart(digits.length, "0")}${end}`; } while (taken.has(next));
     return next.slice(0, LIMITS.number);
   }
+  // The owner's name and an empty line are filled in by the page itself, so they are no change of theirs.
+  const essence = one => one ? JSON.stringify({ ...one, from: "", lines: one.lines.filter(lineWritten) }) : "";
   const tidy = () => { all = all.filter(one => one.id === at || !blank(one)); };
   return {
     get list() { return all.filter(one => !blank(one)).reverse(); },
@@ -74,6 +76,19 @@ export function createInvoices({ storage = null, money = "USD", now = () => new 
     pick(id) { if (find(id)) { at = id; tidy(); keep(); } return find(at); },
     remove(id) { const where = all.findIndex(one => one.id === id), [one] = where < 0 ? [] : all.splice(where, 1); if (at === id) at = ""; keep(); return one ? { one, where } : null; },
     putBack({ one, where }) { all.splice(where, 0, one); at = one.id; tidy(); return keep(); },
-    forget() { all = []; at = ""; try { storage?.removeItem(INVOICES_KEY); } catch { /* nothing was kept */ } },
+    /** Does something that "undo that" can take back. */
+    act(run) {
+      const before = all, was = at; all = [...all]; const done = run(), touched = before.map((one, where) => ({ id: one.id, one, where })).filter(({ id, one }) => find(id) !== one && !(blank(one) && !find(id)));
+      for (const { id } of all) if (!before.some(one => one.id === id)) touched.push({ id, one: null }); back = { was, touched: touched.map(each => ({ ...each, then: essence(find(each.id)) })) }; return done;
+    },
+    /** The ids of what "undo that" would bring back as it was. */
+    get taken() { return new Set((back?.touched ?? []).filter(({ one }) => one).map(({ id }) => id)); },
+    /** The id of what is there again, null when there is nothing to take back, false when it was changed since. */
+    undo() {
+      const last = back; back = null; if (!last?.touched.length) return null; if (last.touched.some(({ id, then }) => essence(find(id)) !== then)) return false;
+      for (const { id, one, where } of last.touched) { const here = all.findIndex(other => other.id === id); if (here >= 0) all.splice(here, 1, ...(one ? [one] : [])); else if (one) all.splice(where, 0, one); }
+      const [{ id }] = last.touched; at = [id, last.was, all.at(-1)?.id].find(find) ?? ""; keep(); return at;
+    },
+    forget() { all = []; at = ""; back = null; try { storage?.removeItem(INVOICES_KEY); } catch { /* nothing was kept */ } },
   };
 }

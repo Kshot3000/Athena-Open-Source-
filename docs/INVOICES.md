@@ -5,6 +5,10 @@ Invoices and estimates for anyone who mows lawns, tutors, paints or repairs. Ask
 - "Invoice Sarah for 3 hours of gardening at $40 and 2 bags of soil at $8.25"
 - "Make an estimate for Mrs. Lee for 2 days of painting at $300", "Bill Tom $250 for painting the fence", "Make an invoice"
 - Once there is an invoice: "Who owes me money?", "Show my invoices", "Sarah paid her invoice", "Mark invoice 3 as paid"
+- About one that is there: "Bob paid me", "Has Bob paid?", "How much does Bob owe me?", "Open Bob's invoice", "Delete invoice 3", "Mark invoice 3 as unpaid", "Turn the estimate into an invoice", "Save it as a PDF"
+- What stands on it: "Add $30 for supplies to Bob's invoice", "Take the soil off", "Add 8% tax", "Take 10% off", "Make it 4 hours", "Make it due in 30 days", "It's for Tom, not Bob"
+- "How much have I invoiced this year?", "How much has Bob paid me?", "Which invoices are late?"
+- "Undo that" takes back the last thing she did
 - "Find the invoice from Acme" still looks for a file on the PC
 
 ## How it goes
@@ -17,11 +21,20 @@ Invoices and estimates for anyone who mows lawns, tutors, paints or repairs. Ask
 
 Sums are worked out in whole coins, not with rounding numbers, and tax is taken of the subtotal. Prices are read the way the app's language writes them ("1.250,50" in German).
 
+## Saying it
+
+- A name counts only when an invoice is made out to it. "It", "he" and a bare "add 8% tax" count only right after she spoke of an invoice, or while its page is open.
+- A question never marks anything. When two invoices could be meant, she asks which, and deletes nothing.
+- "Bob paid me $50" on an invoice of $120 leaves it unpaid and says so: part payments are not kept.
+- An invoice that is marked as paid is not changed by a sentence. Mark it as unpaid first.
+- A discount is a line of its own with the sum taken off. It is not worked out again when another line comes later.
+- "Undo that" reaches back one step and until Athena closes, and leaves alone what was changed on the page since.
+
 ## Limits
 
 - She does not send it and takes no payments. Save the PDF and send that.
 - One tax for the whole invoice, added on top. What an invoice must say differs by country; the page does not check that.
-- Prices in a sentence are read in English. The other languages of the app open the page, with the name.
+- Prices in a sentence, and what is said about an invoice, are read in English. The other languages of the app open the page, with the name; her answers are in all of them.
 - The PDF uses the letters of western Europe. With others, such as ł or ж, the page names them and saves nothing. Currency signs outside them are written as letters (INR).
 - 300 invoices, 40 lines each, no logo. Closed in a child's profile.
 
@@ -31,10 +44,10 @@ The invoices, with the names and addresses on them, on this device only (`athena
 
 ## How it works
 
-`ui/invoice-source.mjs` reads the sentences by fixed rules, without her model. `ui/invoice-sums.mjs` does the sums, `ui/invoice-store.mjs` keeps them, `ui/invoice-layout.mjs` plans the paper, and `ui/paper-draw.mjs`, shared with the resume, draws that plan as the preview and as the PDF. `ui/invoice-view.mjs` and `ui/invoice.css` are the page.
+`ui/invoice-source.mjs` reads the sentences by fixed rules, without her model, and `ui/invoice-talk.mjs` what is said about invoices that are there. `ui/invoice-sums.mjs` does the sums, `ui/invoice-store.mjs` keeps them, `ui/invoice-layout.mjs` plans the paper, and `ui/paper-draw.mjs`, shared with the resume, draws that plan as the preview and as the PDF. `ui/invoice-view.mjs` and `ui/invoice.css` are the page.
 
 ## Proofs
 
-- `node --test tests/invoice.test.mjs`
-- `NODE_PATH=$(npm root -g) node tests/invoice-browser.mjs <folder>`
+- `node --test tests/invoice.test.mjs tests/invoice-talk.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/invoice-browser.mjs <folder>`, and the same with `tests/invoice-talk-browser.mjs`
 - Not yet tried on a real PC or phone.

@@ -131,7 +131,9 @@ export function createInvoiceView(root, host) {
   ui.pdf.addEventListener("click", save); ui.form.addEventListener("submit", event => event.preventDefault()); ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => say());
 
   return {
-    get isOpen() { return root.open; },
+    get isOpen() { return root.open; }, save,
+    /** What she changed by being told, drawn again while the page is open. */
+    refresh() { if (!root.open) return; if (now()) { say(); fill(); show(root.dataset.way); } else if (begin()) show("write"); },
     forget() { invoices.forget(); if (root.open) { begin(); show("write"); } },
     /** @param way "write" or "all"; an invoice with a price on it already is shown finished on a phone */
     open({ way = invoices.begun ? "all" : "write", made = null } = {}) {
