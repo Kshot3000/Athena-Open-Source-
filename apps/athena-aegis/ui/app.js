@@ -20,7 +20,7 @@ import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
-import { justTalking, onlyDoubts, thinkingFor, withTalkNote } from "./just-talk.mjs";
+import { asksOwnLife, justTalking, onlyDoubts, thinkingFor, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -44,7 +44,7 @@ import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, planForgetNotes, NOTHING_TO_KEEP } from "./athena-memory.mjs";
+import { MEMORY_LIMITS, looksSecret, normaliseNote, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, planForgetNotes, NOTHING_TO_KEEP } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryView } from "./memory-view.mjs";
@@ -79,6 +79,7 @@ import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { notAgain } from "./not-again.mjs";
+import { namedNote, outdatedNote, promisedNote } from "./note-truth.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { createOwnWindow } from "./own-window.mjs";
@@ -1596,7 +1597,7 @@ function memoryProposalRow(m){
   const keep=document.createElement("button");keep.type="button";keep.className="message-action memory-proposal-keep";
   keep.textContent=PROPOSAL_LABELS.keep;keep.setAttribute("aria-label","Remember: "+p.note);
   keep.addEventListener("click",()=>{
-    const plan=planTold(state.memory,p.note,{findings:screenInput(p.note)});
+    const plan=planTold(state.memory,p.note,{findings:screenInput(p.note),old:p.old});
     state.memory=plan.notes;
     if(plan.ok){p.state="kept";persistMemory();}
     else{p.state="refused";p.reply=plan.reply;}
@@ -3139,7 +3140,9 @@ function handleMemoryCommand(command,content,t,options={},score=null){
     else{
       const note=command.from==="last"?noteFromChat(t.messages,isLocalCommandText):command.from?meant?.note??state.memory.find(n=>n.id===justKept(t))?.text:command.note;
       if(!note)return rejectLocalCommand(NOTHING_TO_KEEP,t,options);
-      const plan=planTold(state.memory,note,{findings:screenInput(note)});
+      // NOTE-TRUTH-1: "she's allergic to cats" says who, and "I don't work nights anymore" takes the old note's place.
+      const own=t.messages.filter(m=>m.role==="user").map(m=>m.content),clear=command.from&&!["last","said"].includes(command.from)?note:namedNote(note,command.from==="last"?own.slice(0,-1):own),newer=outdatedNote(clear,state.memory);
+      const plan=planTold(state.memory,newer?.note??clear,{findings:screenInput(clear),old:newer?.old});
       if(!plan.ok)return rejectLocalCommand(plan,t,options);
       state.memory=plan.notes;reply=plan.reply;
       if(plan.reason==="stored")kept=plan.notes.at(-1).id;
@@ -6945,8 +6948,10 @@ async function sendMessage(options={}){
   const ownAsk=options.shown??content,userMessage={role:"user",content:ownAsk,mode,ts:new Date()};
   if(photo&&!photoSeen){userMessage.photo=photo;photo.message=userMessage;}
   if(about){userMessage.about=about;delete t.about;}
-  const proposal=translates?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
-  if(proposal) userMessage.memoryProposal={...proposal,state:"open"};
+  const correctsNote=/^(?:no|nope|actually|wait|sorry|oops|i mean(?:t)?|correction)\b/i.test(content)?justKept(t):undefined;
+  const changedNote=translates||mode!=="athena"||screenInput(content).length?null:outdatedNote(content,state.memory);
+  const proposal=translates?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
+  if(proposal) userMessage.memoryProposal={...proposal,...(correctsNote?{old:correctsNote}:{}),state:"open"};
   t.messages.push(userMessage);
   t.draft="";
   startProgress(t,mode);
@@ -7041,6 +7046,10 @@ async function sendMessage(options={}){
       if(decision.decision==="ask"&&needsInternet(decision)&&onlyDoubts(content)){
         exchanges.push({call:answer.tool_call,text:"Nothing is looked up for this. Go through your last answer once more yourself, and say in one or two sentences if it holds.",state:"refused"});continue;
       }
+      // What she knows of the owner is in her notes and in this chat. Nothing about it goes to a search page.
+      if(decision.ok&&needsInternet(decision)&&asksOwnLife(content)){
+        exchanges.push({call:answer.tool_call,text:"Nothing is looked up for this, because it is about the owner. Answer from what they told you, here and in your notes. If it is not there, say that they have not told you yet.",state:"refused"});continue;
+      }
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
       let outcome;
@@ -7118,6 +7127,13 @@ async function sendMessage(options={}){
     }
     // Without thinking first she often begins with a space, and Copy kept it.
     if(/^ \S/.test(answer.content??""))answer={...answer,content:answer.content.slice(1)};
+    // NOTE-TRUTH-1: "I will remember that" from her model keeps nothing. It becomes the offer to keep it.
+    const promise=!task&&!about&&!shown&&mode==="athena"&&!asksForText(question)&&!calls.some(call=>call.state==="done")?promisedNote(answer.content):null;
+    if(promise){
+      const words=promise.note||(userMessage.memoryProposal?"":noteFromChat([userMessage],isLocalCommandText)??""),note=words&&normaliseNote(namedNote(words,ownLines));
+      if(note&&!userMessage.memoryProposal&&note.length<=MEMORY_LIMITS.maxNoteChars&&!looksSecret(note)&&!screenInput(note).length)userMessage.memoryProposal={kind:"said",note,...(correctsNote?{old:correctsNote}:{}),state:"open"};
+      answer={...answer,content:[promise.rest,inLanguage(userMessage.memoryProposal?"Press Remember under your message, and I will keep it.":"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
+    }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
     const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>{const at=dueLabel(due,new Date());return dueWords(at,language)??at;},inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),

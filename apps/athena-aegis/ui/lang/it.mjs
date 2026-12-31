@@ -6031,6 +6031,8 @@ export default {
   "Say “add milk and eggs to my shopping list”, and I will.": "Di' “add milk and eggs to my shopping list” e lo faccio.",
   "Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.": "Di' “add lunch with Sam on Friday at 1pm to my calendar” e lo faccio.",
   "Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.": "Di' “I spent 12 dollars on lunch”, “log my weight 180 pounds” o “write in my journal that we went to the lake”, e lo scrivo.",
+  "Remember": "Ricorda",
+  "Press Remember under your message, and I will keep it.": "Premi «Ricorda» sotto il tuo messaggio e lo tengo.",
   "Say “remember that” followed by what I should keep, and I will.": "Di' “remember that” e ciò che devo tenere, e lo faccio.",
   "I have not sent anything.": "Non ho inviato nulla.",
   "No reminder is set.": "Nessun promemoria è impostato.",

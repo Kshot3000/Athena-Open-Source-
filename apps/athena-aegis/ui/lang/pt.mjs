@@ -6031,6 +6031,8 @@ export default {
   "Say “add milk and eggs to my shopping list”, and I will.": "Diga “add milk and eggs to my shopping list” e eu faço.",
   "Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.": "Diga “add lunch with Sam on Friday at 1pm to my calendar” e eu faço.",
   "Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.": "Diga “I spent 12 dollars on lunch”, “log my weight 180 pounds” ou “write in my journal that we went to the lake”, e eu anoto.",
+  "Remember": "Lembrar",
+  "Press Remember under your message, and I will keep it.": "Toque em «Lembrar» abaixo da sua mensagem e eu guardo.",
   "Say “remember that” followed by what I should keep, and I will.": "Diga “remember that” e o que devo guardar, e eu faço.",
   "I have not sent anything.": "Não enviei nada.",
   "No reminder is set.": "Nenhum lembrete está definido.",

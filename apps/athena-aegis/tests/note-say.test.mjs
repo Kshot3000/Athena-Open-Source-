@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { namedNote, outdatedNote } from "../ui/note-truth.mjs";
 import { MEMORY_LIMITS, NOTHING_TO_KEEP, noteFromChat, parseMemoryCommand, planForgetLast, planForgetNotes, planRemember } from "../ui/athena-memory.mjs";
 import { noteMeant } from "../ui/note-find.mjs";
 import { saysYes } from "../ui/note-say.mjs";
@@ -86,7 +87,7 @@ test("the app keeps her answer, drafts a long one, and deletes all after yes", (
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   const section = app.slice(app.indexOf("function rejectLocalCommand("), app.indexOf("function deliverDueReminders("));
   const state = { memory: [], voice: { autoSpeak: false }, threads: [], statements: [] }, el = { prompt: { value: "" } }, told = [];
-  const deps = { state, el, planTold, planForgetLast, planForgetNotes, noteFromChat, noteMeant, NOTHING_TO_KEEP, screenInput: () => [], isLocalCommandText: text => Boolean(parseMemoryCommand(text)), stopSpeech() {}, renderAll() {}, info: line => told.push(line),
+  const deps = { state, el, planTold, namedNote, outdatedNote, planForgetLast, planForgetNotes, noteFromChat, noteMeant, NOTHING_TO_KEEP, screenInput: () => [], isLocalCommandText: text => Boolean(parseMemoryCommand(text)), stopSpeech() {}, renderAll() {}, info: line => told.push(line),
     persistMemory() {}, persistConversations() {}, conversationTitle: text => text, talking: () => false, scrollToLatest() {} };
   const api = new Function("deps", `const {${Object.keys(deps).join(",")}}=deps;let refusedLine="";${section}return {handleMemoryCommand,notesAsked}`)(deps);
   const thread = { messages: [], title: "New conversation" }, last = () => thread.messages.at(-1);

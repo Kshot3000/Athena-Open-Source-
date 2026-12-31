@@ -248,6 +248,29 @@ restart, four more: 210 messages, the first one still "Question 1"; the window
 begins at question 89 for four turns and then at 93; and a stopped answer
 offers Go on after the restart).
 
+## Notes that are clear and true later (NOTE-TRUTH-1, 2026-12-31)
+
+From one ordinary chat with the real 4B, `ui/note-truth.mjs`:
+
+- **Who "she" is.** "My sister Maria is coming", then "remember that she's
+  allergic to cats", is kept as "My sister Maria is allergic to cats". Only when
+  one person spoken of in the last six lines fits. With two sisters, or nobody,
+  the words stay as they were said.
+- **"I will remember that" from her model keeps nothing.** The app takes the line
+  out and offers the note with the Remember button: the words her model quoted,
+  or the owner's own sentence. After "actually, it's her husband Tom" the note
+  just kept gives way to it.
+- **What is no longer so.** "I don't work nights anymore, I moved to days" offers a
+  note that takes the place of "I work nights as a nurse" and keeps those words
+  behind it ("Before that: ..."), so that being a nurse is not lost. Asked about the
+  job afterwards she said: "You're a nurse now. You used to work nights, but you
+  moved to days."
+- **The owner's own life is not looked up** (OWN-LIFE-1). "What do you know about my
+  job" had asked to search the web for "nurse job 2026".
+
+Nothing is stored without the owner saying or pressing it. English only, like the
+other rules that read what somebody tells her.
+
 ## What she reads again before an answer (NOTES-STEADY-1, 2026-12-23)
 
 Her small model, Qwen3.5 4B, keeps what it has read of a request and reads

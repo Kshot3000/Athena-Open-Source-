@@ -6031,6 +6031,8 @@ export default {
   "Say “add milk and eggs to my shopping list”, and I will.": "Dites “add milk and eggs to my shopping list”, et je le fais.",
   "Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.": "Dites “add lunch with Sam on Friday at 1pm to my calendar”, et je le fais.",
   "Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.": "Dites “I spent 12 dollars on lunch”, “log my weight 180 pounds” ou “write in my journal that we went to the lake”, et je le note.",
+  "Remember": "Retenir",
+  "Press Remember under your message, and I will keep it.": "Appuyez sur « Retenir » sous votre message, et je le garde.",
   "Say “remember that” followed by what I should keep, and I will.": "Dites “remember that” puis ce que je dois garder, et je le fais.",
   "I have not sent anything.": "Je n'ai rien envoyé.",
   "No reminder is set.": "Aucun rappel n'est programmé.",
