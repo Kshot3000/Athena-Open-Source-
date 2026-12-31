@@ -4,7 +4,7 @@ import test from "node:test";
 import { PAPER, drawPlan, planFile } from "../ui/roomplan-draw.mjs";
 import { FOOT, GROUPS, KINDS, MOST_ROOMS, ROOMPLAN_KEY, THINGS, addThing, boxOf, fitsIn, forget, furnish, gapsOf, isMetric, keep, load, make, newRoom, readLength, settle, showArea, showLength, titleOf, troubles, wallLong } from "../ui/roomplan-logic.mjs";
 import { partsIn, wallPieces } from "../ui/roomplan-scene.mjs";
-import { hearRoomplan, parseRoomplanRequest, roomplanAnswer, thingOf } from "../ui/roomplan-source.mjs";
+import { hearRoomplan, parseRoomTalk, parseRoomplanRequest, roomTalkAnswer, roomplanAnswer, thingOf } from "../ui/roomplan-source.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 
 const ask = (said, region = "en-US") => parseRoomplanRequest(said, { region }), feet = n => Math.round(n * FOOT * 10) / 10, sized = (kind, w, d) => ({ kind, w: feet(w), d: feet(d) });
@@ -80,3 +80,14 @@ test("rooms are kept, and what is broken is read as nothing", () => {
   forget(storage); assert.equal(box.size, 0); assert.equal(keep({ setItem() { throw new Error("full"); } }, { rooms, at: 0, metric: null }), false);
 });
 test("a child may plan a room", () => assert.ok(CHILD_SCREENS.includes("nav-roomplan")));
+
+test("ROOM-TALK-1: what is said right after she spoke of the plan", () => {
+  const hear = (said, lately = {}) => parseRoomTalk(said, { region: "en-US", lately });
+  assert.deepEqual(hear("add a couch"), { add: true, things: [{ kind: "sofa", many: 1 }], missed: [] }); assert.deepEqual(hear("and a coffee table").things, [{ kind: "coffee", many: 1 }]); assert.deepEqual(hear("another one", { kind: "lamp" }).things, [{ kind: "lamp", many: 1 }]);
+  assert.deepEqual(hear("will a queen bed fit"), { fit: { kind: "queen", many: 1 }, here: true }); assert.equal(hear("do I still have room for a piano").fit.kind, "piano"); assert.deepEqual(hear("rotate the couch"), { turn: true, kind: "sofa" }); assert.deepEqual(hear("take out the coffee table"), { away: true, kind: "coffee" });
+  assert.deepEqual(hear("what's in it"), { tell: true }); assert.deepEqual(hear("save it"), { save: true }); assert.ok(hear("make the room 14 by 15").w > 420); assert.deepEqual(hear("undo that"), { undo: true });
+  for (const other of ["flip a coin", "set a timer for 5 minutes", "add milk", "will it rain", "does this shirt fit me", "turn off the lamp", "save it as a note", "and what about tomorrow", "add a dentist appointment", "make it louder"]) assert.equal(hear(other), null, other);
+  assert.equal(parseRoomTalk("add a couch", { region: "en-US" }), null);
+  const room = { ...newRoom("living", 366, 427), items: [] }, one = make(room, "sofa"); room.items.push(one, { ...one, id: 99 });
+  assert.match(roomTalkAnswer({ tell: true }, { room, named: "living room" }), /^In your living room, .*: 2 sofas\.$/); assert.match(roomTalkAnswer({ add: true, things: [{ kind: "sofa", many: 1 }] }, { room, named: "living room" }), /^A sofa is in your living room now\. That makes 2 sofas\.$/);
+});

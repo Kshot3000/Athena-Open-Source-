@@ -114,7 +114,9 @@ export function createResumeView(root, host) {
   root.addEventListener("close", () => { if (asking) host.stop?.(); say(); });
 
   return {
-    get isOpen() { return root.open; },
+    get isOpen() { return root.open; }, save,
+    /** After something was told in the chat. */
+    refresh() { if (!root.open) return; fill(); void measureFor(now().look); },
     forget() { host.resume.forget(); if (root.open) fill(); },
     /** @param wish {title} the work it is for, where that was said. Only an empty resume takes it. */
     open(wish = {}) {
