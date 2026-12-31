@@ -171,7 +171,11 @@ function leftOver(said) {
   return `**${neat(rest)}**. ${neat(fits)} × ${neat(by)} is ${neat(fits * by)}, ${rest ? `and ${neat(rest)} is left over` : "so nothing is left over"}.`;
 }
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-function bigger(said) {
+const PART = { half: 2, halves: 2, third: 3, quarter: 4, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, twelfth: 12, sixteenth: 16, "thirty-second": 32, "32nd": 32, "64th": 64 };
+/** "3 eighths or 5 sixteenths", and "half": the way fractions are said aloud. */
+const parts = said => said.replace(/\b(\d{1,3}|an?) (halves|half|third|quarter|fourth|fifth|sixth|seventh|eighth|ninth|tenth|twelfth|sixteenth|thirty-second|32nd|64th)s?\b/g, (all, top, bottom) => `${/^a/.test(top) ? 1 : top}/${PART[bottom]}`).replace(/(?<=\b(?:or|than|is|as|to|er|,) )half\b/g, "1/2");
+function bigger(typed) {
+  const said = parts(typed);
   const INCH = "(?: ?(?:inch(?:es)?|in|\"|cups?))?", A = `(?:an? )?${FR}${INCH}`, MORE = "(bigger|larger|greater|more|higher|smaller|less|lower|the same(?: size)?|equal)";
   let m = whole(`(?:what|which)(?: one| number| fraction)?(?:'s| is) (?:the )?(bigger|larger|greater|more|higher|smaller|less|lower|biggest|largest|smallest),? ${A},? or ${A}`).exec(said), ask = "", a, b;
   if (m) [, ask, a, b] = m; else { m = whole(`is ${A} (?:is )?${MORE} (?:than|as|to) ${A}`).exec(said); if (!m) return null; [, a, ask, b] = m; }

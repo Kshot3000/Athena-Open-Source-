@@ -2,6 +2,8 @@
 
 96 old songs, hymns and carols as notes that Athena plays while they light up. Ask for one in the chat, or open **Sheet music** under **Play**. On the PC and on the phone, with no internet and no model.
 
+Then in the chat, right after it: "play it", "slower", "a bit higher", "stop", "print it" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Show me the sheet music for Amazing Grace", "Lyrics to Silent Night", "What are the words to Auld Lang Syne?"
 - "Guitar chords for Amazing Grace" shows the strings and frets
 - "Play Joy to the World", "Sing Happy Birthday with me" (she plays the tune; she does not sing)

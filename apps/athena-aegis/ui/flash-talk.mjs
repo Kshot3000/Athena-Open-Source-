@@ -97,6 +97,8 @@ function readGiven(raw, sets) {
   if (items.length > 1 && items.length <= MOST && items.every(item => item.length <= 40 && item.split(" ").length < 5) && items.join(", ").length <= 150) return { action: "make", topic: `these words: ${items.join(", ")}`, count: items.length, title: asName(kind || items.join(", ")) };
   return body.length >= 80 ? { action: "text", text: body, count: USUAL, title: kind ? asName(kind) : "" } : null;
 }
+/** A question with its answer, or "perro = dog": that is a flash card, whatever it was called. */
+const TWO_SIDES = /^[^?]{3,}\? ?\S|\S ?= ?\S/;
 /** One card said in a sentence. */
 function readOne(said, sets, lately) {
   // "Add another one: …" is a card right after an answer about cards.
@@ -104,7 +106,7 @@ function readOne(said, sets, lately) {
   const into = INTO.exec(text); if (into) { const { name, kind } = called(into[1]), found = meant(name || into[1], sets), many = readPairs(into[2]), pair = many.length ? null : readPair(into[2]); if (kind && found.length && (many.length || pair)) return { do: "put", cards: many.length ? many : [pair], ids: found.map(({ id }) => id), name }; }
   const hit = ONE.exec(text);
   if (hit) {
-    let { kind = "", card, to = "", body } = hit.groups; const flash = FLASH.test(card); if (NOT_A_KIND.test(kind) || !flash && !sets.length && !lately) return null;
+    let { kind = "", card, to = "", body } = hit.groups; const flash = FLASH.test(card); if (NOT_A_KIND.test(kind) || !flash && !sets.length && !lately && !(!kind && !to && TWO_SIDES.test(body) && /^(?:add|new)\b/i.test(text))) return null;
     // "For my Spanish set: perro = dog": where it goes stands in front of the card.
     const ahead = to ? null : /^([^:,=?]{2,60})[:,] (.+)$/.exec(body); if (ahead && meant(called(ahead[1]).name, sets).length && readPair(ahead[2])) { to = ahead[1]; body = ahead[2]; }
     const place = to ? called(to) : { name: kind, kind: "" }, found = place.name ? meant(place.name, sets) : [], many = readPairs(body), pair = many.length ? null : readPair(body, { sure: !flash && !found.length && !/^(?:add|new)\b/i.test(text) });

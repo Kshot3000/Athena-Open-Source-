@@ -132,9 +132,9 @@ export function createRecorderView(root, host) {
   // ---- one of them ----
   function closeOne() { turn++; window.clearTimeout(sure); sure = 0; setWords(ui.drop, "Delete"); work?.abort(); raw = clear = work = null; picked = null; surfer?.destroy(); surfer = regions = null; media?.removeAttribute("src"); media = null; if (address) URL.revokeObjectURL(address); address = ""; one = about = null; }
   async function openOne(id, { after = null, said = "", play = false, clean = false } = {}) {
-    closeOne(); const entry = store.find(id); if (!entry) return show("home"); const mine = turn; one = entry; until = 0; say(said, said ? "error" : ""); show("one"); drawOne(); ui.words.replaceChildren(); setWords(ui.wordsay, "");
+    closeOne(); const entry = store.find(id); if (!entry) return show("home"); const mine = turn; one = entry; until = 0; say(said, said ? "error" : ""); show("one"); drawOne(); ui.save.disabled = true; ui.words.replaceChildren(); setWords(ui.wordsay, "");
     let sound = null; try { let without; [sound, about, without] = await Promise.all([store.sounds.sound(id), store.sounds.about(id), store.sounds.clean(id).catch(() => null)]); if (mine === turn) { raw = sound; clear = without; } } catch { /* Said below. */ }
-    if (mine !== turn) return; ui.playing.hidden = !sound; if (!sound) { ui.wave.replaceChildren(); return say("The sound of this recording is not on this device.", "error"); }
+    if (mine !== turn) return; ui.playing.hidden = !sound; ui.save.disabled = !sound; if (!sound) { ui.wave.replaceChildren(); return say("The sound of this recording is not on this device.", "error"); }
     about = { peaks: about?.peaks ?? new Uint8Array(), lines: about?.lines ?? [], whole: about?.whole ?? null, heard: about?.heard ?? 0 }; drawWords();
     const [{ default: WaveSurfer }, { default: Regions }] = await Promise.all([import("./vendor/wavesurfer/wavesurfer.mjs"), import("./vendor/wavesurfer/regions.mjs")]); if (mine !== turn) return;
     address = URL.createObjectURL(heardNow()); media = new window.Audio(); media.preload = "auto"; media.src = address; ui.wave.replaceChildren();

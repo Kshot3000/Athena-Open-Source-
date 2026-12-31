@@ -83,6 +83,8 @@ export function createGuess({ storage, book, now = () => new Date(), random = Ma
     get stats() { const { days, last, ...rest } = state.stats; return { ...rest, days: last && dayNumber(dateOf(now())) - dayNumber(last) <= 1 ? days : 0 }; },
     choose(kind) { if (KINDS.includes(kind)) { state.kind = kind; save(); } },
     /** Another word of the same length; after the word of the day, one of five letters. */
+    /** Another word was asked for in words, whether this one was found or not. */
+    skip() { if (state.kind === "day") return this.another(); state.games[state.kind] = fresh(state.kind); save(); },
     another() { if (state.kind === "day") state.kind = String(DAY_LETTERS); if (!state.games[state.kind] || over(state.games[state.kind])) state.games[state.kind] = fresh(state.kind); save(); },
     /** @returns {Promise<"short" | "again" | "unknown" | "over" | "taken">} nothing but "taken" costs a try. Rejects when the dictionary could not be read. */
     async guess(typed) {

@@ -5,6 +5,8 @@ the Moon, the planets and the best placed constellations, and tells the Greek
 story behind each. It also opens from Explore and from its
 star on the main screen.
 
+Then in the chat, right after it: "which one is the brightest", "when does it set", "where do I look", "what about Mars" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 Other things she answers this way: "where is Jupiter?", "show me Orion",
 "can I see Mars tonight?", "what's the moon phase?", "when is the next full
 moon / eclipse / meteor shower?", "show me Saturn through a telescope", "show

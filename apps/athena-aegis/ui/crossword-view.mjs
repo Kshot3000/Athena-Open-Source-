@@ -112,7 +112,7 @@ export function createCrosswordView(root, host) {
   root.addEventListener("close", () => { quiet(); listing(false); });
 
   return {
-    get isOpen() { return root.open; },
+    get isOpen() { return root.open; }, get kind() { return play?.kind ?? "today"; },
     /** Privacy deleted the crosswords: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(CROSSWORD_KEY); },
     /** @param wish {kind} from parseCrosswordRequest */

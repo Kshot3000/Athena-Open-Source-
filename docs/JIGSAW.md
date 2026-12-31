@@ -2,6 +2,8 @@
 
 Your own photo, or one of nine pictures that come with her, cut into pieces that click together. Ask for it in the chat, by voice or by typing, or open **Jigsaw** under **Play**. On the PC and on the phone, with no internet.
 
+Then in the chat, right after it: "more pieces", "only the edges", "give me a hint", "another picture" (PRESS-NEXT-1, `ui/press-next.mjs`).
+
 - "Let's do a jigsaw puzzle", "Make a jigsaw puzzle of my photo", "Give me a 48 piece puzzle", "Jigsaw puzzle of the sea"
 - With a photo in the chat: "Turn this into a puzzle"
 - In the app's other languages too: "Faisons un puzzle", "Mach ein Puzzle aus meinem Foto"

@@ -182,6 +182,7 @@ const UNDO_BARE = re(String.raw`(?:undo(?: (?:that|it|this))?|put (?:it|that) ba
 const TIDY = re(String.raw`(?:tidy|clean|organi[sz]e|sort|declutter)(?: up| out)? (?:up )?(?:my |the )?(.+?)(?: folder)?(?: (?:up|out))?(?: (?:by|into) (types?|kinds?|months?|dates?))?`);
 const GATHER = re(String.raw`(?:put|move|gather|collect) (?:all |every )?(?:(?:of )?(?:my|the) )?(.+?) (?:from|in|on) (?:my |the )?(.+?)(?: folder)? (?:into|in|to) (?:an? |the |my )?(?:new )?(?:folder (?:called |named )?)?["“']?([^"”']+?)["”']?(?: folder)?`);
 const OPEN = re(String.raw`(?:open|launch|start|run)(?: up)? (.+?)`);
+const NO_PROGRAM = /^(?:over|again|afresh|anew|fresh|now|from|on|with|at|by|in|for|it (?:over|again|on|from|with|at|by))(?: |$)/i;
 const FIND = re(String.raw`(?:help me )?(?:find|locate|look for|search for|where(?:[’']s| is| are| did i (?:put|save|leave))) (.+?)`);
 const FILE_NOUN = /\b(?:files?|documents?|docs?|papers?|pdfs?|spreadsheets?|excel|word doc\w*|presentations?|powerpoints?|slides|decks?|photos?|pictures?|images?|screenshots?|videos?|recordings?|resume|cv|invoices?|receipts?|contracts?|lease|essay|letter|notes|report|zip|tax(?:es| returns?| forms?)|w-?2s?|1099s?|(?:bank )?statements?|warrant(?:y|ies)|manuals?|report cards?|transcripts?|certificates?|diplomas?|(?:insurance )?polic(?:y|ies)|budget)\b/i;
 const MINE = /\b(?:my|did i (?:put|save|leave)|that i|i (?:saved|downloaded|made|wrote|signed|got|took|put|had|was)|on (?:my|this|the) (?:pc|computer|laptop|desktop)|in (?:my )?(?:downloads|documents|pictures))\b|^(?:please )?(?:help me )?(?:find|locate|look for) the (?:pdf|file|document|spreadsheet|photo|picture|screenshot|letter|invoice|receipt|contract)s? (?:from|with|about|i)\b/i;
@@ -275,7 +276,8 @@ export function parsePcRequest(content, { folders = [], found = [], tidied = fal
     if (hidden > 0 && MORE.test(text)) return { action: "more" };
   }
   m = text.match(OPEN);
-  if (m && m[1].length <= 80) {
+  // "Start over" and "start on Monday" name no program.
+  if (m && m[1].length <= 80 && !NO_PROGRAM.test(m[1])) {
     const index = pick(m[1], found.length);
     if (index >= 0) return { action: "open", what: found[index].path, sure: true };
     const named = folder(m[1]), search = describeFind(m[1], now);
