@@ -20,7 +20,7 @@ import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
-import { justTalking, thinkingFor } from "./just-talk.mjs";
+import { justTalking, thinkingFor, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -6819,6 +6819,7 @@ async function sendMessage(options={}){
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
   const talks=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&platform!=="android"&&mode==="athena"&&justTalking(content,baseMessages.filter(m=>m.role==="user").map(m=>m.content));
+  if(talks)plan.messages=withTalkNote(plan.messages,question);
   const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
