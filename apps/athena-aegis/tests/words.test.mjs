@@ -114,6 +114,12 @@ test("what is not about a word, or not known, goes on to her model", async () =>
   assert.deepEqual([parseWordRequest("what's the opposite of generous").want, parseWordRequest("another word for happy").want, parseWordRequest("what does the word past mean").want], ["against", "like", "meaning"]);
   assert.equal(await told("plural of bitch", { child: true }), undefined); assert.ok(await told("plural of mouse", { child: true }));
 });
+test("words by their letters", async () => {
+  assert.match(await told("five letter words starting with qu"), /^Five-letter words that start with \*\*qu\*\*: quiet, quick, /); assert.match(await told("words that start with q"), /^Words that start with \*\*q\*\*: quarter, /); assert.match(await told("words ending in ght"), /might, right/);
+  assert.equal(await told("unscramble tca"), "**TCA** makes **act** and **cat**."); assert.equal(await told("unscramble t c a"), "**TCA** makes **act** and **cat**."); assert.match(await told("anagram of listen"), /\*\*silent\*\*/); assert.match(await told("what words can I make from planet"), /^With all the letters: \*\*platen\*\*\.\n\nShorter ones: plate, /);
+  assert.equal(await told("words that start with xq"), "I know no everyday word that starts with **xq**.");
+  for (const ask of ["words that start with the same letter", "what words can I use in a card", "unscramble this", "names that start with J", "start with q"]) assert.equal(parseWordRequest(ask), null, ask);
+});
 test("read aloud, her voice says the word and not the letters for it", () => {
   assert.equal(wordAloud("**quinoa** is said **KEEN-wah**. The part in capitals is the strongest."), "**quinoa**."); assert.equal(wordAloud("**banana** has **3 syllables**: buh-NAN-uh."), "**banana** has **3 syllables**."); assert.equal(wordAloud("The plural of **box** is **boxes**."), "The plural of **box** is **boxes**.");
 });

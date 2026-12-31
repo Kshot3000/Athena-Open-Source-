@@ -34,10 +34,17 @@ const GROUPS = [["parents?", 1, 0], ["mothers?|moms?|mums?", 1, 0, "f"], ["fathe
 export const GROUP = GROUPS.map(({ words }) => words).join("|"), IN_TREE = `(?: (?:in|on|from|according to) (?:my |our |the )?${TREE})?`;
 const listed = names => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`, small = word => word[0].toLowerCase() + word.slice(1);
 
+// "My grandmother Rose, my mom's mother", "my uncle Bill on my mom's side": the closer word says where they belong.
+const PUTS = "(?:[Aa]dd|[Pp]ut in|[Pp]ut|[Ii]nclude|[Ee]nter)", CLOSER = new RegExp(`^(${PUTS} )(?:my|our) (?:${KIN}|cousin) (\\p{Lu}[\\p{L}'. -]{0,40}?),? (?:(?:who|she|he)(?:'s| is| was) |that's )?((?:(?:my|our) \\p{L}+|\\p{Lu}[\\p{L}-]*)'s (?:older |younger |big |little )?(?:${KIN}))(?:,?( ${TO}))?$`, "u");
+const ON_SIDE = new RegExp(`^(${PUTS} )(?:my|our) (?:(grandmother|grandma|granny|nana)|(grandfather|grandpa|granddad)|(aunt|auntie)|(uncle)) (\\p{Lu}[\\p{L}'. -]{0,40}?),? (?:on|from) (?:my |our |the )?(mom|mother|mum|dad|father)(?:'s)? side( ${TO})?$`, "u");
+const MARRIED = new RegExp(`^(?:(I)|((?:my|our) (?:${KIN})|[Ss]he|[Hh]e|\\p{Lu}[\\p{L}'. -]{0,40}?))(?: is| am| was|'s|'m)? married (?:to )?(\\p{Lu}[\\p{L}'. -]{0,40})$`, "u");
+export const closer = text => text.replace(ON_SIDE, (_, add, gran, grand, aunt, uncle, name, side, to = "") => `${add}my ${side}'s ${gran ? "mother" : grand ? "father" : aunt ? "sister" : "brother"} ${name}${to}`)
+  .replace(CLOSER, (_, add, name, kin, to = "") => `${add}${kin} ${name}${to}`).replace(MARRIED, (_, me, who, name) => `${me ? "my" : /^she$/i.test(who) ? "her" : /^he$/i.test(who) ? "his" : `${who}'s`} partner is ${name}`);
+
 /** @param family from createFamily(), or null where there is no tree to read
  *  @returns {{do: "open" | "add" | "tell"} | null} */
 export function parseFamilyRequest(content, family = null) {
-  const raw = String(content ?? "").trim(); if (!raw || raw.length > 260 || /\n/.test(raw)) return null; const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = text.replace(WISH, "");
+  const raw = String(content ?? "").trim(); if (!raw || raw.length > 260 || /\n/.test(raw)) return null; const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = closer(text.replace(WISH, ""));
   if (OPENS.some(form => form.test(plain)) || TONGUES.test(plain)) return { do: "open" };
   for (const form of ADDS) { const hit = form.exec(plain); if (!hit) continue; const { chain = "", kin, kin2, of = "", name, born = "", died = "" } = hit.groups; return { do: "add", of, chain: chain.match(new RegExp(KIN, "g")) ?? [], kin: kin ?? kin2, name, born: born.replace(/[,.; ]+$/, ""), died: died.replace(/[,.; ]+$/, "") }; }
   if (family && EVERYBODY.test(plain)) return { do: "tell", ...everybody(family) };

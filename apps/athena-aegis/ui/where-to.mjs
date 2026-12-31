@@ -69,7 +69,8 @@ const PLACES = [
   ["Accessibility", "accessibility|accessibility settings?", "open accessibility"],
   ["Backup", "back-?ups?|back up", "open backup"],
   ["Profiles", "profiles?", "open profiles"],
-  ["Updates", "updates?(?: (?:and|&) versions?)?|versions?", "open updates"],
+  ["About Athena", "about(?: athena| her| you)?", "open about athena"],
+  ["Updates", "(?:what's|what is|whats) new in (?:this|the (?:new|latest|last)) (?:version|update)|updates?(?: (?:and|&) versions?)?|versions?", "open updates"],
   ["License", "licen[cs]es?", "open license"],
   ["Skills", "skills", "open skills"],
   ["Add-ons", "add-?ons?|add ons?", "open add-ons"],
@@ -159,6 +160,10 @@ const HOME = /^(?:home|home ?(?:screen|page)|main (?:screen|page|menu)|start(?: 
 const EXPLORE = /^(?:explore|explorer|(?:(?:all|a|list) )?(?:of )?(?:the |your |my )?(?:tools?|screens|features|abilities)(?: you have)?|tool ?(?:box|kit|menu|list)|list of (?:your |the |all your )?tools|what (?:other )?tools (?:you have|there are)|everything you (?:can do|have))$/i;
 /** "What tools do you have?" asks for the same page. */
 const TOOLS = /^(?:what|which)(?: other| kinds? of| sort of)? (?:tools|screens) (?:do you have|have you got|are there|can (?:you|i) (?:use|open|pull up))(?: (?:here|on (?:this|my) phone))?$|^what(?:'s| is| are)(?: all)? (?:your|the)(?: other)? tools$|^(?:list|name|tell me)(?: all)?(?: of)? (?:your|the) tools$/i;
+/** "What games do you have" and "let's play a game": the page that holds all of them. */
+const GAMES = /^(?:what|which)(?: other| kinds? of| sort of)? games (?:do you (?:have|know)|have you got|are there|can (?:you|i|we) play)(?: (?:here|with you|together))?$|^what(?:'s| are)(?: all)? (?:your|the) games$|^(?:show me|list|name|see)(?: all)?(?: of)? your games$|^play (?:a|some|one of (?:your|the)) games?(?: (?:with|against) (?:me|you|us|athena)| together)?$/i;
+/** The tabs on the left, by name. "Open the world" and "open files" are pages of their own. */
+const TABS = [["play", /^(?:play|games?|puzzles?|games and puzzles)$/i], ["learn", /^(?:learn|learning)$/i], ["create", /^(?:create|creating)$/i], ["day", /^my day$/i]];
 const LEAVE = /^(?:(?:go|take me|get|bring me) (?:back|out(?: of (?:here|this|there))?)|(?:close|exit|leave|quit|get out of|close out of)(?: (?:this|that|it|here|out))?(?: (?:page|screen|view|window))?|(?:the )?(?:previous|last) (?:page|screen)|back)$/i;
 // "Show me the last thirty days of Tesla", "pull up the past month on the Lakers".
 const MONTH = "(?:last|past) (?:30|thirty|thirtieth|30th) days?|(?:last|past) month";
@@ -209,6 +214,8 @@ export function whereTo(content, { bare = false } = {}) {
   // "Go home", "take me home".
   if (/^(?:go|take me|bring me|back|go back|get me)(?: back)? home$/i.test(text)) return { do: "home" };
   if (TOOLS.test(text)) return { do: "explore" };
+  if (GAMES.test(text)) return { do: "play" };
+  if (/^(?:what|which) (?:files|documents|files and documents) do i have$/i.test(text)) return { do: "files" };
   const month = MONTH_OF.exec(text)?.[1] ?? HAPPENED.exec(text)?.[1] ?? OF_MONTH.exec(text)?.[1];
   if (month && !NOT_TOPIC.test(month) && month.length > 1) return ANY_TOPIC.test(month) ? { ask: "open last 30 days", name: "Last 30 days" } : { ask: `show me the last 30 days of ${month}`, name: "Last 30 days" };
   const page = new RegExp(`^(?:${GO}|${SEE}) (?:the |a )?(?:(wikipedia)(?: (?:page|article|entry))?|lessons?|class) (?:on|about|for|of) (.+)$`, "i").exec(text);
@@ -221,6 +228,7 @@ export function whereTo(content, { bare = false } = {}) {
     // "Open home" is the lights and the heating; "go to home" is the first screen.
     if (HOME.test(plain) && (!/^home$/i.test(plain) || !alone && /\bto$/i.test(way[1]))) return { do: "home" };
     if (EXPLORE.test(short) && (!alone || /^explore$/i.test(short)) && !(/^explorer$/i.test(short) && !leads)) return { do: "explore" };
+    const tab = leads && TABS.find(([, said]) => said.test(short) || said.test(words.replace(KIND, ""))); if (tab) return { do: tab[0] };
     // "Check the timer" asks how long is left, "show me my memory" what she knows.
     if (!alone && !leads && /^(?:alarms?|timers?|memory)$/i.test(short)) return null;
     if (/^(?:pc|computer)$/i.test(short) && !leads) return null;

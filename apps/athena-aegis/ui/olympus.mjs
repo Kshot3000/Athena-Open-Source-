@@ -331,20 +331,26 @@ export function createOlympus(root, host) {
     open("settings"); document.getElementById(from).focus({ preventScroll: true });
   });
 
+  // Written only when it is another value: these stand on containers of the whole screen and are asked for with each word she
+  // writes, and a browser works out its styles again even for a value that was there already.
+  let told = "", titled = "";
+  const mark = (node, name, value) => { if (node.getAttribute(name) !== value) node.setAttribute(name, value); };
+  const hide = (node, away) => { if (node.hidden !== away) node.hidden = away; };
+
   /** Give the middle to what should have it now. */
   function show() {
     const next = scene.open ? "scene" : group ? "group" : voice ? "voice" : filled && talkShown ? "chat" : "home";
     const tab = over || group || "chat", before = view;
-    root.dataset.group = group;
-    for (const [id, node] of tabs) if (id === tab) node.setAttribute("aria-current", "page"); else node.removeAttribute("aria-current");
-    pages.hidden = next !== "group";
+    mark(root, "data-group", group);
+    for (const [id, node] of tabs) if (id === tab) mark(node, "aria-current", "page"); else if (node.hasAttribute("aria-current")) node.removeAttribute("aria-current");
+    hide(pages, next !== "group");
     if (next === "group" && paged !== group) filterCards();
     paged = next === "group" ? group : "";
-    talk.hidden = next !== "chat";
-    $("talk-open").hidden = !(filled && next === "home");
-    root.dataset.talk = talk.hidden ? "closed" : "open";
-    root.dataset.fresh = String(!filled);
-    root.dataset.view = view = next;
+    hide(talk, next !== "chat");
+    hide($("talk-open"), !(filled && next === "home"));
+    mark(root, "data-talk", talk.hidden ? "closed" : "open");
+    mark(root, "data-fresh", String(!filled));
+    mark(root, "data-view", view = next);
     if (before !== next) { arrange(); if (next === "chat") host.talkOpened?.(); }
   }
 
@@ -568,7 +574,7 @@ export function createOlympus(root, host) {
   function renderMood(signals) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
     const request = mood.actions.includes("allow") ? signals.approval : null;
-    root.dataset.asks = String(Boolean(request));
+    mark(root, "data-asks", String(Boolean(request)));
     // The tabs and orbs of what she is really using light up while she does.
     const before = working;
     working = [...new Set(signals.working.map(groupOf).filter(Boolean))];
@@ -612,7 +618,7 @@ export function createOlympus(root, host) {
   function lightUp() {
     const now = performance.now();
     for (const [id, until] of glow) if (until < now) glow.delete(id);
-    for (const nodes of [tabs, orbs, wires]) for (const [id, node] of nodes) node.dataset.working = String(working.includes(id) || glow.has(id));
+    for (const nodes of [tabs, orbs, wires]) for (const [id, node] of nodes) mark(node, "data-working", String(working.includes(id) || glow.has(id)));
     if (glow.size) setTimeout(lightUp, 1500);
   }
 
@@ -662,7 +668,7 @@ export function createOlympus(root, host) {
       } else if (before !== id && talking) group = "";
       talking = next;
     }
-    $("talk-title").textContent = title || "Conversation";
+    if (titled !== (title || "Conversation")) $("talk-title").textContent = titled = title || "Conversation";
     show();
   }
 
@@ -906,11 +912,18 @@ export function createOlympus(root, host) {
   // times a second and drawing only half of them kept the phone awake for nothing.
   let nap = 0;
   const dialogs = document.getElementsByTagName("dialog");
-  const topmost = () => { for (const each of dialogs) if (each.open) return each; return null; };
+  // There are over a hundred windows, so they are asked a few times a second and not at each picture.
+  let covers = null, asked = -Infinity;
+  const topmost = now => {
+    if (now - asked < 100 && !(covers && !covers.open)) return covers;
+    asked = now; covers = null;
+    for (const each of dialogs) if (each.open) { covers = each; break; }
+    return covers;
+  };
   const again = () => { nap = 0; frame = requestAnimationFrame(step); };
   /** The next step comes in `ms`; a short wait is no rest. */
   const rest = ms => { if (ms > 20) { frame = -1; nap = setTimeout(again, ms); } else again(); };
-  const wake = () => { if (nap) { clearTimeout(nap); again(); } };
+  const wake = () => { asked = -Infinity; if (nap) { clearTimeout(nap); again(); } };
   // A page that covered her is gone: she moves again at once.
   document.addEventListener("close", wake, true);
 
@@ -920,8 +933,9 @@ export function createOlympus(root, host) {
     const { fps: usual, busy } = host.pace(core?.card);
     // After a while with nobody there and nothing going on, half the pictures do.
     if (busy || mood.state !== "standby" || working.length) stirred = now;
-    const covered = topmost();
-    const fps = covered || now - stirred > (simple ? ALONE_PHONE : ALONE) ? Math.min(usual, IDLE_FPS) : usual;
+    const covered = topmost(now), alone = now - stirred > (simple ? ALONE_PHONE : ALONE);
+    if (alone !== (root.dataset.alone === "true")) root.dataset.alone = String(alone);
+    const fps = covered || alone ? Math.min(usual, IDLE_FPS) : usual;
     // A full-screen view needs the graphics chip; this screen waits under it.
     if (covered?.matches(".pulse,.world")) { rest(COVERED); return; }
     // Between two pictures the orb still goes its way. Held to the few pictures
@@ -967,7 +981,7 @@ export function createOlympus(root, host) {
   function renderTalking(hint) {
     const here = view === "voice", aloud = here && mood.state === "speaking", put = (node, words, own = false) => { if (node.textContent !== words) { node.translate = !own; node.textContent = words; } };
     const listens = mood.state === "listening", asked = here && !listens ? host.asked?.() ?? "" : "";
-    $("voice").dataset.now = mood.state;
+    mark($("voice"), "data-now", mood.state);
     put($("voice-does"), here ? mood.label : "");
     put($("voice-heard"), !here ? "" : listens ? mood.detail : asked ? `“${asked}”` : "", !listens);
     talkWords.follow(aloud);
@@ -979,14 +993,18 @@ export function createOlympus(root, host) {
     renderMood(host.signals());
     renderTalk();
     const on = running(), does = host.touchLabel();
-    root.dataset.live = String(on);
+    mark(root, "data-live", String(on));
     if (on && !simple) dawn.seen(view === "home" && stage.dataset.ring === "true");
     const label = does || "Write to Athena";
-    touch.setAttribute("aria-label", label);
     const instruction = label.replace(/^Tap the orb to /, "") || label;
-    address.title = instruction[0].toUpperCase() + instruction.slice(1);
-    address.setAttribute("aria-label", address.title);
-    address.dataset.action = !does ? "write" : instruction.startsWith("send") ? "send" : /^(stop|end)/.test(instruction) ? "stop" : "talk";
+    // In another language these stand translated, so what was said last is remembered and not read back.
+    if (label !== told) {
+      told = label;
+      touch.setAttribute("aria-label", label);
+      address.title = instruction[0].toUpperCase() + instruction.slice(1);
+      address.setAttribute("aria-label", address.title);
+    }
+    mark(address, "data-action", !does ? "write" : instruction.startsWith("send") ? "send" : /^(stop|end)/.test(instruction) ? "stop" : "talk");
     if (touch.dataset.does !== does) touch.dataset.does = does;
     renderTalking(does);
     if (on && !frame) { last = floated = performance.now(); again(); }
@@ -1132,7 +1150,8 @@ export function createOlympus(root, host) {
   $("add-files").addEventListener("click", () => choose("file"));
   $("add-photos").addEventListener("click", () => choose("photo"));
   for (const kind of ["file", "folder", "photo"]) $(kind + "-input").addEventListener("change", pick);
-  search.addEventListener("input", () => { ticket++; render(); list.scrollTop = 0; });
+  // To the top first: afterwards the new list would have to be laid out for it at every letter.
+  search.addEventListener("input", () => { ticket++; list.scrollTop = 0; render(); });
   // Her name always leads back to the orb.
   const home = () => { closeViews(); group = ""; if (scene.open) showScene(null); showTalk(false); };
   $("home").addEventListener("click", () => { host.closeMenu(); home(); host.focusAsk(); });

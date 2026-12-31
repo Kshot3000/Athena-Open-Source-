@@ -255,7 +255,7 @@ import { faceAnswer, parseFaceRequest } from "./face-source.mjs";
 import { createTextReader } from "./text-reader.mjs";
 import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, peopleNamed as mailPeople } from "./mail-source.mjs";
-import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
+import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sendsLetter, signsLetter, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
@@ -724,45 +724,55 @@ function showRung(){
 // The owner asked for a chat, so a full-screen view steps aside for it.
 const toChat=()=>olympus.open("chat");
 const CHATS_SHOWN=60;
+// CHATS-STAY-1: the list is asked for with every message, and a row that says the same is kept.
+const threadRows=new WeakMap();
+function threadRow(t){
+  // Until her first answer names it, a chat goes by what the owner asked.
+  const name=t.title==="New conversation"?chatName(t.title,t.messages):t.title,chosen=state.selectedId===t.id;
+  // An empty conversation is the home screen, not a chat to go back to.
+  const empty=!t.messages.length,says=JSON.stringify([name,t.title,chosen,empty,!!t.pinned]),held=threadRows.get(t);
+  if(held?.says===says)return held.row;
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="thread" + (chosen?" selected":"");
+  button.setAttribute("aria-current",chosen?"page":"false");
+  button.hidden=empty;
+  const symbol=document.createElement("span");
+  symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
+  const label=document.createElement("span");
+  label.className="thread-title";label.textContent=name;
+  button.append(symbol,label);
+  button.addEventListener("click",()=>{
+    if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+    toChat();selectConversation(t);
+  });
+  const row=document.createElement("div");row.className="thread-row";row.dataset.chat=t.id;row.hidden=empty;row.append(button);
+  if(t.pinned){const pin=sign(document,"pin");pin.classList.add("thread-pin");row.dataset.pinned="true";row.append(pin);}
+  row.append(chatMore(t,row));
+  threadRows.set(t,{says,row});
+  return row;
+}
 function renderThreads(){
-  // The list is drawn anew with every message; a name being typed stays.
+  // The list is looked at with every message; a name being typed stays.
   if(naming&&state.threads.includes(naming.thread)&&el.threads.contains(naming.field))return;
   state.threads=inOrder(state.threads);
   // A chat that began with "hi" takes the name of what it turned out to be about.
   const open=current();
   if(open&&open.title!=="New conversation"&&!state.busy)open.title=chatName(open.title,open.messages);
-  el.threads.replaceChildren();
-  el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
+  setWords(el.historyCount,state.threads.length + (state.threads.length===1?" chat":" chats"));
   // A long history is drawn a piece at a time; Find reaches all of it.
   const shown=Math.max(state.chatsShown??CHATS_SHOWN,state.threads.findIndex(t=>t.id===state.selectedId)+1);
-  for(const t of state.threads.slice(0,shown)){
-    const button=document.createElement("button");
-    button.type="button";
-    button.className="thread" + (state.selectedId===t.id?" selected":"");
-    button.setAttribute("aria-current",state.selectedId===t.id?"page":"false");
-    // An empty conversation is the home screen, not a chat to go back to.
-    button.hidden=!t.messages.length;
-    const symbol=document.createElement("span");
-    symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
-    const label=document.createElement("span");
-    // Until her first answer names it, a chat goes by what the owner asked.
-    label.className="thread-title";label.textContent=t.title==="New conversation"?chatName(t.title,t.messages):t.title;
-    button.append(symbol,label);
-    button.addEventListener("click",()=>{
-      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
-      toChat();selectConversation(t);
-    });
-    const row=document.createElement("div");row.className="thread-row";row.dataset.chat=t.id;row.hidden=button.hidden;row.append(button);
-    if(t.pinned){const pin=sign(document,"pin");pin.classList.add("thread-pin");row.dataset.pinned="true";row.append(pin);}
-    row.append(chatMore(t,row));
-    el.threads.append(row);
-  }
+  const list=state.threads.slice(0,shown).map(threadRow);
   if(state.threads.length>shown){
     const more=document.createElement("button");more.type="button";more.className="thread thread-more";more.textContent="Show older chats";
     more.addEventListener("click",()=>{const first=shown;state.chatsShown=shown+100;renderThreads();el.threads.children[first]?.querySelector("button")?.focus();});
-    el.threads.append(more);
+    list.push(more);
   }
-  if(state.dropped)el.threads.insertBefore(droppedRow("div"),el.threads.children[state.dropped.index]??null);
+  if(state.dropped)list.splice(state.dropped.index,0,droppedRow("div"));
+  // Only what is new, gone or in another place moves; the row the keyboard is on stays.
+  const stay=new Set(list);
+  for(const node of [...el.threads.children])if(!stay.has(node))node.remove();
+  list.forEach((node,at)=>{if(el.threads.children[at]!==node)el.threads.insertBefore(node,el.threads.children[at]??null);});
   // Whoever has a chat worth keeping is asked once whether to keep them.
   $("keep-ask").hidden=childHere||state.keepConversations||state.keepAsked||!state.threads.some(t=>t.messages.length>1);
 }
@@ -823,7 +833,8 @@ function nameChat(t){
     else if(event.key==="Escape"){event.preventDefault();event.stopPropagation();done(false);}
   });
   field.addEventListener("blur",()=>done(true));
-  row.replaceChildren(field);row.scrollIntoView({block:"nearest"});field.focus({preventScroll:true});field.select();return true;
+  // This row is a field now, so the list makes a new one afterwards.
+  threadRows.delete(t);row.replaceChildren(field);row.scrollIntoView({block:"nearest"});field.focus({preventScroll:true});field.select();return true;
 }
 function droppedRow(tag){
   const row=document.createElement(tag),undo=document.createElement("button");
@@ -1188,8 +1199,9 @@ function onStreamEvent(thread,id,event){
   state.progressFrame=requestAnimationFrame(()=>{
     state.progressFrame=0;
     if(!state.progress||current()!==thread)return;
-    syncOlympus();
+    // Measured before anything changes: nothing has to be laid out again for it.
     const followLatest=nearLatest();
+    syncOlympus();
     const text=document.getElementById("chat-progress-content");
     if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();readAlong?.sync();bookAlong?.sync();}
     else renderMessages();
@@ -6245,11 +6257,11 @@ async function viewNext(content,t,options,draft){
   if(last.source==="tuner"){const wish=tunerNext(content);if(wish?.string)return tell("Just play it. I hear by myself which string it is.",null,"tuner",true);if(wish&&"listen" in wish){if(wish.listen!==tunerView.listening){if(!tunerView.isOpen)tunerView.open();$("tuner").querySelector('[data-tuner="listen"]').click();}return tell(wish.listen?"I'm listening.":"I stopped listening.",null,"tuner",true);}if(wish){tell(tunerAnswer(wish.open),null,"tuner",true);tunerView.open(wish.open);return true;}}
   if(last.source==="reps"&&!childHere){const wish=repsNext(content,held);if(wish){tell(`${repsAnswer(wish.open)}${wish.sets?` That is one set. Say “again” for each of the other ${wish.sets-1}.`:""}`,wish.open);repsView.open(wish.open);return true;}}
   if(last.source==="wallcal"){const wish=wallcalNext(content,held);if(wish){tell(wallcalAnswer(wish,LOCALE),wish);wallcalView.open(wish);return true;}}
-  if(last.source==="physics"){const wish=physicsNext(content,held);if(wish?.open){handlePhysicsRequest(wish.open,content,t,options);return true;}if(wish)return pressHere(wish,"physics",held,tell);}
-  const drawn=last.source==="draw"?boardNext(content):null;if(drawn){void handleDrawRequest(drawn,content,t,options);return true;}
+  if(last.source==="physics"){const wish=physicsNext(content,held);if(wish?.open){await handlePhysicsRequest(wish.open,content,t,options);return true;}if(wish)return pressHere(wish,"physics",held,tell);}
+  const drawn=last.source==="draw"?boardNext(content):null;if(drawn){await handleDrawRequest(drawn,content,t,options);return true;}
   const press=pressNext(content,last.source);if(press)return pressHere(press,last.source,held,tell);
   if(!held)return false;
-  if(last.source==="body"){const now=bodyNext(content,held,STOPS);if(now?.open){handleBodyRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,held);}
+  if(last.source==="body"){const now=bodyNext(content,held,STOPS);if(now?.open){await handleBodyRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,held);}
   if(last.source==="world"){const now=worldNext(content,held);if(now?.command){handleWorldRequest({action:"command",text:now.command,place:now.place},content,t,options.keepDraft);return true;}return now?.ask??false;}
   if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
   if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
@@ -6640,8 +6652,10 @@ async function sendMessage(options={}){
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?calendarBack(said)??parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
   if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
-  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said,mailLately()):null;
+  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
+  const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
+  if(signed){answerLocally(current(),content,signed,"",options);return;}
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
@@ -6722,18 +6736,18 @@ async function sendMessage(options={}){
   const asked=plainView(said);
   // "Teach me Ode to Joy" is an instrument, not a course.
   const playRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlayRequest(asked):null;
-  if(playRequest){const ft=current();if(ft){void handlePlayRequest(playRequest,content,ft,options);return;}}
+  if(playRequest){const ft=current();if(ft){await handlePlayRequest(playRequest,content,ft,options);return;}}
   const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
   if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked)??parseUniverseRequest(asked):null;
-  if(solarRequest){const lt=current();if(lt){void handleSolarRequest(solarRequest,content,lt,options);return;}}
+  if(solarRequest){const lt=current();if(lt){await handleSolarRequest(solarRequest,content,lt,options);return;}}
   const placesRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlacesRequest(asked):null;
-  if(placesRequest){const rt=current();if(rt){if(platform==="android"){answerLocally(rt,content,TOO_HEAVY_WORDS,"access",options);return;}void handlePlacesRequest(placesRequest,content,rt,options);return;}}
+  if(placesRequest){const rt=current();if(rt){if(platform==="android"){answerLocally(rt,content,TOO_HEAVY_WORDS,"access",options);return;}await handlePlacesRequest(placesRequest,content,rt,options);return;}}
   const bodyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseBodyRequest(asked):null;
-  if(bodyRequest){const bt=current();if(bt){void handleBodyRequest(bodyRequest,content,bt,options);return;}}
+  if(bodyRequest){const bt=current();if(bt){await handleBodyRequest(bodyRequest,content,bt,options);return;}}
   const waterRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWaterRequest(asked):null;
-  if(waterRequest){const lt=current();if(lt){void handleWaterRequest(waterRequest,content,lt,options);return;}}
+  if(waterRequest){const lt=current();if(lt){await handleWaterRequest(waterRequest,content,lt,options);return;}}
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
   // A child's dictionary would need another book: this one has every word, so handleWordRequest answers a child only about its forms and sounds.
@@ -6746,9 +6760,9 @@ async function sendMessage(options={}){
   const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved,current()?.messages.at(-1)?.source==="map"?streets.found:null,streets.names):null;
   if(mapRequest){const kt=current();if(kt){await handleMapRequest(mapRequest,content,kt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
-  if(physicsRequest){const ft=current();if(ft){void handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
+  if(physicsRequest){const ft=current();if(ft){await handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   const roomRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomRequest(asked):null;
-  if(roomRequest){const it=current();if(it){if(platform==="android"){answerLocally(it,content,TOO_HEAVY_WORDS,"access",options);return;}void handleRoomRequest(roomRequest,content,it,options);return;}}
+  if(roomRequest){const it=current();if(it){if(platform==="android"){answerLocally(it,content,TOO_HEAVY_WORDS,"access",options);return;}await handleRoomRequest(roomRequest,content,it,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
@@ -6775,7 +6789,7 @@ async function sendMessage(options={}){
   const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
-  if(moleculeRequest){const ot=current();if(ot){void handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
+  if(moleculeRequest){const ot=current();if(ot){await handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicTalk(said,{playing:Boolean(music.player.song),on:music.player.playing||music.player.loading,last:current()?.messages.at(-1)?.source==="music"})??parseMusicRequest(asked,{playing:Boolean(music.player.song),piece:music.player.song?.piece})??music.find(asked)??parseMusicKind(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   // "Play Joy to the World": her own music files and the instruments were asked first.
@@ -6785,7 +6799,7 @@ async function sendMessage(options={}){
   const wantedMusic=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicWanted(said):null;
   if(wantedMusic){const ut=current();if(ut){handleMusicRequest(wantedMusic,content,ut,options);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
-  if(graphRequest){const gt=current();if(gt){void handleGraphRequest(graphRequest,content,gt,options);return;}}
+  if(graphRequest){const gt=current();if(gt){await handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){if(platform==="android"){answerLocally(ct,content,TOO_HEAVY_WORDS,"access",options);return;}handleHandsRequest(handsRequest,content,ct,options);return;}}
   const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessAsk(asked):null;
@@ -6807,7 +6821,7 @@ async function sendMessage(options={}){
   if(workshopRequest&&(workshopRequest.action==="open"||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const wt=current();if(wt&&handleWorkshopRequest(workshopRequest,content,wt,options))return;}
   const meetingRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMeetingRequest(said,{any:meeting.any,live:meeting.live}):null;
   const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(said):null;
-  if(translateRequest){const lt=current();if(lt){void handleTranslateRequest(translateRequest,content,lt,options);return;}}
+  if(translateRequest){const lt=current();if(lt){await handleTranslateRequest(translateRequest,content,lt,options);return;}}
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
   // What most people ask first, answered at once and only with what is here.
   const helpAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseHelpRequest(said):null;

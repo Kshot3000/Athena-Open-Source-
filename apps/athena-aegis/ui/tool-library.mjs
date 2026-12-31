@@ -581,6 +581,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Updates",
     "description": "Check for a newer version",
     "target": "nav-updates"
+  },
+  {
+    "name": "About Athena",
+    "description": "Her version, and where she thinks",
+    "target": "nav-about"
   }
 ].map(Object.freeze));
 

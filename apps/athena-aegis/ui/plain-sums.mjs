@@ -58,6 +58,8 @@ function taxed(said) {
   let m = whole(`(?:the )?(?:price|cost|amount|total)?(?: of | was | )?(?:before|without) (?:sales )?(?:tax|vat|gst),? (?:if|when|on|for|of) (?:the |a )?(?:total |price )?(?:is |was |of )?${F} (?:with|including|incl|at|after|and) ${TAX}`).exec(said)
     ?? whole(`${F} (?:including|incl|with|after) ${TAX},? (?:what(?:'?s| is| was)|how much (?:is|was)) (?:it|that|the price|the cost) (?:before|without)(?: the)?(?: tax| vat)?`).exec(said);
   if (m) { const all = num(m[1]), net = cents(all / (1 + num(m[2]) / 100)); return `**${cash(net)}** before tax. The ${m[2]}% tax on it is ${cash(cents(all - net))}, ${cash(all)} in all.`; }
+  // The rate is different in every town, so she asks for it and makes none up.
+  m = whole(`(?:the )?(?:sales )?tax (?:on|for|of) ${F}`).exec(said); if (m) return `Sales tax depends on where you buy. Tell me the rate with it, for example “8% tax on ${cash(num(m[1]))}”.`;
   m = whole(`${F} (?:with|after|and|including|incl|at) ${TAX}(?: added| on top| included)?`).exec(said); if (!m) return null;
   const net = num(m[1]), tax = cents(net * num(m[2]) / 100);
   return `**${cash(net + tax)}** with ${m[2]}% tax. The tax is ${cash(tax)}.`;

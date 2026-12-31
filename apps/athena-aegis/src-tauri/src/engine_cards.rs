@@ -5,6 +5,7 @@
 //! ("device lost on Vulkan1"). The program keeps running and answers every
 //! later question with "Compute error.", so she cannot come back by herself.
 //! Here is what its log says about that, and which cards the next start gets.
+use crate::pc_check::Own;
 use std::path::Path;
 
 /// One line of `llama-server --list-devices`.
@@ -72,16 +73,40 @@ pub fn listed(printed: &str) -> Vec<Listed> {
     }).collect()
 }
 
+/// BRAIN-CARD-2: the found cards with what is truly free on each, or None when
+/// Windows did not say it for every one of them.
+///
+/// The engine prints what Windows would let it have, which is nearly the whole
+/// card also when another program has filled it: 21,617 MiB on a card with
+/// 1,381 left. Two cards of one name are told apart by their order, so when
+/// their number differs nothing is taken from it.
+fn truly_free(cards: &[&Listed], own: &[Own]) -> Option<Vec<Listed>> {
+    let mut left: Vec<&Own> = own.iter().collect();
+    let told: Option<Vec<Listed>> = cards.iter().map(|card| {
+        let at = left.iter().position(|one| one.name == card.about)?;
+        Some(Listed { free_mib: left.remove(at).free_mib?.min(card.total_mib), ..(*card).clone() })
+    }).collect();
+    told.filter(|told| !told.is_empty() && !left.iter().any(|one| told.iter().any(|card| card.about == one.name)))
+}
+
 /// Which cards this start gets.
 ///
-/// `own` names the cards with memory of their own, as Windows lists them: a
+/// `own` are the cards with memory of their own, as Windows lists them: a
 /// card named to llama.cpp is used, also the slow one built into the processor
 /// that it would have passed over. `lost` is every loss since Athena was
 /// opened. `need_mib` is what the brain takes.
-pub fn choose(found: &[Listed], own: &[String], lost: &[String], need_mib: u64) -> Cards {
-    let named: Vec<&Listed> = found.iter().filter(|card| own.contains(&card.about)).collect();
+pub fn choose(found: &[Listed], own: &[Own], lost: &[String], need_mib: u64) -> Cards {
+    let named: Vec<&Listed> = found.iter().filter(|card| own.iter().any(|one| one.name == card.about)).collect();
     let cards = if named.is_empty() { found.iter().collect() } else { named };
     let names = |cards: &[&Listed]| Cards::Only(cards.iter().map(|card| card.name.clone()).collect());
+    let told = truly_free(&cards, own);
+    // On one card she answers faster than shared over two, and much faster
+    // when another program works on the second. Only with room to spare: a
+    // brain that just fits is shared as before.
+    let alone = |but: &[String]| told.as_ref()?.iter()
+        .filter(|card| !but.contains(&card.name) && card.free_mib >= need_mib + SPARE_MIB)
+        .max_by_key(|card| card.free_mib)
+        .map(|card| names(&[card]));
     if !lost.is_empty() {
         let left: Vec<&Listed> = cards.iter().copied().filter(|card| !lost.contains(&card.name)).collect();
         return match (left.is_empty(), lost.len()) {
@@ -89,15 +114,21 @@ pub fn choose(found: &[Listed], own: &[String], lost: &[String], need_mib: u64) 
             // driver started anew, so it gets a second chance, and no third.
             (true, 1) => Cards::Any,
             (true, _) => Cards::Processor,
-            _ => names(&left),
+            _ => alone(lost).unwrap_or_else(|| names(&left)),
         };
     }
+    if cards.len() < 2 { return Cards::Any; }
+    if let Some(one) = alone(&[]) { return one; }
     // A card that something else has more than half filled is left alone, but
     // only when the brain fits on the others.
+    let cards: Vec<&Listed> = told.as_ref().map_or(cards, |told| told.iter().collect());
     let roomy: Vec<&Listed> = cards.iter().copied().filter(|card| card.free_mib * 2 >= card.total_mib).collect();
     let room: u64 = roomy.iter().map(|card| card.free_mib).sum();
     if roomy.len() < cards.len() && !roomy.is_empty() && room >= need_mib { names(&roomy) } else { Cards::Any }
 }
+
+/// What stays free beside her when she takes one card alone.
+const SPARE_MIB: u64 = 2 * 1024;
 
 /// What the files take on the cards, with room for the conversation.
 pub fn need_mib(files: &[&Path]) -> u64 {
@@ -146,7 +177,9 @@ mod tests {
 
     const TWO: &str = "Available devices:\n  Vulkan0: NVIDIA GeForce RTX 3090 (24576 MiB, 23012 MiB free)\n  Vulkan1: NVIDIA GeForce RTX 3090 (24576 MiB, 3100 MiB free)\n  Vulkan2: AMD Radeon(TM) Graphics (32000 MiB, 31000 MiB free)\n";
     const BIG: u64 = 19_500;
-    fn own() -> Vec<String> { vec!["NVIDIA GeForce RTX 3090".into(); 2] }
+    /// Two cards alike. Windows did not say what is free on them.
+    fn own() -> Vec<Own> { free(&[None, None]) }
+    fn free(mib: &[Option<u64>]) -> Vec<Own> { mib.iter().map(|free_mib| Own { name: "NVIDIA GeForce RTX 3090".into(), free_mib: *free_mib }).collect() }
     fn named(names: &[&str]) -> Vec<String> { names.iter().map(|name| name.to_string()).collect() }
     fn only(names: &[&str]) -> Cards { Cards::Only(named(names)) }
 
@@ -207,6 +240,29 @@ mod tests {
         assert_eq!(choose(&found, &own(), &[], BIG), Cards::Any, "nothing is full");
         (found[0].free_mib, found[1].free_mib) = (900, 900);
         assert_eq!(choose(&found, &own(), &[], 1), Cards::Any, "all are full");
+    }
+
+    #[test]
+    fn she_takes_the_free_card_alone_and_believes_windows_over_the_engine() {
+        // The engine calls both cards free; Windows knows that the second is full.
+        let mut found = listed(TWO);
+        found[1].free_mib = 21_617;
+        const SMALL: u64 = 6_500;
+        let busy = free(&[Some(23_000), Some(1_381)]);
+        assert_eq!(choose(&found, &own(), &[], SMALL), Cards::Any, "nobody told her");
+        assert_eq!(choose(&found, &busy, &[], SMALL), only(&["Vulkan0"]));
+        assert_eq!(choose(&found, &free(&[Some(1_381), Some(23_000)]), &[], SMALL), only(&["Vulkan1"]));
+        assert_eq!(choose(&found, &free(&[Some(22_000), Some(23_000)]), &[], SMALL), only(&["Vulkan1"]), "one is enough");
+        // A big one just fits: the full card is left alone, two free ones are shared.
+        assert_eq!(choose(&found, &busy, &[], 22_500), only(&["Vulkan0"]));
+        assert_eq!(choose(&found, &free(&[Some(23_000), Some(23_000)]), &[], 22_500), Cards::Any);
+        // Neither holds her: shared, as before.
+        assert_eq!(choose(&found, &free(&[Some(4_000), Some(3_000)]), &[], SMALL), Cards::Any);
+        // The card that gave out does not come back because it is empty now.
+        assert_eq!(choose(&found, &free(&[Some(23_000), Some(20_000)]), &named(&["Vulkan0"]), SMALL), only(&["Vulkan1"]));
+        // Windows lists one more of that name, or did not say it for all: the order says nothing.
+        assert_eq!(choose(&found, &free(&[Some(23_000), Some(1_381), Some(23_000)]), &[], SMALL), Cards::Any);
+        assert_eq!(choose(&found, &free(&[Some(23_000), None]), &[], SMALL), Cards::Any);
     }
 
     #[test]
