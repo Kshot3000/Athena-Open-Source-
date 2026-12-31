@@ -57,6 +57,7 @@ test("one thing: when, where, how long, until then", () => all({
   "when is mom's birthday": "Mom's birthday, every year on December 26. The next one is on Saturday.",
   "when does the dentist end": "At 3 pm: Dentist, on Friday from 2 pm to 3 pm.",
   "where is my dinner on saturday": "At Rosa's: Dinner, on Saturday from 7 pm to 8 pm.",
+  "when is my next appointment": "Team meeting, today from 3 pm to 4 pm.",
   "where is my next meeting": "No place is noted for Team meeting, today from 3 pm to 4 pm.",
   "how long until my meeting": "3 hours and 30 minutes until Team meeting, today from 3 pm to 4 pm.",
   "how long until the dentist": "2 days and 2 hours until Dentist, on Friday from 2 pm to 3 pm.",

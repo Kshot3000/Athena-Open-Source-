@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { scaleRecipe } from "../ui/recipe-scale.mjs";
 import { kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
 import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, soundAmounts, timerName, timesIn } from "../ui/cook.mjs";
 
@@ -191,4 +192,17 @@ test("a change to the recipe she just wrote asks for the whole recipe again", ()
   const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(appJs, /const recipeChanged=!recipeWanted&&[^;]{0,120}changesRecipe\(question\)&&!!recipeAmong\(baseMessages,\{only:true\}\);/);
   assert.match(appJs, /views=offers\.views&&!toList&&!toWord&&!recipeAsked/);
+});
+
+test("PLAIN-RECIPE-1: a recipe her model wrote without a mark is cooked and doubled like any other", () => {
+  const plain = "Pancakes\nServes 4\nIngredients\n1 cup flour\n2 eggs\n1 cup milk\n2 tbsp sugar\n1 tsp baking powder\nPinch of salt\nButter\nInstructions\n1. Mix flour, sugar, baking powder, and salt in a bowl.\n2. Whisk eggs and milk, then stir into the dry mix.\n3. Heat a pan over medium heat and pour in 1/4 cup batter.\n4. Flip when bubbles pop, then cook 1 more minute.\nTips\nServe warm.";
+  const r = readRecipe(plain, "pancake recipe"); assert.equal(r.title, "Pancakes"); assert.equal(r.serves, 4); assert.equal(r.steps.length, 4);
+  assert.deepEqual(r.needs, ["1 cup flour", "2 eggs", "1 cup milk", "2 tbsp sugar", "1 tsp baking powder", "Pinch of salt", "Butter"]);
+  assert.match(scaleRecipe(plain, "", { by: [2, 1], words: "twice" }), /- 2 cups flour\n- 4 eggs\n- 2 cups milk[\s\S]*- Pinch of salt/);
+  assert.equal(readRecipe(plain.replace(/\n\d\. /g, "\n"), "pancake recipe").steps.length, 4, "steps without a number");
+  assert.equal(readRecipe("Steps\nYou can walk.\nNotes\nMethod\nI like it", "hi"), null);
+});
+test("a dish by its own name is a recipe to write in full, and a thing to build is not", () => {
+  for (const dish of ["chicken alfredo", "pad thai", "tiramisu", "a margarita", "beef stroganoff", "ravioli", "pork chops"]) assert.ok(asksForRecipe(`how do I make ${dish}`), dish);
+  for (const thing of ["a pie chart", "candles", "soap", "a bread box", "a sandwich board"]) assert.ok(!asksForRecipe(`how do I make ${thing}`), thing);
 });

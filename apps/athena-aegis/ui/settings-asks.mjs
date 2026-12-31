@@ -21,7 +21,7 @@ const SWITCHES = [
   ["contrast", ...flip("(?:the )?high(?:er)? contrast(?: mode)?")],
   ["captions", ...flip("captions|subtitles")],
   ["quick", ...flip("(?:quick|fast) (?:replies|answers)")],
-  ["wake", ...flip("(?:the )?(?:wake ?word|hey athena|listening for (?:your|her) name)")],
+  ["wake", ...flip("(?:the )?(?:wake ?word|hey athena|hands[- ]?free(?: (?:mode|listening|talking))?|listening for (?:your|her) name)")],
   ["notices", ...flip("(?:(?:reminder|reminders|windows|desktop) )?(?:notifications?|notices|pop-?ups)")],
   ["aloud", ...flip("(?:your )?(?:voice|speech|reading (?:your answers |answers |everything )?(?:out loud|aloud))")],
 ];

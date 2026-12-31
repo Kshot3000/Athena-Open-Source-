@@ -20,6 +20,7 @@
 
 import { MEMORY_LIMITS, looksSecret, normaliseNote } from "./athena-memory.mjs";
 import { dayFact, placeNote } from "./told.mjs";
+import { dealNote } from "./told-deals.mjs";
 
 const flatten = text => String(text ?? "").replace(/\s+/g, " ").trim();
 
@@ -110,7 +111,7 @@ function noteFromFact(s) {
   }
   // TOLD-ME-1: where something was put, and a birthday told without "my"
   // ("mom's birthday is May 3"). "Tomorrow" says nothing next week.
-  const kept = placeNote(body) ?? (dayFact(body) && !TODAY.test(body) && !/day$/i.test(body) ? body.replace(new RegExp(LEAD, "i"), "") : null), note = normaliseNote(kept);
+  const kept = placeNote(body) ?? dealNote(body) ?? (dayFact(body) && !TODAY.test(body) && !/day$/i.test(body) ? body.replace(new RegExp(LEAD, "i"), "") : null), note = normaliseNote(kept);
   if (note && note.length <= MEMORY_LIMITS.maxNoteChars) return { kind: "home", note };
   return null;
 }

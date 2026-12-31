@@ -59,7 +59,7 @@ test("what is no phrase stays with her model, with a note only when it is a tran
 test("a text to translate, before or under the order", () => {
   for (const ask of ["translate this to Spanish: where is the bathroom", "Translate to Spanish: Where is the bathroom?", "can you translate this sentence into Spanish: \"Where is the bathroom?\"", "how do I say this in Spanish: where is the bathroom", "Translate this into Spanish\nWhere is the bathroom?", "Where is the bathroom?\ntranslate to Spanish please", "translate to Spanish where is the bathroom", "Spanish translation of: where is the bathroom"])
     assert.equal(words(ask), "¿Dónde está el baño?", ask);
-  assert.match(note("translate this to Spanish: I will be ten minutes late"), /Translate "I will be ten minutes late" into Spanish/);
+  assert.match(note("translate this to Spanish: Sorry, I will be ten minutes late to dinner"), /Translate "Sorry, I will be ten minutes late to dinner" into Spanish, .*"I'll be 10 minutes late" is "Llegaré 10 minutos tarde"/);
   assert.equal(words("translate that to French", ["how do you say thank you in Spanish"]), "Merci");
   assert.equal(words("what is Spanish for good night"), "Buenas noches"); assert.equal(words("Spanish for good night"), "Buenas noches");
   assert.equal(words("how do you say it in French", ["translate this to Spanish: thank you"]), "Merci");
@@ -106,4 +106,15 @@ test("the words to hear are found in an answer, and only there", () => {
 test("nothing before it takes the question", () => {
   for (const ask of ["how do you say thank you in Japanese", "how do you say good night in Italian", "how do you say where is the station in German", "how do you say the bill please in Portuguese", "what is water in Korean", "how do you say happy new year in Dutch", "how do you say I need a doctor in Spanish", "how do you say help in French", "how do you say call the police in Italian"])
     assert.equal(routeOf(ask), "sayin", ask);
+});
+
+test("late and picked up, which her model got wrong, are said by the app; a longer one gets the right turn beside it", () => {
+  const answer = ask => parseSayInRequest(ask)?.answer ?? null;
+  assert.equal(answer("translate this to Spanish: I will be ten minutes late"), "In Spanish: **Llegaré 10 minutos tarde**");
+  assert.equal(words("how do you say I'm running late in French"), "Je suis en retard"); assert.equal(words("translate to German: I'll be twenty-five minutes late."), "Ich komme 25 Minuten zu spät");
+  assert.equal(words("how do you say pick me up at 5 in Italian"), "Vieni a prendermi alle 5"); assert.equal(words("translate to Spanish: pick me up at five"), "Recógeme a las 5");
+  // "At one" and "one minute" need other words, and Japanese has none of these three.
+  for (const ask of ["translate to Spanish: pick me up at 1", "translate to French: I'll be 1 minute late", "translate to Japanese: I'll be late", "translate to Spanish: pick me up at 5:30"]) assert.equal(answer(ask), null, ask);
+  assert.match(note("translate to Spanish: can you pick up my son at 3"), /"Pick me up at 5" is "Recógeme a las 5"/);
+  assert.doesNotMatch(note("translate to Spanish: can you pick up some milk"), /For example/); assert.doesNotMatch(note("translate to Japanese: my mom is running late"), /For example/);
 });
