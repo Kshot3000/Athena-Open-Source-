@@ -294,7 +294,7 @@ import { farFromHome, farNext, howFar, parseFarRequest, wayFromHome, wayIn, with
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { WEB_OFF_SEEN, lookUpAsk, lookUpCall, withWebOffHint } from "./look-up.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
-import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
+import { completeOpen, leftOpen, openQuestion, opensTimer } from "./timer-ask.mjs";
 import { answerInTongue, reminderInTongue, undoInTongue } from "./reminder-tongues.mjs";
 import { dueWords, reminderWords } from "./due-words.mjs";
 import { openReminder } from "./remind-ask.mjs";
@@ -2451,6 +2451,8 @@ function speakNextChunk(){
 /** What she says once an answer has been read to its end. */
 let voiceAsked=null,afterSpeech=null;
 // SAY-IN-1: what the owner asked before the question at `at`, newest first: "and in French?" goes with it.
+/** With the translator just opened for Spanish, "how do I say good night" is about Spanish. */
+const translatorTongue=last=>{const named=last?.source==="translate"&&/ for (.+) and (.+?)\. /.exec(last.content)?.slice(1).find(name=>name!=="English");return named?[`how do you say hello in ${named}`]:[];};
 const askedUpTo=(messages,at=messages.length)=>messages.slice(Math.max(0,at-24),at).filter(m=>m.role==="user"&&typeof m.content==="string").map(m=>m.content).slice(-8).reverse();
 let tongueVoices=null,tonguesAsked=0;
 /** The languages she can say aloud here. Asked again now and then while there are none: her voice may still be on its way. */
@@ -6286,6 +6288,8 @@ async function viewNext(content,t,options,draft){
   if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&await handleMarketsRequest(now,content,t,options);}
   return false;
 }
+/** "What do I need to buy", under a recipe and with nothing on the shopping list yet, asks for what goes into it. */
+const buysForRecipe=said=>/^\W*(?:and |so |ok |okay )*what (?:do|will) (?:i|we) (?:need|have) to (?:buy|get)(?: for (?:it|that|this))?[?.! ]*$/i.test(said)&&!lists.open(SHOPPING).length&&!!current()?.messages.at(-1)&&!!recipeAmong(current().messages.slice(-2));
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -6621,7 +6625,7 @@ async function sendMessage(options={}){
   // "What should I do now", in the middle of talking something over with her, is about that.
   const span=dueAsk?.span??{from:new Date(),to:new Date(new Date().setHours(24,0,0,0))},lastSaid=current()?.messages.at(-1),openDay=plainAsk&&asksWhatToDo(said)&&(!dueAsk&&lastSaid?.role==="assistant"&&!lastSaid.source||!lists.open(TODO).length&&!book.links.length&&!dayRows(span,new Date()).length&&(childHere||!book.events(span.from,span.to).length));
   if(dueAsk&&!openDay&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
-  const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?packedToo(said,current()?.messages??[])??parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
+  const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?packedToo(said,current()?.messages??[])??(buysForRecipe(said)?null:parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList})):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -6634,7 +6638,7 @@ async function sendMessage(options={}){
     // A question to her model in between, about butter, does not close the kitchen for "next".
     const cooked=ct?.messages.slice(-5).findLast(m=>m.role==="assistant"&&m.source);
     const stands=cooked?.source==="cook"?kitchen.asked(said):null;if(stands){answerLocally(ct,content,stands.text,"cook",options);if(stands.open)kitchen.open();return;}
-    const recipe=before&&said.length<60?recipeAmong(ct.messages.slice(-12)):null,told=recipe?recipeSays(said,recipe):"";if(told){answerLocally(ct,content,told,"cook",options);return;}}
+    const recipe=before&&said.length<60?recipeAmong(ct.messages.slice(-12)):null,told=recipe?recipeSays(buysForRecipe(said)?"what do I need":said,recipe):"";if(told){answerLocally(ct,content,told,"cook",options);return;}}
   // COOK-1: "cook this with me". A dish without a recipe she writes first, also when asked again.
   const again=!!(options.replaceTail||options.restoreOnFailure),cookRequest=options.cook?{do:"cook"}:!task&&!toList&&!toWord&&!about&&!childHere&&!state.editing?parseCookRequest(said):null;
   const cooking=!cookRequest||!current()?null:!again?handleCookRequest(cookRequest,content,current(),options):cookRequest.dish?{ask:`Give me a recipe for ${cookRequest.dish}`}:null;
@@ -6661,7 +6665,7 @@ async function sendMessage(options={}){
     if(about&&rt.messages.at(-1)?.role==="assistant")calendarAbout.set(rt.messages.at(-1),about);
     return;
   }
-  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said)??inTongue?.open??null:null;
+  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately(),book:track}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
@@ -6738,7 +6742,7 @@ async function sendMessage(options={}){
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
   // SAY-IN-1: "how do you say thank you in Japanese", "and in French?", "what is danke in English".
-  const sayIn=!task&&!seeing&&!about&&!options.replaceTail&&!options.restoreOnFailure?parseSayInRequest(said,askedUpTo(current()?.messages??[])):null;
+  const sayIn=!task&&!seeing&&!about&&!options.replaceTail&&!options.restoreOnFailure?parseSayInRequest(said,[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])]):null;
   if(sayIn){const it=current();if(it){await learnTongues();handleQuickRequest({answer:sayIn.answer,source:"sayin"},content,it,options);return;}}
   // FAR-NEXT-1: "and to Detroit?", "how long by plane" about the way she just measured.
   const farAsk=pageNext&&!task&&!seeing&&current()?.messages.at(-1)?.role==="assistant"?(()=>{const [q,a]=current().messages.slice(-2),way=farLately.get(a)??(a?.source==="exact"&&howFar(q.content)?{...wayIn(q.content),flying:/\b(?:fly|flight|plane)/i.test(q.content)}:null);return way?farNext(said,way)??farNext(content,way):null;})():null;
@@ -6846,7 +6850,7 @@ async function sendMessage(options={}){
   if(helpAsked){const ht=current();if(ht){answerLocally(ht,content,helpReply(READY_TOOLS,{...helpAsked,child:childHere,told:ht.messages.filter(m=>m.role==="assistant").map(m=>m.content).join("\n")}),undefined,options);return;}}
   // A screen asked for by its name. Her model can open only some of them.
   const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(said,READY_TOOLS):null;
-  if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){openNamed(button,line=>answerLocally(st,content,line??`${screenAsked.name} is open.`,undefined,options));return;}}
+  if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){openNamed(button,line=>answerLocally(st,content,line??`${screenAsked.name} is open.`,undefined,options));if(screenAsked.target==="nav-wallcal"){const last=st.messages.at(-1);last.source="wallcal";viewLately.set(last,{start:{year:new Date().getFullYear()+(new Date().getMonth()>=9?1:0),month:0},count:12});}return;}}
   // A page that is not here: said plainly, where a phone's small brain would say that it went there.
   const nowhere=platform==="android"&&heard&&language==="en"&&!task&&!seeing&&!about&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?unknownPlace(said):"";
   if(nowhere){const nt=current();if(nt){answerLocally(nt,content,`I heard “${nowhere}”, and I have no page with that name. Say “open Explore” to see them all, or “fly to” and a place for the globe.`,undefined,options);return;}}

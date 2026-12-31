@@ -20,7 +20,7 @@ const TOLD = [
   [whole(`${NAME} (?:has )?borrowed ((?:my|our) .{2,40})`), m => ({ who: m[1], thing: m[2] })], [whole(`${NAME} (?:still )?has ((?:my|our) .{2,40})`), m => ({ who: m[1], thing: m[2] })],
 ];
 const BACK = [
-  [whole(`${NAME} (?:has )?(?:paid|gave) me back.*|${NAME} (?:has )?paid me(?: .*)?`), m => ({ who: m[1] ?? m[2], owes: "me" })], [whole(`i(?:'ve| have)? (?:just )?paid ${NAME}(?: back.*| .*)?`), m => ({ who: m[1], owes: "you" })],
+  [whole(`${NAME} (?:has )?(?:paid|gave) me back.*|${NAME} (?:has )?paid me(?: .*)?`), m => ({ who: m[1] ?? m[2], owes: "me" })], [whole(`i(?:'ve| have)? (?:just |already |finally )*(?:paid|gave) ${NAME.replace("+)?)", "+)?)")} back(?: .*)?`), m => ({ who: m[1], owes: "you" })], [whole(`i(?:'ve| have)? (?:just |already |finally )*(?:paid|settled up with|am even with) ${NAME}(?: .*)?`), m => ({ who: m[1], owes: "you" })],
   [whole(`${NAME} (?:has )?(?:returned|brought back|gave back|gave me back) ((?:my|the|our) .{2,40})`), m => ({ who: m[1], thing: m[2] })], [whole(`${NAME} (?:has )?(?:brought|gave)(?: me)? ((?:my|the|our) .{2,40}?) back`), m => ({ who: m[1], thing: m[2] })],
   [whole(`i(?:'ve| have)? got ((?:my|the|our) .{2,40}?) back(?: from ${NAME})?`), m => ({ who: m[2] ?? "", thing: m[1] })],
 ];

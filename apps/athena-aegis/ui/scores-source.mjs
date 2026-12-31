@@ -22,6 +22,7 @@ const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** "We're playing Uno, keep score" and "Anna and Ben are playing, keep score": what stands before the ask. */
 const BEFORE = /^(.{3,80}?)(?:,|;|\.|:)? (?:so |and )?(?:(?:can|could|will|would) you )?(?:please )?(?=(?:keep|count|track) (?:the |our )?(?:score|scores|points)\b)/i;
 const PLAYING = /^(?:(?:we|i)(?:'re| are|'m| am| want to| will|'ll)? (?:play|playing|about to play|going to play|gonna play|starting)\b.*|(?:let's )?play\b.*|(.+) (?:are|is|will be) (?:playing|about to play|going to play)\b.*)$/i;
+const NAMELIKE = /^(?:\p{Lu}|(?:me|my|i|mom|mum|dad|grandma|grandpa)\b)/iu, NOT_WHO = /^(?:yes|no|ok|okay|thanks|he|she|they|you|who|what|when|where|how|why|stop|undo|close|open|add|show|set|make|play|start|end|good|bad|fine|nice)\b/i;
 /** Who plays, from what follows "keep score": "Anna, Ben and me", or "Uno with Ben", which is the two of us. */
 function whoPlays(rest, link) {
   const names = readNames(rest); if (names) return names;
@@ -48,6 +49,8 @@ export function parseScoreRequest(content, scores = null, { lately = false } = {
     // "Keep score of the Lakers game" is about the news; "for our game of Uno" is this table.
     return /^of$/i.test(link) || !NOT_NAME.test(rest) || rest.split(" ").length > 6 ? null : { do: "open", rule, low, ...goal };
   }
+  // SCORES-WHO-1: "Tom, Anna and Mia", right after she asked who is playing.
+  if (lately && (!scores?.fresh || !scores.players.length || !scores.marks.length && / playing$/i.test(plain))) { const who = /^(?:(?:it's|it is|just|only|the players are|we are|we're|there's|there are|with|for) )*(.+?)(?: (?:are|is|will be) (?:playing|in)| (?:play|today|tonight))?$/i.exec(plain)[1], many = HOW_MANY.exec(who), count = many ? numberOf(many[1] ?? many[2]) : 0, names = readNames(who); if (count > 1 && count <= 10) return { do: "begin", names: [], count, rule, low, ...goal }; if (names?.every(name => NAMELIKE.test(name) && !NOT_WHO.test(name))) return { do: "begin", names, rule, low, ...goal }; }
   if (!scores?.fresh || !scores.players.length) return null;
   if (!plain && (rule || to) && !/^(?:up )?to /i.test(whole)) return scores.done ? null : rule ? { do: "rule", low, ...goal } : { do: "goal", to };
   if (rule) return null;
@@ -59,7 +62,7 @@ export function parseScoreRequest(content, scores = null, { lately = false } = {
   const who = `(${[...called.keys()].sort((a, b) => b.length - a.length).map(escaped).join("|")})`, find = name => called.get(name.toLowerCase());
   if (/^(?:(?:start|begin|play) )?(?:a |another |the )?(?:new )?game with the same (?:players|people|names)$|^(?:reset|clear|restart) (?:the |all |our )?(?:scores?|points|score ?board)$|^(?:set|put) (?:the |all |our )?(?:scores?|points) (?:back )?to (?:zero|0)$/i.test(whole) || scores.done && /^(?:(?:let's |we )?play again|rematch|another (?:game|round)|(?:start )?a? ?new game)$/i.test(plain)) return { do: "again" };
   if (scores.marks.length && !scores.done && /^(?:end|finish|stop) (?:the|this|our) game$|^(?:the )?game(?: is|'s)? (?:over|finished|done)$|^(?:we're|we are) (?:done|finished) playing$/i.test(plain)) return { do: "finish" };
-  if (/^(?:who(?:'s| is| was)? (?:winning|won|ahead|leading|losing|behind|first|last|in (?:the lead|first(?: place)?|last(?: place)?))|who (?:has|had) (?:the )?(?:most|highest|fewest|least|lowest)(?: points| score)?|who won(?: the game)?|(?:what(?:'s| is| are)|tell (?:me|us)|read(?: me| us)?(?: out)?|show (?:me|us)) (?:the|our) (?:current |final )?(?:scores?|points|standings?)(?: (?:so far|right now))?|(?:the )?(?:scores?|standings)(?: so far)?)$/i.test(plain)) return { do: "tell" };
+  if (/^(?:who(?:'s| is| was)? (?:winning|won|ahead|leading|losing|behind|first|last|in (?:the lead|first(?: place)?|last(?: place)?))|who (?:has|had) (?:the )?(?:most|highest|fewest|least|lowest)(?: points| score)?|who won(?: the game)?|(?:what(?:'s| is| are)|tell (?:me|us)|read(?: me| us)?(?: out)?|show(?: me| us)?) (?:the|our) (?:current |final )?(?:scores?|points|standings?)(?: (?:so far|right now))?|(?:the )?(?:scores?|standings)(?: so far)?)$/i.test(plain)) return { do: "tell" };
   const asks = new RegExp(`^(?:what(?:'s| is) ${who}(?:'s?)? (?:score|total|points)|what(?:'s| is) (my) (?:score|total)|how many(?: points)? (?:does|do|did) ${who} have|how (?:is|am) ${who} doing)$`, "iu").exec(plain);
   if (asks) { const said = asks.slice(1).find(Boolean), one = /^my$/i.test(said) ? mine : find(said); return one >= 0 ? { do: "tell", who: one } : null; }
 

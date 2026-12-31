@@ -15,6 +15,7 @@ const NAMED = new RegExp(`^(?:(?:the|my|our|this|that) )?(?<last>new|newest|last
 const IT = /^(?:it|this|that|this one|that one)$/i, THEY = /^(?:he|she|they|him|her|them)$/i, NOBODY = /^(?:i|we|you|who|what|has|have|did|does|do|is|are|if|when|everyone|everybody|nobody|someone|the|my|a|an|and|of|for|mr|mrs|ms|dr|inc|llc|ltd|company)$/i;
 const TAX = "(?:(?:sales|state|city|local) tax(?:es)?|tax(?:es)?|vat|gst|hst|pst)", PERCENT = `(?<rate>${NUMBER}) ?(?:%|percent)`, AWAY = `(?:(?<percent>${NUMBER}) ?(?:%|percent)|(?<cash>[$€£] ?${NUMBER}|${NUMBER} ?(?:dollars?|bucks|euros?|quid|pounds?)))`;
 const ON_PAGE = /^(?:an? |the |my |our |his |her |their |some )?(?:\w+ )?(?:notes?|address|logo|picture|photo|image|phone(?: number)?|e?-?mail(?: address)?|signature|terms|due date|bank(?: details| account)?|payment details)(?: (?:saying|that says|:).*)?$/i;
+const BUSINESS = /\b(?:care|company|co|llc|inc|ltd|services?|shop|store|studio|cleaning|cleaners|landscaping|plumbing|electric|painting|repairs?|catering|bakery|design|consulting|photography|construction|roofing|and sons?|& sons?)$/i;
 const plain = text => String(text).toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, " ").trim(), bare = number => plain(number).replace(/^0+(?=.)/, ""), kindOf = word => /^(?:invoice|bill)$/i.test(word) ? "invoice" : "estimate";
 const kept = value => String(Math.round(value * 1e4) / 1e4), figure = said => numberOf(said.replace(/[$€£]|dollars?|bucks|euros?|quid|pounds?/gi, "").trim());
 
@@ -94,6 +95,10 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
     const ids = who ? person(who) : []; return who ? ids.length ? { do: "days", days: many, ids } : null : target({ do: "days", days: many }, on);
   }
   if (about && (hit = /^(?:no,? )?(?:make it out to|(?:it|that|this)(?:'s| is) (?:made out )?(?:for|to)|make it for|(?:change|set) the (?:name|client|customer) to) (\p{Lu}[^\d$€£]{0,60}?)(?:,? not .+)?$/u.exec(said))) return { do: "name", ids: [about.id], to: hit[1].trim() };
+  // INVOICE-FROM-1: whose invoice it is. The owner's own name goes under a business that stands there already.
+  if (about && (hit = /^(?:no,? )?(?:(?:(?:it|this|that)(?:'s| is| comes)|the (?:invoice|estimate|quote|bill) (?:is|comes)|make it|put|say) (?:made out |written )?from|(?:my|our|the) (?:business|company|shop|firm|store) is(?<called> called| named)?|(?:my|our|the) (?:business|company|shop|firm|store)(?:'s)? name is|(?:the )?sender is|(?<own>my (?:full )?name is)) (?<from>\p{L}[^$€£]{1,60}?)$/iu.exec(said))) {
+    const { called, own, from } = hit.groups, there = plain(about.from), sure = called || own || /name is /i.test(hit[0]); if ((sure || /^\p{Lu}/u.test(from) || BUSINESS.test(from)) && !/^(?:not|my|me|you|us|very|really)\b/i.test(from) ) return { do: "from", ids: [about.id], under: !!own && !!there && !` ${plain(from)} `.includes(` ${there} `), from: /\p{Lu}/u.test(from) ? from : from.replace(/(?<![\p{L}'])\p{L}/gu, one => one.toUpperCase()) };
+  }
   if ((hit = /^(?:add|put|include|charge(?: (?:him|her|them)(?: for)?)?|throw in|plus)(?: on)? (?:(?:a |an )?(?:new |another |extra )?line(?: item)?(?: (?:for|with|of|saying))?:? )?(.+)$/i.exec(said))) {
     // "Add 25 for gas" names a price: a line has one, and nobody counts gas.
     const flat = new RegExp(`^(${NUMBER}) (?:more )?(?:for|in) (?=\\p{L})`, "iu").exec(hit[1]);
@@ -170,6 +175,8 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
   if (wish.do === "days") { if (!DAYS.includes(wish.days)) return still("It can be due at once, or within 7, 14, 30 or 60 days.", one); const made = change(one, { days: wish.days }); return still(`Due on ${day(dueDay(made))} now: ${called(one)}.`, one); }
   // Another person has another address, a name spelled better has the same one.
   if (wish.do === "name") { const same = plain(one.to).split(" ").some(word => word.length > 1 && plain(wish.to).split(" ").includes(word)); book.act(() => { book.pick(one.id); book.change({ to: wish.to, toReach: same || !one.to.trim() ? one.toReach : book.lastTo(wish.to)?.toReach ?? "" }); }); return still(`It is made out to ${wish.to} now.`, one); }
+  if (wish.do === "from" && wish.under) { if (!plain(one.reach).includes(plain(wish.from))) change(one, { reach: `${wish.from}\n${one.reach}`.trim() }); return still(`${wish.from} stands under ${one.from.trim()} now.`, one); }
+  if (wish.do === "from") { change(one, { from: wish.from }); return still(`It is from ${wish.from} now.`, one); }
   const lines = one.lines.filter(lineWritten), told = line => { const price = priceText(line.each || "0", one.money, locale); return [line.what, line.each && (line.many && line.many !== "1" ? `${numberText(line.many, locale)} × ${price}` : price)].filter(Boolean).join(", "); };
   if (wish.sign && moneyFor(wish.sign, one.money) !== one.money) return still("It is in another currency, so I left it as it is.", one);
   if (wish.do === "discount") {

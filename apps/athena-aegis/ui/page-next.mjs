@@ -29,7 +29,7 @@ export function parseCardNext(content, here) {
   if ((hit = new RegExp(`^(?:${PUT} (?:the |my )?${MESSAGE}(?: inside| on it)?${TO}|(?:make it|have it|let it|it should|the ${MESSAGE} should|inside,? it should) (?:say|read)|(?:write|put|add) inside:?) (.+)$`, "is").exec(full))) return { words: upper(bare(hit[1])) };
   if ((hit = /^(?:write|put) (.+) (?:inside|on the inside|in it)[.!]?$/is.exec(full))) return { words: upper(bare(hit[1])) };
   if ((hit = new RegExp(`^(?:${PUT} (?:the |my )?${FRONT}(?: of (?:it|the card))?${TO}|the ${FRONT} should say|(?:on the front,? )(?:it should say|write|put)) (.+)$`, "is").exec(full) ?? /^(?:write|put) (.+) on the (?:front|cover)[.!]?$/is.exec(full))) return hit[1].length <= 60 ? { title: upper(bare(hit[1])) } : null;
-  if ((hit = /^(?:sign it(?: from| as| with)?|(?:it(?:'s| is) )?from|(?:the|it'?s) signature(?: is)?|(?:write|put|add) (?:love|from)(?=,? \p{Lu}))[ :,]+(.+)$/iu.exec(text)) && hit[1].length <= 60 && !/^(?:here|there|now|scratch)\b/i.test(hit[1])) return { from: bare(hit[1]) };
+  if ((hit = /^(?:sign it(?: from| as| with)?|(?:it(?:'s| is) )?from|(?:the|it'?s) signature(?: is)?|(?:write|put|add) from(?=,? \p{L})|(?:write|put|add) love(?=, ?\p{L}))[ :,]+(.+)$/iu.exec(text) ?? /^(?:[Ww]rite|[Pp]ut|[Aa]dd) love (\p{Lu}.*)$/u.exec(text)) && hit[1].length <= 60 && !/^(?:here|there|now|scratch)\b/i.test(hit[1])) return { from: bare(hit[1]) };
   if ((hit = /^(?:(?:it(?:'s| is)|make it) (?:for|to)|(?:change|set|make) the name to|(?:her|his|their|the) name is|address it to) (\p{Lu}[\p{L}'-]*(?:(?: and| &)? \p{Lu}[\p{L}'-]*){0,3})$/u.exec(text))) return { name: hit[1] };
   if ((hit = /^(?:make (?:it|that|the (?:message|words|card)) |(?:a |an? )?(?:bit |little |something |much )*)?(?:more )?(funny|funnier|silly|sillier|short|shorter|warm|warmer|heartfelt|sweet|sweeter|serious)(?: (?:one|message|words))?$/i.exec(text))) return { tone: /^(?:funn|sill)/i.test(hit[1]) ? "funny" : /^short/i.test(hit[1]) ? "short" : "warm" };
   if (/^(?:(?:give me |try |write |show me )?(?:another|a different|other|different|new|some other)(?: (?:message|words?|text|one|verse|wording))?|something else|i don't like (?:the (?:message|words|text)|it|that))$/i.test(text)) return { more: true };
@@ -37,10 +37,19 @@ export function parseCardNext(content, here) {
   if (/^(?:(?:give me |try |show me )?(?:another|a different|a new) (?:design|picture|front|background|look)|change the (?:design|picture|background|look))$/i.test(text)) return { design: "next" };
   if (/^(?:put|add|with|use|make it|change (?:it|the (?:picture|design|front|background)) to|give it|i want)\b/i.test(text) && text.split(" ").length < 9) { const art = CARD_ART.find(([, form]) => form.test(text)); if (art) return { design: art[0] }; }
   if (PRINT.test(text)) return { print: true }; if (KEEP.test(text)) return { save: true };
+  // "Write love you on it", "add see you soon": more words for the inside.
+  if ((hit = /^(?:(?:also )?(?:write|put|add)) (.+?) (?:on|to|in) (?:it|the card)$/i.exec(text)) && hit[1].length <= 200 && !/^(?:a|an|my|the|some|more|another) /i.test(hit[1])) return { add: upper(bare(hit[1])) };
   return null;
 }
 
 // ---- a poster ----
+const CLOCK = String.raw`\d{1,2}(?::\d{2})?(?: ?[ap]\.?m\b\.?)?|noon|midnight`, CLOCKS = new RegExp(String.raw`(?:(?:from |at )?(?<![\d/])(?:${CLOCK}) ?(?:to|-|–|until|till) ?(?:${CLOCK})|(?<=(?:from|at) )(?:${CLOCK})|(?<![\d/])\d{1,2}:\d{2}(?: ?[ap]\.?m\b\.?)?|(?<![\d/])\d{1,2} ?[ap]\.?m\b\.?|\b(?:noon|midnight)\b)`, "i");
+/** POSTER-PART-1: another time leaves the day where it is, and another day the time: "Saturday at 9" and "10" is "Saturday at 10". @param now what stands there */
+export function whenWith(now, said, part) {
+  const there = String(now ?? "").trim(), hit = CLOCKS.exec(there), to = String(said).trim(); if (!there) return to;
+  if (part === "time") { const clean = to.replace(/^(?:at|from) /i, "").replace(/(?<=\d ?)([ap])\.?m\b\.?/gi, (_, one) => `${one.toUpperCase()}M`), whole = /(?:to|-|–|until|till) /i.test(clean); if (!hit) return CLOCKS.test(`at ${clean}`) ? `${there}, ${whole ? clean : `at ${clean}`}` : to; const half = /([ap])\.?m/i.exec(hit[0])?.[0], end = half && /^\d{1,2}(?::\d{2})?$/.test(clean) ? ` ${half}` : ""; return `${there.slice(0, hit.index)}${/^(?:from|at) /i.exec(hit[0])?.[0] ?? ""}${clean}${end}${there.slice(hit.index + hit[0].length)}`.replace(/,? (?:at|from) (?=\d[^,]* (?:to|until|till) )/i, ", "); }
+  if (!hit || CLOCKS.test(to)) return to; return `${to} ${/(?:at|from) $/i.exec(there.slice(0, hit.index))?.[0] ?? (/^(?:at|from) /i.test(hit[0]) ? "" : ", ")}${hit[0]}`.replace(" , ", ", ");
+}
 const ROLES = { title: "title|heading|headline|name of (?:it|the event)", where: "address|place|location|venue|where", when: "date|time|day|when|hours", phone: "(?:phone|cell|telephone)(?: number)?|number", price: "price|cost", details: "details|description|text|info(?:rmation)?", name: "(?:pet'?s? |cat'?s? |dog'?s? )?name" };
 const ROLE = Object.entries(ROLES).map(([role, words]) => [role, new RegExp(`^(?:${words})$`, "i")]), roleOf = said => ROLE.find(([, form]) => form.test(said))?.[0] ?? "", ANY = Object.values(ROLES).join("|");
 const POSTER_COLORS = { yellow: "sunny", sunny: "sunny", blue: "sky", "light blue": "sky", red: "berry", pink: "berry", dark: "night", black: "night", "dark blue": "night", navy: "night", green: "leaf", white: "plain", plain: "plain" }, SHAPED = { square: "square", wide: "wide", landscape: "wide", sideways: "wide", tall: "tall", upright: "tall", portrait: "tall" };
@@ -52,7 +61,8 @@ export function parsePosterNext(content, here) {
   if ((hit = new RegExp(`^(?:${PUT} (?:it|the (?:poster|flyer|sign|colou?rs?|background))(?: to| into)? )?((?:light |dark )?(?:${Object.keys(POSTER_COLORS).filter(name => !name.includes(" ")).join("|")}))(?: (?:one|background))?$`, "i").exec(text))) return { palette: POSTER_COLORS[hit[1].toLowerCase()] ?? POSTER_COLORS[hit[1].toLowerCase().split(" ").at(-1)] };
   if ((hit = new RegExp(`^(?:${PUT} (?:it|the (?:poster|flyer|sign)) (?:to )?)?(${Object.keys(SHAPED).join("|")})$`, "i").exec(text))) return { shape: SHAPED[hit[1].toLowerCase()] };
   if ((hit = new RegExp(`^(?:take out|remove|delete|drop|leave out) (?:the |my )?(${ANY})$`, "i").exec(text))) return { drop: roleOf(hit[1]) };
-  if ((hit = new RegExp(`^(?:(?:add|put(?: in)?|write|${PUT}) )(?:the |my |our |an? )?(${ANY})(?: (?:to|is|as|of|says?|:)|:|,)? (.+)$`, "i").exec(full) ?? new RegExp(`^(?:the |my |our )(${ANY}) (?:is|should (?:be|say)) (.+)$`, "i").exec(full))) { const role = roleOf(hit[1]), said = bare(hit[2]); return role && said ? { set: { [role]: upper(said) } } : null; }
+  if ((hit = new RegExp(`^(?:(?:add|put(?: in)?|write|${PUT}) )(?:the |my |our |an? )?(${ANY})(?: (?:to|is|as|of|says?|:)|:|,)? (.+)$`, "i").exec(full) ?? new RegExp(`^(?:the |my |our )(${ANY}) (?:is|should (?:be|say)) (.+)$`, "i").exec(full))) { const role = roleOf(hit[1]), said = bare(hit[2]); if (role === "when" && said && /^(?:time|hours|day|date)$/i.test(hit[1])) return { set: { when: upper(said) }, part: /^(?:time|hours)$/i.test(hit[1]) ? "time" : "day" };
+    return role && said ? { set: { [role]: upper(said) } } : null; }
   if ((hit = /^(?:change|replace|switch|swap) (.+?) (?:to|with|for) (.+)$/i.exec(full))) return { swap: [bare(hit[1]).replace(/^the (?:word|day|date) /i, ""), bare(hit[2])] };
   // "Write a poem" and "add milk to my list" are not for the poster: more words need "on it", "add that ...", or to be a few plain ones.
   if ((hit = /^(?:add|write|put) (.+?) (?:to|on|onto) (?:it|(?:the|my|our) (?:poster|flyer|sign))$/i.exec(full) ?? /^add (?:that|the words?:?) (?!to )(.+)$/i.exec(full) ?? /^add (?!(?:an?|my|the|our|your|this|these|those|some|more|another) )([^\d]+)$/i.exec(full))) {
@@ -85,6 +95,8 @@ export function parsePasswordNext(content, last) {
 export function parseQrNext(content, last) {
   const text = tidy(content); if (!text || text.length > 300 || !last) return null; let hit;
   if (last.kind === "wifi") {
+    // "The network is HomeNet and the password is sunshine22": both at once, and the password stays out of the chat.
+    if (/\b(?:network|wi-?fi|name|called|named)\b.*\b(?:password|passcode)\b/i.test(text)) { const { fields } = readRest(whole(content).replace(/(?<=[^.])\.$/, ""), true); if (fields.name && (fields.password || fields.open)) return { kind: "wifi", fields: { ...last.fields, open: false, ...fields }, ...(fields.password && { secret: fields.password }) }; }
     // A password may end with "!" or "?": nothing but a full stop is taken off.
     if ((hit = new RegExp(`^(?:${PUT} (?:the |my )?(?:wi-?fi )?(?:password|passcode)${TO}|(?:the |my )?(?:wi-?fi )?(?:password|passcode) (?:is|should be)) ?(\\S.*)$`, "i").exec(whole(content).replace(/(?<=[^.])\.$/, "")))) { const secret = bare(hit[1]); return { kind: "wifi", fields: { ...last.fields, open: false, password: secret }, secret }; }
     if ((hit = new RegExp(`^(?:${PUT} (?:the |my )?(?:network|wi-?fi|name|network name|wi-?fi name)${TO}|(?:the |my )?(?:network|wi-?fi)(?: name)? is) ?(\\S.*)$`, "i").exec(text))) return { kind: "wifi", fields: { ...last.fields, name: bare(hit[1]) } };

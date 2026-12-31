@@ -64,6 +64,9 @@ On this device, under `athena.track.v1`, one log for each profile, up to 6,000 e
 
 Right after a weight or a night, "and 180 yesterday" writes down another day. "Delete the gas one" takes out one expense by its name (NEXT-SENTENCE-1).
 
+"The groceries were 54 actually" corrects an expense.
+
+
 ## Checking it
 
 - `node --test tests/track.test.mjs tests/track-talk.test.mjs`

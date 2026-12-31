@@ -79,6 +79,8 @@ A new one that repeats can be added to a linked calendar. Two kinds that are alr
 - What is read from linked calendars is held in memory and never written down. It is read when Athena opens, when the owner asks, and every half hour. "Go offline" stops that.
 - A child's profile has no calendar.
 
+**CAL-MORE-1.** What lies above or below the hours in sight is counted on a small button, "Earlier 3" or "Later 1"; pressed, the nearest of them comes into sight. A day or a week with nothing in it names the next entry within four weeks, one press away. "It's at the Starbucks on 5th" is a place, "it's on the 5th" a day.
+
 ## Checking it
 
 - `node --test tests/calendar-repeats.test.mjs` and `NODE_PATH=$(npm root -g) node tests/calendar-repeats-browser.mjs`

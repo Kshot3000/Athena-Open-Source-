@@ -37,6 +37,9 @@ The open game and the one before it, on this device only (`athena.scores.v1`), n
 
 `ui/scores-game.mjs` holds the sums and the store, `ui/scores-source.mjs` and `ui/scores-talk.mjs` read the sentences and answer them, `ui/scores-view.mjs` and `ui/scores.css` are the page.
 
+After "keep score" the names alone are enough: "Tom, Anna and Mia" (SCORES-WHO-1).
+
+
 ## Proofs
 
 - `node --test tests/scores.test.mjs tests/scores-talk.test.mjs`

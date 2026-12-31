@@ -144,6 +144,9 @@ function asked(text, before = [], deep = 0) {
     const at = raw.toLowerCase().length === raw.length ? raw.toLowerCase().indexOf(it) : -1;
     return { words: at >= 0 ? raw.slice(at, at + it.length) : it, ...tongue(hit[name]), sure };
   }
+  // SAY-SAME-1: "how do I say thank you", in the language she was asked for just before. Only what stands in her own table: "how do I say no to my boss" is another question.
+  const words = deep ? null : /^(?:and |ok |so )*how (?:do|would|can) (?:you|i|we) say (.{1,60})$/.exec(said)?.[1]; if (!words || POINTS.test(words)) return null;
+  for (const [at, one] of before.slice(0, 4).entries()) { const was = asked(one, before.slice(at + 1), 1); if (was?.code) return known(words, was.code) ? { ...was, words, sure: true, given: false } : null; }
   return null;
 }
 
