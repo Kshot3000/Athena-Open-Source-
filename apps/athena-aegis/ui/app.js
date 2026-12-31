@@ -1934,7 +1934,7 @@ function renderPersona(){
 }
 let firstRun=null;
 const aboutView=pageLater(()=>import("./about-view.mjs"),({createAboutView})=>createAboutView(el.dialog,{phone:platform==="android",model:()=>state.model,starting:()=>Boolean(state.startingModel),
-  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click()}));
+  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click()}),{draw(){}});
 function renderStatus(){
   firstRun?.woke();
   renderGreeting();

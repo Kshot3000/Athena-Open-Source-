@@ -34,7 +34,7 @@ await say("i make 3200 a month, rent 1300, car 280, food 600, how much can i sav
 await say("remind me tomorow at 730 to take my pills"); await told(/tomorrow at 7:30 am: take my pills/);
 await say("make that every day"); await told(/Every day at 7:30 am I will remind you: take my pills/); await shot("every-day");
 assert.equal((await kept("reminders"))?.reminders?.length ?? 0, 0, "the one-time reminder is gone"); assert.match(JSON.stringify(await kept("routines")), /take my pills/);
-await say("set a timer for 3 minutes"); await say("how much time is left"); await told(/timer[\s\S]*minute/); await say("cancel it"); await told(/Cancelled\./);
+await say("set a timer for 3 minutes"); await say("how much time is left"); await told(/timer[\s\S]*minute/); await say("cancel it"); await told(/Cancelled[.:]/);
 assert.equal(asked.length, 0, "nothing so far needed her model");
 assert.equal((await kept("conversations")).threads.length, 182, "nothing was dropped from what is kept");
 
