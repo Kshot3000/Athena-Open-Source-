@@ -5525,7 +5525,7 @@ async function handleRecorderTalk(wish,content,t,options={}){
   if(told.document){told.document.since=-1;delete t.photo;t.document=told.document;return false;}
   answerLocally(t,content,told.text,"recorder",{...options,keepDraft:current()===t?el.prompt.value:t.draft,silent:options.silent||!!told.open||!!told.save});
   const message=t.messages.at(-1);recorderLately.set(message,told.lately);
-  if(told.act==="stop")await recorder.stop();else if(told.act==="pause")recorder.hold(false);else if(told.act==="go")recorder.hold(true);else if(told.act==="quiet")recorder.quiet();
+  if(told.act==="stop")await recorder.stop();else if(told.act==="pause")recorder.hold(false);else if(told.act==="go")recorder.hold(true);else if(told.act==="quiet"&&recorder.isOpen)recorder.quiet();
   if(told.open)recorder.open(told.open);else recorder.refresh();
   // What is deleted stands beside no chat any more.
   if(told.gone)for(const each of state.threads)if(told.gone.includes(each.document?.of)){delete each.document;renderComposer();}
@@ -6404,7 +6404,7 @@ async function sendMessage(options={}){
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
   if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
   // A document in the chat is what "it" means, unless it is a recording she put there herself.
-  const recordLast=current()?.messages.at(-1),recordHere={all:recordings.all(),lately:recorderLately.get(recordLast)??null,live:recorder.live};
+  const recordLast=current()?.messages.at(-1),recordHere={all:recordings.all(),lately:recorderLately.get(recordLast)??null,live:recorder.listening};
   const recordTold=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&(!current()?.document||current().document.kind==="recording")&&!recordLast?.recordings?.length&&!meeting.live
     ?parseRecorderTalk(content,recordHere)??parseRecorderTalk(said,recordHere):null;
   if(recordTold){const vt=current();if(vt){

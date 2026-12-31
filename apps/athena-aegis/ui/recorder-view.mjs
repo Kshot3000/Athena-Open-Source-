@@ -295,5 +295,5 @@ export function createRecorderView(root, host) {
     if (!root.open) return; if (page === "home") return drawList(); if (page !== "one" || !one) return;
     if (!store.find(one.id)) { closeOne(); return show("home"); } one = store.find(one.id); drawOne();
   }
-  return Object.freeze({ open, refresh, save: saveOne, stop: () => finish(), /** @param on whether the microphone should be heard */ hold(on) { if (take && take.paused === on) pause(); }, quiet() { surfer?.pause(); }, get live() { return !!take; }, forget() { if (take) return false; closeOne(); store.forget(); if (root.open) show("home"); return true; }, get isOpen() { return root.open; }, get listening() { return !!take || !!live && !live.entry; } });
+  return Object.freeze({ open, refresh, save: saveOne, stop: () => finish(), /** @param on whether the microphone should be heard */ hold(on) { if (take && take.paused === on) pause(); }, quiet() { surfer?.pause(); }, forget() { if (take) return false; closeOne(); store.forget(); if (root.open) show("home"); return true; }, get isOpen() { return root.open; }, get listening() { return !!take || !!live && !live.entry; } });
 }
