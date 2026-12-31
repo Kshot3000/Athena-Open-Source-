@@ -223,7 +223,7 @@ export function planOff(routines, open, command, now) {
   const no = (reply, more = {}) => ({ ok: false, routines, reply, ...more }), kind = command.kind ?? "", say = routines.filter(r => r.kind === "say");
   // "My reminders" leave the alarms alone: nobody should oversleep over that.
   const fits = r => isKind(r, kind) && !isKind(r, "timer") && !(kind === "reminder" && !command.query && isKind(r, "alarm"));
-  let rows = command.ids ? say.filter(r => command.ids.includes(r.id)) : say.filter(fits);
+  let rows = command.ids ? routines.filter(r => command.ids.includes(r.id)) : say.filter(fits);
   const alarms = command.all && kind === "reminder" && command.action === "off" && say.some(r => isKind(r, "alarm"));
   const on = command.action === "on", [from, to] = command.off ?? [];
   if (!command.ids && !command.all) rows = command.query ? findRoutines(rows, command.query, "say") : rows;
