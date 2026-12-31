@@ -1737,6 +1737,9 @@ score | keep score for Anna, Ben and me
 score | can you keep score for us
 score | open the score keeper
 score | i need a scoreboard for game night
+score | we're playing cards, keep score
+score | keep score for Anna and Ben, first to 100 wins
+score | keep score us versus them
 chat | how do you keep score in bowling
 now | show me the scores
 # CODE-BLOCKS-1: children learn to code
