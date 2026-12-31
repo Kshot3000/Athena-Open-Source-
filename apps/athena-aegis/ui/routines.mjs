@@ -200,10 +200,13 @@ const PARTS = [
   part("(?:sports? )?scores|sports", "the scores", "Show me today's sports scores"),
   part("(?:stock )?markets?|stocks|stock prices", "the markets", "How is the stock market doing?"),
   part("night sky|sky", "the sky tonight", "What's in the sky tonight?"),
+  part("bills|bills due", "your bills", "What bills are due this week?"),
+  part("habits", "your habits", "How are my habits?"),
+  part("bitcoin(?: price)?|price of bitcoin", "the bitcoin price", "What's bitcoin at?"),
   part("joke", "a joke", "Tell me a joke"),
   part("fun fact", "a fun fact", "Give me a fun fact"),
 ];
-function knownPart(text) {
+export function knownPart(text) {
   const words = flat(text).replace(/^(?:tell|give|show|read)(?: me)? /i, "");
   const place = new RegExp(`^${FILL}(?:weather|forecast) (?:in|for) ([\\p{L} .'-]{2,40})$`, "iu").exec(words)?.[1];
   if (place && !/^(?:today|tonight|tomorrow|the day|me)$/i.test(place)) return { label: `the weather in ${place}`, ask: `What's the weather in ${place}?` };
@@ -232,6 +235,13 @@ function readAsks(text) {
   }
   const seen = new Set();
   return steps.length ? { steps: steps.filter(step => !seen.has(step.ask) && seen.add(step.ask)) } : null;
+}
+
+/** BRIEFING-TALK-1: the asks that "the weather and my calendar" stands for, for a briefing. With `any`, a thing she has no name for is asked for as it was said. */
+export function asksIn(text, any = false) {
+  const said = flat(text), known = readAsks(said); if (known || !any) return known;
+  const steps = said.split(/, and |, | and | & | plus /i).map(flat).filter(Boolean).map(piece => knownPart(piece) ?? (NEVER.test(piece) ? null : { label: piece.replace(/\bmy\b/gi, "your"), ask: `Tell me ${/^(?:the|an?|my|our|some|any|how|what|when|who|where|if|about|today's|tonight's|tomorrow's)\b/i.test(piece) ? "" : "the "}${piece}` }));
+  return !steps.length ? null : steps.includes(null) ? { never: said } : { steps: steps.map(({ label, ask }) => ({ label, ask })) };
 }
 
 const LIST = /^(?:what (?:are|routines are) my routines|what routines do i have|(?:show|list|open)(?: me)? (?:all )?(?:my|your|the) routines|do i have any routines|what do you do (?:by yourself|on your own|every day))$/i;
@@ -399,6 +409,17 @@ export function dayWords(at, now) {
   const start = date => new Date(date.getFullYear(), date.getMonth(), date.getDate()), away = Math.round((start(at) - start(now)) / 86_400_000);
   const far = away > 7 ? `, ${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", ...(away > 300 ? { year: "numeric" } : {}) }).format(at)}` : "";
   return `${away === 0 ? "today" : away === 1 ? "tomorrow" : `on ${DAYS[at.getDay()]}${far}`} at ${clock(at.getHours() * 60 + at.getMinutes())}`;
+}
+
+/** BRIEFING-TALK-1: the same routine with other parts, under the rules a new one has. Its turn today still stands. */
+export function putSteps(routines, routine, steps, now) {
+  const no = (reply, reason) => ({ ok: false, routines, routine, reply, ...(reason ? { reason } : {}) }), words = steps.map(step => step.ask);
+  if (words.some(word => screenInput(word).length)) return no("Aegis refused that. It reads as an instruction meant to get around him.", "aegis");
+  if (words.some(looksSecret)) return no("I will not keep that. It looks like a password, key or card number.", "secret");
+  if (words.some(word => word.length > ROUTINE_LIMITS.text)) return no(`Keep each part under ${ROUTINE_LIMITS.text} characters.`);
+  if (steps.some(step => !safeStep(step.ask, now))) return no("A routine can't change your notes or reminders. Ask me for that directly.");
+  const next = freeze({ ...routine, steps: steps.map(({ label, ask }) => ({ label, ask })) }), at = nextTimes(next, now, 1)[0];
+  return { ok: true, routine: next, was: routine, routines: routines.map(each => each.id === routine.id ? next : each), reply: `All right, ${whenWords(next)}: ${whatWords(next)}.${at ? ` The next time is ${dayWords(at, now)}.` : ""}` };
 }
 
 /** The routines a phrase such as "morning", "7:30" or "pills" points at. */

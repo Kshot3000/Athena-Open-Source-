@@ -2061,3 +2061,15 @@ chat | write a poem that rhymes
 chat | tell me some nursery rhymes for my toddler
 chat | how do you pronounce my last name
 chat | how many syllables are in a haiku
+# BRIEFING-TALK-1: the briefing she gives by herself
+briefing | set up a morning briefing at 7
+briefing | schedule a daily briefing for 7am
+briefing | add sports to my morning briefing
+briefing | take the news out of my briefing
+briefing | move my morning briefing to 7:30
+briefing | skip my briefing tomorrow
+briefing | pause my morning briefing for a week
+briefing | stop my morning briefing
+briefing | what's in my morning briefing
+routine | cancel my morning routine
+now | give me my morning briefing

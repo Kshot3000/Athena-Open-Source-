@@ -44,6 +44,20 @@ She repeats the days, the time and what she will do. "What are my routines?" lis
 
 "Skip my pill reminder tomorrow" and "pause my water reminder until Monday" leave days out: [a day off, a pause](REMINDERS.md#other-words-a-day-off-a-pause-remind-mend-1-2026-12-27).
 
+## Talking about your briefing (BRIEFING-TALK-1, 2026-12-30)
+
+"Set up a morning briefing", "schedule a daily briefing for 7am" and "I'd like a briefing every weekday at 6:30 with the weather and my calendar" start one. Without a time it comes at 8 in the morning, and she says so. From then on it is changed by saying it:
+
+- **Time and days:** "move my briefing to 7:30", "make it half an hour earlier", "push my briefing back an hour", "only brief me on weekdays", "no briefing on Fridays"
+- **What is in it:** "add sports to my morning briefing", "leave out the news", "replace the news with sports in my briefing", "put the news first in my briefing", "make my briefing just the weather". What she has no name for, such as the traffic, is asked for as if you had typed it.
+- **A day off, a pause:** "skip my briefing tomorrow", "pause my briefing for a week", "turn my briefing back on"
+- **Asking:** "what's in my morning briefing", "when is my briefing", "why didn't you give me my briefing"
+- **Now, or never again:** "give me my morning briefing" runs yours, "stop my morning briefing" ends it, and *Put it back* or "undo" returns it.
+
+Right after she spoke of it, "it" is enough. With two of them, "my evening briefing" names one, or she asks which. Two orders in one breath, "move my briefing to 8 and add the scores to it", are done one after the other. If you have none, she says that instead of promising. "Routine" works as well, but only about parts she knows: "add stretching to my morning routine" is about your life, and goes to her model.
+
+These sentences are read in English only, by `ui/briefing-talk.mjs`. A part she adds follows the same rules as a new routine.
+
 ## When the time comes
 
 - **A look-up** needs Athena running: open, minimized or [by the clock](STAY_READY.md). She goes through the parts one after the other in a chat called "Your routines", and speaks if her voice is on. Views she opens for one part are put away before the next.
@@ -70,4 +84,5 @@ A routine holds questions, not actions. Each one is sent the way the owner's own
 ## Checking it
 
 - `node --test tests/routines.test.mjs tests/routine-rules.test.mjs`
-- `NODE_PATH=$(npm root -g) node tests/routines-browser.mjs` and `tests/repeats-browser.mjs`
+- `node --test tests/briefing-talk.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/routines-browser.mjs`, `tests/repeats-browser.mjs` and `tests/briefing-talk-browser.mjs`
