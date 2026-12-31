@@ -83,3 +83,7 @@ export function withTalkNote(messages, question) {
 const DOUBTS = /^(?:(?:hmm+|um|uh|wait|but|no|ok|okay|so|really|seriously) )*(?:(?:are|r) (?:you|u) (?:really |absolutely |100 |100% |completely |quite |very |so )?(?:sure|certain|positive)(?: (?:about|of) (?:that|this|it))?|is that (?:really )?(?:right|true|correct)|(?:that|this)(?:'s| is|s) (?:wrong|not right|not true|incorrect)|you(?:'re| are|re) wrong|(?:i )?(?:don't|dont) think (?:so|that's right|thats right)|really|seriously|says who)$/;
 /** "Are you sure?" and "that's wrong", with nothing else said. */
 export const onlyDoubts = text => DOUBTS.test(plain(text).replace(/,/g, ""));
+// OWN-LIFE-1: "what do you know about my job" asked to search the web for "nurse job 2026".
+const OWN_LIFE = /\b(?:(?:what|how much|anything|everything)(?: else| all)? (?:do|did|can) you (?:still )?(?:know|remember|recall)|do you (?:still )?(?:know|remember|recall)(?: (?:anything|something|much|what i (?:said|told you)))?) (?:about |of |on )?(?:me|my|us|our|what i)\b|\b(?:what|when|where|who|which \w+) did i (?:tell|say|mention)\b|\b(?:have|did) i (?:ever )?(?:told|tell|mention(?:ed)?) you\b/;
+/** Is this about the owner's own life, which stands in no web page? */
+export const asksOwnLife = text => OWN_LIFE.test(plain(text));

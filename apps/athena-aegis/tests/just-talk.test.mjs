@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { asksHerTaste, justTalking, onlyDoubts, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
+import { asksHerTaste, asksOwnLife, justTalking, onlyDoubts, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
 import { forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "../ui/reasoning.mjs";
 import { asksWhatToDo } from "../ui/reminder-day.mjs";
 import { helpHint } from "../ui/everyday-help.mjs";
@@ -90,4 +90,11 @@ test("JUST-TALK-2: a greeting, a \"not much\" and \"I'll try that\" do not make 
   // What still belongs to a question, or is one.
   for (const [said, before] of [["I live in a small apartment", ["should I get a cat or a dog"]], ["I don't like mushrooms though", ["what should I make for dinner", "I have chicken and rice"]],
     ["ok I'm going to work on my resume, where do I start", []], ["I'll try that but what about the oven", []], ["I should go to the doctor for my chest pain", []], ["not much time, how do I tie a tie", []]]) assert.equal(justTalking(said, before), false, said);
+});
+
+test("OWN-LIFE-1: what she knows of the owner is never looked up on the web", () => {
+  for (const said of ["what do you know about my job", "What do you remember about me?", "do you remember my sister?", "what did I tell you about the car", "have I told you about my trip", "what else do you know about my family"]) assert.equal(asksOwnLife(said), true, said);
+  for (const said of ["what do you know about whales", "what do you know about the meaning of life", "do you know a good pizza place", "how is my team doing", "do you know what my IP is", "what do you know about Microsoft"]) assert.equal(asksOwnLife(said), false, said);
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.ok(app.indexOf("needsInternet(decision)&&asksOwnLife(content)") < app.indexOf("approved=await askApproval(entry,decision.preview)"));
 });
