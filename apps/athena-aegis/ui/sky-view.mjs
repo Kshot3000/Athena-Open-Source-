@@ -53,8 +53,8 @@ export function skyAnswer(request, place, now) {
     if (later && sunAltitude(later, place) < -6 && skyAt(later, place).at(target).alt > 0) { date = later; sky = skyAt(date, place); }
   }
   const at = whenLabel(date, place, now, true), look = request.near && sky.at(target).alt > 0 ? lookWords(sky, target.name) : "";
-  // Asked at 8, shown at 10: say why.
-  const early = best.why === "now" && date !== best.date ? `${target.kind === "moon" ? "The Moon" : target.name} is ${skyAt(best.date, place).at(target).alt < 0 ? "not up yet" : "still too low to see well"}. ` : "";
+  // Asked at 8, or by day, and shown at 10: say why.
+  const early = best.why === "tonight" && target.kind === "planet" ? skyAt(now, place).at(target).alt < 0 ? `${target.name} is not up yet. ` : `It is still too light outside to see ${target.name}. ` : best.why === "now" && date !== best.date ? `${target.kind === "moon" ? "The Moon" : target.name} is ${skyAt(best.date, place).at(target).alt < 0 ? "not up yet" : "still too low to see well"}. ` : "";
   const light = request.at && target.kind !== "sun" && sky.sunAlt > -3 && sky.at(target).alt > 0 && target.kind !== "moon" ? " It will be light then, so you will hardly see it." : "";
   return { near: Boolean(look), best: { date, why: date === best.date ? best.why : "later" }, target, text: `${early}From ${place.name} ${at}: ${tell(target, sky, now)}${light}${LORE[target.code] ? ` ${LORE[target.code].find}` : ""}${look ? ` ${look}` : ""}` };
 }

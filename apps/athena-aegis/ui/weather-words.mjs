@@ -5,7 +5,7 @@
  * windy is it" is about the wind. Every figure comes from the forecast. What
  * the forecast does not hold gives null, and the plain forecast is said.
  */
-import { daysAsked, degrees, placeLabel, placeTime, skyFor, usesFahrenheit, weatherWords, wind } from "./now-feeds.mjs";
+import { daysAsked, degrees, inDegrees, placeLabel, placeTime, skyFor, usesFahrenheit, weatherWords, wind } from "./now-feeds.mjs";
 
 import { dayAnswer, pairWords } from "./weather-days.mjs";
 
@@ -43,7 +43,8 @@ const likely = p => (p >= 55 ? "likely" : p >= 30 ? "maybe" : p >= 15 ? "unlikel
 const bother = h => (h.rain ?? 0) + (isWet(h.code) ? 10 : 0) + Math.abs(h.temp - 19) * 2 + Math.max(0, (h.wind ?? 0) - 20);
 
 /** The answer, or null when the forecast cannot give it. `said` is the request. */
-export function weatherAnswer(place, w, said) {
+export const weatherAnswer = (place, w, said) => inDegrees(answerFor(place, w, said), place);
+function answerFor(place, w, said) {
   const { about = "", fall = "rain", when = "now", part = "" } = said, where = placeLabel(place), f = usesFahrenheit(place), t = value => degrees(value, f), speed = value => wind(value, f);
   // WEATHER-ASK-2: which day, the next day of a kind, warmer or colder, above and below a number.
   const byDay = dayAnswer(place, w, said, span); if (byDay) return byDay;

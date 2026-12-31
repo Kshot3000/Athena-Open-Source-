@@ -293,3 +293,11 @@ to Athena's normal web search.
 `node --test tests/now.test.mjs` and
 `NODE_PATH=$(npm root -g) node tests/now-browser.mjs <outdir>`, both in
 `apps/athena-aegis`. The browser check uses sample answers.
+
+## Which degrees
+
+The degrees are the ones the owner is used to, told from the PC's or phone's
+own time zone: Fahrenheit in the United States, Celsius elsewhere, for every
+place asked about. When the place itself counts the other way, the first number
+says so: "It's 55°F in Rome". A clock that names no country (UTC) leaves it to
+the place. Nothing about the time zone is sent for this.

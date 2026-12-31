@@ -28,7 +28,7 @@ export function createBooks(root, host) {
   const make = (tag, className = "", words) => { const node = document.createElement(tag); if (className) node.className = className; if (words !== undefined) node.textContent = words; return node; };
   // Titles and chapters are the book's own words: they are never translated.
   const own = (tag, className, words) => { const node = make(tag, className, words); node.translate = false; return node; };
-  let book = null, id = "", part = 0, lines = [], begins = [], named = "", turn = 0, reading = 0, timer = 0, voiced = null, spot = -1, head = 0, tail = Infinity, removing = "", all = null, kind = "", tongue = null, hits = [], shown = 0, asking = "";
+  let book = null, id = "", part = 0, lines = [], begins = [], named = "", turn = 0, reading = 0, timer = 0, voiced = null, spot = -1, head = 0, tail = Infinity, removing = "", all = null, kind = "", tongue = null, hits = [], shown = 0, asking = "", recent = null, coming = null;
   const say = (words = "", tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
   const stage = name => { root.dataset.stage = name; for (const node of root.querySelectorAll("[data-book-for]")) node.hidden = !node.dataset.bookFor.split(" ").includes(name); ui.tabs.hidden ||= !host.library; ui.toshelf.setAttribute("aria-pressed", String(name === "shelf")); ui.tofind.setAttribute("aria-pressed", String(name === "find")); };
 
@@ -94,7 +94,8 @@ export function createBooks(root, host) {
     shown = Math.min(hits.length, shown + PAGE); ui.rest.hidden = shown >= hits.length;
   }
   /** Brings a free book to the shelf and opens it. @returns whether it is open */
-  async function get(item) {
+  const get = item => { if (item.file !== false) recent = { title: item.title, hit: item }; return coming = bring(item); };
+  async function bring(item) {
     const have = shelf.from(item.id); if (have) return open({ id: have.id });
     if (item.file === false) { host.page?.(item.page); return false; }
     hush(); const mine = ++turn, name = item.title.slice(0, 80); say(inLanguage(`Getting “${name}”…`)); root.dataset.getting = "";
@@ -185,7 +186,7 @@ export function createBooks(root, host) {
     try {
       const buffer = item.own ? (await shelf.file(wanted))?.file : await host.classic(wanted); if (!buffer) throw new Error("The file of this book is gone from this device. Remove it here and add it again.");
       const next = await openBook(buffer, item.title); if (mine !== turn) { next.close(); return false; }
-      book = next; id = wanted; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size); light(shelf.light);
+      book = next; id = wanted; recent = { title: item.title, id }; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size); light(shelf.light);
       const begun = item.read && !fresh && item.done < .995; if (!await go(begun ? Math.min(item.part, book.sizes.length - 1) : book.start, { line: begun ? item.line : 0 })) return false;
       ui.paper.focus({ preventScroll: true }); return true;
     } catch (error) { if (mine === turn) { drawShelf(); say(String(error?.message ?? error), "error"); } return false; }
@@ -267,12 +268,13 @@ export function createBooks(root, host) {
      */
     asked({ pick, aloud: heard, by, step, id: named }) {
       // A page closed before the book had come has not read in it yet, so the chat says which one it was.
-      const item = pick ? hits[pick - 1] : shelf.last() ?? (named ? shelf.find(named) : null); if (!item || pick && !host.library) return "";
+      const item = pick ? hits[pick - 1] : recent ?? shelf.last() ?? (named ? shelf.find(named) : null); if (!item || pick && !host.library) return "";
       const read = async () => { const mine = turn; await host.quiet(); if (mine === turn && book && root.open) void aloud(); };
       if (!root.open) root.showModal();
       void (async () => {
         if (pick) { if (await get(item) && heard) await read(); return; }
-        if (!book && !await open({ id: item.id })) return; if (heard) return read();
+        // "Next chapter" waits for a book that is on its way, and sends for it again when its page was closed too soon.
+        if (item.hit ? !await ("getting" in root.dataset ? coming : get(item.hit)) : !book && !await open({ id: item.id })) return; if (heard) return read();
         if (by === "chapter") await go(Math.min(book.sizes.length - 1, Math.max(0, part + step)), step < 0 ? { step } : {}); else ui.paper.scrollBy({ top: step * ui.paper.clientHeight * .9, behavior: "instant" });
       })();
       return item.title;

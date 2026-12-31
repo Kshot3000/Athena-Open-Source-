@@ -61,7 +61,10 @@ const SKIES = [
 ];
 /** WMO weather code to words and an icon name. */
 export const skyFor = code => { const hit = SKIES.find(([codes]) => codes.includes(code)); return hit ? { icon: hit[1], label: hit[2] } : { icon: "cloud", label: "Conditions not reported" }; };
-export const usesFahrenheit = place => ["US", "LR", "BS", "KY", "PW", "FM", "MH", "PR", "GU", "VI"].includes(place?.code);
+const theirs = place => ["US", "LR", "BS", "KY", "PW", "FM", "MH", "PR", "GU", "VI"].includes(place?.code);
+const US_TIME = /^(?:US\/|(?:America\/(?:New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+|Indianapolis|Louisville|Puerto_Rico|Nassau|Cayman)|Pacific\/(?:Honolulu|Guam))$)/;
+/** The degrees the owner is used to, told from their clock: somebody in Chicago asks about Rome in Fahrenheit. A clock that names no country leaves it to the place. */
+export const usesFahrenheit = (place, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) => !zone || /^(?:UTC|GMT|Etc\/.*|Universal|Zulu)$/.test(zone) ? theirs(place) : US_TIME.test(zone);
 export const degrees = (celsius, fahrenheit) => celsius === null ? "–" : `${Math.round(fahrenheit ? celsius * 9 / 5 + 32 : celsius)}°`.replace("-0°", "0°");
 export const wind = (kmh, fahrenheit) => fahrenheit ? `${Math.round(kmh / 1.609344)} mph` : `${Math.round(kmh)} km/h`;
 
@@ -127,16 +130,19 @@ function umbrellaWords(chance, there) {
   if (chance === null || chance === undefined) return "";
   return chance >= 50 ? `Yes, take an umbrella${there}.` : chance >= 25 ? `An umbrella is worth taking${there}, just in case.` : `You don't need an umbrella${there}.`;
 }
-export function weatherWords(place, w, when = "now", wear = false, hour = undefined) {
+/** Where they count in other degrees than the owner does, the first number says which ones these are. */
+export const inDegrees = (words, place) => { const f = usesFahrenheit(place); return !words || f === theirs(place) ? words : words.replace("°", f ? "°F" : "°C"); };
+export const weatherWords = (place, w, when = "now", wear = false, hour = undefined) => inDegrees(weatherSaid(place, w, when, wear, hour), place);
+function weatherSaid(place, w, when, wear, hour) {
   const then = hourAsked(w, when, hour);
   if (then || wear === "umbrella") {
     const f = usesFahrenheit(place), at = then && placeTime(then.time, w.offset, { hour: "numeric" }), days = daysAsked(w, when).map(i => w.days[i]);
     const chance = then ? then.rain : Math.max(...(days.length ? days : when === "week" ? w.days : w.days.slice(0, 1)).map(d => d.rain ?? -1));
     const first = wear === "umbrella" ? umbrellaWords(chance === -1 ? null : chance, then ? ` at ${at}` : "") : "";
     const detail = then ? `At ${at} it should be ${degrees(then.temp, f)}, ${expected(then)}${then.rain === null ? "" : `, with a ${Math.round(then.rain)}% chance of rain or snow`}.` : "";
-    return [first, detail, weatherWords(place, w, when, wear === "umbrella" ? false : wear)].filter(Boolean).join(" ");
+    return [first, detail, weatherSaid(place, w, when, wear === "umbrella" ? false : wear)].filter(Boolean).join(" ");
   }
-  if (wear) { const asked = daysAsked(w, when); return `${weatherWords(place, w, when)} ${wearWords(asked.length ? asked.map(i => w.days[i]) : w.days.slice(0, 1))}`.trim(); }
+  if (wear) { const asked = daysAsked(w, when); return `${weatherSaid(place, w, when)} ${wearWords(asked.length ? asked.map(i => w.days[i]) : w.days.slice(0, 1))}`.trim(); }
   const f = usesFahrenheit(place), t = value => degrees(value, f), [today, tomorrow] = w.days;
   const rain = day => day.rain === null ? "" : `, ${Math.round(day.rain)}% chance of rain or snow`;
   const now = `It's ${t(w.temp)} in ${placeLabel(place)} with ${skyFor(w.code).label.toLowerCase()}${w.code <= 3 ? " skies" : ""}${w.feels !== null && Math.abs(w.feels - w.temp) >= 2 ? `, and it feels like ${t(w.feels)}` : ""}.`;

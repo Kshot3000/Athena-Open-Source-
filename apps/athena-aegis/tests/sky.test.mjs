@@ -204,6 +204,9 @@ test("an answer about one thing says where, when and how to find it", () => {
   assert.match(skyAnswer({ target: "con:Cru" }, chicago, NOW).text, /below the horizon, and never rises from here/);
   const close = skyAnswer({ target: "body:Saturn", near: true }, chicago, NIGHT); assert.ok(close.near); assert.match(close.text, /rings are tilted \d+ degrees/);
   const then = skyAnswer({ target: null, day: new Date("1969-07-20T12:00:00Z") }, chicago, NOW); assert.equal(then.best.why, "picked"); assert.ok(S.sunAltitude(then.best.date, chicago) < S.DARK); assert.match(then.text, /on July 20, 1969 at 10:04 PM/);
+  // Asked by day: first that it is not up, or that it is too light, and then when and where.
+  assert.match(skyAnswer({ target: "body:Jupiter" }, chicago, new Date("2026-12-22T21:00:00Z")).text, /^Jupiter is not up yet\. From Chicago at /); assert.match(skyAnswer({ target: "body:Saturn" }, chicago, new Date("2026-12-22T21:00:00Z")).text, /^It is still too light outside to see Saturn\. From Chicago at /);
+  assert.doesNotMatch(skyAnswer({ target: "body:Saturn" }, chicago, NIGHT).text, /too light|not up/);
   const all = skyAnswer({ target: null }, chicago, NOW).text;
   assert.match(all, /worked out on this device/); assert.match(all, /cannot see clouds/);
 });

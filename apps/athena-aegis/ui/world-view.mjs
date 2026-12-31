@@ -524,6 +524,8 @@ export function createWorld(dialog, deps) {
     };
     dialog.dataset.place = "true"; dialog.dataset.panel = ""; renderTabs();
     show(); globe?.shade(country ? shapes.get(country) : null);
+    // "Show me a map of Paris" wants streets, so the close-ups come on with it, unless they were switched off by hand.
+    if (known.town && consented() && !layers.get("imagery").on && !layers.get("imagery").shut) void set("imagery", true);
     void sail({ ...point, height: whole ? heightFor(centres.get(country)) : known.height ?? approach(known.town) });
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only show what is on the bundled map."); return; }
     if (!consented()) { await consent(() => place(point, known)); return; }
@@ -715,7 +717,8 @@ export function createWorld(dialog, deps) {
   // With pictures on there is something to see from low down.
   function approach(town) {
     const height = globe?.centre().height ?? 4_000_000;
-    if (!layers.get("imagery").on) return Math.max(1_500_000, Math.min(4_000_000, height));
+    // With no internet the ground is a blur from low down.
+    if (!layers.get("imagery").on || offline || navigator.onLine === false) return Math.max(1_500_000, Math.min(4_000_000, height));
     return town ? 90_000 : Math.max(30_000, Math.min(4_000_000, height * 0.55));
   }
   const heightFor = centre => Math.max(6_000_000, Math.min(13_000_000, (centre.span ?? 10) * 300_000));
@@ -1023,7 +1026,7 @@ export function createWorld(dialog, deps) {
   function layerRow(spec) {
     const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), dot = document.createElement("i"), name = document.createElement("span"), count = document.createElement("b"), more = document.createElement("button"), note = document.createElement("small");
     row.dataset.w = `layer-${spec.id}`; row.style.setProperty("--c", spec.color);
-    box.type = "checkbox"; box.setAttribute("role", "switch"); box.addEventListener("change", () => { if (asking === spec.id) asking = null; void set(spec.id, box.checked); });
+    box.type = "checkbox"; box.setAttribute("role", "switch"); box.addEventListener("change", () => { if (asking === spec.id) asking = null; layers.get(spec.id).shut = !box.checked; void set(spec.id, box.checked); });
     // One line for each layer. What it holds and where it comes from opens on ask.
     more.type = "button"; more.className = "w-info"; more.setAttribute("aria-label", "About this layer"); more.setAttribute("aria-expanded", "false"); note.hidden = true;
     more.addEventListener("click", () => { more.setAttribute("aria-expanded", String(more.getAttribute("aria-expanded") !== "true")); renderLayers(); });
