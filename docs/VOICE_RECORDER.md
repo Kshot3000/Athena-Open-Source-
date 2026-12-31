@@ -13,6 +13,18 @@ Then in the chat, right after it: "stop", "play it back", "save it" (PRESS-NEXT-
 - **Open a sound file**: a voice message or any sound file the window can play, up to 40 MB and one hour. It is kept as it came, and its words are written down.
 - **Save the sound** makes a WAV file, which plays everywhere, holding only what was not cut. **Save the words** makes a text file.
 
+## Asking for them (RECORDING-TALK-1)
+
+Said or typed in the chat, in English. A recording is meant by when ("my last recording", "yesterday's recording", "the one before that"), by its name, or by what is said in it.
+
+- **Hear and read**: "What did I say in my last recording" puts the words into the chat. "Play the recording from Monday" opens it.
+- **Find**: "Which recording mentions the garage code" quotes the line with its time, and "play it" starts there. "How many recordings do I have", "what did I record yesterday".
+- **Ask**: "Summarize my last recording", "make a to-do list from it". This is the only part that needs her model. The words are put beside the chat like a document, and the × takes them away.
+- **Look after them**: "Call it Piano lesson" ("undo that" takes it back), "save it", "save the words of it", "trim my last recording". "Delete it" always waits for a yes.
+- **A set length**: "Record for 5 minutes" ends by itself.
+
+`ui/recorder-talk.mjs` reads these with fixed rules and answers from what is stored. What was not written down yet is said, not guessed: she opens the recording, where it is written down. She cannot make an MP3 or send a sound herself. She saves a WAV file and says so.
+
 ## How it works
 
 - `ui/recorder-source.mjs`: cuts, names, and the sentences that ask for it. Pure.
@@ -34,4 +46,4 @@ The microphone is open only on this page, from Record to Done. Closing the page 
 - On Android it pauses when the app is put away, because Android then gives it silence.
 - Never tried with a real microphone, on a real PC or phone: row 4.271 in [PC_TEST.md](PC_TEST.md).
 
-Tests: `tests/recorder.test.mjs`; in a real browser `tests/recorder-browser.mjs`.
+Tests: `tests/recorder.test.mjs`, `tests/recorder-talk.test.mjs`; in a real browser `tests/recorder-browser.mjs`, `tests/recorder-talk-browser.mjs`.

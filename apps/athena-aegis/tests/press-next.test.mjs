@@ -9,7 +9,7 @@ import { createGuess } from "../ui/guess-game.mjs";
 
 const NOW = new Date(Date.UTC(2026, 11, 31, 18));
 const OTHER = ["what should I get her", "how old is the pope", "thank you", "tell me a joke", "I am tired", "what's the weather tomorrow", "add milk to my shopping list", "add a dentist appointment on Friday", "remind me to call mom at 5", "and my mom is coming too", "write a poem about the sea", "set a timer for 5 minutes", "what is 12 times 12", "play some music", "who won the game", "and then what", "why", "yes", "how do I cook rice", "add a chart about sales", "put a reminder for 5"];
-const PAGES = ["solitaire", "guess", "crossword", "jigsaw", "songbook", "draw", "recorder", "prompter", "reps", "sheet", "wallcal"];
+const PAGES = ["solitaire", "guess", "crossword", "jigsaw", "songbook", "draw", "prompter", "reps", "sheet", "wallcal"];
 
 test("nothing else is taken, and nothing without the page before it", () => {
   const all = [[c => jigsawNext(c, 48, COUNTS)], [c => guessNext(c, 5)], [c => crosswordNext(c, "today")], [boardNext], [tunerNext], [c => physicsNext(c, { scene: "tower", world: "earth" })], [c => repsNext(c, { move: "pushup", goal: 0 })], [c => wallcalNext(c, { start: { year: 2027, month: 0 }, count: 12 }, NOW)], [c => skyNext(c, { target: "body:Jupiter" })], [c => bodyNext(c, { stop: "heart" }, STOPS)], [c => worldNext(c, { place: "Paris" })]];
@@ -41,7 +41,7 @@ test("another word is another word, found or not, and the day's word stays", asy
 
 test("an instrument, a recording, words that roll", () => {
   const press = (words, page) => pressNext(words, page)?.press;
-  assert.equal(press("play it", "songbook"), "play"); assert.equal(press("a bit slower", "songbook"), "slower"); assert.equal(press("a bit higher", "songbook"), "higher"); assert.equal(press("print it", "songbook"), "save"); assert.equal(press("stop", "recorder"), "done"); assert.equal(press("play it back", "recorder"), "play"); assert.equal(press("bigger text", "prompter"), "more"); assert.equal(press("too fast", "prompter"), "slower"); assert.equal(press("save it", "draw"), "save"); assert.equal(press("start on Monday", "wallcal"), "monday");
+  assert.equal(press("play it", "songbook"), "play"); assert.equal(press("a bit slower", "songbook"), "slower"); assert.equal(press("a bit higher", "songbook"), "higher"); assert.equal(press("print it", "songbook"), "save"); assert.equal(press("bigger text", "prompter"), "more"); assert.equal(press("too fast", "prompter"), "slower"); assert.equal(press("save it", "draw"), "save"); assert.equal(press("start on Monday", "wallcal"), "monday");
   assert.deepEqual(tunerNext("now the low E"), { string: true }); assert.deepEqual(tunerNext("stop"), { listen: false }); assert.ok(tunerNext("it's a ukulele").open);
   assert.deepEqual(boardNext("draw a tree"), { action: "sketch", about: "a tree" }); assert.deepEqual(boardNext("add a house"), { action: "sketch", about: "a house" }); assert.equal(boardNext("clear it").action, "clear");
 });

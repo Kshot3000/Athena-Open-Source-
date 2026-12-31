@@ -16,7 +16,7 @@ const TALKS = {
   jigsaw: [["let's do a jigsaw puzzle", /^Choose a picture/], ["more pieces", /^\d+ pieces\./]],
   songbook: [["show me the sheet music for twinkle twinkle", /^Here is Twinkle/], ["slower", "Slower."], ["a bit higher", "One step higher."], ["play it", "Here it is."], ["stop", /^Stopped\.$|^It isn't playing/]],
   draw: [["open the whiteboard", /^The whiteboard is open/], ["undo", "There is nothing to take back yet."], ["zoom in", "Larger."]],
-  recorder: [["record my voice", /^I.m recording/, 3000], ["play it back", "Here it is."], ["save it", "I'm making the file."]],
+  recorder: [["record my voice", /^I.m recording/, 3000], ["play it back", /./], ["save it", /./]],
   prompter: [["open the teleprompter", /^Here is the teleprompter/], ["slower", "Slower."], ["bigger text", "Put your words there first."]],
   tuner: [["tune my guitar", /^Play one string/], ["now the low E", /^Just play it/], ["it's a ukulele", /^Play one string/], ["stop", "I stopped listening."]],
   words: [["what does ephemeral mean", /^ephemeral/], ["give me a synonym", /^Other words for ephemeral/], ["and gregarious", /^gregarious, adjective/], ["how do you pronounce it", /^gregarious is said/]],

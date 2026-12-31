@@ -199,6 +199,7 @@ import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workou
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
 import { parseRecorderRequest, recorderAnswer } from "./recorder-source.mjs";
+import { answerRecorderTalk, justRecorded, parseRecorderTalk, savedWords } from "./recorder-talk.mjs";
 import { createRecordings, createSounds } from "./recorder-store.mjs";
 import { metronomeAnswer, parseMetronomeRequest } from "./metronome-source.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
@@ -5497,6 +5498,26 @@ const recorder=pageLater(()=>import("./recorder-view.mjs"),({createRecorderView}
   cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),behind:()=>platform!=="android",copy:words=>navigator.clipboard.writeText(words),save:saveMadeFile}),{forget(){recordings.forget();return true;}});
 $("nav-recorder").addEventListener("click",()=>{closeMenu();recorder.open();});
+// RECORDING-TALK-1: "delete it" and "the one before" are about the recording she spoke of last.
+const recorderLately=new WeakMap();
+async function handleRecorderTalk(wish,content,t,options={}){
+  const lately=recorderLately.get(t.messages.at(-1))??null;
+  if(recorder.listening&&!["stop","pause","go"].includes(wish.do)){answerLocally(t,content,"Finish the voice recording first.","recorder",options);return true;}
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderComposer();
+  const told=await answerRecorderTalk(wish,recordings,{lately,hearing:state.hearing?.available?"":"To write down what is said she needs her hearing, under Downloads. Recording works without it."});
+  if(told.document){told.document.since=-1;delete t.photo;t.document=told.document;return false;}
+  answerLocally(t,content,told.text,"recorder",{...options,keepDraft:current()===t?el.prompt.value:t.draft,silent:options.silent||!!told.open||!!told.save});
+  const message=t.messages.at(-1);recorderLately.set(message,told.lately);
+  if(told.act==="stop")await recorder.stop();else if(told.act==="pause")recorder.hold(false);else if(told.act==="go")recorder.hold(true);else if(told.act==="quiet"&&recorder.isOpen)recorder.quiet();
+  if(told.open)recorder.open(told.open);else recorder.refresh();
+  // What is deleted stands beside no chat any more.
+  if(told.gone)for(const each of state.threads)if(told.gone.includes(each.document?.of)){delete each.document;renderComposer();}
+  if(told.save){
+    let words;try{words=savedWords(told.save,await recorder.save(told.save.id,told.save.kind));}catch(error){words=String(error?.message??error)||"The file could not be made.";}
+    if(t.messages.includes(message)){message.content=inLanguage(words);persistConversations();renderAll();if((state.voice.autoSpeak||talking())&&!mustBeQuiet()&&current()===t)startSpeechStream(message);}
+  }
+  return true;
+}
 // METRONOME-1: a steady beat to practice to. On a phone it ends when the app is put away, because Android stops its clock there.
 const metronomeView=pageLater(()=>import("./metronome-view.mjs"),({createMetronomeView})=>createMetronomeView($("metronome"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();}}));
 $("nav-metronome").addEventListener("click",()=>{closeMenu();metronomeView.open();});
@@ -6134,14 +6155,12 @@ function goThere(to,options={},back=false){
 // VIEW-NEXT-1: "and y = 2x + 1", "how big is it", "and Tesla", "faster", "give me a hint", right after the page that showed it.
 /** The button of a page, pressed by what was said. A game that was closed opens again where it was. */
 const PRESSED={solitaire:["solitaire","sol",()=>solitaireView.open()],guess:["guess","guess",()=>guessView.open()],crossword:["crossword","cw",()=>crosswordView.open()],jigsaw:["jigsaw","jig",()=>jigsawView.open()],songbook:["songbook","sb",held=>songbookView.open(held?.song?{song:held.song}:{})],
-  draw:["whiteboard","draw",()=>whiteboard.open()],recorder:["recorder","rec",null],prompter:["prompter","prm",()=>prompterView.open()],reps:["reps","reps",null],sheet:["sheet","sht",()=>sheetView.open()],wallcal:["wallcal","wc",()=>wallcalView.open()],physics:["physics","physics",held=>physics.open(held??{})]};
+  draw:["whiteboard","draw",()=>whiteboard.open()],prompter:["prompter","prm",()=>prompterView.open()],reps:["reps","reps",null],sheet:["sheet","sht",()=>sheetView.open()],wallcal:["wallcal","wc",()=>wallcalView.open()],physics:["physics","physics",held=>physics.open(held??{})]};
 async function pressHere(wish,source,held,tell){
-  const [id,data,open]=PRESSED[source],root=$(id),find=name=>root.querySelector(`[data-${data}="${name}"]`),wait=ms=>new Promise(done=>setTimeout(done,ms)),shown=node=>!!node&&!node.disabled&&!node.hidden&&(source==="draw"||source==="sheet"||!node.closest("[hidden]")),silent=source==="recorder"||source==="songbook";
-  if(!root.open){if(source==="recorder"&&wish.press!=="done"&&wish.press!=="pause"){for(let n=0;n<10&&!recordings.all().length;n++)await wait(100);const some=recordings.all().length>0;recorder.open({do:some?"last":"open"});if(!some)return tell(recorderAnswer({do:"open"}),held,source,true);}else if(open)void open(held);else return wish.off?tell(wish.off,held,source,silent):false;if(source==="recorder"&&wish.press==="play")return tell(wish.say,held,source,true);for(let n=0;n<25&&!shown(find(wish.press));n++)await wait(100);}
+  const [id,data,open]=PRESSED[source],root=$(id),find=name=>root.querySelector(`[data-${data}="${name}"]`),wait=ms=>new Promise(done=>setTimeout(done,ms)),shown=node=>!!node&&!node.disabled&&!node.hidden&&(source==="draw"||source==="sheet"||!node.closest("[hidden]")),silent=source==="songbook";
+  if(!root.open){if(open)void open(held);else return wish.off?tell(wish.off,held,source,silent):false;for(let n=0;n<25&&!shown(find(wish.press));n++)await wait(100);}
   // On the page that rolls, the same two buttons stand a second time.
   const rolls=source==="prompter"&&root.dataset.page==="roll",node=find(rolls&&/^(?:slower|faster)$/.test(wish.press)?`roll${wish.press}`:rolls&&wish.press==="start"?"play":wish.press);
-  // A recording that was just stopped is a moment away from being ready.
-  if(source==="recorder"&&wish.press!=="done")for(let n=0;n<20&&!shown(node);n++)await wait(100);
   const on=source==="prompter"&&wish.press==="play"?prompterView.rolling:(node?.getAttribute("aria-checked")??node?.getAttribute("aria-pressed"))==="true";
   if(wish.want===true||wish.want===false){if(source==="prompter"?on!==wish.want:!shown(node))return tell(wish.off||wish.say,held,source,silent);if(source!=="prompter"&&on===wish.want)return tell(wish.say,held,source,silent);}
   else if(wish.want==="off"){if(on)return tell(wish.say,held,source,silent);}
@@ -6169,7 +6188,7 @@ async function viewNext(content,t,options,draft){
   const last=t.messages.at(-1),held=viewLately.get(last);
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,content,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
-  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,recorder,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView}[last.source];
+  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView}[last.source];
   if(page&&!await awake(page,t,draft))return true;
   if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
@@ -6417,6 +6436,14 @@ async function sendMessage(options={}){
   if(practiceWish){const st=current();if(st){const song=practiceWish.here?songOnNow():null;answerLocally(st,content,practiceAnswer(practiceWish,!!song),"practice",{...options,silent:true});practiceView.open(practiceWish,song);return;}}
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
   if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
+  // A document in the chat is what "it" means, unless it is a recording she put there herself.
+  const recordLast=current()?.messages.at(-1),recordHere={all:recordings.all(),lately:recorderLately.get(recordLast)??null,live:recorder.listening};
+  const recordTold=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&(!current()?.document||current().document.kind==="recording")&&!recordLast?.recordings?.length&&!meeting.live
+    ?parseRecorderTalk(recordLast?.source==="recorder"&&!Object.values(recordHere.lately??{}).some(Boolean)?justRecorded(content):content,recordHere)??parseRecorderTalk(said,recordHere):null;
+  if(recordTold){const vt=current();if(vt){
+    if(await handleRecorderTalk(recordTold,content,vt,options))return;
+    // The words are beside the chat now, and the question is for her model alone.
+    el.prompt.value=draft;said="";}}
   const recordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRecorderRequest(said)??parseRecorderRequest(content):null;
   if(recordWish){const vt=current();if(vt){answerLocally(vt,content,recorderAnswer(recordWish,recordings.all().length>0),"recorder",{...options,silent:true});recorder.open(recordWish);return;}}
   const beatWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMetronomeRequest(said)??parseMetronomeRequest(content):null;
@@ -7442,7 +7469,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseRecorderRequest,parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseRecorderRequest,said=>parseRecorderTalk(said),parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||parseMailRequest(content)?.loose===undefined&&!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video","scene"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -8107,5 +8134,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said,new Date(),{book:track}),parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ]),3000);
