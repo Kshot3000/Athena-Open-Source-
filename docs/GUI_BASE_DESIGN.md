@@ -415,6 +415,12 @@ Proof: `tests/ask-part-browser.mjs`.
   are in `ui/find-things.mjs`: a name beats a word beside it, a word beats what
   was said in a chat, and technical tools come last. One slip in a word is
   forgiven when nothing else fits.
+- FIND-MEANT-1: a word with one everyday meaning leads there, whatever else has
+  it in its name: "word" is Writer, not "Guess the word". Such words stand in
+  `MEANT`; the whole name of a thing still beats them. Check new pages with the
+  words of somebody who does not know the name.
+- A line out of view is not styled or laid out (`content-visibility`), so
+  opening Find costs what the screen shows, not what the list holds.
 - The first line is the best match, stands on a lighter ground, and Enter opens
   it. A chat opens at the place that was found, which glows once.
 - Nothing is a dead end: "Ask Athena" at the end of the list sends what was
