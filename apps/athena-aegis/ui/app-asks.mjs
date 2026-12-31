@@ -35,6 +35,8 @@ const DEVICE = "(?:(?:my|our|the|this|your|both|all) )*(?:other )?(?:phone|mobil
 const HOW = "(?:(?:how )?(?:can|do|could|would) i )?";
 const DEVICES = whole(`${HOW}(?:connect|link|pair|sync)(?: up)?(?: (?:to|with))? ${DEVICE}(?: (?:and|to|with) (?:${DEVICE}|you|athena|each other))?|${HOW}(?:sync|share|put|send|get|copy|see|keep|have|use|open|move)(?: up)? ${KEPT} (?:to|with|on|onto|between|across) ${DEVICE}(?: and ${DEVICE})?|(?:is|are|do i have|will i have) ${KEPT} (?:also )?on ${DEVICE}|sync ${KEPT}|(?:show|open)(?: me)? (?:my|your) (?:connected )?devices`);
 
+/** "Text mom", with no word of what it should say. */
+const TEXT_WHO = /^(?:(?:hey|ok|okay|so|please|athena)[, ]+)*(?:(?:can|could|will|would) you (?:please )?|i (?:want|need) to )?(?:[Tt]ext|[Mm]essage|[Ss]end (?:an? )?(?:text|sms|message)(?: message)? to) (?:(?:my )?(?:mom|mum|dad|mother|father|wife|husband|brother|sister|son|daughter|boss|friend|girlfriend|boyfriend|grandma|grandpa|neighbou?r|landlord|roommate|partner)|\p{Lu}[\p{L}'-]+(?: \p{Lu}[\p{L}'-]+)?)(?: (?:back|now|for me|please))*$/u;
 const CALL = whole("(?:call|phone|ring|dial) (?!me\\b|it\\b|this\\b|that\\b|the function|a (?:function|day|meeting))(?:up )?(?:my |the )?[\\p{L}][\\p{L}'. ]{1,30}");
 const TEXT = new RegExp(`^${LEAD}(?:text|message|sms|send a (?:text|message) to) (?:my )?(?!me\\b|the\\b|a\\b|in\\b)[\\p{L}]{2,20},? (?:(?:that|saying|and say|to say|and tell (?:him|her|them)(?: that)?),? |(?=(?:i'm|i'll|i|we|we'll|we're|can you|could you|please|happy|running|on my|be there|see you)\\b))(.{3,90}?)${TAIL}$`, "iu");
 
@@ -79,6 +81,7 @@ export function parseAppRequest(content) {
   // "Go" and "restart" alone are said to her, not to the window.
   const sms = TEXT.exec(text);
   if (sms) return { do: "text", words: `${sms[1].charAt(0).toUpperCase()}${sms[1].slice(1)}.` };
+  if (TEXT_WHO.test(text)) return { do: "textWho" };
   if (asksPcBrain(text)) return { do: "pcBrain" };
   if (asksDevices(text)) return { do: "devices" };
   if (CALL.test(text)) return { do: "call" };

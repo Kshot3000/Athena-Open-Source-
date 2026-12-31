@@ -4301,6 +4301,7 @@ function handleAppRequest(request,content,t,options={}){
   }
   if(request.do==="call"){answerLocally(t,content,"I can't make calls. Your phone can.","access",options);return true;}
   if(request.do==="text"){answerLocally(t,content,`I can't send texts. Here is one to copy: “${request.words}”`,"access",options);return true;}
+  if(request.do==="textWho"){answerLocally(t,content,"I can't send texts. Tell me what it should say, and I write it for you to copy.","access",options);return true;}
   if(request.do==="window"){answerLocally(t,content,"The buttons at the top right of my window do that. I can't press them myself.","access",options);return true;}
   if(!last)return false;
   done();

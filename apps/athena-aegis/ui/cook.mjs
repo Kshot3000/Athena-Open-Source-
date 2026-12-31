@@ -13,9 +13,12 @@ const bare = line => flat(String(line).replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
 const NEEDS = /^(?:(?:the |all |main |your )?ingredients?\b|what you(?:'ll| will)? need\b|you(?:'ll| will)? need\b|shopping list\b)/i;
 const HOW = /^(?:(?:cooking |step[- ]by[- ]step |baking )?(?:instructions?|directions?|method|procedure|steps?|preparation)\b(?! \d)|how to (?:make|cook|prepare|bake)\b|to (?:make|cook)\b|let's cook\b)/i;
 const AFTER = /^(?:(?:pro |chef's |helpful |cooking |quick |extra )?tips?\b|notes?\b|serving (?:suggestions?|ideas)\b|to serve\b|storage\b|storing\b|leftovers\b|variations?\b|nutrition|substitut|equipment\b|why\b|make[- ]ahead\b|enjoy\b|optional\b|safety\b)/i;
+// PLAIN-RECIPE-1, found on a real PC: her model writes a whole recipe without one mark, "Ingredients" alone on its
+// line and "1 cup flour" without a bullet. Such a heading is the whole line, never the beginning of a sentence.
+const MARKLESS = /^(?:(?:the |all )?ingredients?(?: list)?|what you(?:'ll| will)? need|(?:cooking |step[- ]by[- ]step |baking )?(?:instructions|directions|method|procedure|steps|preparation)|how to (?:make|cook|prepare|bake) (?:it|them)|(?:pro |chef's |helpful |cooking |quick )?tips?|notes?|storage|variations?|nutrition(?: facts)?|serving suggestions?)$/i;
 // The same headings in the languages of her menus. A recipe that has both needs no English word in it.
 const NEEDS_TOO = /^(?:zutaten|ingredientes|ingrédients|ingredienti)(?![\p{L}])/iu, HOW_TOO = /^(?:zubereitung|anleitung|so geht(?:'|’)?s|schritte|preparación|elaboración|instrucciones|pasos|préparation|étapes|procedimento|preparazione|istruzioni|passaggi|modo de preparo|preparo|instruções|passos)(?![\p{L}])/iu;
-const COOKING = /\b(?:preheat|bake|boil|simmer|roast|fry|saut[eé]|stir|whisk|mix|chop|slice|dice|season|drain|melt|heat|grill|brown|knead|pour|combine|marinate|layer|sprinkle|cook|serve|chill|beat|fold|toss|spread|cover|rest|glaze|brush)\b/i;
+const COOKING = /\b(?:preheat|bake|boil|simmer|roast|fry|saut[eé]|stir|whisk|mix|chop|slice|dice|season|drain|melt|heat|grill|brown|knead|pour|combine|marinate|layer|sprinkle|cook|serve|chill|beat|fold|toss|spread|cover|rest|glaze|brush|shake|muddle|strain|garnish|blend)\b/i;
 
 /** A long step is two things to do. It is cut between sentences, never inside one. */
 function pieces(text) {
@@ -25,6 +28,8 @@ function pieces(text) {
 }
 const closed = text => /[.!?:)]$/.test(text) ? text : `${text}.`;
 const titled = words => capital(flat(words.replace(/[,(:–-]*\s*\b(?:serves|makes|feeds)\b.*$/i, "").replace(/^(?:recipe(?: for)?|how to (?:make|cook|bake|prepare)|dish)\s*:?\s+/i, "").replace(/^(?:an? |the |some )(?=\S)/i, "").replace(/\s*[([].*$/, "").replace(/\s+(?:recipe|for (?:\d+|two|four|six|one)(?: people)?)\b.*$/i, "").replace(/[:.!?]+$/, "")));
+/** "1 cup flour", "Pinch of salt", "Butter": a line of the shopping, though no bullet stands before it. */
+const isPlainNeed = words => /^(?:\d|[½⅓⅔¼¾⅕⅙⅛⅜⅝⅞]|(?:an?|one|two|three|four|half|some|(?:a )?(?:pinch|dash|handful|splash|knob|drizzle)) )/i.test(words) || isGrocery(noAmount(words)) || /\b(?:to taste|optional|for (?:serving|garnish|frying))\b/i.test(words);
 /** "How do I make lasagna for 6" is about lasagna. */
 export function dishOf(ask) {
   const said = flat(ask).replace(/[?.!]+$/, ""), m = /\b(?:recipe (?:for|of)|how (?:do|can|should|would) (?:i|you|we) (?:make|cook|bake|prepare|roast|grill|fry|glaze)|how to (?:make|cook|bake|prepare|roast|grill|fry|glaze)|(?:cook|bake|make|prepare)) (.{3,60})$/i.exec(said) ?? /^(?:(?:an? |the |give me |i need |i want |some |easy |simple |quick |good |best |your )+)?(.{3,50}?) recipe\b/i.exec(said);
@@ -47,7 +52,7 @@ export function readRecipe(text, ask = "", instead = null) {
     if (!line.trim()) { continue; }
     const bullet = /^(\s*)[-*•+]\s+(?:\[[ xX]\]\s*)?(.+)$/.exec(line), numbered = !bullet && /^\s*(?:#+\s*)?(?:\*\*)?(?:step\s+)?(\d{1,2})[.):]\s*(.+)$/i.exec(line), alone = !bullet && !numbered && /^\s*(?:#+\s*)?(?:\*\*)?step\s+\d{1,2}(?:\*\*)?:?\s*$/i.test(line);
     const words = bare(bullet?.[2] ?? numbered?.[2] ?? line.replace(/^\s*#+\s*/, "")); if (!words && !alone) continue;
-    const heading = !bullet && (/^\s*#/.test(line) || /^\s*\*\*[^*]+\*\*:?\s*$/.test(line) || !numbered && /:\s*$/.test(line) && words.length < 60);
+    const heading = !bullet && (/^\s*#/.test(line) || /^\s*\*\*[^*]+\*\*:?\s*$/.test(line) || !numbered && (/:\s*$/.test(line) && words.length < 60 || MARKLESS.test(words)));
     if (heading && !numbered && !alone) {
       const label = words.replace(/:$/, "");
       if (NEEDS.test(label) || NEEDS_TOO.test(label)) { part = "needs"; name = ""; foreign ||= NEEDS_TOO.test(label); } else if (HOW.test(label) || HOW_TOO.test(label)) { part = "how"; name = ""; } else if (AFTER.test(label)) part = "after";
@@ -59,7 +64,7 @@ export function readRecipe(text, ask = "", instead = null) {
     if (part === "" && /^ingredients?\s*:\s*\S/i.test(words)) { needs.push(...words.replace(/^[^:]*:\s*/, "").split(/\s*[,;]\s*/).filter(Boolean)); continue; }
     // Its name, on a line of its own at the top.
     if (part === "" && !title && !bullet && !numbered && !loose.length && words.length <= LIMIT.title && !/(?<!\bserves (?:\d+|\w+))[.!?:,]$|^(?:serves|makes|yields?|servings?|prep|cook|total|sure|here|of course|certainly)\b/i.test(words)) { title = titled(words); continue; }
-    if (part === "needs") { if (bullet || numbered) needs.push(words.replace(/[.;,]$/, "").replace(/^optional\s*:\s*(.+)$/i, "$1 (optional)")); else if (needs.length && COOKING.test(words) && words.length > 40) { part = "how"; step(groups.how, words); } continue; }
+    if (part === "needs") { if (bullet || numbered || words.length <= 60 && !/[.!?]$/.test(words) && !/^(?:serves|makes|yields?|servings?|prep|cook|total|(?:for|you|this|these|here|if) )/i.test(words) && isPlainNeed(words)) needs.push(words.replace(/[.;,]$/, "").replace(/^optional\s*:\s*(.+)$/i, "$1 (optional)")); else if (needs.length && COOKING.test(words) && words.length > 40) { part = "how"; step(groups.how, words); } continue; }
     const on = part === "how" ? groups.how : groups.other;
     if (alone) { step(on, "", ""); open.gathers = true; continue; }
     if (numbered) {
@@ -330,7 +335,7 @@ const SURE = [new RegExp(`^${LEAD}cook(?:ing)?(?: ${IT})?(?: ${WITH})*$`, "i"), 
 const ALONG = /^(?:koch(?:e)?|cocina|cuisine|cucina|cozinhe) (.{2,50}) (?:mit mir|conmigo|avec moi|con me|comigo)$/i, THAT = /^(?:das|es|dies(?:es)?|esto|eso|ça|cela|questo|quello|isso|isto)$/i;
 const LOOSE = [new RegExp(`^${LEAD}(?:make|making|bake|baking|prepare|do) ${IT}(?: ${WITH})*$`, "i"), new RegExp(`^${LEAD}(?:walk|guide|talk|take|lead) me through (?:it|this|that|the steps)(?: ${WITH})*$`, "i"), /^(?:(?:ok|okay|great|yes)[, ]+)?(?:one step at a time|step by step|read me the steps)(?: please)?$/i];
 const DISH = [new RegExp(`^${LEAD}(cook|bake|make|prepare|roast|grill) (.{3,60}?) (?:with me|together(?: with me)?|along with me|step by step(?: with me)?|hands ?free)(?: ${WITH})*$`, "i"), new RegExp(`^${LEAD}(?:walk|guide|talk|take|lead) me through (cooking|baking|making|preparing|roasting|grilling) (.{3,60}?)(?: ${WITH})*$`, "i")];
-const MADE = /\b(?:soups?|stews?|pies?|cakes?|cupcakes|pancakes?|waffles?|crepes?|lasagn[ae]|pasta|spaghetti|risotto|curry|chil[il]i?|tacos?|burritos?|enchiladas?|quesadillas?|omelett?e?s?|frittata|quiche|pizzas?|burgers?|meatballs?|meatloaf|casserole|salads?|sandwich(?:es)?|stir[- ]fry|fried rice|roast|gravy|stuffing|dressing|sauce|salsa|guacamole|hummus|bread|rolls|biscuits|muffins?|cookies|brownies|fudge|pudding|custard|cheesecake|frosting|icing|dinner|breakfast|lunch|brunch|supper|dessert|gumbo|jambalaya|chowder|ramen|sushi|dumplings|pierogi|gnocchi|paella|falafel|kebabs?|ribs|brisket|wings|fries|mashed potatoes|mac and cheese|eggnog|latkes|tamales|scones|shakshuka|gazpacho|pesto|schnitzel|goulash)\b/i;
+const MADE = /\b(?:soups?|stews?|pies?|cakes?|cupcakes|pancakes?|waffles?|crepes?|lasagn[ae]|pasta|spaghetti|risotto|curry|chil[il]i?|tacos?|burritos?|enchiladas?|quesadillas?|omelett?e?s?|frittata|quiche|pizzas?|burgers?|meatballs?|meatloaf|casserole|salads?|sandwich(?:es)?|stir[- ]fry|fried rice|roast|gravy|stuffing|dressing|sauce|salsa|guacamole|hummus|bread|rolls|biscuits|muffins?|cookies|brownies|fudge|pudding|custard|cheesecake|frosting|icing|dinner|breakfast|lunch|brunch|supper|dessert|gumbo|jambalaya|chowder|ramen|sushi|dumplings|pierogi|gnocchi|paella|falafel|kebabs?|ribs|brisket|wings|fries|mashed potatoes|mac and cheese|eggnog|latkes|tamales|scones|shakshuka|gazpacho|pesto|schnitzel|goulash|alfredo|carbonara|chicken parm|scampi|pad thai|masala|biryani|samosas?|gyros?|tzatziki|queso|fajitas?|carnitas|birria|pozole|ziti|[eé]touff[eé]e|grits|coleslaw|calzones?|churros?|buttercream|caramels?|tiramisu|cr[eè]me br[uû]l[eé]e|flan|smoothies?|milkshakes?|cold brew|margaritas?|mojitos?|old fashioned|sangria|stroganoff|wellington|ribeye|pork chops?|tenderloin|onion rings|hash ?browns|tater tots|nuggets|chicken tenders|(?:lo|chow) mein|pho|potstickers|gyoza|wontons?|minestrone|sloppy joes?|hamburgers?|corn ?dogs?|blts?|cheese ?steaks?|vinaigrette|bolognese|hollandaise|b[eé]chamel|kimchi|sauerkraut|applesauce|[ck]risp(?:ies|y) treats|puppy chow|jello shots|bangers|shortbread|gingerbread|snickerdoodles|macaro+ns?|eclairs?|baklava|spaetzle|challah|ratatouille|ravioli|charcuterie|arepas?|empanadas?|ceviche|chimichurri|oxtails?|plantains|fufu|injera)\b/i;
 const isDish = words => MADE.test(words) || isGrocery(words);
 const FOR_WHAT = / for (?:breakfast|brunch|lunch|dinner|supper|dessert|tonight|us|me|the (?:family|kids))$/i;
 /**
@@ -357,7 +362,7 @@ export function dishSaid(text) {
 
 // ── A recipe worth cooking from ───────────────────────────────
 const ASKS = [/\b(?:recipes?|rezept|receta|recette|ricetta|receita)\b/i, /^(?:.{0,24}\b)?how (?:do|can|should|would) (?:i|you|we) (?:make|cook|bake|prepare|roast|grill|fry|glaze|braise|smoke) (.{3,70})$/i, /^(?:.{0,12}\b)?how to (?:make|cook|bake|prepare|roast|grill|fry|glaze|braise) (.{3,70})$/i];
-const NOT_ONE = /\b(?:recipes? (?:app|book|box|card|site|website|blog|ideas?|names?)|(?:\d+|some|a few|several|two|three|four|five|other|more) (?:\w+ ){0,3}recipes|recipes(?! for\b)|recipe (?:is|was|says|said|calls|makes|serves|needs)|(?:this|that|my|your|the|her|his|grandma's) recipe|lose|money|disaster|success|save|print|find my|how long|how much|how many|calories|temperature|online|search|website|link|ideas?|what can i (?:make|cook)|something|anything|wine|friends|sense|bed|time for)\b/i;
+const NOT_ONE = /\b(?:recipes? (?:app|book|box|card|site|website|blog|ideas?|names?)|(?:\d+|some|a few|several|two|three|four|five|other|more) (?:\w+ ){0,3}recipes|recipes(?! for\b)|recipe (?:is|was|says|said|calls|makes|serves|needs)|(?:this|that|my|your|the|her|his|grandma's) recipe|lose|money|disaster|success|save|print|find my|how long|how much|how many|calories|temperature|online|search|website|link|ideas?|what can i (?:make|cook)|something|anything|wine|pie charts?|(?:bread|cake|cookie|pizza) (?:box|stand|topper|jar|cutter|oven)|sandwich board|candles?|soaps?|shampoo|gingerbread house|friends|sense|bed|time for)\b/i;
 /** Does this ask for one recipe? Several, or a question about one, is something else. */
 export function asksForRecipe(text) {
   const said = flat(text).replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""); if (!said || said.length > 240 || NOT_ONE.test(said)) return false;

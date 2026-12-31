@@ -22,7 +22,7 @@ export function parseWikiRequest(content) {
   if (is(`(?:download|get|install|save) ${THE}(?: (?:offline|to (?:this|my) (?:pc|phone|computer|device)|for offline(?: use)?))?`)) return { action: "download", about: "" };
   if (is(`(?:download|get|install|save) ${ALL} (?:wikipedia|encyclopa?edia)(?: articles)?(?: (?:offline|(?:on|to) (?:this|my) (?:pc|computer|laptop|device)|for offline(?: use)?))?`)) return { action: "download", about: "", full: true };
   if (is(`(?:open|show me|give me|read me|show) a (?:random|surprise) (?:${THE.slice(9)} )?(?:wikipedia )?article(?: (?:from|on|in) ${THE})?|surprise me with (?:a|an) (?:wikipedia )?article`)) return { action: "surprise", about: "" };
-  const about = part("/wiki (.+)") ?? part(`(?:look up|look for|find|search for|search|read about|open|show me|read) (.+?) (?:on|in|from|using) ${THE}`) ?? part(`(?:search|ask|check) ${THE} (?:for|about) (.+)`) ?? part(`what does ${THE} (?:say|know) about (.+)`) ?? part(`${THE} article (?:on|about) (.+)`) ?? part(`(?:open|show me|read|find) ${THE}(?:'s)? (?:article|page) (?:on|about|for) (.+)`);
+  const about = part("/wiki (.+)") ?? part(`(?:look up|look for|find|search for|search|read about|open|show me|read|tell me(?: (?:all|more|something))? about|what (?:is|are|was|were)|who (?:is|was|were)|what's|who's) (.+?) (?:on|in|from|using|according to) ${THE}`) ?? part(`(?:search|ask|check) ${THE} (?:for|about) (.+)`) ?? part(`what does ${THE} (?:say|know) about (.+)`) ?? part(`${THE} article (?:on|about) (.+)`) ?? part(`(?:open|show me|read|find) ${THE}(?:'s)? (?:article|page) (?:on|about|for) (.+)`);
   // "online" asks for the live site, which is the web's job.
   return about && !/\b(?:online|website|web)\b/i.test(about) ? { action: "find", about } : null;
 }
