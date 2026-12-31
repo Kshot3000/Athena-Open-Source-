@@ -135,6 +135,7 @@ import { parseMusicStop } from "./music-until.mjs";
 import { parseMusicTalk, parseMusicWanted, takesYouTube } from "./music-talk.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-things.mjs";
+import { readMath } from "./graph-source.mjs";
 import { parseChessAsk } from "./chess-review.mjs";
 import { chessTalk } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
@@ -310,6 +311,7 @@ import { connectionReply, createConnectionRunner } from "./connection-runner.mjs
 import { createHome } from "./home-control.mjs";
 import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
+import { dressPages } from "./dress.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
 import { createTour, parseTourRequest } from "./tour.mjs";
 import { createDrop, kindOf } from "./drop.mjs";
@@ -645,7 +647,7 @@ const pageLater = (load, make, asleep) => later(load, make, asleep, pageTrouble)
 // Her checked answers (first aid, crises, sums and the rest) are 45 files. They are read as soon as
 // the home screen stands there, and no question goes on without them: `sendMessage` waits.
 const answers = { here: null, coming: null };
-const readAnswers = () => answers.coming ??= import("./quick-answers.mjs").then(read => answers.here = read).catch(error => { answers.coming = null; throw error; });
+const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => answers.here = read).catch(error => { answers.coming = null; throw error; });
 const parseQuickRequest = (...asked) => answers.here?.parseQuickRequest(...asked) ?? null;
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 let waking = false;
@@ -674,6 +676,8 @@ const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.client
 // How far to scroll for a question to stand at the top. The first one of a chat already does.
 const topFor = asked => asked===el.messages.firstElementChild?0:asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
 function latestTop(){
+  // An empty chat has nothing to measure, and measuring lays the whole screen out.
+  if(!el.messages.childElementCount)return 0;
   const asked=[...el.messages.querySelectorAll(".message-user")].at(-1);
   if(!asked)return endOfChat();
   return Math.max(0,Math.min(endOfChat(),topFor(asked)));
@@ -1063,8 +1067,12 @@ function showMessages(nodes){
   nodes.forEach((node,at)=>{if(el.messages.children[at]!==node)el.messages.insertBefore(node,el.messages.children[at]??null);});
 }
 function renderMessages(){
-  const scrollTop=el.workspace.scrollTop,thread=current();
+  const thread=current();
   if(!thread){el.messages.replaceChildren();return;}
+  if(!thread.messages.length&&!state.progress&&!el.messages.childElementCount&&!spare){
+    el.workspace.classList.remove("has-messages");el.jumpLatest.hidden=true;readAlong?.sync();bookAlong?.sync();return;
+  }
+  const scrollTop=el.workspace.scrollTop;
   showMessages(thread.messages.map(m=>messageNode(thread,m)));
   // APP-CHAT-UX-1 + APP-STREAM-1: while a reply is generating, the
   // conversation shows a live placeholder — staged status + elapsed
@@ -8078,6 +8086,8 @@ readSoon(document,{about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sit
   movie:movieView,sheet:sheetView,writer,cards:cardsView,songbook:songbookView,password:passwordView,words:wordsView,guess:guessView,sudoku:sudokuView,crossword:crosswordView,
   scores:scoresView,wheel:wheelView,resume:resumeView,invoice:invoiceView,flash:flashView,solitaire:solitaireView,jigsaw:jigsawView,family:familyView,workout:workoutView,
   reps:repsView,tuner:tunerView,recorder,metronome:metronomeView,kids:kidsView,coding:codingView,law,prompter:prompterView,pdf:pdfView,scan:scanView});
+// DRESS-LATER-1: and the looks of the pages, which nothing on the home screen needs.
+void dressPages(document);
 // FAST-START-1: first the home screen, then what her answers need.
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first

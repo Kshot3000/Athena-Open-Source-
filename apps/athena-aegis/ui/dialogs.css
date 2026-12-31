@@ -13,6 +13,8 @@
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) :is(p,dd){color:var(--a-ink-2)}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) small{font-size:var(--a-type-small);color:var(--a-ink-3)}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) :is(.eyebrow,.diagnostic-kicker){display:none}
+/* DRESS-LATER-1: a page opened before its looks are read stays out of sight for that moment. */
+:root[data-dressing] dialog[open]:not(.first-run,.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog){opacity:0}
 /* No line ends in one lonely word, and a line that says nothing yet takes no room. */
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) p{text-wrap:pretty}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) p[role=status]:empty{min-height:0;height:0;margin:0!important}

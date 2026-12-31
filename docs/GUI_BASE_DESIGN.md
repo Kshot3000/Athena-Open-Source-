@@ -883,6 +883,13 @@ not on the home screen is now read when it is first needed.
   past the safety answers.
 - `ui/opening.js` puts the still orb where it stood last time before anything
   else is read; `ui/opening-place.mjs` keeps that place on the device.
+- The looks of a page wait too (DRESS-LATER-1). Its stylesheet stands in
+  `index.html` in its usual place, with `data-page disabled`, and
+  `ui/dress.mjs` puts all of them on after the first picture. Leave those two
+  words away only when the home screen or an answer in the chat needs the file.
+- Work no one has asked for yet does not belong at the top of a module: a table
+  of words, sixty patterns or a large library is made when first asked for
+  (`list-aisles.mjs`, `true-done-words.mjs`, `readMath` in `graph-source.mjs`).
 - `tests/later.test.mjs` holds the number of files and their size at the start.
   `tests/later-browser.mjs` opens every such page twice, on a PC and a phone.
 

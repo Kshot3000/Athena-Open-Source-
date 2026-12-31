@@ -10,7 +10,7 @@
 // drawing while a conversation or a page is open.
 
 import { burning, kindle } from "./kindle.mjs";
-import { ORB, grainPixels } from "./light-orb.mjs";
+import { ORB, grainSoon } from "./light-orb.mjs";
 import { PLAIN } from "./sky-hour.mjs";
 
 const VERTEX = `#version 300 es
@@ -156,10 +156,10 @@ export function createNight(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
   };
-  const ready = Promise.all([load("./assets/olympus/olympus-night.webp"), load("./assets/olympus/olympus-depth.webp"), load("./vendor/planets/moon.webp"), burning(gl, [program])]).then(([picture, depth, moon]) => {
+  const ready = Promise.all([load("./assets/olympus/olympus-night.webp"), load("./assets/olympus/olympus-depth.webp"), load("./vendor/planets/moon.webp"), grainSoon(), burning(gl, [program])]).then(([picture, depth, moon, grain]) => {
     for (const [unit, image] of [picture, depth].entries())
       fill(unit, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image));
-    fill(2, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ORB.grain, ORB.grain, 0, gl.RGBA, gl.UNSIGNED_BYTE, grainPixels()));
+    fill(2, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ORB.grain, ORB.grain, 0, gl.RGBA, gl.UNSIGNED_BYTE, grain));
     fill(3, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, moon));
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);

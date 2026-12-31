@@ -39,7 +39,9 @@ const ALSO = {
   "I don't understand": "i do not understand|i dont get it", "Do you speak English?": "do you know english", "More slowly, please": "slower please|speak slower please|speak more slowly please|please speak slowly|please speak slower|slowly please", "Can you repeat that?": "can you say that again|please repeat that|can you repeat that please", "What does that mean?": "", "I only speak a little": "i speak a little", "Help!": "help me", "I need a doctor": "", "Call the police": "please call the police", "I am lost": "im lost", "It hurts here": "", "I have lost my passport": "i lost my passport|ive lost my passport",
   "Yes": "", "Good night": "goodnight|sleep well", "See you later": "see ya later|see you", "I love you": "i love u|love you", "I miss you": "i miss u|miss you", "Congratulations": "congrats", "Good luck": "best of luck", "Welcome": "", "Enjoy your meal": "bon appetit|enjoy your food", "I don't know": "i do not know", "Can you help me?": "could you help me|can you help me please|could you help me please|please help me", "I'm hungry": "i am hungry", "I'm thirsty": "i am thirsty", "Beautiful": "pretty", "Friend": "a friend", "Dog": "a dog|the dog", "Cat": "a cat|the cat", "Merry Christmas": "merry xmas|happy christmas", "Happy New Year": "", "I am allergic to peanuts": "im allergic to peanuts|i have a peanut allergy", "I am allergic to nuts": "im allergic to nuts|i have a nut allergy",
 };
-const BY_MEANING = new Map(ENTRIES.flatMap(entry => [key(entry.means), ...(ALSO[entry.means] ?? "").split("|").filter(Boolean).map(key)].map(said => [said, entry])));
+let meanings = null;
+// Both tables are made when a phrase is first asked for, not at every start.
+const byMeaning = () => meanings ??= new Map(ENTRIES.flatMap(entry => [key(entry.means), ...(ALSO[entry.means] ?? "").split("|").filter(Boolean).map(key)].map(said => [said, entry])));
 /** What it says in a table, [phrase, sound], or null. The name in "my name is Tom" is put in where it is written with our letters. */
 function known(words, code) {
   if (!code) return null;
@@ -49,7 +51,7 @@ function known(words, code) {
     const [said, sound] = PHRASES[code][2][0], name = named[1][0].toUpperCase() + named[1].slice(1);
     return { entry: { means: `My name is ${name}` }, said: said.replace("Anna", name), sound: `${sound.replace(/ \S+$/, "")} ${name}` };
   }
-  const entry = BY_MEANING.get(key(words)) ?? BY_MEANING.get(key(words).replace(/ please$/, "")); if (!entry) return null;
+  const entry = byMeaning().get(key(words)) ?? byMeaning().get(key(words).replace(/ please$/, "")); if (!entry) return null;
   const [said, sound] = phrase(entry, code); return { entry, said, sound };
 }
 
@@ -138,9 +140,15 @@ function told({ entry, said, sound }, { code, name }) {
   return lines.join("\n\n");
 }
 const written = new Map();
-for (const code of Object.keys(KNOWN)) {
-  for (const entry of ENTRIES) for (const said of [phrase(entry, code)[0], FOR_A_MAN[phrase(entry, code)[0]]]) if (said) hold(said, code, entry);
-  for (const [said, means] of Object.entries(IN_OUR_LETTERS[code] ?? {})) hold(said, code, ENTRIES.find(entry => entry.means === means));
+let held = false;
+function allWritten() {
+  if (held) return written;
+  held = true;
+  for (const code of Object.keys(KNOWN)) {
+    for (const entry of ENTRIES) for (const said of [phrase(entry, code)[0], FOR_A_MAN[phrase(entry, code)[0]]]) if (said) hold(said, code, entry);
+    for (const [said, means] of Object.entries(IN_OUR_LETTERS[code] ?? {})) hold(said, code, ENTRIES.find(entry => entry.means === means));
+  }
+  return written;
 }
 function hold(said, code, entry) {
   const rows = written.get(key(said)) ?? written.set(key(said), []).get(key(said));
@@ -172,7 +180,7 @@ function meaning(text) {
 }
 /** The same for the words alone; `only` is the language they were said to be in. */
 function meansOf(words, only, asked) {
-  const rows = (written.get(key(words)) ?? []).filter(row => only === null || row.code === only); if (!rows.length) return null;
+  const rows = (allWritten().get(key(words)) ?? []).filter(row => only === null || row.code === only); if (!rows.length) return null;
   const { code, entry, also } = rows[0], typed = key(phrase(entry, code)[0]) === key(words), [is, sound] = phrase(entry, code), list = rows.filter(row => row.entry === entry).map(row => KNOWN[row.code][0]);
   const means = [entry.means, ...also].map(each => `**${each}**`).join(" or "), names = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0];
   const others = rows.filter(row => row.entry !== entry).map(row => `In ${KNOWN[row.code][0]} it means **${row.entry.means}**.`);

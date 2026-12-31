@@ -207,7 +207,8 @@ export function rankPulse(topic, items, today) {
   return stories;
 }
 
-const NUMBER = new Intl.NumberFormat("en-US");
+let numbers = null;
+const NUMBER = { format: value => (numbers ??= new Intl.NumberFormat("en-US")).format(value) };
 const PLURAL = { points: ["point", "points"], comments: ["comment", "comments"], stars: ["star", "stars"], views: ["view", "views"], answers: ["answer", "answers"] };
 export function engagementText(item) {
   const e = item.engagement;

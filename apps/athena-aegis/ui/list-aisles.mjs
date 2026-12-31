@@ -32,10 +32,15 @@ export const AISLES = Object.freeze([
 ].map(([name, words]) => Object.freeze({ name, words })));
 
 // "olive oil" is found before "olive": longer names win.
-const PLACE = new Map();
-for (const [aisle, { words }] of AISLES.entries()) {
-  const [single, several = ""] = words.split("\n");
-  for (const word of [...single.split(/\s+/), ...several.split(";")]) { const key = stems(word).join(" "); if (key && !PLACE.has(key)) PLACE.set(key, aisle); }
+let known = null;
+function places() {
+  if (known) return known;
+  known = new Map();
+  for (const [aisle, { words }] of AISLES.entries()) {
+    const [single, several = ""] = words.split("\n");
+    for (const word of [...single.split(/\s+/), ...several.split(";")]) { const key = stems(word).join(" "); if (key && !known.has(key)) known.set(key, aisle); }
+  }
+  return known;
 }
 
 /** The aisle of something to buy as a number, or -1 when the word is not known. */
@@ -43,7 +48,7 @@ export function aisleOf(text) {
   const words = stems(text);
   for (let size = Math.min(words.length, 4); size; size--)
     // The last word says what a thing is: "chocolate milk" is milk.
-    for (let from = words.length - size; from >= 0; from--) { const hit = PLACE.get(words.slice(from, from + size).join(" ")); if (hit !== undefined) return hit; }
+    for (let from = words.length - size; from >= 0; from--) { const hit = places().get(words.slice(from, from + size).join(" ")); if (hit !== undefined) return hit; }
   return -1;
 }
 
@@ -52,7 +57,7 @@ const NOT_FOOD = AISLES.findIndex(aisle => aisle.name === "Household");
 export const isFood = text => { const aisle = aisleOf(text); return aisle < 0 ? null : aisle < NOT_FOOD; };
 
 /** Surely something from a shop: its last words name one. "The bread business" is not. */
-export const isGrocery = text => { const words = stems(text); return words.length <= 5 && words.some((_, from) => PLACE.has(words.slice(from).join(" "))); };
+export const isGrocery = text => { const words = stems(text); return words.length <= 5 && words.some((_, from) => places().has(words.slice(from).join(" "))); };
 
 // Said or typed in one breath: "milk eggs and bread", "2 cups flour 3 eggs".
 // Only plain staples are taken apart, because "banana bread" is one thing.
