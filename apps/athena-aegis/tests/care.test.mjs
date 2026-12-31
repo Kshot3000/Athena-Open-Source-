@@ -27,3 +27,12 @@ test("after that she is told to be careful, and means within reach come first", 
   const door = [{ role: "assistant", content: "…", care: "intruder" }]; assert.deepEqual(withCareHint([ask], door), [ask]);
   const old = [...before, ...Array(12).fill(ask)]; assert.deepEqual(withCareHint([ask], old), [ask]);
 });
+test("a small thing that a child swallowed gets what to do, not a chat (COIN-1)", () => {
+  for (const text of ["my baby swallowed a coin", "my 3 year old just swallowed a penny", "he swallowed a lego", "help my daughter swallowed something", "what should i do if my toddler swallowed a button", "my kid ate a piece of glass", "my grandson swallowed one of my earrings"]) assert.equal(careNeeded(text), "swallowed", text);
+  for (const text of ["my son ate something", "he swallowed his pride", "what happens if a kid swallows a coin", "my kid ate a ring pop", "my son ate a quarter of the cake", "my kid ate onion rings", "he ate key lime pie", "in the movie he swallowed a ring", "my son almost swallowed a coin"]) assert.equal(careNeeded(text), "", text);
+  assert.equal(careNeeded("my toddler swallowed a magnet"), "poison");
+  const said = careAnswer("swallowed", { tag: "en-US" });
+  assert.match(said[0], /^Call 911 now if they are choking.*emergency room now.*button battery or a magnet/); assert.match(said[1], /1-800-222-1222/);
+  const before = [{ role: "assistant", content: "…", care: "swallowed" }], sent = withCareHint([{ role: "user", content: "she seems fine though" }], before);
+  assert.match(sent.at(-1).content, /Never say or guess that they are fine/);
+});
