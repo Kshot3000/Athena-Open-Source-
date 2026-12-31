@@ -94,11 +94,18 @@ export function createLessons(root, host) {
     ui.going.replaceChildren(...going.slice(0, 3).map(({ course, kept }) => card(course.name, `Go on with lesson ${nextIn(course, kept) + 1}`, subjectOf(course.id)?.icon ?? "app-lessons", () => enterCourse(course), course)));
     if (!ui.subjects.children.length) ui.subjects.append(...SUBJECTS.map(subject => card(subject.name, plural(subject.courses.length, "course"), subject.icon, () => goTo({ page: "subject", subject }))));
   }
+  /** COURSE-LOOK-1: the top of a subject's or a course's page: its sign, with a ring for how far the owner is, and where it belongs. */
+  function lead(name, line, icon, over, course) {
+    const node = make("header", "lessons-lead"), sign = make("span", "lessons-sign"), words = make("div"); sign.setAttribute("aria-hidden", "true"); sign.append(glyph(icon));
+    if (course) { sign.dataset.ring = ""; sign.style.setProperty("--done", (courses[course.id]?.done.length ?? 0) / course.lessons.length); }
+    if (over) words.append(over);
+    words.append(make("h3", "", name), make("p", "lessons-where", line)); node.append(sign, words); return node;
+  }
   function goTo(next) { stopTalk(); say(""); lesson = null; review = null; confirming = false; root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); place = next; render(true); ui.body.scrollTop = 0; ui.welcome.scrollTop = 0; if (next.page !== "welcome") ui.body.focus({ preventScroll: true }); }
   const enterCourse = course => goTo({ page: "course", course });
   function subjectPage({ subject }) {
     const page = make("article", "lessons-page lessons-wide"), grid = make("div", "lessons-courses");
-    page.append(make("p", "lessons-where", "Subject"), make("h3", "", subject.name));
+    page.append(lead(subject.name, plural(subject.courses.length, "course"), subject.icon));
     grid.append(...subject.courses.map(course => card(course.name, progress(course), "", () => enterCourse(course), course)));
     page.append(grid, make("p", "pulse-note", "Something else? Write it in the field above, and I plan a course on it.")); return page;
   }
@@ -107,20 +114,19 @@ export function createLessons(root, host) {
     const page = make("article", "lessons-page lessons-course");
     if (!course) { page.append(make("p", "lessons-where", "A course for you"), make("h3", "", brief), trouble ? make("p", "lessons-problem", trouble) : wait("Planning your course")); if (trouble) page.append(button("Try again", () => void planCourse(brief), "lessons-gold")); return page; }
     const kept = courses[course.id], subject = subjectOf(course.id), next = nextIn(course, kept), level = kept?.level ?? "new";
-    if (subject) { const up = button(subject.name, () => goTo({ page: "subject", subject }), "lessons-up"); page.append(up); } else page.append(make("p", "lessons-where", "A course for you"));
-    page.append(make("h3", "", course.name), make("p", "lessons-where", progress(course)));
-    const pick = make("div", "lessons-levels"); pick.setAttribute("role", "group"); pick.setAttribute("aria-label", "How much you know already");
+    page.append(lead(course.name, progress(course), subject?.icon ?? "app-lessons", subject ? button(subject.name, () => goTo({ page: "subject", subject }), "lessons-up") : make("p", "lessons-where", "A course for you"), course));
+    const known = make("div", "lessons-known"), ask = make("p", "", "How much you know already"), pick = make("div", "lessons-levels"); ask.id = "lessons-known"; pick.setAttribute("role", "group"); pick.setAttribute("aria-labelledby", ask.id); known.append(ask, pick);
     pick.append(...LEVELS.map(each => { const node = button(each.name, () => { keepCourse(course).level = each.id; for (const one of teacher.lessons) if (one.course?.id === course.id) one.course.level = each.id; teacher.keep(); render(true); ui.body.querySelector(".lessons-levels [aria-pressed=true]")?.focus({ preventScroll: true }); }); node.setAttribute("aria-pressed", String(each.id === level)); return node; }));
     const row = make("div", "pulse-actions"), checks = checksOf(course);
     row.append(button(next < 0 ? "Go through it again" : kept?.done.length || lessonAt(course, next) ? `Go on with lesson ${next + 1}` : "Start the course", () => enterLesson(course, Math.max(0, next)), "lessons-gold"));
     if (checks.length > 2) row.append(button("Test me on it", () => startReview(checks)));
     if (subject?.view && host.has(subject.view)) row.append(button(`Open ${subject.viewName}`, () => { root.close(); host.elsewhere(subject.view); }));
-    if (!course.phrases) page.append(pick);
+    if (!course.phrases) page.append(known);
     page.append(row);
     const list = make("ol", "lessons-row");
     course.lessons.forEach((name, i) => {
       const item = make("li"), node = button("", () => enterLesson(course, i)), had = lessonAt(course, i), state = kept?.done.includes(i) ? "done" : i === next ? "next" : "later";
-      node.dataset.state = state; node.append(make("b", "", String(i + 1)), make("span", "", had?.title && had.steps.length ? had.title : name), make("small", "", state === "done" ? "Done" : had ? "Begun" : state === "next" ? "Next" : "")); item.append(node); list.append(item);
+      node.dataset.state = state; node.append(make("b", "", state === "done" ? "" : String(i + 1)), make("span", "", had?.title && had.steps.length ? had.title : name), make("small", "", state === "done" ? "Done" : had ? "Begun" : state === "next" ? "Next" : "")); item.append(node); list.append(item);
     });
     page.append(list);
     if (kept) page.append(button(confirming ? "Delete it and its lessons?" : "Remove this course", () => { if (!confirming) { confirming = true; render(true); setTimeout(() => { if (confirming) { confirming = false; render(true); } }, 4000); return; } confirming = false; delete courses[course.id]; for (const each of teacher.lessons.filter(one => one.course?.id === course.id)) teacher.remove(each); teacher.keep(); goTo({ page: "welcome" }); }, "lessons-remove"));
