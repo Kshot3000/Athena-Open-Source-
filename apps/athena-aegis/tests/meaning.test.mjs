@@ -178,7 +178,7 @@ test("lines from earlier chats go again while the question needs no other", () =
 test("the app sends what went last time unless the question needs another", () => {
   const app = source("../ui/app.js");
   assert.match(app, /let sentNotes=null,sentEarlier=\[\];/);
-  assert.match(app, /sentEarlier=steadyEarlier\(pickEarlier\(state\.statements,score,\{threadId:t\.id,notes:state\.memory\}\),sentEarlier,state\.statements,\{threadId:t\.id,notes:state\.memory\}\)/);
+  assert.match(app, /sentEarlier=steadyEarlier\(midTalk\?\[\]:pickEarlier\(state\.statements,score,\{threadId:t\.id,notes:state\.memory\}\),sentEarlier,state\.statements,\{threadId:t\.id,notes:state\.memory\}\)/);
   assert.match(app, /memory:about\?\[\]:sentNotes=memoryPromptNotes\(state\.memory,\{query:question,[^}]*keep:sentNotes\}\)/);
   // What is read ahead when she wakes is what the first question finds.
   assert.match(app, /memory:sentNotes=memoryPromptNotes\(state\.memory,\{keep:sentNotes\}\),moment:momentLabel\(new Date\(\)\)\};\n  prepareQwen\(/);

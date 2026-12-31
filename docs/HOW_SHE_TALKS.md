@@ -74,6 +74,15 @@ all read side by side.
   graphics card, 5 s now that she goes on reading after the greeting.
 - **A recipe that stops after its list** is written once more (WHOLE-RECIPE-1).
 
+- **She asked the same thing three times in a row** (NOT-AGAIN-1, `ui/not-again.mjs`).
+  A dog had died, and "Did you get to say goodbye?" ended every answer. The engine's
+  setting against repeats (DRY) was tried and made it worse: kept from her own words
+  she wrote "I'm so sorry, Biscuit", and asked a parent how old they were. So the
+  app leaves out, in plain talk only, a question or a "sorry" from her last three
+  answers. What waits is held back while she writes, so nothing is shown and taken away.
+- **Another chat came into this one** (TALK-STEADY-1, `docs/MEMORY.md`). In the middle
+  of plain talk no line of an earlier chat is called up.
+
 ## The phone's small brain
 
 PHONE-TALK-1. Qwen3.5 2B has its own prompt, `SMALL_BRAIN_PROMPT`. Before, "I got

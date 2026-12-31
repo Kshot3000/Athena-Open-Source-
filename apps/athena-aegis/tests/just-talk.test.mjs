@@ -81,6 +81,11 @@ test("JUST-TALK-2: a greeting, a \"not much\" and \"I'll try that\" do not make 
   const after = ["any tips for that?", "I'll try the shoes thing. my boss Rita is really nice though"];
   assert.equal(justTalking(after[1], [after[0]]), true);
   assert.equal(justTalking("she let me decorate a cake today", after), true);
+  // One number is an age, two are a sum. What friends say one should do is told, not asked.
+  assert.equal(justTalking("he was 14", ["hi athena", "I had to put my dog down this morning"]), true);
+  assert.equal(justTalking("my friends say I should move on", ["my boyfriend and I broke up", "I miss him already"]), true);
+  assert.equal(justTalking("I should call my doctor", []), false);
+  assert.equal(justTalking("my rent went from 900 to 1100", []), false);
   for (const said of ["haha good idea", "ok I'm gonna go to bed", "gotta go"]) assert.equal(justTalking(said, ["what should I make next?"]), true, said);
   // What still belongs to a question, or is one.
   for (const [said, before] of [["I live in a small apartment", ["should I get a cat or a dog"]], ["I don't like mushrooms though", ["what should I make for dinner", "I have chicken and rice"]],

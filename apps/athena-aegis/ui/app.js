@@ -78,6 +78,7 @@ import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer
 import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
+import { notAgain } from "./not-again.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { createOwnWindow } from "./own-window.mjs";
@@ -1179,7 +1180,7 @@ function onStreamEvent(thread,id,event){
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft=state.progress.raw="";dropEarly(early);beginEarly(early);}
   // SOUND-AMOUNTS-1: a recipe is shown, and read aloud, without salt or pepper by the cup from its first letter on.
-  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else state.progress.draft+=event.text;olympus.beat();readEarly();}
+  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else if(state.progress.before){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=notAgain(state.progress.raw,state.progress.before,{done:false});}else state.progress.draft+=event.text;olympus.beat();readEarly();}
   // No frame is drawn while this window is minimized; the bar needs none.
   quickAsk.sync();
   if(state.progressFrame)return;
@@ -6874,7 +6875,11 @@ async function sendMessage(options={}){
     state.busy=true;
     try{score=await meaning.ask(question);}finally{state.busy=false;}
   }
-  const recalled=state.earlier.on&&!about&&mode==="athena"?sentEarlier=steadyEarlier(pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}),sentEarlier,state.statements,{threadId:t.id,notes:state.memory}):[];
+  const ownLines=baseMessages.filter(m=>m.role==="user").map(m=>m.content);
+  // TALK-STEADY-1: in the middle of plain talk no other chat is called up. "I miss him already", about a boyfriend, brought back the line
+  // about the dog, and made her read everything again (34 s on a PC without a graphics card).
+  const midTalk=ownLines.length>0&&justTalking(content,ownLines);
+  const recalled=state.earlier.on&&!about&&mode==="athena"?sentEarlier=steadyEarlier(midTalk?[]:pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}),sentEarlier,state.statements,{threadId:t.id,notes:state.memory}):[];
   // DOCS-READ-1: the parts of an attached document that fit this question go
   // to the model only. The owner's message stays as they wrote it.
   const attached=!task&&!about&&t.document,documents=[],skill=!task&&!about&&t.skill,way=skill?skillForModel(skill):"";
@@ -6907,7 +6912,8 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const talks=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&platform!=="android"&&mode==="athena"&&justTalking(content,baseMessages.filter(m=>m.role==="user").map(m=>m.content));
+  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(content,ownLines);
+  const talks=chatty&&platform!=="android";
   if(talks)plan.messages=withTalkNote(plan.messages,question);
   const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
@@ -6931,7 +6937,10 @@ async function sendMessage(options={}){
   t.draft="";
   startProgress(t,mode);
   // BOXES-1: tick boxes that were asked for are there, also while she writes.
-  state.progress.draft="";state.progress.recipe=recipeAsked;const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
+  state.progress.draft="";state.progress.recipe=recipeAsked;
+  // NOT-AGAIN-1: what she said in her last three answers, for plain talk.
+  const lately=state.progress.before=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
+  const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
   let reading=null;
@@ -7075,6 +7084,7 @@ async function sendMessage(options={}){
         {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
       if(!answer||id!==state.requestSeq)return;
     }
+    if(chatty&&!answer.tool_call&&answer.content)answer={...answer,content:notAgain(answer.content,lately)};
     // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
     if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
       onStreamEvent(t,id,{kind:"reset"});
