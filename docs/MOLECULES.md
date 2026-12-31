@@ -4,6 +4,8 @@ Ask "show me caffeine", "what does insulin look like" or "show me DNA" and
 Athena opens it in 3D and points out its parts. It also opens from Explore.
 It works offline and uses no model.
 
+Then in the chat, right after it: "and caffeine", "what is it made of", "what is its formula" (VIEW-NEXT-1, `ui/view-next.mjs`).
+
 ## What you can do
 
 - Turn it by dragging, zoom with the wheel or a pinch. Arrow keys, + and - work too.

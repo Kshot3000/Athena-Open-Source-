@@ -141,6 +141,12 @@ export function createMetronomeView(root, host) {
     if (wish.do === "stop") stop(); else { change(wish); if (!running) void start(); } return true;
   }
 
+  /** VIEW-NEXT-1: the same words typed in the chat. The page may have been closed, which ends the beat. @returns {bpm, limits?} | "stop" | null */
+  function asked(text) {
+    const wish = hearMetronome(text); if (!wish) return null; if (wish.do === "stop") { stop(); if (root.open) root.close(); return "stop"; }
+    change(wish); const { limits } = wish, { bpm } = plan; if (!root.open) open(); if (!running) void start(); return { bpm, ...(limits && { limits }) };
+  }
+
   /** One step for a press, and more for as long as it is held. */
   function steps(node, step) {
     let wait = 0; const end = () => { window.clearTimeout(wait); wait = 0; };
@@ -165,5 +171,5 @@ export function createMetronomeView(root, host) {
   root.addEventListener("close", () => { window.cancelAnimationFrame(frame); stop(); taps.clear(); void speaker?.close().catch(() => {}); speaker = volume = null; buffers = new Map(); });
   document.addEventListener("visibilitychange", () => { if (!running) return; if (document.hidden && !host.behind()) stop(); else feed(); });
   show();
-  return Object.freeze({ open, hear, takesStop: text => running && hearMetronome(text)?.do === "stop", get isOpen() { return root.open; }, get running() { return running; } });
+  return Object.freeze({ open, hear, asked, takesStop: text => running && hearMetronome(text)?.do === "stop", get isOpen() { return root.open; }, get running() { return running; } });
 }
