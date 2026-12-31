@@ -256,7 +256,7 @@ import { beatAnswer, parseBeatRequest } from "./beats-source.mjs";
 import { createBeatsView } from "./beats-view.mjs";
 import { createHabits } from "./habits-logic.mjs";
 import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
-import { createHabitsView } from "./habits-view.mjs";
+import { createHabitsView, habitNotice } from "./habits-view.mjs";
 import { bellRule, createBills } from "./bills-logic.mjs";
 import { answerBill, parseBillRequest } from "./bills-talk.mjs";
 import { createBillsView } from "./bills-view.mjs";
@@ -2996,7 +2996,7 @@ function syncReminderNotices(){
   return setReminderNoticesEnabled(state.reminderNotices)
     .then(()=>scheduleReminderNotices(notices))
     .then(outcome=>{state.noticesScheduled=state.reminderNotices&&outcome?outcome.scheduled:null;state.noticesPermission=state.reminderNotices&&outcome?outcome.permission:null;state.noticesClosed=!!(state.reminderNotices&&outcome?.whenClosed);renderNoticeHint();})
-    .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;state.noticesClosed=false;if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
+    .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;state.noticesClosed=false;renderNoticeHint();if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
 }
 // How a reminder reaches the owner is said with the first one after she opens,
 // and again only when that changes.
@@ -3011,7 +3011,11 @@ const reminderReach=()=>whenLabel({enabled:state.reminderNotices,permission:stat
 function renderNoticeHint(){
   $("reminder-notices").checked=state.reminderNotices;
   $("reminder-notices").disabled=!nativeAvailable();
-  $("reminder-notices-hint").textContent=noticeHint({enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission,whenClosed:state.noticesClosed});
+  const delivery={enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission,whenClosed:state.noticesClosed};
+  $("reminder-notices-hint").textContent=noticeHint(delivery);
+  const hint=$("habit-notices-hint"),message=habitNotice(delivery);
+  if(hint.textContent!==message)hint.textContent=message;
+  hint.hidden=!message;
 }
 // COMPOSER-DRAFT-PERSIST-1: the composer is the live draft. Every code
 // path that changes it (typing, suggestions, dialogs, the clear button)

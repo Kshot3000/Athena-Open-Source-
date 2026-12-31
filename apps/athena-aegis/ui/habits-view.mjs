@@ -4,11 +4,20 @@
  * done day as a star. On a phone the chosen one takes the list's place.
  */
 import { MOST, createHabits, dateOf, dayNumber, dueOn, weekOf, weekdayOf } from "./habits-logic.mjs";
-import { planWords, runWords } from "./habits-source.mjs";
+import { planWords, runUnit, runWords } from "./habits-source.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", TICK = "M5 12.500l4.500 4.500L19 7.500";
 /** A star a little off its place, always the same for the same day. */
 const shift = (day, salt) => { const wave = Math.sin(day * 12.9898 + salt * 78.233) * 43758.5453; return wave - Math.floor(wave) - .5; };
+
+/** Keep the delivery warning separate from the saved time and form errors. */
+export function habitNotice({ native, enabled, permission, whenClosed }) {
+  if (!native) return "This preview shows reminders in chat only.";
+  if (!enabled || permission === "off") return "Notifications are off. Turn them on in Reminders or keep Athena open for reminders in chat.";
+  if (permission === "denied") return "This device is blocking notifications. Allow notifications for Athena in device settings or keep Athena open for reminders in chat.";
+  if (permission !== "granted") return "I can’t confirm notifications on this device. Keep Athena open for reminders in chat.";
+  return whenClosed ? "" : "Keep Athena running to receive reminders.";
+}
 
 /** @param host.habits from createHabits()  @param host.reminder(habit) its reminder's time in minutes, or null  @param host.remind(habit, minutes or null) sets or stops it and returns what to say when it can't */
 export function createHabitsView(root, host) {
@@ -55,7 +64,7 @@ export function createHabitsView(root, host) {
   /* ---- one of them ---- */
   function drawOne() {
     const habit = habits.find(chosen); if (!habit) return; const today = habits.today(), { run, best, total } = habits.stats(chosen); ui.called.textContent = habit.name; ui.plan.textContent = planWords(habit, words);
-    ui.run.textContent = run; ui.best.textContent = best; ui.total.textContent = total; ui.unit.textContent = habit.times ? "weeks in a row" : habit.days.length === 7 ? "days in a row" : "times in a row";
+    ui.run.textContent = run; ui.best.textContent = best; ui.total.textContent = total; ui.unit.textContent = runUnit(habit, run);
     // Its month, a week to a row, from Monday.
     const shown = new Date(dateOf(today).getFullYear(), dateOf(today).getMonth() - month, 1, 12), first = dayNumber(shown), last = dayNumber(new Date(shown.getFullYear(), shown.getMonth() + 1, 0, 12)), held = ui.month.contains(document.activeElement) ? Number(document.activeElement.dataset.day) : 0; ui.which.textContent = shown.toLocaleDateString(locale, { month: "long", year: "numeric" }); ui.later.disabled = month === 0; ui.earlier.disabled = month >= 24;
     ui.month.replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map(at => { const head = make("span", "hb-head", dateOf(weekOf(first) + at).toLocaleDateString(locale, { weekday: "short" })); head.setAttribute("aria-hidden", "true"); return head; }), ...Array.from({ length: first - weekOf(first) }, () => make("span")), ...Array.from({ length: last - first + 1 }, (_, at) => {
