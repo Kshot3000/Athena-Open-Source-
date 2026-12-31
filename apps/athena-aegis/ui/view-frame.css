@@ -132,6 +132,17 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.pulse:is(.solar,.sky,.chess,.graphs,.molecules,.body) :is(.pulse-side,.pulse-info) {bottom:calc(var(--foot-room) + 8*var(--a-px))}
  dialog.pulse:is(.solar,.graphs,.molecules,.body)[data-browse] .pulse-side {top:calc(max(10*var(--a-px),env(safe-area-inset-top)) + 106*var(--a-px))}
  dialog.pulse:is(.solar,.graphs,.molecules,.body)[data-browse] .pulse-caption {display:none}
+ /* SAID-1: while she talks, her words take the place of the card (--card-top, set by each view), so the picture they
+    are about stays free. The card is back when she is done. In Human body they stand inside the card (body.css). */
+ :where(dialog.pulse) {--card-top:54dvh}
+ dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption {top:var(--card-top);bottom:calc(var(--foot-room) + 8*var(--a-px));left:calc(12*var(--a-px));right:calc(12*var(--a-px));width:auto;transform:none;align-items:safe center;gap:calc(16*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-round-m);overflow-y:auto}
+ dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption[hidden] {display:none}
+ dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption img {width:calc(64*var(--a-px));height:calc(64*var(--a-px))}
+ @media (max-height:739px) {dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption {padding-block:calc(6*var(--a-px))} dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption img {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}}
+ @media (min-height:740px) {dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption p {font-size:var(--a-type-lead)}}
+ dialog.pulse:is(.solar,.sky,.graphs,.molecules):has(>.pulse-caption:not([hidden])):not([data-browse])>:is(.pulse-info,.pulse-side) {visibility:hidden}
+ /* An example that is too long for the box ends in dots, not in half a letter. */
+ dialog.pulse .pulse-form input:placeholder-shown {text-overflow:ellipsis}
 }
 /* Names in a scene fade out before they reach the title. */
 dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)))}

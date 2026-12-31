@@ -25,6 +25,9 @@ export function createBody(root, host) {
   let body = null, scene = null, pending = null, look = "whole", only = null, picked = null, asked = null, tour = 0, touring = false, inside = 0, trip = null, quiz = null;
   const talk = button("Talk me through it", () => touring ? endTour() : void tell(only?.about ? [{ text: only.about }] : bodyTour(), true)); talk.dataset.body = "tour";
 
+  /** SAID-1: on a phone her words stand in the card, not over the picture. body.css shows one of the two. */
+  const said = make("div", "body-said"), saidLine = make("p"); said.hidden = true; said.append(root.querySelector(".pulse-caption img").cloneNode(), saidLine);
+
   ui.looks.replaceChildren(...LOOKS.map(l => { const node = button(l.name, () => { endTour(); setLook(l.id); }); node.dataset.look = l.id; return node; }));
   const rowFor = (id, name, act, kind = "") => { const row = make("li"), pick = button("", act); pick.className = `pulse-story ${kind}`.trim(); pick.dataset.id = id; pick.append(make("strong", "", name)); row.append(pick); return row; };
   ui.list.replaceChildren(...JOURNEYS.map(j => rowFor(j.id, j.name, () => void walk(j.id), "body-journey")), make("li", "body-rule"), ...STOPS.map(s => rowFor(s.id, s.name, () => { endTour(); go({ stop: s.id }); })));
@@ -73,6 +76,8 @@ export function createBody(root, host) {
   }
   const status = text => { ui.status.textContent = text; };
   const facts = rows => { const table = make("dl", "sky-facts"); for (const [name, value] of rows) table.append(make("dt", "", name), make("dd", "", value)); return table; };
+  /** Her words come right after the name, and after "1 of 7" where there is one. */
+  const lead = parts => parts.splice(parts.findLastIndex(node => node.matches("h3,.body-count")) + 1, 0, said);
   function draw() {
     for (const node of ui.looks.children) node.setAttribute("aria-pressed", String(!only && !trip && node.dataset.look === look));
     for (const node of ui.list.querySelectorAll("button")) node.setAttribute("aria-pressed", String(node.dataset.id === (trip?.id ?? only?.id)));
@@ -91,9 +96,9 @@ export function createBody(root, host) {
     else parts.push(make("h3", "", lookById(look).name), make("p", "", lookById(look).tell), make("p", "", "Tap any piece for its name."));
     if (only) actions.append(button("Show the whole body", () => { endTour(); setLook(look); }));
     if (!trip && (picked === null || touring)) { actions.prepend(talk); if (!only && !touring) actions.append(button("Quiz me", () => startQuiz(quizFor(look)))); }
-    if (actions.children.length) parts.push(actions); if (!trip) parts.push(make("p", "pulse-note", `${SCOPE} ${CREDIT}`)); ui.detail.replaceChildren(...parts); ui.detail.scrollTop = 0;
+    if (actions.children.length) parts.push(actions); if (!trip) parts.push(make("p", "pulse-note", `${SCOPE} ${CREDIT}`)); lead(parts); ui.detail.replaceChildren(...parts); ui.detail.scrollTop = 0;
   }
-  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; panels(); };
+  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; said.hidden = !text; saidLine.textContent = text; panels(); };
   function endTour() { tour++; if (touring) { host.hush(); touring = false; } quiz = null; caption(""); draw(); }
   async function tell(steps, aloud) {
     endTour(); const mine = tour; touring = true; draw(); let speaking = aloud;
@@ -136,7 +141,7 @@ export function createBody(root, host) {
       parts.push(make("h3", "", quiz.done ? q.name : "Quiz"), make("p", "body-count", `${quiz.at + 1} of ${quiz.questions.length}`), make("p", "", quiz.said || "Tap it on the body. Drag to turn it round.")); if (quiz.done && q.about) parts.push(make("p", "", q.about));
       actions.append(quiz.done ? button("Next", () => { quiz.at++; if (quiz.at < quiz.questions.length) { setLookFor(); ask(); } else { scene.mark([]); setLookFor(); draw(); } }) : button("Show me", reveal), stop);
     }
-    parts.push(actions); ui.detail.replaceChildren(...parts); ui.detail.scrollTop = 0;
+    parts.push(actions); lead(parts); ui.detail.replaceChildren(...parts); ui.detail.scrollTop = 0;
   }
   /** Back to the whole body between two questions, with the quiz going on. */
   function setLookFor() { const kept = quiz; setLook(look); quiz = kept; }
