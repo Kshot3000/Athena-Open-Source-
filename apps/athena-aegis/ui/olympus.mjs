@@ -12,6 +12,7 @@ import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympu
 import { CHATS_FIRST, findThings, isQuestion } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
+import { keepOpening } from "./opening-place.mjs";
 import { createFirstLight } from "./first-light.mjs";
 import { createNight } from "./night.mjs";
 import { under } from "./skies.mjs";
@@ -122,13 +123,14 @@ export function createOlympus(root, host) {
 
   // ── The orb ─────────────────────────────────────────────────
   const dawn = createFirstLight(root);
+  const opening = keepOpening(core_, { home: () => root.dataset.view === "home" && root.dataset.orb === "home" });
   const makeCore = () => createOrb(core_.querySelector("canvas"));
   let core = makeCore();
   meetCard(core?.card);
   const settle = (made, back = false) => {
     // Back from a drop, its picture stays until the orb can be drawn again: Windows can take a second over that.
     core_.dataset.still = String(back || !made || made.lost);
-    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; dawn.lit(); draw(); });
+    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; opening.lit(); dawn.lit(); draw(); });
   };
   settle(core);
   if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore(), true); });

@@ -61,7 +61,7 @@ export const KEPT = Object.freeze([
 ].map(Object.freeze));
 
 /** Choices about how she works. They say nothing about the owner and stay when memories are deleted. */
-export const SETTINGS = Object.freeze([
+export const SETTINGS = Object.freeze(["athena.opening.v1", 
   // What each tool of a connection may do without asking.
   "athena.connections.v1",
   // Numbers and times of forgotten notes, never their words. Connected

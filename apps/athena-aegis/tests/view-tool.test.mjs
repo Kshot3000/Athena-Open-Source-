@@ -33,7 +33,7 @@ test("she is given what the Solar system lists, and reads her own answer", () =>
   assert.doesNotMatch(openView({ view: "solar_system", subject: "" }, { solar, aloud: true }).text, /lists these facts/);
   const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   // What the view begins to say while it opens is held, and dropped when it is only that description.
-  assert.match(appJs, /:openViewForHer\(args,\{sky,solar,/);
+  assert.match(appJs, /:wakeHers\(args\)\.then\(\(\)=>openViewForHer\(args,\{sky,solar,/);
   assert.match(appJs, /if\(text===mine\.answer\)\{mine\.quiet=true;done\("silent"\);\}else void speakInView\(text\)\.then\(done\);/);
   assert.match(appJs, /if\(dinner\|\|shown&&\(shown\.late\|\|!herView\?\.quiet&&platform!=="android"\)\)/);
 });
