@@ -61,10 +61,20 @@ const TONGUES = [
 ];
 
 function kindOf(words) { for (const [design, start] of KINDS) { const hit = start.exec(words); if (hit) return { design, title: hit.groups.title, after: words.slice(hit[0].length) }; } return null; }
-const NAMED = /^(?:[, ]*(?:for|called|named|whose name is|her name is|his name is|the name is))[ :]+(?:(?:my|our) (?:cat|dog|pet|\p{L}+)[, ]+)?(?<name>\p{Lu}[\p{L}'-]{1,24}(?: \p{Lu}[\p{L}'-]{1,24})?)(?=$|[ ,])/u;
+const NAMED = /^(?:[, ]*(?:for|called|named|whose name is|her name is|his name is|the name is))[ :]+(?:(?:my|our) (?:cat|dog|pet|\p{L}+)[, ]+)?(?<name>\p{Lu}[\p{L}'-]{1,24}?(?: \p{Lu}[\p{L}'-]{1,24}?)?)(?:'s)?(?=$|[ ,])/u;
+const NTH = n => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+const TURNS = /[, ]+(?:and |who )?(?:(?:he|she|they)(?:'s| is|'re| are)? |who(?:'s| is) )?(?:turn(?:s|ing)|(?:will|going to) (?:be|turn)) (?<age>\d{1,3})(?: years old)?(?=$|[ ,])/iu;
 /** What the kind of poster was said to be, and the details after it. */
 function fill(design, title, after) {
   const texts = {}; let rest = after;
+  if (design === "party") {
+    // "A birthday invitation for Emma's 7th birthday party": the party named last says more. "Grandma's 80th" is a birthday.
+    const said = rest.replace(/^[, ]*(?:for|to) /i, "").replace(/^((?:my )?\p{L}+(?:'s|s')) (\d{1,3}(?:st|nd|rd|th))(?! birthday)(?=$|[ ,])/iu, "$1 $2 birthday"), closer = said !== rest && kindOf(said);
+    if (closer?.design === "party") { title = closer.title; rest = closer.after; }
+    // The guests know whose child it is by the name, not by "daughter".
+    title = title?.replace(/^(?:(?:my|our) )?(?:son|daughter|child|kid|wife|husband|partner|brother|sister|friend|best friend|boss|coworker|niece|nephew|grandson|granddaughter|cousin)'s /i, "");
+    const turns = TURNS.exec(rest); if (turns) { rest = `${rest.slice(0, turns.index)} ${rest.slice(turns.index + turns[0].length)}`; title = `${NTH(Number(turns.groups.age))} birthday`; }
+  }
   if (design === "lost" || design === "party") { const hit = NAMED.exec(rest); if (hit && !kindOf(hit.groups.name)) { texts.name = hit.groups.name; rest = rest.slice(hit[0].length); } }
   const { left, ...found } = readDetails(rest), more = tidy(left.replace(/^(?:(?:and|with|for|it'?s|is|on|of|selling|we have|there (?:is|are|will be)|because|who is|which is)(?:[ ,]+|$))+/i, ""));
   Object.assign(texts, found); if (title) texts.title = upper(tidy(title.replace(/^(?:my|our|the|an?) /i, "")));

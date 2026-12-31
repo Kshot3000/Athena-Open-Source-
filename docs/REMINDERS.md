@@ -98,6 +98,7 @@ A line under the Ask bar that says why something could not be done ("That time h
 - One more, measured from the last: "also remind me to preheat the oven an hour later", "remind me 30 minutes before that to get ready", "remind me the day before too". "Cancel both", "cancel the first one" and "what day is that" are about what she just set or read out. Told to cancel both of three, she names the three and cancels none.
 - With a timer running, "and 5 minutes for the sauce" starts the next one, and a timer is known by what it is for: "how long on the rice", "pause the rice", "add 2 minutes to the sauce". The rules are in `ui/follow-on.mjs`.
 - A [routine](ROUTINES.md) that reminds you keeps its days: "move my pills reminder to 9".
+- An open reminder can be named by what it says: "move mow the lawn to tomorrow".
 
 **Snooze:** under a reminder that just rang is *Snooze 10 minutes*. "Snooze", "snooze for an hour", "remind me later" (an hour) and "not now" (10 minutes) work for three hours after it, also when Athena was restarted. Two that rang together are snoozed together by words, and one by one with the button. A timer can't be paused.
 

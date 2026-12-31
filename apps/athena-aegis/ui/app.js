@@ -254,7 +254,7 @@ import { faceAnswer, parseFaceRequest } from "./face-source.mjs";
 import { createTextReader } from "./text-reader.mjs";
 import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, peopleNamed as mailPeople } from "./mail-source.mjs";
-import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
+import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sendsLetter, signsLetter, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
@@ -6651,8 +6651,10 @@ async function sendMessage(options={}){
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?calendarBack(said)??parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
   if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
-  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said,mailLately()):null;
+  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
+  const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
+  if(signed){answerLocally(current(),content,signed,"",options);return;}
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}

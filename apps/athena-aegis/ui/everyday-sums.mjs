@@ -68,7 +68,7 @@ function measure(said) {
   const text = words(said).replace(/\ban? (?=(?:cup|tablespoon|teaspoon|pint|quart|gallon|stick)\b)/g, "1 ");
   let m = new RegExp(`^(?:convert |turn |change |how much is )?(${NUMBER}) (?:of an? )?${MEASURE} (?:in|to|into|as) ${MEASURE}$`).exec(text), amount, from, to;
   if (m) [, amount, from, to] = m;
-  else { m = new RegExp(`^how many ${MEASURE} (?:are |is |go )?(?:there )?(?:in|into|to|make|makes|equals?) (${NUMBER}) (?:of an? )?${MEASURE}$`).exec(text); if (!m) return null; [, to, amount, from] = m; }
+  else { m = new RegExp(`^how many ${MEASURE} (?:(?:are |is |go )?(?:there )?(?:in|into|to|make|makes|equals?)|is|are) (${NUMBER}) (?:of an? )?${MEASURE}$`).exec(text); if (!m) return null; [, to, amount, from] = m; }
   const value = read(amount), a = nameOf(from), b = nameOf(to); if (!value || a === b) return null;
   const out = times(value, [SPOONS[a], SPOONS[b]]);
   // Whole numbers of cups in a gallon are answered with the other units.
@@ -103,8 +103,18 @@ const CUP = [["all-purpose flour|all purpose flour|plain flour|white flour|bread
   ["butter", 226, "butter"], ["milk", 227, "milk"], ["sour cream", 227, "sour cream"], ["honey", 336, "honey"], ["maple syrup", 312, "maple syrup"], ["rolled oats|oats|oatmeal", 113, "rolled oats"], ["(?:uncooked |dry |white |long grain )*rice", 198, "dry long grain rice"], ["chocolate chips", 170, "chocolate chips"], ["peanut butter", 270, "peanut butter"], ["vegetable oil|oil", 198, "vegetable oil"], ["corn ?starch", 112, "cornstarch"], ["almond flour", 96, "almond flour"], ["(?:chopped )?walnuts", 113, "chopped walnuts"]].map(([test, grams, name]) => [new RegExp(`^(?:${test})$`), grams, name]);
 const cupOf = said => CUP.find(([test]) => test.test(said));
 function weigh(said) {
-  if (/^how many (?:grams|g) (?:are |is )?(?:there )?in (?:a|one|1) stick of butter$/.test(said)) return "A stick of butter is about 113 grams, or 4 ounces. That is 8 tablespoons.";
-  const text = words(said).replace(/\ban? (?=cup\b)/g, "1 ");
+  const stick = /^how (?:many|much)(?: (?:grams|g|ounces|oz))? (?:(?:are |is )?(?:there )?in|is|are|does|do) (an?|one|two|three|four|half an?|\d{1,2}) sticks? of butter(?: weigh| in (?:grams|g|ounces|oz))?$/.exec(said);
+  if (stick && /\b(?:grams|g|ounces|oz|weigh)\b/.test(said)) {
+    const n = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 }[stick[1]] ?? (/^half/.test(stick[1]) ? 0.5 : Number(stick[1])); if (!n) return null;
+    return `${n === 1 ? "A stick" : n < 1 ? "Half a stick" : `${n} sticks`} of butter ${n > 1 ? "are" : "is"} about ${neat(n * 113, 0)} grams, or ${neat(n * 4)} ounces. That is ${n * 8} tablespoons.`;
+  }
+  const text = words(said).replace(/\ban? (?=(?:cup|gallon|quart|pint)\b)/g, "1 ");
+  // Pounds in a US gallon.
+  const jug = new RegExp(`^how (?:much|heavy|many (?:pounds|lbs?)) (?:does|do|is|are) (${NUMBER}) (gallon|quart|pint)s? of (water|milk|gas(?:oline)?)(?: weigh)?$`).exec(text);
+  if (jug && /weigh|heavy|pounds|lb/.test(text)) {
+    const n = read(jug[1]); if (!n) return null; const pounds = { w: 8.34, m: 8.6, g: 6 }[jug[3][0]] * SPOONS[jug[2]] / 768 * n[0] / n[1];
+    return `${many(n, jug[2])} of ${jug[3]} weigh${n[0] > n[1] ? "" : "s"} about **${neat(pounds, 1)} pounds**, or ${neat(pounds * 0.45359237, 1)} kg${jug[3] === "milk" ? ", without the jug" : ""}.`;
+  }
   let m = new RegExp(`^how (?:many|much) (grams|g|ounces|oz|weight)?(?: (?:are |is )?(?:there )?in| does| is| weighs?)? (${NUMBER}) cups?(?: of)? ([a-z' -]{3,24}?)(?: weigh| in (grams|g|ounces|oz))?$`).exec(text) ?? null, amount, unit, thing, grams;
   if (m) { [, unit, amount, thing] = m; unit = m[4] ?? unit ?? "grams"; }
   else if ((m = new RegExp(`^(?:convert |turn )?(${NUMBER}) cups?(?: of)? ([a-z' -]{3,24}?) (?:in|to|into) (grams|g|ounces|oz)$`).exec(text))) [, amount, thing, unit] = m;
@@ -138,6 +148,16 @@ function scale(said) {
   return `For ${make} instead of ${from}, take ${share}${make > from ? "" : " of"} everything:\n\n${out.join("\n")}\n\n${make < from ? "A smaller amount is done sooner, so look at it earlier than the recipe says." : "A bigger amount takes longer, so keep an eye on it."}`;
 }
 
+// ---- A dog's and a cat's years -----------------------------------------------
+/** The first year counts 15, the second 9, then about 5 for a dog of middle size (AVMA) and 4 for a cat (AAHA). */
+function petYears(said) {
+  if (!/\b(?:human|people|person|dog|cat) years?\b/.test(said)) return null;
+  const dog = /\b(?:dogs?|puppy)\b/.test(said), cat = /\b(?:cats?|kitten|kitty)\b/.test(said); if (dog === cat) return null;
+  const figures = said.match(/\d+(?:\.5)?/g) ?? [], age = Number(figures[0]); if (figures.length !== 1 || !age || age > 30 || /\bmonths?\b|\bi(?:'m| am)\b|\bmy (?:son|daughter|kid)\b/.test(said) || !/\b(?:how|what|what's|convert)\b/.test(said)) return null;
+  const each = dog ? 5 : 4, years = Math.round(age <= 1 ? age * 15 : age <= 2 ? 15 + (age - 1) * 9 : 24 + (age - 2) * each);
+  return `A ${dog ? "dog" : "cat"} of ${age} is about as old as a person of **${years}**. The first year counts for 15, the second for 9, and each one after that for about ${each}.${dog && age > 5 ? " Big dogs age faster than that, and small ones slower." : ""}`;
+}
+
 // ---- Height, races ------------------------------------------------------
 function height(said) {
   let m = /^(?:convert |turn |how tall is |how much is |what is )?(\d) ?(?:'|ft|foot|feet) ?(?:and )?(\d{1,2}(?:\.5)?)? ?(?:"|''|in|inch|inches)? (?:in|to|into) (cm|centimeters|centimetres|m|meters|metres)$/.exec(said);
@@ -158,9 +178,9 @@ const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|athena)[, ]+)*(?:(?:can|could|would) 
 /** The exact answer in words, or null when Athena should answer. */
 export function everydaySum(text) {
   let said = String(text ?? "").toLowerCase().replace(/[’`]/g, "'").replace(/[½⅓⅔¼¾⅕⅙⅛⅜⅝⅞]/g, (glyph, at, all) => `${/\d/.test(all[at - 1] ?? "") ? " " : ""}${GLYPHS[glyph]}`).replace(/⁄/g, "/").replace(/\s+/g, " ").trim();
-  if (!said || said.length > 260 || !/\d|\b(?:cup|marathon|stick|half)\b/.test(said)) return null;
+  if (!said || said.length > 260 || !/\d|\b(?:cup|marathon|sticks?|half|gallon|quart|pint)\b/.test(said)) return null;
   const whole = said.replace(/[?!.\s]+$/, "");
   said = whole.replace(LEAD, "").replace(/,? (?:please|for me)$/, "").replace(/ ?=$/, "").replace(/ is what$/, "");
   const sum = said.replace(/^(?:what(?:'?s| is) |how much is )/, "");
-  return fractionSum(sum) ?? reshape(sum) ?? part(sum) ?? measure(sum) ?? weigh(said) ?? height(sum) ?? race(said) ?? scale(whole);
+  return fractionSum(sum) ?? reshape(sum) ?? part(sum) ?? measure(sum) ?? weigh(said) ?? petYears(said) ?? height(sum) ?? race(said) ?? scale(whole);
 }

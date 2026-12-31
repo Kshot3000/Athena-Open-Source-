@@ -28,9 +28,28 @@ const BACK = /^(?:it|this|that|these|those|them|they|one|each|my name|your name|
 const SOUND_ONLY = /^(?:you|me|he|she|here|there|one|name|word|words|song|each|poem|text|rap)$/i;
 const ANOTHER = /\b(?:in|into) (?:spanish|french|german|italian|portuguese|latin|japanese|chinese|korean|greek|russian|arabic|hebrew|polish|dutch|swedish|british|american|australian)\b/i;
 
+/** Words by their letters: "five letter words starting with qu", "unscramble tca". A small model cannot spell, so it makes words up. */
+const SIZES = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"], SIZE = `(?:(${SIZES.join("|")}|\\d{1,2})[- ]letters? )?`, LIKE = "(?:(?:what are|what's|what is|give me|find(?: me)?|tell me|show me|list|name|think of|do you know|i need|are there) )?(?:(?:a|an|some|any|all|the|more|a few|few|good|common|\\d{1,2}|three|five|ten) ){0,3}";
+const LETTERS = [
+  ["starts", new RegExp(`^${LIKE}${SIZE}words? (?:that |which )?(?:starts?|starting|begins?|beginning) (?:with|in|on) (?:the )?(?:letters? )?["“']?(\\p{L}{1,6})["”']?$`, "iu")],
+  ["ends", new RegExp(`^${LIKE}${SIZE}words? (?:that |which )?(?:ends?|ending) (?:with|in|on) (?:the )?(?:letters? )?["“']?(\\p{L}{1,6})["”']?$`, "iu")],
+  ["mixed", /^(?:()(?:unscramble|unjumble|descramble)(?: (?:the )?(?:letters|word))?|(?:(?:what(?:'s| is| are)|give me|find|tell me) )?(?:the |an |some )?()anagrams? (?:of|for)) (?:the word )?["“']?((?:\p{L}[ ,-]+){2,}\p{L}|\p{L}{3,12})["”']?$/iu],
+  ["made", /^(?:what |which )?()(?:other )?words (?:can|could) (?:i|you|we|be) (?:make|spell|form|made) (?:from|with|out of|of|using) (?:the )?(?:letters |word )?["“']?((?:\p{L}[ ,-]+){2,}\p{L}|\p{L}{3,12})["”']?$/iu],
+];
+function byLetters(text) {
+  for (const [want, form] of LETTERS) {
+    const hit = form.exec(text); if (!hit) continue; const word = hit.at(-1).replace(/[ ,-]+/g, "").toLowerCase(), size = hit[1] ? SIZES.indexOf(hit[1].toLowerCase()) + 2 || Number(hit[1]) : 0;
+    // "Words that start with vowels" is another question.
+    if (/^(?:it|this|that|these|them|the|a?vowels?|same|my|your)$/.test(word) && want !== "starts" || /^(?:vowels?|same|each|every)$/.test(word)) return null;
+    return { want, word, ...(size > 1 ? { size } : {}) };
+  }
+  return null;
+}
+
 /** @param text the question without greetings, thanks and its last sign, as words-ask.mjs makes it */
 export function parseWordMore(text) {
   if (ANOTHER.test(text)) return null;
+  const spelled = byLetters(text); if (spelled) return spelled;
   for (const [want, form] of FORMS) {
     const hit = form.exec(text); if (!hit || want === "rhyme" && !/rhym/i.test(text)) continue;
     const marked = /["“”]/.test(text) || /\bthe (?:word|verb|noun|name)\b/i.test(text);
@@ -76,7 +95,18 @@ export async function formsOf(found, says, book) {
  * @param sounds what createWordSounds gives
  * @returns {Promise<{reply: string, word?: string} | null>} `word` is where the Dictionary page opens
  */
-export async function moreAnswer({ want, word }, book, sounds, { child = false } = {}) {
+export async function moreAnswer({ want, word, size = 0 }, book, sounds, { child = false } = {}) {
+  if (want === "starts" || want === "ends") {
+    const fits = want === "starts" ? each => each.startsWith(word) : each => each.endsWith(word), words = await sounds.spelled(each => each !== word && fits(each) && (size ? each.length === size : each.length > 2), size ? 20 : 15);
+    const what = `${size ? `${SIZES[size - 2] ?? size}-letter ` : ""}word`; return { reply: words.length ? `${size ? `${what[0].toUpperCase()}${what.slice(1)}s` : "Words"} that ${want.slice(0, -1)} with **${word}**: ${words.join(", ")}.` : `I know no everyday ${what} that ${want} with **${word}**.`, word: "" };
+  }
+  if (want === "mixed" || want === "made") {
+    const sorted = each => [...each].sort().join(""), key = sorted(word), whole = (await sounds.spelled(each => each.length === word.length && each !== word && sorted(each) === key, 12)).map(each => `**${each}**`);
+    const inside = each => { let left = word; for (const letter of each) { if (!left.includes(letter)) return false; left = left.replace(letter, ""); } return true; };
+    const small = want === "made" || !whole.length ? await sounds.spelled(each => each.length < word.length && each.length > (word.length > 4 ? 2 : 1) && inside(each), 400) : [], shorter = small.sort((a, b) => b.length - a.length).slice(0, 16);
+    const all = whole.length ? `With all the letters: ${whole.join(", ")}.` : "", some = shorter.length ? `${whole.length ? "Shorter ones" : "No word I know uses all the letters. Shorter ones"}: ${shorter.join(", ")}.` : "";
+    return { reply: want === "mixed" && whole.length ? `**${word.toUpperCase()}** makes ${whole.length > 1 ? `${whole.slice(0, -1).join(", ")} and ${whole.at(-1)}` : whole[0]}.` : [all, some].filter(Boolean).join("\n\n") || `I know no everyday word made from **${word.toUpperCase()}**.`, word: "" };
+  }
   const found = want === "count" ? null : await book.find(word), name = `**${word}**`, page = found?.word, has = kind => !!found?.parts.some(part => part.w === found.word && part.p === kind);
   if (child && found?.parts.some(part => part.s?.some(sense => sense.l?.some(mark => RUDE.has(mark))))) return null;
   const give = reply => ({ reply, word: page });

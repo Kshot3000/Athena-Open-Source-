@@ -16,6 +16,7 @@ offline and does not use the language model.
   like a piano player, because a model picks the keys.
 - **Teach me:** light comes down to the next key and waits until you press it.
 - **Play for me:** she plays the tune with soft chords under it.
+- "How do I play a C chord?", "what notes are in an A flat minor chord?": she names the notes, and the shape on a guitar for the everyday chords.
 - There are six instruments and 15 tunes, all in the public domain. On the harp,
   tunes that need black keys are played on the piano instead.
 - **MIDI keyboard** connects a real one on a PC, if Windows allows it.

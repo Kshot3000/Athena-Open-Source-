@@ -196,6 +196,28 @@ export function parseMailRequest(content, just = null) {
   return null;
 }
 
+const SEND_IT = new RegExp(String.raw`^(?:(?:ok|okay|yes|yep|great|perfect|good|looks good|that's (?:good|great|perfect|fine|it)|thanks|now|and|then|please|go ahead and)[,.! ]+)*(?:(?:can|could|would|will) you (?:please )?)?(?:send|mail|e-?mail)(?: (?:it|this|that|(?:the|this|that|my) (?:e-?mail|letter|message)))(?: (?:off|now|out|for me|please))*(?: to (${NAMES}))?(?: (?:now|please|for me))*[.!?]*$`, "iu");
+/**
+ * "Send it", right after she wrote an email in the chat: { do, to } for the
+ * letter that the owner looks over and sends, or null. An address said while
+ * the email was written goes with it.
+ */
+export function sendsLetter(content, messages = []) {
+  const hit = SEND_IT.exec(flat(content)), last = messages.at(-1); if (!hit || last?.role !== "assistant" || last.source === "mail" || !/^\s*(?:\*\*)?subject(?: line)?:/im.test(last.content ?? "")) return null;
+  const said = messages.slice(-12).filter(m => m.role === "user").flatMap(m => flat(m.content).match(new RegExp(ADDRESS.source, "gi")) ?? []).map(one => one.replace(/\.$/, "").toLowerCase());
+  return { do: "answer", to: /^(?:me|myself)$/i.test(hit[1] ?? "") ? "me" : nameIn(hit[1] ?? "") || (new Set(said).size === 1 ? said[0] : "") };
+}
+
+const SIGN_IT = /^(?:(?:ok|okay|and|now|then|please|great)[,.! ]+)*(?:(?:can|could) you )?(?:sign|end|close|finish)(?: (?:it|this|that|(?:the|this|that|my) (?:e-?mail|letter|message|note)))?(?: off)?(?: (?:as|with|from|by))?(?: my name,?)? ([\p{L}][\p{L}'’.-]*(?: [\p{L}][\p{L}'’.-]*){0,3}?)(?:,? (?:please|for me))?[.! ]*$/iu, CLOSING = /^((?:(?:yours|best|kind|warm(?:est)?|many|sincerely|regards|love|thanks|thank you|cheers|respectfully|take care|warmly|cordially)\b)[^\n]{0,24}[,.!]?)[ \t]*\n+[ \t]*([^\n]{2,60})\s*$/imu;
+/** "Sign it Tom Baker", right after a letter in the chat: the whole letter with that name, or "". Her small model wrote only the last two lines. */
+export function signsLetter(content, messages = []) {
+  const hit = SIGN_IT.exec(flat(content)), last = messages.at(-1), letter = last?.role === "assistant" && last.source !== "mail" ? String(last.content ?? "") : "";
+  if (!hit || !letter || NOBODY.test(hit[1].split(" ")[0]) || /\b(?:line|sentence|joke|question|smiley|emoji|regards|sincerely|love|thanks|warmly|note|tone|name)\b/i.test(hit[1])) return "";
+  const told = hit[1].replace(/(\p{L}{2,})\.$/u, "$1"), name = told === told.toLowerCase() ? told.replace(/(^|[ -])\p{L}/gu, one => one.toUpperCase()) : told, blank = /\[(?:your|my) (?:full |first )?name\]/gi;
+  if (blank.test(letter)) return letter.replace(blank, () => name);
+  return /^\s*(?:(?:\*\*)?subject(?: line)?:|dear |hi |hello |hey )/im.test(letter) && CLOSING.test(letter) ? letter.replace(CLOSING, (_, end) => `${end}\n${name}`) : "";
+}
+
 /** Which of the letters shown is meant: its place, or -1 when that is open. */
 export function whichShown(pick, just) {
   const n = just.heads.length; if (!pick) return just.at ?? (n === 1 ? 0 : -1);

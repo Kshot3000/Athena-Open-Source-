@@ -73,6 +73,11 @@ export function createWordSounds({ load = fetchSounds } = {}) {
   }).catch(error => { coming = null; throw error; }));
   const saysOf = word => table.get(clean(word))?.says.map(each => each.split(" ")) ?? null;
   return {
+    /** Words chosen by their letters, the most used first. Names and rude words are left out. */
+    async spelled(fits, most = 24) {
+      await read(); const out = []; for (const [word, { hidden }] of table) if (!hidden && fits(word) && out.push(word) === most) break;
+      return out;
+    },
     /** Every way a word is said, the usual one first, or null when it is not known. */
     async says(word) { await read(); return saysOf(word); },
     /** @returns {Promise<{full: {word: string, count: number}[], close: {word: string, count: number}[]} | null>} the common words first */

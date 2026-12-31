@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { everydaySum } from "../ui/everyday-sums.mjs";
+import { gasFor } from "../ui/trip-sums.mjs";
 import { holidayAnswer, holidayOn } from "../ui/holidays.mjs";
 import { nextDate } from "../ui/named-days.mjs";
 import { moneySum } from "../ui/money-sums.mjs";
@@ -49,4 +50,15 @@ test("what is left of a day's pay and of a month", () => {
   assert.match(moneySum("i make 3200 a month, rent 1300, car 280, food 600, how much can i save"), /^\*\*\$1,020\*\* a month is left\. Rent \$1,300, car \$280 and food \$600 come to \$2,180, out of \$3,200\./); assert.match(moneySum("i earn 2000 a month, rent 1500, food 700, how much is left"), /\*\*\$200\*\* a month short/);
   for (const text of ["i make 3000 a month, food 150 a week, rent 1000, how much is left", "i have 400 dollars how much can i spend"]) assert.equal(moneySum(text), null, text);
   assert.equal(parseQuickRequest("whats 15% off 89.99", now).answer, "15% off 89.99 is 76.49. You save 13.50.");
+});
+test("sticks of butter, jugs of milk, a dog's years, and gas for the money", () => {
+  for (const [ask, reply] of [
+    ["how many grams is a stick of butter", "A stick of butter is about 113 grams, or 4 ounces. That is 8 tablespoons."], ["how much does two sticks of butter weigh", "2 sticks of butter are about 226 grams, or 8 ounces. That is 16 tablespoons."],
+    ["how many cups is 2 sticks of butter", "2 sticks of butter is 1 cup."], ["how much does a gallon of milk weigh", "1 gallon of milk weighs about **8.6 pounds**, or 3.9 kg, without the jug."],
+  ]) assert.equal(everydaySum(ask), reply, ask);
+  for (const [ask, years] of [["how old is a 7 year old dog in human years", 49], ["how old is my dog in human years if he is 7", 49], ["my cat is 12, how old is she in human years", 64], ["how old is a 1 year old puppy in dog years", 15]]) assert.match(everydaySum(ask) ?? "", new RegExp(`person of \\*\\*${years}\\*\\*`), ask);
+  for (const text of ["how old is my dog", "my dog is 7", "how old is my cat and my dog in human years if they are 7", "how much does a gallon cost", "how many gallons is a pool"]) assert.equal(everydaySum(text), null, text);
+  assert.equal(gasFor("how much gas can I get for 30 dollars at 3.29 a gallon"), "$30 at $3.29 a gallon buys about **9.1 gallons**."); assert.match(gasFor("20 dollars worth of gas at 3.10 at 25 mpg"), /6\.5 gallons\*\*\. At 25 mpg that is about 161 miles/);
+  assert.match(gasFor("how many miles can I drive on 10 gallons at 28 mpg"), /about \*\*280 miles\*\*/); for (const text of ["how much is gas", "I spent 30 dollars on gas", "what is a gallon"]) assert.equal(gasFor(text), null, text);
+  assert.match(parseQuickRequest("what's the tax on 45 dollars", now).answer, /^Sales tax depends on where you buy\./);
 });
