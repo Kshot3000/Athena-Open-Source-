@@ -35,7 +35,7 @@ function scriptedNative({ notes, told }) {
   const commands = {
     qwen_status: () => ({ model: "Qwen3.5-4B", platform: "windows", state: "ready", local_only: true, description: "" }),
     shared_folders: () => [], writable_folders: () => [], pc_model_list: () => [],
-    qwen_prepare: ({ request }) => { rig.prepared.push(request); return { quick: "off" }; },
+    qwen_prepare: ({ request }) => { rig.prepared.push(request); return { quick: "off", read: true }; },
     athena_meaning_status: () => ({ available: true, reason: "" }),
     athena_meaning: ({ texts }) => texts.map(t => t === told || /Lisbon/i.test(t) ? [...Array(16).fill(0), 1] : near(t)),
     qwen_chat_stream: ({ request }) => { rig.asked.push(request); return { content: rig.reply }; },
@@ -113,6 +113,13 @@ try {
   // Earlier chats switched off: the line never goes again.
   await page.evaluate(() => { const box = document.querySelector("#earlier-chats"); box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); });
   assert.deepEqual((await say("why do rivers run to the sea")).earlier, []);
+  // BRAIN-REST-1: after a quiet quarter of an hour the first letter brings her brain back, once, with the same notes.
+  const times = () => page.evaluate(() => rig.prepared.length), before = await times();
+  await page.type("#prompt", "a"); assert.equal(await times(), before, "she was asked a moment ago");
+  await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 16 * 60_000; });
+  await page.type("#prompt", "nd then"); assert.equal(await times(), before + 1);
+  assert.deepEqual(await page.evaluate(() => rig.prepared.at(-1).memory), fresh.memory);
+
   assert.deepEqual(errors, []);
   console.log("notes steady: ok,", await page.evaluate(() => rig.asked.length), "requests");
 } finally { await browser.close(); }

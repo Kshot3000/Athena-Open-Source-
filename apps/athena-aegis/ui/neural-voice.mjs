@@ -81,6 +81,9 @@ export function mouthOpenness(rms) {
 export const NEURAL_BUFFER_AHEAD = 2;
 const SOFT = .18;
 
+/** How long she is quiet before the sound card is let go. */
+export const REST_AFTER = 20_000;
+
 /**
  * A player bound to the native invoke and an AudioContext factory.
  *
@@ -111,6 +114,8 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
   let finish = null;
   let generation = 0;
   let plan = null;
+  // SOUND-REST-1: when she has been quiet for a while the sound card is let go. An open one costs battery, also in silence.
+  let speaking = 0, resting = 0;
   // Tail of the one-at-a-time native synthesis chain, across plans.
   let synthesisTail = Promise.resolve();
 
@@ -206,6 +211,17 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
 
   return {
     async speakChunk(chunks, index) {
+      clearTimeout(resting);
+      speaking++;
+      try { return await this.sayChunk(chunks, index); }
+      finally {
+        if (!--speaking) {
+          resting = setTimeout(() => { if (!speaking && context?.state === "running") void context.suspend?.()?.catch?.(() => {}); }, REST_AFTER);
+          resting.unref?.();
+        }
+      }
+    },
+    async sayChunk(chunks, index) {
       if (!Array.isArray(chunks) || !Number.isInteger(index) || index < 0 || index >= chunks.length
           || typeof chunks[index]?.text !== "string")
         throw new TypeError("neural voice needs a speech plan chunk");

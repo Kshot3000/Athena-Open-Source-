@@ -34,8 +34,12 @@ export const SCORE = Object.freeze({
   land: [{ at: 0, hz: E4, to: A3, rise: .12, fade: .9, loud: .16 }, { at: .3, hz: A5, rise: .01, fade: .9, loud: .05 }],
 });
 
+/** An open sound card costs battery for as long as the app runs, also in silence. Longer than any tone rings. */
+export const REST_AFTER = 20_000;
+
 export function createTones({ storage, quiet = () => false, makeContext = () => new AudioContext(), now = () => performance.now() } = {}) {
   const active = new Set();
+  let resting = 0, rested = false;
   let on = true, context = null, out = null, cue = null, echo = null, last = new Map();
   try { on = storage?.getItem(SOUNDS_KEY) !== "off"; } catch { /* It stays on. */ }
 
@@ -77,8 +81,10 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
     last.set(name, time);
     try {
       if (!context) open();
+      // SOUND-REST-1: she let the sound card go herself, so it comes back at once. The clock stood still.
+      if (rested) { rested = false; void context.resume?.()?.catch?.(() => {}); }
       // A device that wants a press first stays silent; a late tone would lie.
-      if (context.state === "suspended") { void context.resume?.().catch?.(() => {}); return false; }
+      else if (context.state === "suspended") { void context.resume?.().catch?.(() => {}); return false; }
       const start = context.currentTime + .02;
       const separate = asked || name === "wake";
       if (!separate) {
@@ -101,6 +107,9 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
         voice.start(begin);
         voice.stop(end + .05);
       }
+      clearTimeout(resting);
+      resting = setTimeout(() => { if (context.state === "running" && context.suspend) { rested = true; void context.suspend()?.catch?.(() => {}); } }, REST_AFTER);
+      resting.unref?.();
       return true;
     } catch { return false; }
   }

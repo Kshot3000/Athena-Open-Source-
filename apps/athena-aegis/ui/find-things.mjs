@@ -21,7 +21,7 @@ export const SAYINGS = Object.freeze([
   ["Currency", "What's 200 dollars in euros?", "money exchange rate euro dollar pound convert"],
   ["Days until", "How many days until July 4?", "date countdown weeks birthday age christmas weekday month business working days leap"],
   ["Time in another city", "What time is it in Tokyo?", "zone world clock difference convert eastern pacific est pst utc gmt daylight saving clocks change"],
-  ["Coin, dice and draws", "Flip a coin", "random number pick choose raffle names roll"],
+  ["Flip a coin, roll dice", "Flip a coin", "random draw number pick choose raffle names roll"],
   ["First aid", "What do I do for a burn?", "emergency cut choking cpr bleeding bite sting poison hurt injury fire"],
   ["Safe for a pet", "Is it OK to give my dog grapes?", "cat dog animal eat poison"],
   ["How long food keeps", "How long is leftover chicken good for?", "fridge freezer leftovers expired spoiled storage"],
@@ -33,14 +33,28 @@ export const SAYINGS = Object.freeze([
   ["Read an answer aloud", "Read that to me", "voice listen speak loud hear"],
   ["Print this chat", "Print this chat", "paper printer pdf printing"],
   ["This chat as a Word file", "Save this chat as a Word file", "export document docx download save"],
+  ["What Athena can do", "What can you do?", "help abilities features tools start how works guide manual"],
+  ["Show me around", "Show me around", "tour tutorial help guide intro introduction learn begin start"],
+  ["Report a problem", "How do I report a problem?", "bug feedback contact support idea wish broken wrong help"],
+  ["Delete all my chats", "Delete all my chats", "clear erase remove history conversations reset everything wipe"],
+  ["Settings", "Open Settings", "options preferences configuration menu"],
   ["Screenshot", "How do I take a screenshot?", "snip capture screen picture windows", "windows"],
   ["Wi-Fi password", "What is my Wi-Fi password?", "wifi internet network router windows", "windows"],
+  ["Screen brightness", "How do I make the screen brighter?", "bright dark dim display monitor windows", "windows"],
+  ["Bluetooth", "How do I connect bluetooth?", "headphones earbuds speaker pair wireless windows", "windows"],
+  ["Zip files", "How do I make a zip file?", "compress pack folder archive windows", "windows"],
+  ["Recycle bin", "How do I empty the recycle bin?", "trash deleted files empty restore windows", "windows"],
+  ["Copy and paste", "How do I copy and paste?", "clipboard cut keyboard windows", "windows"],
   ["Remove a program", "How do I uninstall a program?", "delete app software windows", "windows"],
   ["Free up space", "How do I free up space?", "disk drive full clean storage windows", "windows"],
 ].map(([name, ask, words, only = ""]) => Object.freeze({ name, ask, words, only })));
 
 /** Other words for the settings that have no card of their own. */
 const MORE = Object.freeze({ "reasoning-select": "think longer reasoning slow deep", "quick-replies": "fast answers speed greeting", "drawer-sounds": "loud mute clicks beep", "voice-pace": "talk talking speak speech quicker", "nav-voice": "loud louder aloud read", "nav-access": "bigger text large zoom shortcuts keyboard" });
+
+/** A word that means one thing first, whatever else has it in its name: "word" is Writer, not "Guess the word". */
+const MEANT = Object.freeze({ "nav-writer": "word", "nav-sheet": "excel", "nav-books": "book", "nav-draw": "draw drawing", "nav-skies": "background", "nav-home": "lights light", "nav-near": "phone", "nav-now": "news", "nav-memory": "name", "nav-privacy": "everything", "Something to remember": "note",
+  "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history" });
 
 // Every letter keeps its place, so a match in the folded text is one in the real text.
 const fold = text => String(text ?? "").normalize("NFC").replace(/[\u00C0-\u024F]/g, letter => letter.normalize("NFD")[0]).toLowerCase();
@@ -50,11 +64,11 @@ const ASIDE = new Set("make get change set turn put use where what's what are do
 const telling = words => { const left = words.filter(word => !ASIDE.has(word)); return left.length ? left : words; };
 const termsOf = query => telling(wordsOf(fold(query))).map(term => term.replace(/'s$/, "").replace(/'/g, " ").trim()).filter(Boolean);
 /** "photos" also finds a photo. */
-const forms = term => term.length > 3 && /[^s]s$/.test(term) ? [term, term.slice(0, -1)] : [term];
+const forms = term => term.length > 3 && term !== "news" && /[^s]s$/.test(term) ? [term, term.slice(0, -1)] : [term];
 
-function fits(term, { name, more, line }) {
+function fits(term, { name, more, line, meant }) {
   for (const [at, word] of forms(term).entries()) {
-    const worth = name.startsWith(` ${word} `) ? 12 : name.includes(` ${word} `) ? 10 : name.startsWith(` ${word}`) ? 9 : name.includes(` ${word}`) ? 8
+    const worth = name === ` ${word} ` || name === ` ${word}s ` ? 14 : meant.includes(` ${word} `) ? 13 : name.startsWith(` ${word} `) ? 12 : name.includes(` ${word} `) ? 10 : name.startsWith(` ${word}`) ? 9 : name.includes(` ${word}`) ? 8
       : more.includes(` ${word} `) ? 6 : more.includes(` ${word}`) ? 5 : line.includes(` ${word}`) ? 4 : word.length > 2 && name.includes(word) ? 3 : 0;
     if (worth) return worth - at + (worth < 7 && line.includes(` ${word}`) && more.includes(` ${word}`) ? .5 : 0);
   }
@@ -102,6 +116,7 @@ function saidIn({ messages }, terms) {
 const ORDER = ["helper", "file", "photo", "session", "app", "setting", "say", "memory", "tool"];
 export const CHATS_FIRST = 5, MOST_FOUND = 120;
 const wordsFor = ({ ref }) => ref.say?.words ?? `${WORDS[ref.app?.target ?? ref.setting?.id] ?? ""} ${MORE[ref.setting?.id] ?? ""}`;
+const meantFor = ({ ref }) => MEANT[ref.say?.name ?? ref.app?.target ?? ref.setting?.id] ?? "";
 
 /**
  * What fits the search, the best first: [{ entity, said }]. `said` is the place
@@ -114,7 +129,7 @@ export function findThings(entities, query = "", { inLanguage = text => text } =
   const look = judge => entities.flatMap((entity, place) => {
     const chat = entity.ref.kind === "session" ? entity.ref.thread : null;
     const both = text => { const own = inLanguage(text); return own === text ? text : `${text} ${own}`; };
-    const card = { name: plain(chat ? chat.title : both(entity.name)), more: plain(wordsFor(entity)), line: chat ? " " : plain(both(entity.detail)) };
+    const card = { name: plain(chat ? chat.title : both(entity.name)), more: plain(wordsFor(entity)), meant: plain(meantFor(entity)), line: chat ? " " : plain(both(entity.detail)) };
     const marks = terms.map(term => judge(term, card)), left = terms.filter((term, at) => !marks[at]);
     if (!left.length) return [{ entity, said: null, worth: marks.reduce((sum, mark) => sum + mark, 0) / marks.length - (entity.type === "tool" ? 7 : 0), place }];
     const said = chat && judge === fits ? saidIn(chat, left) : null;
