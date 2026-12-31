@@ -31,23 +31,23 @@ const WEEKDAYS: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Frid
 const SHORT_WEEKDAY: &str = "Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun";
 
 /// Every match, with the text before and after it. `None` leaves it as written.
-fn each(rule: &Regex, text: &str, say: impl Fn(&Captures, &str, &str) -> Option<String>) -> String {
+pub(crate) fn each(rule: &Regex, text: &str, say: impl Fn(&Captures, &str, &str) -> Option<String>) -> String {
     rule.replace_all(text, |c: &Captures| {
         let all = c.get(0).expect("the whole match");
         say(c, &text[..all.start()], &text[all.end()..]).unwrap_or_else(|| all.as_str().to_string())
     }).into_owned()
 }
-fn got<'a>(c: &'a Captures, i: usize) -> &'a str { c.get(i).map_or("", |m| m.as_str()) }
+pub(crate) fn got<'a>(c: &'a Captures, i: usize) -> &'a str { c.get(i).map_or("", |m| m.as_str()) }
 fn number(c: &Captures, i: usize) -> Option<u64> { c.get(i)?.as_str().replace(',', "").parse().ok() }
-fn ends_in_digit(before: &str) -> bool { before.ends_with(|c: char| c.is_ascii_digit()) }
-fn starts_with_digit(after: &str) -> bool { after.starts_with(|c: char| c.is_ascii_digit()) }
+pub(crate) fn ends_in_digit(before: &str) -> bool { before.ends_with(|c: char| c.is_ascii_digit()) }
+pub(crate) fn starts_with_digit(after: &str) -> bool { after.starts_with(|c: char| c.is_ascii_digit()) }
 /// ",5" and ".5": the number goes on.
-fn goes_on(after: &str) -> bool {
+pub(crate) fn goes_on(after: &str) -> bool {
     let mut next = after.chars();
     matches!(next.next(), Some(',' | '.')) && next.next().is_some_and(|c| c.is_ascii_digit())
 }
 /// The word right before, in small letters: "in" of "born in 1809".
-fn word_before(before: &str) -> String {
+pub(crate) fn word_before(before: &str) -> String {
     let Some(rest) = before.strip_suffix(' ') else { return String::new() };
     let word: Vec<char> = rest.chars().rev().take_while(|c| c.is_alphabetic()).collect();
     word.into_iter().rev().collect::<String>().to_lowercase()
@@ -55,11 +55,11 @@ fn word_before(before: &str) -> String {
 /// The word right after, as written: "calories" of "1950 calories".
 const NOT_ONE_THING: [&str; 20] = ["new", "more", "other", "extra", "additional", "total", "and", "people", "men", "women", "children", "staff", "square",
     "calorie", "word", "page", "seat", "member", "piece", "point"];
-fn word_after(after: &str) -> &str {
+pub(crate) fn word_after(after: &str) -> &str {
     let Some(rest) = after.strip_prefix(' ') else { return "" };
     &rest[..rest.find(|c: char| !c.is_alphabetic()).unwrap_or(rest.len())]
 }
-fn singly(digits: &str) -> String {
+pub(crate) fn singly(digits: &str) -> String {
     digits.chars().filter_map(|c| c.to_digit(10)).map(|d| number_words(u64::from(d))).collect::<Vec<_>>().join(" ")
 }
 fn nth(day: u64) -> &'static str {
@@ -69,7 +69,7 @@ fn month(written: &str) -> &'static str {
     let start = written.get(..3).unwrap_or("").to_lowercase();
     MONTHS.iter().find(|name| name.to_lowercase().starts_with(&start)).copied().unwrap_or("")
 }
-fn weekday(written: &str) -> &'static str {
+pub(crate) fn weekday(written: &str) -> &'static str {
     let start = written.get(..3).unwrap_or("").to_lowercase();
     WEEKDAYS.iter().find(|name| name.to_lowercase().starts_with(&start)).copied().unwrap_or("")
 }
@@ -79,7 +79,7 @@ fn in_full(written: &str) -> &'static str {
     if day.is_empty() { month(written) } else { day }
 }
 /// "at 3 p.m. Then": the full stop of a short form that also ended the sentence.
-fn ended(after: &str) -> bool { after.is_empty() || after.starts_with(' ') && after.trim_start().starts_with(char::is_uppercase) }
+pub(crate) fn ended(after: &str) -> bool { after.is_empty() || after.starts_with(' ') && after.trim_start().starts_with(char::is_uppercase) }
 
 /// 1809 as "eighteen oh nine", 2024 as "twenty twenty four", 753 as "seven fifty three".
 fn year_words(year: u64) -> String {
@@ -134,7 +134,7 @@ fn measured(after: &str) -> bool {
         || ["percent", "people", "dollars", "times", "minutes", "hours", "days", "calories", "miles", "pounds", "points", "steps", "words", "pages", "AD", "BC", "BCE", "CE"].contains(&next)
 }
 /// An amount, or things in the plural: "311 guests".
-fn counted(after: &str) -> bool {
+pub(crate) fn counted(after: &str) -> bool {
     let next = word_after(after);
     measured(after) || after.starts_with(char::is_alphabetic) || ["men", "women", "children", "feet", "more", "fewer", "each", "per"].contains(&next)
         || next.len() > 3 && next.ends_with('s') && !next.ends_with("ss") && !next.ends_with("us") && !next.ends_with("is") && next.chars().all(char::is_lowercase) && !NOT_COUNTED.contains(&next)
@@ -347,7 +347,8 @@ fn dates(text: &str) -> String {
     });
     each(&MONTH_YEAR, &t, |c, _, after| {
         let year = number(c, 2)?;
-        if !(1000..=2099).contains(&year) || after.starts_with([':', '%', '°', '/']) || goes_on(after) { return None; }
+        // "Oct 2025: three years"; "2025:3" is something else.
+        if !(1000..=2099).contains(&year) || after.starts_with(':') && !after.starts_with(": ") || after.starts_with(['%', '°', '/']) || goes_on(after) { return None; }
         Some(format!("{} {}", month(got(c, 1)), year_words(year)))
     })
 }
@@ -653,7 +654,7 @@ rules! {
 }
 /// After these, a Roman number counts: "World War two", "Chapter four".
 const NUMBERED: &[&str] = &["War", "Wars", "Chapter", "Part", "Volume", "Vol", "Book", "Act", "Scene", "Phase", "Type", "Class", "Section", "Appendix", "Article",
-    "Title", "Level", "Stage", "Grade", "Tier", "Episode", "Season", "Series", "Round", "Bowl", "Category", "Schedule", "Group", "Division",
+    "Title", "Level", "Stage", "Grade", "Tier", "Episode", "Season", "Round", "Bowl", "Category", "Schedule", "Group", "Division",
     "Figure", "Table", "Unit", "Module", "Amendment", "Canto", "Psalm", "Symphony", "Sonata", "Concerto", "Apollo", "Saturn",
     "Rocky", "Rambo", "Fantasy", "Civilization", "Diablo", "Quest", "Creed", "Auto", "Scrolls", "Warfare"];
 /// "Part I" is a number; after any other word "I" is the speaker.
@@ -718,7 +719,7 @@ rules! {
 }
 /// The passage with its figures and signs as a person would say them.
 pub fn plain(text: &str) -> String {
-    let said = [codes, spans, money, clock, dates, years, units, fractions, sums, roman, last].iter().fold(marks(text), |t, pass| pass(&t));
+    let said = [crate::speech_short::short_forms, codes, spans, money, clock, dates, years, units, fractions, sums, roman, last].iter().fold(marks(text), |t, pass| pass(&t));
     if said == text { return said; }
     let said = SPACES.replace_all(said.trim(), " ");
     SPACE_BEFORE_A_STOP.replace_all(&said, "$1").into_owned()
@@ -776,7 +777,7 @@ mod tests {
             ("$1,200", "1,200 dollars"), ("$10.5", "10 dollars and 50 cents"), ("$54, then", "54 dollars, then"),
             ("about $3.5 million", "about 3.5 million dollars"), ("$5k", "5 thousand dollars"), ("$2M", "2 million dollars"), ("$1 billion", "1 billion dollars"),
             ("€20 or £15.50", "20 euros or 15 pounds and 50 pence"), ("¥500", "500 yen"), ("20 €", "20 euros"), ("50¢", "50 cents"),
-            ("$10–15", "10 dollars to 15 dollars"), ("$10-$15", "10 dollars to 15 dollars"), ("-$5", "minus 5 dollars"),
+            ("$10–15", "10 to 15 dollars"), ("$10-$15", "10 to 15 dollars"), ("-$5", "minus 5 dollars"),
             ("$15/hour", "15 dollars per hour"), ("$3 each", "3 dollars each"), ("$9.99/mo", "9 dollars and 99 cents per month")]);
     }
     #[test]
@@ -875,7 +876,7 @@ mod tests {
     #[test]
     fn plain_writing_is_left_alone() {
         for same in ["Start the water just before the egg hits the pan.", "It is 5 km away, about 3 miles.", "The 23rd of the month", "Qwen, 4 files!",
-            "2.5% of 1,204", "U.S. and e.g. this", "wikipedia.com", "Dr. Olivia, Main St.", "a dog. A dog, vitamin A plan", "I am here", "May I?", ""] {
+            "2.5% of 1,204", "U.S. and this", "wikipedia.com", "Dr. Olivia, Main St.", "a dog. A dog, vitamin A plan", "I am here", "May I?", ""] {
             assert_eq!(plain(same), same);
         }
     }
