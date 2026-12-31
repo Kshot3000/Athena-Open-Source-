@@ -1,0 +1,278 @@
+{
+ "talk-weekend-empty": [
+  "I'm home",
+  "what should I do this weekend"
+ ],
+ "talk-fight2": [
+  "my wife and I had a fight",
+  "it was about money again"
+ ],
+ "talk-sky": [
+  "why is the sky blue",
+  "are you sure"
+ ],
+ "timers": [
+  "set a timer for 12 minutes",
+  "and 5 minutes for the sauce",
+  "how long on the sauce",
+  "add 2 minutes to the sauce",
+  "cancel both"
+ ],
+ "timers2": [
+  "start a 10 minute pasta timer",
+  "and one for the garlic bread, 8 minutes",
+  "how much time is left on the pasta",
+  "stop the bread one",
+  "what timers are running",
+  "cancel it"
+ ],
+ "reminders": [
+  "remind me to call the bank on Friday at 4",
+  "also remind me to pack an hour later",
+  "what are my reminders?",
+  "cancel both",
+  "put them back"
+ ],
+ "reminders2": [
+  "remind me to take the trash out tonight at 8",
+  "make it 9 instead",
+  "actually forget it",
+  "remind me an hour before my flight tomorrow at 7am",
+  "cancel that"
+ ],
+ "notes": [
+  "remember my locker combination is 12-30-8",
+  "what's my locker combination",
+  "no, it's 12-30-9",
+  "what's my locker combination",
+  "forget the locker combination"
+ ],
+ "calendar": [
+  "dinner with Sarah on Saturday at 7",
+  "invite Tom too",
+  "push it back an hour",
+  "where is it",
+  "make it at Olive Garden",
+  "cancel it"
+ ],
+ "family": [
+  "open my family tree",
+  "my name is Alex Cole",
+  "my mom is Linda Cole",
+  "she was born in 1951",
+  "I have two brothers, Tim and Mark",
+  "Tim's wife is Ann",
+  "they have a daughter named Zoe",
+  "who's the oldest?",
+  "undo that",
+  "take Mark out",
+  "who is in my family tree"
+ ],
+ "resume": [
+  "help me make a resume",
+  "my name is Alex Cole",
+  "add my job at Target from 2019 to 2023",
+  "cashier",
+  "I stocked shelves and ran the register",
+  "add skills: Excel, customer service",
+  "what's missing?",
+  "take out Excel",
+  "undo that"
+ ],
+ "room": [
+  "plan my living room, 12 by 14 feet",
+  "will a queen bed fit?",
+  "add a couch",
+  "and an armchair",
+  "rotate the couch",
+  "take out the couch",
+  "what's in it?"
+ ],
+ "lists": [
+  "start a packing list for our trip to Florida",
+  "sunscreen, towels",
+  "and flip flops",
+  "how many things is that",
+  "copy it to my shopping list",
+  "what's on the packing list",
+  "rename it to beach trip",
+  "delete the list",
+  "undo that"
+ ],
+ "lists2": [
+  "add call the plumber to my to-do list",
+  "and mow the lawn",
+  "sort it",
+  "I forgot to buy milk",
+  "what's on my shopping list"
+ ],
+ "figures": [
+  "what's 30% off 89.99",
+  "plus 8% tax",
+  "2 of them",
+  "how many days until March 14",
+  "what day of the week is that",
+  "how do you say good morning in Spanish",
+  "and in French"
+ ],
+ "bills": [
+  "add a bill: rent 1200 due on the 1st",
+  "and internet 60 on the 15th",
+  "actually the internet is 65",
+  "what do I owe this month",
+  "delete the internet bill",
+  "undo that"
+ ],
+ "invoice": [
+  "make an invoice for Bob Smith for 3 hours of lawn care at 40 an hour",
+  "add 25 for gas",
+  "what's the total",
+  "add 8% tax",
+  "has Bob paid?",
+  "Bob paid me",
+  "undo that",
+  "delete Bob's invoice",
+  "undo that"
+ ],
+ "cook": [
+  "pancake recipe",
+  "double it",
+  "how many eggs",
+  "start cooking",
+  "next",
+  "go back a step",
+  "add the ingredients to my shopping list"
+ ],
+ "cook2": [
+  "how do I make chicken alfredo",
+  "make it for 2 people",
+  "what can I use instead of heavy cream",
+  "how long does it take"
+ ],
+ "cards": [
+  "add a card: What is the capital of France? Paris",
+  "add another one: What is 7 times 8? 56",
+  "how many cards do I have",
+  "quiz me on them"
+ ],
+ "spend": [
+  "I spent 40 dollars on gas",
+  "groceries 85",
+  "no, that was 58",
+  "delete the gas one",
+  "what do I spend the most on"
+ ],
+ "workout": [
+  "leg day workout",
+  "make it easier",
+  "no jumping"
+ ],
+ "poster": [
+  "make a poster for our garage sale on Saturday at 9",
+  "add the address 12 Main Street",
+  "make the title bigger",
+  "change Saturday to Sunday",
+  "make it green"
+ ],
+ "greeting": [
+  "make a birthday card for my sister Emma",
+  "change the message to have a wonderful day!",
+  "make it blue",
+  "make it funny",
+  "sign it from Kim"
+ ],
+ "qr": [
+  "make a QR code for my wifi, network Home password sunny123",
+  "change the password to rainy456",
+  "make one for my website example.com"
+ ],
+ "password": [
+  "make me a strong password",
+  "longer",
+  "without symbols"
+ ],
+ "wheel": [
+  "spin a wheel with pizza, tacos, burgers",
+  "again",
+  "take out tacos",
+  "add sushi"
+ ],
+ "far": [
+  "how far is it from Chicago to Milwaukee",
+  "and to Detroit",
+  "how long would that take by car",
+  "what time would I get there if I leave at 3"
+ ],
+ "score": [
+  "keep score for Anna, Ben and me, first to 100",
+  "Anna 12, Ben 5",
+  "undo that",
+  "everyone gets 10",
+  "Anna gets 12",
+  "no, 15",
+  "that was for Ben",
+  "how far behind am I"
+ ],
+ "wiki": [
+  "open wikipedia",
+  "tell me about octopuses from wikipedia"
+ ],
+ "course": [
+  "open lessons",
+  "teach me algebra"
+ ],
+ "weekend": [
+  "what should I do this weekend",
+  "I like the outdoors but it's cold",
+  "what do I have to do this weekend"
+ ],
+ "talk-hey": [
+  "hey",
+  "how are you",
+  "not bad, long day at work",
+  "my boss keeps changing the schedule",
+  "yeah, I might just quit",
+  "thanks, I needed that"
+ ],
+ "talk-fight": [
+  "my wife and I had a fight",
+  "about money, mostly",
+  "I said something I regret",
+  "what should I say to her"
+ ],
+ "talk-good": [
+  "guess what",
+  "I got the job!",
+  "it's at the hospital, I start Monday",
+  "I'm a little nervous though"
+ ],
+ "talk-sad": [
+  "my grandpa died last night",
+  "he taught me how to fish",
+  "I don't know what to do today"
+ ],
+ "talk-you": [
+  "do you ever get lonely?",
+  "what do you think about pineapple on pizza",
+  "tell me something interesting",
+  "are you sure?",
+  "good night"
+ ],
+ "talk-facts": [
+  "who wrote Hamlet",
+  "are you sure?",
+  "why is the sky blue",
+  "explain it like I'm five",
+  "what's heavier, a pound of feathers or a pound of gold"
+ ],
+ "talk-tool": [
+  "I'm so tired today",
+  "I have a headache",
+  "play something calm"
+ ],
+ "talk-help": [
+  "can you help me write a text to my landlord, the heater is broken",
+  "make it a bit nicer",
+  "shorter"
+ ]
+}
