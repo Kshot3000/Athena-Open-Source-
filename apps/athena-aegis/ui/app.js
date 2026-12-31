@@ -2236,12 +2236,18 @@ function receiveVoiceTranscript(text,isFinal){
   el.prompt.value=spokenAsk=quickAsk.spoken?.(plan.text)??plan.text;
   renderComposer();
   acted=false;
-  void sendMessage(typed.trim()?{keepDraft:typed}:{});
-  if(!acted&&!state.busy&&!state.pendingSend&&current()?.messages.length===before){
-    // Not accepted, and the notice says why. Leave it ready to send.
-    el.prompt.value=typed.trim()?typed+"\n"+plan.text:plan.text;
+  const asked=current(),went=()=>acted||state.busy||state.pendingSend||current()!==asked||asked?.messages.length!==before;
+  let over=false;const done=()=>{over=true;};
+  sendMessage(typed.trim()?{keepDraft:typed}:{}).then(done,done);
+  // FAST-START-1: a page may have to be read first, so she looks again until it went or was turned down.
+  const look=tries=>{
+    if(went())return;
+    if(!over){if(tries<9)queueMicrotask(()=>look(tries+1));else setTimeout(look,20,tries);return;}
+    // Not accepted, and the notice says why. Leave it ready to send. What was typed meanwhile stays.
+    if(el.prompt.value===spokenAsk)el.prompt.value=typed.trim()?typed+"\n"+plan.text:plan.text;
     stopTalking();renderComposer();
-  }
+  };
+  look(0);
   renderVoiceIn();
   return plan;
 }
@@ -6125,8 +6131,9 @@ function goThere(to,options={},back=false){
   return true;
 }
 // VIEW-NEXT-1: "and y = 2x + 1", "how big is it", "and Tesla", "faster", "give me a hint", right after the page that showed it.
+const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(viewLately.has(last)||["metronome","beats","sudoku","lesson"].includes(last.source));};
 async function viewNext(content,t,options,draft){
-  const last=t?.messages.at(-1),held=viewLately.get(last); if(last?.role!=="assistant")return false;
+  const last=t.messages.at(-1),held=viewLately.get(last);
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,content,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
   const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null}[last.source];
@@ -6239,7 +6246,7 @@ async function sendMessage(options={}){
   // The chat keeps the sentence without the password.
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
-  if(pageNext&&!screenInput(content).length&&await viewNext(content,current(),options,draft))return;
+  if(pageNext&&hasNext(current())&&!screenInput(content).length&&await viewNext(content,current(),options,draft))return;
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
   const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
