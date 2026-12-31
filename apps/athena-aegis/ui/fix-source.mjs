@@ -3,13 +3,17 @@
  * brightened, made smaller or saved as another kind, and what she says. Pure
  * words, no DOM. Whole sentences only, and a photo must be named, unless one
  * is attached to the chat: "turn it around" may be about anything.
+ * PHOTO-MANY-1: "my photos" and "all of them at once" are for many of them.
  */
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |(?:how (?:do|can|would) i|is there a way to) |please )+/i;
-const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|for us|on my (?:phone|pc|computer)|a (?:bit|little)(?: bit)?|slightly))*[.?!\s]*$/i;
-const NAMED = "(?:(?:a|an|the|my|our|this|that|these|those|some|one of my|his|her|their) )?(?:(?!and\\b|or\\b|into\\b)\\w+ )?(?:photos?|pictures?|pics?|images?|selfies?|portraits?|snapshots?|screenshots?)", HERE = "(?:it|this|that|this one)";
+const END = /(?:[,\s]+(?:(?:all )?at (?:once|the same time)|in (?:one go|bulk|a batch)|please|thanks|thank you|athena|for me|for us|on my (?:phone|pc|computer)|a (?:bit|little)(?: bit)?|slightly))*[.?!\s]*$/i;
+const COUNT = "\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|several|multiple|many|both|all|a few|a bunch of|a lot of|lots of|a couple of|a batch of";
+const NAMED = `(?:(?:(?:all|both|some|one) (?:of )?(?:the|my|our|these|those) (?:(?:${COUNT}) )?|(?:the|my|our|these|those) (?:${COUNT}) |(?:${COUNT}) )|(?:a|an|the|my|our|this|that|these|those|some|his|her|their) )?(?:(?!and\\b|or\\b|into\\b|of\\b)\\w+ )?(?:photos?|pictures?|pics?|images?|selfies?|portraits?|snapshots?|screenshots?)`, HERE = "(?:it|this|that|this one)";
 const KIND = "(jpe?gs?|pngs?)(?: (?:file|photo|picture|image|format))?", GRAY = "(?:black (?:and|&|n) white|b ?& ?w|gr[ae]y ?scale|gr[ae]y|monochrome)";
 const RIGHT = "(?: (?:to the )?right| clockwise| (?:by )?90(?: ?degrees|°)?(?: (?:clockwise|(?:to the )?right))?| sideways)", LEFT = "(?: (?:to the )?left| (?:counter|anti)[- ]?clockwise| (?:by )?90(?: ?degrees|°)? (?:(?:counter|anti)[- ]?clockwise|(?:to the )?left)| (?:by )?270(?: ?degrees|°)?)", ROUND = "(?: upside ?down| around| (?:by )?180(?: ?degrees|°)?| (?:the )?right (?:way|side) up)";
+// Why it has to be smaller may follow: "for email", "so I can send them".
+const WHY = "(?:,? (?:for|to|so(?: that)? (?:i|we) can|before i|enough (?:for|to)) (?:an? |the |my )?(?:e-?mail(?:ing)?|send(?:ing)?|upload(?:ing)?|attach(?:ing)?|text(?:ing)?|post(?:ing)?|whats ?app|the web|web|website|web ?site)(?: (?:it|them|by e-?mail|to .{2,30}|online|on .{2,30}|page))?)?";
 const NUMBER = "(\\d{1,2}(?:[ ,]?\\d{3})|\\d{2,4})", PX = "(?: ?(?:px|pixels?))";
 const whole = text => Number(text.replace(/[ ,]/g, ""));
 const kindOf = word => /^p/i.test(word) ? "png" : "jpg";
@@ -22,7 +26,15 @@ function shapeIn(words) {
   const [long, short] = [Math.max(a, b), Math.min(a, b)], same = ["1:1", "4:3", "3:2", "16:9"].find(shape => { const [x, y] = shape.split(":"); return x * short === y * long; });
   return long / short > 4 ? null : same ?? `${long}:${short}`;
 }
+const HIDDEN = "(?:gps|location|place|address|meta ?data|exif|camera|date|time|hidden|personal)(?: (?:data|info|information|details|tags?|stamps?|coordinates))?";
+const OFFICIAL = "(?:passport|visa|id)(?:[- ]sized?)?(?: (?:photos?|pictures?|pics?|size|format|shape|card|application))*";
 const SHAPE = "(?:a |an )?(?:square|wide ?screen|profile (?:photo|picture|pic)|avatar|\\d{1,2} ?(?::|x|×|by) ?\\d{1,2})(?: (?:inches|shape|format|ratio|print|photo|picture))?";
+
+/** The usual passport picture where the owner lives: always standing up, width before height. */
+const PASSPORT = { US: ["1:1", "2 × 2 in"], CA: ["5:7", "50 × 70 mm"], CN: ["33:48", "33 × 48 mm"] };
+export const passportShape = region => PASSPORT[/-([A-Z]{2})\b/.exec(String(region ?? ""))?.[1]] ?? ["35:45", "35 × 45 mm"];
+/** "My photos", "10 pictures", "in bulk". */
+const MANY = /\b(?:(?:photos|pictures|pics|images|selfies|portraits|snapshots|screenshots)\b(?! (?:editor|cropper|resizer))|(?:pngs|jpe?gs|webps|(?:png|jpe?g|webp) files) (?:in)?(?:to|as)\b)/i, BULK = /^(?:batch|bulk|mass)[- ](?=\w+ )/i;
 
 /** What is said of a photo (P stands for it), and what it asks for. */
 const forms = P => [
@@ -36,10 +48,15 @@ const forms = P => [
   [`(?:resize|scale|shrink|reduce|make|change|set) ${P} (?:down )?(?:to )?(?:be )?${NUMBER}${PX}? (wide|high|tall|in width|in height)`, ([, n, way]) => ({ size: /wide|width/i.test(way) ? { wide: whole(n) } : { high: whole(n) } })],
   [`(?:resize|scale|shrink|reduce|make|change|set) ${P} (?:down )?(?:to )?(?:be )?${NUMBER}${PX}`, ([, n]) => ({ size: { long: whole(n) } })],
   [`(?:compress|shrink|reduce|resize|make|get|squeeze) ${P} (?:down )?(?:to )?(?:be )?(?:under |below |less than |smaller than |at most |max(?:imum)? )?(\\d{1,4}(?:[.,]\\d+)?) ?(kb|mb|kilobytes?|megabytes?|megs?)`, ([, n, unit]) => { const under = bytes(n, unit); return under >= 2e4 && { under }; }],
-  [`(?:compress|shrink|resize|downsize|squeeze|reduce) ${P}(?: down)?(?: (?:for|to) (?:an |the |my )?e-?mail(?: it)?)?|make ${P} (?:smaller|small enough (?:for|to) (?:an )?e-?mail(?: it)?|take (?:up )?less space)|(?:reduce|shrink|lower|decrease) (?:the )?(?:file )?size of ${P}|scale ${P} down|scale down ${P}`, () => ({ under: 1e6 })],
+  [`(?:compress|shrink|resize|downsize|squeeze|reduce) ${P}(?: down)?${WHY}|(?:make|get) ${P} (?:smaller|small)${WHY}|make ${P} take (?:up )?less space|(?:reduce|shrink|lower|decrease) (?:the )?(?:file )?sizes? of ${P}${WHY}|(?:reduce|shrink|lower|decrease) ${P} (?:file )?size${WHY}|scale ${P} down|scale down ${P}|${P} (?:is|are) (?:way |much |a (?:bit|little) )?too (?:big|large)${WHY}`, () => ({ under: 1e6 })],
   [`(?:make|turn|change|convert) ${P} (?:in)?(?:to )?(?:a )?${GRAY}(?: (?:photo|picture|image))?|(?:remove|take) the colou?rs? (?:from|out of) ${P}`, () => ({ gray: true })],
   [`(?:brighten|lighten)(?: up)? ${P}(?: up)?|make ${P} (?:brighter|lighter|less dark)|${P}(?:'s| is| came out)(?: a (?:bit|little))? too dark`, () => ({ light: 25 })], [`darken ${P}|make ${P} darker|${P}(?:'s| is| came out)(?: a (?:bit|little))? too (?:bright|light)`, () => ({ light: -20 })],
   [`(?:convert|change|turn|make|save|export) ${P} (?:in)?(?:to |as )?(?:an? )?${KIND}`, ([, kind]) => ({ type: kindOf(kind) })],
+  // Whatever is saved here is drawn anew, so nothing hidden in the file goes along.
+  [`(?:remove|delete|strip|take|get rid of|clear|erase|wipe|clean)(?: out| off)? (?:the |all (?:the )?|any |my )?${HIDDEN}(?:,? (?:and|or) (?:the )?${HIDDEN})* (?:from|out of|off(?: of)?|in|on|of) ${P}${WHY}|strip ${P} of (?:the |all )?${HIDDEN}`, () => ({ clean: true })],
+  [`(?:crop|cut|trim|make|turn|resize|convert|change|prepare|use|get) ${P} (?:down )?(?:in)?(?:to |as |for )?(?:an? |my |the )?${OFFICIAL}`, () => ({ crop: true, passport: true })],
+  // What this page cannot do is said, before her model promises it.
+  [`(?:sharpen|unblur|deblur|de-blur|upscale|enlarge|colou?ri[sz]e|animate) ${P}|make ${P} (?:bigger|larger|sharper|clearer|less (?:blurry|fuzzy|grainy)|(?:in )?(?:hd|high(?:er)? (?:resolution|quality|res)))|${P} (?:is|are|came out) (?:too |so |all )?(?:blurry|fuzzy|grainy|out of focus)|(?:increase|improve|raise) the (?:resolution|quality|sharpness) of ${P}|(?:remove|fix|get rid of|take out) (?:the |my |our )?red[- ]?eyes? (?:from|in|on|out of) ${P}`, () => ({ cannot: true })],
 ];
 function sized(wide, high) {
   if (Math.max(wide, high) / Math.min(wide, high) > 4) return null;
@@ -49,35 +66,45 @@ function sized(wide, high) {
 }
 const made = P => forms(P).map(([words, wish]) => [new RegExp(`^(?:${words})$`, "iu"), wish]);
 const ASKS = [...made(NAMED),
-  [new RegExp(`^(?:convert|change|turn|save) (?:an? |the |my |this |that )?(?:jpe?g|png|webp)(?: (?:file|photo|picture|image))? (?:in)?(?:to |as )(?:an? )?${KIND}$`, "i"), ([, kind]) => ({ type: kindOf(kind) })], [/^(?:png|webp) to jpe?g(?: converter)?$/i, () => ({ type: "jpg" })], [/^(?:jpe?g|webp) to png(?: converter)?$/i, () => ({ type: "png" })],
-  [new RegExp(`^(?:edit|retouch|touch up|adjust) ${NAMED}$|^(?:(?:open|start|use) (?:the |your |a )?)?(?:photo|picture|image) (?:editor|cropper|resizer)$`, "iu"), () => ({ crop: true })]];
+  [new RegExp(`^(?:convert|change|turn|save) (?:an? |the |my |this |that |these |all (?:of )?(?:(?:the|my|these) )?)?(?:jpe?gs?|pngs?|webps?)(?: (?:files?|photos?|pictures?|images?))? (?:in)?(?:to |as )(?:an? )?${KIND}$`, "i"), ([, kind]) => ({ type: kindOf(kind) })], [/^(?:png|webp) to jpe?g(?: converter)?$/i, () => ({ type: "jpg" })], [/^(?:jpe?g|webp) to png(?: converter)?$/i, () => ({ type: "png" })],
+  [new RegExp(`^(?:(?:make|create|prepare|crop|cut|get|i need|i want)(?: me)? )?(?:an? |my |some )?(?:passport|visa|id)(?:[- ]sized?)? (?:photos?|pictures?|pics?)(?: (?:maker|(?:from|out of|of|with) ${NAMED}))?$`, "iu"), () => ({ crop: true, passport: true })], [/^(?:remove|fix|get rid of|take out) (?:the |my )?red[- ]eyes?$/i, () => ({ cannot: true })],
+  [new RegExp(`^(?:edit|retouch|touch up|adjust|fix|fix up|improve|enhance|correct) ${NAMED}$|^(?:(?:open|start|use) (?:the |your |a )?)?(?:photo|picture|image) (?:editor|cropper|resizer)$`, "iu"), () => ({ crop: true })]];
 const SHORT = [...made(HERE), [new RegExp(`^edit ${HERE}$|^crop$`, "i"), () => ({ crop: true })]];
 // What cannot be opened is said, not promised.
 const HEIC = /^(?:(?:convert|change|turn|open|save|make) .{0,30})?\bhei[cf]s?\b.{0,30}\b(?:to|into|as) (?:an? )?(?:jpe?gs?|pngs?)(?: files?| photos?| pictures?)?$/i;
 
 // The five other languages of the app, in their short forms.
+const PLURAL = "(?:las|mis|estas|todas (?:las|mis)) (?:fotos|imágenes)|(?:les|mes|ces|toutes (?:les|mes)) (?:photos|images)|(?:die|meine|diese|alle|alle meine) (?:fotos|bilder)|(?:le|queste|le mie|tutte le|tutte le mie) (?:foto|immagini)|(?:as|minhas|as minhas|estas|essas|todas as|todas as minhas) (?:fotos|imagens)";
 const TONGUES = [
   ["(?:recorta|recortar) P|(?:recadre|recadrer|rogne|rogner) P|schneide? P zu|P zuschneiden|(?:ritaglia|ritagliare) P|(?:corte|cortar|recorte|recortar) P", { crop: true }],
   ["(?:gira|girar|rota|rotar) P|(?:tourne|tourner|pivote|pivoter) P|drehe? P|P drehen|(?:ruota|ruotare|gira|girare) P|(?:gire|girar|rode|rodar) P", { turn: 1 }],
   ["(?:pon|poner|haz|pasa|pasar) P (?:en|a) blanco y negro|(?:mets|mettre|passe|passer) P en noir et blanc|mache? P schwarz-?weiß|(?:metti|mettere|fai|rendi) P in bianco e nero|(?:deixe|deixar|coloque|colocar|ponha) P em preto e branco", { gray: true }],
-  ["(?:reduce|reducir|achica|achicar|comprime|comprimir) P|haz P más pequeña|(?:réduis|réduire|compresse|compresser) P|(?:verkleinere|verkleiner|komprimiere) P|mache? P kleiner|P verkleinern|(?:riduci|ridurre|rimpicciolisci|comprimi) P|(?:reduza|reduzir|diminua|diminuir|comprima|comprimir) P", { under: 1e6 }],
+  ["(?:reduce|reducir|achica|achicar|comprime|comprimir) P|haz P más pequeñas?|(?:réduis|réduire|compresse|compresser) P|(?:verkleinere|verkleiner|komprimiere) P|mache? P kleiner|P verkleinern|(?:riduci|ridurre|rimpicciolisci|comprimi) P|(?:reduza|reduzir|diminua|diminuir|comprima|comprimir) P", { under: 1e6 }],
   ["(?:aclara|aclarar) P|(?:éclaircis|éclaircir) P|mache? P heller|(?:schiarisci|schiarire) P|(?:clareie|clarear) P", { light: 25 }],
-].map(([words, wish]) => [new RegExp(`^(?:${words.replaceAll("P", "(?:(?:la|mi|una|esta) (?:foto|imagen)|(?:la|ma|une|cette) (?:photo|image)|l'image|(?:das|mein|ein|dieses) (?:foto|bild)|(?:la|una|questa|la mia) (?:foto|immagine)|(?:a|minha|a minha|uma|esta|essa) (?:foto|imagem))")})$`, "iu"), wish]);
+].map(([words, wish]) => [new RegExp(`^(?:${words.replaceAll("P", "(?:(?:la|mi|una|esta) (?:foto|imagen)|(?:la|ma|une|cette) (?:photo|image)|l'image|(?:das|mein|ein|dieses) (?:foto|bild)|(?:la|una|questa|la mia) (?:foto|immagine)|(?:a|minha|a minha|uma|esta|essa) (?:foto|imagem)|" + PLURAL + ")")})$`, "iu"), wish]);
+const MANY_THERE = new RegExp(`(?:^| )(?:${PLURAL})(?: |$)`, "iu");
 
 /**
  * @param photo whether a photo is attached to the chat
- * @returns {{crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, gray?: true, size?: object, under?: number, type?: string, heic?: true} | null}
+ * @param region the owner's, such as "en-US", for the shape of a passport picture
+ * @returns {{many?: true, clean?: true, passport?: string, cannot?: true, crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, gray?: true, size?: object, under?: number, type?: string, heic?: true} | null}
  */
-export function parseFixRequest(content, { photo = false } = {}) {
+export function parseFixRequest(content, { photo = false, region = "" } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160) return null;
-  const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "").replace(/ (?:a (?:little|bit)|slightly|much|way) (?=(?:bright|light|dark|small))/i, " ");
+  const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, ""), bulk = text.replace(WISH, ""), one = bulk.replace(BULK, ""), plain = one.replace(/ (?:a (?:little|bit)|slightly|much|way) (?=(?:bright|light|dark|small))/i, " ");
   if (HEIC.test(plain)) return { heic: true };
-  for (const [form, wish] of [...ASKS, ...(photo ? SHORT : [])]) { const hit = form.exec(plain), found = hit && wish(hit.filter((part, at) => at === 0 || part !== undefined)); if (found) return found; }
-  for (const [form, wish] of TONGUES) if (form.test(text)) return { ...wish };
+  for (const [form, wish] of [...ASKS, ...(photo ? SHORT : [])]) { const hit = form.exec(plain), found = hit && wish(hit.filter((part, at) => at === 0 || part !== undefined)); if (!found) continue;
+    // "Make the picture bigger" may be about anything on screen.
+    if (found.cannot && !photo && /\bthe (?:picture|image)\b.*\b(?:bigger|larger)$|^enlarge the (?:picture|image)$/i.test(plain)) return null;
+    if (found.passport) [found.shape, found.passport] = passportShape(region);
+    return !found.cannot && (one !== bulk || MANY.test(plain) && !/\bone (?:of|my)\b/i.test(plain)) ? { ...found, many: true } : found; }
+  for (const [form, wish] of TONGUES) if (form.test(text)) return MANY_THERE.test(text) ? { ...wish, many: true } : { ...wish };
   return null;
 }
 /** What she says. `here` is true when the photo in the chat is opened. */
 export function fixAnswer(wish, here) {
   if (wish.heic) return "I can't open HEIC photos yet, only JPEG, PNG and WebP.";
+  if (wish.cannot) return "I can't sharpen a photo, make it larger or take out red eyes. I can crop, turn, straighten and brighten it, or make it smaller.";
+  if (wish.many && !here) return "Here are your photos. Choose all of them, set the first one, and Save all does the same to the rest. Your own photos stay as they are.";
   return here ? "Here is your photo, ready to change. Save it when it looks right. Your own photo stays as it is." : "Here are your photos. Choose one, and it opens ready to change. Your own photo stays as it is.";
 }

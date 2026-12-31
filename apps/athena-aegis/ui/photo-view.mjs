@@ -40,15 +40,16 @@ const THUMB = 160;
  * it is for; then one photo has the page, and the others wait in a strip.
  * @param canDrop whether files can be dropped on the window for this person
  * @param save puts a picture into a file, for what was cut out (CUT-OUT-1); its answer is empty when the owner changed their mind
+ * @param saveMany the same for a whole batch in one folder (PHOTO-MANY-1)
  * @param reader reads the writing in a photo (READ-TEXT-1); copy, speak, hush and askText are what can be done with it
  * @param phone there is no photo file for a phone's brain, so Settings has nothing to get
  */
-export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask,save=null,finder=createFinder,faces,reader=createTextReader,copy=null,speak=null,hush=()=>{},askText=null}){
+export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask,save=null,saveMany=null,finder=createFinder,faces,reader=createTextReader,copy=null,speak=null,hush=()=>{},askText=null}){
   const $=id=>document.getElementById(id);
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview"), stage=$("photo-stage"), strip=$("photo-strip");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
   let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, writing=null, wish=null;
-  const fixer=mountFix({dialog,canvas,stage,save,phone}), hider=mountFaces({dialog,canvas,stage,save,phone,...(faces&&{finder:faces})});
+  const fixer=mountFix({dialog,canvas,stage,save,saveMany,phone}), hider=mountFaces({dialog,canvas,stage,save,phone,...(faces&&{finder:faces})});
   const turned=()=>turns.get(files[index])??0;
   /** Nothing of the last photo can be pressed any more. `gone` also takes its picture away. */
   function clear(gone=true){
@@ -185,7 +186,10 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   // PHOTO-FIX-1: crop, turn, straighten, brighten, shrink, and save it as a new picture.
   function startFix(fix={}){
     if(!bitmap||cut||writing||hider.on)return;
-    fixer.start({file:files[index],photo:bitmap,turn:turned(),wish:fix});
+    const batch={files,turn:file=>turns.get(file)??0,
+      asks:()=>files.some(file=>{try{return photoAccess(file,permissions())==="ask";}catch{return false;}}),
+      open:async(file,approved)=>{if(photoAccess(file,permissions())!=="allow"&&!approved)throw Error("not allowed");return createImageBitmap(file,{imageOrientation:"from-image"});}};
+    fixer.start({file:files[index],photo:bitmap,turn:turned(),wish:fix,batch});
   }
   function leaveFix(){fixer.end();draw();$("photo-change").focus({preventScroll:true});}
   $("photo-change").hidden=!save;
@@ -444,7 +448,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       if(!dialog.open)$("nav-photos").click();
       if(file){wish={fix:asked};void begin([file],true);return;}
       if(bitmap&&!actions.hidden){endCut();endText();hider.end();draw();startFix(asked);return;}
-      wish={fix:asked};$("photo-note").textContent="Choose a photo, and it opens ready to change. Your own photo stays as it is.";
+      wish={fix:asked};$("photo-note").textContent=asked.many?"Choose all the photos. The first one opens ready to change, and Save all does the same to the rest. Your own photos stay as they are.":"Choose a photo, and it opens ready to change. Your own photo stays as it is.";
     },
     /** HIDE-FACES-1: asked for in words, like cut(). */
     hide(asked={},file=null){

@@ -3327,7 +3327,7 @@ pub fn run() {
             speech_out::athena_voice_status, speech_out::athena_speak, speech_out::athena_speak_in, speech_out::athena_voice_warm,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             speech_in::languages::athena_languages, speech_in::languages::athena_languages_warm, speech_in::languages::athena_hear_in,
-            made_file::save_made_file,
+            made_file::save_made_file, made_file::made_folder, made_file::made_folder_add,
             backup::backup_save, backup::backup_open, screen_look::look_at_screen, this_pc::pc_state, this_pc::pc_volume, this_pc::pc_settings,
             music_folder::music_folder, music_folder::music_read, music_folder::music_forget,
             blender::blender_status, blender::make_scene, blender::stop_scene, blender::read_scene, blender::remove_scene, blender::open_scene,
