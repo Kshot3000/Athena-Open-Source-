@@ -85,7 +85,8 @@ dialog.pulse.sky button.solar-when:not(.w) {min-height:calc(28*var(--a-px));padd
 @media (min-width:761px) and (max-width:1320px) {dialog.pulse.sky .pulse-side {bottom:calc(166*var(--a-px))}}
 @media (max-width:760px) {
  .sky [data-sky=canvas],.sky-labels {height:56dvh;bottom:auto}
- .sky .pulse-side,.sky .pulse-info {top:calc(56dvh + 4px);max-height:none}
+ .sky {--card-top:calc(56dvh + 4px)}
+ .sky .pulse-side,.sky .pulse-info {top:var(--card-top);max-height:none}
  .sky .pulse-side {background:var(--a-panel)}
  .sky .pulse-tools {display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--a-px))}
  .sky .pulse-tools button {grid-column:span 2}
@@ -98,7 +99,6 @@ dialog.pulse.sky button.solar-when:not(.w) {min-height:calc(28*var(--a-px));padd
  dialog.pulse.sky .pulse-tools button {padding:calc(3*var(--a-px)) 2px;font-size:var(--a-type-small);line-height:1.25;white-space:normal;text-wrap:balance}
  .sky .pulse-tools [data-sky=tour] {order:-1}
  .sky .pulse-tools [data-sky=back] {order:-2}
- .sky .pulse-caption {bottom:calc(44dvh + calc(6*var(--a-px)))}
  .sky .pulse-foot {gap:4px}
 }
 /* What she says stands between the list and the card, not under them. */

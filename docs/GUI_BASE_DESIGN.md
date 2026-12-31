@@ -150,6 +150,10 @@ words or no picture. Do not add a star or a tab without asking the owner.
   heavy for that, so a phone does not offer them and she says so when asked.
   A new view takes `pixelsFor(phone, …)` and draws only when something changed;
   `SIZES=fold-closed,fold-open node tests/views-browser.mjs` checks it.
+- **Her words in a picture view on a phone** (SAID-1). They never lie over the
+  picture. While she talks they take the place of the card, whose top each view
+  sets once as `--card-top`; in Human body they stand inside the card, above its
+  buttons. Proof: `tests/said-browser.mjs`.
 - **Picture views on a phone** (VIEW-ROOM-1). The card under a picture ends where
   the buttons begin. `view-frame.mjs` measures that and sets `--foot-room`, since
   the rows depend on the language and the size of the type: a view sets the `top`

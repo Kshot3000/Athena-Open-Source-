@@ -41,10 +41,10 @@ dialog.molecules .mol-part {display:flex;align-items:center;gap:calc(9*var(--a-p
  .molecules [data-mol=canvas],.mol-labels {top:calc(116*var(--a-px));height:calc(54dvh - calc(116*var(--a-px)));bottom:auto}
  .molecules .pulse-side,.molecules[data-browse] .pulse-info {display:none}
  .molecules[data-browse] .pulse-side {display:flex}
- .molecules :is(.pulse-info,.pulse-side) {top:54dvh}
+ .molecules {--card-top:54dvh}
+ .molecules :is(.pulse-info,.pulse-side) {top:var(--card-top)}
  .molecules .pulse-foot {gap:calc(6*var(--a-px))}
  .molecules .pulse-tools {flex-basis:100%;margin:0;gap:calc(6*var(--a-px))}
  .molecules .pulse-tools:first-child {margin:0}
  .molecules .pulse-tools button {padding:calc(6*var(--a-px));font-size:var(--a-type-small)}
- .molecules .pulse-caption {bottom:calc(46dvh + calc(6*var(--a-px)))}
 }
