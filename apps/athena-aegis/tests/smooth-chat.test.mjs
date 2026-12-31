@@ -40,3 +40,14 @@ test("old messages far outside the view cost nothing, and the newest are always 
   // innerText is empty where nothing is laid out.
   assert.doesNotMatch(app, /\.innerText(?!\s*=)/);
 });
+
+// STARS-REST-1: on a fast screen the stars alone had everything put together again 144 times a second, all day.
+test("what moves without end on the home screen and behind the pages goes in steps", () => {
+  const read = name => readFileSync(new URL(name, ui), "utf8");
+  for (const [file, name, perSecond] of [["olympus.css", "oly-twinkle", 30], ["olympus.css", "oly-glint", 30], ["panels.css", "pane-drift", 15]]) {
+    const css = read(file), [, seconds, steps] = css.match(new RegExp(`animation:${name} ([\\d.]+)s steps\\((\\d+)\\) infinite alternate`)) ?? assert.fail(`${name} goes in steps`);
+    // The steps count for each part between two keyframes.
+    const parts = css.match(new RegExp(`@keyframes ${name} ?\\{((?:[^{}]*\\{[^{}]*\\})+)`))[1].split("}").length - 2;
+    assert.equal(Math.round(parts * steps / seconds), perSecond, name);
+  }
+});

@@ -52,10 +52,70 @@ fn cards() -> Option<Vec<Card>> {
 #[cfg(not(target_os = "windows"))]
 fn cards() -> Option<Vec<Card>> { None }
 
-/// BRAIN-CARD-1: the names of the cards with memory of their own.
+/// BRAIN-CARD-1: a card with memory of its own. BRAIN-CARD-2: `free_mib` is
+/// what no program has taken, or None when Windows would not say.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Own { pub name: String, pub free_mib: Option<u64> }
+
+/// In the order Windows lists them, which is also the order Vulkan's loader
+/// hands them to the engine.
+#[cfg(target_os = "windows")]
+pub fn own_cards() -> Vec<Own> {
+    use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
+    let Ok(factory) = (unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }) else { return Vec::new() };
+    let mut own = Vec::new();
+    for index in 0..16 {
+        let Ok(adapter) = (unsafe { factory.EnumAdapters1(index) }) else { break };
+        let Ok(about) = (unsafe { adapter.GetDesc1() }) else { continue };
+        let Some(card) = card(&about.Description, about.DedicatedVideoMemory as u64, about.SharedSystemMemory as u64, about.VendorId, about.Flags) else { continue };
+        if card.dedicated { own.push((card, about.AdapterLuid)); }
+    }
+    // With one card there is nothing to choose, so nobody asks what is free.
+    let taken = if own.len() < 2 { Vec::new() } else { taken().unwrap_or_default() };
+    own.into_iter().map(|(card, luid)| Own {
+        free_mib: taken_of(&taken, luid.HighPart, luid.LowPart).map(|bytes| card.bytes.saturating_sub(bytes) >> 20),
+        name: card.name,
+    }).collect()
+}
+#[cfg(not(target_os = "windows"))]
 #[cfg_attr(target_os = "android", allow(dead_code))]
-pub fn own_cards() -> Vec<String> {
-    cards().unwrap_or_default().into_iter().filter(|card| card.dedicated).map(|card| card.name).collect()
+pub fn own_cards() -> Vec<Own> { Vec::new() }
+
+/// What all programs together have taken of one card. Windows calls it by its
+/// number: "luid_0x00000000_0x00011C4E_phys_0", one line for each linked part.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn taken_of(taken: &[(String, u64)], high: i32, low: u32) -> Option<u64> {
+    let card = format!("luid_0x{high:08x}_0x{low:08x}_phys_");
+    let parts: Vec<u64> = taken.iter().filter(|(name, _)| name.to_ascii_lowercase().starts_with(&card)).map(|(_, bytes)| *bytes).collect();
+    (!parts.is_empty()).then(|| parts.iter().sum())
+}
+
+/// The numbers Task Manager shows as dedicated GPU memory. The engine's own
+/// "MiB free" is what Windows would let it have, also on a card that another
+/// program has filled.
+#[cfg(target_os = "windows")]
+fn taken() -> Option<Vec<(String, u64)>> {
+    use windows::{core::w, Win32::System::Performance::*};
+    struct Query(PDH_HQUERY);
+    impl Drop for Query { fn drop(&mut self) { unsafe { PdhCloseQuery(self.0); } } }
+    // SAFETY: documented calls. The query is closed on every way out, and the
+    // names are read while the buffer that holds them is alive.
+    unsafe {
+        let mut query = PDH_HQUERY::default();
+        if PdhOpenQueryW(None, 0, &mut query) != 0 { return None; }
+        let query = Query(query);
+        let mut counter = PDH_HCOUNTER::default();
+        if PdhAddEnglishCounterW(query.0, w!("\\GPU Adapter Memory(*)\\Dedicated Usage"), 0, &mut counter) != 0 { return None; }
+        if PdhCollectQueryData(query.0) != 0 { return None; }
+        let (mut bytes, mut count) = (0u32, 0u32);
+        if PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, &mut bytes, &mut count, None) != PDH_MORE_DATA || bytes > 1 << 20 { return None; }
+        let one = std::mem::size_of::<PDH_FMT_COUNTERVALUE_ITEM_W>();
+        let mut items = vec![PDH_FMT_COUNTERVALUE_ITEM_W::default(); (bytes as usize).div_ceil(one)];
+        if PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, &mut bytes, &mut count, Some(items.as_mut_ptr())) != 0 { return None; }
+        Some(items.iter().take(count as usize).filter(|item| item.FmtValue.CStatus == 0 || item.FmtValue.CStatus == 1).filter_map(|item| {
+            Some((item.szName.to_string().ok()?, u64::try_from(item.FmtValue.Anonymous.largeValue).ok()?))
+        }).collect())
+    }
 }
 
 pub fn collect(downloads: &Path) -> PcFacts {
@@ -82,6 +142,17 @@ mod tests {
             Some(Card { name: "Intel(R) UHD Graphics 770".into(), bytes: 16 * gib, dedicated: false }));
         assert_eq!(card(&wide("Microsoft Basic Render Driver"), 0, 16 * gib, 0x1414, 2), None);
         assert_eq!(card(&wide(""), 8 * gib, 0, 0x10de, 0), None);
+    }
+
+    #[test]
+    fn what_is_taken_is_read_by_the_number_of_the_card() {
+        let taken: Vec<(String, u64)> = [("luid_0x00000000_0x00011C4E_phys_0", 21), ("luid_0x00000000_0x00011c4e_phys_1", 2), ("luid_0x00000001_0x00011C4E_phys_0", 5)]
+            .map(|(name, bytes)| (name.to_string(), bytes)).to_vec();
+        assert_eq!(taken_of(&taken, 0, 0x11c4e), Some(23));
+        assert_eq!(taken_of(&taken, 1, 0x11c4e), Some(5));
+        assert_eq!(taken_of(&taken, 0, 0x11c4), None, "a card Windows did not name");
+        // On a PC with two cards this prints what the next start would go by.
+        println!("{:?}", own_cards());
     }
 
     #[test]
