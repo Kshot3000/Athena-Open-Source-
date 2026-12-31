@@ -33,6 +33,7 @@ test("a short word over her voice takes the floor and is passed on whole", async
 });
 test("once more at another speed, and her voice back on", () => {
   for (const text of ["say that again slower", "can you repeat that, but slower", "say it again slowly please", "once more, slower", "read that again a bit slower"]) assert.deepEqual(parseAppRequest(text), { do: "again", pace: -1 }, text);
+  assert.deepEqual(parseAppRequest("text mom"), { do: "textWho" }); assert.equal(parseAppRequest("text size"), null);
   assert.deepEqual(parseAppRequest("repeat that faster"), { do: "again", pace: 1 }); assert.deepEqual(parseAppRequest("say that again"), { do: "again" });
   for (const text of ["start talking again", "you can talk again", "unmute yourself"]) assert.deepEqual(parseSettingAsk(text), { set: "aloud", to: true }, text);
 });

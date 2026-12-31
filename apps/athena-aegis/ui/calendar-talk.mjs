@@ -74,7 +74,7 @@ const EDGE = [
   new RegExp(`^(?:what(?:'s| is)|when(?:'s| is)|what time(?:'s| is)) (?:my|our|the) (first|last|earliest|latest) (?:${THING}|call|thing|one)(?: (?:i have|on ${CAL}))?\\b(.*)$`, "i"),
   /^(?:what time|when) (?:do i|does my day|do we|am i|are we) (start|begin|end|finish|done|finished)\b(?: (?:my day|work))?(.*)$/i,
 ];
-const NEXT = new RegExp(`^(?:what(?:'s| is) next (?:on ${CAL}|for me(?: today)?|today)|what (?:do i|do we) have next(?: on ${CAL})?|what(?:'s| is) (?:my|the) next (?:${THING}|call|thing)(?: (?:on ${CAL}|i have))?|who(?:'s| is) my next (?:${THING}|call) with)$`, "i");
+const NEXT = new RegExp(`^(?:what(?:'s| is) next (?:on ${CAL}|for me(?: today)?|today)|what (?:do i|do we) have next(?: on ${CAL})?|(?:what|when)(?:'s| is) (?:my|the) next (?:${THING}|call|thing)(?: (?:on ${CAL}|i have))?|when(?:'s| is| do i have) (?:my|the|a) next (?:${THING}|call)|who(?:'s| is) my next (?:${THING}|call) with)$`, "i");
 const NEXT_WHERE = new RegExp(`^where(?:'s| is| do i (?:have to |need to )?(?:go|be) for| am i going for) my next (?:${THING}|call|thing)$`, "i"), NEXT_UNTIL = new RegExp(`^how (?:long|much time|many (?:minutes|hours))(?: is it| do i have| is there| left)?(?: left)? (?:until|till|til|to|before) my next (?:${THING}|call|thing)(?: starts)?$`, "i"), NEXT_LONG = new RegExp(`^how long is my next (?:${THING}|call|thing)$`, "i");
 
 function sureAsk(ask, now) {

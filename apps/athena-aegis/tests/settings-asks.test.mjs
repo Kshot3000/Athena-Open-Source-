@@ -12,7 +12,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const MEANT = [
   ["turn off the sounds", "sounds", false], ["no more beeps", "sounds", false], ["Turn the sounds back on, please", "sounds", true],
   ["high contrast on", "contrast", true], ["turn off quick replies", "quick", false], ["quick replies on", "quick", true],
-  ["Athena, listen for your name", "wake", true], ["turn off hey athena", "wake", false], ["turn off all notifications", "notices", false],
+  ["Athena, listen for your name", "wake", true], ["turn off hey athena", "wake", false], ["turn on hands free", "wake", true], ["turn off hands-free mode", "wake", false], ["turn off all notifications", "notices", false],
   ["read your answers out loud", "aloud", true], ["stop reading out loud", "aloud", false], ["don't read your answers aloud", "aloud", false], ["voice off", "aloud", false],
   ["keep my chats", "keep", true], ["don't keep my chats", "keep", false],
   ["think longer", "think", "high"], ["think harder before you answer", "think", "high"], ["stop thinking so long", "think", "low"], ["turn off thinking", "think", "off"], ["think normally", "think", "default"],

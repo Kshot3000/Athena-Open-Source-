@@ -8,6 +8,8 @@ Any recipe, one step at a time, in letters that can be read from the stove. It w
 
 These sentences are in English for now. The screen is in every language of the menus, and a recipe may be in any of them.
 
+Her model sometimes writes a whole recipe without one bullet: "Ingredients" alone on a line, then "1 cup flour". That is read, doubled and cooked like any other (PLAIN-RECIPE-1). Asked for a dish by its own name, chicken alfredo or pad thai, she writes the full recipe with amounts.
+
 ## In the kitchen
 
 First comes everything to have ready, to tick off. If a recipe never says when something goes in, that is said here, with a button to ask her when. Then one step after the other, with the amounts that step needs and a button for its timer. The stars below are the steps: gold is done, and pressing one goes there. **Enter** and the arrow keys work too. The screen stays on while the kitchen is open, and coming back to it goes on at the same step.
