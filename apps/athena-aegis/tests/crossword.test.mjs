@@ -78,3 +78,9 @@ test("it stays on the device, a child may play it, and Privacy names it", () => 
   for (const file of ["game", "logic", "source", "view", "words"]) assert.doesNotMatch(readFileSync(new URL(`../ui/crossword-${file}.mjs`, import.meta.url), "utf8"), /https?:|localStorage|innerHTML|fetch\(/);
   assert.ok(CHILD_SCREENS.includes("nav-crossword")); const kept = KEPT.find(kind => kind.id === "crossword"), storage = store(); createCrossword({ storage }).choose("small"); assert.equal(countKept(kept, storage), 1); createCrossword({ storage }).choose("today"); assert.equal(countKept(kept, storage), 2); assert.equal(countKept(kept, store()), 0);
 });
+
+test("a crossword about something: hers have no subject, and she says so", () => {
+  for (const said of ["make a crossword about dogs", "crossword about space please", "can you make me a crossword puzzle with christmas words"]) { const got = parseCrosswordRequest(said); assert.deepEqual(got, { topic: true }, said); assert.match(crosswordAnswer(got), /can't choose the subject.*Here is a crossword/); }
+  assert.deepEqual(parseCrosswordRequest("make me a small crossword about food"), { kind: "small", topic: true });
+  for (const said of ["do a crossword with me", "what is a crossword about", "a crossword on paper", "I like crosswords about dogs"]) assert.notEqual(parseCrosswordRequest(said)?.topic, true, said);
+});

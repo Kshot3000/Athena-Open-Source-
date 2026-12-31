@@ -42,6 +42,7 @@ const MOVED_BY = [
 ];
 /** "The dentist moved my appointment to thursday": who did it, then the same as an order. */
 const THEY = /^(?:they|he|she|we|i|someone|somebody|(?:my |the |our )?([\p{L}'. ]{2,30}?))(?: (?:just|have|has|had|'ve|'s))* (moved|pushed|bumped|rescheduled|changed|postponed|delayed|shifted|switched) ((?:my|our|the|it|that)\b.+)$/iu;
+const CANT = /^(?:(?:hey|hi|ok|okay|so|oh|sorry|shoot|ugh|athena|well|actually|looks like|it looks like)[, ]+)*(?:(?:i|we)(?:(?:'m| am|'re| are) (?:not able to|unable to|not going to)| (?:can't|cannot|can not|won't|will not))(?: be able to)?|i don't think (?:i|we)(?:'ll| will|'m| are| am| can)(?: (?:be able to|going to))?) (?:make(?: it to)?|attend|get to|go to|do|come to) ((?:my|our|the|tomorrow's|today's) .{2,60}|.{3,40}|it)$/i;
 const ORDER_OF = { moved: "move", pushed: "push", bumped: "bump", rescheduled: "reschedule", changed: "change", postponed: "postpone", delayed: "delay", shifted: "shift", switched: "switch" };
 const ADD_TIME = new RegExp(`^(?:add|give) (?:another |an extra )?${AMOUNT}(?: more| extra)? (?:to|onto) ${NAME}$`, "i");
 const LONG = [
@@ -99,6 +100,9 @@ export function changedTime(event, change) {
  * @param {object|null} just what her last answer was about
  */
 export function parseChangeAsk(content, now = new Date(), events = [], just = null) {
+  // CAL-CANT-1: "I can't make my 3pm" asks for another time, or for it to go.
+  const cant = CANT.exec(flat(content).replace(/[?.!\s]+$/, ""));
+  if (cant) { const moved = parseChangeAsk(`reschedule ${cant[1]}`, now, events, just); return moved?.do === "ask" ? { ...moved, cant: true } : null; }
   const whole = glue(flat(content)), { ask, bare } = hourFirst(whole.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, "")); if (!ask || ask.length > 120 || /[;?]/.test(ask) || NOT.test(ask)) return null;
   let m;
   // Told who moved it: "the dentist" is the appointment when that is on the calendar.
@@ -187,12 +191,14 @@ export function toClear(events, { span, kind }, now) {
 
 // ── What she asked back ─────────────────────────────────────────
 const YES = /^(?:yes|yeah|yep|yup|sure|ok(?:ay)?|please(?: do)?|do it|do that|go ahead|all(?: of them)?|take (?:it|them)(?: all)? off|yes,? (?:please|all of them|do it|take (?:it|them) off))$/i, NO = /^(?:no|nope|nah|never ?mind|nvm|forget (?:it|that)|leave (?:it|them)(?: there| on)?|keep (?:it|them)|none(?: of them)?|cancel|stop|not now)$/i;
+const OFF_IT = /^(?:(?:just|please|then) )*(?:cancel|delete|remove|drop|skip|scrap|call off|take|get rid of) (?:it|that|the whole thing)(?: off)?(?: (?:my|the) calendar)?(?: (?:then|please|instead|altogether))?$/i;
 /** The answer to "Which one?", "When should it be?" or "Should I take them off?": a request, or null when it is about something else. */
 export function completeChange(open, content, now = new Date()) {
   const said = flat(content).replace(/[.!\s]+$/, "").replace(/^(?:ok|okay|well|um|uh|athena)[, ]+(?=\S)/i, ""); if (!said || said.length > 80 || /\?/.test(said)) return null;
   if (NO.test(said)) return { do: "none" };
   if (open.clear) return YES.test(said) ? { do: "clear", ...open.clear, sure: true } : null;
   if (open.pick) { const event = pickedOf(open.pick, said, now); return event ? { ...open.request, event } : null; }
+  if (open.move && OFF_IT.test(said)) return { do: "drop", ...open.move };
   const by = /^(?:make it )?(.+?) (later|earlier|sooner)$/i.exec(said), much = by && amountIn(by[1]); if (much) { const back = !/later/i.test(by[2]); return { do: "move", ...open.move, shift: { ms: (much.ms ?? 0) * (back ? -1 : 1), days: (much.days ?? 0) * (back ? -1 : 1) } }; }
   if (/^(?:the )?(?:next|following) week$/i.test(said)) return { do: "move", ...open.move, shift: { ms: 0, days: 7 } };
   const when = goesTo(said.replace(/^(?:(?:make|move|change|push) it (?:to )?|to |it(?:'s| is) (?:now )?)/i, ""), now); return when ? { do: "move", ...open.move, when } : null;
@@ -201,7 +207,7 @@ export function completeChange(open, content, now = new Date()) {
 export function changeSteps(open, now) {
   if (open?.clear) { const one = open.count === 1, label = one ? "Take it off" : "Take them off"; return [{ label, request: { do: "clear", ...open.clear, sure: true } }]; }
   if (open?.pick) return open.pick.slice(0, 5).map(event => ({ thing: pickName(event, open.pick, now), request: { ...open.request, event } }));
-  if (open?.move) return [["1 hour later", { ms: HOUR, days: 0 }], ["The next day", { ms: 0, days: 1 }], ["A week later", { ms: 0, days: 7 }]].filter(([, shift]) => shift.days || !open.whole).map(([label, shift]) => ({ label, request: { do: "move", ...open.move, shift } }));
+  if (open?.move) return [...(open.cant ? [{ label: "Take it off", request: { do: "drop", ...open.move } }] : []), ...[["1 hour later", { ms: HOUR, days: 0 }], ["The next day", { ms: 0, days: 1 }], ["A week later", { ms: 0, days: 7 }]].filter(([, shift]) => shift.days || !open.whole).map(([label, shift]) => ({ label, request: { do: "move", ...open.move, shift } }))];
   return [];
 }
 

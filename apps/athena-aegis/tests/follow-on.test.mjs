@@ -87,3 +87,13 @@ test("and one for the garlic bread", () => {
   const on = { open: [pasta], lately: { kind: "timer", ids: ["a"] }, just: pasta };
   assert.match(JSON.stringify(followOn("and one for the garlic bread, 8 minutes", on, now)), /garlic bread/); assert.ok(followOn("and one for 5 minutes", on, now));
 });
+
+test("one more that repeats, right after one that does", () => {
+  const on = { routine: true, again: { text: "take out the trash", times: [1140] } };
+  each(on, [
+    ["and the recycling every other Tuesday", "remind me about the recycling every other Tuesday at 7:00 pm"], ["and water the plants every friday at 8", "remind me to water the plants every friday at 8"],
+    ["and on thursdays too", "remind me every thursday at 7:00 pm to take out the trash"], ["and every friday", "remind me every friday at 7:00 pm to take out the trash"],
+    ["and how are you every day", null], ["I go running every day", null], ["the recycling", null],
+  ]);
+  assert.equal(followOn("and the recycling every other Tuesday", {}, now), null);
+});

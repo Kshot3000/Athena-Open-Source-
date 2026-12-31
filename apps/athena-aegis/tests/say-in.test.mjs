@@ -118,3 +118,11 @@ test("late and picked up, which her model got wrong, are said by the app; a long
   assert.match(note("translate to Spanish: can you pick up my son at 3"), /"Pick me up at 5" is "Recógeme a las 5"/);
   assert.doesNotMatch(note("translate to Spanish: can you pick up some milk"), /For example/); assert.doesNotMatch(note("translate to Japanese: my mom is running late"), /For example/);
 });
+
+test("she counts to ten in every language she has, and leaves the rest", () => {
+  const { answer, code, words: aloud } = parseSayInRequest("count to ten in Spanish");
+  assert.equal(code, "es"); assert.match(answer, /^In Spanish:\n\n1\. \*\*uno\*\*/i); assert.match(answer, /\n10\. \*\*diez\*\*/i); assert.equal(aloud.split(", ").length, 10);
+  for (const said of ["can you count to 5 in french", "count from 1 to 5 in French"]) assert.equal(parseSayInRequest(said)?.words.split(", ").length, 5, said);
+  assert.match(parseSayInRequest("numbers in japanese")?.answer ?? "", /10\. /); assert.match(words("how do you say seven in german") ?? "", /sieben/i);
+  for (const said of ["count to 100 in spanish", "count the words in spanish", "count to ten"]) assert.doesNotMatch(parseSayInRequest(said)?.answer ?? "", /1\. /, said);
+});

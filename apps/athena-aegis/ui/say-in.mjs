@@ -32,7 +32,7 @@ const BETTER = { "fr Good morning": ["Bonjour", "bohn-ZHOOR"] };
 const phrase = (entry, code) => BETTER[`${code} ${entry.means}`] ?? entry.of(code);
 const ALSO = {
   "Hello": "hi|hey|hello there|hi there", "Goodbye": "bye|bye bye|good bye", "How are you?": "how are you doing|hows it going", "Good evening": "", "See you tomorrow": "", "Thank you": "thanks|thx|ty", "You're welcome": "your welcome", "I'm sorry": "sorry|i am sorry|im so sorry", "Excuse me": "pardon|pardon me", "No problem": "",
-  "What is your name?": "whats your name", "Nice to meet you": "pleased to meet you", "Where are you from?": "", "A hundred": "100|hundred|one hundred", "One": "1", "Two": "2", "Three": "3", "Five": "5", "Ten": "10",
+  "What is your name?": "whats your name", "Nice to meet you": "pleased to meet you", "Where are you from?": "", "A hundred": "100|hundred|one hundred", "One": "1", "Two": "2", "Three": "3", "Four": "4", "Five": "5", "Six": "6", "Seven": "7", "Eight": "8", "Nine": "9", "Ten": "10",
   "A coffee, please": "coffee please|one coffee please|can i have a coffee|can i have a coffee please", "Water, please": "a water please|can i have some water|can i have water please|some water please", "The menu, please": "menu please|can i see the menu|can i have the menu|can i have the menu please", "I am a vegetarian": "im vegetarian|im a vegetarian|i am vegetarian", "It is delicious": "delicious|its delicious|that was delicious|this is delicious", "The bill, please": "the check please|check please|bill please|can i have the bill|can i have the check|can i have the bill please|can i have the check please",
   "Where is the station?": "wheres the station|where is the train station|wheres the train station", "Where is the toilet?": "where is the bathroom|wheres the bathroom|wheres the toilet|where is the restroom|wheres the restroom|where are the toilets|where are the restrooms|where is the washroom", "On the left": "left|to the left", "On the right": "right|to the right", "Straight ahead": "straight on|go straight", "What time is it?": "what is the time|whats the time",
   "My mother": "my mom|my mum", "My father": "my dad", "How much is it?": "how much|how much is this|how much is that|how much does it cost|how much does this cost|how much does that cost", "It is too expensive": "too expensive|its too expensive|that is too expensive|thats too expensive", "Do you take cards?": "do you take credit cards|do you accept credit cards|can i pay by card|can i pay with card", "I am just looking": "im just looking", "I have a reservation": "", "What is the Wi-Fi password?": "whats the wifi password|what is the wifi password",
@@ -181,7 +181,7 @@ const WHICH = [
   [new RegExp(`^translate (?:the )?(?:${NAMES} )?(?:word |phrase )?(.{1,60}?)(?: from ${NAMES})?$`), 2, [1, 3]],
 ];
 /** Also written so in English, so on its own it says nothing. */
-const ENGLISH_TOO = /^(?:chat|no|beau|water|cent|cane|due|links|pardon|help|sim|um)$/;
+const ENGLISH_TOO = /^(?:six|chat|no|beau|water|cent|cane|due|links|pardon|help|sim|um)$/;
 /** What a phrase of another language means: {answer, words, code, sure}. `sure` is false when it could be an English word. */
 function meaning(text) {
   const raw = String(text ?? "").trim(), whole = given(raw);
@@ -204,8 +204,22 @@ function meansOf(words, only, asked) {
   return { answer: [`“${typed ? is : words[0].toUpperCase() + words.slice(1)}” is ${names} for ${means}.`, ...others, `${typed ? "Say it" : `Written *${is}*. Say it`}: *${sound}*`].join("\n\n"), words: is, code, sure: !!only || asked || !/^[a-z ']+$/.test(plain(words)) };
 }
 
+// "Count to ten in Spanish": one to ten, each with how to say it.
+const TEN = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"], UPTO = `(\\d{1,2}|${TEN.join("|").toLowerCase()})`;
+const COUNTS = [new RegExp(`^(?:(?:can you |how (?:do|would|can) (?:you|i|we) |how to |help me |lets |learn to )?count|counting|(?:show me |give me |what are |how (?:do|would) (?:you|i) say )?(?:the )?numbers)(?: (?:from )?(?:1|one))?(?: ?(?:up )?(?:to|through|thru|till|until|-) ?${UPTO})? in ${NAMES}$`),
+  new RegExp(`^(?:the )?${NAMES} numbers(?: (?:from )?(?:1|one) ?(?:to|through|thru|-) ?${UPTO})?$`), new RegExp(`^(?:show me |give me |what are |teach me )?(?:the )?numbers in ${NAMES}(?: from (?:1|one))? (?:to|through|thru|-) ?${UPTO}$`)];
+function counted(text) {
+  const raw = String(text ?? "").trim(); if (!raw || raw.length > 90 || /\n/.test(raw)) return null;
+  const said = plain(raw).replace(START, "").replace(END, "").replace(/'/g, ""), at = COUNTS.findIndex(form => form.test(said)); if (at < 0) return null;
+  const [, a, b] = COUNTS[at].exec(said), many = at ? b : a, { code, name } = tongue(at ? a : b), to = !many ? 10 : Number(many) || TEN.findIndex(each => each.toLowerCase() === many) + 1;
+  if (!code || to < 2 || to > 10) return null;
+  const rows = TEN.slice(0, to).map(each => phrase(byMeaning().get(key(each)), code));
+  return { answer: `In ${name}:\n\n${rows.map(([is, sound], i) => `${i + 1}. **${is}**, say *${sound}*`).join("\n")}`, words: rows.map(([is]) => is).join(code === "ja" || code === "zh" ? "、" : ", "), code };
+}
+
 /** The app's own answer, or null: {answer, words, code}. */
 export function parseSayInRequest(text, before = []) {
+  const count = counted(text); if (count) return count;
   const back = meaning(text); if (back?.sure) return back;
   const ask = asked(text, before), hit = ask && known(ask.words, ask.code);
   return hit ? { answer: told(hit, ask), words: hit.said, code: ask.code } : null;
