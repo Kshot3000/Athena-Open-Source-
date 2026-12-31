@@ -916,6 +916,14 @@ with nobody there (`data-alone`) the stars hold still and only she goes on. On
 a real PC with a 144 Hz screen the home screen at rest took 66 % of one
 processor core before, 44 % with the steps, and 19 % once nobody is there.
 
+An open sound card costs too, also in silence (SOUND-REST-1): 1.5 to 2 % of a
+core for as long as the app ran, from the first soft sound on. Her voice and
+the soft sounds let it go after 20 quiet seconds and take the same one back
+with the next word. A new page closes or suspends its `AudioContext` when it
+closes. A page that builds something slowly looks again, when that is ready,
+whether it is still open: World went on drawing its Earth behind the home screen
+when it had been closed while loading.
+
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
 - On a phone the cards of a group stand two in a row, with their picture, name
