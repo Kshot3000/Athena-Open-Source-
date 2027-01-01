@@ -1,0 +1,38 @@
+// OLYMPUS-3D-1 and WORLD-WAKES-1: the pictures of the mountain, and how the light of the orb runs out over it.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import test from "node:test";
+import { AWAKE, runOut } from "../ui/night.mjs";
+
+const at = path => new URL(`../${path}`, import.meta.url), text = path => readFileSync(at(path), "utf8");
+
+test("every picture the night asks for is here, and together they stay light", () => {
+  const names = [...text("ui/night.mjs").matchAll(/assets\/olympus\/([\w-]+\.webp)/g)].map(m => m[1]);
+  assert.deepEqual(names.sort(), ["olympus-crag.webp", "olympus-far.webp", "olympus-lights.webp", "olympus-rock.webp", "olympus-sea.webp"]);
+  const bytes = names.reduce((sum, name) => sum + statSync(at(`ui/assets/olympus/${name}`)).size, 0);
+  assert.ok(bytes < 1.6e6, `${bytes} bytes`);
+  assert.ok(existsSync(at("ui/assets/olympus/olympus-still.webp")));
+});
+
+test("the still pictures can be drawn again from the same code", () => {
+  const line = text("release/olympus/still.mjs").match(/code\.replace\("([^"]+)"/)[1];
+  assert.equal(text("ui/night.mjs").split(line).length, 2);
+});
+
+test("the light runs out once and then stays", () => {
+  let lit = 0;
+  for (let n = 0; n < 60; n++) lit = runOut(lit, .1);
+  assert.equal(lit, AWAKE);
+  assert.equal(runOut(0, .1, { seen: false }), AWAKE);
+});
+
+test("without her brain it waits, comes nearer with the download, and goes on when she wakes", () => {
+  const settle = (lit, how) => { for (let n = 0; n < 80; n++) lit = runOut(lit, .1, how); return lit; };
+  const none = settle(0, { brought: 0 }), half = settle(none, { brought: .5 }), all = settle(half, { brought: 1 });
+  assert.ok(none > 1 && none < half && half < all && all < 2.5);
+  const step = runOut(all, .1);
+  assert.ok(step > all && step < all + .11);
+  assert.equal(settle(all, {}), AWAKE);
+  // Her brain was taken away in Settings: the dark comes back slowly, not with a jump.
+  assert.ok(runOut(AWAKE, .1, { brought: 0 }) > AWAKE - .2);
+});
