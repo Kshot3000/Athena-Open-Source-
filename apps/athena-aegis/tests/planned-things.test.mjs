@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { foodThing, foodThings } from "../ui/food-things.mjs";
-import { dressAnswer, paidThing, plannedThings, thingFor, toldThing } from "../ui/planned-things.mjs";
+import { dressAnswer, movedThing, paidThing, plannedThings, sortThing, spentThing, thingFor, todoThing, toldThing } from "../ui/planned-things.mjs";
 
 const at = path => new URL(`../ui/assets/${path}`, import.meta.url), thing = words => thingFor(words).replace(/^\.\/assets\/|\.webp$/g, "");
 
@@ -69,4 +69,11 @@ test("FOOD-3D-1: an ingredient is known in six languages, by its longest words, 
   for (const [thing, lines] of Object.entries(want)) for (const line of lines) assert.equal(foodThing(line), `./assets/food/${thing}.webp`, line);
   for (const line of ["painkillers", "school shoes", "a cool jacket", "Dinner with Sam", "garage sale", ""]) assert.equal(foodThing(line), "", line);
   assert.equal(foodThing("asparagus"), "./assets/shelves/produce.webp"); assert.equal(foodThing("asparagus", false), "");
+});
+
+test("SPENT-3D-1: what money went to, what was done and what is left to do have their thing", () => {
+  for (const [words, thing] of [["gas", "map/fuel"], ["lunch", "plan/plate"], ["eating out", "plan/plate"], ["coffee", "food/coffee"], ["electric bill", "house/power"], ["shoes", "toys/shoe"], ["groceries", "shelves/produce"], ["movie tickets", "plan/ticket"], ["pizza", "food/pizza"], ["Uber", "plan/car"], ["a thingamajig", "map/bag"]]) assert.match(spentThing(words), new RegExp(`/${thing}\\.webp$`), `${words}: ${spentThing(words)}`);
+  assert.equal(spentThing("funeral flowers"), ""); assert.match(movedThing("running"), /shoe/); assert.match(movedThing("yoga"), /exercise/);
+  for (const sort of ["Food", "Getting around", "Home and bills", "Health", "Fun and gifts", "Clothes", "Other"]) assert.ok(existsSync(new URL(`../ui/${sortThing(sort).slice(2)}`, import.meta.url)), sort);
+  assert.match(todoThing("call the plumber"), /remind-call/); assert.match(todoThing("buy milk"), /milk|produce/); assert.equal(todoThing("think about it"), "");
 });
