@@ -51,7 +51,7 @@ export const MOVIE_CANNOT = `That I can't do to a video. I can ${CAN}. For more 
 /** What she does with the video once it is chosen. */
 function promise({ do: what, value, by }) {
   if (what === "turn") return "I turn it"; if (what === "speed") return (value ?? by) < 1 ? "I slow it down" : "I speed it up"; if (what === "sound") return "I take its sound out"; if (what === "shape") return `I make it ${value}`;
-  if (what === "limit") return `I keep the finished file under ${value || 20} MB`; return what === "both" ? "I do that right away" : "I cut it right away";
+  if (what === "limit") return value === 0 ? "I leave the file as large as it needs to be" : `I keep the finished file under ${value || 20} MB`; return what === "both" ? "I do that right away" : "I cut it right away";
 }
 export const movieAnswer = (wish, missing) => wish.focus === "cannot" ? (/^Editing/.test(missing) ? `I can't do that to a video. In Athena on a Windows PC I can ${CAN}.` : MOVIE_CANNOT) : missing.replace(/^She needs her/, "I need my") || (wish.next ? `Choose your video, and ${promise(wish.next)}.` : "") || {
   join: "Choose your videos, and I put them together in the order you like.", music: "Choose the video first, then the music. I turn it down while I speak and let it end softly.",

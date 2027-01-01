@@ -137,7 +137,7 @@ export function createMovieView(root, host) {
     if (what === "speed") { change(paced(cut, value ?? cut.speed * by)); prior = was; const now = cuts[at].speed, long = moment(longOf(cuts[at])); return now === 1 ? `It plays at its normal speed and is ${long} long.` : `It plays at ${now}× speed now and is ${long} long.`; }
     if (what === "limit") {
       if (value === 0) { limit = 0; changed(); prior = was; return "The file can be as large as it needs to be."; }
-      const next = value ?? (limit ? LIMITS.filter(mb => mb < limit).at(-1) : 20); if (!next) return "It stays under 10 MB already. Say a size if it has to be smaller, like “under 5 MB”."; if (next > LARGEST) return `The largest I can promise is under ${LARGEST} MB.`;
+      const next = value ?? (limit ? LIMITS.filter(mb => mb < limit).at(-1) : 20); if (!next) return `It stays under ${limit} MB already. Say a size if it has to be smaller, like “under 3 MB”.`; if (next > LARGEST) return `The largest I can promise is under ${LARGEST} MB.`;
       limit = next; changed(); prior = was; return `The finished file stays under ${next} MB. Say “make it” when you are ready.`;
     }
     if (what === "middle") return "Tell me from when to when, like “cut out 0:10 to 0:20”.";
