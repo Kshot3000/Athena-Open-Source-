@@ -11,7 +11,7 @@
  * follow-up searches of hers comes on top (followUps in jobs.mjs).
  */
 import { gateToolCall } from "./tool-layer.mjs";
-import { pickPassages } from "./document-passages.mjs";
+import { pickPassages, readyWords } from "./document-passages.mjs";
 import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
@@ -83,7 +83,7 @@ export function createJobRunner(host, jobs = []) {
     live(job, run);
     const opened = chosen.map((hit, i) => ({ hit, page: pages[i] })).filter(each => each.page?.text).slice(0, JOB_LIMITS.pagesPerPart);
     const budget = Math.floor(host.room() / Math.max(1, opened.length + 1));
-    const found = [];
+    const found = []; await readyWords();
     for (const { hit, page } of opened) {
       const doc = { parts: [{ page: null, heading: "", text: page.text }], unread: [], partial: false };
       const { text } = pickPassages(doc, `${part.question} ${part.search}`, { budget });

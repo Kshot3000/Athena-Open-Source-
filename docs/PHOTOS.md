@@ -40,8 +40,7 @@ the arrows move the mark, Enter taps and Escape goes back to the photo.
 - `ui/cut-source.mjs` reads the words, `ui/cut-out.mjs` draws.
 - Limits: the model works at 512 pixels, so fine hair and thin straps get a
   soft or missing edge, and small things far away may not be found. The picture
-  is at most 2,560 pixels on its long side, and a photo from the chat about one
-  megapixel. A child's profile does not have Photos, so not this either.
+  is at most 2,560 pixels on its long side. A child's profile does not have Photos, so not this either.
 - `node tests/cut-out-browser.mjs` drives the page with the real model.
   In Chromium on Linux with four processor cores the first tap, loading
   included, took under a second. Not yet seen on Windows or a real phone.
@@ -181,6 +180,13 @@ the text" opens that one; "read the text" stays a question to her.
   stay rows, two columns are read one after the other, and a page that leans,
   lies on its side or upside down is turned. `ui/text-source.mjs` reads the
   words, `ui/text-reader.mjs` talks to the worker.
+- A screenshot of a whole chat is far longer than wide. It is read in pieces that
+  overlap, each line once (`pieces` in `ui/read-text.mjs`). Attached to the chat,
+  such a picture is too small for her eyes, so its writing is read first and she
+  is given it beside the picture (`needsWords` in `ui/photo-ask.mjs`). A
+  question typed meanwhile waits. 40 lines take about 11 seconds in the container.
+- A page opened from the chat with "make a poster of this photo", "copy the text"
+  and the like takes the photo's own file, not the small copy she looks at.
 - The same reader reads the scanned pages of a PDF ([DOCUMENTS.md](DOCUMENTS.md)).
 - Limits: the Latin alphabet only, so no Greek, Russian, Arabic, Chinese or
   Japanese. The upside-down "¡" is left out. Handwriting is mostly beyond it.

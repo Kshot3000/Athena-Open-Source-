@@ -9,6 +9,7 @@
  * READ-TEXT-1: a scanned page is a picture. Where the caller hands over a
  * reader (ui/text-reader.mjs), such pages are drawn and read by it.
  */
+import { readyWords } from "./document-passages.mjs";
 import { NOT_READ, decodeText, fileKind, otherFile, rtfText } from "./document-source.mjs";
 
 export const DOCUMENT_LIMITS = Object.freeze({ bytes: 25 * 1024 * 1024, pages: 500, chars: 2_000_000, unzipped: 30 * 1024 * 1024, ms: 60_000, scans: 60 });
@@ -31,6 +32,7 @@ const tidy = text => text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\
 export async function readDocument(name, bytes, options = {}) {
   if (!bytes?.length) throw new Error("This file is empty.");
   if (bytes.length > DOCUMENT_LIMITS.bytes) throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
+  await readyWords();
   const kind = fileKind(bytes);
   if (kind === "ole") throw new Error(otherFile(/\.docx?$/i.test(name) ? "" : name) || "This is an old .doc file, or a Word file with a password. Open it in Word, remove any password and save it as .docx.");
   const read = kind === "pdf" ? await readPdf(bytes, options) : kind === "zip" ? await readWord(bytes, name) : readPlain(name, bytes, kind);
@@ -95,6 +97,7 @@ async function pdfPages(pdfjs, worker, bytes, onPage, scans) {
     if (/[\p{L}\p{N}]/u.test(text) && !scrambled(text)) { parts.push({ page: number, heading: "", text }); chars += text.length; }
     else unread.push(number);
   }
+  withoutRunningHeads(parts);
   const scanned = scans && unread.length ? await readScans(pdf, scans, parts, unread) : [];
   return { kind: "pdf", total: pdf.numPages, parts, unread, scanned, partial: number <= pdf.numPages };
 }
@@ -147,6 +150,15 @@ export function scrambled(text) {
   return shares.filter(share => share > .02).length >= 4;
 }
 
+/** "ACME Handbook, page 12 of 200" stands on every page. It stays on the first one only, so that it takes no room and no question finds it. */
+export function withoutRunningHeads(parts) {
+  if (parts.length < 5) return parts;
+  // Only the edges of a page, and no line with an amount: those of a statement are all alike.
+  const key = line => { const text = line.trim(); return !text || text.length > 120 || /\d[.,]\d\d\b/.test(text) ? "" : /^\W*\d+\W*$|\b(?:page|seite|p[aá]gina|pagina|pag|p)\b\.? ?\d+/i.test(text) ? text.replace(/\d+/g, "#") : text; }, edge = (at, count) => at < 6 || at >= count - 6;
+  const times = new Map(); for (const { text } of parts) { const lines = text.split("\n"); for (const name of new Set(lines.filter((_, at) => edge(at, lines.length)).map(key))) if (name) times.set(name, (times.get(name) ?? 0) + 1); }
+  parts.forEach((part, at) => { if (!at) return; const lines = part.text.split("\n"), text = lines.filter((line, nr) => !edge(nr, lines.length) || (times.get(key(line)) ?? 0) < Math.max(4, parts.length * .6)).join("\n").replace(/\n{3,}/g, "\n\n").trim(); if (/[\p{L}\p{N}]/u.test(text)) part.text = text; });
+  return parts;
+}
 /** Lines as printed, with a blank line where the page leaves a gap. */
 function pageLines(items) {
   let out = "", last = null;

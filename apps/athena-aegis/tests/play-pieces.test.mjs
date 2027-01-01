@@ -149,3 +149,17 @@ test("FILES-3D-1: every kind of file she finds on the PC has its thing", async (
   assert.equal(kinds.size, 11); assert.equal(fileSign("a.txt").family, "other");
   for (const kind of kinds) { const file = css.match(new RegExp(`\\[data-family=${kind}\\] \\{--thing:url\\("\\./([^"]+)"`))?.[1]; assert.ok(file || kind === "other", kind); if (file) assert.ok(statSync(at(`ui/${file}`)).size < 14_000, file); }
 });
+test("WEATHER-3D-1: every sky a report can name has its picture, by day and by night", async () => {
+  const draw = read("ui/now-draw.mjs"), feeds = read("ui/now-feeds.mjs"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/weather")).map(file => file.replace(".webp", "")), { skyFor } = await import("../ui/now-feeds.mjs");
+  const known = [...draw.match(/const MARKS = new Set\(\[(.+?)\]/)[1].matchAll(/"(\w+)"/g)].map(([, name]) => name); assert.deepEqual([...known].sort(), there.sort());
+  for (let code = 0; code < 100; code++) assert.ok(known.includes(skyFor(code).icon), String(code)); assert.match(feeds, /export const skyFor/);
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef sky_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/weather/${name}.webp`)).size < 12_000, name); }
+});
+test("NOW-3D-1: every subject and every league of Right now has its thing", async () => {
+  const draw = read("ui/now-draw.mjs"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/now")).map(file => file.replace(".webp", "")), { LEAGUES, NEWS_TOPICS } = await import("../ui/now-ask.mjs");
+  const table = name => Object.fromEntries([...draw.match(new RegExp(`const ${name} = \\{(.+?)\\};`))[1].matchAll(/(\w+): "(\w+)"/g)].map(([, key, value]) => [key, value])), balls = table("BALLS"), about = table("ABOUT");
+  for (const { id } of LEAGUES) assert.ok(balls[id], id); for (const id of NEWS_TOPICS) assert.ok(about[id], id);
+  const signs = ["map", "world", "atom"]; for (const name of signs) assert.ok(statSync(at(`ui/assets/signs/${name}.webp`)).size > 0, name);
+  assert.deepEqual([...new Set([...Object.values(balls), ...Object.values(about)])].filter(name => !signs.includes(name)).sort(), there.sort());
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef now_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/now/${name}.webp`)).size < 12_000, name); }
+});

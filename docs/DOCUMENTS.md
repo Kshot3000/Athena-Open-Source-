@@ -23,14 +23,46 @@ lease?"
    letters, as Excel writes a CSV. WordPad files (.rtf) lose their codes
    (`decodeText` and `rtfText` in `ui/document-source.mjs`; the same in
    `decode_text`, `src-tauri/src/agent_tools.rs`).
-2. `ui/document-passages.mjs` picks what the question needs. A short document
-   is sent whole. In a longer one, passages that share words with the question
-   are chosen, up to 9,000 bytes on a PC and less on a small phone. "Summarize
-   this" takes the start and places spread through the rest.
+   Lines that stand at the edge of every page, such as a letterhead, are kept
+   once (`withoutRunningHeads`); a line with an amount always stays.
+2. `ui/document-passages.mjs` picks what the question needs, up to 9,000 bytes on
+   a PC and less on a small phone. A short document is sent whole. "Summarize
+   this" takes the start, places spread through the rest, and the titles in it
+   with their pages.
 3. Each chosen passage passes the Aegis screens for hidden instructions and
    secrets. One that fails is left out, and the answer says how many were.
 4. Files in shared folders come through `tool_read_document`, which has the
    same folder and name checks as every other read.
+
+## Finding the right page (ASK-PAPER-1)
+
+People ask "can I have a dog?"; the lease says "animals". Two things together
+find the place:
+
+- **Words.** The words of the question, and the words papers use for them
+  (`ui/everyday-words.mjs`: dog and animal, quit and resign). The latter count
+  for less, and a title that fits lifts what stands below it.
+- **Meaning.** The small model that also serves her [memory](MEMORY.md) reads the
+  document in the background after it is attached (`learnPaper` in `ui/app.js`).
+  Until it is done, or where it is missing, the words do it alone.
+
+"What does the last page say?", "page 12", "chapter 3", "section 4.2": that is
+what she reads (`pointedAt`). Measured on 32 questions about papers that were
+not used to build it: the right passage was among those chosen for 24 before,
+28 with the words, 31 with both. `tests/everyday/papers.mjs` has the questions.
+These are made-up papers in English, and it is the choice of passages that was
+measured, not the answers of her model.
+
+## A bank or card statement as a PDF
+
+Its payments are read into lines and go the way of an Excel file: "how much did
+I spend at Starbucks?", "what came in?", "the biggest payment?". The rules are in
+`ui/statement-read.mjs`: whether money went out or in comes from the running
+balance, a sign, CR or DR, or the heading above it. Where the sum of the lines is
+not printed in the PDF itself, the answer says how many payments were read and
+to check it. What the lines do not know goes to her model. Made-up statements
+in five layouts were tried, none from a real bank. Tests:
+`tests/paper-ask.test.mjs`, in the page `tests/paper-ask-browser.mjs`.
 
 ## Excel and CSV files: figures over every row (TABLE-ASK-1)
 
@@ -75,7 +107,10 @@ message of your own. Tests: `tests/files-as-they-are.test.mjs`.
   [PHOTOS.md](PHOTOS.md#copying-the-text-read-text-1), up to 60 pages, or 10 when she opens the file from a
   shared folder herself. **Stop reading** keeps what was read. Under the answer
   stands which pages came from pictures, because a letter or number can be wrong.
-- Matching is by words, so a question in very different words can miss.
+- The everyday words are English. In other languages the words of the question
+  and the meaning model do it, which was not measured.
+- "Section 5" is not found by number in a Word file whose numbers Word itself
+  counts, because they are not in its text.
 - A summary of a long document covers parts of it, and says so.
 - 25 MB and 500 pages. No passwords, old .doc or .xls files or slides.
 - `search_files` does not look inside PDF or Word files, and says so.
