@@ -2,7 +2,7 @@
 .words {background:radial-gradient(ellipse 60% 60% at 26% 46%,var(--a-glow),var(--a-night))}
 .words :is(h2,h3,li):focus {outline:none}
 .words [hidden] {display:none!important}
-.words:is([open],.leaving) {display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:var(--view-gap) var(--view-gap) 0;overflow:hidden}
+.words:is([open],.leaving) {display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);padding:var(--view-gap) var(--view-gap) 0;overflow:hidden}
 dialog.pulse.words .pulse-bar {position:relative;inset:auto;z-index:5}
 .words[data-stage=start] .word-read,.words[data-stage=read] .word-start {display:none}
 .word-start,.word-read {min-height:0;overflow-y:auto;padding-bottom:max(var(--view-gap),env(safe-area-inset-bottom))}

@@ -95,6 +95,7 @@ dialog.pulse.beats .bt-styles button {min-height:calc(54*var(--a-px));padding:ca
  .bt-acts [data-bt=save] {grid-column:auto}
  .bt-acts {grid-template-columns:repeat(6,1fr)}
  .bt-acts button {grid-column:span 2!important}
+ dialog.pulse.beats .bt-acts button:not(.bt-gold) {padding:0 calc(4*var(--a-px));font-size:var(--a-type-small);hyphens:auto}
  .bt-acts .bt-gold {grid-column:1/-1!important}
 }
 /* LOW-1: see view-frame.css. What to choose from comes before the picture, and the squares are scrolled under the bar, never over it. */

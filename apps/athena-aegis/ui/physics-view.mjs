@@ -147,10 +147,11 @@ export function createPhysics(root, host) {
     const left = rows ? 0 : ui.toys.offsetWidth, right = rows ? 0 : ui.gravity.offsetWidth; root.style.setProperty("--physics-side", `${(left - right) / 2}px`); root.style.setProperty("--physics-lists", `${left + right}px`);
     picture.setFree({ top: 104, bottom: foot + low, left, right: right * 0.85 });
   }
-  new ResizeObserver(room).observe(root); addEventListener("resize", room);
+  // The buttons too: in a longer language they take another row, and covered the one with the planets.
+  const sized = new ResizeObserver(room); for (const part of [root, root.querySelector(".pulse-foot"), ui.toys, ui.gravity]) sized.observe(part); addEventListener("resize", room);
   async function wake() {
     if (!picture && !failed) { loading ??= takeBack(ui.canvas).then(() => createPhysicsScene(ui.canvas, { phone: host.phone })); try { picture = await loading; } catch { failed = true; root.dataset.scene = "off"; say("This device could not draw the playground."); return false; } }
-    if (!picture || !root.open) return false; room(); return true;
+    if (!picture || !root.open) return false; room(); requestAnimationFrame(room); return true; // Once more when the buttons of this thing stand.
   }
   /** Open on a request from parsePhysicsRequest; returns the words that stay
    * in the conversation. */
