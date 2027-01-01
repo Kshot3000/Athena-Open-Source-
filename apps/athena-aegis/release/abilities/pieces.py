@@ -24,7 +24,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else _steps(im) if file.stem in ("book", "bound") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -187,6 +187,45 @@ def lip():
     for s_ in (-1, 1): box((.11, .05, .20), GOLD, (s_ * 1.62, -.17, .03), bevel=.022); ball(.030, GOLD, (s_ * 1.62, -.20, -.02))
 
 
+# ---- Beat maker and Score keeper (PADS-3D-1) ----
+@piece(2.0, 200)
+def pad():
+    """A rubber key of a drum machine. Only shade and light, as a book is: the page lays its color under it, and keeps its corners (border-image)."""
+    m, t, b = kit._principled("cloth-rubber", Roughness=.34, Coat_Weight=.5, Coat_Roughness=.22); b.inputs["Base Color"].default_value = (.5, .5, .5, 1)
+    plate(1.92, 1.92, m, deep=.50, round_=.34, edge=.17)
+
+@piece(4.0, 900)
+def deck():
+    """The case the pads sit in: dark metal, a gold line, a screw in each corner."""
+    plate(3.98, 2.46, paint("#16305f", .36, .35, .03, .55), deep=.16, round_=.15, edge=.06); plate(3.66, 2.14, paint("#050d1f", .6, .2), (0, -.045, 0), deep=.09, round_=.08, edge=.02)
+    line([(x, -.092, z) for x, z in ((-1.835, -1.075), (1.835, -1.075), (1.835, 1.075), (-1.835, 1.075))], .010, GOLD, closed=True, smooth=False)
+    for x in (-1.91, 1.91):
+        for z in (-1.15, 1.15): ball(.036, GOLD, (x, -.08, z), (1, .6, 1))
+
+@piece(2.3, 420)
+def cup():
+    """What the winner gets."""
+    g = paint("#ffbf45", .22, .6, .16, .62); parts = [lathe([(0, 0), (.44, 0), (.44, .10), (.36, .13), (.34, .30), (0, .30)], MARBLE, (0, 0, -1.08)), ring(.44, .018, g, (0, 0, -.97), (0, 0, 0))]
+    parts.append(lathe([(0, 0), (.26, 0), (.26, .05), (.10, .11), (.065, .20), (.062, .34), (.15, .43), (.38, .60), (.53, .86), (.58, 1.14), (.61, 1.22), (.565, 1.22), (.53, 1.10), (.46, .86), (.20, .58), (0, .52)], g, (0, 0, -.78))); parts.append(ring(.36, .016, g, (0, 0, -.20), (0, 0, 0)))
+    parts += [line([(s_ * .56, 0, .33), (s_ * .88, 0, .33), (s_ * .90, 0, .02), (s_ * .70, 0, -.14), (s_ * .42, 0, -.16)], .044, g) for s_ in (-1, 1)]; group(parts, (0, 0, .05), (16, 0, 0))
+
+
+def _medal(metal, n):
+    disc(.94, .13, metal, bevel=.05); ring(.80, .035, metal, (0, -.07, 0)); text(n, 1.02, paint("#1a2444", .4, .5), (0, -.10, -.02), deep=.09, bevel=.02)
+
+@piece(2.0, 160)
+def first():
+    _medal(paint("#ffc04d", .26, .7, .20, .5), "1")
+
+@piece(2.0, 160)
+def second():
+    _medal(paint("#dfe8f4", .24, .7, .12, .45), "2")
+
+@piece(2.0, 160)
+def third():
+    _medal(paint("#d27a3c", .28, .7, .14, .5), "3")
+
+
 # ---- Books (BOOKS-3D-1) ----
 # A book stands on its ledge, drawn as furniture makers draw: its front is a true 2 x 3, and what lies behind is moved up and to the right, so a cover lies exactly on it.
 BACK = (.34, .30)
@@ -269,4 +308,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "lip": .28 / 4}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

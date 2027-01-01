@@ -766,7 +766,7 @@ pictures look like one set.
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
 things seen straight from the front (`release/abilities/pieces.py`, packed into
-`ui/assets/play`, all twenty-four together under 420 KB):
+`ui/assets/play`, all thirty together under 480 KB):
 
 - Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
   elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
@@ -794,6 +794,18 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Sheet music is paper on a music stand (PAPER-3D-1): `desk` is stretched by `border-image`,
   which keeps its edges, and `lip` lies in front of the sheet. Ink is dark there, so a note
   that sounds turns red with lamp light round it, never gold.
+- The Beat maker has rubber pads in a metal case (PADS-3D-1). A `pad` holds only shade and
+  light, as a book does; the color under it is the lamp in it. `pad` and `deck` keep their
+  corners through `border-image`, so a pad may have any shape.
+- The Score keeper gives medals (`first`, `second`, `third`) by place, the same one for the
+  same points, and a `cup` at the end.
+- A flash card is paper in front and blue with a gold frame behind, drawn in CSS, and lies on
+  the cards that are left (`data-pile`).
+- The Jigsaw lies on `desk` too (JIGSAW-3D-1). `well()` lets the felt and the tray into the
+  wood and `side()` makes a piece thick; the sides of all that hang together are drawn before
+  their pictures, or an edge would show between two joined pieces.
+- The Family tree has enamel cards and marbles on the page only (TREE-3D-1): a saved picture
+  cannot reach those gradients, so `NIGHT` in `ui/family-chart.mjs` keeps plain colors.
 
 ## The first minute (WELCOME-1)
 

@@ -5,14 +5,14 @@ import test from "node:test";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
+const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
 
 test("every piece a game asks for is there, small, and has its scene", () => {
-  const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king"), scenes = read("release/abilities/pieces.py");
+  const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king", "first", "second", "third"), scenes = read("release/abilities/pieces.py");
   assert.deepEqual([...new Set(asked)].sort(), files.map(file => file.replace(".webp", "")).sort());
   for (const name of asked) assert.match(scenes, new RegExp(`@piece\\([^)]*\\)\\ndef ${name}\\(`), name);
   for (const file of files) assert.ok(statSync(at(`ui/assets/play/${file}`)).size < (/^bo(ok|und)\./.test(file) ? 100_000 : 60_000), file);
-  assert.ok(files.reduce((all, file) => all + statSync(at(`ui/assets/play/${file}`)).size, 0) < 420_000);
+  assert.ok(files.reduce((all, file) => all + statSync(at(`ui/assets/play/${file}`)).size, 0) < 520_000);
 });
 
 test("the three marks differ by more than color: each has a marble of its own, and so has a letter not yet tried", () => {
@@ -54,4 +54,9 @@ test("ink on the sheet on the music stand is dark enough to read", () => {
   const css = read("ui/songbook.css"), light = code => { const [r, g, b] = [1, 3, 5].map(at => parseInt(code.slice(at, at + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
   const inks = [/\.sb-scroll \{[^}]*[;{]color:(#\w{6})/, /\.sb-head h3 \{[^}]*color:(#\w{6})/, /\.sb-head p \{color:(#\w{6})/, /\.abcjs-chord \{fill:(#\w{6})/, /\.abcjs-lyric \{fill:(#\w{6})/, /\.sb-letter \{[^}]*fill:(#\w{6})/, /\.sb-now :is\(path,text\) \{fill:(#\w{6})/].map(rule => css.match(rule)[1]);
   for (const ink of inks) assert.ok((light("#dccaa2") + .05) / (light(ink) + .05) >= 3.9 && (light("#f8f0de") + .05) / (light(ink) + .05) >= 4.5, ink);
+});
+
+test("a saved family tree needs no paint from the page", () => {
+  const chart = read("ui/family-chart.mjs"), css = read("ui/family.css"); for (const name of ["NIGHT", "PAPER"]) assert.doesNotMatch(chart.match(new RegExp(`export const ${name} = [^\\n]+`))[0], /url\(/, name);
+  for (const [, id] of css.matchAll(/fill:url\(#([\w-]+)\)/g)) assert.match(chart, new RegExp(`"${id}"`), id);
 });

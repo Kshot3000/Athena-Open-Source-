@@ -18,7 +18,8 @@ dialog.pulse.beats .pulse-bar {grid-area:bar;position:relative;inset:auto;justif
 dialog.pulse.beats :is(.bt-tools,.bt-chips,.bt-under) button {padding:0 calc(15*var(--a-px));white-space:nowrap}
 
 /* One colour for the drums, one each for the bass, the chords and the tune. */
-.bt-grid {--drum:#8fe0ff;--bass:#f1cc74;--chords:#c7b2ff;--tune:#8fe3b8;display:grid;gap:calc(6*var(--a-px));user-select:none;-webkit-user-select:none}
+/* PADS-3D-1: rubber pads in a metal case (release/abilities/pieces.py, `pad` and `deck`). A pad holds no color; what lies under it lights it. */
+.bt-grid {box-sizing:border-box;border:calc(26*var(--a-px)) solid #0000;border-image:url("./assets/play/deck.webp") 44 fill/calc(24*var(--a-px)) stretch;--drum:#8fe0ff;--bass:#f1cc74;--chords:#c7b2ff;--tune:#8fe3b8;display:grid;gap:calc(6*var(--a-px));user-select:none;-webkit-user-select:none}
 .bt-line {--tone:var(--drum);display:grid;grid-template-columns:calc(92*var(--a-px)) repeat(16,minmax(0,1fr));gap:calc(6*var(--a-px));align-items:stretch}
 .bt-line[data-tone=bass] {--tone:var(--bass)}
 .bt-line[data-tone=chords] {--tone:var(--chords)}
@@ -27,13 +28,13 @@ dialog.pulse.beats .bt-line .bt-head {justify-content:flex-start;text-align:star
 dialog.pulse.beats .bt-line .bt-head:hover:not(:disabled) {border-color:var(--a-line-strong)}
 dialog.pulse.beats .bt-head:disabled {opacity:1;color:var(--a-ink-2);cursor:default}
 dialog.pulse.beats .bt-line[data-off] .bt-head {color:var(--a-ink-2);text-decoration:line-through}
-dialog.pulse.beats .bt-cell {box-sizing:border-box;min-width:0;min-height:var(--a-tap);background-image:none;box-shadow:none;height:clamp(44px,6.5vh,calc(58*var(--a-px)));margin:0;padding:0;border:1px solid #9cc8ff1f;border-radius:calc(8*var(--a-px));background:#12284cb8;cursor:pointer;touch-action:pan-y;transition:background-color .12s,border-color .12s}
+dialog.pulse.beats .bt-cell {box-sizing:border-box;min-width:0;min-height:var(--a-tap);background-image:none;box-shadow:none;height:clamp(44px,6.5vh,calc(58*var(--a-px)));margin:0;padding:0;border:calc(11*var(--a-px)) solid #0000;border-image:url("./assets/play/pad.webp") 64 fill/calc(11*var(--a-px)) stretch;border-radius:calc(9*var(--a-px));background:#1b335c border-box;cursor:pointer;touch-action:pan-y;transition:background-color .12s,border-color .12s}
 /* Each group of four stands out, so the beat can be counted. */
-dialog.pulse.beats .bt-cell:is([data-step="0"],[data-step="1"],[data-step="2"],[data-step="3"],[data-step="8"],[data-step="9"],[data-step="10"],[data-step="11"]) {background:#1c3a68c4}
-dialog.pulse.beats .bt-cell:hover {border-color:color-mix(in srgb,var(--tone) 70%,transparent)}
-dialog.pulse.beats .bt-cell[data-now] {border-color:#d6f3ff8c;background:#2c5288}
-dialog.pulse.beats .bt-line .bt-cell[aria-pressed=true] {border-color:var(--tone);background:linear-gradient(color-mix(in srgb,var(--tone) 88%,white),color-mix(in srgb,var(--tone) 72%,#0b1e40))}
-dialog.pulse.beats .bt-line .bt-cell[aria-pressed=true][data-now] {background:#fff;border-color:#fff;outline:calc(3*var(--a-px)) solid color-mix(in srgb,var(--tone) 55%,transparent)}
+dialog.pulse.beats .bt-cell:is([data-step="0"],[data-step="1"],[data-step="2"],[data-step="3"],[data-step="8"],[data-step="9"],[data-step="10"],[data-step="11"]) {background:#2c4f8a border-box}
+dialog.pulse.beats .bt-cell:hover {background:color-mix(in srgb,var(--tone) 34%,#1f3c6b) border-box}
+dialog.pulse.beats .bt-cell[data-now] {background:#4a78bd border-box}
+dialog.pulse.beats .bt-line .bt-cell[aria-pressed=true] {background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--tone) 40%,white),var(--tone) 52%,color-mix(in srgb,var(--tone) 74%,#123)) border-box var(--tone);outline:calc(2*var(--a-px)) solid color-mix(in srgb,var(--tone) 34%,transparent)}
+dialog.pulse.beats .bt-line .bt-cell[aria-pressed=true][data-now] {background:#fff border-box;outline:calc(3*var(--a-px)) solid color-mix(in srgb,var(--tone) 55%,transparent)}
 .bt-cell:focus-visible {outline:2px solid var(--a-gold);outline-offset:2px}
 .bt-line[data-off] .bt-cell,.bt-grid[data-off] .bt-cell {opacity:.38}
 .bt-under {display:flex;align-items:center;gap:calc(14*var(--a-px));min-height:calc(24*var(--a-px))}
@@ -80,12 +81,12 @@ dialog.pulse.beats .bt-styles button {min-height:calc(54*var(--a-px));padding:ca
  .bt-setup {grid-area:main/main/acts/main;overflow:visible}
  .bt-styles {grid-template-columns:1fr 1fr}
  .bt-main {grid-template-rows:auto auto auto auto;min-height:auto}
- .bt-top {height:calc(52*var(--a-px))}
+ .bt-top {height:calc(40*var(--a-px))}
  .bt-halves {display:flex;order:3;width:100%}
  dialog.pulse.beats .bt-halves button {flex:1}
  .bt-halves button[data-now] {box-shadow:inset 0 -3px var(--a-light)}
  .bt-line {grid-template-columns:calc(70*var(--a-px)) repeat(8,minmax(0,1fr));gap:calc(4*var(--a-px))}
- .bt-grid {gap:calc(4*var(--a-px))}
+ .bt-grid {gap:calc(4*var(--a-px));border-width:calc(9*var(--a-px));border-image-width:calc(9*var(--a-px))}
  dialog.pulse.beats .bt-line .bt-head {padding:0 calc(2*var(--a-px))}
  dialog.pulse.beats :is(.bt-grid[data-half="0"] .bt-cell[data-half="1"],.bt-grid[data-half="1"] .bt-cell[data-half="0"]) {display:none}
  dialog.pulse.beats .bt-cell {height:44px}

@@ -49,7 +49,7 @@ const FORMS = [
   ["count", new RegExp(`^(?<name>\\D+?)(?:,|:) (?<many>${FIGURE}) (?<what>\\p{L}+s) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "iu")],
   ["sum", new RegExp(`^(?<cash>\\d[\\d.,]*) for (?<what>\\D+)$`, "i")],
   ["sum", new RegExp(`^(?<what>.+?)(?:,|:| -)?(?: (?:for|at|is|was|costs?))? (?<cash>${CASH})(?<per>${PER})?$`, "i")],
-  ["sum", /^(?<what>\D*(?<!\b(?:room|number|no\.?|apartment|apt|unit|suite|lot|model|building|order|job|route|highway|the|in|of|on|for))),? (?<cash>(?!(?:19|20)\d\d$)\d[\d,]*\d(?:\.\d\d)?)$/i],
+  ["sum", /^(?<what>\D*(?<!\b(?:rooms?|numbers?|no\.?|apartments?|apts?|units?|suites?|lots?|models?|buildings?|orders?|jobs?|route|highway|the|in|of|on|for))),? (?<cash>(?!(?:19|20)\d\d$)\d[\d,]*\d(?:\.\d\d)?)$/i],
   ["sum", new RegExp(`^(?:for |at )?(?<cash>${CASH})$`, "i")],
   ["sum", new RegExp(`^(?<cash>${CASH}) (?!(?:each|per|an?|off|in|more|less|deposit)\\b)(?<what>\\D+)$`, "i")],
 ];
@@ -70,9 +70,16 @@ function lineOf(text) {
   }
   return null;
 }
+/** INVOICE-EACH-1: "mowing 45 dollars, trimming 30 and hauling 120.50": a figure at the end of every job is its price. */
+const BARE_PRICE = /^(?<what>.*\p{L}) (?<cash>\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+(?:\.\d\d)?)$/u, NO_PRICE = /\b(?:rooms?|numbers?|no|apartments?|apts?|units?|suites?|lots?|models?|buildings?|orders?|jobs?|route|highway|hwy|street|floors?|levels?|size|phases?|sections?|days?|weeks?|months?|visits?|class|grade|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|the|in|of|on|at|for|and|by|from|to|until|since|between|around)$/i, YEAR = /^(?:19|20)\d\d$/;
+function pricedLine(text) { const known = lineOf(text); if (known?.each) return known; const { what, cash } = BARE_PRICE.exec(text)?.groups ?? {}; return what && !NO_PRICE.test(what) && !YEAR.test(cash) ? { what: tidy(what), many: "", each: figure(cash) } : null; }
+function pricedEach(parts) {
+  const lines = []; let open = ""; for (let at = 0; at < parts.length; at += 2) { open += parts[at]; const line = pricedLine(open.trim()); if (line?.each) { lines.push(line); open = ""; } else open += parts[at + 1] ?? ""; }
+  return !open.trim() && lines.length > 1 ? lines.slice(0, LIMITS.lines) : null;
+}
 /** Everything after the name. Nothing said is lost: what is not understood goes in as it was said. */
 export function readWork(said) {
-  const parts = said.split(/(,? and |, (?:and )?| plus |; ?)/), whole = []; let open = "";
+  const parts = said.split(/(,? and |, (?:and )?| plus |; ?)/), each = pricedEach(parts), whole = []; if (each) return each; let open = "";
   for (let at = 0; at < parts.length; at += 2) { open += parts[at]; if (HAS_CASH.test(open) || new RegExp(` (?:at|@) ${FIGURE}(?:${PER})?$|^\\d[\\d.,]* for \\D+$`, "i").test(open)) { whole.push(open); open = ""; } else open += parts[at + 1] ?? ""; }
   if (open) { if (whole.length && !/^\S+ing\b/.test(open)) whole[whole.length - 1] += (parts.length > 1 ? parts.at(-2) : " ") + open; else whole.push(open); }
   return whole.map(part => part.trim()).filter(Boolean).slice(0, LIMITS.lines).map(part => lineOf(part) ?? { what: tidy(part).slice(0, LIMITS.line), many: "", each: "" });

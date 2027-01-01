@@ -5,6 +5,7 @@
  * where it knows; everything else goes to her model as before. A family tree of
  * somebody famous is a diagram, not this.
  */
+import { properName } from "./proper.mjs";
 import { dayWords, lifeYears, readDay } from "./family-dates.mjs";
 import { kinOf, kinWords, nameOf } from "./family-tree.mjs";
 
@@ -41,10 +42,12 @@ const MARRIED = new RegExp(`^(?:(I)|((?:my|our) (?:${KIN})|[Ss]he|[Hh]e|\\p{Lu}[
 export const closer = text => text.replace(ON_SIDE, (_, add, gran, grand, aunt, uncle, name, side, to = "") => `${add}my ${side}'s ${gran ? "mother" : grand ? "father" : aunt ? "sister" : "brother"} ${name}${to}`)
   .replace(CLOSER, (_, add, name, kin, to = "") => `${add}${kin} ${name}${to}`).replace(MARRIED, (_, me, who, name) => `${me ? "my" : /^she$/i.test(who) ? "her" : /^he$/i.test(who) ? "his" : `${who}'s`} partner is ${name}`);
 
+/** "Add my mom anna to my family tree": with the tree named, a name needs no capital. */
+const SMALL_NAME = new RegExp(`(?<=\\b)(${KIN}) (?!named |called |and |to |in |on |into )(\\p{Ll}[\\p{L}' .-]{1,40}?)(?= (?:to|in|on|into) (?:my |our |the )?${TREE}$)`, "u");
 /** @param family from createFamily(), or null where there is no tree to read
  *  @returns {{do: "open" | "add" | "tell"} | null} */
 export function parseFamilyRequest(content, family = null) {
-  const raw = String(content ?? "").trim(); if (!raw || raw.length > 260 || /\n/.test(raw)) return null; const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = closer(text.replace(WISH, ""));
+  const raw = String(content ?? "").trim(); if (!raw || raw.length > 260 || /\n/.test(raw)) return null; const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = closer(text.replace(WISH, "")).replace(SMALL_NAME, (_, kin, name) => `${kin} ${properName(name)}`);
   if (OPENS.some(form => form.test(plain)) || TONGUES.test(plain)) return { do: "open" };
   for (const form of ADDS) { const hit = form.exec(plain); if (!hit) continue; const { chain = "", kin, kin2, of = "", name, born = "", died = "" } = hit.groups; return { do: "add", of, chain: chain.match(new RegExp(KIN, "g")) ?? [], kin: kin ?? kin2, name, born: born.replace(/[,.; ]+$/, ""), died: died.replace(/[,.; ]+$/, "") }; }
   if (family && EVERYBODY.test(plain)) return { do: "tell", ...everybody(family) };

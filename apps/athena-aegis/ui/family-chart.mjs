@@ -9,8 +9,8 @@ import { modelOf, readTree } from "./family-tree.mjs";
 const SVG = "http://www.w3.org/2000/svg", WIDE = 136, TALL = 74, FACE = 27, NEAR = 1.6;
 /** How many are drawn at once. The rest is reached by putting somebody else in the middle. */
 const MOST_CARDS = 500, GENERATIONS = 7;
-export const NIGHT = Object.freeze({ card: "#0e1f3e", line: "#9cc8ff59", ink: "#eaf4ff", quiet: "#c3d6ec", face: "#17305c", link: "#7fb2e8", gold: "#f1cc74", light: "#8fe0ff" });
-export const PAPER = Object.freeze({ card: "#ffffff", line: "#8a99ad", ink: "#111820", quiet: "#3c4a5c", face: "#e4ebf4", link: "#5b6b80", gold: "#a67c12", light: "#2d6fa8" });
+export const NIGHT = Object.freeze({ card: "#12305f", line: "#e9bd6280", ink: "#f4f9ff", quiet: "#cfdef1", face: "#1c4a94", link: "#d9b267", gold: "#f1cc74", light: "#8fe0ff", ring: "#e9bd62", me: "#8fe0ff" });
+export const PAPER = Object.freeze({ card: "#ffffff", line: "#8a99ad", ink: "#111820", quiet: "#3c4a5c", face: "#e4ebf4", link: "#5b6b80", gold: "#a67c12", light: "#2d6fa8", ring: "#2d6fa8", me: "#a67c12" });
 let engine; const topola = () => engine ??= import("./vendor/topola/topola.min.js").catch(error => { engine = undefined; throw error; });
 /** Reads a file of another family tree program. */
 export const readGedcom = async text => (await topola()).gedcomToModel(text);
@@ -32,7 +32,7 @@ function cards(tree, colours, { unknown = "", mine = "" } = {}) {
   const shape = (indi, spouse) => { const many = indi && spouse ? 2 : 1, left = -WIDE * many / 2; return [indi || spouse, many === 2 ? spouse : ""].filter(Boolean).map((id, at) => ({ id, x: left + at * WIDE })); };
   return {
     getCss: scope => `${scope} .fam-card { fill: ${colours.card}; stroke: ${colours.line}; stroke-width: 1px; } ${scope} .fam-first { font-size: 15px; font-weight: 600; fill: ${colours.ink}; } ${scope} .fam-last { font-size: 13px; fill: ${colours.quiet}; } ${scope} .fam-years { font-size: 13px; fill: ${colours.quiet}; } ${scope} text { text-anchor: middle; }
-${scope} .fam-face { fill: ${colours.face}; stroke: ${colours.light}; stroke-opacity: .6; stroke-width: 1.5px; } ${scope} .fam-me .fam-face { stroke: ${colours.gold}; stroke-opacity: 1; stroke-width: 2.5px; } ${scope} .fam-letters { font-size: 19px; font-weight: 500; fill: ${colours.light}; } ${scope} .fam-tie { stroke: ${colours.link}; stroke-width: 1.5px; } ${scope} .fam-lit { fill: transparent; stroke: none; } ${scope} .fam-open .fam-lit { fill: ${colours.light}; fill-opacity: .1; stroke: ${colours.light}; stroke-width: 2px; }
+${scope} .fam-face { fill: ${colours.face}; stroke: ${colours.ring}; stroke-width: 2px; } ${scope} .fam-me .fam-face { stroke: ${colours.me}; stroke-width: 3.5px; } ${scope} .fam-letters { font-size: 19px; font-weight: 500; fill: ${colours.light}; } ${scope} .fam-tie { stroke: ${colours.link}; stroke-width: 1.5px; } ${scope} .fam-lit { fill: transparent; stroke: none; } ${scope} .fam-open .fam-lit { fill: ${colours.light}; fill-opacity: .1; stroke: ${colours.light}; stroke-width: 2px; }
 ${scope} .person-region:hover .fam-lit { fill: ${colours.light}; fill-opacity: .07; } ${scope} .person-region:focus-visible { outline: none; } ${scope} .person-region:focus-visible .fam-lit { stroke: ${colours.gold}; stroke-width: 3px; }`,
     sizeNodes: nodes => new Map(nodes.map(({ nodeId, indiId, spouseId }) => {
       const spots = shape(indiId, spouseId), across = spots.length * WIDE / 2, middle = id => (spots.find(spot => spot.id === id)?.x ?? -WIDE / 2) + WIDE / 2, box = ({ id, x }) => ({ kind: "person", id, x, y: -HALF, width: WIDE, height: HALF * 2 });
@@ -53,7 +53,7 @@ ${scope} .person-region:hover .fam-lit { fill: ${colours.light}; fill-opacity: .
   };
 }
 const FONT = '"DM Sans", system-ui, sans-serif';
-const themeOf = colours => ({ fontFamily: FONT, siblingSpacing: 22, generationSpacing: 52, margin: 24, linkColor: colours.link, linkStrokeWidth: 1.5, additionalMarriageDash: "5 5" });
+const themeOf = colours => ({ fontFamily: FONT, siblingSpacing: 22, generationSpacing: 52, margin: 24, linkColor: colours.link, linkStrokeWidth: 2, additionalMarriageDash: "5 5" });
 /**
  * From whom everybody round `root` can be drawn with each generation on one line, or "" when nobody is such.
  * The drawing of all relatives puts brothers and sisters a line above the one in the middle. The drawing from one
@@ -69,12 +69,18 @@ export function evenFrom(tree, root) {
 }
 const configOf = (made, tree, colours, words, even) => ({ graph: made.createModelGraph(modelOf(tree)), chart: even ? "hourglass" : "relatives", maxAncestorGenerations: GENERATIONS, maxDescendantGenerations: GENERATIONS, maxNodes: MOST_CARDS, nodePlugin: cards(tree, colours, words), theme: themeOf(colours) });
 
+/** TREE-3D-1: on the page a card is blue enamel lit from above left, and a letter stands on a marble. family.css paints with these; a saved picture has the plain colors. */
+function enamel(document) {
+  const defs = make(document, "defs"), fade = (name, id, shape, stops) => { const node = defs.appendChild(make(document, name, { id, ...shape })); for (const [offset, color] of stops) node.append(make(document, "stop", { offset, "stop-color": color })); };
+  fade("linearGradient", "fam-enamel", { x1: 0, y1: 0, x2: .5, y2: 1 }, [[0, "#2a5aa6"], [.28, "#173c7a"], [1, "#0c2250"]]);
+  fade("radialGradient", "fam-marble", { cx: .5, cy: .5, r: .5, fx: .34, fy: .26 }, [[0, "#a9d2ff"], [.16, "#4f8fe8"], [.55, "#1d55b4"], [1, "#0a2358"]]); return defs;
+}
 /**
  * The tree on the page.
  * @param host.press(id) somebody was pressed, `host.label(id)` what a screen reader says, `host.still()` nothing glides
  */
 export function createFamilyChart(svg, host) {
-  const document = svg.ownerDocument, view = document.defaultView, stage = svg.appendChild(make(document, "g", { class: "fam-stage" })); let chart = null, layout = null, look = { x: 0, y: 0, k: 1 }, lit = "", tree = null, root = "", dragged = false, ticket = 0;
+  const document = svg.ownerDocument, view = document.defaultView; svg.append(enamel(document)); const stage = svg.appendChild(make(document, "g", { class: "fam-stage" })); let chart = null, layout = null, look = { x: 0, y: 0, k: 1 }, lit = "", tree = null, root = "", dragged = false, ticket = 0;
   const size = () => ({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 }), CORNER = 56;
   function hang(glide = false, wait = 0) { stage.style.transition = glide && !host.still() ? `transform .5s ease-in-out ${wait}s` : "none"; stage.style.transform = `translate(${look.x}px,${look.y}px) scale(${look.k})`; }
   /** The tree never leaves the window altogether. */

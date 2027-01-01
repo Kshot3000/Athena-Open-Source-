@@ -15,6 +15,7 @@ test("what has to be looked up still may be", () => {
 test("she is told that every figure is there, and to go step by step", () => {
   const ask = [{ role: "user", content: "we drove 340 miles on 11 gallons at 3.29 how much per mile" }];
   assert.equal(withSumHint(ask, ask[0].content)[0].content, ask[0].content + SUM_HINT); assert.equal(ask[0].content.includes("("), false);
+  const told = [{ role: "user", content: "I have two cards, one at 24 percent and one at 18 percent" }]; assert.equal(withSumHint(told, told[0].content), told, "nothing was asked");
   const chat = [{ role: "user", content: "tell me about owls" }]; assert.equal(withSumHint(chat, chat[0].content), chat);
 });
 test("Aegis never takes a line of the app's own for an attack", () => {

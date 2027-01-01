@@ -44,6 +44,22 @@ export function decodeText(bytes) {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes); if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
   try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return new TextDecoder("windows-1252").decode(bytes); }
 }
+/**
+ * CELLS-AS-WRITTEN-1: a zip code keeps its zero, "+1 555 201 3344" is no sum and
+ * "- milk" no formula. The mark in front is the engine's own sign for words.
+ * @param typed by hand, where "+A1*2" and "007" mean what they mean in Excel
+ */
+export function asWritten(text, typed = false) {
+  const said = String(text ?? ""); if (typed && !/^(?:0\d{3,}|\d{16,}|\+[\d ().-]{8,}|[+-] ?\d* ?\p{L}{2,}[^(:!]*)$/u.test(said)) return said;
+  const phone = /^\+[\d ().-]+$/.test(said) && said.replace(/\D/g, "").length > 7, sum = /^[+-] ?[$€£]? ?\d[\d.,]*(?:[eE][+-]?\d+)? ?[%$€£]?$/.test(said);
+  return /^0\d+$|^\d{16,}$|^\d+E\d+$|^'/.test(said) || phone || /^[+-]./.test(said) && !sum ? `'${said}` : said;
+}
+/** A table from a country with the other decimal sign: its figures become figures here too. @param home "," or "." */
+export function homeFigures(rows, home) {
+  const point = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d+$/, comma = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+$/, sure = form => rows.slice(0, 400).flat().filter(cell => form.test(cell) && !/^-?\d{1,3}[.,]\d{3}$/.test(cell)).length, [theirs, ours] = home === "," ? [point, comma] : [comma, point];
+  if (!sure(theirs) || sure(ours)) return rows; const turn = cell => cell.replace(/[.,]/g, sign => sign === "," ? "." : ","), whole = home === "," ? /^-?\d{1,3}(?:,\d{3})+$/ : /^-?\d{1,3}(?:\.\d{3})+$/;
+  return rows.map(row => row.map(cell => theirs.test(cell) || whole.test(cell) ? turn(cell) : cell));
+}
 /** Rows of a text file. Its separator is the one that stands most often outside quotes in the first lines. */
 export function parseRows(text, separator = "") {
   const all = String(text).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"), named = /^sep=(.)\n/i.exec(all), body = named ? all.slice(named[0].length) : all;
