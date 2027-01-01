@@ -7,7 +7,7 @@
 // with its source and time. The chart is a real, readable chart: her stars
 // only light the line that is already there.
 
-import { aheadLabel, changeText, dayAhead, dayDetail, dayShort, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
+import { aheadLabel, changeText, dayAhead, dayDetail, dayShort, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, skyAlone, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
 import { AIR_SOURCE, airPicture } from "./air.mjs";
 import { bothWays, figure, inWords, moneyName, sharedWords } from "./money-abroad.mjs";
 import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
@@ -25,10 +25,10 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
     const f = usesFahrenheit(data.place), ahead = dayAhead(item, when), asked = daysAsked(item, when), sky = skyFor((ahead ?? item).code), hour = i => placeTime(item.hours[i].time, item.offset, { hour: "numeric" });
     return {
       kind, tell, sky: { icon: sky.icon, day: !!ahead || item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
-      big: degrees(ahead ? ahead.high : item.temp, f), under: ahead ? aheadLabel(item, ahead, when) : sky.label, way: "", facts: ahead ? dayDetail(data.place, item, ahead) : weatherDetail(data.place, item), source: from("Open-Meteo"),
+      big: degrees(ahead ? ahead.high : item.temp, f), under: ahead ? aheadLabel(item, ahead, when) : skyAlone(item.code), way: "", facts: ahead ? dayDetail(data.place, item, ahead) : weatherDetail(data.place, item), source: from("Open-Meteo"),
       line: { name: "Temperature, next 24 hours", values: item.hours.map(h => h.temp), rest: 0, format: v => degrees(v, f),
         label: i => `${hour(i)}${item.hours[i].rain === null ? "" : `, ${Math.round(item.hours[i].rain)}% wet`}`, ends: item.hours.length > 1 ? ["Now", hour(item.hours.length - 1)] : [] },
-      days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? dayShort(day.time, item.offset, LOCALE) : "Today", ...skyFor(day.code),
+      days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? dayShort(day.time, item.offset, LOCALE) : "Today", ...skyFor(day.code), label: skyAlone(day.code),
         high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "", asked: !!i && asked.includes(i) })),
     };
   }

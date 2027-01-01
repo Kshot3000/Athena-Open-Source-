@@ -14,7 +14,7 @@ try {
   const gold = (view, selector, make = null) => page.evaluate(([view, selector, make]) => {
     const root = document.getElementById(view), probe = document.createElement("i"); probe.style.background = "var(--a-gold)"; root.append(probe); const want = getComputedStyle(probe).backgroundColor; probe.remove();
     let node = root.querySelector(selector), made = null;
-    if (!node && make) { made = document.createElement("button"); made.className = make.className; made.type = "button"; made.textContent = "Probe"; root.querySelector(make.into).append(made); node = made; }
+    if (!node && make) { made = document.createElement("button"); made.className = make.className; made.type = "button"; Object.assign(made.dataset, make.data); made.textContent = "Probe"; root.querySelector(make.into).append(made); node = made; }
     const was = node.hidden; node.hidden = false; node.style.transition = "none"; const is = getComputedStyle(node).backgroundColor === want; node.hidden = was; node.style.transition = ""; made?.remove(); return is;
   }, [view, selector, make]);
 
@@ -28,7 +28,7 @@ try {
   // Right now: Brief me, not the field's Look up.
   await open("nav-now", "now"); assert.equal(await gold("now", "[data-now=brief]"), true, "Brief me"); assert.equal(await gold("now", ".pulse-form button[type=submit]"), false, "Look up"); await shut();
   // Wikipedia: Download, where there is nothing to search yet.
-  await open("nav-wiki", "wiki"); assert.equal(await gold("wiki", "[data-wiki=get]"), true, "Download"); await shut();
+  await open("nav-wiki", "wiki"); assert.equal(await gold("wiki", ".wiki-gold", { className: "wiki-gold", into: ".wiki-offers", data: { pack: "x" } }), true, "Download"); await shut();
   // Lessons: Teach me on the first page; with a lesson open its next step is gold and Teach me is not.
   await open("nav-lessons", "lessons"); assert.equal(await gold("lessons", ".pulse-form button[type=submit]"), true, "Teach me");
   await page.evaluate(() => { document.getElementById("lessons").dataset.page = "lesson"; });

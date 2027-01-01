@@ -1552,7 +1552,7 @@ function messageActions(thread,m){
   if(!m.source&&thread.messages.at(-1)===m&&thread.messages.at(-2)?.role==="user"){
     const again=document.createElement("button");
     again.type="button";again.className="message-action";again.append(sign(document,"again"),"Try again");
-    again.setAttribute("aria-label","Ask again for a new answer to the same message");
+    again.setAttribute("aria-label","Try again: a new answer to the same message");
     again.disabled=state.busy||state.model.state!=="ready";
     const others=waysAgain(m,{room:historyTokenBudget(state.model.context_tokens),thinks:platform!=="android"&&state.reasoning.level!=="high"});
     if(others.length>1){again.setAttribute("aria-haspopup","menu");again.setAttribute("aria-expanded","false");}
@@ -1622,7 +1622,7 @@ function memoryProposalRow(m){
     renderAll();
   });
   const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action";
-  dismiss.textContent=PROPOSAL_LABELS.dismiss;dismiss.setAttribute("aria-label","Do not remember this");
+  dismiss.textContent=PROPOSAL_LABELS.dismiss;
   dismiss.addEventListener("click",()=>{p.state="dismissed";state.declinedProposals.add(p.note);renderMessages();});
   row.append(ask,note,keep,dismiss);
   return row;
@@ -4512,6 +4512,8 @@ async function handlePcRequest(request,content,t,keepDraft=""){
     if(needs){
       setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
+      // Answered. Reading a full Downloads folder takes a moment, and Windows asks nothing more.
+      setActivity("Working");
     }
     if(needs&&!state.pcFolders.length){reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";extra.askAgain={request,content};}
     else{

@@ -463,8 +463,9 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .md-math-wide .katex-display,.md-formula .katex-display{margin:0;padding:.2em 0}
 .md-link{overflow-wrap:anywhere}
 .md-link small{font-size:.86em;color:var(--a-ink-3)}
-.md-link[role=link]{color:var(--a-light);cursor:pointer}
-.md-link[role=link]:hover{text-decoration:underline;text-underline-offset:.2em}
+/* A link in her answer is told by its line too, not by its colour alone. */
+.md-link[role=link]{color:var(--a-light);cursor:pointer;text-decoration:underline;text-decoration-color:#8fe0ff73;text-decoration-thickness:1px;text-underline-offset:.22em}
+.md-link[role=link]:hover{text-decoration-color:currentColor}
 .md-link:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:3px}
 .page-buttons{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-top:var(--a-gap-4)}
 .page-address{max-height:7em;margin:var(--a-gap-3) 0;padding:var(--a-gap-3) var(--a-gap-4);overflow:auto;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink)!important;overflow-wrap:anywhere;user-select:all}
