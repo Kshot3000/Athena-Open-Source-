@@ -13,7 +13,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, la
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, ownWords as findingWords, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, countKept, finishForgetting, onlineAnswer, parseForgetKind, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -8070,7 +8070,7 @@ const olympus=createOlympus($("olympus"),{
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
-  toMessage,openSetting,inLanguage,
+  toMessage,openSetting,inLanguage,ownWords:findingWords,
   ask:askNow,
   // Words to ask with go to the Ask bar, where the owner can still change them.
   write:words=>{if(el.prompt.value.trim())return "Send or clear your message first.";el.prompt.value=words;scheduleDraftSave();renderComposer();el.prompt.focus({preventScroll:true});return "";},
