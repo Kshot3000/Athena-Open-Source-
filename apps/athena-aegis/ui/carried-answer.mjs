@@ -23,12 +23,15 @@ import { inPots } from "./in-pots.mjs";
 import { bigSteps } from "./big-steps.mjs";
 import { dayByDay } from "./day-by-day.mjs";
 import { plainTrouble } from "./plain-trouble.mjs";
+import { badDay } from "./bad-day.mjs";
+import { signHidden, smallMatters } from "./small-matters.mjs";
 
 /** An answer that goes on with the talk, or null. `earlier`: the owner's lines before, oldest first. */
 export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
   const said = String(text ?? "").replace(/\s+/g, " ").trim(); if (!said || said.length > 120) return null;
   const green = openTalk(text, earlier, "vegan"); if (green) return green;
   return plainTrouble(text, earlier, { tag })
+    ?? signHidden(text, earlier)
     ?? closeTalk(text, earlier, { small, tag })
     ?? goodAdvice(text, earlier, { tag })
     ?? lifeTurns(text, earlier, { tag })
@@ -47,5 +50,7 @@ export function carriedAnswer(text, earlier = [], { small = /android/i.test(glob
     ?? inPots(text, earlier)
     ?? bigSteps(text, earlier)
     ?? dayByDay(text, earlier)
+    ?? badDay(text, earlier)
+    ?? smallMatters(text, earlier)
     ?? carriedFacts(text, earlier, { small, tag });
 }

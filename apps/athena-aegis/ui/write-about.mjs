@@ -28,11 +28,14 @@ function bareOrder(text) {
 }
 const asks = ({ kind, to }) => to ? `Sure. What should the ${kind} to ${yours(to)} say? Tell me the way you'd tell a friend, and I'll put it into good words.`
   : `Sure. Who is the ${kind} for, and what should it say?`;
-/** Her question back, or "". */
+/** Her question back, or "". `talk`: what was said before in this chat, or only whether there was something. */
 export const askWhatAbout = (text, talk = false) => {
-  const order = bareOrder(text);
+  const order = bareOrder(text), lines = Array.isArray(talk) ? talk.map(flat) : [], told = lines.filter(line => line.split(" ").length >= 3 && !/\?\s*$/.test(line)), before = Array.isArray(talk) ? talk.length > 0 : talk;
+  const the = /\b(?:write|draft|compose|do)(?: me| up)? (?:the|that|this) /i.test(flat(text));
   // "Can you write the text", two lines after "I forgot my friend's birthday": that is what it is about.
-  if (order && talk && !order.to && /\b(?:write|draft|compose|do)(?: me| up)? (?:the|that|this) /i.test(flat(text))) return "";
+  if (order && before && the && (!order.to || told.length)) return "";
+  // "My son can't read well" and then "write a letter to his teacher", or the landlord was just talked about: nothing has to be asked.
+  if (order?.to && told.length > 1) { const who = order.to.toLowerCase().split(" ").at(-1); if (told.some(line => line.toLowerCase().includes(who))) return ""; }
   return order ? asks(order) : "";
 };
 
