@@ -956,6 +956,7 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - A bill shows what it is for (PAID-3D-1): `paidThing(name)` in planned-things.mjs, five `plan_*` pieces more (router, card, flame, tap, pad) and a car. The same
   thing stands beside what costs the most, on the ideas, and in the field while the name is written. A name that says nothing is an envelope.
 - A note in her memory shows what it is about (TOLD-3D-1, `toldThing` in planned-things.mjs). Sad notes, faith and what no line knows are a plain sheet of paper.
+- A brain is a crystal cluster in a gold setting (BRAIN-3D-1, `brainThing` in packs.mjs): the bigger it is, the more crystals, and an uncensored one is red. Every download has its thing (`packThing`); on the first start the things wait in the dark and light up as they arrive.
 - A connection is her orb and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
 - Kids' corner is a toy box (TOYS-3D-1, release/abilities/toys.py to assets/toys, `toyOf` in kids-view.mjs): one toy for every letter word of the six

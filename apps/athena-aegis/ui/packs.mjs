@@ -23,6 +23,22 @@ export function readPack(row) {
 
 /** Installed with the app, downloaded and checked, or already here from another app. */
 import { lossWords } from "./now-reach.mjs";
+
+/**
+ * BRAIN-3D-1: the picture of a brain, a crystal cluster in a gold setting. The
+ * more it holds, the more crystals: its size is read from the name (9B is nine
+ * thousand million numbers), else from the file. Red is an uncensored one.
+ */
+export function brainThing({ id = "", name = "", bytes = 0, free = false }) {
+  const red = free || /uncensored|abliterated/i.test(name);
+  if (id === "own-model") return "./assets/brain/own.webp";
+  const size = Number(/(?:^|[^a-z\d.]|\be)(\d+(?:\.\d+)?)\s?b(?![a-z])/i.exec(name)?.[1] ?? bytes / 0.65e9) || 3;
+  return `./assets/brain/${red ? "free" : ""}${[1, 2.5, 5, 10, 21].findIndex(top => size <= top) + 1 || 6}.webp`;
+}
+
+const PACK_THINGS = { voice: "signs/voice", hearing: "signs/wake", meaning: "shelves/memory-owl", vision: "near/picture", languages: "signs/translate", editor: "near/film", blender: "make/scene", pictures: "signs/programs", videos: "signs/movie", encyclopedia: "signs/books" };
+/** The picture of anything that can be downloaded. */
+export const packThing = pack => pack.kind === "model" ? brainThing({ name: pack.title, bytes: pack.total }) : `./assets/${PACK_THINGS[pack.kind] ?? "near/box"}.webp`;
 export const packReady = pack => ["installed", "ready", "found"].includes(pack?.state);
 
 export function sizeText(bytes) {
@@ -176,6 +192,7 @@ export function mountPacks(box, { desk = createDesk(), only = () => true, confir
     bar = words = null;
     for (const pack of desk.packs.filter(only)) {
       const row = make("div", "reasoning-row pack-row"), does = make("div", "model-does");
+      row.style.setProperty("--thing", `url("${packThing(pack)}")`);
       const text = make("small", "", running === pack.id ? line : packText(pack, place));
       row.append(make("strong", "", pack.title), text);
       if (running === pack.id) {
