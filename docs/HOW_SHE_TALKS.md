@@ -406,3 +406,21 @@ blues and their two weeks, the doctor or midwife, the free line for mothers, and
 emergency. A crying baby, a loss and a birth years ago stay out of it. MEDICINE-WHEEL-1
 (`ui/medicine-wheel.mjs`): a medicine that makes dizzy or sleepy, and then the car. A flat tire on a
 highway gets the steps of a breakdown there, and no jack.
+
+PET-SICK-1 (`ui/pet-sick.mjs`): a dog or cat that throws up or has the runs. Now (blood, a hard belly,
+retching with nothing coming up, can't stand), today (often, won't eat, very young or old), or watched at
+home, also over several lines. A pet is never sent to 911.
+
+FACE-TO-FACE-1 (`ui/face-to-face.mjs`): what has to be said to somebody. A wedding without an
+invitation, a child and the dentist, pounds since the last cigarette, a loud neighbor, a son who wants
+to quit college, interrupting, a boss who texts at ten, a house as a gift.
+
+## The first line, on the phone
+
+FIRST-WORDS-1 (`ui/first-words.mjs`): most talks begin with telling, and the small model often took the
+wrong end of it. About 75 such lines get one or two right sentences at once, with the question the talk
+goes on with. app.js asks it last, after every tool and every other reader; only on the phone, never for
+a child's profile, a document or a big brain. A line there is short, ends with a question, and bends its
+words to the person ("do they", "does he"). Nobody's own loss and no body in danger gets one. Two general
+cures in the small model's instructions (an example talk, a note to take both lines together) were tried
+on sixteen talks and brought nothing.

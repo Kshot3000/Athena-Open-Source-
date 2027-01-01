@@ -7056,6 +7056,9 @@ async function sendMessage(options={}){
   const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said):"";
   if(noFiles){const xt=current();if(xt){answerLocally(xt,content,noFiles,"access",options);return;}}
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
+  // FIRST-WORDS-1: a talk that begins with telling. The phone's small brain often took the wrong end of it.
+  const opener=platform==="android"&&language==="en"&&!childHere&&!task&&!seeing&&!about&&!state.editing&&!current()?.document&&!Object.keys(options).some(key=>key!=="keepDraft")&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")?answers.here?.firstWords(said,askedEarlier(current())):null;
+  if(opener){const xt=current();if(xt){handleQuickRequest({answer:opener,source:""},content,xt,options);return;}}
   if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
