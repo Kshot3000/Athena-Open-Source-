@@ -40,6 +40,7 @@ export { safeSaid } from "./safe-said.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
+export { comeBack, olderQuestions } from "./come-back.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
 import { toldTogether } from "./told-together.mjs";

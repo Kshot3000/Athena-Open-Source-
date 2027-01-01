@@ -44,4 +44,8 @@ test("at 2 in the morning the answer is for tonight", () => {
 test("\"the text\", in the middle of a talk, needs no question back", () => {
   assert.match(askWhatAbout("can you write the text"), /Who is the text for/); assert.equal(askWhatAbout("can you write the text", true), "");
   assert.match(askWhatAbout("write a text to my landlord", true), /What should the text to your landlord say/); assert.match(askWhatAbout("write a letter", true), /Who is the letter for/);
+  // Everything was told already: "my son can't read well", "write a letter to his teacher".
+  const heat = ["the heat is out since friday", "my landlord doesnt answer"];
+  assert.equal(askWhatAbout("write a text to my landlord", heat), ""); assert.match(askWhatAbout("write a text to my mom", heat), /say\?/); assert.match(askWhatAbout("write a text to my landlord", []), /say\?/);
+  assert.equal(askWhatAbout("can you write the letter to the principal", ["my son cant read well"]), ""); assert.match(askWhatAbout("can you write the letter to the principal", []), /letter to the principal say/);
 });

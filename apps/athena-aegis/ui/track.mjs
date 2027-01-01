@@ -349,6 +349,10 @@ function look(request, book, now) {
     if (rows.length < 2) return { reply: `There is only one weight${where}: ${amount(end)}, ${dayWords(end.at, now)}. With a second one I can compare.` };
     const { by, words } = gap(rows[0], end); return { reply: `${by ? capital(words) : "No change"}${where}: from ${amount(rows[0])} ${dayWords(rows[0].at, now)} to ${amount(end)} ${dayWords(end.at, now)}.` };
   }
+  if (request.pick === "before") {
+    const fresh = now.getTime() - end.at < 12 * 3_600_000, one = fresh ? rows.at(-2) : end; if (!one) return { reply: `There is only one entry: ${amount(end)}, ${dayWords(end.at, now)}.` };
+    return { reply: `${capital(amount(one))}, ${dayWords(one.at, now)}.${fresh ? ` Now it is ${amount(end)}.` : ""}` };
+  }
   if (request.pick === "low" || request.pick === "high") { const best = [...rows].sort((a, b) => size(a) - size(b)).at(request.pick === "low" ? 0 : -1); return { reply: `${amount(best)}, ${dayWords(best.at, now)}.` }; }
   if (request.pick === "mean" || period && rows.length > 1) return { reply: rows.length === 1 ? `There is one entry${where}: ${amount(end)}, ${dayWords(end.at, now)}.` : `${amount(middle(rows))} on average${where}, from ${rows.length} entries. The last one was ${amount(end)}, ${dayWords(end.at, now)}.` };
   return { reply: `${capital(amount(end))}, ${dayWords(end.at, now)}.` };

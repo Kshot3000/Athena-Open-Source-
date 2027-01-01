@@ -296,6 +296,8 @@ export function parseListRequest(content, book = createLists(), last = null, now
   if (String(content ?? "").length > 2000) return null;
   // "Put the glue on my shopping list instead": it goes from one list to the other.
   const other = /^(?:put|add) (.{2,80}?) (?:on|in|to|onto) ((?:my|the|our) .{2,40}? list) instead[.! ]*$/i.exec(content), swap = other && parseListRequest(`move ${other[1]} to ${other[2]}`, book, last, now, named); if (swap?.ids?.length) return swap;
+  // "Add dinner to my calendar saturday at 6", right under a list, names another place.
+  if (/^(?:please )?(?:add|put|write|save)\b.*\b(?:to|on|in|into) (?:my|the|our) (?:calendar|bills|subscriptions|expenses|notes|memory|journal|diary|habits|reminders|routines|resume|invoice|family tree|flash ?cards|budget|scoreboard|wheel)\b(?!.*\blist\b)/i.test(content)) return null;
   // A guest list holds people: "who is on it", "how many guests are on my list".
   const text = plain(content).replace(/^who(?:'s| is| are)(?: all)? (?=(?:on|in) (?:it\b|(?:my|the|our) .*list\b))/i, "what's ").replace(/^how many (?:people|guests|names|friends) (?=are (?:on|in) )/i, "how many "); if (!text || asksDevices(text) || A_NOTE.test(text) && !/ lists?$/i.test(text)) return null;
   const several = /^((?:add|put) .+? (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list),? (?:and|also|plus)(?: (?:add|put))? (.+ (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list)$/iu.exec(text);
@@ -470,6 +472,7 @@ export function parseListRequest(content, book = createLists(), last = null, now
   const packing = /\bpack/i.test(text) ? last && /pack|trip|travel|vacation|suitcase/i.test(book.names().find(l => l.id === last)?.name ?? "") ? last : book.names().filter(l => /\bpack/i.test(l.name)).at(-1)?.id : null;
   if (packing) {
     if (/^(?:so |and |ok |okay )*what(?:'s| is| else| do| have| haven't| still| should| am)* ?(?:(?:i|we|to|left|still|else|need|have|not|yet|there) )*(?:to )?(?:pack(?:ed)?|be packed)(?: yet| still| left)?$/i.test(text)) return { do: "read", list: packing };
+    const asked = /^(?:did|have|has) (?:i|we) (?:already )?pack(?:ed)? (?:the |my |our |any |some |an? )?(.+?)(?: already| yet)?$/i.exec(text), held = asked && !/\b(?:list|bags?|suitcases?|everything|enough)$/i.test(asked[1]) && pick(asked[1], packing); if (held) return { do: "has", list: packing, item: asked[1], packed: true };
     const packed = /^(?:i|we)(?:'ve| have)?(?: just| already| finally| now| also)* packed (.+?)(?: already| too| now)?$/i.exec(text) ?? /^(.+?) (?:is|are)(?: all| now| already)* packed(?: now| already)?$/i.exec(text), got = packed && pick(packed[1], packing); if (got?.ids.length || got?.unsure.length) return { do: "done", list: packing, ids: got.ids, lost: got.missing, unsure: got.unsure };
   }
 
@@ -689,6 +692,7 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
     const held = book.things(some), hit = matching(held.filter(i => !i.done), ask.item)[0] ?? matching(held, ask.item)[0], where = book.called(some), are = hit ? several([hit.text], some === TODO) : false;
     if (!hit) { const asked = splitItems(ask.item, some !== TODO), many = several(asked, some === TODO); return say(`No, ${inWords(asked)} ${many ? "are" : "is"} not on ${where}. Shall I put ${many ? "them" : "it"} there?`, some, { asking: { offer: "add", list: some, items: asked } }); }
     named.push(hit.id);
+    if (ask.packed) return say(hit.done ? `Yes, ${lower(hit.text)} ${are ? "are" : "is"} crossed off ${where}.` : `Not yet: ${lower(hit.text)} ${are ? "are" : "is"} still open on ${where}.`, some);
     if (hit.done) return say(`${hit.text} ${are ? "are" : "is"} on ${where}, and ${are ? "they are" : "it is"} crossed off.`, some);
     // "How many eggs do we need": what the list says, and no guess where it says nothing.
     if (ask.much) return say(`${capital(where)} ${noAmount(hit.text) === flat(hit.text) ? `only says ${lower(hit.text)}, not how ${are ? "many" : "much"}` : `says ${lower(hit.text)}`}.`, some);

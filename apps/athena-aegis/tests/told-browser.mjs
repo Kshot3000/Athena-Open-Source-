@@ -1,5 +1,5 @@
 // TOLD-SUMS-1 and TOLD-DATES-1 browser proof, in the real page on a PC and a phone: a talk of four people, one sentence after the other,
-// with a model that says one fixed word. Nothing here may reach it, and nothing told in passing is kept before the yes.
+// with a model that says one fixed word. Only what is told in passing may reach it, and nothing told in passing is kept before the yes.
 // Usage: NODE_PATH=$(npm root -g) node tests/told-browser.mjs [output folder]   (ONLY=phone or desktop)
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -17,6 +17,7 @@ const TALKS = {
   office: [["I have a 9:30 with Dana and a 2pm with the design team tomorrow", /design team/], ["what time is my first meeting tomorrow", /Dana[\s\S]*9:30 am/], ["push the 2pm to 3", /3 pm/]],
   pill: [["remind me every day at 8 am to take my pill", /Every day at 8:00/], ["I took it", /you took your pill/], ["did I take it today", /^Yes/]],
   list: [["put laundry, groceries and call mom on my to do list", /“laundry”, “groceries” and “call mom”/]],
+  jumps: [["we have 14 people coming for a cookout saturday at 4", /her model/], ["how many burgers do I need", /18 burgers/], ["add that to my shopping list", /18 burgers/], ["what's 14 times 12", /168/], ["and buns", /I put buns/], ["put the cookout on my calendar", /Cookout, on Saturday from 4 pm/], ["add a meeting with Tom saturday at 2", /Meeting with Tom/], ["how much time do I have between them", /1 hour[\s\S]*Cookout begins at 4 pm/], ["take the buns off again", /buns off your shopping list/]],
   sign: [["make a sign that says closed Monday for inventory", /Here it is/], ["make the letters red", /letters are red/], ["add back Tuesday at 9", /Back Tuesday at 9/]],
 };
 const clock = `{const R=Date,off=${Date.parse("2027-01-05T10:05:00-06:00")}-R.now();class D extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}globalThis.Date=D}`;
@@ -27,12 +28,14 @@ await Promise.all(Object.entries({ desktop: DESKTOP, phone: PHONE }).filter(([na
   for (const [talk, lines] of Object.entries(TALKS)) {
     await shut(); await page.evaluate(() => document.getElementById("new-chat").click()); await page.waitForFunction(() => !document.querySelector("#messages .message"));
     for (const [ask, form] of lines) {
+      // The sign opens a moment after her answer, and takes along what is being typed.
+      if (ask === "make the letters red") await page.waitForSelector("dialog[open]");
       await shut(); const before = await page.locator("#messages .message").count(); await page.fill("#prompt", ask); await page.press("#prompt", "Enter");
       await page.waitForFunction(([count, source, flags]) => { const all = [...document.querySelectorAll("#messages .message .message-content")]; return all.length > count + 1 && new RegExp(source, flags).test(all.at(-1).innerText.trim()); }, [before, form.source, form.flags], { timeout: 12_000 })
         .catch(async () => assert.fail(`${name}: ${ask}\n${await page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.innerText)}`));
     }
     if (talk === "sign") await page.waitForTimeout(700); await page.screenshot({ path: join(out, `${name}-${talk}.png`) });
   }
-  assert.deepEqual(errors, [], name); await context.close(); console.log(`${name}: four people's sums, dates, pill, list and sign, none of it by her model`);
+  assert.deepEqual(errors, [], name); await context.close(); console.log(`${name}: four people's sums, dates, pill, list, sign and a chat that jumps, none of it by her model`);
 }));
 await app.close();
