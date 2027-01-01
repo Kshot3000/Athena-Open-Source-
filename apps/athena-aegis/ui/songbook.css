@@ -26,7 +26,7 @@ dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-raised);
 .sb-head h3 {font:600 calc(30*var(--a-px))/1.2 var(--a-face-title);color:#3a2110;text-wrap:balance}
 .sb-head p {color:#634d30;font-size:var(--a-type-small);line-height:1.4;max-width:62em;text-wrap:balance}
 dialog.pulse.songbook .sb-back {display:none}
-.sb-scroll {grid-area:2/1;position:relative;margin:0 calc(34*var(--a-px)) calc(var(--lip)*.72);overflow:auto;overscroll-behavior:contain;color:#24160b;scrollbar-color:#a88f62 #0000;scrollbar-gutter:stable;-webkit-mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent)}
+.sb-scroll {grid-area:2/1;position:relative;margin:0 calc(34*var(--a-px)) calc(var(--lip)*.72);overflow:auto;overscroll-behavior:contain;color:#24160b;scrollbar-gutter:stable;-webkit-mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent)}
 .sb-notes {width:max-content;max-width:100%;margin:0 auto;overflow:hidden!important}
 .sb-notes svg {display:block}
 .sb-notes text {user-select:none}
