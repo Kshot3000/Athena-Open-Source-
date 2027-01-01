@@ -12,7 +12,7 @@ const words = error => String(error?.message ?? error);
  */
 export function createTurns(host, { live, stopped, changed }) {
   let asking = false;
-  async function think(item, prompt, level) {
+  async function think(item, prompt, level, cool = false) {
     for (let failures = 0;;) {
       while (!host.idle()) {
         const why = host.waiting();
@@ -22,7 +22,7 @@ export function createTurns(host, { live, stopped, changed }) {
       if (item.reason) { item.reason = ""; changed(); }
       try {
         asking = true;
-        const answer = await host.ask(prompt, { level });
+        const answer = await host.ask(prompt, cool ? { level, cool } : { level });
         live(item);
         return answer;
       } catch (error) {

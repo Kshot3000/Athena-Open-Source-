@@ -513,6 +513,7 @@ decision or a licence only the owner can give.
 | 4.444 | Owner | After a rest of more than 15 minutes, ask something, leave her alone for another quarter of an hour, then ask a second question about it, as in "How do I keep basil alive indoors?" and "And how often should I repot it?" | The second answer is about the second question. Before, once in five, the first answer came again word for word |
 | 4.443 | Owner | Turn Wi-Fi off, then: "what's the weather tomorrow", "show me Chicago on the globe", and watch a page. Turn the microphone off in Windows and say "record a voice memo" by typing | Each says plainly that the internet is not there, with no name of a website. In Page watch the line stands under the address. The chat says why it can't record |
 | 4.450 | Owner | "Quiz me on the capitals of Europe". "Make flash cards about the French Revolution". "Make a budget for a family of four with 4800 a month". "Write a cover letter for a job at a bakery" | The first opens at once with 46 cards. The second says over the cards that they are from Wikipedia, and the years are right. The budget is filled in and nothing is left over. The letter leaves a blank for your past work and claims none |
+| 4.455 | Owner | With Web access on: "make 4 slides about volcanoes", then "teach me about the French Revolution" | Both are written from Wikipedia. The slides name the article on the first slide and at the side, the lesson on its page. Dates are right. Close Athena half way through, open the lesson again: it goes on |
 
 ## 5. Out on the internet
 

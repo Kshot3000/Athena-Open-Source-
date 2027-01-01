@@ -94,4 +94,4 @@ What Athena keeps lies in the window's storage, which holds about 10 MB. When so
 
 ## Reading before she writes cards (READ-FIRST-1)
 
-Flash cards about a subject are written from its Wikipedia article. When Wikipedia is not on this device and Web access is set to allow, the topic you typed is sent to en.wikipedia.org, and the list of what left the device shows it. A topic about you ("my", "our", a mail address, a long number) is never sent.
+Flash cards, lessons, slides and documents about a subject are written from its Wikipedia article. When Wikipedia is not on this device and Web access is set to allow, the subject you named (for slides and documents only the subject, not your whole sentence) is sent to en.wikipedia.org, and the list of what left the device shows it. A topic about you ("my", "our", a mail address, a long number) is never sent.
