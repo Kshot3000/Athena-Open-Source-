@@ -37,8 +37,13 @@ export function choices(text) {
   return parts.length > 1 && parts.length <= MOST && parts.every(part => part.length <= 40 && part.split(" ").length <= 5 && !NOT_A_CHOICE.test(part)) ? parts.map(turned) : null;
 }
 
+const PICK_A_PLACE = /^(?:pick|choose|decide on) (?:a |an |some )?(?:restaurant|place to eat|place for (?:dinner|lunch))(?: (?:for (?:tonight|dinner|lunch|us|me)|tonight))*$/i;
+
 const TIMES = { once: 1, twice: 2, thrice: 3 };
 function coins(ask, below) {
+  // "Flip a coin: heads pizza, tails tacos", "heads I cook, tails you cook".
+  const sides = /^(?:(?:flip|toss|throw) a coin[:,.;]? )?(?:if )?heads(?: is| means| for| it's| it is|,|:)? (.{1,60}?)[,;.]?(?: and| if)? tails(?: is| means| for| it's| it is|,|:)? (.{1,60})$/i.exec(ask);
+  if (sides && !/^(?:or|and)\b/i.test(sides[1])) { const up = below(2) === 0; return `${up ? "Heads" : "Tails"}: ${sides[up ? 1 : 2]}.`; }
   const said = new RegExp(`^(?:(?:flip|toss|throw) (${COUNT}) (?:fair )?coins?|(?:do )?(?:a )?coin (?:flip|toss)|heads or tails)(?:,? (?:(once|twice|thrice)|(${COUNT}) times?))?(?:,? heads or tails)?$`, "i").exec(ask);
   if (!said) return null;
   const n = countOf(said[1]) * (TIMES[said[2]?.toLowerCase()] ?? countOf(said[3]));
@@ -73,7 +78,12 @@ function numbers(ask, below) {
 
 const SUITS = ["hearts", "diamonds", "clubs", "spades"], RANKS = ["ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king"];
 const WINNER = "(?:one|any one|a (?:winner|name|person|random one|random name|random person)|someone|who (?:goes|plays|starts|is) first)";
+const COLORS = ["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "gray", "turquoise"];
 function picks(ask, below) {
+  const any = /^(?:pick|choose|give me|name|say) (?:an?|any|a random) (?:random )?(letter|(?<=random )colou?r|day|month)(?: of the (?:alphabet|week|year|rainbow))?(?: at random)?$/i.exec(ask)?.[1].toLowerCase();
+  if (any) return `${any === "letter" ? String.fromCharCode(65 + below(26)) : any === "day" ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][below(7)] : any === "month" ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][below(12)] : first(COLORS[below(COLORS.length)])}.`;
+  // She knows no restaurant the owner likes, so she says how to have one picked.
+  if (PICK_A_PLACE.test(ask)) return "Name the ones you like, and I pick: “pick one: tacos, pizza or sushi”. Or ask for restaurants near you.";
   if (/^(?:pick|deal(?: me)?|draw) (?:a|any|a random) (?:playing )?card(?:,? any card| from (?:a|the) deck)$|^(?:pick|deal me|choose) a (?:random )?card$/i.test(ask)) {
     const card = below(52), rank = RANKS[card % 13];
     return `${first(rank)} of ${SUITS[Math.floor(card / 13)]}.`;
@@ -98,7 +108,11 @@ function picks(ask, below) {
     ?? /^(?:pick|choose|decide) for (?:me|us)[:,]? (.+)$/i.exec(ask)
     ?? /^(?:randomly (?:pick|choose|select)|(?:pick|choose|select) (?:at random|randomly))(?: (?:from|between|among|one of))?:? (.+)$/i.exec(ask)
     ?? /^(?:pick|choose|select)(?: (?:from|between|among))?:? (.+?) (?:at random|randomly)$/i.exec(ask)
-    ?? /^who (?:(?:goes|plays|starts|should go|should start) first[:,]?|(?:goes|plays|starts)[:,]) (.+)$/i.exec(ask);
+    ?? /^who (?:(?:goes|plays|starts|should go|should start) first[:,]?|(?:goes|plays|starts)[:,]) (.+)$/i.exec(ask)
+    // "Pick a movie: Alien, Jaws or Up" and "you choose: beach or mountains": the ones to pick from stand right there.
+    ?? /^(?:pick|choose|decide on|select) (?:an?|our|my|the|tonight's|some) (?:[\p{L}'-]+ ){0,2}[\p{L}'-]+: (.+)$/iu.exec(ask)
+    ?? /^(?:pick|choose|decide on|select) (?:an?|our|my|tonight's) (?:[\p{L}'-]+ ){0,2}[\p{L}'-]+, (.+(?:, .+)? or .+)$/iu.exec(ask)
+    ?? /^(?:you|athena,? you) (?:choose|pick|decide)[:,] (.+ or .+)$/i.exec(ask);
   const from = one && choices(one[1]);
   return from ? `${first(from[below(from.length)])}. Picked at random from ${plural(from.length, "choice")}.` : null;
 }
@@ -112,6 +126,8 @@ export function parseChance(text, before = "", below = randomBelow) {
   // Names pasted one to a line are a list too.
   const ask = tidy(String((isOnceMore(text) ? before : text) ?? "").trim().replace(/([:,])\s*\n\s*/g, "$1 ").replace(/\s*\n\s*/g, ", "));
   if (!ask || isOnceMore(ask) || ask.length > 2000) return null;
+  // "Pizza, tacos or sushi", right after "pick a restaurant" had nothing to pick from.
+  if (/^[^?]+(?:,| or )/i.test(ask) && / or |,.*,|, and /i.test(ask) && PICK_A_PLACE.test(tidy(before))) { const named = choices(ask); if (named && !screenInput(ask).length) return `${first(named[below(named.length)])}. Picked at random from ${plural(named.length, "choice")}.`; }
   const said = coins(ask, below) ?? dice(ask, below) ?? numbers(ask, below) ?? picks(ask, below);
   // Names go back out as she says them, so they pass the gate first.
   return said && !screenInput(ask).length ? said : null;

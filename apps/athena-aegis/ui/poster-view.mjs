@@ -20,7 +20,7 @@ export const fileName = (title, fallback) => String(title ?? "").replace(/[<>:"/
  */
 export function createPosterView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-ps]")].map(node => [node.dataset.ps, node])), { translate, paper } = host, photos = new Map(), ruling = document.createElement("canvas").getContext("2d");
-  let poster = null, chosen = null, before = [], lately = { kind: "", at: 0 }, saying = 0, saving = false, frame = 0, stage = null, sheet = null, handles = null, nodes = new Map(), lines = [], scale = 1, lettered = false, held = null, asked = null, engine = null, fields = "";
+  let poster = null, wanted, chosen = null, before = [], lately = { kind: "", at: 0 }, saying = 0, saving = false, frame = 0, stage = null, sheet = null, handles = null, nodes = new Map(), lines = [], scale = 1, lettered = false, held = null, asked = null, engine = null, fields = "";
   const copy = () => structuredClone(poster), thingOf = id => poster?.things.find(thing => thing.id === id) ?? null, one = () => thingOf(chosen);
   const say = (text = "", tone = "") => { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = setTimeout(() => say(""), 9000); };
   /** What was there before a change, for Undo. The same kind of change again within a second is one change. */
@@ -92,7 +92,7 @@ export function createPosterView(root, host) {
   }
   function choose(id) { if (chosen === id) return; chosen = id; if (id) ui.sheet.focus({ preventScroll: true }); render({ words: false }); if (id) ui.this.scrollIntoView({ block: "nearest" }); if (id) ui.words.querySelector(`[data-of="${id}"]`)?.scrollIntoView({ block: "nearest" }); }
   function show(page) { ui.start.hidden = page !== "start"; if (page === "start") { chosen = null; paintList(); } render(); }
-  function begin(next) { if (poster) remember(); poster = next; chosen = null; for (const thing of poster.things) settle(thing); lately = { kind: "", at: 0 }; show("work"); }
+  function begin(next) { if (poster) remember(); poster = next; wanted = undefined; chosen = null; for (const thing of poster.things) settle(thing); lately = { kind: "", at: 0 }; show("work"); }
 
   /** The small pictures of the designs, with the words the owner has already written. */
   function paintList() {
@@ -132,7 +132,7 @@ export function createPosterView(root, host) {
   for (const [id, { name }] of Object.entries(SHAPES)) ui.shapes.append(chip(name, "shape", id));
   for (const [id, { name, paper: back, accent, ink }] of Object.entries(PALETTES)) { const button = chip("", "palette", id); button.title = name; button.setAttribute("aria-label", name); button.style.background = `linear-gradient(135deg,${back} 0 50%,${accent} 50% 76%,${ink} 76%)`; ui.palettes.append(button); }
   for (const [id, { name, parts }] of Object.entries(DRAWINGS)) { const button = chip("", "art", id), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); button.title = name; button.setAttribute("aria-label", name); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("aria-hidden", "true"); for (const [path, as] of parts) if (as !== "shine") { const node = document.createElementNS("http://www.w3.org/2000/svg", "path"); node.setAttribute("d", path); node.setAttribute("class", as === "line" ? "ps-line" : as ? "ps-second" : "ps-fill"); svg.append(node); } button.append(svg); ui.drawings.append(button); }
-  ui.designs.addEventListener("click", event => { const id = event.target.closest("button")?.dataset.design; if (!id) return; begin(poster ? redesign(poster, id, { paper, translate }) : newPoster(id, { paper, translate, photo: asked })); asked = null; if (id === "caption" && !poster.things[0].photo) pick(); });
+  ui.designs.addEventListener("click", event => { const id = event.target.closest("button")?.dataset.design; if (!id) return; begin(poster ? redesign(poster, id, { paper, translate }) : newPoster(id, { paper, translate, photo: asked, palette: wanted })); asked = null; if (id === "caption" && !poster.things[0].photo) pick(); });
   ui.words.addEventListener("focusin", event => { const id = event.target.dataset.of; if (id && id !== chosen) { chosen = id; render({ words: false }); } });
   ui.words.addEventListener("input", event => { const thing = thingOf(event.target.dataset.of); if (!thing) return; change(`words ${thing.id}`, () => { thing.text = event.target.value; settle(thing); }); });
   ui.fonts.addEventListener("click", event => { const font = event.target.closest("button")?.dataset.font; if (font && one()) change("", () => { one().font = font; settle(one()); }); });
@@ -187,6 +187,9 @@ export function createPosterView(root, host) {
   /** PAGE-NEXT-1: what was said about this poster in the chat. @returns her words, "" for something it does not hold, or null when there is none */
   async function change2(wish) {
     if (!poster && wish.undo && before.length) { await api.open(); undo(); if (poster) show("work"); return "Taken back."; }
+    if (wish.palette === "none") return "A poster can be yellow, blue, red, green, dark or white. Which one do you want?";
+    // Said before a design was chosen: it waits for that.
+    if (!poster && wish.palette) { wanted = wish.palette; await api.open(); return "It will be in that color. Choose a design."; }
     if (!poster) return null; const at = role => poster.things.find(thing => thing.role === role && "text" in thing); let told = "", do_ = null;
     if (wish.set) {
       const { more, ...said } = wish.set; if (wish.part) said.when = whenWith(at("when")?.text, said.when, wish.part); const fit = fitting(poster.design, said); if (more) fit.details = [fit.details ?? (writtenOn(poster).details || ""), more].filter(Boolean).join("\n"); if (!Object.keys(fit).every(at)) return "This design has no place for that. Press “Words” on the page to add it.";
@@ -213,9 +216,9 @@ export function createPosterView(root, host) {
     /** Deleted on the Privacy page. */
     forget() { host.work?.forget(); poster = null; asked = null; before = []; photos.clear(); if (root.open) show("start"); },
     /** @param wish what parsePosterRequest found, and the photo of the chat as `file` */
-    async open({ design, texts = {}, file = null } = {}) {
+    async open({ design, texts = {}, file = null, palette } = {}) {
       if (!root.open) root.showModal(); say("");
-      const start = () => { if (design) begin(newPoster(design, { paper, translate, texts: fitting(design, texts) })); else show(poster && !file ? "work" : "start"); };
+      const start = () => { wanted = palette ?? wanted; if (design) begin(newPoster(design, { paper, translate, palette: wanted, texts: fitting(design, texts) })); else show(poster && !file ? "work" : "start"); };
       start(); if (file) void take(file);
       try { await Promise.all([letters(), build()]); } catch { engine = null; return say("The poster page could not be loaded. Close it and open it again.", "error"); }
       if (!root.open) return; if (ui.start.hidden) { for (const thing of poster.things) settle(thing); render(); } else paintList();

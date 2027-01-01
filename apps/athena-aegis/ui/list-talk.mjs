@@ -164,6 +164,8 @@ const YES = /^(?:(?:yes|yeah|yep|yup|sure|ok(?:ay)?|of course|absolutely|definit
 const THAT_IS_ALL = /^(?:(?:and )?(?:that's|that is|that'll be|that will be) (?:all|it|everything|enough)(?: for now| thanks| thank you)?|(?:i'm |all )?(?:done|finished)|no(?:thing)? (?:more|else)|nothing(?: else)?|no|nope|stop|enough)$/i;
 /** Small talk, which is nothing for a list. */
 const CHAT = /^(?:thanks?|thank you|thx|ok(?:ay)?|cool|great|nice|perfect|awesome|good|fine|alright|all right|got it|yes|yeah|yep|sure|hi|hello|hey|bye|goodbye|good (?:morning|night|evening)|wow|lol|haha|hm+|um+|uh+|sorry|please|wait|help|athena|undo|oops|stop|tell|let|let's|give|check|ping|buzz|skip|rename|delete|remove|open|close|play|pause|clear|show|search|google|look|scratch|turn|draw|list|translate|explain|define|remind|set|start an?|make (?:an? |me )?(?:list|poem|story|picture|song|table)|get (?:me|us|out|some (?:sleep|rest)|more done))\b|\b(?:it|that|this|them|those|these|instead|recipe)\b|^(?:\p{L}{3,}ed|paid|sent|did|went|got|had|was)(?: (?:an?|my|the|out|up|off|to)\b.*| great| well)?$/iu;
+/** "A scarf for mom" is a thing and no sentence. */
+const FOR_ONE = /(?<=\p{L}) for (?:my |the |our )?[\p{L}'-]+(?= *(?:,|$|and ))/giu;
 const NAMED = /^(?:(?:maybe|just|how about|um+|uh+|well),? )?(?:(?:call|name) it |(?:it's|let's call it|i'd call it|the name is) )?(?:my |the )?(.{2,40}?)(?: list)?(?: with (.+))?$/i;
 
 /** "That's all", before "done" is heard as one of the things being done. */
@@ -177,7 +179,7 @@ export const thatIsAll = (text, asking) => THAT_IS_ALL.test(text) ? { do: "fille
 export function answerOffer(text, asking, parse) {
   if (asking.offer === "fill") {
     if (NO.test(text)) return { do: "filled", list: asking.list };
-    if (!text || CHAT.test(text) || text.split(" ").length > 24 || /^(?:add|put|and|also|plus)\b/i.test(text) || parse(text) || SENTENCE.test(text) && !CHORE.test(text)) return null;
+    if (!text || CHAT.test(text) || text.split(" ").length > 24 || /^(?:add|put|and|also|plus)\b/i.test(text) || parse(text) || SENTENCE.test(text.replace(FOR_ONE, "")) && !CHORE.test(text)) return null;
     return { do: "add", list: asking.list, items: splitItems(text, !CHORE.test(text)), filling: true };
   }
   if (NO.test(text)) return { do: "none", list: asking.list ?? null };
