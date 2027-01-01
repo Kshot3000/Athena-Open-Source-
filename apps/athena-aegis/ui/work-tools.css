@@ -48,7 +48,7 @@
 .pc-actions {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 
 .file-sign {flex:none;position:relative;display:block;width:calc(var(--a-u)*3.2);height:calc(var(--a-u)*3.2);background:var(--thing) center top/auto 94% no-repeat}
-.file-sign b {position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:.15em .45em;border-radius:.4em;background:#06122c;box-shadow:0 0 0 1px #e9bd6299;color:#ffe3a6;font:700 max(11px,calc(var(--a-u)*.62))/1.15 var(--a-face);letter-spacing:.02em}
+.file-sign b {position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:.1em .35em;border-radius:.4em;background:#06122c;box-shadow:0 0 0 1px #e9bd6299;color:#ffe3a6;font:700 max(12px,calc(var(--a-u)*.64))/1.15 var(--a-face);letter-spacing:.02em}
 .found-files>li>.pc-glyph {margin:calc(var(--a-u)*.3)}
 .found-files {list-style:none;margin:var(--a-gap-3) 0 0;padding:0;display:grid;gap:var(--a-gap-2)}
 .found-files li {display:flex;align-items:center;gap:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
