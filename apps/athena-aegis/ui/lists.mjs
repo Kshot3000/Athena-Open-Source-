@@ -303,13 +303,15 @@ export function parseListRequest(content, book = createLists(), last = null, now
   };
   // "Add a step for sugar" is about the recipe or the drawing she just made, not about the shop.
   const A_PART = /^(?:(?:a|an|the|one|one more) )?(?:(?:new|extra|another|second|third|last) )?(?:step|slide|column|row|page|sentence|paragraph|picture|photo|title|heading|section|chapter|verse|scene|branch|question|line)s? (?:for|about|on|with|of|called|named|that|after|before|between|under)\b/i;
-  const shopOf = items => items.every(item => isGrocery(item) && !A_PART.test(item));
+  const shopOf = items => items.every(item => (isGrocery(item) || isGrocery(noAmount(item))) && !A_PART.test(item));
+  // "Paper towels, dish soap and a flashlight": one short word she does not know makes it no to-do list.
+  const mostlyShop = items => { const odd = items.filter(item => !shopOf([item])); return !odd.length || items.length > 2 && odd.length * 3 <= items.length && odd.every(item => noAmount(item).split(" ").length < 3 && !CHORE.test(item) && !/\b(?:laundry|dishes|homework|trash|garbage|recycling|bills?|taxes|cleaning|ironing|gym|dentist|doctor|rent|car|dog|cat|kids?|mom|mum|dad)$/i.test(item)); };
   /** Things for a list; without a name, what they are tells which one. */
   const put = (words, where, more = {}) => {
     if (!where) return null;
     // "Milk from the store" is milk.
     const bare = words.replace(/ (?:from|at) the (?:store|shop|supermarket|market|grocery store)$/i, ""); if (bare !== words && shopOf(splitItems(bare, true))) words = bare;
-    const list = where.list ?? (where.fresh ? null : shopOf(splitItems(words, true)) ? SHOPPING : TODO), items = splitItems(words, list === SHOPPING || !!where.fresh || list !== TODO && !CHORE.test(words)).slice(0, LIST_LIMITS.atOnce);
+    const list = where.list ?? (where.fresh ? null : mostlyShop(splitItems(words, true)) ? SHOPPING : TODO), items = splitItems(words, list === SHOPPING || !!where.fresh || list !== TODO && !CHORE.test(words)).slice(0, LIST_LIMITS.atOnce);
     // "Add 2 and 2" is a sum.
     return items.length && (!where.sure || shopOf(items)) && items.every(item => /\p{L}/u.test(item)) ? { do: "add", ...(list ? { list } : { fresh: where.fresh }), items, ...more } : null;
   };

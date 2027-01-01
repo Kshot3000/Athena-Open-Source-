@@ -44,6 +44,7 @@ The text is read exactly as it was typed. "Put these in order: breakfast, lunch,
 
 - Equations, with every step and a check: "solve 2x + 3 = 11", "what is x if 3x - 7 = 20", "solve x squared minus nine equals zero", "solve 5x - 3 < 2x + 9", "solve for y: 2x + 3y = 10"
 - Two or three together: "x + y = 10 and x - y = 2". Also "factor x^2 - 5x + 6", "expand (x+2)(x-3)", "simplify (x^2-4)/(x-2)"
+- Other units with the amount in words: "two and a half cups in milliliters", "a gallon in liters". "What's 72 degrees in Celsius" takes the other scale for what you have.
 - Shapes, in the units you say: "area of a circle with radius 5", "volume of a cylinder with a radius of 3 inches and a height of 1 foot", "hypotenuse of a 3 4 triangle", then "and the perimeter?" or "what about radius 10"
 - "Slope between (1, 2) and (3, 6)", also distance, midpoint and the equation of the line. "Cube root of 27"
 - Grades: "what's my GPA with A, B+, A-, C" (credits can be added: "A (4 credits)"), "what grade do I need on the final". If a figure is missing she asks for it
