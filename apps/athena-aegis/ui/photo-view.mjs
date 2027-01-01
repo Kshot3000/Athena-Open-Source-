@@ -5,7 +5,7 @@ import { PHOTO_OFF } from "./photo-ask.mjs";
 import { mountFaces } from "./face-view.mjs";
 import { mountFix } from "./photo-fix-view.mjs";
 import { photoSaid } from "./paper-talk.mjs";
-import { createTextReader, doubtful, lineAt, placesIn, showWriting } from "./text-reader.mjs";
+import { createTextReader, doubtful, lineAt, placesIn, readScale, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
 
 /** What is done with the sliders, which end somewhere. */
@@ -79,6 +79,14 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     ctx.rotate(rotation*Math.PI/2);
     ctx.drawImage(bitmap,-w*scale/2,-h*scale/2,w*scale,h*scale);
     thumb(strip.children[index],canvas);
+  }
+  /** The photo for the text reader, turned as it is shown, with more points than the screen needs: a long screenshot keeps its full width. */
+  function toRead(){
+    const {width:w,height:h}=bitmap,rotation=turned(),scale=readScale(w,h),sheet=document.createElement("canvas");
+    sheet.width=Math.max(1,Math.round((rotation%2?h:w)*scale));sheet.height=Math.max(1,Math.round((rotation%2?w:h)*scale));
+    const pen=sheet.getContext("2d");pen.imageSmoothingQuality="high";
+    pen.translate(sheet.width/2,sheet.height/2);pen.rotate(rotation*Math.PI/2);pen.drawImage(bitmap,-w*scale/2,-h*scale/2,w*scale,h*scale);
+    return createImageBitmap(sheet).finally(()=>{sheet.width=sheet.height=0;});
   }
   /** One small picture in the strip, cut to a square. */
   function thumb(button,source){
@@ -332,7 +340,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     dialog.dataset.text="true";$("photo-read").hidden=false;$("photo-foot").hidden=true;
     text.hidden=textDo.hidden=true;textLine.textContent="Looking for writing…";stage.focus({preventScroll:true});
     try {
-      const got=await mine.reader.read(await createImageBitmap(photo),(line,of)=>{if(writing===mine)textLine.textContent=`Reading line ${line} of ${of}…`;});
+      const got=await mine.reader.read(await toRead(),(line,of)=>{if(writing===mine)textLine.textContent=`Reading line ${line} of ${of}…`;});
       if(writing!==mine)return;
       if(!got.text){textLine.textContent="She finds no writing she can read in this photo.";return;}
       mine.lines=got.lines;mine.places=placesIn(got.text,got.lines);
