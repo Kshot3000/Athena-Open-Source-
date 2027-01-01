@@ -331,6 +331,11 @@ export function lookReply(events, span, now) {
   const found = within(events, span.from, span.to);
   const gone = span.to <= now; if (!found.length) return `Nothing ${gone ? "was" : "is"} on your calendar ${span.label}.`;
   const lines = [`You ${gone ? "had" : "have"} ${found.length === 1 ? "one thing" : `${found.length} things`} ${span.label}:`], many = span.to - span.from > DAY + 2 * HOUR;
+  // A full week: each day once, with what is on it under it.
+  if (many && found.length > 6) {
+    let day = ""; for (const e of found.slice(0, 40)) { const at = e.start < span.from ? span.from : e.start, name = cap(dayName(at, now).replace(/^on /, "")).replace(/, \d{4}$/, year => Math.abs(at - now) < 300 * DAY ? "" : year); if (name !== day) { lines.push(`\n**${day = name}**\n`); } lines.push(`- ${e.allDay ? "all day" : timeWords(e)}: ${plain(e.title)}${e.place ? `, ${plain(e.place)}` : ""}`); }
+    if (found.length > 40) lines.push(`\nAnd ${found.length - 40} more. Open the calendar to see them all.`); return lines.join("\n");
+  }
   for (const e of found.slice(0, 20)) { const name = dayName(e.start < span.from ? span.from : e.start, now).replace(/^on /, ""); lines.push(`- ${many ? `${cap(name)}, ` : ""}${e.allDay ? "all day" : timeWords(e)}: **${plain(e.title)}**${e.place ? `, ${plain(e.place)}` : ""}`); }
   if (found.length > 20) lines.push(`And ${found.length - 20} more. Open the calendar to see them all.`);
   return lines.join("\n");
@@ -346,7 +351,7 @@ export function freeReply(events, span, now, busyAsked = false) {
 export function nextReply(events, now) { const next = events.filter(e => e.start > now).sort((a, b) => a.start - b.start)[0]; return next ? `Next: ${plain(eventWords(next, now))}.` : "Nothing is coming up in the next months."; }
 /** Coming events whose name holds the words asked for. */
 export function findEvents(events, what, now, day = null) {
-  const words = flat(what).toLowerCase().replace(/'s\b/g, "").split(/[^\p{L}\p{N}]+/u).filter(w => w && !["with", "the", "my", "a", "at", "for", "and", "appointment", "meeting", "event"].includes(w));
+  const words = flat(what).toLowerCase().replace(/'s\b/g, "").split(/[^\p{L}\p{N}]+/u).filter(w => w && !["with", "the", "my", "a", "at", "for", "and", "appointment", "meeting", "event"].includes(w) && !(/^(?:next|upcoming|coming)$/.test(w) && /^(?:next|upcoming|coming) \S/.test(flat(what).toLowerCase())));
   if (!words.length && !day) return [];
   return events.filter(e => e.end > now && (!day || sameDay(e.start, day)) && words.every(w => e.title.toLowerCase().includes(w) || w.length > 3 && w.endsWith("s") && e.title.toLowerCase().includes(w.slice(0, -1)))).sort((a, b) => a.start - b.start);
 }

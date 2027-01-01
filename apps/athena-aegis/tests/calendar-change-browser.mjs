@@ -34,7 +34,7 @@ async function room(options, more) {
   const { page, errors, shot, told, hers, steps, press, held, reminders } = await room(PC);
   for (const said of ["add dentist friday at 2", "add team meeting today at 3", "add budget meeting monday at 2", "add lunch with Mara friday at noon"]) await told(said, /It is on your calendar/);
   // A reminder before it, by its name. It moves along, and goes and comes back with it.
-  await told("remind me an hour before the dentist", /I will remind you Friday 25 December at 1:00 pm/); await told("push the dentist back an hour", /^Changed\. It is on your calendar: Dentist, on Friday from 3 pm to 4 pm\. The reminder moved along with it\.$/); assert.deepEqual(await reminders(), ["dentist (fri 25. 14"]); assert.deepEqual(await steps(), ["Change it back"]);
+  await told("remind me an hour before the dentist", /I will remind you Friday, December 25 at 1:00 pm/); await told("push the dentist back an hour", /^Changed\. It is on your calendar: Dentist, on Friday from 3 pm to 4 pm\. The reminder moved along with it\.$/); assert.deepEqual(await reminders(), ["dentist (fri 25. 14"]); assert.deepEqual(await steps(), ["Change it back"]);
   await press("Change it back", /^Changed back\. It is on your calendar: Dentist, on Friday from 2 pm to 3 pm\.$/); assert.deepEqual(await reminders(), ["dentist (fri 25. 13"]);
   await told("cancel the dentist", /^It is off your calendar: Dentist, on Friday from 2 pm to 3 pm\. I took away the reminder for it too\. I only took it off here\. Cancelling it with them is still up to you\.$/); assert.deepEqual(await reminders(), []); await shot("cancelled");
   await told("undo", /^Put back\. It is on your calendar: Dentist/); assert.deepEqual(await reminders(), ["dentist (fri 25. 13"]);

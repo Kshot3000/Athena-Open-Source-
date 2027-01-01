@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CASES, LAW_NAMES, STATES, TOPICS } from "../ui/law-guide.mjs";
 import * as L from "../ui/law-source.mjs";
-import { CLAUSES, LETTERS, contractSummary, isContract, readContract, readContractReply, writeLetter } from "../ui/law-papers.mjs";
+import { CLAUSES, LETTERS, contractSummary, fillGap, gapsOf, isContract, marksOf, readContract, readContractReply, writeLetter } from "../ui/law-papers.mjs";
 import * as F from "./law-fixtures.mjs";
 
 const known = name => { const one = L.caseNamed(name); return L.withKnown({ ...L.caseCite(one.cite), url: "x" }); };
@@ -130,4 +130,18 @@ test("a lease in everyday words: every part under its own heading, and one clear
   const changes = text => readContract(text).found.some(one => one.clause.id === "changes");
   for (const text of ["Fees may be changed at any time without notice.", "The company may increase the rent.", "The rules of the house apply and can be replaced at any time without prior notice."]) assert.ok(changes(text), text);
   for (const text of ["The landlord may enter the home at any time without notice.", "You may cancel at any time without notice."]) assert.ok(!changes(text), text);
+});
+
+test("LAW-LOOK-1: the page marks the words that matter and the facts still missing, and changes none of them", () => {
+  for (const { clause, quotes } of readContract(F.LEASE).found) for (const quote of quotes) { const parts = marksOf(quote, clause.words); assert.equal(parts.map(one => one[0]).join(""), quote); assert.ok(parts.some(one => one[1]), clause.id); }
+  assert.deepEqual(marksOf("They may renew. It renews automatically, and renews automatically again.", CLAUSES.find(one => one.id === "renews").words).filter(one => one[1]).map(one => one[0]), ["renews automatically", "renews automatically"]);
+  for (const { value, words } of [...readContract(F.LEASE).money, ...readContract(F.LEASE).dates]) { assert.ok(words.includes(value), words); const bare = words.replace(/^… | …$/g, ""); assert.ok(new RegExp(`(?<![A-Za-z0-9])${bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9])`).test(F.LEASE.replace(/\s+/g, " ")), `whole words only: ${words}`); }
+  for (const kind of LETTERS) {
+    const blank = writeLetter(kind, {}, "December 31, 2026"), parts = gapsOf(kind, blank); assert.equal(parts.map(one => one[0]).join(""), blank);
+    assert.deepEqual(new Set(parts.map(one => one[1]).filter(Boolean)), new Set(kind.fields.map(one => one.id)), kind.id);
+    // Filled late, into a letter changed by hand: the same as filled before.
+    const values = Object.fromEntries(kind.fields.map(one => [one.id, one.id === "me" ? "Sam Sample, 12 Elm St, Austin, TX 78701" : `a ${one.id}`]));
+    const late = kind.fields.reduce((text, one) => fillGap(one, text, values[one.id]), `${blank}\nP.S. My own words.`); assert.match(late, /Sincerely,\n\nSam Sample\nP\.S\. My own words\.$/); assert.ok(late.startsWith("Sam Sample\n12 Elm St\nAustin, TX 78701\n")); assert.ok(!gapsOf(kind, late).some(one => one[1]), kind.id);
+  }
+  assert.equal(fillGap(LETTERS[0].fields[0], "Dear [Your name],", "  "), "Dear [Your name],"); assert.deepEqual(gapsOf(LETTERS[0], "As [Smith] said"), [["As [Smith] said", ""]]);
 });

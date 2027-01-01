@@ -843,6 +843,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Habits ticks a day with a glass marble. Cooking writes what to get ready and each step on a
   recipe card in a `desk` frame (COOK-CARD-1); ink on paper needs its own colors, so the card
   sets `--a-ink` and the others itself.
+- In Law, what is written (a law, an opinion, a contract, a letter) is ink on paper (`law-sheet`),
+  and what she says herself is on blue enamel with her face (`law-hers`), so the two are never
+  taken for each other (LAW-LOOK-1). A field cannot mark words, so the same letter lies under it
+  (`law-under`) with the missing facts in gold: both need the same font, line height and padding.
 - Keep track has a thing for each of its nine kinds (TRACK-3D-1): `track_*` in
   `release/abilities/scenes.py`, drawn with `--clear`, packed by `pack.py` into
   `ui/assets/track`. A new kind needs its thing there. Bars in Keep track and Bills are round

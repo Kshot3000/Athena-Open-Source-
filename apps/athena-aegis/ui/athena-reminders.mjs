@@ -32,7 +32,7 @@ import { timerOrder } from "./timer-words.mjs";
 export { parseClock, resolveTime };
 
 export const REMINDER_LIMITS = Object.freeze({
-  maxOpen: 12,
+  maxOpen: 60,
   maxTextChars: 160,
   minLeadMs: LEAD_MS.min,
   shortLeadMs: LEAD_MS.short,
@@ -271,7 +271,7 @@ function clockLabel(d) {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const startOfDay = d => atHour(d, 0, 0);
 
-/** "today at 5:00 pm", "tomorrow at 9:00 am", "Monday 15 December at 9:00 am". */
+/** "today at 5:00 pm", "tomorrow at 9:00 am", "Monday, December 15 at 9:00 am". */
 export function dueLabel(due, now) {
   const days = Math.round((startOfDay(due) - startOfDay(now)) / DAY);
   const time = clockLabel(due);
@@ -279,7 +279,7 @@ export function dueLabel(due, now) {
   if (days === 1) return `tomorrow at ${time}`;
   if (days === -1) return `yesterday at ${time}`;
   const weekday = WEEKDAYS[due.getDay()];
-  return `${weekday[0].toUpperCase()}${weekday.slice(1)} ${due.getDate()} ${MONTHS[due.getMonth()]} at ${time}`;
+  return `${weekday[0].toUpperCase()}${weekday.slice(1)}, ${MONTHS[due.getMonth()]} ${due.getDate()} at ${time}`;
 }
 
 function cleanText(raw) {

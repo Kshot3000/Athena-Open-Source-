@@ -9,7 +9,7 @@ dialog.pulse.law .pulse-bar h2 {overflow:hidden;text-overflow:ellipsis;line-heig
 .law-status {grid-area:status;text-align:center;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
 .law-status:empty {display:none}
 .law-status[data-tone=error] {color:var(--a-gold)}
-.law-body {grid-area:main;overflow-y:auto;min-height:0;scrollbar-gutter:stable;overscroll-behavior:contain}
+.law-body {grid-area:main;container:law/inline-size;overflow-y:auto;min-height:0;scrollbar-gutter:stable;overscroll-behavior:contain}
 .law-body:focus {outline:none}
 .law-body:focus-visible {outline:1px solid var(--a-line);outline-offset:-2px;border-radius:var(--a-round-s)}
 .law-foot {grid-area:foot;text-align:center;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3)}
@@ -22,7 +22,6 @@ dialog.pulse.law .law-name {margin:0;font:600 calc(27*var(--a-px))/1.3 var(--a-f
 .law-stands {padding:calc(10*var(--a-px)) calc(14*var(--a-px));border-left:3px solid var(--a-gold);color:var(--a-ink);background:var(--a-card);border-radius:0 var(--a-round-s) var(--a-round-s) 0}
 .law-card {background:var(--a-panel);border:1px solid var(--a-line);border-radius:var(--a-round-m);padding:calc(18*var(--a-px)) calc(20*var(--a-px));display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px))}
 dialog.pulse.law .law-card h3,dialog.pulse.law .law-more h3 {margin:0;font:600 var(--a-type-lead)/1.35 var(--a-face);color:var(--a-ink)}
-.law-card[data-level="2"] h3::before {content:"";display:inline-block;width:.55em;height:.55em;margin-right:.5em;border-radius:50%;background:var(--a-gold)}
 .law-card :is(ul,ol),.law-points {margin:0;padding-left:1.3em;display:grid;gap:calc(7*var(--a-px))}
 .law-points ::marker {color:var(--a-light)}
 .law-row {display:flex;flex-wrap:wrap;gap:calc(10*var(--a-px))}
@@ -46,19 +45,18 @@ dialog.pulse button.law-source {display:flex;align-items:flex-start;gap:calc(12*
 .law-source small {font-size:var(--a-type-small);font-weight:400;color:var(--a-ink-3);overflow-wrap:anywhere}
 .law-source .law-line {color:var(--a-ink-2)}
 dialog.pulse.law button.law-mark {display:inline-grid;place-items:center;min-width:24px;min-height:24px;width:auto;height:24px;margin:0 3px;padding:0 5px;border-radius:7px;font-size:var(--a-type-small);line-height:1;color:var(--a-light);vertical-align:baseline}
-.law-words {display:grid;gap:calc(12*var(--a-px));font-family:Georgia,"Times New Roman",serif;font-size:var(--a-type);line-height:1.7;color:var(--a-ink-2);overflow-wrap:anywhere}
+.law-words {display:grid;gap:calc(12*var(--a-px));font-family:var(--law-serif);font-size:var(--a-type);line-height:1.7;color:var(--a-ink);max-width:84ch;overflow-wrap:anywhere}
 .law-opinion summary {cursor:pointer;font-weight:600;min-height:var(--a-tap);display:flex;align-items:center;gap:calc(12*var(--a-px));flex-wrap:wrap}
 .law-opinion summary::before {content:"›";color:var(--a-light);transition:transform var(--a-quick)}
 .law-opinion[open] summary::before {transform:rotate(90deg)}
 .law-opinion summary small {font-weight:400;font-size:var(--a-type-small);color:var(--a-ink-3)}
-.law-paper,.law-key input,.law-fields :is(input,textarea) {box-sizing:border-box;width:100%;min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(12*var(--a-px));background:var(--a-panel);border:1px solid var(--a-line);border-radius:var(--a-round-s);color:var(--a-ink);font:400 var(--a-type)/1.5 var(--a-face)}
-.law-paper {resize:vertical}
-.law-letter {font-family:Georgia,"Times New Roman",serif;line-height:1.6;padding:calc(22*var(--a-px)) calc(24*var(--a-px))}
+.law-key input,.law-fields :is(input,textarea) {box-sizing:border-box;width:100%;min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(12*var(--a-px));background:var(--a-panel);border:1px solid var(--a-line);border-radius:var(--a-round-s);color:var(--a-ink);font:400 var(--a-type)/1.5 var(--a-face)}
+.law-paper {box-sizing:border-box;width:100%;resize:vertical;font:400 var(--a-type)/1.6 var(--law-serif)}
 .law :is(input,textarea)::placeholder {color:var(--a-ink-3)}
 .law .pulse-form input {text-overflow:ellipsis}
 .law-key {display:flex;gap:calc(8*var(--a-px))}
 .law-key input {flex:1;min-width:0}
-.law-sides {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:calc(20*var(--a-px));align-items:start}
+.law-sides {display:grid;grid-template:"fields sheet" auto "after sheet" 1fr/minmax(0,5fr) minmax(0,8fr);gap:calc(20*var(--a-px)) calc(28*var(--a-px));align-items:start}
 .law-fields {display:grid;gap:calc(14*var(--a-px))}
 .law-fields label {display:grid;gap:calc(5*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
 .law-more {width:min(calc(980*var(--a-px)),100%);margin-top:calc(26*var(--a-px));display:grid;gap:calc(12*var(--a-px))}
@@ -74,9 +72,74 @@ dialog.pulse.law .law-topics button {font-size:var(--a-type-small);padding:0 cal
  /* Only a question turns on the state, so the other pages keep the room. */
  .law:not([data-page=home],[data-page=answer]) .pulse-form select {display:none}
  .law .pulse-form select {order:3;flex:1 0 100%;max-width:none}
- .law-sides {grid-template-columns:minmax(0,1fr)}
  .law-card {padding:calc(15*var(--a-px)) calc(15*var(--a-px))}
  dialog.pulse.law .law-name {font-size:calc(23*var(--a-px))}
- .law-letter {padding:calc(14*var(--a-px))}
  .law-facts {grid-template-columns:minmax(0,1fr);gap:calc(3*var(--a-px))}.law-facts dd {margin-bottom:calc(8*var(--a-px))}
 }
+
+/* LAW-LOOK-1. What is written (a law, an opinion, a contract, a letter) is ink on paper, so the sheet sets its own
+   colors. What she says herself is on blue enamel, with her face. Everything else stays a plain card. */
+.law {--law-serif:Georgia,"Noto Serif","Times New Roman",serif}
+.law .law-sheet {--a-ink:#1d2740;--a-ink-2:#39435c;--a-ink-3:#566079;--a-light:#1a4fa3;border:1px solid #fff8e6;border-bottom:3px solid #c9b486;border-radius:calc(6*var(--a-px));background:linear-gradient(155deg,#fdf7e8,#f6edda 60%,#ebdfc4);color:var(--a-ink);box-shadow:0 calc(8*var(--a-px)) calc(26*var(--a-px)) #00000066}
+.law-sheet.law-card {padding:calc(28*var(--a-px)) calc(52*var(--a-px)) calc(34*var(--a-px))}
+dialog.pulse.law .law-sheet h3 {padding-bottom:calc(10*var(--a-px));border-bottom:1px solid #a8782b66}
+.law-opinion summary {margin:calc(-10*var(--a-px)) 0}
+.law-sheet.law-opinion:not([open]) {padding-block:calc(14*var(--a-px))}
+.law-sheet.law-paper {padding:calc(16*var(--a-px)) calc(20*var(--a-px))}
+.law mark {border-radius:3px;background:#f1c84ba6;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.law-hers {border-color:#e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);font-size:calc(var(--a-type)*1.06)}
+dialog.pulse.law .law-hers h3 {display:flex;align-items:center;gap:calc(12*var(--a-px))}
+.law-hers h3::before {content:"";flex:none;width:calc(38*var(--a-px));height:calc(38*var(--a-px));border:1px solid var(--a-gold);border-radius:50%;background:#10243a url("./assets/goddess/athena-hologram-face.webp") center/cover no-repeat}
+/* The letter: the same words lie under the field, and only their gaps show. */
+.law-letter-sheet {display:grid;position:relative;box-sizing:border-box;grid-area:sheet;min-height:calc(700*var(--a-px))}
+.law-letter-sheet>* {box-sizing:border-box;margin:0;padding:calc(40*var(--a-px)) calc(46*var(--a-px));border:0;font:400 var(--a-type)/1.6 var(--law-serif);letter-spacing:normal;word-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;text-align:left}
+.law-under {color:transparent;-webkit-user-select:none;user-select:none;pointer-events:none}
+.law-under mark[data-at=true] {background:#eeb100;text-decoration:underline;text-decoration-color:#1d2740;text-underline-offset:.25em}
+.law-letter {position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;border-radius:inherit;background:none;color:var(--a-ink)}
+.law-after {grid-area:after;display:grid;gap:calc(14*var(--a-px))}
+.law-fields {grid-area:fields}
+.law-fields label>span {display:flex;align-items:center;gap:.5em}
+.law-fields label>span::before {content:"";flex:none;box-sizing:border-box;width:.62em;height:.62em;border-radius:50%;background:var(--a-gold)}
+.law-fields label[data-done=true]>span::before {border:2px solid var(--a-light);background:none}
+/* A contract: each part in its own words, with the words that matter marked. */
+.law-pairs {display:grid;gap:calc(14*var(--a-px))}
+.law-list.law-pairs {gap:calc(10*var(--a-px))}
+dialog.pulse.law .law-group {margin:calc(10*var(--a-px)) 0 0;font:600 var(--a-type-lead)/1.35 var(--a-face);color:var(--a-gold)}
+dialog.pulse.law .law-group~.law-group {color:var(--a-ink-2)}
+.law-pairs>.law-card {align-content:start}
+.law-card blockquote {padding:calc(10*var(--a-px)) calc(14*var(--a-px));border:0;border-left:3px solid #c9a24a;border-radius:0 calc(5*var(--a-px)) calc(5*var(--a-px)) 0;background:linear-gradient(155deg,#fdf7e8,#f1e6cd);color:#1d2740;font-family:var(--law-serif);line-height:1.55}
+.law-pairs .law-ask {margin-top:auto}
+/* An answer. */
+.law-main,.law-side {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(16*var(--a-px));align-content:start;min-width:0}
+.law-points:is(ul) {list-style:none;padding-left:0}
+.law-points:is(ul) li {position:relative;padding-left:calc(26*var(--a-px))}
+.law-points:is(ul) li::before {content:"";position:absolute;left:calc(5*var(--a-px));top:.34em;width:.34em;height:.68em;border:solid var(--a-light);border-width:0 2px 2px 0;rotate:42deg}
+.law-points:is(ol) {list-style:none;padding-left:0;counter-reset:step;gap:calc(12*var(--a-px))}
+.law-points:is(ol) li {counter-increment:step;position:relative;padding-left:calc(40*var(--a-px));min-height:calc(28*var(--a-px))}
+.law-points:is(ol) li::before {content:counter(step);position:absolute;left:0;top:-.08em;display:grid;place-items:center;box-sizing:border-box;width:calc(28*var(--a-px));height:calc(28*var(--a-px));border:1px solid var(--a-gold);border-radius:50%;color:var(--a-gold);font-weight:600;font-size:var(--a-type-small);line-height:1}
+.law-source b {display:grid;place-items:center;box-sizing:border-box;min-width:calc(26*var(--a-px));height:calc(26*var(--a-px));border:1px solid var(--a-line-strong);border-radius:7px;font-size:var(--a-type-small)}
+.law-source .law-year {min-width:calc(66*var(--a-px));height:auto;align-self:center;border:0;color:var(--a-gold);font:500 calc(var(--a-type)*1.35)/1.2 var(--a-face-title)}
+/* A case in five steps, on one line from what happened to what it means. */
+.law-parts {gap:0}
+.law-parts :is(dt,dd) {position:relative;padding-left:calc(28*var(--a-px));margin:0}
+.law-parts dd {padding-bottom:calc(14*var(--a-px))}
+.law-parts dt::before {content:"";position:absolute;z-index:1;left:calc(3*var(--a-px));top:.42em;box-sizing:border-box;width:calc(13*var(--a-px));height:calc(13*var(--a-px));border:2px solid var(--a-light);border-radius:50%;background:#123064}
+.law-parts :is(dt,dd)::after {content:"";position:absolute;left:calc(9*var(--a-px));top:0;bottom:0;width:1px;background:#8fe0ff66}
+.law-parts dt:first-child::after {top:.8em}
+.law-parts dd:last-child::after {display:none}
+@container law (min-width:900px) {
+ .law-page:has(>.law-side) {max-width:calc(1120*var(--a-px));grid-template-columns:minmax(0,7fr) minmax(0,4fr);column-gap:calc(20*var(--a-px))}
+ .law-page:has(>.law-side)>.law-name {grid-column:1/-1}
+ .law:is([data-page=contract],[data-page=cases],[data-page=letter]) .law-page {max-width:calc(1120*var(--a-px))}
+ .law-pairs {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container law (max-width:760px) {
+ .law-sides {grid-template:"fields" auto "sheet" auto "after" auto/minmax(0,1fr)}
+ .law-letter-sheet {min-height:0}
+ .law-letter-sheet>* {padding:calc(22*var(--a-px)) calc(20*var(--a-px)) calc(28*var(--a-px))}
+ .law-sheet.law-card {padding:calc(18*var(--a-px)) calc(18*var(--a-px)) calc(22*var(--a-px))}
+}
+:root[data-contrast=more] .law :is(.law-sheet,blockquote) {--a-ink:#fff;border:1px solid #fff;background:#06101d;color:#fff}
+:root[data-contrast=more] .law mark {background:#7a5b00}
+:root[data-contrast=more] .law-hers {border-color:#fff;background:#06101d}
+@media (forced-colors:active) {.law-under {display:none}.law-letter {position:static;height:auto;min-height:60vh}}

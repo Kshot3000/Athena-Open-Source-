@@ -210,7 +210,7 @@ export function spanWords(ms) {
 const NO = { yes: "No, I can't find", when: "I can't find", where: "I can't find", until: "I can't find", long: "I can't find", end: "I can't find" };
 /** One answer about one thing. `found` is what the name means, the soonest first. */
 export function aboutReply(found, request, now) {
-  const { tell, what, day, span } = request, name = what || (day ? dayName(day, now) : "");
+  const { tell, day, span } = request, coming = /^(?:next|upcoming|coming) (?=\S)/i, soonest = coming.test(request.what ?? ""), what = request.what?.replace(coming, ""), name = what || (day ? dayName(day, now) : "");
   if (!found.length && new RegExp(`^${THING}s?$`, "i").test(what)) return `${tell === "yes" ? "No, there" : "There"} is no ${what.toLowerCase().replace(/s$/, "")} on your calendar${day ? ` ${dayName(day, now)}` : span ? ` ${span.label}` : ""}.`;
   if (!found.length) return `${NO[tell]} “${name}” on your calendar${day && what ? ` ${dayName(day, now)}` : span ? ` ${span.label}` : ""}.`;
   // One that repeats is one thing: its next day stands for it.
@@ -221,7 +221,9 @@ export function aboutReply(found, request, now) {
   if (tell === "end") return e.allDay ? `${words}.` : `At ${clockWords(e.end)}: ${words}.`;
   const yes = tell === "yes" ? "Yes. " : "";
   if (each.length === 1) return e.every ? `${yes}${plainTitle(eventWords({ ...e, one: false }, now))}. The next one is ${dayName(e.start, now)}.` : `${yes}${words}.`;
-  return `${yes}There are ${each.length}:\n${each.slice(0, 6).map(one => `- ${plainTitle(eventWords({ ...one, one: true }, now))}`).join("\n")}`;
+  // "My next dentist appointment" is one thing, however many follow.
+  if (soonest) return `${yes}${words}. ${each.length === 2 ? "There is one more" : `There are ${each.length - 1} more`} after it.`;
+  return `${yes}There are ${each.length}:\n${each.slice(0, 6).map(one => `- ${plainTitle(eventWords({ ...one, one: true }, now))}`).join("\n")}${each.length > 6 ? `\n\nAnd ${each.length - 6} more. Open the calendar to see them all.` : ""}`;
 }
 /** Nothing starts at the hour that was said: { say, event }, with what comes next at that hour. */
 export function hourReply(events, { what, day, at }, now) {

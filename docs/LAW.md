@@ -11,10 +11,10 @@ United States law in plain words, with the real laws and court cases behind it. 
 
 ## What is on the page
 
-- **A question** gets a short answer in her words, what is certain, what to do now, what depends on the state, and the laws and cases it rests on. Press a number to read the source.
+- **A question** gets a short answer in her words, what is certain, what to do now, what depends on the state, and the laws and cases it rests on. Press a number to read the source. Where there is room, the sources stand beside the answer.
 - **A case** opens with the court's own words. **Explain this case** gives five parts: what happened, the question, the decision, why, and what it means. A known case that was overruled says so.
-- **A contract** is read on the device. She finds 16 kinds of clause that often cost money or rights, shows each in the contract's own words, and says what to ask. She also answers questions about it, with the line she used.
-- **Letters:** eight fixed letters with your facts in them, to copy or save as a Word file. She sends nothing.
+- **A contract** is read on the device. She finds 16 kinds of clause that often cost money or rights, shows each in the contract's own words with the ones that matter marked, and says what to ask. What is worth a question before signing comes first. She also answers questions about it, with the line she used.
+- **Letters:** eight fixed letters with your facts in them, to copy or save as a Word file. What is still missing is gold in the letter. A fact filled in later still goes to its place in a letter you have changed by hand. She sends nothing.
 
 ## How she is kept from making law up
 
