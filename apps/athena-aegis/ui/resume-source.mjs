@@ -2,6 +2,7 @@
  * RESUME-1: when a resume is to be made, what she says, and how her model is
  * asked to word a part of it better. Pure words, no DOM.
  */
+import { isFirstName } from "./proper.mjs";
 import { points } from "./resume-layout.mjs";
 import { tellsResume } from "./resume-talk.mjs";
 
@@ -42,6 +43,8 @@ export function parseResumeRequest(content, { here = false } = {}) {
   if (PAGE.test(said) || here && OPEN.test(said) || GO_ON.test(said) || TONGUES.some(tongue => tongue.test(said))) return {};
   const made = MAKE.exec(said); if (!made) return null;
   const rest = made.groups.rest ?? ""; if (!rest || FOR.test(rest) || FILE.test(rest)) return {};
+  // "Make a resume for John Smith": the page opens with that name on it.
+  const whose = /^ for (\p{L}[\p{L}'.-]*(?: \p{L}[\p{L}'.-]*){1,3})$/iu.exec(rest)?.[1]; if (whose && isFirstName(whose.split(" ")[0])) return { facts: `my name is ${/\p{Lu}/u.test(whose) ? whose : whose.replace(/(?<![\p{L}'])\p{L}/gu, one => one.toUpperCase())}` };
   const title = AS.exec(rest)?.groups.title;
   // With more than that to say, her model writes one from it in the chat.
   return title && !MORE.test(title) && title.split(" ").length < 4 ? { title: capital(title) } : null;

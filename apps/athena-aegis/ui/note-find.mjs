@@ -113,6 +113,18 @@ export function replaceNote(notes, note, words, options = {}) {
 const which = (hits, now) => ({ ok: true, unchanged: true, reply: `${hits.length} notes fit, so I changed none:\n\n${lines(hits, now)}\n\nSay it again with more words of the one you mean, or press Change beside it in Memory.` });
 const SPLIT = /,? (?:to say|to read|to|so (?:that )?it (?:says|reads)|say)(?::| (?=\S))\s*|: /gi;
 /**
+ * NOTE-NEWS-1: "the gate code is now 5521", and a note says 4412. Said in passing it is not kept, so she asks.
+ * @returns {string} her question, or ""
+ */
+export function noteNews(text, notes) {
+  const said = String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim(); if (said.length > 120 || /\?\s*$/.test(said)) return "";
+  const m = /^(?:(?:oh|btw|by the way|hey|athena|actually|also),? )*((?:the|my|our) .{2,40}?) (?:(?:is|are) (?:now|actually|really) |(?:has |have |was |were |got |just )*(?:been )?changed to |(?:is|are) (?=.* (?:now|these days)[.!]*$))(.{1,50}?)(?: now| these days)?[.!]*$/i.exec(said); if (!m) return "";
+  const hits = notesWith(notes, m[1]), [note] = hits; if (hits.length !== 1) return "";
+  const old = bare(note.text), now = m[2].trim(), thing = m[1].toLowerCase(); if (!new RegExp(`^${thing.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} (?:is|are) `, "i").test(old) || old.toLowerCase().endsWith(` ${now.toLowerCase()}`)) return "";
+  return `Your note says “${old}.” Shall I change ${thing.replace(/^(?:my|our) /, "your ")} to ${now}?`;
+}
+
+/**
  * Decides a change: {ok, notes, reply, id} when it was made, {unchanged, reply}
  * when it was not, and `draft` with words for the Ask bar when the owner has
  * still to write the new ones.

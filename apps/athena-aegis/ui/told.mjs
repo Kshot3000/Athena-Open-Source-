@@ -259,7 +259,7 @@ function factReply(ask, facts, now) {
   if (hit.value.split(" ").length > 8) return null;
   // "My son is sick" is no answer to "who is my son".
   if (/^who\b/i.test(ask) && !/^\p{Lu}/u.test(hit.value) && !isFirstName(hit.value.split(" ")[0]) && !/^(?:an?|the|my|our|called|named) /i.test(hit.value)) return null;
-  return { answer: `${capital(hit.thing.replace(/^(?:my|our) /i, "your "))} ${hit.verb} ${hit.value.replace(/\bmy\b/gi, "your")}. You told me that ${saidOn(hit.ts, now)}.`, from: hit.from };
+  return { answer: `${capital(hit.thing.replace(/^(?:my|our) /i, "your "))} ${hit.verb} ${hit.value.replace(/^(?:now|actually|really) (?=\S)|(?<=\S) now$/gi, "").replace(/\bmy\b/gi, "your")}. You told me that ${saidOn(hit.ts, now)}.`, from: hit.from };
 }
 
 /**

@@ -284,6 +284,8 @@ function plain(content) {
  */
 export function parseListRequest(content, book = createLists(), last = null, now = new Date(), named = null) {
   if (String(content ?? "").length > 2000) return null;
+  // "Put the glue on my shopping list instead": it goes from one list to the other.
+  const other = /^(?:put|add) (.{2,80}?) (?:on|in|to|onto) ((?:my|the|our) .{2,40}? list) instead[.! ]*$/i.exec(content), swap = other && parseListRequest(`move ${other[1]} to ${other[2]}`, book, last, now, named); if (swap?.ids?.length) return swap;
   // A guest list holds people: "who is on it", "how many guests are on my list".
   const text = plain(content).replace(/^who(?:'s| is| are)(?: all)? (?=(?:on|in) (?:it\b|(?:my|the|our) .*list\b))/i, "what's ").replace(/^how many (?:people|guests|names|friends) (?=are (?:on|in) )/i, "how many "); if (!text || asksDevices(text) || A_NOTE.test(text) && !/ lists?$/i.test(text)) return null;
   const several = /^((?:add|put) .+? (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list),? (?:and|also|plus)(?: (?:add|put))? (.+ (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list)$/iu.exec(text);
@@ -317,6 +319,7 @@ export function parseListRequest(content, book = createLists(), last = null, now
   let m;
   // "Remove milk from my shopping list" is about the milk, not about a list called "milk from my shopping".
   const off = REMOVE.exec(text), one = !!off && !ALL.test(off[1]);
+  if (/^(?:what(?:'s| is| do i have)|what (?:else )?do (?:i|we) need|show me|read(?: me)?|tell me what(?:'s| is)) (?:on |everything on )?(?:all (?:of )?(?:my|our|the)|(?:my|our)|both(?: my| our)?) lists$/i.test(text) && /\bon\b|^read|all|both/i.test(text) && book.names().some(l => l.left)) return { do: "every" };
   if (NAMES.test(text) || /^(?:my |our |the )?lists$/i.test(text)) return { do: "names", open: /^(?:show|open|see)/i.test(text) };
   // "Take it off" is the thing she just named, "undo" the last change.
   const those = last && named ? named.filter(id => book.things(last).some(i => i.id === id)) : [], calledIt = words => IT.test(words) ? book.things(last ?? TODO).find(i => those.includes(i.id))?.text ?? "" : words;
@@ -423,7 +426,11 @@ export function parseListRequest(content, book = createLists(), last = null, now
   };
   if (m = MARK.exec(text)) return cross(m[1], m.slice(2, 6), "done");
   if (m = DONE.exec(text)) return cross(m[1], m.slice(2, 6), "done");
-  if (m = UNDONE.exec(text)) return cross(m[1], m.slice(2, 6), "undone", true);
+  if (m = UNDONE.exec(text)) {
+    const got = cross(m[1], m.slice(2, 6), "undone", true); if (got) return got;
+    // It never was crossed off: she says that it is there.
+    const there = book.names().find(list => pick(m[1], list.id).ids.length === 1); return there ? { do: "has", list: there.id, item: m[1] } : null;
+  }
   if (m = REMOVE.exec(text)) return ALL.test(m[1]) ? null : cross(m[1], m.slice(2, 6), "remove");
   // Right after a list: "take the cod off", "no cod", "make that 2 chickens", "change milk to oat milk".
   if (last && (m = OFF.exec(text)) && !ALL.test(m[1] ?? m[2])) { const got = pick(m[1] ?? m[2], last); if (got.ids.length && !got.missing.length) return { do: "remove", list: last, ids: got.ids, lost: [], unsure: got.unsure }; }
@@ -644,6 +651,7 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
   if (ask.do === "filled") return say(book.open(ask.list).length ? `All right. ${count(book.open(ask.list).length)} ${book.open(ask.list).length === 1 ? "is" : "are"} on ${book.called(ask.list)}.` : `All right. ${capital(book.called(ask.list))} is still empty.`, ask.list);
   if (ask.do === "ready") return say(book.open(ask.list).length ? readOut(book, ask.list) : `${capital(book.called(ask.list))} is ready. Tell me what to add.`, ask.list, { open: true, asking: { offer: "fill", list: ask.list } });
   if (ask.do === "undo") { const said = book.undo(); return said ? say(said.words, said.list) : say("There is nothing to take back.", ask.list ?? null); }
+  if (ask.do === "every") return say(book.names().filter(l => l.left).slice(0, 6).map(l => readOut(book, l.id)).join("\n\n"));
   if (ask.do === "names") { const all = book.names(); return say([`You have ${all.length} lists:`, ...all.map(l => `- ${l.name}: ${l.left ? count(l.left) : l.done ? "all done" : "empty"}`)].join("\n"), null, { open: ask.open }); }
 
   // "My list" without a name is the one that has something on it.

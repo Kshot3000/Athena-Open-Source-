@@ -302,7 +302,7 @@ export function repeatQuestion({ ask, count, look }, thing) {
   return ask === "days" ? `Which ${["", "", "two", "three", "four", "five", "six"][count] ?? count} days should I remind you ${thing}?` : `On which day of the week should I remind you ${thing}?`;
 }
 export const repeatChoices = ({ ask, count }) => ask === "month" ? ["The 1st", "The 15th", "The last day"] : ask === "week" ? ["Monday", "Friday", "Sunday"] : ask !== "days" ? [] : count === 2 ? ["Monday and Thursday", "Tuesday and Friday"] : count === 3 ? ["Monday, Wednesday and Friday"] : [];
-const SO = /^(?:(?:um+|uh+|ok|okay|oh|yes|yeah|no|nope|actually|sorry|wait|maybe|let's say|say|how about|just|only|(?:make|change|move|switch|set) (?:it|that)(?: to| for)?|do (?:it|that)|please|always)[, ]+)+/i, NOW = /(?:,? (?:please|thanks|thank you|instead|then|is fine|is good|works|would be (?:great|good)|of (?:the|every|each) month|every (?:month|week|year)|each (?:month|week|year)))+$/i;
+const SO = /^(?:(?:um+|uh+|ok|okay|oh|yes|yeah|no|nope|actually|sorry|wait|maybe|let's say|say|how about|just|only|(?:make|change|move|switch|set) (?:it|that)(?: to| for)?|do (?:it|that)|please|always)[, ]+)+/i, NOW = /(?:,? (?:please|thanks|thank you|instead|only|then|is fine|is good|works|would be (?:great|good)|of (?:the|every|each) month|every (?:month|week|year)|each (?:month|week|year)))+$/i;
 const AT_END = new RegExp(`,? (?:at |@ ?)(${TIME})$`, "i");
 /** The days in an answer as the words the rules read, with the hour if one was said: "the 5th at 10", "mondays and fridays". */
 export function daysSaid(ask, text) {

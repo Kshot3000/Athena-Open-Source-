@@ -403,3 +403,9 @@ hands it the notes and the last twelve things typed in the chat.
 ## What did I ask you yesterday
 
 "What did I ask you yesterday?" and "what did we talk about last time?" are answered from the chats on this device (`ui/past-asks.mjs`), without the model. Messages about suicide or an emergency are left out of that list.
+
+## A note that is out of date
+
+"The gate code is now 5521", while a note says 4412: she asks "Shall I change it?"
+and "yes" changes the note (`noteNews` in `ui/note-find.mjs`). Nothing is changed
+without that yes. Tests: `tests/changed-by-talking.test.mjs`.
