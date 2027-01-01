@@ -2855,7 +2855,7 @@
   <section class="mov-new" data-mov="new" aria-label="Choose videos">
     <img class="start-art" src="./assets/start/movie.webp" alt="" loading="lazy">
     <h3>Which videos do you want to work on?</h3>
-    <p class="start-words">Keep the good parts, put them in order, and add music or her voice. Your own files stay as they are.</p>
+    <p class="start-words">Cut them, turn them, make them slower or faster, and add music or her voice. Your own files stay as they are.</p>
     <div class="mov-row"><button type="button" class="mov-gold" data-mov="open">Choose videos</button><button type="button" class="mov-gold" data-mov="get" hidden>Open Downloads</button></div>
     <p class="mov-said" data-mov="told" role="status" aria-live="polite"></p>
     <ol class="start-steps"><li>Choose your videos</li><li>Set where each one begins and ends</li><li>Add music or her voice</li><li>Look at it, then save it</li></ol>
@@ -2867,7 +2867,7 @@
     </section>
     <section class="mov-done" data-mov="done" aria-label="The finished video" hidden><video data-mov="film" controls playsinline></video></section>
     <section class="mov-cut" aria-labelledby="movie-clip">
-      <div class="mov-head"><h3 id="movie-clip" data-mov="name" translate="no"></h3><label class="mov-check"><input type="checkbox" data-mov="sound"><span data-mov="soundwords">Keep its own sound</span></label></div>
+      <div class="mov-head"><h3 id="movie-clip" data-mov="name" translate="no"></h3><button type="button" data-mov="turn">Turn it</button><select data-mov="speed" aria-label="Speed of this clip"></select><label class="mov-check"><input type="checkbox" data-mov="sound"><span data-mov="soundwords">Keep its own sound</span></label></div>
       <div class="mov-ends">
         <div class="mov-end"><img data-mov="first" alt="The first picture of this clip"><label for="movie-from">Starts at</label><input id="movie-from" type="range" data-mov="from" min="0" max="1" step="0.1" value="0"><input type="text" data-mov="fromat" inputmode="decimal" autocomplete="off" aria-label="Starts at, in minutes and seconds"></div>
         <div class="mov-end"><img data-mov="last" alt="The last picture of this clip"><label for="movie-to">Ends at</label><input id="movie-to" type="range" data-mov="to" min="0" max="1" step="0.1" value="1"><input type="text" data-mov="toat" inputmode="decimal" autocomplete="off" aria-label="Ends at, in minutes and seconds"></div>
@@ -2885,7 +2885,7 @@
         <div class="mov-set" data-mov="voiceset" hidden><label for="movie-voice">She starts at</label><output data-mov="voicewhen" for="movie-voice"></output><button type="button" data-mov="novoice">No voice</button><input id="movie-voice" type="range" data-mov="voiceat" min="0" max="10" step="1" value="0"></div>
       </div>
       <div class="mov-part"><h4>Shape</h4>
-        <div class="mov-row"><select data-mov="shape" aria-label="Shape"></select><select data-mov="size" aria-label="Size"><option value="normal">Normal size</option><option value="large">Large, sharper</option></select></div>
+        <div class="mov-row"><select data-mov="shape" aria-label="Shape"></select><select data-mov="size" aria-label="Size"><option value="normal">Normal size</option><option value="large">Large, sharper</option></select><select data-mov="limit" aria-label="How large the file may be"><option value="0">Any file size</option></select></div>
         <label class="mov-check"><input type="checkbox" data-mov="soft"><span>Soft changes between clips</span></label>
       </div>
     </section>
