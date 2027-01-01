@@ -233,6 +233,19 @@ and "remind me to, uh, call Bob" are read by her tools from the order on
 Something is taken off only where an order or a question follows. "Is it okay
 to give my cat milk" asks whether it is okay, so it stays whole.
 
+### The question in the middle of a sentence (BARE-QUESTION-1)
+
+Aloud, a question comes wrapped: "okay so, do you know how long I boil corn", "I have a question. What's 15% of 80?", "I was wondering if it
+rains tomorrow", "what time is it in Tokyo, do you know?". Said that way, 150 to 336 of 340 everyday questions did not reach their tool, and
+many of 288 quick answers were lost (2027-01-01). `ui/bare-question.mjs` takes the question out and puts its words back in order ("how long I
+should boil corn" is "how long should I boil corn").
+
+- Every tool gets it through `plainOrder`, but only where nothing else than asking stands around it ("can you tell me", "do you know").
+- "I don't know how to do CPR", "I forgot how to boil an egg" and "what's the best way to cook rice" are for the fixed answers only, and only
+  after the words as they were said found none. Somebody who says "I don't know where my life is going" is not looking for a map.
+- "Do you remember" and "remind me what I said" are for her notes and stay whole. "What was that again?" stays too.
+- `tests/bare-question.test.mjs` says every quick question of `tests/everyday/requests.txt` in five of these ways.
+
 ### Heard a little wrong (MISHEARD-1)
 
 245 everyday sentences were said aloud in ten voices, with the noise of a room,

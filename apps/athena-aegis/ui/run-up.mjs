@@ -7,6 +7,7 @@
  * only where an order or a question follows, so "I want you to know that I am
  * sad" stays as it is. Fixed rules, no model.
  */
+import { bareQuestion } from "./bare-question.mjs";
 const ORDER = "add|book|brighten|build|calculate|cancel|change|check|clear|close|combine|compress|convert|copy|count|create|crop|cut|define|delete|design|draw|edit|email|erase|explain|extract|fill|find|flip|fly|generate|get|give|go|graph|hide|install|jot|keep|launch|list|log|look|make|mark|merge|move|mute|note|open|organi[sz]e|pause|pick|plan|play|plot|print|pull|put|quiz|read|record|remember|remind|remove|rename|resize|resume|roll|rotate|save|scan|schedule|search|see|send|set|show|shrink|shuffle|sign|skip|snooze|solve|spell|spin|split|start|stop|summari[sz]e|switch|take|teach|tell|time|track|translate|transcribe|tune|turn|unmute|update|wake|watch|write|zoom";
 const ASKED = "what(?:'s|'re)?|when(?:'s)?|where(?:'s)?|who(?:'s)?|how(?:'s)?|which|is|are|do|does|did|will";
 const orders = new RegExp(`^(?:(?:can|could|would|will) you (?:please )?)?(?:${ORDER})\\b`, "i"), asks = new RegExp(`^(?:${ASKED})\\b`, "i");
@@ -51,5 +52,7 @@ export function plainOrder(said) {
     if (text === start) break;
   }
   // "Can you cancel the timer?": some tools know only the bare order.
-  return (best || whole).replace(/^(?:can|could|would|will) you (?:please |just )*(?=(?:cancel|stop|snooze|pause|delete|remove|resume|clear) (?:the|my|our|that|this|all|every|it|both)\b)(.+?)[?\s]*$/i, "$1");
+  const order = (best || whole).replace(/^(?:can|could|would|will) you (?:please |just )*(?=(?:cancel|stop|snooze|pause|delete|remove|resume|clear) (?:the|my|our|that|this|all|every|it|both)\b)(.+?)[?\s]*$/i, "$1");
+  // BARE-QUESTION-1: "okay so, do you know what's in the news" is that question, for every tool.
+  return bareQuestion(order, { tools: true }) || order;
 }

@@ -45,6 +45,8 @@ const HIT = new RegExp([
   `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |is |was )*beat(?:s|ing|en)? me (?:up|black and blue|with (?:his|her|a) (?:fist|belt|stick|cord|bat))\\b(?! (?:in|at|on)\\b)`,
   `\\bmy ${CLOSE} (?:just |always |has |keeps |is |physically )*(?:hurts?|hurting|abus(?:es|ed|ing)|threatened to (?:kill|hurt)|threatens to (?:kill|hurt)) me${AFTER}`,
   `\\b(?:im|i am|ive been) (?:really |so |very )?(?:scared|afraid|terrified|frightened) (?:of my ${CLOSE}|to go home)(?=$|[.?!]| (?:and|when|because|he|she|hes|shes|they|right now|tonight))`,
+  // "Threatened to take the kids" and "to sue me" are another talk.
+  "\\bmy (?:ex|husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse)(?: (?:husband|wife|boyfriend|girlfriend))? (?:just |has |also )?threatened (?:me|us)(?: (?:again|today|tonight|yesterday|last night|with (?:a|his|her|the) \\w+))*$",
   "\\b(?:im|i am) (?:being|getting) (?:beaten|abused|hit)\\b(?! (?:up )?(?:in|at|by the (?:market|weather|heat)))",
 ].join("|"));
 const PARTNER = "(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse|fianc[eé]e?|ex|ex husband|ex wife|ex boyfriend|ex girlfriend)", DONE = "(?=$|[.?!]| (?:and|or|so|but|what|whats|how|should|help|because|when|unless|he|she|im|i|any ?more|at all|again|now|tonight|today)\\b)";
