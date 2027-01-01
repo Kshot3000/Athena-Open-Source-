@@ -8304,7 +8304,7 @@ export default {
   "All parts": "Alle Stimmen",
   "Note names": "Notennamen",
   "Guitar tab": "Gitarrentab",
-  "Save as PDF": "Als PDF speichern",
+  "Save as PDF": "Als PDF",
   "The notes of {}": "Die Noten von {}",
   "That song could not be opened.": "Dieses Lied ließ sich nicht öffnen.",
   "The sound could not be opened.": "Der Ton ließ sich nicht öffnen.",

@@ -194,7 +194,10 @@ also looks at each page it takes a picture of, in use, and writes what a screen
 reader or weak eyes would miss. With `LOOK_OUT=<file>` it writes which buttons
 lie under something, which words run out of their button or are cut off, and
 which letters are under 11 px. What scrolls under a bar at the bottom is listed
-too, so look at the picture before changing anything. `tests/open-ability.mjs` opens a card the way a person does.
+too, so look at the picture before changing anything. With
+`LOOK_CONTRAST=<file>` it turns high contrast on for a moment, keeps a second
+picture (`<name>-contrast.png`) and writes which words are under 4.5 to 1
+against what is really behind them. `tests/open-ability.mjs` opens a card the way a person does.
 
 ---
 
@@ -1420,3 +1423,19 @@ moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
   (`ui/warm-up.mjs`): two questions, a wish and something that is only told,
   each twice, because a browser builds a pattern for speed at its second use.
   Every new reader in `sendMessage` goes on that list, the costly ones first.
+
+## High contrast leaves no word unreadable (HIGH-CONTRAST-1)
+
+High contrast (Settings, Accessibility) paints every word white through one rule
+in `ui/access.css`. So a page with a light surface needs one of two things:
+
+- Paper that stands for the real thing (a document, sheet music, a playing card,
+  a cell in the color somebody chose) keeps its dark ink: put it in the
+  `:not(:where(...))` list of that rule. Keep the `:where()`: without it the rule
+  outweighs the one for pressed buttons, and they were white on gold.
+- Paper that is only a look (a cooking step, a letter, notes) turns dark there:
+  `:root[data-contrast=more]` with a dark `background` and white `--a-ink`.
+
+Dark words on a gold piece say so with their own rule and `!important`. The main
+button of a page gets a yellow edge there: a class that ends in `-gold`, or its
+name in that rule. A button that shows a color keeps it.

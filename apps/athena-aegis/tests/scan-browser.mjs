@@ -48,7 +48,7 @@ try {
     // One photo: straight, white and in the shape of A4, though it lay askew in a shadow.
     await add(["letter"]); await state("pages"); await settle(); await inside("one page"); await shot(`${size}-letter`);
     const letter = await large(); console.log(size, "letter", letter); assert.ok(Math.abs(letter.height / letter.width - 1.4142) < .01, "A4"); assert.ok(letter.white > .7 && letter.ink > .01 && letter.ink < .2, JSON.stringify(letter)); assert.ok(letter.rim < .03, "no table left at the rim"); assert.ok(letter.width > 1100, "sharp enough to print");
-    if (size === "german") { assert.match(await page.textContent(at("save")), /PDF speichern/); await press("edges"); await state("edges"); await settle(); await inside("edges"); await shot("german-edges"); assert.deepEqual(errors, []); await context.close(); continue; }
+    if (size === "german") { assert.match(await page.textContent(at("save")), /Als PDF/); await press("edges"); await state("edges"); await settle(); await inside("edges"); await shot("german-edges"); assert.deepEqual(errors, []); await context.close(); continue; }
 
     // The look, a turn, and back.
     await page.click("#scan [data-scan-look=photo]"); await settle(); const raw = await large(); assert.ok(raw.white < letter.white - .3, "as photographed keeps the shadow"); await page.click("#scan [data-scan-look=gray]"); await settle(); await shot(`${size}-gray`); assert.ok((await large()).white > .7); await page.click("#scan [data-scan-look=clean]"); await settle();

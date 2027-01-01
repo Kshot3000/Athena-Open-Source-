@@ -61,3 +61,4 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-rai
  .tuner-told[data-long] p {font-size:var(--a-type-small)}
  dialog.pulse.tuner .tuner-strings button {height:var(--a-tap)}
 }
+:root[data-contrast=more] .tuner .tuner-strings button[data-done] b {color:#1d1000!important}

@@ -76,9 +76,12 @@
 @media (forced-colors:active) {.access-dialog button[role=switch] i {background:ButtonText}}
 
 /* High contrast: white words, solid panels, clear edges. Colour that carries
-   meaning on a chart, a board or the globe is left alone. */
+   meaning on a chart, a board or the globe is left alone. White paper that
+   somebody writes or prints on, a cell they colored and a playing card keep
+   their dark ink: they are in the list of the rule below. :where() keeps that
+   list from outweighing the rule for pressed buttons. */
 :root[data-contrast=more] {--muted:#fff;--text:#fff;--line:#fff}
-:root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(svg *,.studio-slide *,.studio-paper :not(button),.oly-glyph,.skip-link,:disabled) {color:#fff!important;text-shadow:none}
+:root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(:where(svg *,.sol-face *,.studio-slide *,.oly-glyph,.skip-link,:disabled,:is(.studio-paper,.books[data-page=light] .books-words,.docx-page,.sb-head,.sht-cell[style*=background-color]) :not(button,button *))) {color:#fff!important;text-shadow:none}
 /* All words are white here, so what she has said is underlined instead. */
 :root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
 :root[data-contrast=more] ::highlight(read-along),:root[data-contrast=more] ::highlight(read-along-book) {background-color:#8fe0ff52;color:#fff;text-decoration:underline}
@@ -86,9 +89,10 @@
 :root[data-contrast=more] body button:not(.oly-orb,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
 :root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}
 /* A page's main button is gold without an edge; on black it needs one, and a yellow one says that it is the main one. */
-:root[data-contrast=more] body dialog.pulse button:is([class*=-gold],[type=submit]):not(:disabled,[aria-pressed=true]) {border:2px solid #ffe08a!important}
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]) {background:#ffe08a!important;color:#000!important}
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(.access-dialog *) :is(span,small,strong,b,time) {color:#000!important}
+:root[data-contrast=more] body dialog:is(.pulse,.world) button:is([class*=-gold],[type=submit],.cook-next,.room-go,.workout-start,.jobs-main):not(:disabled,[aria-pressed=true]) {border:2px solid #ffe08a!important}
+/* A button that shows a color keeps it, or the chosen color could not be seen. */
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) {background:#ffe08a!important;color:#000!important}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(.access-dialog *) :is(span,small,strong,b,time):not(:where(.studio-slide *)) {color:#000!important}
 :root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}
 :root[data-contrast=more] body :is(dialog:not(.pulse,.world),.pulse-panel,.oly-panel,.workspace-menu,.message,.now-card) {background:#040a13;border-color:#fff}
 :root[data-contrast=more] body :focus-visible {outline:3px solid #ffe08a!important;outline-offset:2px}
