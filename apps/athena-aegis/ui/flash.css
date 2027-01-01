@@ -62,8 +62,8 @@ dialog.pulse.flash[data-any=true] .fl-ready .fl-idea {align-items:center;padding
 .fl-learn progress {appearance:none;width:100%;height:4px;border:0;border-radius:2px;overflow:hidden;background:#9cc8ff26}
 .fl-learn progress::-webkit-progress-bar {background:#9cc8ff26}
 .fl-learn progress::-webkit-progress-value {background:var(--a-gold);transition:inline-size .3s ease-out}
-.fl-stage {position:relative;min-height:0;display:grid;place-items:center;perspective:1600px;padding:var(--a-gap-2) 0}
-dialog.pulse.flash .fl-card {position:relative;width:100%;height:min(100%,calc(420*var(--a-px)));padding:0;border:0;background:none;box-shadow:none;transform-style:preserve-3d;transition:transform .48s cubic-bezier(.25,.74,.26,1.055)}
+.fl-stage {position:relative;isolation:isolate;min-height:0;display:grid;place-items:center;perspective:1600px;padding:var(--a-gap-2) 0}
+dialog.pulse.flash .fl-card {position:relative;width:calc(100% - 24*var(--a-px));height:min(100%,calc(420*var(--a-px)));padding:0;border:0;background:none;box-shadow:none;transform-style:preserve-3d;transition:transform .48s cubic-bezier(.25,.74,.26,1.055)}
 dialog.pulse.flash .fl-card[data-turned=true] {transform:rotateY(180deg)}
 dialog.pulse.flash .fl-card[data-still=true] {transition:none}
 .fl-face {position:absolute;inset:0;box-sizing:border-box;display:grid;align-content:safe center;justify-items:center;gap:var(--a-gap-3);padding:calc(28*var(--a-px));overflow:auto;border:1px solid #7fb4e866;border-radius:calc(24*var(--a-px));background:linear-gradient(160deg,#1b4279,#0b2148);backface-visibility:hidden;color:#fff;text-align:center;white-space:normal}
@@ -72,7 +72,7 @@ dialog.pulse.flash .fl-card[data-still=true] {transition:none}
 .fl-face[data-long="1"] .fl-big {font-size:calc(31*var(--a-px));line-height:1.3}
 .fl-face[data-long="2"] .fl-big {font-size:calc(22*var(--a-px));line-height:1.4}
 .fl-small {max-width:100%;color:var(--a-ink-2);font:400 var(--a-type-lead)/1.4 var(--a-face);white-space:pre-line;overflow-wrap:anywhere}
-dialog.pulse.flash .fl-hear {position:absolute;right:calc(14*var(--a-px));bottom:calc(50% - min(50%,calc(210*var(--a-px))) + 14*var(--a-px));width:var(--a-tap);min-width:0;padding:0;border-radius:50%;display:grid;place-items:center}
+dialog.pulse.flash .fl-hear {position:absolute;right:calc(28*var(--a-px));bottom:calc(50% - min(50%,calc(210*var(--a-px))) + 14*var(--a-px));width:var(--a-tap);min-width:0;padding:0;border-radius:50%;display:grid;place-items:center}
 .fl-hear span {width:55%;aspect-ratio:1;background:currentColor;mask:var(--icon) center/contain no-repeat}
 dialog.pulse.flash :is(.fl-turn,.fl-grades button) {min-height:calc(64*var(--a-px))}
 dialog.pulse.flash .fl-turn {justify-self:center;width:min(100%,calc(340*var(--a-px)));font-size:var(--a-type-lead)}
@@ -129,6 +129,7 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
  .fl-set {grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:calc(12*var(--a-px)) calc(14*var(--a-px))}
  .fl-names {grid-column:1/-1}
  dialog.pulse.flash .fl-card {height:100%}
+ .fl-stage::before,.fl-stage::after {height:calc(100% - 2*var(--a-gap-2) - 6*var(--a-px))}
  .fl-face {padding:calc(20*var(--a-px))}
  .fl-big {font-size:calc(36*var(--a-px))}
  .fl-face[data-long="1"] .fl-big {font-size:calc(27*var(--a-px))}
@@ -141,6 +142,12 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
  dialog.pulse.flash .fl-tools button {padding:calc(4*var(--a-px)) calc(8*var(--a-px));white-space:normal;line-height:1.2}
 }
 
-.flash .fl-face {box-shadow:var(--tool-edge),inset 0 -4px 0 #071a3699,var(--tool-depth);background-image:radial-gradient(ellipse at 25% 0,#8fe0ff1f,transparent 60%),linear-gradient(160deg,#1b4279,#0b2148)}
-.flash .fl-answer {box-shadow:var(--tool-edge),inset 0 -4px 0 #d7aa5a55,var(--tool-depth);background-image:radial-gradient(ellipse at 85% 0,#ffd57e22,transparent 64%),linear-gradient(160deg,#24466f,#10264a)}
+/* A question is on paper, its answer on the blue back with a gold frame. The cards that are left lie under it. */
+.flash .fl-face {border-radius:calc(16*var(--a-px));border-color:#fff8e6;color:#2b2117;box-shadow:inset 0 -3px 0 #c9b48666,var(--tool-depth);background:linear-gradient(#a8782b55,#a8782b55) 50% calc(100% - 15*var(--a-px))/calc(100% - 30*var(--a-px)) 1px no-repeat,linear-gradient(#a8782b55,#a8782b55) 50% calc(15*var(--a-px))/calc(100% - 30*var(--a-px)) 1px no-repeat,linear-gradient(90deg,#a8782b55,#a8782b55) calc(15*var(--a-px)) 50%/1px calc(100% - 30*var(--a-px)) no-repeat,linear-gradient(90deg,#a8782b55,#a8782b55) calc(100% - 15*var(--a-px)) 50%/1px calc(100% - 30*var(--a-px)) no-repeat,linear-gradient(155deg,#fdf7e8,#f5ecd7 60%,#e8dabb)}
+.flash .fl-face .fl-small {color:#5f4b2f}
+.flash .fl-answer {border-color:#f1cc74;color:#fff;box-shadow:var(--tool-edge),inset 0 -3px 0 #0a1c4499,var(--tool-depth);background:linear-gradient(#f1cc74a6,#f1cc74a6) 50% calc(100% - 15*var(--a-px))/calc(100% - 30*var(--a-px)) 1px no-repeat,linear-gradient(#f1cc74a6,#f1cc74a6) 50% calc(15*var(--a-px))/calc(100% - 30*var(--a-px)) 1px no-repeat,linear-gradient(90deg,#f1cc74a6,#f1cc74a6) calc(15*var(--a-px)) 50%/1px calc(100% - 30*var(--a-px)) no-repeat,linear-gradient(90deg,#f1cc74a6,#f1cc74a6) calc(100% - 15*var(--a-px)) 50%/1px calc(100% - 30*var(--a-px)) no-repeat,radial-gradient(ellipse at 28% 0,#5c92e866,#0000 62%),linear-gradient(160deg,#1f4f9e,#0e2c66 70%,#0a2150)}
+.flash .fl-answer .fl-small {color:#d5e4f7}
+.fl-stage::before,.fl-stage::after {content:"";position:absolute;z-index:-1;left:calc(12*var(--a-px));right:calc(12*var(--a-px));top:0;bottom:0;margin:auto;height:min(100% - 2*var(--a-gap-2),calc(420*var(--a-px)));box-sizing:border-box;border-radius:calc(16*var(--a-px));border:1px solid #cdbb92;border-bottom-width:3px;background:linear-gradient(155deg,#eadfc4,#d9c9a3);rotate:1.1deg;translate:calc(5*var(--a-px)) calc(6*var(--a-px));transition:opacity .3s}
+.fl-stage::after {z-index:-2;background:linear-gradient(155deg,#d4c5a0,#bfac80);rotate:-1.3deg;translate:calc(-4*var(--a-px)) calc(9*var(--a-px))}
+.flash[data-pile="1"] .fl-stage::after,.flash[data-pile="0"] .fl-stage::before,.flash[data-pile="0"] .fl-stage::after {opacity:0}
 :root[data-motion=paused] dialog.flash .fl-card,:root[data-motion=paused] .flash .fl-said::before,:root[data-motion=paused] .flash progress::-webkit-progress-value {transition:none!important;animation:none!important}

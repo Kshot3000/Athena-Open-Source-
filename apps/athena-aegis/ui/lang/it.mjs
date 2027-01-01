@@ -6067,6 +6067,7 @@ export default {
   "Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.": "Di' “add lunch with Sam on Friday at 1pm to my calendar” e lo faccio.",
   "Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.": "Di' “I spent 12 dollars on lunch”, “log my weight 180 pounds” o “write in my journal that we went to the lake”, e lo scrivo.",
   "Remember": "Ricorda",
+  "Thank you for telling me.": "Grazie per avermelo detto.",
   "Press Remember under your message, and I will keep it.": "Premi «Ricorda» sotto il tuo messaggio e lo tengo.",
   "Say “remember that” followed by what I should keep, and I will.": "Di' “remember that” e ciò che devo tenere, e lo faccio.",
   "I have not sent anything.": "Non ho inviato nulla.",
