@@ -111,6 +111,8 @@ export const onlyReads = tool => tool.reads && !tool.destroys && !tool.odd && !i
 export const replaces = tool => !onlyReads(tool) && words(tool.name).some(word => ["write", "overwrite", "replace", "update", "edit", "set", "put", "patch", "save"].includes(word));
 /** May the owner say "always" for this one? Never for sending or deleting. */
 export const mayAlways = tool => !tool.destroys && !tool.odd && !isConfirmClassName(tool.name) && !words(tool.name).some(word => ["delete", "remove", "send", "pay", "buy", "order", "publish", "purge", "destroy", "transfer", "unlock", "execute", "exec", "run", "post", "share", "invite"].includes(word));
+/** What a tool does, in one picture: it looks, it writes, it sends, it takes away. A name of assets/signs or assets/link. */
+export const handOf = tool => onlyReads(tool) ? "search" : tool.destroys || words(tool.name).some(word => ["delete", "remove", "purge", "destroy", "clear"].includes(word)) ? "bin" : words(tool.name).some(word => ["send", "post", "publish", "reply", "share", "invite"].includes(word)) ? "send" : "write";
 /** "go", "ask" or "off" for one tool, from the owner's choices. */
 export function ruleOf(tool, choices = {}) {
   const chosen = choices.tools?.[tool.name];
