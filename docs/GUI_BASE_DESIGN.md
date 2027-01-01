@@ -896,6 +896,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Every button of the Room planner shows its thing (ROOM-3D-1, `release/abilities/furniture.py`, `ui/assets/furniture`),
   made from the same parts as the room in 3D: change `partsIn` and draw it again. Inside the room by day the sun
   comes through the widest window and lies on the floor, hills and sky stand outside, and corners are softer.
+- A finished page lies in a leather folder and four gold corners hold it (DESK-3D-1, `folder`, `corners`): Invoice
+  maker and Resume maker. A page to pick from is always the real one, small (`smallPage` in `ui/paper-draw.mjs`).
 
 ## The first minute (WELCOME-1)
 

@@ -1072,6 +1072,36 @@ def letter_demand():
     group(head, (-.20, -.1, .78), (0, 62, 14), .94)
 
 
+# DESK-3D-1: how an invoice stands, in front of its page in the list.
+@scene
+def bill_open():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .8)); w, h = 1.9, 1.22   # a closed envelope, on its way
+    group([plate(w, h, PEARL, deep=.12, round_=.06, edge=.02), line([(-w / 2 + .05, -.075, h / 2 - .05), (0, -.075, -.10), (w / 2 - .05, -.075, h / 2 - .05)], .020, GOLD, smooth=False), disc(.24, .10, paint("#1f6dff", .18, 1, .25), (0, -.10, -.08), bevel=.04), ring(.16, .022, GOLD, (0, -.16, -.08))], (0, 0, .80), (-10, 8, 14))
+
+
+@scene
+def bill_late():
+    stage(eye=(0, -8.4, 2.6), look=(0, 0, .85)); red = paint("#d3222f", .2, 1, .25)   # an alarm clock that rings
+    face = [disc(.66, .34, red, bevel=.06), disc(.53, .04, PEARL, (0, -.18, 0), bevel=.01), ring(.56, .05, GOLD, (0, -.18, 0)), rod(.032, (0, -.22, 0), (0, -.22, .36), NAVY), rod(.032, (0, -.22, 0), (.24, -.22, -.10), NAVY), ball(.06, GOLD, (0, -.22, 0), (1, .5, 1))]
+    for x in (-1, 1): face += [ball(.27, GOLD, (x * .44, 0, .66), (1, .8, .72)), rod(.06, (x * .36, 0, -.52), (x * .54, 0, -.80), GOLD)]
+    face += [rod(.035, (0, 0, .66), (0, 0, .92), GOLD), ball(.08, GOLD, (0, 0, .95))]; group(face, (0, 0, .84), (-4, 0, 16))
+
+
+@scene
+def bill_paid():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .8)); green = paint("#1f9d68", .2, 1, .3)   # a seal with a tick, its ribbons under it
+    edge = [(r * math.sin(math.radians(k * 11.25)), r * math.cos(math.radians(k * 11.25))) for k in range(32) for r in ((.74, .66)[k % 2],)]
+    group([plate(.30, .74, paint("#1f6dff", .28, .9, .18), (-.24, .07, -.74), (0, 14, 0), deep=.05, round_=.02), plate(.30, .74, paint("#1f6dff", .28, .9, .18), (.24, .07, -.74), (0, -14, 0), deep=.05, round_=.02), shape(edge, .16, GOLD, bevel=.03), disc(.54, .08, green, (0, -.10, 0), bevel=.03), ring(.55, .03, GOLD, (0, -.13, 0)), line([(-.24, -.17, .01), (-.07, -.17, -.17), (.25, -.17, .20)], .066, PEARL, smooth=False)], (0, 0, 1.08), (-8, 0, -12))
+
+
+@scene
+def bill_estimate():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .8))   # a ruler and a pencil: not for certain yet
+    rule = [plate(2.1, .40, GOLD, deep=.08, round_=.04)] + [box((.022, .02, .20 if k % 2 == 0 else .12), NAVY, (-.90 + k * .2, -.045, .10 if k % 2 == 0 else .14), bevel=.003) for k in range(10)]
+    group(rule, (0, .16, .74), (0, -38, 8)); blue = paint("#1f6dff", .24, 1, .2)
+    group([rod(.13, (0, 0, -.62), (0, 0, .72), blue, bevel=.01), rod(.135, (0, 0, .72), (0, 0, .84), GOLD), rod(.125, (0, 0, .84), (0, 0, 1.02), paint("#ff8f8f", .4, .4, .1), bevel=.04), rod(.13, (0, 0, -.62), (0, 0, -.92), paint("#f2cf9a", .5, .2, .06), r2=.035), rod(.036, (0, 0, -.91), (0, 0, -1.0), NAVY, r2=.008)], (.08, -.34, .88), (0, 42, 0), .98)
+
+
 @scene
 def lock_weak(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint(IRON, .45, .3, .06), paint(STEEL, .3, .5, .05, 1), paint("#48566f", .4, .4, .05), NAVY, open_=True), (0, 0, 0), (0, 0, 16), .96)
 
