@@ -248,7 +248,7 @@ import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, translatesText, 
 import { createBook } from "./words-book.mjs";
 import { createWordSounds } from "./words-sound.mjs";
 import { formsOf, moreAnswer, wordAloud } from "./words-more.mjs";
-import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
+import { meansThatPdf, parsePdfRequest, pdfAnswer, pdfPagesIn } from "./pdf-source.mjs";
 import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
 import { parseTextRequest, textAnswer } from "./text-source.mjs";
 import { fixAnswer, parseFixRequest } from "./fix-source.mjs";
@@ -5634,7 +5634,7 @@ async function handleLawRequest(request,content,t,options={}){
   return true;
 }
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
-const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true});
+const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,saveMany,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 // SCAN-PAPER-1: papers in front of the camera, or photos of them, become one clean PDF.
 const scanView=pageLater(()=>import("./scan-view.mjs"),({createScanView})=>createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}}));
@@ -6553,8 +6553,7 @@ async function sendMessage(options={}){
   const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
   if(lawRequest){const lt=current();if(lt&&await handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
-  if(pdfRequest?.task==="pictures"){const pt=current();if(pt){answerLocally(pt,content,pdfAnswer("pictures"),"pdf",options);return;}}
-  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
+  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
   const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
   if(scanRequest){const st=current();if(st){const file=scanRequest.here?photoFile(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}
