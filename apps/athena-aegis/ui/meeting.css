@@ -11,7 +11,7 @@
 .meeting .pulse-story {padding-left:calc(12*var(--a-px))}.meeting .pulse-story::before {content:none}
 .meeting-status {position:absolute;top:calc(72*var(--a-px));left:calc(272*var(--a-px));right:calc(18*var(--a-px));margin:0;min-height:calc(36*var(--a-px));display:flex;align-items:center;justify-content:center;text-align:center;font-size:var(--a-type-small);line-height:1.4;color:#cfe0ea}
 .meeting-status span[data-tone=error] {color:#ffd7a0}.meeting-status span[data-tone=aegis] {color:#ffb4a8}
-.meeting-stage {position:absolute;inset:calc(114*var(--a-px)) calc(18*var(--a-px)) calc(176*var(--a-px)) calc(272*var(--a-px));display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(16*var(--a-px));min-height:0}
+.meeting-stage {position:absolute;inset:calc(132*var(--a-px)) calc(18*var(--a-px)) calc(var(--foot-h,154px) + 26*var(--a-px)) calc(272*var(--a-px));display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(16*var(--a-px));min-height:0}
 .meeting-stage>section {position:relative;inset:auto;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .meeting-notes {overflow:auto;flex:1;padding:calc(24*var(--a-px)) calc(28*var(--a-px)) calc(32*var(--a-px));}
 .meeting-notes h3 {margin:0;font:500 calc(27*var(--a-px))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0;text-wrap:balance;overflow-wrap:anywhere}
@@ -42,9 +42,44 @@ dialog.pulse.meeting button.meeting-drop {width:calc(40*var(--a-px));margin-inli
 .meeting-answer strong {display:block;margin-bottom:calc(6*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:#c3d5e0}
 dialog.pulse.meeting .meeting-answer button.meeting-drop {margin:0;position:absolute;top:calc(10*var(--a-px));right:calc(10*var(--a-px))}
 dialog.pulse.meeting .meeting-answer button.meeting-when {margin-inline:3px}
+/* NOTES-3D-1: her notes lie on a clipboard, the sheet under a gold clip. Rendered by release/abilities/pieces.py and scenes.py. */
+.meeting .meeting-paper {--board:calc(18*var(--a-px));overflow:visible;border:var(--board) solid #0000;border-radius:0;border-image:url("./assets/play/desk.webp") 34 fill/var(--board) stretch;background:none;box-shadow:none}
+.meeting .meeting-paper::after {content:"";position:absolute;z-index:2;top:calc(-30*var(--a-px));left:50%;translate:-50% 0;width:calc(226*var(--a-px));aspect-ratio:420/132;background:url("./assets/play/jaw.webp") center/100% 100% no-repeat;pointer-events:none}
+.meeting .meeting-notes {--a-ink:#1d2740;--a-ink-2:#39435c;--a-ink-3:#566079;--a-light:#1a4fa3;padding-top:calc(52*var(--a-px));border-radius:calc(3*var(--a-px));background:radial-gradient(ellipse 90% 80% at 42% 24%,#fffaf0,#f8eed8 62%,#ead9b8);color:var(--a-ink);scrollbar-color:#a98a55 #0000}
+.meeting .meeting-notes h3 {color:#6a3d0c}
+.meeting-notes :is(.meeting-summary,[data-kind=decision] li>div) {color:var(--a-ink)}
+.meeting-notes :is(.meeting-date,.meeting-none,li small) {color:var(--a-ink-3)}
+.meeting .meeting-notes h4 {display:flex;align-items:center;gap:calc(10*var(--a-px));margin:calc(22*var(--a-px)) 0 calc(6*var(--a-px));font:600 var(--a-type-lead)/1.3 "DM Sans",system-ui,sans-serif;color:#5a3307}
+.meeting-notes :is(h4,.meeting-await li)::before {content:"";flex:none;width:calc(36*var(--a-px));height:calc(36*var(--a-px));background:var(--pic) center/contain no-repeat}
+.meeting-notes [data-kind=decision] {--pic:url("./assets/shelves/meet-decision.webp")}
+.meeting-notes [data-kind=todo] {--pic:url("./assets/shelves/meet-todo.webp")}
+.meeting-notes [data-kind=question] {--pic:url("./assets/shelves/meet-question.webp")}
+.meeting-notes [data-kind=point] {--pic:url("./assets/shelves/meet-point.webp")}
+.meeting-notes li {border-top-color:#8a6a2c40}
+.meeting-notes li small b {color:var(--a-light)}
+.meeting .meeting-notes .meeting-await {display:grid;gap:calc(6*var(--a-px));margin-top:calc(22*var(--a-px))}
+.meeting-await li {align-items:center;padding:calc(12*var(--a-px)) 0;border-bottom:0;font-weight:600;color:#5a3307}
+.meeting-await li::after {content:"";flex:1;align-self:end;margin:0 0 calc(8*var(--a-px)) calc(6*var(--a-px));border-bottom:1.5px dashed #8a6a2c66}
+.meeting-notes input[type=checkbox] {border-color:#8a5a14;background:#fffdf6}
+.meeting-notes input[type=checkbox]:checked {background:#1f5fc4;border-color:#1f5fc4}
+.meeting-notes input[type=checkbox]:checked::after {border-color:#fff}
+.meeting-notes input:checked~div>span {color:var(--a-ink-3)}
+.meeting-notes [contenteditable]:hover {outline-color:#1a4fa3a0}
+.meeting-notes [contenteditable]:focus {outline-color:#1a4fa3;background:#1a4fa314}
+.meeting-answer {background:linear-gradient(155deg,#eef3fc,#d9e4f6);border-color:#1a4fa355}
+.meeting-answer strong {color:var(--a-ink-2)}
+:root[data-contrast=more] .meeting .meeting-notes {--a-ink:#fff;--a-ink-2:#fff;--a-ink-3:#fff;--a-light:#8ff0ff;background:#06101d}
+:root[data-contrast=more] .meeting .meeting-notes :is(h3,h4,.meeting-await li) {color:#ffe3a6}
+:root[data-contrast=more] .meeting-notes :is(.meeting-answer,input[type=checkbox]) {background:#06101d;border-color:#fff}
 .meeting-said>h3 {margin:0;padding:calc(16*var(--a-px)) calc(20*var(--a-px)) calc(10*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
 .meeting-lines {list-style:none;margin:0;padding:0 calc(20*var(--a-px)) calc(24*var(--a-px));overflow:auto;flex:1;}
 .meeting-lines li {display:flex;gap:calc(14*var(--a-px));padding:calc(7*var(--a-px)) calc(8*var(--a-px));margin:0 calc(-8*var(--a-px));border-radius:calc(9*var(--a-px));font-size:var(--a-type);line-height:1.5;color:#e6f0f6;content-visibility:auto;contain-intrinsic-size:auto calc(38*var(--a-px))}
+.meeting-lines li {position:relative;padding-left:calc(30*var(--a-px))}
+.meeting-lines li::before {content:"";position:absolute;left:calc(13*var(--a-px));top:0;bottom:0;width:2px;background:linear-gradient(90deg,#f0c778,#a9772c);opacity:.55}
+.meeting-lines li::after {content:"";position:absolute;left:calc(6*var(--a-px));top:calc(10*var(--a-px));width:calc(16*var(--a-px));height:calc(16*var(--a-px));background:url("./assets/play/blue.webp") center/contain no-repeat}
+.meeting-lines li:first-child::before {top:calc(18*var(--a-px))}.meeting-lines li:last-child::before {bottom:auto;height:calc(18*var(--a-px))}
+.meeting-lines li:only-child::before {content:none}
+.meeting-lines li[data-mark]::after {background-image:url("./assets/play/gold.webp")}
 .meeting-lines li>span {overflow-wrap:anywhere;min-width:0}
 .meeting-lines time {flex:none;min-width:calc(38*var(--a-px));padding-top:2px;font-size:var(--a-type-small);color:#a9c0cf;font-variant-numeric:tabular-nums}
 .meeting-lines li[data-mark] {background:#f0d9a61c}.meeting-lines li[data-mark] time {color:#f0d9a6}
@@ -52,13 +87,16 @@ dialog.pulse.meeting .meeting-answer button.meeting-when {margin-inline:3px}
 .meeting-lines .meeting-gap {color:#ffd7a0}
 .meeting-said>p {margin:0;padding:0 calc(20*var(--a-px));color:#c3d5e0;line-height:1.6}
 .meeting .pulse-foot {display:grid;grid-template-columns:1fr;left:calc(272*var(--a-px));gap:calc(10*var(--a-px))}
-.meeting-line {width:100%;height:calc(56*var(--a-px));display:block;cursor:pointer}
+.meeting-line {width:100%;height:calc(78*var(--a-px));display:block;cursor:pointer}
 .meeting-controls {display:flex;align-items:center;justify-content:center;gap:calc(24*var(--a-px));min-height:calc(48*var(--a-px))}
 .meeting .pulse-tools {flex-wrap:wrap;justify-content:center}
 .meeting-live {display:flex;align-items:center;gap:calc(14*var(--a-px));font-size:var(--a-type);color:#c3d5e0}
 .meeting-live strong {font-size:calc(24*var(--a-px));font-weight:500;color:#fff;font-variant-numeric:tabular-nums;min-width:calc(64*var(--a-px))}
-.meeting-live i {--loud:0;width:calc(18*var(--a-px));height:calc(18*var(--a-px));border-radius:50%;background:#7df0a8;box-shadow:0 0 calc(calc(8*var(--a-px)) + var(--loud)*calc(26*var(--a-px))) calc(var(--loud)*calc(7*var(--a-px))) #7df0a8b0}
-.meeting-live[data-on=off] i {background:none;border:2px solid #a9c0cf;box-shadow:none}
+/* NOTES-3D-1: an open microphone is a microphone, with a green light on it while it hears. */
+.meeting-live i {position:relative;flex:none;width:calc(44*var(--a-px));height:calc(44*var(--a-px));background:url("./assets/shelves/meet-mic.webp") center/contain no-repeat}
+.meeting-live[data-on=off] i {opacity:.5}
+.meeting-live i::after {content:"";position:absolute;right:0;bottom:calc(2*var(--a-px));width:calc(13*var(--a-px));height:calc(13*var(--a-px));border-radius:50%;background:#7df0a8;box-shadow:0 0 calc(calc(8*var(--a-px)) + var(--loud)*calc(26*var(--a-px))) calc(var(--loud)*calc(7*var(--a-px))) #7df0a8b0}
+.meeting-live[data-on=off] i::after {background:#0b1c36;border:2px solid #a9c0cf;box-shadow:none}
 .meeting-welcome {position:absolute;inset:calc(114*var(--a-px)) calc(40*var(--a-px)) calc(40*var(--a-px)) calc(272*var(--a-px));display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;gap:calc(10*var(--a-px))}
 @media (max-height:560px) {.meeting-welcome img {display:none}}
 .meeting-welcome h3 {margin:calc(12*var(--a-px)) 0 0;font:500 calc(30*var(--a-px))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0}
@@ -93,11 +131,14 @@ dialog.meeting .meeting-more {display:none}
  .meeting .meeting-tabs {display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px));flex:none}
  .meeting-welcome:not([hidden])~.meeting-tabs {display:none}
  dialog.meeting>.meeting-stage {flex:1;grid-template-columns:minmax(0,1fr)}
+ .meeting .meeting-paper {--board:calc(13*var(--a-px));margin-top:calc(14*var(--a-px))}
+ .meeting .meeting-paper::after {top:calc(-25*var(--a-px));width:calc(176*var(--a-px))}
+ .meeting .meeting-notes {padding-top:calc(38*var(--a-px))}
  .meeting:not([data-show=words]) .meeting-said,.meeting[data-show=words] .meeting-paper,.meeting-said>h3 {display:none}
  .meeting-lines {padding-top:calc(12*var(--a-px))}.meeting-said>p {padding-top:calc(18*var(--a-px))}
  .meeting-notes {padding:calc(18*var(--a-px)) calc(18*var(--a-px)) calc(24*var(--a-px))}.meeting-notes h3 {font-size:calc(22*var(--a-px))}
  .meeting .pulse-foot {grid-template-columns:auto minmax(0,1fr);align-items:center}
- .meeting-line {grid-column:1/-1;height:calc(40*var(--a-px))}
+ .meeting-line {grid-column:1/-1;height:calc(52*var(--a-px))}
  /* While she listens the clock stands before the line, not under it. */
  .meeting-controls {display:contents}
  .meeting[data-live] .meeting-line {grid-area:1/2}
@@ -110,5 +151,16 @@ dialog.meeting .meeting-more {display:none}
  dialog.pulse.meeting .meeting-more[aria-expanded=true] {background:var(--a-raised);border-color:var(--a-light)}
  dialog.meeting>.meeting-welcome {flex:1;min-height:0;padding:calc(8*var(--a-px)) calc(6*var(--a-px))}.meeting-welcome h3 {font-size:calc(23*var(--a-px))}
  .meeting-badge {top:calc(max(calc(10*var(--a-px)),env(safe-area-inset-top)) + calc(58*var(--a-px)))}
+}
+/* Her list of meetings never lies under the clipboard. */
+@media (min-width:1101px) {dialog.pulse.meeting .pulse-side {width:calc(236*var(--a-px))}}
+/* A low, wide window: both sheets have the height, the line of the meeting steps aside. */
+@media (min-width:600px) and (max-height:600px) {dialog.pulse.meeting .meeting-line {display:none}}
+@media (min-width:761px) and (max-height:600px) {
+ dialog.meeting .meeting-stage {top:calc(92*var(--a-px));bottom:calc(var(--foot-h,48px) + 20*var(--a-px))}
+ dialog.meeting .meeting-status {top:calc(62*var(--a-px));left:54%;min-height:calc(26*var(--a-px))}
+ .meeting .meeting-paper {--board:calc(12*var(--a-px))}
+ .meeting .meeting-paper::after {top:calc(-22*var(--a-px));width:calc(150*var(--a-px))}
+ .meeting .meeting-notes {padding-top:calc(34*var(--a-px))}
 }
 @media (max-width:380px) {dialog.pulse.meeting .pulse-bar h2 {font-size:calc(17*var(--a-px))}}
