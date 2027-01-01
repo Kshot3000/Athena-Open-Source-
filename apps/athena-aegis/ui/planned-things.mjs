@@ -8,6 +8,7 @@ import { dishThing } from "./dish-things.mjs";
 import { foodThing } from "./food-things.mjs";
 import { dressMoney } from "./money-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
+import { dressExact } from "./exact-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
 export { dressLetters } from "./mail-answer.mjs";
@@ -161,6 +162,8 @@ export function dressAnswer(node, source, say) {
   if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
+  // EXACT-CARD-1: a coin, dice, a sum, a time or a date the app worked out itself.
+  if ((source === "exact" || source === "chance") && dressExact(node, source, { say })) return;
   if (COOKS.has(source ?? "")) return dressFood(node);
   const of = source === "list" ? /shopping list/i.test(node.textContent) ? OF_ANSWER.shop : todoThing : Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;
   for (const list of node.querySelectorAll("ul:not(.md-tasks)")) {
