@@ -34,7 +34,7 @@ export function createMusic(root, host) {
   const chip = host.chip ? Object.fromEntries(["open", "play", "stop"].map(name => [name, host.chip.querySelector(`[data-chip=${name}]`)])) : null;
   const studio = host.studio ?? createStudio(), player = createPlayer({ onChange: render, render: notes => studio.render(notes), ...(host.makeContext ? { makeContext: host.makeContext } : {}) });
   const songs = createSongs({ ...host.native, changed: song => { for (const row of root.querySelectorAll(".music-row")) if (row.song === song) dress(row); if (player.song === song) { render(); announce(); } } });
-  let engine = null, pending = null, scene = SCENES[0], auto = true, frame = 0, turned = 0, drawn = false, seeking = false, rest = 0, beat = 0, shown = -1, most = FEW, was = null, told = "", card = 0, starting = 0;
+  let engine = null, pending = null, scene = SCENES[0], auto = true, turned = 0, drawn = false, seeking = false, rest = 0, beat = 0, shown = -1, most = FEW, was = null, told = "", card = 0, starting = 0;
   try { const kept = SCENES.find(s => s.id === deviceStorage().getItem(SCENE_KEY)); if (kept) { scene = kept; auto = false; } } catch { /* Start with the first. */ }
   try { const how = JSON.parse(deviceStorage().getItem(HOW_KEY)) ?? {}; if (Number.isFinite(how.volume)) player.setVolume(how.volume); player.mixed = how.mixed === true; } catch { /* As it comes. */ }
   const remember = () => { try { deviceStorage().setItem(HOW_KEY, JSON.stringify({ volume: player.volume, mixed: player.mixed })); } catch { /* It lasts until the app closes. */ } };
@@ -83,8 +83,8 @@ export function createMusic(root, host) {
   const pace = createViewPace(() => fit());
   const onStage = () => root.dataset.page === "stage";
   function loop(now) {
-    frame = requestAnimationFrame(loop);
-    if (!engine || !onStage() || !pace.due(now)) return; const moving = host.motion() && player.playing && !player.held;
+    if (!onStage()) return; pace.next(loop);   // only the stage has a picture that moves
+    if (!engine || !pace.due(now)) return; const moving = host.motion() && player.playing && !player.held;
     if (moving && auto && now - turned > TURN) use(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length]);
     if (moving) { engine.render(); drawn = true; }
     // A picture that holds still is shown grown, not as its first thin line.
@@ -94,7 +94,7 @@ export function createMusic(root, host) {
   function tick() { if (player.fade()) return; player.hold(Boolean(host.hearing?.())); player.prepare(); if (root.open && Math.floor(player.time) !== shown) renderTime(); }
   // The controls step back while the music plays and nobody touches them.
   function stir() { root.removeAttribute("data-rest"); clearTimeout(rest); rest = setTimeout(() => { if (onStage() && player.playing && ui.looks.hidden && ui.queue.hidden && ui.rest.hidden && !root.contains(document.activeElement?.closest?.("input:focus-visible,button:focus-visible"))) root.setAttribute("data-rest", ""); }, REST); }
-  function page(name) { if (root.dataset.page !== name) { root.dataset.page = name; drawn = false; } if (name === "home") panel(""); if (name === "stage" && player.context) void openEngine(); render(); stir(); }
+  function page(name) { if (root.dataset.page !== name) { root.dataset.page = name; drawn = false; } pace.stop(); if (root.open) pace.next(loop); if (name === "home") panel(""); if (name === "stage" && player.context) void openEngine(); render(); stir(); }
   function panel(name) { for (const one of ["looks", "queue", "rest"]) { ui[one].hidden = one !== name || !ui[one].hidden; ui[`show-${one}`].setAttribute("aria-expanded", String(!ui[one].hidden)); } if (!ui.queue.hidden) coming(); stir(); }
   function coming() {
     const { song, coming: next } = player; ui.coming.replaceChildren(...next.slice(0, 40).map(i => row(player.songs[i], () => void start(() => player.play(i)))));
@@ -144,7 +144,7 @@ export function createMusic(root, host) {
   const readFolder = () => folderRead ??= songs.open(false).then(mine, () => mine());
   async function pickFolder() { ui.folder.disabled = true; try { folderRead = songs.open(true); await folderRead; say(""); } catch (error) { say(typeof error === "string" ? error : "Your music folder could not be opened. Choose it again."); } ui.folder.disabled = false; mine(); }
 
-  function show(name) { if (!root.open) root.showModal(); cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); void readFolder(); page(player.song ? name : "home"); }
+  function show(name) { if (!root.open) root.showModal(); void readFolder(); page(player.song ? name : "home"); }
   function control(what, request) {
     if (what === "until") { if (player.song) player.stopAt(request.until); return; } if (what === "stay") { player.stopAt(null); return; }
     if (what === "pause") { if (player.playing) player.toggle(); } else if (what === "resume") { if (!player.playing) player.toggle(); } else if (what === "stop") player.stop(); else if (what === "louder" || what === "softer") { const by = request?.by ?? 0.2; player.step(what === "louder" ? by : -by); remember(); render(); }
@@ -189,7 +189,7 @@ export function createMusic(root, host) {
   for (const kind of ["pointermove", "pointerdown", "keydown", "focusin"]) root.addEventListener(kind, stir);
   root.addEventListener("keydown", e => { if (e.key === " " && !/^(?:BUTTON|INPUT)$/.test(e.target.tagName)) { player.toggle(); e.preventDefault(); } });
   root.addEventListener("dragover", e => { e.preventDefault(); root.setAttribute("data-drop", ""); }); root.addEventListener("dragleave", e => { if (!root.contains(e.relatedTarget)) root.removeAttribute("data-drop"); }); root.addEventListener("drop", e => { e.preventDefault(); root.removeAttribute("data-drop"); if (e.dataTransfer?.files.length) choose(e.dataTransfer.files); });
-  root.addEventListener("close", () => { cancelAnimationFrame(frame); clearTimeout(rest); if (host.phone || !chip) player.stop(); say(""); renderChip(); });
+  root.addEventListener("close", () => { pace.stop(); clearTimeout(rest); if (host.phone || !chip) player.stop(); say(""); renderChip(); });
   restWhenClosed(root, ui.canvas, () => { if (!engine) return false; engine.disconnectAudio(player.tap); engine = pending = null; return true; });
   new ResizeObserver(() => fit()).observe(ui.canvas); mine(); render();
   return Object.freeze({ open, close, choose, find, readFolder, use: id => { auto = false; use(sceneById(id)); }, player, songs, get isOpen() { return root.open; }, get scene() { return scene; }, get engine() { return engine; } });

@@ -122,12 +122,19 @@ export const paceViews = read => { source = read; };
 // whether there was anything to draw: 9 % of a core on a PC with a 144 Hz screen. Now it asks three times a second.
 // The focus, a press or the wheel (Windows turns it in the window under the pointer) brings it back at once.
 const LOOK = 330, HANDS = 3000, looking = new Set();
-let touched = -Infinity;
+let touched = -Infinity, met = 0;
 for (const type of ["focus", "pointerdown", "wheel", "keydown"]) globalThis.addEventListener?.(type, () => { touched = performance.now(); for (const wake of [...looking]) wake(); }, { capture: true, passive: true });
+// REST-2: a page nobody has touched for two minutes moves on, with the pictures her main screen has then.
+const AWAY = 120_000;
+for (const type of ["pointermove", "pointerdown", "wheel", "keydown", "focus"]) globalThis.addEventListener?.(type, () => { met = performance.now(); }, { capture: true, passive: true });
+const wanted = () => { const now = source(); return !now.busy && performance.now() - met > AWAY ? { ...now, fps: Math.min(now.fps, IDLE_FPS) } : now; };
+// The screen is asked for a picture this long before one is due, so the refresh it belongs to is not missed.
+const EARLY = 6, NAP = 8, LONGEST = 150;
 
 /** One per view. `resharpen` is called when the drawing should be made again
- *  at a new `sharpness`, a share of its usual pixels. */
-export function createViewPace(resharpen = () => {}) {
+ *  at a new `sharpness`, a share of its usual pixels. `watched`: somebody looks at it from across the room
+ *  while another window has the keyboard (a workout, the metronome), so it never draws seldom. */
+export function createViewPace(resharpen = () => {}, { watched = false } = {}) {
   const pace = createPace(), detail = createDetail();
   let last = 0, frame = 0, later = 0, wake = null, seldom = false, rare = false;
   const stop = () => { cancelAnimationFrame(frame); clearTimeout(later); looking.delete(wake); frame = later = 0; };
@@ -136,8 +143,15 @@ export function createViewPace(resharpen = () => {}) {
     /** Calls `loop` for the next picture, in place of requestAnimationFrame. */
     next(loop) {
       stop();
-      seldom = Boolean(source().unseen) && performance.now() - touched > HANDS;
-      if (!seldom) { frame = requestAnimationFrame(loop); return; }
+      seldom = !watched && Boolean(source().unseen) && performance.now() - touched > HANDS;
+      if (!seldom) {
+        // Between two pictures the page rests and does not ask at every refresh. This turn draws when it is due,
+        // so the next picture is a whole turn away.
+        const at = performance.now(), began = Math.max(at - 30, globalThis.document?.timeline?.currentTime ?? at), turn = 1000 / (wanted().fps || Infinity);
+        const nap = (began - last >= turn - .5 ? began : last) + turn - at - EARLY;
+        if (nap > NAP) later = setTimeout(() => { frame = requestAnimationFrame(loop); }, Math.min(nap, LONGEST)); else frame = requestAnimationFrame(loop);
+        return;
+      }
       wake = () => { stop(); seldom = false; frame = requestAnimationFrame(loop); };
       looking.add(wake); later = setTimeout(() => { looking.delete(wake); loop(performance.now()); }, LOOK);
     },
@@ -147,7 +161,7 @@ export function createViewPace(resharpen = () => {}) {
       // A seldom look is not a slow chip. `next` was asked for the following one by now.
       if (rare) { rare = seldom; last = now; return true; }
       rare = seldom;
-      const { fps, busy } = source(), before = detail.sharpness;
+      const { fps, busy } = wanted(), before = detail.sharpness;
       if (!pace.due(now, fps, busy)) return false;
       // Held to a few frames a second for the model's sake is not a slow chip.
       if (!(busy && pace.strained) && detail.frame(now - last, fps) !== before) resharpen();
@@ -155,4 +169,17 @@ export function createViewPace(resharpen = () => {}) {
       return true;
     },
   };
+}
+
+/** The light of a page that only glows with her voice. It is asked five times a second while she is silent and
+ *  `paint` has nothing to draw, and keeps `--now-voice` as it is when nothing changed. */
+export function createGlow(root, { motion, voice, paint = () => false }) {
+  const pace = createViewPace(); let on = false, shown = "0.00";
+  function loop(now) {
+    if (!root.open || !motion()) { on = false; return; }
+    const level = voice().toFixed(2), moves = level !== shown || Number(level) > 0;
+    if (pace.due(now)) { if (level !== shown) root.style.setProperty("--now-voice", shown = level); if (paint(now)) { pace.next(loop); return; } }
+    if (moves) pace.next(loop); else setTimeout(() => loop(performance.now()), 200);
+  }
+  return () => { if (!on && root.open && motion()) { on = true; loop(performance.now()); } };
 }

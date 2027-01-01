@@ -4,6 +4,7 @@
  * ESPN's forecast, how the lines moved, and what a bet would pay. It shows
  * prices and never places a bet: no account, no link to a bookmaker.
  */
+import { createGlow } from "./pace.mjs";
 import { LEAGUES } from "./now-ask.mjs";
 import { byDay, comingFirst, stamp } from "./now-feeds.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
@@ -38,7 +39,7 @@ export function createSports(root, host) {
   const own = (tag, className, text) => { const node = make(tag, className, text); node.translate = false; return node; };
   const ui = Object.fromEntries(["form", "input", "leagues", "tabs", "views", "format", "stage", "list", "detail", "consent", "agree", "line", "status", "refresh", "again", "brief", "close"].map(name => [name, $(name)]));
   const look = createOddsLookups({ feed: host.feed });
-  let kept = load(), league = "", tab = "games", board = null, chosen = "", run = 0, seen = 0, turn = 0, timer = 0, frame = 0, talking = false, pending = null, pick = "", page = null, runner = "", span = "1w", spoken = "", every = false;
+  let kept = load(), league = "", tab = "games", board = null, chosen = "", run = 0, seen = 0, turn = 0, timer = 0, talking = false, pending = null, pick = "", page = null, runner = "", span = "1w", spoken = "", every = false;
   const courses = new Map();
 
   function load() { try { return admitSports(JSON.parse(host.storage()?.getItem(SPORTS_KEY))); } catch { return admitSports(null); } }
@@ -305,7 +306,7 @@ export function createSports(root, host) {
   // --- Athena
   function stopTalking() { turn++; if (talking) { talking = false; host.hush(); } ui.brief.textContent = "Read it to me"; }
   async function brief() { if (talking) return stopTalking(); const text = spoken || ui.line.textContent; if (!text) return; const at = ++turn; talking = true; ui.brief.textContent = "Stop"; await host.speak(spokenOdds(text)); if (at === turn) stopTalking(); }
-  function loop() { frame = 0; if (!root.open || !host.motion()) return; root.style.setProperty("--now-voice", host.voiceLevel().toFixed(2)); frame = requestAnimationFrame(loop); }
+  const glow = createGlow(root, { motion: host.motion, voice: host.voiceLevel });
   const wordsOf = next => next.name ?? [next.team, next.against].filter(Boolean).join(" ");
   function ask(next, options = {}) {
     const gate = planNow(wordsOf(next), { permission: host.permission(), native: host.native() });
@@ -314,7 +315,7 @@ export function createSports(root, host) {
     if (gate.ask && !options.approved) { pending = { next, options }; ui.consent.hidden = false; say("Shall I look this up?"); ui.agree.focus(); return "asked"; }
     void show(next, options); return "searching";
   }
-  function open(next = { kind: "open" }, options = {}) { if (!root.open) root.showModal(); if (!frame && host.motion()) frame = requestAnimationFrame(loop); return ask(next, options); }
+  function open(next = { kind: "open" }, options = {}) { if (!root.open) root.showModal(); glow(); return ask(next, options); }
   function close() { if (root.open) root.close(); }
 
   ui.leagues.replaceChildren(...[{ id: "", label: "Main leagues" }, ...LEAGUES].map(({ id, label }) => { const node = button(label, () => { const same = tab === "title" && look.hasTitle(id) || tab === "table" && TABLES.includes(id) ? { kind: tab } : tab === "news" ? { kind: "open", tab: "news" } : { kind: "open" }; league = id; ask({ ...same, league: id }); }); node.dataset.league = id; if (id) node.prepend(nowThing(id)); return node; }));
@@ -324,6 +325,6 @@ export function createSports(root, host) {
   ui.agree.addEventListener("click", () => { const held = pending; pending = null; if (held) void show(held.next, held.options); });
   ui.brief.addEventListener("click", () => void brief()); for (const node of [ui.refresh, ui.again]) node.addEventListener("click", () => void refresh()); ui.close.addEventListener("click", close);
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } else if (chosen && !wide() && tab === "games") { event.preventDefault(); chosen = ""; seen++; drawList(); drawDetail(); } });
-  root.addEventListener("close", () => { stopTalking(); host.hush(); run++; clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; });
+  root.addEventListener("close", () => { stopTalking(); host.hush(); run++; clearInterval(timer); pending = null; });
   return Object.freeze({ open, close, forget() { kept = admitSports(null); }, get isOpen() { return root.open; } });
 }
