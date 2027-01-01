@@ -3,6 +3,7 @@
  * time. She reads aloud from the paragraph in sight, or from the one that is
  * pressed while she reads, and goes on into the next chapter by herself.
  */
+import { lossWords } from "./now-reach.mjs";
 import { AFTER, BEFORE, BOOK_ACCEPT, BOOK_BYTES, isBook, openBook, spokenHeading } from "./book-file.mjs";
 import { SIZES, howFar } from "./book-shelf.mjs";
 import { inLanguage, LOCALE } from "./language.mjs";
@@ -103,7 +104,7 @@ export function createBooks(root, host) {
     try {
       const buffer = await host.library.get(item.id, part => { if (mine === turn) say(inLanguage(`Getting “${name}”… ${part}`)); }); if (mine !== turn) return false;
       delete root.dataset.getting; const key = await keepFile(buffer, `${item.title}.epub`, item); return mine === turn && await open({ id: key });
-    } catch (error) { if (mine === turn) say(String(error?.message ?? error), "error"); return false; } finally { if (mine === turn || !("getting" in root.dataset)) delete root.dataset.getting; }
+    } catch (error) { if (mine === turn) say(lossWords(error), "error"); return false; } finally { if (mine === turn || !("getting" in root.dataset)) delete root.dataset.getting; }
   }
   const letItCome = () => { if ("getting" in root.dataset) { delete root.dataset.getting; host.library?.stop(); } };
 

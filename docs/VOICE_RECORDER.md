@@ -47,3 +47,5 @@ The microphone is open only on this page, from Record to Done. Closing the page 
 - Never tried with a real microphone, on a real PC or phone: row 4.271 in [PC_TEST.md](PC_TEST.md).
 
 Tests: `tests/recorder.test.mjs`, `tests/recorder-talk.test.mjs`; in a real browser `tests/recorder-browser.mjs`, `tests/recorder-talk-browser.mjs`.
+
+When the microphone is refused or not there, the chat says so in place of "I'm recording".
