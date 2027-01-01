@@ -23,6 +23,13 @@ dialog.pulse.kids :is(.kids-card,.kids-tile) {position:relative;display:flex;ali
 dialog.pulse.kids .kids-card {height:calc(118*var(--a-px))}
 .kids-cards:is([data-tab=shapes],[data-tab=colors],[data-tab=draw]) .kids-card {height:calc(172*var(--a-px))!important;flex-direction:column;gap:calc(12*var(--a-px))!important}
 dialog.pulse.kids :is(.kids-card,.kids-tile):hover {background:color-mix(in srgb,var(--paint) 20%,var(--a-panel));border-color:var(--paint)}
+/* PLAY-3D-1: letters and numbers are toy blocks. The block is light and has no color; the page lays the card's own under it. */
+dialog.pulse.kids :is(.kids-cards:is([data-tab=letters],[data-tab=numbers]) .kids-card,.kids-tiles:is([data-tab=letters],[data-tab=numbers]) .kids-tile) {border:0;border-radius:15%/18%;background:url("./assets/play/block.webp") center/100% 100%,var(--paint);background-blend-mode:multiply;color:#12234a}
+/* The large ones of the game are wide or tall, so their corners have a size and not a part of it. */
+dialog.pulse.kids .kids-tiles:is([data-tab=letters],[data-tab=numbers]) .kids-tile.kids-tile {border-radius:calc(44*var(--a-px))}
+dialog.pulse.kids .kids-tiles .kids-tile[data-right] {outline:calc(6*var(--a-px)) solid #12234a;outline-offset:calc(-14*var(--a-px))}
+dialog.pulse.kids :is(.kids-cards:is([data-tab=letters],[data-tab=numbers]) .kids-card,.kids-tiles:is([data-tab=letters],[data-tab=numbers]) .kids-tile):hover {background-color:color-mix(in srgb,var(--paint) 78%,#fff)}
+.kids-cards:is([data-tab=letters],[data-tab=numbers]) .kids-star {padding:calc(3*var(--a-px));border-radius:50%;background:#12234a}
 .kids-card > svg {min-width:0;height:100%;flex:0 1 auto;max-width:100%}
 .kids-cards:is([data-tab=shapes],[data-tab=draw]) .kids-card > svg:not(.kids-star) {height:calc(100*var(--a-px))}
 .kids-card span {color:var(--a-ink);font:600 var(--a-type)/1.2 var(--a-face);text-align:center;text-wrap:balance}
