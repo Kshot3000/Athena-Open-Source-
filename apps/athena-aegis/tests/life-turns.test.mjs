@@ -16,8 +16,8 @@ test("A stepson is no search for friends, and \"you're not my dad\" is no questi
 
 test("Back to school at 41, and a nurse at last", () => {
   const [late, age, nurse] = talk("is it too late to go back to school", "im 41", "i always wanted to be a nurse");
-  assert.match(late, /^No, it isn't/); assert.match(age, /about 25 working years[^]*You'll be 44 in three years/); assert.match(nurse, /waited long enough\. At 41[^]*about one year[^]*about two years[^]*four years[^]*NCLEX/);
-  assert.doesNotMatch(lifeTurns("how do i become a nurse", [], { tag: "en-GB" }), /NCLEX|community college/); assert.match(talk("im 52 is it too late to become a nurse")[0], /^At 52/);
+  assert.match(late, /^No, it isn't/); assert.match(age, /about 25 working years[^]*You'll be 44 in three years/); assert.match(nurse, /waited long enough\. At 41[^]*about one year[^]*about two years[^]*four years[^]*one exam/);
+  assert.doesNotMatch(lifeTurns("how do i become a nurse", [], { tag: "en-GB" }), /one exam|community college/); assert.match(talk("im 52 is it too late to become a nurse")[0], /^At 52/);
   assert.match(talk("is it too late to change careers", "im 63")[1], /because you want to/); assert.equal(talk("my daughter wants to go back to school", "im 41")[1], null); assert.equal(talk("im 41")[0], null);
 });
 
