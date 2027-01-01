@@ -39,8 +39,8 @@ test("only the level nobody picked is changed", () => {
 });
 
 test("OPEN-DAY-1: what should I do is a wish for ideas, what do I have to do is about the plans", () => {
-  for (const said of ["what should I do this weekend", "What should I do tonight?", "so what should we do tomorrow", "what else should i do today", "what should I do now"]) assert.equal(asksWhatToDo(said), true, said);
-  for (const said of ["what do I have to do today", "what should I do about my boss", "what should I do if it rains", "what should I make tonight", "what's due today"]) assert.equal(asksWhatToDo(said), false, said);
+  for (const said of ["what should I do this weekend", "What should I do tonight?", "so what should we do tomorrow", "what else should i do today", "what should I do now", "what do we do", "What do I do now?"]) assert.equal(asksWhatToDo(said), true, said);
+  for (const said of ["what do I have to do today", "what do I need to do", "what do we do about the roof", "what should I do about my boss", "what should I do if it rains", "what should I make tonight", "what's due today"]) assert.equal(asksWhatToDo(said), false, said);
 });
 
 test("a remark on the weather is talk, a question about it is not", () => {
