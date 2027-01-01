@@ -148,15 +148,19 @@ exists: ATHENA-VOICE-1 built Kokoro-82M via sherpa-onnx behind the
 `neural-voice` cargo feature (voice `bf_isabella`, speaker 22,
 chosen by Kyle 2026-12-08; Athena phonemizes herself so no word is
 skipped; only post-Aegis-gate text is speakable; a synthesis failure
-falls back to the system engine and says so). Android bundles the
-five pinned voice files in the APK. PC-VOICE-1 wired the PC side:
+falls back to the system engine and says so). On the public Android
+APK, models and the voice download the first time you start Athena
+(the five pinned Kokoro files, 366 MB). A full offline package can
+still carry those files in the APK. PC-VOICE-1 wired the PC side:
 `prepare_windows.py --voice` stages the same five files, fail-closed
 on size and SHA-256, to `voice/kokoro` where the app looks;
 `npm run desktop:build:app:voice` builds with the engine on
 (sherpa-onnx-sys 2.0.3 links statically on Windows, so no
-sherpa/onnxruntime DLL is expected); the PC installer admits the
-voice only as all five pinned files and enables the feature exactly
-when they ship. Upstream archive: sherpa-onnx `tts-models` release,
+sherpa/onnxruntime DLL is expected). The public Windows installer
+carries the app and engine only; the voice arrives on first start
+through the app's checked downloads. An older self-contained PC
+installer admits the voice only as all five pinned files and enables
+the feature exactly when they ship. Upstream archive: sherpa-onnx `tts-models` release,
 `kokoro-multi-lang-v1_0.tar.bz2` (verified 2026-12-11; the per-file
 pins in the release scripts are the trust, never the URL).
 
@@ -326,10 +330,13 @@ are now fail-closed:
   jniLibs), and `pack` refuses a base APK without
   `libonnxruntime.so`, `libsherpa-onnx-c-api.so` and
   `libsherpa-onnx-cxx-api.so` — the set observed in the Fold7-proven
-  `Athena-HEXAGON-VOICE2-1fdc563.apk` — then re-verifies the voice
-  files and libraries in the signed APK and records them in the
-  receipt. The Android workflow downloads the archive and packs
-  `--voice`; the PC installer smoke uses the real pinned files. CI
+  `Athena-HEXAGON-VOICE2-1fdc563.apk` — then re-verifies the engine
+  libraries in the signed APK and records them in the receipt. A
+  full package also re-verifies the voice files in the APK. The
+  public small package leaves the voice files out; they download
+  the first time the app starts. The Android workflow downloads the
+  archive for a full pack with `--voice`; the public release packs
+  `--small`. The PC installer smoke uses the real pinned files. CI
   runners stay disabled by vars; correctness re-enables nothing.
 
 A fresh VM synthesis proof ran 2026-12-12 with the app's exact
