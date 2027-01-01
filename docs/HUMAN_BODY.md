@@ -33,6 +33,11 @@ light**. "Show me how digestion works", "show me what happens when I breathe",
 the light is worked out from the pieces themselves (`ui/body-paths.mjs`): the
 middle line of each tube, joined end to end.
 
+## The pictures in the list
+
+Each part and journey has a small picture of itself (BODY-FACES-1, `ui/assets/body/list.webp`), drawn by the
+view's own scene from this very body. After a part is added to `STOPS`, run `release/body_pictures.mjs` again.
+
 ## What moves
 
 The heart beats once a second and the chest breathes fifteen times a minute, as in

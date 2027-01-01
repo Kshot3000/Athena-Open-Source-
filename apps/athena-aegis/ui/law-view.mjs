@@ -287,7 +287,11 @@ export function createLaw(root, host) {
   function openLetter(id = "") {
     go("letter", "Letters", page => {
       letter.id = id;
-      if (!id) { page.append(make("h2", "law-name", "Write a letter"), make("p", "law-lead", "A clear letter settles many things before a court does. Pick one and fill in your facts."), (() => { const node = make("div", "law-list law-pairs"); node.append(...LETTERS.map(one => { const pick = button("", () => openLetter(one.id), "law-source"), text = make("span"); text.append(make("strong", "", one.title), make("small", "", one.line)); pick.append(text); return pick; })); return node; })()); return; }
+      if (!id) { page.append(make("h2", "law-name", "Write a letter"), make("p", "law-lead", "A clear letter settles many things before a court does. Pick one and fill in your facts."), (() => { const node = make("div", "law-picks"); node.append(...LETTERS.map(one => {
+        // LETTERS-3D-1: the letter itself, small, with its gaps in gold, and the thing it is about.
+        const pick = button("", () => openLetter(one.id), "law-pick"), sheet = plain(make("span", "law-mini")), thing = make("img"), text = make("span", "law-title"); sheet.setAttribute("aria-hidden", "true");
+        sheet.append(...gapsOf(one, writeLetter(one, letter.values, new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(host.now()))).map(([words, gap]) => gap ? make("mark", "", words) : words));
+        thing.src = `./assets/shelves/letter-${one.id}.webp`; thing.alt = ""; thing.decoding = "async"; text.append(make("strong", "", one.title), make("small", "", one.line)); pick.append(sheet, thing, text); return pick; })); return node; })()); return; }
       const kind = letterOf(id), form = make("div", "law-fields"), paper = make("textarea", "law-letter"), under = plain(make("div", "law-under")), sheetOf = make("div", "law-sheet law-letter-sheet"); paper.spellcheck = false; under.setAttribute("aria-hidden", "true"); sheetOf.append(under, paper); paper.setAttribute("aria-label", "The letter"); plain(paper);
       const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(host.now()); let own = false;
       // A textarea cannot mark words, so the same text lies under it, line for line, with its gaps in gold. It also gives the sheet its height.

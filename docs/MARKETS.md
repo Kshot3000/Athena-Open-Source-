@@ -48,3 +48,9 @@ The list, marks, indicators and last chart, on this device only (`athena.markets
 - `ui/markets-view.mjs` and `ui/markets.css`: the page. `src-tauri/src/now_feeds.rs`: the fixed addresses.
 
 Proof: `node tests/markets-browser.mjs` in `apps/athena-aegis`, with made-up prices.
+
+## How the chart shines (CHART-GLOW-1)
+Each main line lies on two wide, faint copies of itself, and a small still lamp stands where it ends (`lamp` in
+`ui/markets-chart.mjs`, a primitive of the chart library). What is drawn first in a pane decides how its scale writes
+numbers, so every series below the main one gets the same `priceFormat`. The heights of the panes are only known a
+moment after drawing: `onPanes` says when, and RSI and MACD are named there.

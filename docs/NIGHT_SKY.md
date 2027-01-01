@@ -69,6 +69,12 @@ Drawn rather than measured, on purpose:
   for the catalogue, is generated, denser where Gaia counted more.
 - The sea, the mountains and the two temples are scenery.
 
+- Since SKY-GLOW-1 the night is a deep blue, lighter and greener toward the horizon, as airglow makes it. The
+  band's brightness is measured, its tint is drawn: blue at the edges, gold at the heart. Mist lies where the
+  mountains meet the sea, and the lamps of the two temples lie on the water.
+- Now and then, on a PC, a shooting star falls for half a second. It is scenery and says nothing about showers;
+  with reduced motion there is none.
+
 ## Look closer
 
 "Look closer" on the Moon, the Sun or a planet shows it as a telescope would at

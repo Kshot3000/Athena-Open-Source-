@@ -44,7 +44,8 @@ import { askedOften } from "./asked-often.mjs";
 import { handsOn } from "./hands-on.mjs";
 import { filmPicks } from "./film-picks.mjs";
 import { acheAnswer, dangerSign } from "./aches.mjs";
-import { carriedAnswer } from "./carried.mjs";
+import { carriedAnswer } from "./carried-answer.mjs";
+import { MEETING, NOT_ALONE } from "./what-now.mjs";
 import { oddMorning } from "./close-home.mjs";
 import { herLife } from "./her-life.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
@@ -346,7 +347,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (upEarly) return { answer: upEarly, source: "" };
   // CARRIED-1: "should I still go to my mom's birthday", after "I think I have the flu".
   const carriedOn = carriedAnswer(text, earlier);
-  if (carriedOn) return { answer: carriedOn, source: "" };
+  if (carriedOn) return { answer: carriedOn, source: "", ...(carriedOn === MEETING ? { young: NOT_ALONE } : {}) };
   // DINNER-TALK-1: "I have chicken and rice", "no oven", after "what should I cook".
   const dishes = dinnerAnswer(text, earlier);
   if (dishes) return { answer: dishes, source: "" };

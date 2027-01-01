@@ -18,7 +18,7 @@ export function createPlaces(root, host) {
   let scene = null, pending = null, paths = null, chosen = null, scan = null, tour = 0, asked = 0;
 
   ui.file.accept = SCANS.map(s => `.${s}`).join(",");
-  ui.list.replaceChildren(...PLACES.map(p => { const row = make("li"), pick = button("", () => void show(p.id, { byOwner: true })); pick.className = "pulse-story"; pick.dataset.id = p.id; pick.style.setProperty("--source", p.light); pick.append(make("strong", "", p.name), make("small", "", p.about)); row.append(pick); return row; }));
+  ui.list.replaceChildren(...PLACES.map(p => { const row = make("li"), pick = button("", () => void show(p.id, { byOwner: true })); pick.className = "pulse-story"; pick.dataset.id = p.id; pick.style.setProperty("--source", p.light); const look = new Image(240, 180); look.src = `./assets/places/${p.id}.webp`; look.alt = ""; look.decoding = "async"; pick.append(look, make("strong", "", p.name), make("small", "", p.about)); row.append(pick); return row; }));
 
   function browse(on) { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Browse"; ui.browse.setAttribute("aria-pressed", String(on)); }
   const status = text => { ui.status.textContent = text; };

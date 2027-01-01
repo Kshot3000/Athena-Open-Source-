@@ -58,6 +58,13 @@ const say = async (page, words) => { await page.fill("#prompt", words); await pa
 const lastMessage = page => page.evaluate(() => [...document.querySelectorAll("#messages .message")].at(-1).textContent);
 const has = (page, words) => page.waitForFunction(words => document.querySelector("#law .law-body").textContent.includes(words), words);
 
+/** From wherever it is to the page of all letters: back to the start, then its third idea. */
+async function letters(page) {
+  for (let i = 0; i < 40 && !await page.locator("#law .law-topics").count(); i++) { await page.click("#law [data-law=back]"); await page.waitForTimeout(60); }
+  await page.locator("#law .start-ideas button").nth(2).click(); await page.waitForSelector("#law .law-pick"); await page.waitForTimeout(400);
+  const seen = await page.evaluate(() => [...document.querySelectorAll("#law .law-pick")].map(one => ({ picture: one.querySelector("img").naturalWidth > 0, gaps: one.querySelectorAll("mark").length > 0, hidden: one.querySelector(".law-mini").getAttribute("aria-hidden") })));
+  assert.equal(seen.length, 8); assert.ok(seen.every(one => one.picture && one.gaps && one.hidden === "true"), JSON.stringify(seen));
+}
 async function round(name, options) {
   const { context, page, errors, shot } = await open(name, options);
   await openAbility(page, "nav-law"); await page.waitForSelector("#law .law-topics button"); await page.waitForTimeout(400); await shot("1-open"); await fits(page);
@@ -84,6 +91,8 @@ async function round(name, options) {
   // A contract, in its own words.
   await page.fill("#law-input", "check my lease"); await page.press("#law-input", "Enter"); await page.fill("#law textarea", F.LEASE); const before = asked.length; await page.getByRole("button", { name: "Check it" }).click(); await has(page, "What stands out"); assert.deepEqual(await page.evaluate(() => [[...document.querySelectorAll("#law .law-group")].map(one => one.textContent), [...document.querySelectorAll("#law .law-found blockquote")].filter(one => !one.querySelector("mark")).length]), [["Worth a question before you sign", "Good to know"], 0]); await shot("6-contract"); await fits(page);
   await page.evaluate(() => document.querySelector("#law .law-found").scrollIntoView()); await shot("6b-found"); await page.fill("#law .law-found input", "Can I leave early?"); await page.locator("#law .law-found form button").click(); await has(page, "costs a fee"); assert.ok(await page.locator("#law .law-told blockquote").count()); assert.equal(asked.length, before, "a contract goes nowhere");
+  // All the letters to pick from, each with its own sheet and its own thing.
+  await letters(page); await shot("7a-letters"); await fits(page);
   // A letter.
   await page.fill("#law-input", "write a demand letter for my security deposit"); await page.press("#law-input", "Enter"); await page.waitForSelector("#law .law-letter"); await page.locator("#law .law-fields input").first().fill("Sam Sample"); assert.match(await page.inputValue("#law .law-letter"), /Sam Sample/);
   // The sheet under the letter says the same words on the same lines, so each gap lies where it is marked. A fact filled in late reaches a letter changed by hand.
@@ -101,7 +110,7 @@ async function round(name, options) {
 const PC = { viewport: { width: 1396, height: 889 } }, PHONE = { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const jobs = {
   desktop: () => round("desktop", PC), phone: () => round("phone", PHONE),
-  async german() { const { context, page, errors, shot } = await open("german", PHONE, undefined, "de"); await openAbility(page, "nav-law"); await page.waitForSelector("#law .law-topics button"); await has(page, "Kenne deine Rechte"); await page.waitForTimeout(500); await shot("1-open"); await fits(page); await page.locator("#law .law-topics button").nth(4).click(); await page.waitForTimeout(400); await shot("2-topic"); await fits(page); assert.deepEqual(errors, []); await context.close(); },
+  async german() { const { context, page, errors, shot } = await open("german", PHONE, undefined, "de"); await openAbility(page, "nav-law"); await page.waitForSelector("#law .law-topics button"); await has(page, "Kenne deine Rechte"); await page.waitForTimeout(500); await shot("1-open"); await fits(page); await page.locator("#law .law-topics button").nth(4).click(); await page.waitForTimeout(400); await shot("2-topic"); await fits(page); await page.click("#law [data-law=back]"); await letters(page); await shot("3-letters"); await fits(page); assert.deepEqual(errors, []); await context.close(); },
   async states() {
     { const { context, page, shot } = await open("ask", PC, "ask"); await openAbility(page, "nav-law"); await page.fill("#law-input", "Can a debt collector call me at work?"); await page.press("#law-input", "Enter"); await page.waitForSelector("#law [data-law=consent]:not([hidden])"); assert.deepEqual(asked, []); await shot("1"); await page.click("#law [data-law=agree]"); await has(page, "may not keep calling"); assert.ok(asked.length); await context.close(); }
     { const { context, page } = await open("deny", PC, "deny"); await openAbility(page, "nav-law"); await page.fill("#law-input", "Can a debt collector call me at work?"); await page.press("#law-input", "Enter"); await has(page, "Nothing was looked up"); assert.deepEqual(asked, []); await context.close(); }

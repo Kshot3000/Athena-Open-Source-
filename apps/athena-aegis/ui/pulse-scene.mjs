@@ -102,7 +102,7 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
     // The heart of the Milky Way and its pole among the stars (right ascension 266.4 and 192.9 degrees, declination -28.9 and 27.1).
     const HEART = V(-0.0549, -0.8734, -0.4838), POLE = V(-0.8677, -0.1981, 0.4560), THIRD = HEART.clone().cross(POLE);
     const turn = (row, col) => heart.getComponent(row) * HEART.getComponent(col) + pole.getComponent(row) * POLE.getComponent(col) + third.getComponent(row) * THIRD.getComponent(col);
-    band = milkyWay(T, { equator: new T.Matrix3().set(...[0, 1, 2].flatMap(row => [0, 1, 2].map(col => turn(row, col)))), strength: 0.15, far: 1200, changed: () => { dirty = true; } });
+    band = milkyWay(T, { equator: new T.Matrix3().set(...[0, 1, 2].flatMap(row => [0, 1, 2].map(col => turn(row, col)))), strength: 0.1, far: 1200, changed: () => { dirty = true; } });
     scene.add(band);
   }
 
