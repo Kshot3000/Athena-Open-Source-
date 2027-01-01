@@ -287,3 +287,35 @@
 @media (max-width:600px){#memory-list li.memory-lost{flex-wrap:nowrap}#memory-list li.memory-lost span{flex:1}}
 /* A long name of a page ("Bedienungshilfen") stays clear of its close button on a small phone. */
 @media (max-width:400px){:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)>:is(.dialog-head,header) h2{min-width:0;font-size:calc(var(--a-u)*1.35);overflow-wrap:anywhere}}
+/* PICK-1: a list of choices opens as one of her own cards, not as the system's
+   grey one: slate with a fine gold rim, the chosen line lit with a golden tick.
+   Only where the browser can draw it itself (base-select); elsewhere the
+   system's list stays, and keyboard, typing and screen readers are the same. */
+@supports (appearance:base-select){
+ select:not([multiple],[size]),select:not([multiple],[size])::picker(select) {appearance:base-select!important}
+ select:not([multiple],[size]) {align-items:center;gap:var(--a-gap-2);text-align:start;cursor:pointer}
+ select:not([multiple],[size])::picker-icon {content:"";flex:none;box-sizing:border-box;width:.56em;height:.56em;margin:-.28em .2em 0 auto;border:solid var(--a-gold);border-width:0 2px 2px 0;border-radius:1px;rotate:45deg;transition:rotate var(--a-calm),margin var(--a-calm)}
+ select:not([multiple],[size]):open::picker-icon {rotate:225deg;margin-top:.28em}
+ select::picker(select) {box-sizing:border-box;min-width:max(anchor-size(self-inline),calc(var(--a-u)*9));max-width:min(calc(var(--a-u)*26),calc(100vw - var(--a-gap-4)));max-height:min(calc(var(--a-u)*24),calc(100dvh - var(--a-gap-5)));margin-block:calc(var(--a-u)*.35);padding:calc(var(--a-u)*.4);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--a-line-strong) transparent;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:var(--a-slate);color:var(--a-ink);box-shadow:var(--a-shade);font:400 var(--a-type)/1.35 var(--a-face);letter-spacing:0;text-transform:none}
+ select option {box-sizing:border-box;min-height:var(--a-tap);padding:calc(var(--a-u)*.4) calc(var(--a-u)*.7);gap:var(--a-gap-2);border-radius:var(--a-round-s);background:none;color:var(--a-ink);cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+ select option:is(:hover,:focus-visible):not(:disabled) {background:#8fc4ff24;outline:none}
+ select option:focus-visible {box-shadow:inset 0 0 0 2px var(--a-light)}
+ select option:checked:checked:checked {background:var(--a-lit);color:#fff}
+ select option:disabled {color:var(--a-ink-3);cursor:default}
+ select option::checkmark {content:"";order:2;flex:none;box-sizing:border-box;width:.42em;height:.78em;margin:-.16em .3em 0 auto;border:solid var(--a-gold);border-width:0 2.5px 2.5px 0;border-radius:1px;rotate:42deg}
+ :root[data-contrast=more] select::picker(select) {border:2px solid #fff;background:#000}
+ :root[data-contrast=more] select option {color:#fff;background:#000}
+ :root[data-contrast=more] select option:checked:checked:checked {color:#000;background:#ffe08a}
+ :root[data-contrast=more] select option::checkmark {border-color:#000}
+}
+@media (prefers-reduced-motion:no-preference){@supports (appearance:base-select){
+ :root[data-motion=running] select::picker(select) {opacity:0;translate:0 calc(var(--a-u)*-.5);transition:opacity .18s ease-out,translate var(--a-calm),display .18s allow-discrete,overlay .18s allow-discrete}
+ :root[data-motion=running] select:open::picker(select) {opacity:1;translate:0 0}
+ @starting-style{:root[data-motion=running] select:open::picker(select) {opacity:0;translate:0 calc(var(--a-u)*-.5)}}
+}}
+/* UNFOLD-1: what stands under "More" unfolds instead of jumping into the page. Lists that float over a page are not meant. */
+@media (prefers-reduced-motion:no-preference){@supports (interpolate-size:allow-keywords){
+ :root[data-motion=running] :is(.text-more,.law-opinion,.graph-table,.mail-older,.mail-cc,.links-more,.lists-finished,.privacy-empty,.brain-group,.fam-form details,.first-run details) {interpolate-size:allow-keywords}
+ :root[data-motion=running] :is(.text-more,.law-opinion,.graph-table,.mail-older,.mail-cc,.links-more,.lists-finished,.privacy-empty,.brain-group,.fam-form details,.first-run details)::details-content {block-size:0;opacity:0;overflow:clip;overflow-clip-margin:8px;transition:block-size var(--a-calm),opacity var(--a-calm),content-visibility .32s allow-discrete}
+ :root[data-motion=running] :is(.text-more,.law-opinion,.graph-table,.mail-older,.mail-cc,.links-more,.lists-finished,.privacy-empty,.brain-group,.fam-form details,.first-run details)[open]::details-content {block-size:auto;opacity:1}
+}}

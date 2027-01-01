@@ -17,7 +17,8 @@ dialog.translate .translate-side[data-flow=out] {border-color:var(--a-light)}
 /* Whose half it is: a name one can change, not a form field. */
 .translate-head select {appearance:none;field-sizing:content;min-height:var(--a-tap);max-width:100%;border:1px solid transparent;border-radius:var(--a-round-s);background:linear-gradient(45deg,transparent 50%,var(--a-light) 50%) right calc(17*var(--a-px)) center/calc(6*var(--a-px)) calc(6*var(--a-px)) no-repeat,linear-gradient(-45deg,transparent 50%,var(--a-light) 50%) right calc(11*var(--a-px)) center/calc(6*var(--a-px)) calc(6*var(--a-px)) no-repeat;color:var(--a-ink);font:600 var(--a-type-lead)/1.3 var(--a-face);padding:calc(6*var(--a-px)) calc(34*var(--a-px)) calc(6*var(--a-px)) calc(10*var(--a-px));cursor:pointer;transition:border-color var(--a-quick),background-color var(--a-quick)}
 .translate-head select:hover {border-color:var(--a-line-strong);background-color:var(--a-card)}
-.translate-head option {background:var(--a-card);color:var(--a-ink);font-weight:400}
+@supports not (appearance:base-select){.translate-head option {background:var(--a-card);color:var(--a-ink);font-weight:400}}
+@supports (appearance:base-select){.translate-head select {background:none;padding-inline-end:calc(10*var(--a-px))}}  /* PICK-1 draws the arrow */
 .translate-head small {font-size:var(--a-type-small);color:var(--a-ink-3)}
 .translate-state {margin-left:auto;padding-right:calc(8*var(--a-px));color:var(--a-light);font-size:var(--a-type-small)}
 .translate-room {flex:1;min-height:0;position:relative}
