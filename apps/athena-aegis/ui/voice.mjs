@@ -152,12 +152,14 @@ function withPauses(spans) {
   const lines = spans.map(span => span.text ?? "").join("").split("\n"), verse = lines.length > 2 && lines.every(line => line.trim().length < 60);
   if (lines.length < 2) return spans;
   // "**Notes**" on a line of its own, with the text right under it, ends there too: "Notes Too thick: a splash of broth" was one breath.
+  // What comes after the line may be a span of its own: "*Ticket 12*", "**Day 2:** Beach" (LETTER-ALOUD-1).
+  const after = at => /^\s*$/.test(spans[at].text.split("\n").at(-1)) ? (spans[at + 1]?.text ?? "").slice(0, 1) : "";
   return spans.map((span, at) => {
-    const before = spans[at - 1]; if (span.type !== "text" || !before || before.type === "text" || !/^[ \t]*\n\s*[\p{Lu}"“]/u.test(span.text) || ENDED.test(before.text.trim())) return span;
+    const before = spans[at - 1]; if (span.type !== "text" || !before || before.type === "text" || !/^[ \t]*\n\s*[\p{Lu}"“[]/u.test(span.text + after(at)) || ENDED.test(before.text.trim())) return span;
     return { ...span, text: `${before.type === "strong" && (at === 1 || /\n\s*$/.test(spans[at - 2].text)) ? "." : ","}${span.text}` };
-  }).map(span => span.type === "text" ? { ...span, text: span.text.replace(/([^\n]*)\n(?=\s*(\S?))/g, (_, line, next) => !line.trim() || ENDED.test(line.trim()) || !(verse || /[\p{Lu}"“]/u.test(next)) ? `${line}\n` : `${line.trimEnd()},\n`) } : span);
+  }).map((span, at) => span.type === "text" ? { ...span, text: span.text.replace(/([^\n]*)\n(?=\s*(\S?))/g, (_, line, next) => !line.trim() || ENDED.test(line.trim()) || !(verse || /[\p{Lu}"“]/u.test(next || after(at))) ? `${line}\n` : `${line.trimEnd()},\n`) } : span);
 }
-const endsHere = (s, block) => block.type === "para" || block.type === "quote" ? s && !ENDED.test(s.trim()) && /[\p{L}\p{N})"”’']$/u.test(s.trim()) ? `${s.trimEnd()}.` : s : s;
+const endsHere = (s, block) => block.type === "para" || block.type === "quote" ? s && !ENDED.test(s.trim()) && /[\p{L}\p{N})\]"”’']$/u.test(s.trim()) ? `${s.trimEnd()}.` : s : s;
 
 function spokenBlock(block) {
   switch (block.type) {

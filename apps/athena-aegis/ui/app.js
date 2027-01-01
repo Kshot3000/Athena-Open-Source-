@@ -4585,7 +4585,7 @@ async function handlePcReal(real,content,t,options={}){
 function handleCare(kind,content,t,options={}){
   // What to do with your hands until help comes stands below it.
   const steps=kind==="urgent"?firstAidSteps(content):"";
-  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" ")+(steps&&"\n\n"+steps),mode:"athena",ts:new Date(),source:"care",care:kind};
+  const message={role:"assistant",content:careAnswer(kind,{said:content,child:childHere}).map(inLanguage).join(" ")+(steps&&"\n\n"+steps),mode:"athena",ts:new Date(),source:"care",care:kind};
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;

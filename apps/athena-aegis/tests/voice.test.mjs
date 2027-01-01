@@ -162,3 +162,9 @@ test("the speech cap never leaves half an astral character for Kokoro", () => {
   assert.equal(out.text.isWellFormed(), true);
   assert.ok(out.text.endsWith(" … The rest is on the screen."));
 });
+
+// LETTER-ALOUD-1: the lines of a letter set in italics, and "**Day 1:** …" under each other, had run together.
+test("a line in italics or after a bold word ends before the next one", () => {
+  assert.equal(speechText("*To: the office*\n*Ticket 12*\n\n*I contest this.*").text, "To: the office, Ticket 12. I contest this.");
+  assert.equal(speechText("**Day 1:** Drive\n**Day 2:** Beach").text, "Day 1: Drive, Day 2: Beach"); assert.equal(speechText("It is *very\nbig* and *good*\nfor you").text, "It is very big and good for you");
+});

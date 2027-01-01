@@ -709,7 +709,7 @@ chat | my wife is mad at me what do I do
 quick | is it safe to eat raw cookie dough
 translate | translate for me and a Spanish speaker
 meeting | what did we decide in the meeting?
-chat | what should I say in my interview?
+quick | what should I say in my interview?
 map | open maps
 map | download a map of Chicago
 map | save a map of Denver for offline use
@@ -940,7 +940,7 @@ quick | if i save 100 a month how much in 10 years
 quick | the toilet is overflowing
 chat | my wifi isnt working what do i do
 chat | im bored
-chat | i had a fight with my husband
+quick | i had a fight with my husband
 quick | whats a good gift for my mom shes 70 and likes gardening
 quick | what should we have for dinner
 card | make a birthday card for my dad
