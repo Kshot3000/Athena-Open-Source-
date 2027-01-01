@@ -71,6 +71,8 @@ export function createRoomplanView(root, host) {
     const spot = (at || near === "corner") && findSpot(others, item, { corner: near === "corner", at }); if (!spot) { say("There is no free place for it there."); return false; } mark(); Object.assign(item, spot); picked = item.id; changed(); return true;
   }
   function away() { const here = room(); if (!here || picked === null) return; mark(); here.items = here.items.filter(({ id }) => id !== picked); here.holes = here.holes.filter(({ id }) => id !== picked); picked = null; changed(); }
+  /** START-OVER-1: the room stays, what stood in it goes. */
+  function empty() { const here = room(); if (!here?.items.length) return false; if (!root.open) root.showModal(); if (look !== "plan") void openLook("plan"); mark(); here.items = []; picked = null; changed(); return true; }
   function undo() { const was = past.pop(); if (!was) return; const { at, rooms } = JSON.parse(was); kept.rooms = cleanRooms(rooms); kept.at = Math.min(at, Math.max(0, kept.rooms.length - 1)); starting = false; if (!room()?.items.concat(room().holes).some(({ id }) => id === picked)) picked = null; changed(); }
   function resize(w, d) {
     const here = room(); if ([w, d].some(n => !n || n < SMALLEST || n > LARGEST)) { say(`A room can be from ${long(SMALLEST)} to ${long(LARGEST)} wide.`, "error"); ui.wide.value = long(here.w); ui.deep.value = long(here.d); return false; } if (Math.abs(w - here.w) < .6 && Math.abs(d - here.d) < .6) return true; mark();
@@ -168,6 +170,7 @@ export function createRoomplanView(root, host) {
     /** What an ask in the chat comes to, before the page opens: a kept bedroom gives its size to "will it fit in my bedroom". */
     plan(asked) { const mine = asked.fit && !asked.w && !asked.wrong ? kept.rooms.find(({ kind }) => kind === asked.kind) : null, wish = mine ? { ...asked, w: mine.w, d: mine.d } : asked, none = wish.wrong || wish.fit && !wish.w || wish.add && !room(); return { wish, room: none ? null : wish.kind ? newRoom(wish.kind, wish.w, wish.d) : room(), opens: !none }; },
     forget() { kept = forget(host.storage); past = []; picked = null; trial = fresh = false; look = "plan"; if (root.open) render(); },
+    empty, undo,
     open(wish = {}) { if (!root.open) root.showModal(); starting = !kept.rooms.length; if (look !== "plan") look = "plan"; scene?.stop(); clearTimeout(saying); saying = 0; ui.said.textContent = ""; render(); root.scrollTop = 0; ui.side.scrollTop = 0; root.querySelector("h2").focus({ preventScroll: true }); return carry(wish); },
     /** ROOM-TALK-1: does what was said in the chat. Questions are answered there, a change is shown on the page. @returns {{ text, kind }} */
     talk(said) {

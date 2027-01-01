@@ -247,6 +247,8 @@ function question(text, now) {
 /** "Undo", "no, 15" or "and 5 on coffee", which mean something only right after an answer from here. */
 function follow(text, now, lately) {
   const bare = text.replace(/^(?:(?:no|nope|sorry|oops|wait|actually|hmm|wrong|correction|my (?:mistake|bad)|(?:that|this|it)(?:'s| is| was)(?: wrong| not right| incorrect| a mistake)|(?:that|it) (?:isn't|wasn't) right)[,.;:]? (?:but )?)+/i, "");
+  // Once it was changed or brought back, "delete that" is the whole of it, and not the change.
+  if (lately.id && lately.stands && /^(?:delete|remove|erase|get rid of|take out) (?:that|it|this)(?: one| entry)?$|^take (?:that|it) out$/i.test(bare)) return { do: "drop", kind: lately.kind, that: true };
   if (/^(?:undo(?: (?:that|it))?|(?:delete|remove|scratch|erase|take back) (?:that|it|this)(?: one| entry)?|take (?:that|it) back|cancel that|never ?mind|nvm)$/i.test(bare)) return { do: "undo" };
   if (lately.asked) { const hit = kept(`^(?:and |what about |how about |and what about )(${PERIOD})$`, "i").exec(text), period = hit && periodOf(hit[1], now); if (period) return { ...lately.asked, do: "ask", period };
     const move = lately.asked.kind === "exercise" && kept(`^(?:and |what about |how about |and what about )(?:my |the )?(${REPS}|steps|${MOVE})$`, "i").exec(text), name = move && (countedOf(move[1]) ?? (/^steps$/i.test(move[1]) ? "steps" : moveOf(move[1]))); if (name) return { ...lately.asked, do: "ask", what: name === "workout" ? "" : name }; }

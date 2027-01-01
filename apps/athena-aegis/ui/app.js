@@ -15,7 +15,7 @@ import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
 import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
-import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
+import { KEPT, beginForgetting, countKept, finishForgetting, onlineAnswer, parseForgetKind, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
@@ -196,7 +196,7 @@ import { answerFlash, parseFlashRequest } from "./flash-talk.mjs";
 import { readySet } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
-import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext, qrLook } from "./page-next.mjs";
+import { parseCardNext, startsOver, parsePasswordNext, parsePosterNext, parseQrNext, qrLook } from "./page-next.mjs";
 import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
 import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
@@ -3130,6 +3130,22 @@ function rejectLocalCommand(plan,t,options){
 // NOTE-WORDS-1: the note her last answer says she kept, so that "forget that"
 // right after it removes that note and no other.
 const noteKept=new WeakMap();
+// UNDO-1: how to take back what a page just did, kept with her answer about it. `run` does it and says so, `then` gives the new answer what the next sentence leans on.
+const stepBack=new WeakMap(),keepStep=(t,run,then=null)=>{stepBack.set(t.messages.at(-1),{run,then,before:stepBack.get(t.messages.at(-3))});};
+async function takeStepBack(step,asked,t,options){
+  const source=t.messages.at(-1).source,words=await step.run();answerLocally(t,asked,words||"Taken back.",source,options);
+  const m=t.messages.at(-1);step.then?.(m);if(step.before)stepBack.set(m,step.before);
+}
+/** START-OVER-1: empties the page. @returns {{say, back}|null} null when there is nothing on it */
+async function startOver(source,t,draft){
+  if(source==="cards"&&await awake(cardsView,t,draft)){const back=cardsView.again();return back&&{say:"Here is an empty card.",back};}
+  if(source==="poster"&&posterView.begun){const say=await posterView.change({over:true});return say&&{say,back:()=>posterView.change({undo:true})};}
+  if(source==="wheel"&&wheel.items.length){const was=[...wheel.items];wheelView.set([]);return {say:"The wheel is empty now.",back:()=>{wheelView.set(was);return "The wheel is as it was before.";}};}
+  if(source==="beats"&&await awake(beatsView,t,draft))return beatsView.empty()?{say:"Every square is empty now."}:{};
+  if(source==="roomplan"&&await awake(roomplanView,t,draft))return roomplanView.empty()?{say:"The room is empty now.",back:()=>{roomplanView.undo();roomplanView.open();return "";},after:m=>roomLately.set(m,{kind:""})}:{};
+  return null;
+}
+const noteBefore=new WeakMap(),NOTE_BACK=/^(?:(?:no|oops|wait|sorry|actually|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put|bring|get) (?:that|it|this|the note) back|never ?mind(?: that)?|scratch that|i (?:still )?need (?:that|it)(?: back)?)(?: please)?[.! ]*$/i;
 const justKept=t=>noteKept.get(t?.messages.at(-1));
 // NOTE-FIND-1: the one note her last answer shows. "Change it to ..." and "forget
 // that note" mean this one; a bare "forget it" does not, as she was only asked to look.
@@ -3139,8 +3155,12 @@ const notesAsked=new WeakSet();
 const justShown=t=>noteShown.get(t?.messages.at(-1))??justKept(t);
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
-  let reply,kept,shown,asks;
-  if(command.action==="find"){
+  let reply,kept,shown,asks;const before={notes:state.memory,aside:[...state.earlier?.aside??[]]};
+  if(command.action==="undo"){
+    const was=noteBefore.get(t.messages.at(-1)),now=new Set(was.notes),gone=state.memory.filter(n=>!now.has(n)),back=was.notes.filter(n=>!state.memory.includes(n)),quoted=list=>list.length>3?`${list.length} notes`:list.map(n=>`“${n.text.replace(/\.$/,"")}”`).join(" and ");
+    state.memory=was.notes;if(was.aside.length!==state.earlier.aside.size){state.earlier.aside=new Set(was.aside);saveEarlier();syncMeaning(0);}
+    reply=back.length&&gone.length?`It says again: ${quoted(back)}.`:back.length?`I have it back: ${quoted(back)}.`:`Taken out again: ${quoted(gone)}.`;
+  }else if(command.action==="find"){
     const found=findNotes(state.memory,command,{score,said:state.statements});
     reply=found.reply;shown=found.only;
   }else if(command.action==="change"||command.action==="add"){
@@ -3170,7 +3190,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   }else if(command.action==="forget_last"){
     const plan=planForgetLast(state.memory,command.just?(command.loose?justKept(t):justShown(t))??"":undefined);
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
-    state.memory=plan.notes;reply=plan.reply;
+    state.memory=plan.notes;reply=plan.reply;if(plan.removed)forgetInChats(chatsMentioning(state.threads,plan.removed.text));
   }else if(command.action==="forget"){
     const plan=planForget(state.memory,command.query,command.note||stems(command.query).length>1?notesWith:null);state.memory=plan.notes;reply=plan.reply;
     if(plan.reason!=="ambiguous"){
@@ -3182,13 +3202,13 @@ function handleMemoryCommand(command,content,t,options={},score=null){
       }
     }
   }else if(command.action==="forget_all"){
-    const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
+    const plan=planForgetAll(state.memory),held=state.memory.length;state.memory=plan.notes;reply=plan.reply;if(held)reply+=" Say “undo that” now if you want them back.";
     if(forgetInChats(state.threads.map(t=>t.id)))reply+=" I will not bring up anything from your chats so far either.";
   }else reply=recallReply(state.memory,{shared:share.connected(),told:toldBesides(state.memory,()=>toldFacts(t))});
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
-  t.messages.push(message);if(kept)noteKept.set(message,kept);if(shown)noteShown.set(message,shown);if(asks)notesAsked.add(message);
+  t.messages.push(message);if(kept)noteKept.set(message,kept);if(before.notes!==state.memory&&(before.notes.length!==state.memory.length||before.notes.some((n,i)=>n!==state.memory[i])))noteBefore.set(message,before);if(shown)noteShown.set(message,shown);if(asks)notesAsked.add(message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
@@ -4641,10 +4661,12 @@ const graphs=pageLater(()=>import("./graph-view.mjs"),({createGraphs})=>createGr
   draft:draftFromView,save:saveMadeFile,
 }));
 $("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
+const graphAsked=new WeakMap();
 async function handleGraphRequest(request,content,t,options={}){
   if(!await awake(graphs,t))return;
-  const now=new Date(),reply=graphs.open(request,{tell:true});
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});viewLately.set(t.messages.at(-1),{formula:request.problem?"":request.formula,numbers:!!request.numbers});
+  const now=new Date(),was=graphAsked.get(t.messages.at(-1)),reply=graphs.open(request,{tell:true}),about=r=>({formula:r.problem?"":r.formula,numbers:!!r.numbers});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});viewLately.set(t.messages.at(-1),about(request));graphAsked.set(t.messages.at(-1),request);
+  if(was)keepStep(t,()=>graphs.open(was),m=>{viewLately.set(m,about(was));graphAsked.set(m,was);});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -5580,7 +5602,7 @@ async function handleRecorderTalk(wish,content,t,options={}){
   return true;
 }
 // METRONOME-1: a steady beat to practice to. On a phone it ends when the app is put away, because Android stops its clock there.
-const metronomeView=pageLater(()=>import("./metronome-view.mjs"),({createMetronomeView})=>createMetronomeView($("metronome"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();}}));
+const metronomeView=pageLater(()=>import("./metronome-view.mjs"),({createMetronomeView})=>createMetronomeView($("metronome"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,behind:()=>platform!=="android",quiet(){if(state.speechStream==="speaking")stopSpeech();}}),{bpm:100});
 $("nav-metronome").addEventListener("click",()=>{closeMenu();metronomeView.open();});
 // KIDS-1: letters, numbers, shapes, colors and drawing for children, spoken by her.
 const kidsView=pageLater(()=>import("./kids-view.mjs"),({createKidsView})=>createKidsView($("kids"),{storage:deviceStorage(),language,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),save:childHere?null:saveMadeFile}));
@@ -6320,7 +6342,7 @@ async function viewNext(asked,t,options,draft,meant=asked){
   if(last.source==="writer"){const wish=writerNext(content);return !!wish&&tell(await writer.said(wish));}
   if(last.source==="movie"&&pictures.offered()){const wish=movieNext(content);return !!wish&&tell(movieView.said(wish),null,"movie",true);}
   if(last.source==="collage"){const wish=collageNext(content,collageView.look);return !!wish&&tell(collageView.said(wish));}
-  if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
+  if(last.source==="metronome"){const was=metronomeView.bpm,now=metronomeView.asked(content);if(!now)return false;tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);if(now.bpm&&now.bpm!==was)keepStep(t,()=>metronomeAnswer(metronomeView.asked(`${was} bpm`)||{bpm:was}));return true;}
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
   if(last.source==="lesson"){const wish=lessonNext(content),words=wish&&lessons.asked(wish);return !!words&&tell(words);}
@@ -6344,8 +6366,8 @@ async function viewNext(asked,t,options,draft,meant=asked){
   if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
   if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,asked,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
   if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){await handleMoleculeRequest(now.open,asked,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
-  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){await handleGraphRequest(now.open,asked,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
   if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?await handleNowRequest(now.now,asked,t,options):await handleMarketsRequest(now.markets,asked,t,options));}
+  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){await handleGraphRequest(now.open,asked,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);tell(now.zoom<1?"It shows more now.":"It is closer now.",held);graphAsked.set(t.messages.at(-1),graphAsked.get(last));keepStep(t,()=>{graphs.range(1/now.zoom);return now.zoom<1?"It is closer again.":"It shows more again.";},m=>{viewLately.set(m,held);graphAsked.set(m,graphAsked.get(last));});return true;}return !!now&&tell(now.answer,held);}
   if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&await handleMarketsRequest(now,asked,t,options);}
   return false;
 }
@@ -6388,6 +6410,11 @@ async function sendMessage(options={}){
   // MEANT-2: the same about a reminder, an appointment, a list, an expense, an invoice, a card or a flyer she just made.
   const stead=language==="en"&&!righted&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?steadOf(said,current()?.messages.at(-1)?.source,{title:calendarLately()?.title}):"";
   if(stead)said=spelled=typed=stead;
+  // NOTE-BACK-1: "undo that", right after she kept, changed or forgot a note.
+  if(language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&noteBefore.has(current()?.messages.at(-1))&&NOTE_BACK.test(said)){handleMemoryCommand({action:"undo"},content,current(),options);return;}
+  // UNDO-1: the same for what a page just did, step by step.
+  const backStep=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
+  if(backStep){await takeStepBack(backStep,content,current(),options);return;}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
   const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:heard&&!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
@@ -6474,7 +6501,7 @@ async function sendMessage(options={}){
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
   const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1)))??(/\b(?:pass ?(?:word|code|phrase)|pin|network|wi-?fi|name)\b/i.test(typed)?null:parseQrNext(spelled,qrLately.get(current()?.messages.at(-1)))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
-    answerLocally(qt,kept,qrAnswer(qrWish),"qr",options);const {password:_,...fields}=qrWish.fields;qrLately.set(qt.messages.at(-1),{kind:qrWish.kind,fields});qrView.open(qrWish);return;}}
+    answerLocally(qt,kept,qrAnswer(qrWish),"qr",options);const {password:_,...fields}=qrWish.fields;qrLately.set(qt.messages.at(-1),{kind:qrWish.kind,fields});const qrWas=qrLately.get(qt.messages.at(-3));if(qrWas&&!("password" in qrWish.fields))keepStep(qt,()=>{qrView.open(qrWas);return qrAnswer(qrWas);},m=>qrLately.set(m,qrWas));qrView.open(qrWish);return;}}
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
   // COLLAGE-1: with a photo in the chat, that one is the first.
   // NEAR-SHARE-1: files to or from another device. With a photo in the chat, "send this photo to my phone" takes that one.
@@ -6491,6 +6518,9 @@ async function sendMessage(options={}){
   // The words go on the poster as they were typed, so `content` comes first.
   const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
+  // START-OVER-1: "start over" and "clear it", said of the page she just opened or changed.
+  const overOn=pageNext&&language==="en"&&startsOver(said)?current()?.messages.at(-1)?.source:"";
+  if(overOn){const ot=current(),over=await startOver(overOn,ot,draft);if(over){answerLocally(ot,content,over.say?`${over.say} Say “undo that” to have it back.`:"It is empty already.",overOn,options);over.after?.(ot.messages.at(-1));if(over.back)keepStep(ot,over.back,over.after);return;}}
   const posterNext=pageNext&&current()?.messages.at(-1)?.source==="poster"&&posterView.begun?parsePosterNext(spelled,true)??parsePosterNext(typed,true):null;
   if(posterNext){const pt=current(),told=await posterView.change(posterNext);if(told){answerLocally(pt,content,told,"poster",options);return;}}
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
@@ -6507,7 +6537,7 @@ async function sendMessage(options={}){
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
   const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(spelled,true)??parseCardNext(typed,true):null;
-  if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);return;}}
+  if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const cardWas=cardsView.now,told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);if(cardsView.now!==cardWas)keepStep(gt,()=>cardsView.back(cardWas));return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
   if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});viewLately.set(gt.messages.at(-1),songWish);songbookView.open(songWish);return;}}
   // The address must arrive as it was typed, so `content` and not `said`.
@@ -6570,7 +6600,8 @@ async function sendMessage(options={}){
     if(wt){
       const {items,ready,add=[],out}=wheelWish,on=items||ready?2:wheel.items.length+add.length;
       if(out&&!wheel.items.some(item=>item.toLowerCase()===out.toLowerCase()))wheelWish.missing=out;
-      answerLocally(wt,content,wheelAnswer(wheelWish,on),"wheel",{...options,silent:true});const m=wt.messages.at(-1);
+      const wheelWas=[...wheel.items];answerLocally(wt,content,wheelAnswer(wheelWish,on),"wheel",{...options,silent:true});const m=wt.messages.at(-1);
+      if(wheelWas.length&&(items||ready||add.length||out&&!wheelWish.missing))keepStep(wt,()=>{wheelView.set(wheelWas);return "The wheel is as it was before.";});
       wheelView.open(wheelWish,{heard:text=>{m.content=inLanguage(text);persistConversations();renderAll();}});return;
     }
   }
@@ -6814,6 +6845,17 @@ async function sendMessage(options={}){
   if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
   const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=howAsk?.id==="name-song"&&music.player.song?null:howAsk?.id==="camera"&&onPc()?null:howAsk;
   if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
+  // UNDO-1: nothing here knows how to take the last thing back. Her model would say "done" to it.
+  if(ownOk&&language==="en"&&/^(?:(?:no|oops|wait|sorry|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put) (?:that|it|this) back)(?: please)?[.! ]*$/i.test(said)&&current()?.messages.at(-1)?.source&&current().messages.at(-1).source!=="connection"){answerLocally(current(),content,"There is nothing here that I can take back. Tell me how you want it, and I will change it.","access",options);return;}
+  const forgets=ownOk&&language==="en"&&!childHere?parseForgetKind(said):null;
+  if(forgets){const at=current();if(at){
+    if(forgets.kind==="all"){answerLocally(at,content,`${/account/.test(forgets.name)?"There is no account with me. ":""}What I keep is on this device. The Privacy page is open: press Delete beside what should go, or the button at the very end for everything.`,"access",options);void privacy.open();return;}
+    const kept=KEPT.find(({id})=>id===forgets.kind),count=countKept(kept,deviceStorage()),{name}=forgets;
+    // Her log holds many sorts in one place: deleting that would take the journal with the coffee.
+    if(!count)answerLocally(at,content,`There is nothing of that here: ${name}.`,"access",options);
+    else if(kept.id==="track"){answerLocally(at,content,`I take these out one at a time. Press × beside what should go, or say “delete my last ${/journal|diary/.test(name)?"journal entry":/weigh/.test(name)?"weight":"expense"}”. To delete the whole log with your journal, press Delete beside it on the Privacy page.`,"track",options);trackView.open(/journal|diary/.test(name)?"journal":/weigh/.test(name)?"weight":/sleep/.test(name)?"sleep":/water/.test(name)?"water":/workout|exercise/.test(name)?"exercise":"money");}
+    else{answerLocally(at,content,`The Privacy page is open at your ${name.replace(/^cv$/,"CV")}: ${count} ${count===1?kept.one:kept.many}. Press Delete beside it, and once more to be sure. Nothing can bring it back after that.`,"access",options);void privacy.open("kept",kept.id);}
+    return;}}
   const noBill=ownOk?unknownBill(said):"";
   if(noBill){const at=current();if(at){answerLocally(at,content,noBill,"bills",options);return;}}
   const inWindows=!task&&onPc()&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
@@ -7767,7 +7809,8 @@ const access=createAccess($("access"),{
 $("nav-access").addEventListener("click",()=>{closeMenu();access.open();});
 addEventListener("keydown",event=>{if(event.key==="F1"){event.preventDefault();access.open();}});
 function handleAccessRequest(request,content,t,options={}){
-  answerLocally(t,content,access.run(request),"access",options);
+  const was={...access.settings};answerLocally(t,content,access.run(request),"access",options);
+  if(request.action==="motion"||JSON.stringify(was)!==JSON.stringify(access.settings))keepStep(t,()=>request.action==="motion"?access.run({...request,on:!request.on}):access.back(was));
 }
 // SETTINGS-WORDS-1: "turn off the sounds", "speak slower", "use light graphics".
 // Each goes through the switch the owner would press, so both always agree.
@@ -8382,7 +8425,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,...(
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,

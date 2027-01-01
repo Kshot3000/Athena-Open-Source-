@@ -44,6 +44,8 @@ export function createPrivacy(root, host) {
   }
   /** On a phone the two lists are two pages, or the second would start far below the first. */
   function turn(to) { root.dataset.page = to; for (const [node, name] of [[ui.keptTab, "kept"], [ui.onlineTab, "online"]]) node.setAttribute("aria-pressed", String(name === to)); }
+  /** The one sort of thing the owner asked about in the chat. */
+  let meant = "";
   function drawKept() {
     const empty = []; let kinds = 0;
     ui.kept.replaceChildren(...KEPT.flatMap(kind => {
@@ -60,7 +62,7 @@ export function createPrivacy(root, host) {
           say(problem || "Deleted from this device.", problem ? "error" : ""); draw(); ui.keptHeading.focus();
         }));
       }
-      row.append(markOf(kind), words, acts); return [row];
+      row.append(markOf(kind), words, acts); row.dataset.kind = kind.id; if (kind.id === meant) row.dataset.meant = ""; return [row];
     }));
     // PRIVACY-GLANCE-1: the answer first, as a figure. What is empty is one quiet line that opens, not a wall of names.
     figure(ui.keptSum, kinds, kinds === 1 ? "kind of thing kept" : "kinds of things kept");
@@ -114,7 +116,7 @@ export function createPrivacy(root, host) {
 
   return Object.freeze({
     /** @param to "kept" or "online": what a phone shows first. */
-    open(to = "kept") { shown = PAGE; turn(to); ui.body.scrollTop = 0; say(""); if (!root.open) root.showModal(); draw(); return refresh(); },
+    open(to = "kept", kind = "") { meant = kind; shown = PAGE; turn(to); ui.body.scrollTop = 0; say(""); if (!root.open) root.showModal(); draw(); const seek = () => root.querySelector("[data-meant]")?.scrollIntoView({ block: "center" }); seek(); return refresh().then(done => { seek(); return done; }); },
     refresh, setOffline,
     get offline() { return online.offline; },
   });
