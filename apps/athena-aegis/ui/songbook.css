@@ -18,7 +18,7 @@ dialog.pulse.songbook .sb-list button {display:flex;align-items:center;gap:calc(
  repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 20%/78% 10px no-repeat,repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 82%/78% 10px no-repeat,linear-gradient(150deg,#fff8e6,#dccba3)}
 .sb-list button[aria-current]::before {outline:2px solid var(--a-gold);outline-offset:1px}
 dialog.pulse.songbook .sb-list button:hover {background:var(--a-glass)}
-dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-raised);color:var(--a-gold)}
+dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-lit);color:var(--a-gold)}
 .sb-list ul {list-style:none;padding:0}
 .sb-none {padding:calc(16*var(--a-px));color:var(--a-ink-2)}
 .sb-sheet {grid-area:sheet;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:calc(12*var(--a-px));min-height:0;min-width:0}

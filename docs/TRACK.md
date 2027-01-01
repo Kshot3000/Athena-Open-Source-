@@ -29,7 +29,7 @@ These sentences, and the amounts, are in English for now. The rest of the screen
 
 The app reads these sentences itself (`ui/track-words.mjs`), so they work at once and while no model is loaded. A model that is only told "I spent 12 dollars on lunch" can say it wrote that down, and nothing would be kept. If her model still claims so, the claim is not shown (`ui/true-done.mjs`).
 
-- Only a whole sentence counts. "I spent $50 on a game that doesn't work" stays a conversation. So does "I slept 4 hours" from somebody who has never written down any sleep: say "log" the first time.
+- Only a whole sentence counts. "I spent $50 on a game that doesn't work" stays a conversation. "I slept 4 hours" from somebody who has never written down any sleep is not kept by itself either: she asks whether to write it down, and in the middle of a talk she does not even ask.
 - The short ways count only for what you have written down in the last 120 days: "I weigh 180 pounds" is written down when there is an earlier weight, and only when it is within a fifth of the last one. "Lunch 12" could be a time of day, so a price without cents or a currency has to be over 12, unless the answer before was about money. "Got tickets for 4" is about people.
 - "How much was the rent?" is answered from the log only when the rent is in it. Otherwise her model answers.
 - "Did I drink enough water?" is answered with what you drank. She does not say what is enough.
@@ -43,6 +43,23 @@ The app reads these sentences itself (`ui/track-words.mjs`), so they work at onc
 - With a document or a new photo beside the Ask bar, "how much did we spend?" is about that.
 
 "What was my best run?" names the longest one, "What was the last thing I wrote in my journal?" the last entry, and "What's the biggest expense this month?" the largest sum.
+
+## As it is in real life (TRACK-REAL-1, 2027-01-01)
+
+`ui/track-real.mjs` is asked first. It turns what people really say into what the log knows, or answers by itself. Where the older readers have a sentence right already, it leaves it to them.
+
+- Spending: "I spent like 30 bucks at Target I think", "I got gas, 38 bucks", "lunch was 14.50 plus a 3 dollar tip", "blew 60 on games last night", "shoes for 89.99 and socks for 12", "lunch 12, gas 40, coffee 6".
+- What came back: "I returned the shirt and got 25 back" and "take 5 off dinner" lower that expense. After "I paid 120 for groceries, split with my roommate" she names your share, and "only my share" writes that instead. "Sarah paid me back 40" is asked about first.
+- She sees no bank account, moves no money and does not count what comes in, and says so.
+- Questions: "what did I buy on Friday", "what did I spend it on", "compare that to November", "how much on gas", "any big purchases last month". After a budget: "raise it to 450", "bump it up by 50", "what's left of it".
+- Weight: "I weighed myself this morning, 181.4", "I lost 2 pounds" (she asks), "how far am I from my goal", with the goal from this chat or a note ("my goal weight is 170"). The goal is no page of its own.
+- One night is slept once: "slept 8 hours" after "7 hours" puts that night right. A nap is added.
+- "I ran 3 miles in 28 minutes" keeps both, tells the pace, and counts as one run. "I did yoga" is asked back how long.
+- Blood pressure: "took it again, 122/79". A reading from 160 or from 100 is written down and explained.
+- Journal: "add that we celebrated", "read my last journal entry", "change the last entry to say ...", "how many days in a row have I journaled".
+- Calories, cigarettes, pages, headaches, a mood out of ten and a period have no page. They go in the journal when you say so, and "how many calories today", "when was my last headache", "how has my mood been" and "when is my next period" are counted from there. So is who owes you: "I lent Mike 50 bucks", "Mike paid me back 20".
+- Right after "Weight is open", "185" is a weight.
+- The line on the page itself reads the same: "lunch 14.50 plus 3 tip", "3 shirts at 15 each", "11 to 6:30", "30 min nap", "3 miles in 28 min", "145 after lunch".
 
 ## What it adds up (COUNT-UP-1, 2027-01-01)
 
@@ -84,7 +101,7 @@ Right after a weight or a night, "and 180 yesterday" writes down another day. "D
 
 ## Checking it
 
-- `node --test tests/track.test.mjs tests/track-talk.test.mjs`
+- `node --test tests/track.test.mjs tests/track-talk.test.mjs tests/track-real.test.mjs`, and `NODE_PATH=$(npm root -g) node tests/track-real-browser.mjs` for the same in the page
 - `node --test tests/count-up.test.mjs` and `NODE_PATH=$(npm root -g) node tests/count-up-browser.mjs`: a month of kept things (`tests/kept-month.mjs`) and some 150 questions about it, each against a figure worked out beforehand.
 - `NODE_PATH=$(npm root -g) node tests/track-browser.mjs` (chat and screen, on two PC sizes, a narrow window and a phone)
 - `NODE_PATH=$(npm root -g) node tests/track-talk-browser.mjs` (the short ways, typed into the page on a PC and a phone)

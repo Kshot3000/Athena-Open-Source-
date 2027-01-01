@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
-import { BESIDE, NARROW, PICTURES, beside, frameViews, topView } from "../ui/view-frame.mjs";
+import { BESIDE, NARROW, PICTURES, beside, frameViews, hallOf, topView } from "../ui/view-frame.mjs";
+import { GROUPS } from "../ui/groups.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), css = read("view-frame.css");
@@ -24,7 +25,7 @@ test("the frame takes its colours and sizes from the design system", () => {
   assert.ok(css.includes(`@media ${BESIDE.replace(": ", ":")}`), "the same width in the code and the styles");
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   const known = read("design.css") + css;
-  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert.ok(known.includes(`${name}:`), name);
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (name !== "--full") assert.ok(known.includes(`${name}:`) || known.includes(`@property ${name} `), name); // --full: a slider's page says it
 });
 
 // BACK-TO-SETTINGS-1: Privacy, opened from Settings, said "Back to chat" and went to the chat.
@@ -32,7 +33,7 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   const words = { textContent: "" }, heard = { click: [], close: [] }, went = [];
   const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => words, addEventListener: (name, run) => heard[name]?.push(run) };
   const bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {} };
-  const view = { id: "privacy", dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
+  const view = { id: "privacy", ownerDocument: { querySelector: () => null }, dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
     querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back, addEventListener: (name, run) => heard[name]?.push(run) };
   const page = { defaultView: { matchMedia: () => ({ matches: true }) }, querySelectorAll: () => [view], querySelector: () => null, addEventListener() {} };
   let from = "settings";
@@ -146,4 +147,30 @@ test("the menu shows the same 3D pieces as the tools behind it", () => {
   const page = read("index.html"), tabs = [...page.matchAll(/class="oly-tab"[^>]*>\s*<span class="([^"]+)" style="--icon:url\(\.\/([^)]+)\)/g)];
   assert.equal(tabs.length, 10);
   for (const [, kind, file] of tabs) { assert.equal(kind, "oly-glyph oly-sign"); assert.match(file, /^assets\/signs\//); assert.ok(statSync(new URL(`../ui/${file}`, import.meta.url)).size > 500, file); }
+});
+
+// HALLS-3D-1
+test("each tab of tools has its own hall behind its pages, and a picture view none", () => {
+  const sheet = read("view-frame.css"), view = (id, card) => ({ id, ownerDocument: { querySelector: wanted => wanted === `.ability[aria-controls="${id}"]` && card ? { id: card } : null } });
+  for (const { id, abilities } of GROUPS.filter(group => group.id !== "settings")) {
+    assert.ok(sheet.includes(`[data-hall=${id}] {--hall:url("./assets/halls/${id}.webp")}`), id);
+    const { size } = statSync(new URL(`../ui/assets/halls/${id}.webp`, import.meta.url)); assert.ok(size > 20_000 && size < 120_000, `${id}: ${size}`);
+    assert.equal(hallOf(view("some-view", abilities[0])), id);
+  }
+  assert.equal(hallOf(view("chess", "nav-chess")), "", "the board fills the view by itself");
+  assert.equal(hallOf(view("privacy", "nav-privacy")), ""); assert.equal(hallOf(view("unknown")), "");
+  assert.match(sheet, /data-contrast=more\] dialog\.pulse\[data-hall\]::before \{opacity:0\}/, "nothing behind the words in high contrast");
+});
+
+// HANDLES-1, CHOSEN-1
+test("sliders, ticks and bars are the same gold in every tool, and what is chosen is lit glass", () => {
+  const ui = new URL("../ui/", import.meta.url), own = new Set(["app.css", "chrome-materials.css"]);
+  for (const name of readdirSync(ui).filter(name => name.endsWith(".css") && !own.has(name))) {
+    const sheet = read(name);
+    if (name !== "first-run.css" && name !== "language.css") assert.doesNotMatch(sheet, /accent-color/, `${name}: no slider or tick of its own color`);
+    if (!["view-frame.css", "sky.css"].includes(name)) assert.doesNotMatch(sheet, /::-webkit-slider-thumb/, name);
+    assert.doesNotMatch(sheet, /#62e5ff/, `${name}: the old teal is gone`);
+  }
+  assert.match(css, /::-webkit-slider-thumb \{[^}]*background:var\(--a-ball\)/); assert.match(css, /:checked \{background:var\(--a-gilt\)/); assert.match(css, /progress-value \{[^}]*var\(--a-gilt\)/);
+  assert.match(css, /animation-range:entry 100% exit 0%!important/, "the light behind the ball stays true with motion off");
 });

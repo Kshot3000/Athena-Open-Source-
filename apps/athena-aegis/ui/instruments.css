@@ -13,12 +13,12 @@
 .instruments .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
 .instruments .pulse-tools {flex-wrap:nowrap}
 .instruments [hidden] {display:none!important}
-.instruments .pulse-tools button {background:#0b1f31e0;white-space:nowrap}
-.instruments .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
-.instruments select {min-height:calc(40*var(--a-px));padding:calc(6*var(--a-px)) calc(12*var(--a-px));border:1px solid #2f6078;border-radius:calc(10*var(--a-px));background:#0b1f31;color:#eaf4fa;font:inherit;font-size:var(--a-type-small)}
+.instruments .pulse-tools button {background:#0b1831e0;white-space:nowrap}
+.instruments .pulse-tools button[aria-pressed=true] {border-color:var(--a-light);background:var(--a-lit)}
+.instruments select {min-height:calc(40*var(--a-px));padding:calc(6*var(--a-px)) calc(12*var(--a-px));border:1px solid #2f6078;border-radius:calc(10*var(--a-px));background:#0b1831;color:#eaf4fa;font:inherit;font-size:var(--a-type-small)}
 .instruments-pads {position:absolute;left:0;right:0;bottom:calc(84*var(--a-px));display:flex;gap:calc(10*var(--a-px));width:min(calc(980*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));height:clamp(calc(120*var(--a-px)),24vh,calc(210*var(--a-px)));margin:0 auto}
-.instruments .instruments-pads button {flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 calc(14*var(--a-px));border:1.5px solid color-mix(in srgb,var(--tint) 75%,transparent);border-radius:calc(16*var(--a-px));background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 12%,#071421e8),color-mix(in srgb,var(--tint) 34%,#071421e8));box-shadow:inset 0 0 calc(22*var(--a-px)) color-mix(in srgb,var(--tint) 22%,transparent),0 0 calc(18*var(--a-px)) color-mix(in srgb,var(--tint) 18%,transparent);color:#f4fbff;font:600 var(--a-type)/1 "DM Sans",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-.instruments .instruments-pads button.on {background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 55%,#071421),var(--tint));box-shadow:0 0 calc(44*var(--a-px)) color-mix(in srgb,var(--tint) 70%,transparent);color:#071421;transform:translateY(3px)}
+.instruments .instruments-pads button {flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 calc(14*var(--a-px));border:1.5px solid color-mix(in srgb,var(--tint) 75%,transparent);border-radius:calc(16*var(--a-px));background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 12%,#071021e8),color-mix(in srgb,var(--tint) 34%,#071021e8));box-shadow:inset 0 0 calc(22*var(--a-px)) color-mix(in srgb,var(--tint) 22%,transparent),0 0 calc(18*var(--a-px)) color-mix(in srgb,var(--tint) 18%,transparent);color:#f4fbff;font:600 var(--a-type)/1 "DM Sans",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+.instruments .instruments-pads button.on {background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 55%,#071021),var(--tint));box-shadow:0 0 calc(44*var(--a-px)) color-mix(in srgb,var(--tint) 70%,transparent);color:#071021;transform:translateY(3px)}
 @media (max-width:1060px),(min-width:1100px) and (max-width:1270px) {.instruments .pulse-bar {flex-wrap:wrap;row-gap:calc(8*var(--a-px))}.instruments [data-play=kinds] {margin:0;flex-basis:100%;overflow-x:auto;scrollbar-width:none}.instruments-status {top:calc(118*var(--a-px))}}
 @media (max-width:760px) {
  .instruments-heard {top:26%;font-size:calc(34*var(--a-px))}

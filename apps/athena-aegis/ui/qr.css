@@ -22,10 +22,6 @@ dialog.pulse.qr .qr-kinds button[aria-pressed=true] {background:var(--a-lit);bor
 .qr-line :is(input,textarea):focus-visible {outline:2px solid var(--a-light);outline-offset:1px}
 .qr-checks {display:flex;flex-wrap:wrap;gap:0 calc(24*var(--a-px))}
 .qr-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink-2);cursor:pointer}
-.qr-check input {appearance:none;flex:none;display:grid;place-items:center;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;border:1px solid var(--a-line-strong);border-radius:calc(6*var(--a-px));background:var(--a-well);cursor:pointer}
-.qr-check input:checked {background:var(--a-light);border-color:var(--a-light)}
-.qr-check input:checked::before {content:"";width:calc(6*var(--a-px));height:calc(11*var(--a-px));margin-top:calc(-2*var(--a-px));border:solid var(--a-night);border-width:0 calc(2.5*var(--a-px)) calc(2.5*var(--a-px)) 0;rotate:45deg}
-.qr-check input:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
 .qr-hint {margin:0;color:var(--a-ink-3);font-size:var(--a-type-small);line-height:1.5}
 .qr-problem {margin:0;color:var(--a-bad);line-height:1.5}
 

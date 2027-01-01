@@ -1113,6 +1113,24 @@ keep 4.5 to 1 on the lightest place of each; `view-frame.test.mjs` measures it. 
 The menu and the list behind + show the same small 3D pieces as the tools (`assets/signs`), her name is gold, and
 the Ask bar has an edge of gold and light that turns blue while it is written into.
 
+## The halls (HALLS-3D-1)
+
+Behind the page of a tool stands a hall of Olympus, one for each tab: an archive of scrolls (Files), a terrace over
+the sea (World), a workshop (Create), a library (Learn), a hall of games (Play) and a terrace in the first light
+(My day). They are made by `release/abilities/halls.py` and stand still. The night lies over them in blue, most of
+all in the middle, so words keep their contrast. `hallOf` in `ui/view-frame.mjs` gives a page the hall of the tab its
+card is in; `--hall-back` in `view-frame.css` is the finished ground. Views that are a picture themselves (chess,
+sky, human body and others), Settings and high contrast have none. When a game is won its hall lights up.
+
+## What is moved, ticked, filled or chosen (HANDLES-1, CHOSEN-1)
+
+A slider is a golden ball (`--a-ball`) in a groove (`--a-groove`), with light behind it as far as it has gone; a tick
+and a radio dot are gold (`--a-gilt`); a progress bar fills with gold. They are written once, at the end of
+`view-frame.css`. A page says only how wide, and never `accent-color` or a ball of its own. How far a slider is comes
+from `--full` where the page sets it, otherwise from the place of the ball itself. What is chosen in a row of buttons or
+a list is lit glass (`--a-lit`) with a light edge, everywhere; gold stays for the one thing to press. Lines and fills
+in tools are the blue of `--a-line`, not the old teal.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a

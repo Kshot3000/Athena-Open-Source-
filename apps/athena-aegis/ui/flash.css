@@ -1,9 +1,8 @@
 /* FLASH-CARDS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .flash {background:var(--a-night)}
-.flash::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.4;transition:opacity 1.2s ease-out}
+.flash::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55;transition:opacity 1.2s ease-out}
 /* The first page has its own picture, so the temple waits (FIRST-PAGES-4). */
 .flash[data-page=home] {background:radial-gradient(ellipse 70% 70% at 50% 42%,var(--a-glow),var(--a-night))}
-.flash[data-page=home]::before {opacity:0}
 .flash[data-page=end]::before {opacity:.5}
 .flash h2:focus {outline:none}
 .flash [hidden] {display:none!important}
@@ -60,9 +59,7 @@ dialog.pulse.flash[data-any=true] .fl-ready .fl-idea {align-items:center;padding
 .fl-where {display:flex;justify-content:space-between;gap:var(--a-gap-3);color:var(--a-ink-2);font-size:var(--a-type-small)}
 .fl-where > :first-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fl-where > :last-child {flex:none}
-.fl-learn progress {appearance:none;width:100%;height:4px;border:0;border-radius:2px;overflow:hidden;background:#9cc8ff26}
-.fl-learn progress::-webkit-progress-bar {background:#9cc8ff26}
-.fl-learn progress::-webkit-progress-value {background:var(--a-gold);transition:inline-size .3s ease-out}
+.fl-learn progress {width:100%}
 .fl-stage {position:relative;isolation:isolate;min-height:0;display:grid;place-items:center;perspective:1600px;padding:var(--a-gap-2) 0}
 dialog.pulse.flash .fl-card {position:relative;width:calc(100% - 24*var(--a-px));height:min(100%,calc(420*var(--a-px)));padding:0;border:0;background:none;box-shadow:none;transform-style:preserve-3d;transition:transform .48s cubic-bezier(.25,.74,.26,1.055)}
 dialog.pulse.flash .fl-card[data-turned=true] {transform:rotateY(180deg)}
