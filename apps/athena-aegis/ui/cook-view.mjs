@@ -4,11 +4,15 @@
  * and its timer. It is worked with one finger, with Enter, or by voice: while
  * it is open, what she hears is about the cooking and nothing else.
  */
-import { dressSign } from "./signs.mjs";
+import { dishThing } from "./dish-things.mjs";
+import { dressSign, titleSign } from "./signs.mjs";
 import { withThings } from "./things-later.mjs";
 import { safeInside } from "./cooking-times.mjs";
 import { amountOf, clock, cookWords, dishSaid, fromRecipe, isForHer, resized, timerName } from "./cook.mjs";
 import { asksForSize } from "./recipe-scale.mjs";
+
+/** The small picture of a dish, and the pot for one that has none. */
+const signFor = title => { const dish = title ? dishThing(title) : ""; return dish ? `url(${dish})` : titleSign("cook"); };
 
 const STAR = "M12 1.6c.8 6.3 2.3 7.9 10.4 10.4-8.1 2.5-9.6 4.1-10.4 10.4-.8-6.3-2.3-7.9-10.4-10.4 8.1-2.5 9.6-4.1 10.4-10.4z", SVG = "http://www.w3.org/2000/svg";
 /** A bell nobody comes to stops after this long. The timer stays gold. */
@@ -167,9 +171,11 @@ export function createCookView(root, host) {
    */
   function drawEnd() {
     const end = !!recipe && at > last(), next = end ? running() : null; if (next === waiting) return; waiting = next;
-    for (const part of [ui.art, ui.after, ui.asks]) part.hidden = !end;
+    // DISH-3D-1: what it will be stands over the list, and what it became over the last page.
+    ui.art.hidden = !recipe || !!at && !end; if (!ui.art.hidden) ui.art.src = waiting ? "./assets/start/cook.webp" : dishThing(recipe.title) || "./assets/start/served.webp";
+    for (const part of [ui.after, ui.asks]) part.hidden = !end;
     if (!end) return;
-    ui.art.src = `./assets/start/${waiting ? "cook" : "served"}.webp`; ui.step.textContent = waiting ? "Nearly there" : "Enjoy your meal.";
+     ui.step.textContent = waiting ? "Nearly there" : "Enjoy your meal.";
     ui.after.textContent = waiting ? "A timer is still running." : "Every step is done.";
     // Nobody has leftovers yet. What goes well with it can still be made.
     [...ui.asks.children].forEach((node, i) => { node.hidden = waiting && i < 2; }); ui.asks.dataset.many = waiting ? "1" : "3";
@@ -177,7 +183,7 @@ export function createCookView(root, host) {
   function render() {
     keepIt();
     root.dataset.page = !recipe ? "none" : !at ? "ready" : at > last() ? "end" : "step";
-    ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
+    ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; root.style.setProperty("--title-sign", signFor(recipe?.title)); ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
     ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice() || !recipe; sync();
     for (const part of [ui.where, ui.step]) part.hidden = !recipe;
     ui.question.placeholder = recipe && at > last() ? "Ask about this recipe" : "Can I use oil instead?";
@@ -197,7 +203,7 @@ export function createCookView(root, host) {
   }
   function drawNone() {
     ui.write.hidden = ui.ideas.hidden = ui.how.hidden = !!writing; ui.wait.hidden = !writing; ui.wait.textContent = writing ? "She is writing the recipe." : "";
-    const before = writing ? [] : host.recent(); ui.recent.replaceChildren(...before.map(each => { const row = make("li"); row.append(own(button(each.title, () => open(each), "cook-before"))); return row; })); ui.before.hidden = !before.length;
+    const before = writing ? [] : host.recent(); ui.recent.replaceChildren(...before.map(each => { const row = make("li"); const node = own(button(each.title, () => open(each), "cook-before")); node.style.setProperty("--thing", signFor(each.title)); row.append(node); return row; })); ui.before.hidden = !before.length;
   }
   function sync() {
     if (!root.open) return; const ear = host.ear(); ui.talk.hidden = !host.canTalk(); ui.talk.setAttribute("aria-pressed", String(!!ear)); ui.talk.textContent = ear ? EAR[ear] ?? "Listening" : "Talk"; ui.talk.dataset.ear = ear;

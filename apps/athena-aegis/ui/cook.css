@@ -38,6 +38,10 @@ dialog.pulse.cook button.cook-start {min-height:calc(56*var(--a-px));padding-inl
 .cook[data-page=end] .cook-stage {align-items:center;text-align:center}
 .cook[data-page=end] .cook-said {max-width:calc(680*var(--a-px));font-size:calc(20*var(--a-px));text-wrap:pretty}
 .cook-art {flex:none;transition:height var(--a-calm)}
+/* DISH-3D-1: on the sheet the dish stands beside the heading, so it takes no line of its own. */
+.cook[data-page=ready] .cook-art {align-self:flex-end;height:calc(156*var(--a-px));max-width:46%;margin:calc(-24*var(--a-px)) calc(-10*var(--a-px)) calc(-114*var(--a-px)) 0;animation:none;pointer-events:none}
+.cook[data-page=ready] :is(.cook-where,.cook-step) {max-width:calc(100% - 190*var(--a-px))}
+.cook .cook-none .start-glyph {width:calc(64*var(--a-px));height:calc(64*var(--a-px));margin:calc(-8*var(--a-px)) 0}
 dialog.pulse.cook .start-ideas[data-many="1"] {grid-template-columns:minmax(0,calc(290*var(--a-px)));justify-content:center}
 /* Her answer needs the room more than the picture does. */
 .cook[data-page=end]:has(.cook-said:not(:empty)) .cook-art {height:min(20vh,calc(170*var(--a-px)))}
@@ -68,6 +72,7 @@ dialog.pulse.cook .cook-unsaid button {margin-inline-start:calc(8*var(--a-px));p
 .cook-earlier h4 {margin:0 0 calc(8*var(--a-px));font:500 var(--a-type-small)/1.4 var(--a-face);color:var(--a-ink-3)}
 .cook-earlier ul {list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px))}
 dialog.pulse.cook button.cook-before {height:auto;min-height:calc(40*var(--a-px));padding:calc(6*var(--a-px)) calc(16*var(--a-px));border-radius:var(--a-round-l);font-size:var(--a-type);text-align:left;white-space:normal;overflow-wrap:anywhere}
+dialog.pulse.cook button.cook-before {padding-left:calc(52*var(--a-px));background:var(--thing) calc(8*var(--a-px)) center/calc(36*var(--a-px)) auto no-repeat}
 
 /* COOK-CARD-1: what to get ready and every step stand on a recipe card in a walnut frame (`desk`, as under Sheet music). Ink on paper, so all its colors are set here. */
 .cook:is([data-page=ready],[data-page=step]) .cook-stage {--a-ink:#1d2740;--a-ink-2:#39435c;--a-ink-3:#566079;--a-light:#1a4fa3;--a-bad:#a3261b;--a-line-strong:#8a6a2c;align-self:center;max-height:100%;padding:calc(36*var(--a-px)) calc(44*var(--a-px)) calc(40*var(--a-px));border:calc(20*var(--a-px)) solid #0000;border-image:url("./assets/play/desk.webp") 34/calc(20*var(--a-px)) stretch;background:radial-gradient(ellipse 90% 80% at 42% 24%,#fffaf0,#f8eed8 62%,#ead9b8) padding-box;color:var(--a-ink);scrollbar-gutter:auto}
@@ -117,6 +122,8 @@ dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:va
 @keyframes cook-in {from {opacity:0;transform:translateX(calc(18*var(--a-px)))}}
 @media (max-height:640px) {.cook-art {display:none}}
 @media (max-width:760px) {
+ .cook[data-page=ready] .cook-art {height:calc(92*var(--a-px));max-width:calc(132*var(--a-px));margin:calc(-6*var(--a-px)) calc(-8*var(--a-px)) calc(-86*var(--a-px)) 0}
+ .cook[data-page=ready] :is(.cook-where,.cook-step) {max-width:calc(100% - 126*var(--a-px))}
  .cook:is([data-page=ready],[data-page=step]) .cook-stage {padding:calc(16*var(--a-px)) calc(18*var(--a-px)) calc(18*var(--a-px));border-width:calc(12*var(--a-px));border-image-width:calc(12*var(--a-px))}
  .cook[data-page=ready] .cook-step {font-size:calc(27*var(--a-px))} .cook[data-page=ready] .cook-needs {margin-top:calc(8*var(--a-px))}
  .cook-step {font-size:calc(31*var(--a-px))} .cook-step[data-long=yes] {font-size:calc(27*var(--a-px))} .cook-step[data-long=very] {font-size:calc(23*var(--a-px))}
