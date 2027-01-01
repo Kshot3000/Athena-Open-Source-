@@ -152,6 +152,8 @@ const PLACES = [
   ["Dictate anywhere", "dictate anywhere|dictation", "open dictate anywhere", true],
   ["Always ready", "always ready", "open always ready", true],
 ].map(([name, words, ask, pc = false]) => ({ name, ask, pc, said: new RegExp(`^(?:${words})$`, "i") }));
+/** Said or typed alone. After "open" these may be files on the PC, so they have no line above. */
+const ALONE = [[/^invoices?$/i, "open my invoices"], [/^(?:resume|résumé|cv)$/i, "open my resume"], [/^routines?$/i, "show my routines"], [/^(?:spending|expenses?)$/i, "show my spending"], [/^calculator$/i, "open the calculator"], [/^camera$/i, "open the camera"]];
 /** What her ears write for a screen's name. Only believed after "open" or "go to". */
 const MISHEARD = [["chest", "Chess"], ["grass|grasp|graph's", "Graphs"], ["mats|mapps", "Maps"], ["word view|world you|whirl", "the world"], ["notes app|note", "Memory"], ["living waters?|leaving water", "Living water"], ["solo system|solar systems?", "Solar system"], ["night's sky|night guy|nice sky|nightsky", "Night sky"], ["last 30 day", "Last 30 days"], ["calender|calendars", "Calendar"], ["less ?ons?", "Lessons"], ["trans ?later", "Translator"]]
   .map(([words, name]) => [new RegExp(`^(?:${words})$`, "i"), PLACES.find(place => place.name === name)]);
@@ -222,6 +224,7 @@ export function whereTo(content, { bare = false } = {}) {
   if (page) return page[1] ? { ask: `show me the wikipedia page for ${page[2]}`, name: "Wikipedia" } : { ask: `teach me about ${page[2]}`, name: "Lessons" };
   const way = WAY.exec(tailed) ?? WAY.exec(text), alone = !way;
   if (alone && !bare) return null;
+  const own = alone && ALONE.find(([said]) => said.test(PLAIN(text))); if (own) return { ask: own[1], name: capitals(PLAIN(text).toLowerCase()) };
   const leads = !alone && LEADS.test(way[1]);
   for (const words of cuts(alone ? tailed : way[2])) {
     const plain = PLAIN(words), short = plain.replace(KIND, "");

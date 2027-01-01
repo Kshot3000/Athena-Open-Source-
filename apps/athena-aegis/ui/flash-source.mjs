@@ -16,7 +16,7 @@ export const WISH = "(?:(?:can|could|would|will) (?:you|we|i)(?: please)?(?: hel
 export const NUMBERS = { five: 5, six: 6, eight: 8, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "a dozen": 12 };
 const HOWMANY = `(?:(?<count>\\d{1,3}|${Object.keys(NUMBERS).join("|")}) )?`;
 const KIND = "(?:(?:some|a few|a set of|a deck of|a pack of|a|an|the|new|my|more|good|simple|easy|quick) ){0,3}";
-const MAKE = new RegExp(`^(?:${WISH}(?:make|create|write|build|prepare|generate|get|give|start|do)(?: me| us)?|(?:i|we)(?:'d like| would like| want| need)|(?:can|could|may) i (?:have|get)|give me) ${KIND}${HOWMANY}${KIND}(?:(?<kind>\\p{L}[\\p{L} ]{1,30}?) )??${CARDS}(?: (?<rest>.+))?$`, "iu");
+const MAKE = new RegExp(`^(?:${WISH}(?:make|create|write|build|prepare|generate|get|give|start|do)(?: me| us)?|(?:i|we)(?:'d like| would like| want| need)|(?:can|could|may) i (?:have|get)|give me|(?=new )) ?${KIND}${HOWMANY}${KIND}(?:(?<kind>\\p{L}[\\p{L} ]{1,30}?) )??${CARDS}(?: (?<rest>.+))?$`, "iu");
 const BARE = new RegExp(`^${HOWMANY}${CARDS} (?<rest>(?:about|on|for|of|from) .+)$`, "i");
 const NAMED = new RegExp(`^(?:(?:open|start|show(?: me)?) )?(?<kind>\\p{L}[\\p{L} ]{1,30}?) ${CARDS}$`, "iu");
 const TURN = new RegExp(`^${WISH}(?:turn|make|change|convert) (?<what>.+?) into ${KIND}${CARDS}$`, "i");

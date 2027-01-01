@@ -5,6 +5,7 @@
  * So one or two right sentences stand here, with the question that the talk goes on with. Only for the small model:
  * the PC's reads such a line well. Nobody's own loss, and nothing about a body in danger, gets a line from here.
  */
+import { longAgo } from "./long-ago.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[!.]+$/, "").replace(/\s+/g, " ").trim();
 const HE = ["he", "him", "his"], SHE = ["she", "her", "her"], THEY = ["they", "them", "their"];
 const GIRLS = /\b(?:wife|girlfriend|daughter|granddaughter|mom|mum|mother|sister|niece|grandma|grandmother|nana|aunt|mother in law)$/, BOYS = /\b(?:husband|boyfriend|son|grandson|dad|father|brother|nephew|grandpa|grandfather|uncle|father in law)$/;
@@ -99,6 +100,8 @@ const TABLE = [
 /** The right first sentence to something that was only told, or null. `earlier`: the owner's lines before. */
 export function firstWords(text, earlier = []) {
   const said = plain(text); if (!said || said.length > 110 || /\?\s*$/.test(String(text)) || /^(?:what|how|should|can|could|is|are|do|does|did|why|when|where|who|which|write|tell|give|help|plan|make)\b/.test(said)) return null;
+  // "Can you save any of it", about the rice of last night.
+  if (longAgo(text)) return null;
   // In the middle of a talk it would sound as if she hadn't listened.
   if (earlier.slice(-2).some(line => plain(line) === said)) return null;
   for (const [fits, answer] of TABLE) {

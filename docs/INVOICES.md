@@ -9,6 +9,9 @@ Invoices and estimates for anyone who mows lawns, tutors, paints or repairs. Ask
 - About one that is there: "Bob paid me", "Has Bob paid?", "How much does Bob owe me?", "Open Bob's invoice", "Delete invoice 3", "Mark invoice 3 as unpaid", "Turn the estimate into an invoice", "Save it as a PDF"
 - What stands on it: "Add $30 for supplies to Bob's invoice", "Take the soil off", "Add 8% tax", "Take 10% off", "Make it 4 hours", "Make it due in 30 days", "It's for Tom, not Bob"
 - "How much have I invoiced this year?", "How much has Bob paid me?", "Which invoices are late?"
+- "Invoice for Ann, 3 hours at $50, with 8 percent tax, due in 14 days" (LOOSE-ENDS-1): tax and day go in their own fields. An invoice is due within 0, 7, 14, 30 or 60 days; asked for 20, she takes the nearest and says so.
+- "New invoice for Ann", then "3 hours at 50 dollars", "and 20 dollars for gas"
+- "Email my invoice to Ann" opens the one meant and says what she can't do: save it as a PDF and send that.
 - "Undo that" takes back the last thing she did
 - "Find the invoice from Acme" still looks for a file on the PC
 

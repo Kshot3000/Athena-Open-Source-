@@ -18,6 +18,8 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 - "Move call Sam to the top", "Put the tent before the lamp", "Put milk last", "Add pay the rent to the top of my to-do list", "Sort my to-do list alphabetically"
 - "Start a packing list for our trip to Florida", then only the things, and "And flip flops". "Make me a packing list" is hers to write
 - "And mow the lawn", "How many things is that?", "Copy it to my shopping list", "Rename it to Beach trip", "Delete the list", right after an answer about a list
+- "Email Ann my shopping list", "Email me my to-do list" (LOOSE-ENDS-1): with an email account connected the list opens as a letter to look over and send yourself; without one she shows it, ready to copy. "Read my shopping list out loud"
+- "Make a gift list", "Make a guest list for the party", "Start a list for Costco": empty and ready. "Clear everything on my shopping list"
 - "Start a list called Camping with tent and lamp", "Rename my camping list to Lake trip", "Clear my shopping list", "Put it back"
 - "Add pay the rent tomorrow at 5pm to my to-do list" also sets a [reminder](REMINDERS.md)
 

@@ -13,6 +13,8 @@ const DOC = "(?:pdfs?|documents?|docs?|word (?:doc(?:ument)?|file)s?|text files?
 const FILE = whole(`(?:read|open|look at|check|summari[sz]e|sum up|explain|go (?:over|through)|review|load|upload|attach|add) (?:me )?(?:this|a|an|my|some)? ?${DOC}(?: (?:file|to you|with you|i (?:have|got)|here))?|(?:ask (?:you )?|question )about (?:this|a|an|my) ${DOC}`);
 const TEXT = "(?:answer|text|letter|recipe|essay|story|poem|note|e-?mail|message|plan|summary|page|instructions|directions|worksheet|quiz|itinerary|invitation|report|whole thing)";
 const PRINT = whole(`print(?: out| off)?(?: (?:that|this|it|(?:that|this|the|your|my)(?: last)? ${TEXT}))?(?: out| off)?(?: on paper)?|(?:put|get) (?:that|this|it) on paper`);
+// "Print this chat", "save this conversation as a Word file", "print my notes".
+const TALK = "(?:this|the|our|my)(?: whole| entire| full)? (?:chat|conversation)", CHAT_PRINT = whole(`print(?: out| off)? ${TALK}(?: out| off)?`), CHAT_SAVE = whole(`(?:save|export|download|keep|e-?mail|send|share|turn)(?: me)? ${TALK}(?: (?:as|to|in|into) (?:an? |my )?(?:word(?: document| file| doc)?|pdf|document|file|text file|computer|pc|disk))?(?: to (?:me|my \\w+|(?!be\\b|a\\b|an\\b|the\\b)[a-z][\\w@.-]*))?`), NOTES_PRINT = whole("print(?: out| off)? (?:all )?(?:of )?my notes(?: out| off)?");
 const PRINT_LIST = whole("print(?: out| off)? (?:my |the |our )?(.{2,40}? list|to-?dos?|shopping|groceries)(?: out| off)?");
 const SOUND = `(?:(?:${PC}(?:'?s)?|system|speakers?|master) )?(?:volume|sound|speakers?)(?: level)?(?: (?:on|of) ${MY}${PC})?`;
 const LEVEL = whole(`(?:(?:set|put|turn|change|make|bring) )?(?:the |my )?${SOUND}(?: (?:up|down))?(?: (?:to|at))? (\\d{1,3}) ?(?:%|percent)?`);
@@ -43,6 +45,7 @@ export function parseThisPc(content, { playing = false } = {}) {
   if (!text || text.length > 110) return null;
   if (FILE.test(text)) return { do: "file" };
   if (PRINT.test(text)) return { do: "print" };
+  if (CHAT_PRINT.test(text)) return { do: "print", chat: true }; if (CHAT_SAVE.test(text)) return { do: "chat" }; if (NOTES_PRINT.test(text)) return { do: "print", notes: true };
   let m = PRINT_LIST.exec(text);
   if (m) return { do: "print", list: m[1].replace(/ list$/i, "") };
   if (!playing || NAMES_PC.test(text)) {
