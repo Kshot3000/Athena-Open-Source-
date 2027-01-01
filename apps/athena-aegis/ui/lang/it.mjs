@@ -1333,7 +1333,7 @@ export default {
   "Black": "Nero",
   "Her moves come from a chess engine on this device, not from the language model.": "Le sue mosse vengono da un motore scacchistico su questo dispositivo, non dal modello linguistico.",
   "Talk about this game": "Parla di questa partita",
-  "Hint": "Suggerimento",
+  "Hint": "Indizio",
   "Take back": "Annulla mossa",
   "New game": "Nuova partita",
   "From above": "Dall’alto",
