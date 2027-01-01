@@ -51,9 +51,17 @@ export function parseFamilyRequest(content, family = null) {
   if (OPENS.some(form => form.test(plain)) || TONGUES.test(plain)) return { do: "open" };
   for (const form of ADDS) { const hit = form.exec(plain); if (!hit) continue; const { chain = "", kin, kin2, of = "", name, born = "", died = "" } = hit.groups; return { do: "add", of, chain: chain.match(new RegExp(KIN, "g")) ?? [], kin: kin ?? kin2, name, born: born.replace(/[,.; ]+$/, ""), died: died.replace(/[,.; ]+$/, "") }; }
   if (family && EVERYBODY.test(plain)) return { do: "tell", ...everybody(family) };
+  if (family?.size && HOW_MANY.test(plain)) return { do: "tell", text: family.size === 1 ? "There is one person in your family tree." : `There are ${family.size} people in your family tree.`, person: "" };
   if (!family?.size) return null; const asked = tell(plain, family); return asked ? { do: "tell", ...asked } : null;
 }
 const EVERYBODY = new RegExp(`^(?:who(?:'s| is| are)?(?: all| everyone| everybody)?(?: the people)?(?: do i have)?|(?:what|which) (?:people|names|relatives|family members) (?:are|do i have)|(?:list|read|read out|tell me|name) (?:me )?(?:everyone|everybody|all the people|the people|the names|all the names)(?: who(?:'s| is| are))?)(?: there)? (?:in|on|from) (?:my |our |the )?${TREE}(?: (?:so far|now|right now|already))?$`, "i");
+const HOW_MANY = new RegExp(`^how (?:many (?:people|persons|names|relatives|family members)(?: are(?: there)?| do i have)?|big is) ?(?:in |on )?(?:my |our |the )?${TREE}(?: (?:so far|now|right now|already|have|has|hold|got))?$`, "i");
+/** More than one person with that name: who they are, so the right one can be said. */
+export function sameName(read, words) {
+  const found = read.named(words), each = found.map(person => [nameOf(person), lifeYears(person) && `(${lifeYears(person)})`].filter(Boolean).join(" "));
+  if (new Set(found.map(nameOf)).size > 1 || found.length < 2) return "There is more than one person with that name in your family tree. Say the whole name.";
+  return found.length > 8 || new Set(each).size < each.length ? `${found.length} people in your family tree have that name. Press the right one in the tree to see more.` : `${found.length} people in your family tree have that name: ${listed(each)}. Press the right one in the tree to see more.`;
+}
 /** Everybody she has, by name and by what they are to the owner. */
 function everybody(family) {
   const { read, me } = family, all = (family.tree?.people ?? []).filter(one => nameOf(one)); if (!family.size || !all.length) return { text: "Your family tree is still empty. Start with yourself here, then I can add the others.", person: "", open: true };
@@ -64,7 +72,7 @@ function tell(text, family) {
   const { read, me } = family, inTree = new RegExp(`${TREE}`, "i").test(text); let hit;
   const one = words => { if (/^(?:me|i|myself)$/i.test(words)) return me; const kin = new RegExp(`^(?:my|our) (${GROUP})$`, "i").exec(words); const found = kin ? groupOf(family, kin[1]) : read.named(words.replace(/^my (?=\p{Lu})/u, "")); return found.length === 1 ? found[0].id : found.length ? null : undefined; };
   if (hit = new RegExp(`^(?:how (?:is|are|am) (.{1,60}?) (?:related|connected) (?:to|with) (.{1,60}?)|how (?:is|are) (.{1,60}?) and (.{1,60}?) related|what (?:is|relation is|relative is) (.{1,60}?) to (me)|who is (.{1,60}?) to (me))${IN_TREE}$`, "i").exec(text)) {
-    const [a, b] = hit.slice(1).filter(Boolean).map(one); if (a === undefined || b === undefined) return null; if (a === null || b === null) return { text: "There is more than one person with that name in your family tree. Say the whole name.", person: "" };
+    const said = hit.slice(1).filter(Boolean), [a, b] = said.map(one); if (a === undefined || b === undefined) return null; if (a === null || b === null) return { text: sameName(read, said[a === null ? 0 : 1].replace(/^my (?=\p{Lu})/u, "")), person: "" };
     // Told from the owner's side: "Zoe is your cousin", whichever way round it was asked.
     const [from, to] = a === me ? [a, b] : [b, a]; if (from === to) return { text: "That is one and the same person in your family tree.", person: to }; const kin = kinOf(read, from, to), name = nameOf(read.person(to)); if (!kin) return { text: "Your family tree does not say how they are related.", person: to };
     if (from === me) return { text: kin.kind === "marriage" ? `In your family tree, ${name} is related to you by marriage.` : `In your family tree, ${name} is your ${small(kinWords(kin, read.person(to).sex))}.`, person: to };
@@ -86,7 +94,7 @@ export function groupOf({ read, me, tree }, word) {
 /** Does what was asked. @returns {{text, person, open}} what she says, whom to show, and whether the page opens */
 export function answerFamily(wish, family, { locale = "en-US" } = {}) {
   if (wish.do === "open") return { open: true, person: "", text: family.size > 1 ? "Here is your family tree." : family.size ? "Here is your family tree. Press yourself to add your parents, a partner or children." : "Here is where your family tree grows. Start with yourself, then add your parents and the others. It stays on this device." };
-  if (wish.do === "tell") return { open: !!wish.open, person: wish.person, text: wish.day ? wish.died ? `${wish.name} died: ${dayWords(wish.day, locale)}.` : `${wish.name} was born: ${dayWords(wish.day, locale)}.` : wish.text };
+  if (wish.do === "tell") return { open: !!wish.open, person: wish.person, text: wish.day ? `${wish.name} ${wish.died ? "died" : "was born"} ${/-\d\d-\d\d$/.test(wish.day) ? "on" : "in"} ${dayWords(wish.day, locale)}.` : wish.text };
   if (!family.size) return { open: true, person: "", text: "Your family tree is still empty. Start with yourself here, then I can add the others." };
   const { read, me } = family, no = (text, person = "", more = {}) => ({ open: true, person, text, ...more }); let at = me;
   if (wish.of) { const found = read.named(wish.of); if (found.length !== 1) return no(found.length ? "There is more than one person with that name in your family tree. Say the whole name." : `I found nobody called ${wish.of} in your family tree.`); at = found[0].id; }

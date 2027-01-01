@@ -9082,6 +9082,8 @@ export default {
   "{} has {} now.": "{} tiene ahora {}.",
   "{} has {} now and leads.": "{} tiene ahora {} y va en cabeza.",
   "{} leads with {}.": "{} va en cabeza con {}.",
+  "Last place: {}, {}.": "Último lugar: {}, {}.",
+  "Fewest points: {}, {}.": "Menos puntos: {}, {}.",
   "It is a tie at {}: {}.": "Hay empate a {}: {}.",
   "It ends in a tie: {}.": "Termina en empate: {}.",
   "{} wins with {}!": "¡Gana {} con {}!",

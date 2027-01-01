@@ -22,6 +22,7 @@ The paper is Letter in the countries that use it and A4 elsewhere. The headings 
 
 - The PDF uses the letters every PDF reader knows, those of western Europe. With others, such as ł or ж, the page names them and offers Word, which holds them all.
 - One resume, twelve jobs, eight schools, no photo.
+- "What's on my resume" reads it out. With a lot under the jobs, it names the jobs and leaves the rest to the page.
 - Closed in a child's profile.
 
 ## What is kept
