@@ -218,6 +218,7 @@ export const line = item => item.kind === "money" ? `${amount(item)}${item.text 
 const named = item => item.kind === "journal" ? "what you wrote in your journal" : item.kind === "medicine" ? `your ${item.text}` : item.kind === "water" || item.kind === "sleep" ? `${amount(item)} of ${item.kind}` : line(item);
 
 // ---- budgets ----
+const ONE_TIME = /\b(?:christmas|xmas|birthdays?|wedding|honeymoon|vacation|holidays?|trip|party|graduation|shower|thanksgiving|halloween|valentine'?s?|anniversary|funeral|renovation|remodel|move|moving)\b/i;
 /** "your grocery budget" reads wrong for half of what people name, so: "your budget for groceries". */
 function budget(limit, whose = "Your") { return `${whose} budget${limit.what ? ` for ${limit.what}` : whose === "a" ? " for everything" : ""}`; }
 function rate(limit) { return `${cash(limit.value, limit.unit)} a ${limit.per}`; }
@@ -239,7 +240,7 @@ function budgets(request, book, now) {
     const why = refusal([request.what]); if (why) return { refused: why, reply: TRACK_REFUSED[why] };
     const was = book.limitFor(request.what);
     // A wedding or a trip is paid for once, and is no budget by the month.
-    if (!request.per && !was && request.what && !purpose(request.what) && sortOf(request.what) === "Other") return { reply: `I count a budget by the week or by the month. Say “set a budget of ${cash(request.value, request.unit || book.unitFor("money", "", 1))} a month for ${request.what}”, and I will.` };
+    if (!request.per && !was && request.what && (!purpose(request.what) && sortOf(request.what) === "Other" || ONE_TIME.test(request.what))) return { reply: `I count a budget by the week or by the month. Say “set a budget of ${cash(request.value, request.unit || book.unitFor("money", "", 1))} a month for ${request.what}”, and I will.` };
     const limit = book.limit(request); if (!limit) return { reply: "That is more budgets than I can keep. Take one out first." };
     const at = standing(limit, book, now), changed = was && rate(was) !== rate(limit) ? `, instead of ${rate(was)}` : "";
     return { reply: `${budget(limit)} is ${rate(limit)}${changed}.${at.spent ? ` You have written down ${cash(at.spent, limit.unit)} of it this ${limit.per}: ${left(limit, at)}.` : ` I count what you tell me you spend, such as “${HINTS.money}”.`}${book.saved ? "" : LOST}`, lately: { ...about, limit: limit.what } };

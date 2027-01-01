@@ -42,7 +42,7 @@ function dayNamed(said, now) {
 }
 
 function saving(said, cash, now) {
-  if (!/\b(?:sav(?:e|ing)|put(?:ting)? (?:away|aside|by))\b/.test(said) || !/\b(?:how long|how many (?:weeks|months|days|years)|when (?:will|would|do)|how much (?:do|should|would|must) i|how much (?:a|per|each|every) (?:day|week|month))\b/.test(said) || /%|percent|\binterest\b/.test(said)) return null;
+  if (!/\b(?:sav(?:e|ing)|put(?:ting)? (?:away|aside|by))\b/.test(said) || !/\b(?:how long|how many (?:weeks|months|days|years)|when (?:will|would|do)|how much (?:do|should|would|must) i|how much (?:a|per|each|every) (?:day|week|month))\b|^(?:i(?:'m| am)? (?:want|need|have|would like|trying|hope|plan)|i'd like|help me) (?:to )?save (?:up )?[$€£]?\d.* (?:by|before|until|in|within) /.test(said) || /%|percent|\binterest\b/.test(said)) return null;
   const by = dayNamed(said, now), read = reader(by ? said.replace(by.words, "~") : said), each = read.take(new RegExp(`${N} (?:a|per|each|every|\\/) ?${UNIT}\\b`)), have = read.take(new RegExp(`(?<!\\b(?:till|until|til|before|when|to)(?: i)?) (?:i )?(?:already )?have ${N}(?: already| saved)*`), new RegExp(`${N} (?:already|saved)`));
   const term = each ? null : read.take(/\b(?:in|within|over|by) (\d{1,3}) (days?|weeks?|months?|years?)\b/), goal = read.take(new RegExp(N));
   if (!goal || !read.clean()) return null;
@@ -51,7 +51,7 @@ function saving(said, cash, now) {
   const asked = /\b(?:a|per|each|every) (day|week|month)\b/.exec(read.rest())?.[1];
   if (term) { const own = term[2].replace(/s$/, ""), unit = asked ?? own, many = Math.round(Number(term[1]) * PER[unit] / PER[own]); return many ? `${cash(Math.ceil(left / many * 100 - 1e-6) / 100)} a ${unit} for ${many} ${unit}${many === 1 ? "" : "s"} makes ${cash(left)}.` : null; }
   if (!each && by) {
-    const days = Math.round((by.day - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5), unit = asked ?? (days < 60 ? "week" : "month"), many = Math.max(1, Math.floor(days / (365.25 / PER[unit]) + .05)); if (!(days > 0)) return null;
+    const days = Math.round((by.day - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5), unit = asked ?? (days < 60 ? "week" : "month"), many = Math.max(1, unit === "month" ? Math.round(days / (365.25 / 12)) : Math.floor(days / (365.25 / PER[unit]) + .05)); if (!(days > 0)) return null;
     return `${cash(Math.ceil(left / many * 100 - 1e-6) / 100)} a ${unit} for ${plural(many, unit)} makes ${cash(left)} by ${by.day.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`;
   }
   if (!each) return null;
