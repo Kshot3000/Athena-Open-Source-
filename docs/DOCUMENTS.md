@@ -1,7 +1,7 @@
 # Asking about a document
 
-Press **+**, then **Ask about a document**, and choose a PDF, Word (.docx) or
-text file. Ask in plain words: "can I have a dog?", "when is this due?",
+Press **+**, then **Ask about a document**, and choose a PDF, Word (.docx),
+Excel (.xlsx), CSV or text file. Ask in plain words: "can I have a dog?", "when is this due?",
 "summarize this". The document stays with the conversation until **×** is
 pressed. In a shared folder she can open one herself: "what is the rent in my
 lease?"
@@ -32,6 +32,33 @@ lease?"
 4. Files in shared folders come through `tool_read_document`, which has the
    same folder and name checks as every other read.
 
+## Excel and CSV files: figures over every row (TABLE-ASK-1)
+
+"How much did I spend on groceries?", "and in November?", "who still owes me?",
+"how much per month?", "what was my biggest purchase?", "how many hours did I
+work?": these are worked out by the app over every row of every sheet, never
+guessed by her model, which has room for a few pages only. The answer says which
+rows were counted ("Counted where “Category” says Groceries").
+
+- `ui/table-file.mjs` reads the file. An Excel file goes through the engine of
+  [Spreadsheets](SPREADSHEETS.md) in its worker, hidden sheets left out. Sheets
+  with the same headings (one for each month) count as one table; any other sheet
+  is asked on its own.
+- `ui/table-read.mjs` finds the headings below a title, leaves out total rows,
+  decides comma or point, day or month first, and which sign is money spent:
+  debit and credit columns, charges above or below zero. `byMonths` turns a budget
+  with the months across the top into rows.
+- `ui/table-ask.mjs` reads the question. What names something the file does not
+  have, or asks for another thing ("remind me", "what is 20% of 340"), goes on to
+  the other tools and then to her model.
+- Her model gets the sums as well (`tableFacts`) and is told not to add up the few
+  rows it sees. Questions in other languages go this way.
+- **Open in Spreadsheets** beside the file, or "open it in Spreadsheets", opens it
+  to be changed. A file dropped on the window opens there right away.
+- Limits: 10 MB for Excel, 25 MB for CSV, 400,000 cells. Two sheets are not
+  matched with each other. Amounts in several currencies are not converted.
+- Tests: `tests/table-ask.test.mjs`, in the page `tests/table-ask-browser.mjs`.
+
 ## When a file is not what it seems (FILES-AS-THEY-ARE-1)
 
 `fileKind` in `ui/document-source.mjs` looks at the first bytes, not at the name.
@@ -50,7 +77,7 @@ message of your own. Tests: `tests/files-as-they-are.test.mjs`.
   stands which pages came from pictures, because a letter or number can be wrong.
 - Matching is by words, so a question in very different words can miss.
 - A summary of a long document covers parts of it, and says so.
-- 25 MB and 500 pages. No passwords, old .doc files or slides. Excel files open in [Spreadsheets](SPREADSHEETS.md).
+- 25 MB and 500 pages. No passwords, old .doc or .xls files or slides.
 - `search_files` does not look inside PDF or Word files, and says so.
 - Tests use scripted answers. How well a real model answers is not measured.
 

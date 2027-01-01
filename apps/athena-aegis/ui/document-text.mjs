@@ -12,7 +12,7 @@
 import { NOT_READ, decodeText, fileKind, otherFile, rtfText } from "./document-source.mjs";
 
 export const DOCUMENT_LIMITS = Object.freeze({ bytes: 25 * 1024 * 1024, pages: 500, chars: 2_000_000, unzipped: 30 * 1024 * 1024, ms: 60_000, scans: 60 });
-export const DOCUMENT_ACCEPT = ".pdf,.docx,.txt,.md,.csv,.rtf,.json,.log,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv";
+export const DOCUMENT_ACCEPT = ".pdf,.docx,.xlsx,.xls,.txt,.md,.csv,.tsv,.rtf,.json,.log,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export const isDocumentPath = path => /\.(?:pdf|docx?|rtf)$/i.test(String(path ?? "").trim());
 
 // eslint-disable-next-line no-control-regex

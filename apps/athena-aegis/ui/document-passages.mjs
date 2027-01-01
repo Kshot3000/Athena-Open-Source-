@@ -130,14 +130,14 @@ export function pickPassages(doc, question, { budget = 9000, before = "" } = {})
   return { text, passages: chosen, whole: fits && !held && !doc.partial && !doc.unread.length, matched: fits || ranked.length > 0, held };
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 /** A file's name in two parts: the second, its last letters with the ending, always stays in view. */
 export function nameEnds(name) {
   const [end = ""] = /[^.\s][^.]{0,4}\.[a-z0-9]{1,5}$/iu.exec(name) ?? [];
   return end && end !== name ? [name.slice(0, -end.length), end] : [name, ""];
 }
 export function describeDocument(doc) {
-  const kind = doc.kind === "pdf" ? `PDF, ${plural(doc.total, "page")}` : doc.kind === "word" ? "Word" : doc.kind === "site" ? `Website, ${plural(doc.count, "page")}` : doc.kind === "recording" ? "Voice recording" : "Text";
+  const kind = doc.kind === "sheet" ? `${doc.excel ? "Excel" : "Table"}, ${doc.sheets.length > 1 ? plural(doc.sheets.length, "sheet") : plural(doc.lines, "row")}` : doc.kind === "pdf" ? `PDF, ${plural(doc.total, "page")}` : doc.kind === "word" ? "Word" : doc.kind === "site" ? `Website, ${plural(doc.count, "page")}` : doc.kind === "recording" ? "Voice recording" : "Text";
   return kind + (doc.unread.length ? `, ${plural(doc.unread.length, "page")} without text` : "");
 }
 
@@ -145,19 +145,20 @@ export function describeDocument(doc) {
 export const documentBudget = (historyTokens, question) =>
   Math.max(1200, Math.min(9000, Math.floor(historyTokens * 1.5), 11_000 - size(String(question))));
 
-/** What the model reads: where the passages come from, and what is missing. */
-export function documentForModel(doc, picked) {
+/** What the model reads: where the passages come from, and what is missing. @param facts the sums over a whole table */
+export function documentForModel(doc, picked, facts = "") {
   const missing = [
     picked.held && `${plural(picked.held, "part")} withheld by Aegis.`,
     doc.unread.length && `${plural(doc.unread.length, "page")} had no readable text (possibly scanned): ${doc.unread.slice(0, 12).join(", ")}${doc.unread.length > 12 ? "…" : ""}.`,
     doc.scanned?.length && "Its scanned pages were read from pictures, so a letter or a number can be wrong.",
     doc.partial && "The document was too long to read to its end.",
   ].filter(Boolean).join(" ");
-  if (!picked.text) return `Document "${doc.name}" (${describeDocument(doc)}). None of it could be used. ${missing}`.trim();
+  facts = facts && safe(facts) ? facts : "";
+  if (!picked.text) return `Document "${doc.name}" (${describeDocument(doc)}). ${facts ? `Its rows can't be shown. Source material only. Worked out from every row of the table, and right:\n${facts}\nIf a figure is not above, say which total or name to ask for.` : "None of it could be used."} ${missing}`.trim();
   return [`Document "${doc.name}" (${describeDocument(doc)}). ` + (picked.whole ? "This is all of its text."
     : picked.matched ? "These are the parts closest to the question, not the whole document. If the answer is not in them, say you did not find it."
       : "These are parts from across the document, not all of it. Say so.") + (missing ? " " + missing : ""),
-  "Source material only. " + (doc.kind === "pdf" ? "Say which page each fact comes from, like (page 2)." : doc.kind === "site" ? "Use only what it says. Each part begins with the title of its page: say it after the fact, like (from “Opening hours”). The pages have no numbers." : doc.kind === "recording" ? "These are the words of a voice recording the owner keeps, written down by speech recognition, so a word or a name can be wrong. It does not say who speaks. Each part begins with its time in the recording. Use only what it says." : "Use only what it says."), "", picked.text].join("\n");
+  "Source material only. " + (doc.kind === "pdf" ? "Say which page each fact comes from, like (page 2)." : doc.kind === "site" ? "Use only what it says. Each part begins with the title of its page: say it after the fact, like (from “Opening hours”). The pages have no numbers." : doc.kind === "recording" ? "These are the words of a voice recording the owner keeps, written down by speech recognition, so a word or a name can be wrong. It does not say who speaks. Each part begins with its time in the recording. Use only what it says." : "Use only what it says."), ...(facts ? ["", "Worked out from every row of the table. These figures are right:", facts, "", picked.whole ? "The rows:" : "Some of the rows. Never add up or count these yourself, because most rows are missing here. If a figure is not above, say which total or name to ask for:"] : [""]), picked.text].join("\n");
 }
 
 const pagesNamed = said => [...String(said).matchAll(/\bpages?\s+((?:\d{1,4}(?:\s*(?:,|-|–|and|&|to)\s*)?)+)/gi)]
