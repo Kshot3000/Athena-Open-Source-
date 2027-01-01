@@ -1232,6 +1232,8 @@ function tickProgress(){
   const label=document.getElementById("chat-progress-label");
   const clock=document.getElementById("chat-progress-elapsed");
   if(label)label.textContent=state.progress.waits||p.label;
+  const light=label?.previousElementSibling;
+  if(light){light.toggleAttribute("data-share",p.share!=null);light.style.setProperty("--share",p.share??0);}
   if(clock)clock.textContent=p.elapsed;
   olympus.progress(state.progress.draft?null:p.share);
 }
