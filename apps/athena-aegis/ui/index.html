@@ -526,12 +526,12 @@
     <button type="button" data-w="mute" aria-pressed="true">Voice on</button>
     <button type="button" class="w-close" data-w="close" aria-label="Close World">×</button>
   </header>
-  <div class="w-tabs"><button type="button" data-w="layers-tab" aria-expanded="false">Layers</button><button type="button" data-w="events-tab" aria-expanded="false">Events</button></div>
+  <div class="w-tabs"><button type="button" data-w="layers-tab" data-up="on" aria-expanded="false">Layers</button><button type="button" data-w="events-tab" data-up="on" aria-expanded="false">Events</button></div>
   <p class="w-offline" data-w="offline" role="status" hidden><strong data-w="offline-title"></strong> <span data-w="offline-more"></span></p>
   <section class="w-panel w-layers" aria-label="Live layers"><h2>Live layers</h2><div data-w="layers"></div></section>
   <section class="w-panel w-events" aria-label="Events"><h2>Events <small data-w="count"></small></h2><p data-w="empty" class="w-empty"></p><button type="button" class="w-gold" data-w="live">Go live</button><div class="w-list" data-w="list"></div></section>
   <article class="w-card" data-w="card" aria-label="Selected event" hidden>
-    <button type="button" class="w-close" data-w="card-close" aria-label="Close event">×</button>
+    <button type="button" class="w-close" data-w="card-close" data-up aria-label="Close event">×</button>
     <p class="w-kind" data-w="card-kind"></p><h2 data-w="card-title"></h2><ul data-w="card-facts"></ul><p class="w-source" data-w="card-source"></p><button type="button" class="w-url" data-w="card-url">Open the page</button><div class="w-more" data-w="card-more"></div>
     <button type="button" data-w="card-ask">Ask Athena about this</button>
   </article>
@@ -936,7 +936,7 @@
   </div>
   <footer class="pulse-foot">
     <div class="pulse-tools" data-mol="looks" role="group" aria-label="How it is drawn"></div>
-    <div class="pulse-tools"><button type="button" data-mol="browse" aria-pressed="false">Browse</button><button type="button" data-mol="tour">Talk me through it</button></div>
+    <div class="pulse-tools"><button type="button" data-mol="browse" data-up="on" aria-pressed="false">Browse</button><button type="button" data-mol="tour">Talk me through it</button></div>
   </footer>
 </dialog>
 
@@ -950,7 +950,7 @@
       <input id="studio-ask" data-studio="ask" maxlength="900" autocomplete="off" enterkeyhint="go" placeholder="What is it about?">
       <button type="submit" data-studio="make">Make</button>
     </form>
-    <button type="button" data-studio="browse" aria-pressed="false">Your work</button>
+    <button type="button" data-studio="browse" data-up="on" aria-pressed="false">Your work</button>
     <button type="button" class="pulse-close" data-studio="close" aria-label="Close Studio">×</button>
   </header>
   <section class="pulse-panel pulse-side" aria-label="Your work">
@@ -1040,7 +1040,7 @@
       <button type="submit">Find</button>
     </form>
     <button type="button" data-map="route" hidden>Directions</button>
-    <button type="button" data-map="browse" aria-pressed="false">List</button>
+    <button type="button" data-map="browse" data-up="on" aria-pressed="false">List</button>
     <button type="button" data-map="get" hidden>Get another area</button>
     <button type="button" class="pulse-close" data-map="close" aria-label="Close Maps">×</button>
   </header>
@@ -1098,7 +1098,7 @@
       <input id="wiki-field" data-wiki="field" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Look up anything, or ask a question">
       <button type="submit">Look up</button>
     </form>
-    <button type="button" data-wiki="browse" aria-pressed="false">Results</button>
+    <button type="button" data-wiki="browse" data-up="on" aria-pressed="false">Results</button>
     <button type="button" class="pulse-close" data-wiki="close" aria-label="Close Wikipedia">×</button>
   </header>
   <section class="pulse-panel pulse-side" aria-label="Results">
@@ -1127,7 +1127,7 @@
     <div class="wiki-offers" data-wiki="more"></div>
   </section>
   <article class="wiki-paper" data-wiki="paper" tabindex="0" aria-labelledby="wiki-article">
-    <header><h3 id="wiki-article" data-wiki="title"></h3><div><button type="button" data-wiki="back" hidden>Back</button><button type="button" data-wiki="speak">Read aloud</button><button type="button" data-wiki="ask">Ask Athena</button></div></header>
+    <header><h3 id="wiki-article" data-wiki="title"></h3><div><button type="button" data-wiki="back" data-up hidden>Back</button><button type="button" data-wiki="speak">Read aloud</button><button type="button" data-wiki="ask">Ask Athena</button></div></header>
     <nav class="wiki-chips" data-wiki="parts" aria-label="Parts of this article"></nav>
     <div class="wiki-words" data-wiki="words"></div>
     <p class="wiki-source" data-wiki="source"></p>
@@ -1142,8 +1142,8 @@
       <input id="lessons-field" data-lessons="field" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="What would you like to learn?">
       <button type="submit">Teach me</button>
     </form>
-    <button type="button" data-lessons="home" hidden>All subjects</button>
-    <button type="button" data-lessons="browse" aria-pressed="false">Your lessons</button>
+    <button type="button" class="view-up" data-lessons="home" hidden><span>All subjects</span></button>
+    <button type="button" data-lessons="browse" data-up="on" aria-pressed="false">Your lessons</button>
     <button type="button" class="pulse-close" data-lessons="close" aria-label="Close Lessons">×</button>
   </header>
   <section class="pulse-panel pulse-side" aria-label="Your lessons">
@@ -1172,7 +1172,7 @@
   <canvas data-music="canvas" aria-hidden="true"></canvas>
   <header class="pulse-bar">
     <h2 id="music-title" tabindex="-1" autofocus>Music</h2>
-    <button type="button" data-music="home">All music</button>
+    <button type="button" class="view-up" data-music="home" hidden><span>All music</span></button>
     <button type="button" class="pulse-close" data-music="close" aria-label="Close music">×</button>
   </header>
   <p data-music="status" role="status" aria-live="polite"></p>
@@ -1252,7 +1252,7 @@
   </div>
   <footer class="pulse-foot">
     <div class="pulse-tools" role="group" aria-label="How much is shown"><button type="button" data-graph="wider">Wider</button><button type="button" data-graph="closer">Closer</button><button type="button" data-graph="reset">Reset</button><button type="button" data-graph="fly" hidden>Fly in</button></div>
-    <div class="pulse-tools"><button type="button" data-graph="browse" aria-pressed="false">Examples</button><button type="button" data-graph="tour">Talk me through it</button><button type="button" data-graph="save">Save picture</button></div>
+    <div class="pulse-tools"><button type="button" data-graph="browse" data-up="on" aria-pressed="false">Examples</button><button type="button" data-graph="tour">Talk me through it</button><button type="button" data-graph="save">Save picture</button></div>
   </footer>
 </dialog>
 
@@ -1334,7 +1334,7 @@
     <div class="solar-day"><button type="button" class="solar-when" data-solar="when" title="Choose a day"></button><input type="date" data-solar="date" aria-label="Choose a day" tabindex="-1"></div>
     <div class="solar-scales" data-solar="scales" role="group" aria-label="How far out"></div>
     <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
-    <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button><button type="button" data-solar="journey">Journey to the edge</button></div>
+    <div class="pulse-tools"><button type="button" data-solar="browse" data-up="on" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button><button type="button" data-solar="journey">Journey to the edge</button></div>
   </footer>
 </dialog>
 
@@ -1431,7 +1431,7 @@
   </div>
   <footer class="pulse-foot">
     <div class="pulse-tools body-looks" data-body="looks" role="group" aria-label="What to show"></div>
-    <div class="pulse-tools"><button type="button" data-body="inside" aria-pressed="false">Look inside</button><label class="body-apart">Pull apart <input type="range" min="0" max="100" value="0" data-body="apart"></label><button type="button" data-body="browse" aria-pressed="false">Browse</button></div>
+    <div class="pulse-tools"><button type="button" data-body="inside" aria-pressed="false">Look inside</button><label class="body-apart">Pull apart <input type="range" min="0" max="100" value="0" data-body="apart"></label><button type="button" data-body="browse" data-up="on" aria-pressed="false">Browse</button></div>
   </footer>
 </dialog>
 
@@ -1453,7 +1453,7 @@
   </div>
   <div class="places-pad" data-places="pad" role="group" aria-label="Walk"><button type="button" data-way="forward" aria-label="Forward">↑</button><button type="button" data-way="left" aria-label="Left">←</button><button type="button" data-way="back" aria-label="Back">↓</button><button type="button" data-way="right" aria-label="Right">→</button></div>
   <footer class="pulse-foot">
-    <div class="pulse-tools"><button type="button" data-places="browse" aria-pressed="false">Browse</button><button type="button" data-places="walk" aria-pressed="false">Walk me round</button><button type="button" data-places="back">Back to the start</button></div>
+    <div class="pulse-tools"><button type="button" data-places="browse" data-up="on" aria-pressed="false">Browse</button><button type="button" data-places="walk" aria-pressed="false">Walk me round</button><button type="button" data-places="back">Back to the start</button></div>
   </footer>
 </dialog>
 
@@ -1801,7 +1801,7 @@
       <button type="button" id="skill-new" class="skill-new"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-write.svg)" aria-hidden="true"></span><strong>Write your own</strong><small>Tell her in your words how to work</small></button></section>
   </div>
   <div id="skill-reader" class="skill-reader" hidden>
-    <button type="button" id="skill-reader-back" class="oly-back">All skills</button>
+    <button type="button" id="skill-reader-back" data-up class="oly-back">All skills</button>
     <h3 id="skill-reader-name"></h3>
     <p id="skill-reader-line"></p>
     <h4>What she is told</h4>
@@ -1813,7 +1813,7 @@
     </div>
   </div>
   <div id="skill-editor" class="skill-editor" hidden>
-    <button type="button" id="skill-back" class="oly-back">All skills</button>
+    <button type="button" id="skill-back" data-up class="oly-back">All skills</button>
     <label for="skill-name">Name</label>
     <input id="skill-name" type="text" maxlength="80" autocomplete="off">
     <label for="skill-instructions">How she should work</label>
@@ -2226,7 +2226,7 @@
     <h2 id="books-title" data-book="title" tabindex="-1">Library</h2>
     <div class="books-tabs" data-book="tabs" data-book-for="shelf find" role="group" aria-label="What to show"><button type="button" data-book="tofind" aria-pressed="false">Free books</button><button type="button" data-book="toshelf" aria-pressed="true">Your books</button></div>
     <div class="books-tools">
-      <button type="button" data-book="back" data-book-for="read">All books</button>
+      <button type="button" data-book="back" data-up data-book-for="read">All books</button>
       <button type="button" data-book="contents" data-book-for="read" aria-expanded="false" aria-controls="books-side">Contents</button>
       <span class="books-size" data-book-for="read" role="group" aria-label="Text size"><button type="button" data-book="smaller" title="Smaller text">A−</button><button type="button" data-book="larger" title="Larger text">A+</button><button type="button" data-book="light" title="Light page" aria-label="Light page" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 4.700v13C7 17.500 10 18 12 19.500c2-1.500 5-2 8.500-1.800v-13C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg></button></span>
       <button type="button" data-book="ask" data-book-for="read">Ask about it</button>
@@ -2298,7 +2298,7 @@
       <div class="kids-sizes" data-kids="sizes" role="group" aria-label="Big or small letter" translate="no"><button type="button" data-kids="big"></button><button type="button" data-kids="small"></button></div>
       <div class="kids-paints" data-kids="paints" role="group" aria-label="Colors" translate="no"></div>
       <div class="kids-acts"><button type="button" data-kids="hear">Hear it</button><button type="button" data-kids="count">Count with me</button><button type="button" data-kids="how">Show me how</button><button type="button" data-kids="again">Start over</button><button type="button" data-kids="undo">Undo</button><button type="button" data-kids="clear">Clear</button><button type="button" data-kids="keep">Save the picture</button></div>
-      <div class="kids-ways"><button type="button" data-kids="all">See all</button><button type="button" data-kids="back">Before</button><button type="button" class="kids-next" data-kids="next">Next</button></div>
+      <div class="kids-ways"><button type="button" data-kids="all" data-up>See all</button><button type="button" data-kids="back">Before</button><button type="button" class="kids-next" data-kids="next">Next</button></div>
     </div>
   </section>
   <section class="kids-game" data-kids="game" aria-label="Find it" hidden>
@@ -2385,7 +2385,7 @@
     <input type="file" data-sb="file" accept=".abc,.txt,text/plain" hidden aria-label="A song as an ABC file">
   </section>
   <section class="sb-sheet" aria-label="The open song">
-    <div class="sb-head"><button type="button" class="sb-back" data-sb="back">All songs</button><h3 data-sb="name" tabindex="-1" translate="no"></h3><p data-sb="by" translate="no"></p></div>
+    <div class="sb-head"><button type="button" class="sb-back" data-sb="back" data-up>All songs</button><h3 data-sb="name" tabindex="-1" translate="no"></h3><p data-sb="by" translate="no"></p></div>
     <div class="sb-scroll" data-sb="scroll" tabindex="0" role="region"><div class="sb-notes" data-sb="notes" translate="no"></div></div>
     <div class="sb-tools">
       <button type="button" class="sb-gold" data-sb="play"><span data-sb="playWords">Hear it</span></button>
@@ -2440,7 +2440,7 @@
 <dialog id="recorder" class="pulse rec" aria-labelledby="recorder-title" data-page="home">
   <header class="pulse-bar">
     <h2 id="recorder-title" tabindex="-1">Voice recorder</h2>
-    <button type="button" data-rec="all" hidden>All recordings</button>
+    <button type="button" class="view-up" data-rec="all" hidden><span>All recordings</span></button>
     <button type="button" class="pulse-close" data-rec="close" aria-label="Close Voice recorder">×</button>
   </header>
   <section class="rec-home" data-rec="home" tabindex="0" aria-label="Your recordings">
@@ -2480,7 +2480,7 @@
 <dialog id="flash" class="pulse flash" aria-labelledby="flash-title">
   <header class="pulse-bar">
     <h2 id="flash-title" tabindex="-1" data-fl="title">Flash cards</h2>
-    <button type="button" class="fl-all" data-fl="all" hidden>All sets</button>
+    <button type="button" class="fl-all view-up" data-fl="all" hidden><span>All sets</span></button>
     <button type="button" class="pulse-close" data-fl="close" aria-label="Close Flash cards">×</button>
   </header>
   <section class="fl-home" data-fl="home" tabindex="0" aria-label="Your sets">
@@ -2823,7 +2823,7 @@
     <div class="rp-size"><label><span>Wide</span><input data-rp="newWide" translate="no" autocomplete="off" maxlength="20"></label><label><span>Long</span><input data-rp="newDeep" translate="no" autocomplete="off" maxlength="20"></label><div class="rp-units" role="group" aria-label="Feet or meters"><button type="button" data-unit="feet">Feet</button><button type="button" data-unit="meters">Meters</button></div></div>
     <p data-rp="oddSize" role="status" hidden></p>
     <div class="rp-kinds" data-rp="kinds" role="group" aria-label="Which room is it?"></div>
-    <div data-rp="stay"><button type="button" data-rp="cancel">Back to my room</button></div>
+    <div data-rp="stay"><button type="button" data-rp="cancel" data-up>Back to my room</button></div>
   </section>
   <section class="rp-main" data-rp="main" aria-label="The room">
     <div class="rp-stage" data-rp="stage"><svg data-rp="plan" role="group" aria-label="The plan. Arrow keys move what is chosen, R turns it."></svg><canvas data-rp="canvas" tabindex="0" role="img" aria-label="The room in 3D" hidden></canvas><p class="rp-hint" data-rp="hint"></p></div>
@@ -2969,7 +2969,7 @@
     <button type="button" class="bl-self" data-bl="auto" aria-pressed="false"><i aria-hidden="true"></i><span>It pays itself, like a subscription</span></button>
     <div class="bl-field"><span>Remind me at 9 in the morning</span><div class="bl-pick" data-bl="bell" role="group" aria-label="When to remind you"><button type="button" data-early="">Not at all</button><button type="button" data-early="0">On the day</button><button type="button" data-early="1">The day before</button></div></div>
     <p class="bl-wrong" data-bl="wrong" role="alert"></p>
-    <div class="bl-acts"><button type="submit" class="bl-gold" data-bl="save">Add this bill</button><button type="button" data-bl="cancel">Cancel</button><button type="button" data-bl="drop" hidden>Delete</button><button type="button" data-bl="back" hidden>Bring the deleted bill back</button></div>
+    <div class="bl-acts"><button type="submit" class="bl-gold" data-bl="save">Add this bill</button><button type="button" data-bl="cancel" data-up>Cancel</button><button type="button" data-bl="drop" hidden>Delete</button><button type="button" data-bl="back" hidden>Bring the deleted bill back</button></div>
   </form>
   <section class="bl-main" data-bl="main" aria-label="One month">
     <div class="bl-turn"><button type="button" data-bl="earlier" aria-label="Month before">‹</button><strong data-bl="which" translate="no" role="status"></strong><button type="button" data-bl="later" aria-label="Month after">›</button></div>
@@ -3001,7 +3001,7 @@
     <div class="hb-pick" data-hb="days" role="group" aria-label="On which days" hidden></div>
     <div class="hb-pick" data-hb="times" role="group" aria-label="How many times a week" hidden></div>
     <p class="hb-wrong" data-hb="wrong" role="alert"></p>
-    <div class="hb-acts"><button type="submit" class="hb-gold" data-hb="start">Start this habit</button><button type="button" data-hb="cancel">Cancel</button><button type="button" data-hb="back2" hidden>Bring the deleted habit back</button></div>
+    <div class="hb-acts"><button type="submit" class="hb-gold" data-hb="start">Start this habit</button><button type="button" data-hb="cancel" data-up>Cancel</button><button type="button" data-hb="back2" hidden>Bring the deleted habit back</button></div>
   </form>
   <section class="hb-main" data-hb="main" aria-label="Today">
     <div class="hb-top"><span class="hb-ring" data-hb="ring" aria-hidden="true"></span><div><p class="hb-sum" data-hb="sum" role="status"></p><p class="hb-today" data-hb="today" translate="no"></p></div></div>
@@ -3010,7 +3010,7 @@
     <div class="hb-acts"><button type="button" class="hb-gold" data-hb="add">New habit</button><button type="button" data-hb="undo">Undo</button></div>
   </section>
   <section class="hb-one" data-hb="one" tabindex="0" aria-labelledby="hb-called">
-    <div class="hb-acts"><button type="button" class="hb-back" data-hb="back">All habits</button><button type="button" data-hb="edit">Change</button><button type="button" data-hb="drop">Delete</button></div>
+    <div class="hb-acts"><button type="button" class="hb-back" data-hb="back" data-up>All habits</button><button type="button" data-hb="edit">Change</button><button type="button" data-hb="drop">Delete</button></div>
     <div class="hb-title"><h3 id="hb-called" data-hb="called" translate="no"></h3><p data-hb="plan" translate="no"></p></div>
     <dl class="hb-stats"><div><dd data-hb="run" translate="no"></dd><dt data-hb="unit"></dt></div><div><dd data-hb="best" translate="no"></dd><dt>your best</dt></div><div><dd data-hb="total" translate="no"></dd><dt>done in all</dt></div></dl>
     <div class="hb-cal"><div class="hb-turn"><button type="button" data-hb="earlier" aria-label="Month before">‹</button><strong data-hb="which" translate="no"></strong><button type="button" data-hb="later" aria-label="Month after">›</button></div><div class="hb-month" data-hb="month" role="group" aria-label="Press a day to mark it done"></div></div>
@@ -3028,7 +3028,7 @@
     <h3>What should it sound like?</h3>
     <p>Pick one and it starts to play. Then press the squares to make it yours.</p>
     <div class="bt-styles" data-bt="styles" role="group" aria-label="What should it sound like?"></div>
-    <div data-bt="stay"><button type="button" data-bt="cancel">Back to my beat</button></div>
+    <div data-bt="stay"><button type="button" data-bt="cancel" data-up>Back to my beat</button></div>
   </section>
   <section class="bt-main" data-bt="main" aria-label="The beat">
     <div class="bt-top"><canvas data-bt="wave" aria-hidden="true"></canvas></div>
@@ -3141,7 +3141,7 @@
   <div class="fam-side">
     <section class="fam-pane" data-fam="tree" tabindex="0" aria-label="Your tree" hidden>
       <h3 data-fam="size"></h3>
-      <div class="fam-example" data-fam="example" hidden><p>An example with real people. Press somebody to see who they were.</p><button type="button" class="fam-gold" data-fam="own">Back to my own tree</button></div>
+      <div class="fam-example" data-fam="example" hidden><p>An example with real people. Press somebody to see who they were.</p><button type="button" class="fam-gold" data-fam="own" data-up>Back to my own tree</button></div>
       <form data-fam="seek" role="search" autocomplete="off"><input type="search" data-fam="search" maxlength="80" placeholder="Find somebody" aria-label="Find somebody" enterkeyhint="search" spellcheck="false"></form>
       <ul class="fam-found" data-fam="found"></ul>
       <p data-fam="none" hidden>Nobody in the tree has that name.</p>
@@ -3340,7 +3340,7 @@
       <input id="meeting-ask" data-meeting="ask" maxlength="400" autocomplete="off" enterkeyhint="go" placeholder="Ask about this meeting">
       <button type="submit" data-meeting="send">Ask</button>
     </form>
-    <button type="button" data-meeting="browse" aria-pressed="false">Your meetings</button>
+    <button type="button" data-meeting="browse" data-up="on" aria-pressed="false">Your meetings</button>
     <button type="button" class="pulse-close" data-meeting="close" aria-label="Close meeting notes">×</button>
   </header>
   <section class="pulse-panel pulse-side" aria-label="Your meetings">

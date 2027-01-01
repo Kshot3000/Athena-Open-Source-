@@ -5,6 +5,7 @@
 // button in the same place, top left, that says where it leads: back to the
 // chat. The views know nothing about this: they still call showModal() and
 // listen for "cancel" and "close", whatever opens or closes them.
+import { wayOut } from "./phone-back.mjs";
 
 const ARROW = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const WORDS = "Back to chat";
@@ -45,14 +46,16 @@ function footRoom(view) {
 export const NARROW = "(max-width: 760px)";
 function wayUp(view, bar, back) {
   const up = bar.querySelector(".view-up");
-  if (!up) return;
-  const window = view.ownerDocument.defaultView;
-  up.insertAdjacentHTML("afterbegin", ARROW); bar.prepend(up);
-  const shown = () => up.getClientRects().length > 0;
-  // Heard on the bar, so after the view itself has taken the step.
-  bar.addEventListener("click", event => { if (up.contains(event.target) && !shown() && back.getClientRects().length) back.focus({ preventScroll: true }); });
-  // Android's back gesture and Escape take the same step as the arrow. A view that puts away a smaller part first has said so.
-  view.addEventListener("cancel", event => { if (event.target !== view || event.defaultPrevented || !window.matchMedia(NARROW).matches || !shown()) return; event.preventDefault(); up.click(); });
+  if (up) {
+    up.insertAdjacentHTML("afterbegin", ARROW); bar.prepend(up);
+    const shown = () => up.getClientRects().length > 0;
+    // Heard on the bar, so after the view itself has taken the step.
+    bar.addEventListener("click", event => { if (up.contains(event.target) && !shown() && back.getClientRects().length) back.focus({ preventScroll: true }); });
+  }
+  // Escape takes the same step as the arrow, and so does Android's back gesture (phone-back.mjs). A view that puts
+  // away a smaller part first has said so. Its code may have been read later, so this listens anew each time, last.
+  const step = event => { if (event.target !== view || event.defaultPrevented || !view.ownerDocument.defaultView.matchMedia(NARROW).matches) return; const out = wayOut(view); if (!out) return; event.preventDefault(); out.click(); };
+  view.addEventListener("cancel", () => { view.removeEventListener("cancel", step); view.addEventListener("cancel", step); }, { capture: true });
 }
 
 /** Give one view the common frame. */

@@ -6,6 +6,8 @@ class Dialog extends EventTarget {
   constructor(...names) { super(); this.open = true; this.classList = { contains: name => names.includes(name) }; }
   close() { this.open = false; }
   closest() { return this; }
+  ways = [];
+  querySelectorAll() { return this.ways; }
 }
 const page = (dialogs, more = {}) => ({
   querySelectorAll: () => dialogs.filter(d => d.open),
@@ -48,4 +50,19 @@ test("the door to a locked profile stays, and back leaves the app", () => {
 test("the menu closes before anything on the home screen", () => {
   assert.equal(goBack(page([]), { menu: () => true, home: assert.fail }), true);
   assert.equal(goBack(page([]), { menu: () => false, home: () => true }), true);
+});
+
+test("inside something, back goes one step up, and from the first page out of the window", () => {
+  const view = new Dialog(), doc = page([view]), pressed = [];
+  const way = (name, shown, more = {}) => ({ dataset: {}, ...more, disabled: false, getClientRects: () => shown.on ? [1] : [], click() { pressed.push(name); shown.on = false; } }), form = { on: true }, set = { on: true };
+  view.ways = [way("cancel the form", form), way("all sets", set)];
+  goBack(doc, nothing); goBack(doc, nothing); assert.deepEqual(pressed, ["cancel the form", "all sets"]); assert.equal(view.open, true);
+  goBack(doc, nothing); assert.equal(view.open, false);
+});
+
+test("an open list goes first, and its button counts only while the list is there", () => {
+  const view = new Dialog(), doc = page([view]), pressed = [], list = { dataset: { up: "on" }, ariaPressed: "true", disabled: false, getClientRects: () => [1], click() { pressed.push("list"); this.ariaPressed = "false"; } };
+  view.ways = [{ dataset: {}, disabled: false, getClientRects: () => pressed.length < 2 ? [1] : [], click: () => pressed.push("up") }, list];
+  goBack(doc, nothing); goBack(doc, nothing); assert.deepEqual(pressed, ["list", "up"]);
+  goBack(doc, nothing); assert.equal(view.open, false); assert.equal(pressed.length, 2);
 });

@@ -1178,6 +1178,24 @@ small one), and split screen takes as much without one. Four rules:
 Proofs: `tests/typing-browser.mjs` (the chat) and `ONLY=typing
 tests/low-window-browser.mjs` (seven pages).
 
+## One step back (BACK-STEP-1)
+
+On a phone the back gesture, Escape and the arrow at the top lead one step up,
+and out of a tool only from its first page: from a lesson to its course, its
+subject, all subjects, and then to the chat.
+
+- The button in the bar that leads out of something open inside a page carries
+  the class `view-up` and its words in a `<span>`. On a phone it is the arrow.
+- A button elsewhere that does the same ("All songs", "Cancel" in a form)
+  carries `data-up`.
+- A button that opens a list over the page and closes it again carries
+  `data-up="on"` and says with `aria-pressed` or `aria-expanded` whether the
+  list is there. The list closes first.
+
+`wayOut` in `phone-back.mjs` finds the button. A page that puts away a smaller
+part itself does that in its own `cancel` listener, which is asked first. Proof:
+`tests/back-step-browser.mjs`.
+
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
 - While her brain is downloaded she can be spoken to (WHILE-ARRIVING-1). A hello,

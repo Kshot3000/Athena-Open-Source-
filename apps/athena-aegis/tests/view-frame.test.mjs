@@ -50,7 +50,7 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
 
 // WAY-UP-1: on a phone "back to the list" and "back to the chat" stood side by side as two arrows.
 test("a button for the way out of something inside a view belongs to the frame, in every view that has one", () => {
-  const ups = [...html.matchAll(/<button[^>]*class="[^"]*view-up[^"]*"[^>]*>/g)].map(([tag]) => tag); assert.equal(ups.length, 7);
+  const ups = [...html.matchAll(/<button[^>]*class="[^"]*view-up[^"]*"[^>]*>/g)].map(([tag]) => tag); assert.equal(ups.length, 11);
   for (const [tag] of html.matchAll(/<button[^>]*(?:class="[^"]*jobs-back[^"]*"|data-law="back")[^>]*>/g)) assert.match(tag, /view-up/);
   assert.ok(css.includes(`@media ${NARROW.replace(": ", ":")}`), "the same width in the code and the styles");
 });
@@ -88,6 +88,7 @@ test("the views that are a picture can have the whole page, and Escape gives the
   // A page of just what the frame asks for.
   const node = (more = {}) => { const heard = {}; return { dataset: {}, attributes: {}, children: [], setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute() {}, append(child) { this.children.push(child); }, prepend() {}, querySelector: () => null, querySelectorAll: () => [],
     addEventListener(name, run, { capture = false } = {}) { (heard[name] ??= []).push({ run, capture }); },
+    removeEventListener(name, run) { heard[name] = (heard[name] ?? []).filter(each => each.run !== run); }, querySelectorAll: () => [],
     dispatchEvent(event) { let stopped = false; event.preventDefault ??= () => { event.defaultPrevented = true; }; event.stopImmediatePropagation = () => { stopped = true; }; for (const { run } of [...heard[event.type] ?? []].sort((a, b) => b.capture - a.capture)) { if (stopped) break; run(event); } return !event.defaultPrevented; }, ...more }; };
   let asked = 0; const window = { Event: class { constructor(type) { this.type = type; } }, dispatchEvent: event => { if (event.type === "resize") asked++; }, matchMedia: () => ({ matches: true }) };
   const page = node({ defaultView: window, createElement: () => node() }), words = {}, back = node({ querySelector: () => words }), bar = node({ querySelector: what => what === ".view-up" ? null : back });

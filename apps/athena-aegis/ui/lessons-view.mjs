@@ -10,6 +10,7 @@ import { LEVELS, SUBJECTS, COURSE_LIMITS, courseById, kindFor, matchCourse, matc
 import { parseMarkdown, renderBlocks, renderMarkdown } from "./markdown.mjs";
 import { createTeacher } from "./lessons-teacher.mjs";
 import { seatForm } from "./start-page.mjs";
+import { NARROW } from "./view-frame.mjs";
 
 const NOTE = "Written by the model on this device, from what it knows. It can be wrong, so check anything that matters.";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -76,6 +77,7 @@ export function createLessons(root, host) {
       row.append(pick); return row;
     }));
     ui.home.hidden = root.dataset.page === "welcome";
+    if (narrow()) ui.home.ariaLabel = above().name; else ui.home.removeAttribute("aria-label");
     const next = nextDue(teacher.lessons);
     ui.none.textContent = !teacher.lessons.length ? "What you learn is kept here, on this device, until you delete it." : !waiting.length && next ? `The next question comes back ${dayWords(next, host.now())}.` : "";
   }
@@ -103,6 +105,12 @@ export function createLessons(root, host) {
   }
   function goTo(next) { stopTalk(); say(""); lesson = null; review = null; confirming = false; root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); place = next; render(true); ui.body.scrollTop = 0; ui.welcome.scrollTop = 0; if (next.page !== "welcome") ui.body.focus({ preventScroll: true }); }
   const enterCourse = course => goTo({ page: "course", course });
+  /** BACK-STEP-1: on a phone the arrow goes one step up: from a lesson to its course, then its subject, then all subjects. */
+  const narrow = () => root.ownerDocument.defaultView.matchMedia(NARROW).matches;
+  function above() {
+    const course = lesson?.course && !review ? courseOf(lesson.course.id) : null, subject = !lesson && !review && place.page === "course" && place.course ? subjectOf(place.course.id) : null;
+    return course ? { name: course.name, go: () => enterCourse(course) } : subject ? { name: subject.name, go: () => goTo({ page: "subject", subject }) } : { name: "All subjects", go: () => goTo({ page: "welcome" }) };
+  }
   function subjectPage({ subject }) {
     const page = make("article", "lessons-page lessons-wide"), grid = make("div", "lessons-courses");
     page.append(lead(subject.name, plural(subject.courses.length, "course"), subject.icon));
@@ -413,7 +421,7 @@ export function createLessons(root, host) {
     if (!openNamed(words)) begin({ brief: words.slice(0, LIMITS.brief) });
   });
   ui.due.addEventListener("click", () => { root.removeAttribute("data-browse"); startReview(); });
-  ui.home.addEventListener("click", () => goTo({ page: "welcome" }));
+  ui.home.addEventListener("click", () => narrow() ? above().go() : goTo({ page: "welcome" }));
   ui.browse.addEventListener("click", () => { const on = root.toggleAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", String(on)); });
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { stopTalk(); if (review && !review.items[review.at]) review = null; });
