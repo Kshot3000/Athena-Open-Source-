@@ -8,7 +8,7 @@ const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|today|now|real qu
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?(?:help me )?(?:to )?|(?:i|we)(?:'d like| would like| want| wanna| need|'d love| have)(?: you)?(?: to)? |help me (?:to )?|let's |let us |let me |how (?:do|can|would) i |please )+/i;
 const FILE = "(?:excel (?:file|sheet|spreadsheet|document|workbook)|spread ?sheet(?: file)?|xlsx(?: file)?|csv(?: file)?|work ?book|excel spread ?sheet)", ONE = "(?:(?:a|an|the|my|this|that|another|one of my|some) )?";
 const ASKS = [
-  [`(?:open|edit|change|view|read|look at|load|import|work on|fix|show me|see) ${ONE}(?:new )?${FILE}s?(?: (?:in|with) (?:you|athena))?`, "file"],
+  [`(?:open|edit|change|view|read|look at|load|import|work on|fix|show me|see) ${ONE}${FILE}s?(?: (?:in|with) (?:you|athena))?`, "file"],
   [`(?:(?:make|create|start|begin|open|give|get|do|build)(?: (?:me|us))? )?(?:a |an |the )?(?:new |blank |empty |plain |fresh )+${FILE}`, "fresh"],
   [`(?:make|create|start|begin|build)(?: (?:me|us))? (?:a |an )?${FILE}`, "fresh"],
   [`(?:open|edit|change|view|save|use|make) ${ONE}${FILE}s? without (?:excel|microsoft|office|microsoft office)`, "file"],

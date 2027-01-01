@@ -161,7 +161,7 @@ function petYears(said) {
 // ---- Height, races ------------------------------------------------------
 function height(said) {
   let m = /^(?:convert |turn |how tall is |how much is |what is )?(\d) ?(?:'|ft|foot|feet) ?(?:and )?(\d{1,2}(?:\.5)?)? ?(?:"|''|in|inch|inches)? (?:in|to|into) (cm|centimeters|centimetres|m|meters|metres)$/.exec(said);
-  if (m) { const inches = Number(m[1]) * 12 + Number(m[2] ?? 0); if (Number(m[2] ?? 0) >= 12) return null; const cm = inches * 2.54; return `${m[1]} foot${m[2] ? ` ${m[2]}` : ""} is ${/^c/.test(m[3]) ? `${neat(cm, 0)} cm, or ${neat(cm / 100)} m` : `${neat(cm / 100)} m`}.`; }
+  if (m) { const inches = Number(m[1]) * 12 + Number(m[2] ?? 0); if (Number(m[2] ?? 0) >= 12) return null; const cm = inches * 2.54; return `${m[1]} ${m[2] || m[1] === "1" ? "foot" : "feet"}${m[2] ? ` ${m[2]}` : ""} is ${/^c/.test(m[3]) ? `${neat(cm, 0)} cm, or ${neat(cm / 100)} m` : `${neat(cm / 100)} m`}.`; }
   m = /^(?:convert |turn |how tall is |how much is |what is )?(\d{2,3}|\d\.\d{1,2}) ?(cm|centimeters|centimetres|m|meters|metres) (?:in|to|into) (?:feet(?: and inches)?|foot(?: and inches)?|ft(?: and in(?:ches)?)?)$/.exec(said);
   if (!m) return null;
   const cm = Number(m[1]) * (/^c/.test(m[2]) ? 1 : 100); if (cm < 40 || cm > 280) return null;

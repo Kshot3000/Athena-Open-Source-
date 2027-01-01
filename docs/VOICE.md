@@ -216,6 +216,18 @@ Stop ends the writing and the reading together.
 The orb is the button of the Talk screen, and her words light up under it as she says them
 (TALK-WORDS-1): see "The Talk screen" in [GUI_BASE_DESIGN.md](GUI_BASE_DESIGN.md).
 
+### Said politely, or in a hurry (RUN-UP-1)
+
+"I was wondering if you could set a timer for 10 minutes", "yo play some
+music", "do me a favor and open my calendar", "can you help me make a budget"
+and "remind me to, uh, call Bob" are read by her tools from the order on
+(`ui/run-up.mjs`). The chat and her model keep the words as they were said.
+Something is taken off only where an order or a question follows. "Is it okay
+to give my cat milk" asks whether it is okay, so it stays whole.
+
+"Read this to me:" and "say this out loud:", followed by the words, are read as
+they stand, without an answer from her model.
+
 ## Hands-free (2026-12-22, HANDS-FREE-1)
 
 **Say "Athena".** Switch it on once in the menu. Then "Athena, what's the

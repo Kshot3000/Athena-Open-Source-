@@ -85,6 +85,8 @@ const DUE_ASK = [new RegExp(`^(?:what|which|how many|are there(?: any)?|(?:is|ar
 const PAY_ASK = new RegExp(`^what (?:do i (?:still )?(?:have to|need to|must)|must i|should i) pay ?${SPAN}?$`, "i");
 const SUM = [new RegExp(`^(?:how much|what)(?:'s| is| are| do| does| am i| i)?(?: the)?(?: total(?: cost)?| sum)?(?: i| we)?(?: spend(?:ing)?| pay(?:ing)?)?(?: on| for| of| in)? ${MINE}(${BILLS})(?: together| all)?(?: cost(?: me| us)?| come to| add up to| total| run me| altogether| in total)*(?: ${EACH} (?:month|year|week)| monthly| yearly)?(?: altogether| in total| on average)?$`, "i"), new RegExp(`^(?:total|sum|add up|cost) (?:of )?${MINE}(${BILLS})$`, "i")];
 const LIST = new RegExp(`^(?:what|which) (?:${MINE}(${BILLS})(?: do i (?:have|pay(?: for)?)| am i paying(?: for)?| i have)|(?:are|is) (?:my |all my |our )(${BILLS}))$`, "i");
+/** "When is rent due", before it is written down: what a household pays by the month. "When is my library book due" is no bill. */
+const HOUSEHOLD_DUE = /^when(?:'s| is| are| do i (?:have|need) to pay| do i pay) (?:my |the |our )?(rent|mortgage|(?:electric(?:ity)?|power|water|gas|internet|wi-?fi|phone|cable|credit card|trash|sewer)(?: bill)?|(?:car|home|health|life|renters?'?|pet) insurance|(?:car|student) (?:loan|payment)|netflix|hulu|spotify|disney plus)(?: payment)?(?: due)?(?: again| next)?$/i;
 const WHEN = [/^when(?:'s| is| are| do(?:es)?) (?:my |the |our |i have to pay (?:my |the )?|i need to pay (?:my |the )?)?(.+?)(?: bill| payment| subscription)?(?: next)?(?: due| renew| come out| up)?(?: next| again)?$/i], COST = [new RegExp(`^how much(?:'s| is| are| do(?:es)?)(?: i pay for)? (?:my |the |our )?(.+?)(?: bill| subscription)?(?: cost(?: me)?)?(?: ${EACH} (?:month|year|week)| monthly| yearly)?$`, "i"), new RegExp(`^what do(?:es)? (?:my |the |our )?(.+?)(?: bill| subscription)? cost(?: me)?(?: ${EACH} (?:month|year|week))?$`, "i")];
 const DID = [/^(?:did|have) (?:i|we) (?:already )?(?:pay|paid|payed) (?:for )?(?:my |the |our )?(.+?)(?: yet| already| this month)*$/i, /^(?:is|are) (?:my |the |our )?(.+?) paid(?: yet| already)?$/i];
 const PAIDS = [/^(?:i|we)(?:'ve| have)? (?:just |already |finally )*(?:paid|payed|settled) (?:off )?(?:my |the |our )?(.+?)(?: today| this morning| just now| already)?$/i, /^(?:mark|check|tick)(?: off)? (?:my |the )?(.+?)(?: off)?(?: as)? paid$/i, /^(?:my |the |our )?(.+?)(?: is|'s| are|:|,) (?:now |already )?paid$/i];
@@ -129,6 +131,12 @@ export function parseBillRequest(content, bills = null, now = new Date()) {
   const not = about(NOTS, "not"); if (not) return not;
   if (!/\?\s*$/.test(raw)) { const paid = about(PAIDS, "paid"); if (paid) return paid; }
   return about(COST, "cost");
+}
+
+/** What she says to "when is rent due" when no bill, reminder, event or note of the owner's knows, or "". Her model named a day. */
+export function unknownBill(content) {
+  const name = HOUSEHOLD_DUE.exec(String(content ?? "").trim().replace(/[‘’]/g, "'").replace(START, "").replace(END, ""))?.[1]?.toLowerCase(); if (!name) return "";
+  return `You have not told me yet. Say the price and the day, such as “${name} 50 dollars on the 1st”, and I keep it in your bills.`;
 }
 
 /** "Every month" for one of EVERY. */

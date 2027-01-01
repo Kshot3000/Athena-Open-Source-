@@ -66,6 +66,8 @@ export const dueRows = (reminders, repeats, span, now) => [
 const WHEN_DO = /^(?:when|(?:at )?what (?:time|day))(?: (?:do|should|will|must) (?:i|we)(?: (?:have|need|want|got) to)?| (?:am i|are we)(?: (?:supposed|meant|going|due|planning) to)?|(?:'s| is) it time to) (.{3,60}?)(?: again| next)?$/i;
 /** "When is trash day": the day is not on the calendar, but a reminder may say it. */
 const TRASH = "trash|garbage|rubbish|recycling|bins?|recycling bins?|compost|yard waste", TRASH_DAY = new RegExp(`^(?:when|what day)(?:'s| is|s| are) (?:the |our |my )?(?:next )?(${TRASH})(?: (?:day|pick-?up|collection|night|due|picked up|collected|taken out))?(?: again| this week| next)?$`, "i");
+/** "When is rent due": a reminder to pay it, or to take the book back, says it. */
+const DUE_THING = /^when(?:'s| is| are) (?:the |our |my )?(.{2,40}?)(?: bill| payment)? due(?: again| next)?$/i, SETTLES = /\b(?:pay|return|bring back|take back|turn in|hand in|submit|send|renew|finish|due|bill)\b/i;
 const NO_THING = /^(?:it|that|this|them|those|what|you|she|he|start|begin|leave|go|eat|sleep|wake up|get up|stop)$/i;
 /**
  * The same question as one about the reminder that says it, or "" when no
@@ -73,8 +75,8 @@ const NO_THING = /^(?:it|that|this|them|those|what|you|she|he|start|begin|leave|
  * @param {{ open?: object[], repeats?: { text: string }[] }} held
  */
 export function whenOfThing(content, { open = [], repeats = [] } = {}) {
-  const ask = plain(content), trash = TRASH_DAY.exec(ask), words = trash?.[1] ?? WHEN_DO.exec(ask)?.[1]; if (!words || NO_THING.test(words)) return "";
-  const rows = [...open.filter(r => !isKind(r, "timer")), ...repeats].map(r => r.text), holds = asked => { const all = stems(asked); return all.length ? rows.filter(text => { const own = stems(text); return all.every(word => own.includes(word)); }) : []; };
+  const ask = plain(content), trash = TRASH_DAY.exec(ask), due = trash ? null : DUE_THING.exec(ask), words = trash?.[1] ?? due?.[1] ?? WHEN_DO.exec(ask)?.[1]; if (!words || NO_THING.test(words)) return "";
+  const rows = [...open.filter(r => !isKind(r, "timer")), ...repeats].map(r => r.text).filter(text => !due || SETTLES.test(text)), holds = asked => { const all = stems(asked); return all.length ? rows.filter(text => { const own = stems(text); return all.every(word => own.includes(word)); }) : []; };
   // Trash and garbage are the same bin, recycling is another.
   let hits = holds(words); if (trash && !hits.length && !/recycl|compost|yard/i.test(words)) hits = ["trash", "garbage", "rubbish", "bin"].map(holds).find(found => found.length) ?? [];
   const each = [...new Set(hits)]; return each.length === 1 ? `when is my ${each[0]} reminder` : each.length ? `when is my ${words} reminder` : "";
