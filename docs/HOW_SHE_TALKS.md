@@ -285,6 +285,11 @@ things over three.
   weight, and with pregnant, nursing, blood thinners, a drink, kidneys, an
   ulcer, heart and liver for the one who takes it.
 - Nobody named? Then she asks who it is for, and gives no grown-up's amount.
+- PLAIN-DANGER-1, `ui/plain-danger.mjs`: of 60 plain sentences about danger 16 had
+  no answer ("I'm short of breath", "it smells like rotten eggs", "my mom is
+  slurring"). `together()` joins two lines that are only dangerous together ("my
+  daughter hit her head", "she threw up"). It knows nine such pairs and no
+  others, and the second line has to speak of the same person.
 - A new safety answer needs no work for this: write it for one sentence
   ("my newborn won't eat"). Try it in two lines as well.
 - A word that fits nobody ("she", after a son) changes nothing, and somebody who
@@ -383,3 +388,8 @@ old neighbor nobody has seen for days, a trip and a sore throat, a child who wan
 piano, too many yeses, a husband who lost his job and won't talk, a dog and a full-time job, a
 eulogy, a toddler who hits, an order that never came, work with a bad back, and one table for
 meat and no meat (the phone's model had offered a vegetarian salmon).
+
+CLOSE-QUARTERS-1 (`ui/close-quarters.mjs`): people who live and work close together. Candy from
+Grandma, a parent in a home and the guilt, a child and the dark, a bad review, the roommate's
+dishes, painting a room, the first snow at the wheel, saving, a copied idea, "you don't listen", a
+cat on the table, basil.
