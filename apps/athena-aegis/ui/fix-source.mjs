@@ -88,6 +88,10 @@ const TONGUES = [
 ].map(([words, wish]) => [new RegExp(`^(?:${words.replaceAll("P", "(?:(?:la|mi|una|esta) (?:foto|imagen)|(?:la|ma|une|cette) (?:photo|image)|l'image|(?:das|mein|ein|dieses) (?:foto|bild)|(?:la|una|questa|la mia) (?:foto|immagine)|(?:a|minha|a minha|uma|esta|essa) (?:foto|imagem)|" + PLURAL + ")")})$`, "iu"), wish]);
 const MANY_THERE = new RegExp(`(?:^| )(?:${PLURAL})(?: |$)`, "iu");
 
+// CUE-FIRST-1: without a photo in the chat, none of these does without one of these words, and building them all takes a phone more than half a second.
+const PHOTO_CUE = /phot|pic|image|selfie|portrait|snapshot|screenshot|jpe?g|png|webp|hei[cf]|foto|imagen|imágen|imagem|bild|immagin|passport|visa|\bid\b|red[- ]eye|^crop/iu;
+export const cuedPhotos = () => [...ASKS, ...TONGUES].map(([form]) => [PHOTO_CUE, form]);
+
 /**
  * @param photo whether a photo is attached to the chat
  * @param region the owner's, such as "en-US", for the shape of a passport picture
@@ -96,6 +100,7 @@ const MANY_THERE = new RegExp(`(?:^| )(?:${PLURAL})(?: |$)`, "iu");
 export function parseFixRequest(content, { photo = false, region = "" } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160) return null;
   const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, ""), bulk = text.replace(WISH, ""), one = bulk.replace(BULK, ""), plain = one.replace(/ (?:a (?:little|bit)|slightly|much|way) (?=(?:bright|light|dark|small))/i, " ");
+  if (!photo && !PHOTO_CUE.test(text)) return null;
   if (HEIC.test(plain)) return { heic: true };
   for (const [form, wish] of [...ASKS, ...(photo ? SHORT : [])]) { const hit = form.exec(plain), found = hit && wish(hit.filter((part, at) => at === 0 || part !== undefined)); if (!found) continue;
     // "Make the picture bigger" may be about anything on screen.

@@ -366,3 +366,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const answer = ask && (calendarAsk(days, now, dayOf) ?? placesTold(ask, now, asks) ?? clock(days, now) ?? sums(ask) ?? sharedSum(text) ?? units(ask) ?? dateSum(ask, now) ?? goodsSum(text) ?? changeSum(text) ?? spokenSum(text) ?? nextSum(text, asks, sumState));
   return answer ? { answer } : null;
 }
+
+/** SMOOTH-CHAT-2: the parts of the long reader above, each to be practised alone (warm-up.mjs). In one
+ *  go its first sentence kept a slow phone busy for a second, just when somebody began to type. */
+export const QUICK_PIECES = Object.freeze([
+  parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
+].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), []))));

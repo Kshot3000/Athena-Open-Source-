@@ -42,6 +42,8 @@ function inOthers(sentence) {
   judged.set(sentence, hit);
   return hit;
 }
+/** One reader for each language, to be practised alone (warm-up.mjs). */
+export const claimReaders = () => Object.keys(TONGUES).map(code => sentence => { const { claims, not } = TONGUES[code]; return !not.test(sentence) && claims.some(([, claim]) => claim.test(sentence)); });
 const sentences = text => bare(text).split(/(?<=[.!?])\s+|\n+/).map(each => each.trim()).filter(Boolean);
 
 /**

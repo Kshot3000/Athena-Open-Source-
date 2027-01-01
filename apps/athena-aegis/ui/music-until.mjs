@@ -19,6 +19,10 @@ const OFF = thing => `(?:(?:stop|end|pause|kill|cut|(?:turn|switch|shut) off|fad
 const WHEN = `(?:(?:in|after) (?:about |around )?(${SPAN})|(${SPAN}) from now|(?:at|around|by) (${CLOCK_WORDS}))`;
 const TAIL = new RegExp(`^(.+?)(?: for (?:about |around |the next |only |just )?(${SPAN})|,? (?:until|till|til) (?:about |around |it's |it is )?(${CLOCK_WORDS})|,? (?:until|till|til) i(?:'m| am|'ve| have)? (?:fall(?:ing)?|fallen|am|go(?: to)?)? ?(asleep|sleep)|,?(?: and| but)?(?: then)? (?:${OFF(`it|${THING}|${NOISE}`)}|stop|end) ${WHEN})$`, "i");
 
+// CUE-FIRST-1: what every end of the music has in it. "For my friends" is no length of time.
+const END_CUE = /\b(?:until|till|til)\b|\bfor\b.*(?:min|sec|hour|hr|half|quarter|day|week|month)|\b(?:stop|end|pause|kill|cut|off|out)\b/i;
+export const cuedEnds = () => [[END_CUE, TAIL]];
+
 export const tidy = said => String(said ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/,? please$/i, "");
 
 /** The next time a clock shows this. "Until 11" said at nine in the evening is
@@ -34,7 +38,7 @@ const inTime = (span, now) => { const long = spanMs(span); return long >= 5000 &
 /** "play rain for 30 minutes" as { rest: "play rain", until }, or null when no
  *  end is named. `doze` when it is for falling asleep. */
 export function takeUntil(said, now = new Date()) {
-  const hit = TAIL.exec(tidy(said)); if (!hit) return null;
+  const text = tidy(said), hit = END_CUE.test(text) ? TAIL.exec(text) : null; if (!hit) return null;
   const [, rest, span, clock, sleep, after, later, at] = hit;
   if (sleep) return { rest, until: now.getTime() + DOZE, doze: true };
   const long = span ?? after ?? later, until = long ? inTime(long, now) : nextClock(clock ?? at, now);

@@ -51,7 +51,7 @@ const SCHEDULE = /^(?:(?:what(?:'s| is)|show me|read me|give me|check|see|open) 
 const THROUGH = /^(?:walk|run|take|talk) me through (?:my |the rest of my )?(.{3,30})$/i;
 const DOING = [
   /^what (?:are we|am i|are my|do we|have we) (?:doing|up to|having|got|have)(?: (?:planned|scheduled|going on|on))*\b(.*)$/i,
-  /^what (?:do i|do we|have i|have we) (?:have|got)(?: (?:planned|scheduled|going on|coming up|on))*\b(.*)$/i,
+  /^what (?:else |all )?(?:do i|do we|have i|have we) (?:have|got)(?: (?:left|planned|scheduled|going on|coming up|on))*\b(.*)$/i,
   /^(?:what(?:'s| is)|is there anything|do i have anything|do we have anything|anything) (?:planned|scheduled|coming up)(?: for me| for us)?\b(.*)$/i,
   /^(?:do i|do we) have (?:anything|something|plans|any plans|stuff)(?: (?:planned|scheduled|going on|coming up|on))*\b(.*)$/i,
   new RegExp(`^(?:what(?:'s| is)|is there anything|do i have anything|anything) (?:on|in) ${CAL}\\b(.*)$`, "i"),

@@ -35,10 +35,15 @@ const TONGUES = [
   ["none", /^(?:remova|remover|tire|tirar|apague|apagar) o fundo (?:da|da minha|de uma|desta|dessa) (?:foto|imagem)$/i], ["blur", /^(?:desfoque|desfocar) o fundo (?:da|da minha|de uma|desta|dessa) (?:foto|imagem)$/i],
 ];
 
+// CUE-FIRST-1: none of these patterns does without one of these words, and building them takes time.
+const CUE = /phot|pic|image|selfie|portrait|snapshot|screenshot|back ?ground|cut ?-?out|sticker|logo|foto|imagen|bild|immagin|imagem/iu;
+export const cuedCuts = () => [...ASKS, ...TONGUES].map(([, form]) => [CUE, form]);
+
 /** @param photo whether a photo is attached to the chat  @returns {{behind: "none"|"white"|"blur"|"gray"} | null} */
 export function parseCutRequest(content, { photo = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160 || WRITING.test(raw)) return null;
   const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "");
+  if (!photo && !CUE.test(text)) return null;
   for (const [behind, form] of [...ASKS, ...(photo ? HERE : [])]) if (form.test(plain)) return { behind };
   for (const [behind, form] of TONGUES) if (form.test(text)) return { behind };
   return null;

@@ -44,7 +44,9 @@ export function quickNext(said, { ask = "", answer = "", word = "", wants = "" }
   if (word && /\b(?:mean|means|meaning|define|definition|pronounce|pronunciation|sentence|word for|opposite of)\b/i.test(before) && (m = /^(?:and |what about |how about )+(?:the word )?([a-z][a-z'-]{2,24})$/.exec(text)) && !/^(?:you|me|him|her|them|now|then|today|tomorrow|tonight|yesterday|this|that|these|those|synonyms?|antonyms?|rhymes?|here|there)$/.test(m[1])) return first([`what does ${m[1]} mean`]);
   if (word && (m = /^(?:and |now )?(?:how do (?:you|i) say (?:it|that)|say (?:it|that)|translate (?:it|that)|what(?:'s| is) (?:it|that)) (?:in|into|to) (\p{L}+)$/iu.exec(text))) return first([`how do you say ${word} in ${m[1]}`]);
   // "And good night", after a phrase in another language.
-  const phrase = SPOKEN.exec(before); if (phrase && (m = /^(?:and |what about |how about |now )*in (\p{L}+)$/iu.exec(text))) return first([`how do you say ${phrase[1]} in ${m[1]}`]);
+  const phrase = SPOKEN.exec(before); if (phrase && (m = /^(?:and |now |what about |how about )*(?:(?:how (?:do|would) (?:you|i) )?(?:say|translate)|what(?:'s| is)) (?:it|that) (?:in|into|to) (\p{L}+)$/iu.exec(text))) return first([`how do you say ${phrase[1]} in ${m[1]}`]);
+  const sound = phrase && /Say it: (.+?)(?= (?:Said by|A man|\()|$)/.exec(flat(answer).replace(/\*/g, ""))?.[1]; if (sound && /^(?:and |now )?(?:how (?:do|would|should) (?:you|i) (?:pronounce|say) (?:it|that)|how is (?:it|that) pronounced|pronounce (?:it|that))$/i.test(text)) return { answer: `Say it: *${sound}*` };
+  if (phrase && (m = /^(?:and |what about |how about |now )*in (\p{L}+)$/iu.exec(text))) return first([`how do you say ${phrase[1]} in ${m[1]}`]);
   if (phrase && (m = /^(?:and |what about |how about )+[“"']?(?!in )([^?]{2,50}?)[”"']?$/i.exec(text)) && m[1].split(" ").length < 7) return first([`how do you say ${m[1]} in ${phrase[2]}`]);
 
   // Days.
@@ -64,9 +66,10 @@ export function quickNext(said, { ask = "", answer = "", word = "", wants = "" }
   if (/time difference between here and .+$/i.test(before) && (m = NEW_PLACE.exec(text))) return first([`what is the time difference between here and ${m[1]}`]);
 
   // Money.
+  const wage = /^([$€£][\d,.]*\d) before tax/.exec(told)?.[1], taken = wage && /^(?:and |so )?(?:how much|what)(?:'s| is| would| will)?(?: (?:it|that|left|i get|i keep|be))* (?:after|with|minus) (\d[\d.]*) ?(?:%|percent)(?: (?:in )?tax(?:es)?)?$/i.exec(text); if (taken) return { answer: `${wage[0]}${show(figure(wage) * (1 - taken[1] / 100))} after ${taken[1]}% tax.` };
   const saved = /You save ([$€£]?[\d,.]*\d)/i.exec(told); if (saved && SAVED.test(text)) return { answer: `You save ${saved[1]}.` };
   const price = /^\d[\d.]*% off \S+ is ([$€£]?[\d,.]*\d)\./.exec(told)?.[1] ?? /^([$€£][\d,.]*\d) with [\d.]+% tax\./.exec(told)?.[1], sum = /so ([$€£][\d,.]*\d) in all\.$/.exec(told)?.[1], bill = /\b(?:tip|gratuity)\b.* on ([$€£]?[\d,.]*\d)/i.exec(before)?.[1];
-  if (m = TAX.exec(text) ?? (wants === "tax" ? /^(?:it's |it is |about )?(\d[\d.]*) ?(?:%|percent)?()$/i.exec(text) : null)) { const rate = m[1] ?? m[2]; if (!price && !bill) return null; if (!rate) return { answer: "How much is the sales tax where you are? Say it like this: plus 8% tax.", wants: "tax" }; if (bill && sum) { const plain = figure(bill), tax = Math.round(plain * rate) / 100, sign = /^[$€£]/.exec(sum)[0]; return { answer: `An ${rate}% tax on ${sign}${show(plain)} is ${sign}${show(tax)}. With the tip that is **${sign}${show(figure(sum) + tax)}** in all.`.replace(/^An (?!8|11(?:\D|$)|18)/, "A ") }; } return first([`${before} plus ${rate}% tax`, `sales tax on ${price} at ${rate}%`]); }
+  if (m = TAX.exec(text) ?? (wants === "tax" ? /^(?:it's |it is |about )?(\d[\d.]*) ?(?:%|percent)?()$/i.exec(text) : null)) { const rate = m[1] ?? m[2]; if (!price && !bill) return rate && /^[$€£][\d,.]+ (?:for|in all)\b/.test(told) && /\bat [$€£]?\d/.test(before) ? first([`${before} and ${rate}% tax`]) : null; if (!rate) return { answer: "How much is the sales tax where you are? Say it like this: plus 8% tax.", wants: "tax" }; if (bill && sum) { const plain = figure(bill), tax = Math.round(plain * rate) / 100, sign = /^[$€£]/.exec(sum)[0]; return { answer: `An ${rate}% tax on ${sign}${show(plain)} is ${sign}${show(tax)}. With the tip that is **${sign}${show(figure(sum) + tax)}** in all.`.replace(/^An (?!8|11(?:\D|$)|18)/, "A ") }; } return first([`${before} plus ${rate}% tax`, `sales tax on ${price} at ${rate}%`]); }
   if (price && (m = TIMES.exec(text))) return first([`${NUMBERS[m[1].toLowerCase()] ?? m[1]} times ${price.replace(/[$€£]/, "")}`]);
   if (/\b(?:an hour|per hour|hourly|\/ ?h(?:ou)?r)\b/i.test(before) && (m = PERIOD.exec(text)) && /^About .* a year/.test(told)) { const one = new RegExp(`([$€£][\\d,]+) a ${m[1]}`, "i").exec(told); if (one) return { answer: `About ${one[1]} a ${m[1].toLowerCase()}, before tax.` }; const week = figure(/([$€£][\d,]+) a week/.exec(told)?.[1]); if (/day/i.test(m[1]) && week) return { answer: `About $${show(week / 5)} a day, for 8 hours, before tax.` }; }
 
@@ -74,11 +77,22 @@ export function quickNext(said, { ask = "", answer = "", word = "", wants = "" }
   const held = /^((?:\d[\d,]*(?:\.\d+)?|a|an) ?(?:°[CF]|[a-z]+(?: [a-z]+)?)) (?:is|are) (?:about )?[\d,.]+ ?[°a-z]/i.exec(told)?.[1];
   if (held && (m = HOW_MANY.exec(text) ?? UNIT.exec(text))) return first([`${held} in ${m[1]}`, `convert ${held} to ${m[1]}`]);
 
+  // "What if we're 4", "make it 5 people", after a bill that is split.
+  const heads = /\b(?:an?|two|three|four|five|six|seven|eight|nine|ten|\d{1,3}) (?=(?:ways|people|persons|friends|of us|guests|adults)\b)/i.exec(before);
+  if (heads && (m = /^(?:and |but |or )?(?:(?:what|and|so) if (?:we're|we are|there(?:'s| is| are|'re)|there were|we were|it's|it is|it's for)|if (?:we're|there are)|what about|how about|make (?:it|that)|for|between|with|there are|we're)(?: only| just)? (\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)(?: (?:people|persons|of us|ways|friends|guests))?$/i.exec(text))) {
+    // The tip that was added since goes along.
+    const tip = !/\btip\b/i.test(before) && /^With an? ([\d.]+)% tip it comes to/.exec(flat(answer))?.[1]; return first([`${before.slice(0, heads.index)}${m[1]} ${before.slice(heads.index + heads[0].length)}${tip ? ` with ${tip}% tip` : ""}`]);
+  }
   // Another figure in the same question.
-  if (m = NEW_NUMBER.exec(text)) {
+  const other = text.replace(/^(?:and |but |or )?(?:what if|and if|if|suppose) (?:i|we) (?:only |could |can |just )?(?:save|put(?: away| aside)?|pay|make|earn|buy|get|drive|work|tip|walk|borrow) (?:only |about )?(?=[$€£]?\d)/i, "what about ");
+  if (m = NEW_NUMBER.exec(other)) {
     const [, number, percent, tail = ""] = m, all = [...before.matchAll(/([$€£]?)(\d[\d,]*(?:\.\d+)?)( ?(?:%|percent))?/gi)], rest = tail.trim().toLowerCase(), unit = rest.replace(/^(?:an?|per) /, "");
     const same = all.filter(one => !!one[3] === !!percent && (!/^[$€£]/.test(number) || one[1] || all.length === 1)), fits = !unit ? same : same.filter(one => new RegExp(`^ (?:an? |per )?${unit.replace(/s$/, "")}`, "i").test(before.slice(one.index + one[0].length)));
-    const one = fits.length === 1 || percent ? fits[0] : null; if (one && !(new RegExp(DATE, "i").test(before) && !percent && !/\bdays? from\b/i.test(before))) { const put = `${/^[$€£]/.test(number) ? "" : one[1]}${number}${one[3] ?? ""}`; return first([before.slice(0, one.index) + put + before.slice(one.index + one[0].length)]); }
+    // "4 pounds" is how many, and "4 a pound" is the price.
+    const counted = unit && unit === rest && fits.length > 1 ? fits.filter(one => new RegExp(`^ ${unit.replace(/s$/, "")}`, "i").test(before.slice(one.index + one[0].length))) : fits;
+    // "What about 200", after 2,000 and 150 a month: the one it is close to.
+    const apart = one => Math.abs(Math.log(figure(number) / figure(one[2]))), close = !unit && !percent && counted.length === 2 && figure(number) ? [...counted].sort((a, b) => apart(a) - apart(b)) : [], near = close.length && apart(close[0]) < 1.1 && apart(close[1]) > 2 * apart(close[0]) + .7 ? close[0] : null;
+    const one = counted.length === 1 || percent ? counted[0] : near; if (one && !(new RegExp(DATE, "i").test(before) && !percent && !/\bdays? from\b/i.test(before))) { const put = `${/^[$€£]/.test(number) ? "" : one[1]}${number}${one[3] ?? ""}`; return first([before.slice(0, one.index) + put + before.slice(one.index + one[0].length)]); }
   }
   return null;
 }
