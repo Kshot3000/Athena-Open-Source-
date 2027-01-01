@@ -5,6 +5,8 @@ Athena is a **free, open-source AI assistant for Windows and Android**. She is l
 [![License: Apache-2.0](https://img.shields.io/github/license/Kshot3000/Athena-Open-Source-)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Kshot3000/Athena-Open-Source-)](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)
 
+<p align="center"><img src="docs/pictures/athena-opens.webp" width="100%" alt="Athena opens: the light of her orb runs out over the clouds and wakes a temple on Olympus at sunset, and she appears beside it"></p>
+
 ## Download
 
 Get the latest release: **[Athena 0.1.7 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)**. This is an **early test build**, not a finished product.
@@ -21,6 +23,31 @@ The first start needs the internet so Athena can download her brain, voice, and 
 - **Local.** Her model runs on your Windows PC or Android phone.
 - **Free.** No purchase, no billing, no license key, and no subscription.
 - **Self-improving only by verified evidence.** She keeps a change only when an external scoreboard she cannot edit says it helped.
+
+## What she looks like
+
+These are screens of the app itself. The home screen and the chat show the source as it is now; release 0.1.7 looks a little different. The answers in the chat are her own, from Qwen3.5 4B, the model she downloads on a PC.
+
+<img src="docs/pictures/chat.webp" width="100%" alt="A chat on a PC: Athena answers how to make pizza dough with a table of ingredients, and stands beside it under the northern lights">
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/world.webp" alt="The World view: a bright Earth with weather and an earthquake marked on it"><br><b>World.</b> Weather, earthquakes and news on a living globe.</td>
+<td width="50%" valign="top"><img src="docs/pictures/universe.webp" alt="The Universe view: the black hole at the center of the Milky Way"><br><b>Universe.</b> From the planets to the edge of what can be seen.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/human-body.webp" alt="The Human body view: a heart in 3D with its parts in a list"><br><b>Human body.</b> Heart, bones, nerves and more in 3D, explained.</td>
+<td width="50%" valign="top"><img src="docs/pictures/physics.webp" alt="The Physics playground: a small marble temple floating above the Earth"><br><b>Physics playground.</b> Build it, throw a ball at it, turn time back.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/chess.webp" alt="A marble chess board in 3D"><br><b>Chess.</b> Play her on a marble board.</td>
+<td width="50%" valign="top"><img src="docs/pictures/room-planner.webp" alt="The Room planner: a furnished living room seen from above"><br><b>Room planner.</b> Try the sofa before you move it.</td>
+</tr>
+</table>
+
+On a phone the sky behind her follows the hour outside, or the one you pick.
+
+<p align="center"><img src="docs/pictures/phones.webp" width="85%" alt="Athena on three phones: under northern lights, in a chat, and at sunset"></p>
 
 ## Quick start
 

@@ -28,6 +28,8 @@ const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 // Qwen reaches for a table whenever it compares things; without this
 // the owner got a wall of pipes and dashes.
 const TABLE_DELIM_CELL = /^\s*(:?)-+(:?)\s*$/;
+// Her small model writes "Morning:" or "What you need:" on a line of its own where a larger one writes a heading.
+export const isLabel = text => text.length <= 28 && /^\p{L}[^\n.,;:!?]*:$/u.test(text) && text.split(/\s+/).length <= 3;
 // An amount in a table: "18 €", "$1,200.50", "45%", "12 kg". "2 hours" and "8:30" are words.
 const NUMBER = /^[~≈+\-−]?\s?[$€£¥]?\s?\d[\d.,\u00a0\u202f ]*(?:\s?(?:%|°[CF]?|€|\$|£|¥|[a-zA-Zµ]{1,3}[²³]?))?$/;
 export const isAmount = text => NUMBER.test(text.trim());
@@ -474,7 +476,7 @@ export function renderBlocks(doc, blocks, options = {}) {
   for (const block of blocks) {
     let node;
     switch (block.type) {
-      case "para": node = doc.createElement("p"); appendInline(doc, node, block.inline, options); break;
+      case "para": node = doc.createElement("p"); if (isLabel(plainWords(block.inline))) node.className = "md-heading md-label"; appendInline(doc, node, block.inline, options); break;
       case "heading": node = doc.createElement("h" + Math.min(6, block.level + 2)); node.className = plainWords(block.inline).length > 34 ? "md-heading md-long" : "md-heading"; appendInline(doc, node, block.inline, options); break;
       case "rule": node = doc.createElement("hr"); break;
       case "quote": node = doc.createElement("blockquote"); appendInline(doc, node, block.inline, options); break;
