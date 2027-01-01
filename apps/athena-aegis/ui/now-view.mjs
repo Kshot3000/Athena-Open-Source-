@@ -9,7 +9,7 @@
 import { createGlow } from "./pace.mjs";
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { NOW_PLACE_KEY, admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, dayShort, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, skyAlone, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
+  placeLabel, priceText, priceWords, skyFor, skyAlone, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, curveOf, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
@@ -135,7 +135,9 @@ const STILL = /^(?:tether|usd-coin|dai)$/;
 export const moving = coin => (COINS.some(known => known.id === coin.id) && !STILL.test(coin.id)) || (Math.abs(coin.price - 1) > 0.25 && !/_/.test(coin.symbol));
 
 /** What a request shows and says. The first card is the answer. */
-export function planCards(request, look, place) {
+export function planCards(request, look, home) {
+  // "In celsius" is said of the answer, so it goes along with the town.
+  const inTheirs = at => (request.degrees ? { ...at, degrees: request.degrees } : at), place = async () => inTheirs(await home());
   const news = (topic, more = {}) => ({ id: `news-${topic}`, title: labelOf(topic), kind: "news", load: () => look.news(topic), say: d => d.items.length ? `${topic === "top" ? "Top stories" : labelOf(topic)}. ${headlineSpeech(d.items)}` : `No ${labelOf(topic)} headlines came back.`, write: d => `${topic === "top" ? "Top stories" : labelOf(topic)} right now, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}`, ...more });
   const search = (query, more = {}) => ({ id: "search", title: `News: ${query}`, kind: "news", deeper: query, load: () => look.search(query), say: d => d.items.length ? `Here is the latest on ${query}. ${headlineSpeech(d.items)}` : `I found no headlines about ${query} in the last week.`, write: d => d.items.length ? `The latest on ${query}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines about ${query} in the last week.`, ...more });
   const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => (more.sun ? sunWords(d.place, d.items[0], when, more.sun) : (more.asked && weatherAnswer(d.place, d.items[0], more.asked)) || weatherWords(d.place, d.items[0], when, more.wear, more.hour)), ...more });
@@ -153,7 +155,7 @@ export function planCards(request, look, place) {
     case "weather": if (AIR_ASKS.includes(request.about)) return { topic: "weather", cards: [air(request)] };
       if (request.other) {
         // WEATHER-ASK-2: two towns side by side, each read once.
-        const second = async () => look.weather(await look.place(request.other)); let twin;
+        const second = async () => look.weather(inTheirs(await (request.other ? look.place(request.other) : home()))); let twin;
         return { topic: "weather", cards: [weather(request.when, { big: true, asked: request, load: async () => { twin = second(); const [one, two] = await Promise.all([place().then(at => look.weather(at)), twin]); return { ...one, at: Math.min(one.at, two.at), stale: one.stale || two.stale, other: two }; },
           say: d => bothWords([d.place, d.items[0]], [d.other.place, d.other.items[0]], request) }), weather(request.when, { id: "weather-other", second: true, load: () => twin ?? second() })] };
       }
@@ -250,9 +252,8 @@ export function createNow(root, host) {
       // Asked about a day to come, that day is the large one and now is a line below.
       words.append(make("strong", "", ahead ? aheadLabel(w, ahead, card.when) : skyAlone(w.code)), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
       top.append(make("b", "", degrees(ahead ? ahead.high : w.temp, f)), skyMark(sky.icon, bright), words);
-      const hours = lineChart(w.hours.map(h => h.temp), { name: "Temperature, next 24 hours", rest: 0, format: v => degrees(v, f), label: i => `${placeTime(w.hours[i].time, w.offset, { hour: "numeric" })}${w.hours[i].rain === null ? "" : `, ${Math.round(w.hours[i].rain)}% wet`}` });
-      const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true");
-      for (const i of [0, 6, 12, 18, 23]) if (w.hours[i]) axis.append(make("span", "", i ? placeTime(w.hours[i].time, w.offset, { hour: "numeric" }) : "Now"));
+      const curve = curveOf(w, card.when, card.big), hours = lineChart(curve.values, { ...curve, rest: 0, format: v => degrees(v, f) });
+      const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...curve.marks.map(text => make("span", "", text)));
       const facts = make("dl", "now-facts"); for (const [name, value] of ahead ? dayDetail(data.place, w, ahead) : weatherDetail(data.place, w)) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
       const low = Math.min(...w.days.map(d => d.low)), range = Math.max(...w.days.map(d => d.high)) - low || 1, days = make("ul", "now-days");
       w.days.slice(0, card.big ? 7 : 4).forEach((day, i) => {

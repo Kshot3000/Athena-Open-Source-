@@ -1,7 +1,7 @@
 // REMIND-MOVE-1: an open reminder, timer or alarm gets another time.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { whichTimer } from "../ui/athena-reminders.mjs";
+import { aboutTimer, whichTimer } from "../ui/athena-reminders.mjs";
 import { SNOOZE_MS, parseMoveRequest, planMove, toldText } from "../ui/reminder-moves.mjs";
 import { deliveryReply, dueLabel } from "../ui/athena-reminders.mjs";
 import { digitClocks } from "../ui/reminder-times.mjs";
@@ -140,4 +140,7 @@ test("an open reminder is moved by what it says", () => {
 test("of two timers she says which one is gone", () => {
   const now = new Date(2027, 0, 5, 10, 5), timer = (id, minutes) => ({ id, text: "your timer", due: new Date(+now + minutes * 60_000).toISOString() }), two = [timer("a", 10), timer("b", 20)];
   assert.match(whichTimer(two[1], two, now), /^, the one until 10:25/); assert.equal(whichTimer(two[1], [two[1]], now), ""); assert.equal(whichTimer({ text: "call mom", due: two[0].due }, two, now), "");
+  // A name of its own says which.
+  const eggs = { ...timer("c", 4), text: "your eggs timer" }, pasta = { ...timer("d", 9), text: "your pasta timer" }; assert.equal(whichTimer(eggs, [eggs, pasta], now), ""); assert.match(whichTimer(eggs, [eggs, { ...eggs, id: "e" }], now), /the one until/);
+  for (const ask of ["how long on the pasta", "how much longer for the pasta?", "how much time left on the pasta"]) assert.ok(aboutTimer(ask, [pasta]), ask); for (const ask of ["how long do I cook pasta", "how long on the rice", "how much pasta for 4 people", "how long does pasta take"]) assert.ok(!aboutTimer(ask, [pasta]), ask);
 });

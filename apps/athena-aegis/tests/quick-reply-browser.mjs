@@ -97,7 +97,7 @@ async function run(label, options) {
 
   // 4. A quick reply that fails is answered by the full brain.
   await script({ error: "The quick reply ran long" }, { content: "You are welcome." });
-  await say("thank you");
+  await say("hey there");
   await answered("You are welcome.");
   sent = await asked();
   assert.deepEqual(sent.map(r => r.quick), [true, undefined]);
@@ -110,6 +110,7 @@ async function run(label, options) {
   assert.equal((await asked()).length, 1);
 
   // 6. The switch: off stops the small model and sends everything to the full brain.
+  await prepared();
   await page.evaluate(() => { const box = document.querySelector("#quick-replies"); box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); });
   await page.waitForFunction(() => rig.prepared.length === 1);
   assert.equal((await prepared())[0].quick, undefined);
@@ -129,12 +130,12 @@ async function run(label, options) {
   await script({ content: "Hello again." });
   await say("hey");
   await answered("Hello again.");
-  await page.waitForFunction(() => rig.prepared.length === 1);
+  await page.waitForFunction(() => rig.prepared.some(one => one.messages.some(m => m.content === "Hello again."))); await prepared();
   await script({ content: "The old town first." });
   await say("Plan three days in Cusco for my family");
   await answered("old town");
   await page.waitForTimeout(500);
-  assert.equal((await prepared()).length, 1);
+  assert.equal((await prepared()).length, 0);
 
   // The switch as the owner sees it.
   await openAbility(page, "nav-model");

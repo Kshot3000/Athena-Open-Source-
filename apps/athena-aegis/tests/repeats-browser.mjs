@@ -78,7 +78,7 @@ async function offer() {
   const { page, errors, shot, say, lastReply, steps, press, told, held, repeats } = await room(PC), tells = async words => { const before = asked.length; await say(words); await page.waitForFunction(() => /Understood\./.test([...document.querySelectorAll("#messages .message-content")].at(-1)?.textContent ?? "") && !document.querySelector("#messages .message:last-child .message-action-next:disabled")); assert.equal(asked.length, before + 1, "her model answers it"); assert.equal(await lastReply(), "Understood."); };
   await tells("I need to water the plants every Sunday"); await page.waitForFunction(() => document.querySelector("#messages .message:last-child .message-action-next")); assert.deepEqual(await steps(), ["Remind me"]); await shot("offer");
   await press("Remind me", /^Every Sunday at 9:00 am I will remind you: water the plants\./); assert.equal((await repeats()).length, 1);
-  await tells("My car payment is due Friday"); await told("yes, remind me", /Friday.* at 9:00 am: my car payment\./); assert.deepEqual(await held(), ["my car payment"]);
+  await told("My car payment is due Friday", /Shall I put it on your calendar\?$/); await told("yes, remind me", /Friday.* at 9:00 am: car payment due\./); assert.deepEqual(await held(), ["car payment due"]);
   await tells("I have to work every Saturday"); await page.waitForTimeout(400); assert.deepEqual(await steps(), []);
   assert.deepEqual(errors, []); await page.close(); console.log("offer: one press, or yes");
 }
