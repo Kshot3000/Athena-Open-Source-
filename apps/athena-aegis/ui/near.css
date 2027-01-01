@@ -135,7 +135,7 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
  :root[data-motion=running] .ns-me::before {animation:ns-call 4.500s ease-out infinite}
  :root[data-motion=running] .ns-way progress:indeterminate {animation:ns-wait 1.200s linear infinite}
  :root[data-motion=running] .ns-sign :is(canvas,span) {animation:ns-print .35s ease-out backwards}
- :root[data-motion=running] .ns-sign :nth-child(2) {animation-delay:.08s} :root[data-motion=running] .ns-sign :nth-child(n+3) {animation-delay:.16s}
+ :root[data-motion=running] .ns-sign canvas:nth-child(2) {animation-delay:.08s} :root[data-motion=running] .ns-sign :is(canvas:nth-child(3),span) {animation-delay:.16s}
  :root[data-motion=running] dialog.pulse.near .ns-device {animation:ns-come .5s ease-out}
 }
 /* LOW-1: see view-frame.css. The ring of devices takes the height there is, and never lies over what stands below it. */
