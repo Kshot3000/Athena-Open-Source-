@@ -592,3 +592,20 @@ anybody who spoke of not eating.
 
 OWN-WORKS-1 (`plainlySaid` in `ui/safe-said.mjs`): what she says about her own workings leaves the answer ("without a
 source to check", "I left the tool call undone", "so we can remember it next time"), unless she was asked about it.
+
+HEAVY-WORDS-1 (`ui/heavy-words.mjs`, urgent like a first-aid answer) and HARD-PLACES-1 (`ui/hard-places.mjs`): the
+sentences that somebody types once, late. 115 of them were tried on 2027-01-01; some 55 had no answer in the app, and her
+model said "I cannot confirm or deny any details" to "I used heroin today", "sounds like a scratch" to a red line going up
+an arm, and "did you tell your wife?" to a gun in a son's room. Now: using again, alcohol withdrawal, voices, days without
+sleep, a child who speaks of hurting others, one's own rage, somebody else's pills, giving up an antidepressant or a pill
+for the heart, a lump, a parent who falls or stops eating, abuse in a home, a stranger online and somebody under 18, a
+partner who controls, panic, feeling empty, a child lost; and bullying, a stolen number, a locked screen, rent, food, an
+eviction, gambling, pregnant at 16, telling the parents, an affair. Sources and the day they were read stand at the top of
+both files. On what somebody decides (to keep a pregnancy, to leave, to tell) she takes no side.
+
+Each row has what it hears, what it doesn't mean (`not`, `need`), its answer, and often what comes next (`then`): "I have
+a fever" after the red line, "they tell me to" after the voices, "he has a list" after the threat. `heavyNext` is asked
+before the other tables, because they read a line alone: the fever answer said "mostly you can wait". Numbers for the US
+only stand in the US answer. The national gambling number changed to 1-800-697-3738. `careNeeded` also hears "he wants to
+end it", a goodbye message, "I hate myself", "I'm worthless", "I was assaulted" and "I have a stalker". Near misses:
+tests/heavy-words.test.mjs; add some with every new row ("my son passed his driving test" got condolences once).
