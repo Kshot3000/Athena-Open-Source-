@@ -251,6 +251,24 @@ raise, a burnt dinner, a child asking where babies come from, somebody coming af
 years of silence. The sources stand in the file. Each goes on from the lines
 before it, and none says the same list twice.
 
+## Dinner, good advice, and one more fun fact
+
+DINNER-TALK-1 (`ui/dinner-talk.mjs`): "what should I cook", "I have chicken and
+rice", "no oven", "my son hates onions" is one wish in four lines. Read one by one,
+"no oven" got the steps for a broken oven with a turkey in it. Now everything said
+about the meal stands together, and three dishes from a table fit all of it. When
+the next line changes nothing, she says that they still fit, and not the whole list
+again. What the table does not know (kale, tofu, an allergy) goes to her model or to
+`allergy-meals.mjs`.
+
+GOOD-ADVICE-1 (`ui/good-advice.mjs`): a wedding where somebody knows nobody, money
+lent to a friend, telling a wife about a lost job, a teenager who stopped talking,
+two job offers with the price of the road worked out, stretches at a desk, names.
+
+MORE-FUN-1 (`ui/jokes.mjs`): each fun fact has its why. "Wow" and "where did you
+learn that" bring it, "another one" brings the next true fact. Left to the model,
+the next one was made up. A new fact needs its why in the same place of the list.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with

@@ -20,6 +20,7 @@ import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
+import { saidLast } from "./jokes.mjs";
 import { asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withLossNote, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
@@ -6413,6 +6414,7 @@ async function sendMessage(options={}){
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
   let typed=asTyped(content),spelled=wellSpelled(content);let said=plainOrder(typed);
+  saidLast(current()?.messages.at(-1)?.content);
   // MEANT-1: "no, I meant 50", right after something worked out here, asks that again with 50 in it.
   const righted=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?rightedAsk(said,quickHere(),answeredHere,ask=>!!parseQuickRequest(ask,new Date(),quickHere()?.ask??"",[])?.answer):null;
   if(righted?.answer){const qt=current();wholeAsk={said:content,ask:wholeAsk?.ask??"",wants:righted.wants};handleQuickRequest(righted,content,qt,options);return;}
