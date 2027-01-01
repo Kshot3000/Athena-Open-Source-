@@ -955,6 +955,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
 - Kids' corner is a toy box (TOYS-3D-1, release/abilities/toys.py to assets/toys, `toyOf` in kids-view.mjs): one toy for every letter word of the six
   languages, for what is counted, for each shape and a puddle for each paint. A new word in kids-words.mjs needs its toy. Only the Draw page keeps lines, because the child draws them.
+- The whiteboard hangs in a frame and has real tools (DRAW-3D-1, `draw_*` to assets/draw): gold round Night glass, walnut round the Blackboard,
+  maple round Paper, no wider than the space that was round the controls, and it takes no press. The ten tools are the things themselves on an enamel
+  tray; the one in hand is lifted. Inks are drops. `thing` in draw-panels.mjs: a new tool needs its own `draw_*` picture (test in draw.test.mjs).
 
 ## The first minute (WELCOME-1)
 
