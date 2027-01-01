@@ -9,7 +9,7 @@ const NO_TOPIC = /^(?:\d|left|said|open|kept|due|about|everyone|people|some|firs
 const SIZE = "far(?: away)?|big|large|old|tall|long|deep|hot|cold|warm|heavy|fast|wide|high|small|bright|thick|strong|dangerous|common|rare|poisonous|expensive|popular|famous|many|much";
 const ASKS = [
   new RegExp(`^how (?:${SIZE}) (?:is|are|was|were|did|does|do|can|has) (it|that|they|he|she)\\b(?! (?:going|taking|ok|okay|possible|gonna|called when|until|till|supposed|to)\\b)`),
-  /^(?:where|when|why|what color|what colour|what year|how) (?:is|are|was|were|did|does|do) (it|they|he|she)\b(?! (?:going|taking|ok|okay|possible|supposed|raining|snowing|so late|me|you)\b)/,
+  /^(?:where|when|what color|what colour|what year|(?:why|how)(?= \w+ \w+ \w)) (?:is|are|was|were|did|does|do) (it|they|he|she)\b(?! (?:going|taking|ok|okay|possible|supposed|raining|snowing|so late|me|you)\b)/,
   /^(?:who|what) (?:built|made|invented|discovered|wrote|painted|designed|founded|found|named|killed|owns|lives (?:on|in)|lived (?:on|in)|caused|started|runs|eats) (it|them|him|her)\b/,
   /^(?:what|who) (?:is|are|was|were) (it|they|he|she) (?:made|known|famous|used|called|like|for|married|from|named)\b/, /^(?:what|where|which .{2,20}|how much|how many .{2,20}) (?:do|does|did|can|has|have) (it|they|he|she) (?:eat|live|weigh|cost|look|come|have|die|do|sleep|need|grow|take|mean|happen|get)\b/,
   /^(?:how many people (?:live|lived)|what language do (?:they|people) speak|what do (?:they|people) (?:eat|speak)) (there)$/,

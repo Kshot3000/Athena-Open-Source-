@@ -106,11 +106,18 @@ export function planetAnswer(text, earlier = [], now = new Date()) {
 
 const WIDE_ASK = /^(?:tell me (?:\w+ ){0,3}about|what do you know about|what (?:is|are)|whats|describe|explain|teach me (?:\w+ )?about|talk to me about|(?:\w+ ){0,3}(?:facts?|report) (?:about|on)|why (?:is|does|do|are) (?:the )?(?:moon|sun|mars|venus|mercury|jupiter|saturn|uranus|neptune|pluto)|i(?: just)? saw|have you heard of)\b/;
 const OTHERWISE = /\b(?:bars?|candy|chocolate|car|cars|god|goddess|roman|greek|williams|thermometer|poison\w*|fish|fever|bruno|disney|dog|sunburn|sun(?:burn|screen)|full moon|honey ?moon|eclipse|zodiac|sign|retrograde|horoscope|used|story|poem|song|cat|kids?)\b/;
+const MORE = {
+  moon: "It very likely formed when a body the size of Mars struck the young Earth. Its pull makes the tides. Half of it is always lit, and we see more or less of that half as it goes around us: that makes its phases.",
+  mars: "Long ago it had rivers and lakes; now its thin air is mostly carbon dioxide. Rovers look for traces of ancient life.",
+  sun: "It is about halfway through its life of some ten billion years.",
+};
 /** What is true of the one she is asked to tell about, for her model, or "". */
 export function planetFacts(question, now = new Date()) {
   const said = flat(question), whole = String(question ?? "").toLowerCase().replace(/['’]/g, "").replace(/^(?:hey |ok |athena |please |can you |could you )+/, "");
   if (said.length > 120 || !(WIDE_ASK.test(said) || WIDE_ASK.test(whole)) || OTHERWISE.test(said)) return "";
   const id = BODY.exec(said)?.[1]; if (!id || id === "earth" && !/\b(?:planet|the) earth$|\babout (?:the )?earth$/.test(said) || id === "sun" && !/\bthe sun\b/.test(said)) return "";
   const b = bodyById(id), rows = [`${size(b)}`, id === "earth" ? "" : `${both(away(b, now))} from Earth ${id === "moon" ? "" : "right now"}`.trim(), b.year ? `${b.of ? `goes around ${bodyById(b.of).name} in ${b.year.replace(/ around .*/, "")}` : `a year lasts ${b.year}`}` : "", b.day ? `${id === "sun" ? "turns in" : "a day lasts"} ${b.day}` : "", heat(b), b.moons ? `has ${moons(b)}` : "", AGE[id] ?? "about 4.5 billion years old"];
-  return `True facts about ${the(b)}: ${rows.filter(Boolean).join("; ")}. ${b.tell.replace("22 kilometres", "14 miles (22 km)").replace("10 metres", "30 feet (10 m)")}`;
+  // The story first: with the figures in front she only read them out.
+  const tell = b.tell.replace("22 kilometres", "14 miles (22 km)").replace("10 metres", "30 feet (10 m)");
+  return `True about ${the(b)}: ${tell}${MORE[id] ? ` ${MORE[id]}` : ""}\nFigures, to get none wrong; use one or two at most: ${rows.filter(Boolean).join("; ")}.`;
 }
