@@ -50,6 +50,7 @@ export { keptFigures } from "./kept-figures.mjs";
 export { answerRealBill, parseRealBill } from "./bills-real.mjs";
 export { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 export { answerFamilyTalk, askFamily, parseFamilyTalk } from "./family-talk.mjs";
+export { listApart, listReal, listWords } from "./list-real.mjs";
 export { calendarReal } from "./calendar-real.mjs";
 export { plainWhen, timesReal } from "./times-real.mjs";
 export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";

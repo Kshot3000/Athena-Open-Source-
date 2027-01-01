@@ -92,6 +92,22 @@ On this device, and on any you connect, under `athena.lists.v1`, one set for eac
 A list said whole is written down as it was said: "make a to do list: call the bank, mow the lawn" (LIST-GIVEN-1). With a packing list, "I packed the towels" ticks them off and "what do I still need to pack" reads the rest (LIST-PACKED-1). Several things on one line of a packing list become one line each.
 
 
+## As people live with them (LIST-REAL-1, 2027-01-01)
+
+`ui/list-real.mjs` is asked before the older readers. It answers to what stands on a list, or to a sentence that says "list" itself.
+
+- **Two things are two things**: "add call the bank and mow the lawn to my to do list". "Wash and fold the laundry" and "pick up mom and take her home" stay one. "Put milk and call mom on my list" goes to both lists.
+- **Done and not**: "i paid the water bill yesterday", "the passport thing is done", "actually its not done yet", "i dont need to fix the fence anymore", "i got everything except the milk", "i found the ham but couldnt find the chips", "keep only the milk", "take off the first two", "delete everything thats done".
+- **First things first**: "make booking flights the top priority", "add buy stamps, its urgent", "whats the most important thing on my to do list". "Move book flights to tomorrow" sets a reminder, as a list has no days.
+- **In the shop**: "i'm at the store, what do i need", "what do i need from the hardware store", "anything from the dairy section".
+- **Only told**: "the kids want cookies", "my wife says we need eggs", "the milk went bad" and "i need to buy new running shoes" get "Shall I put ... on your shopping list?". Nothing is written down without a yes.
+- **Filled line by line**: after "make a list called bucket list", each line is a thing for it, also "see the northern lights" and "call the vet". "Done" ends it.
+- **Gifts, guests and films**: "whats Mia getting", "Bob cant come", "how many people are coming", "pick one for me".
+- "Add stuff for a salad" asks her model what it needs, and the app puts that on the list.
+- She knows no prices, so "what will my groceries cost" says that.
+
+Tests: `tests/list-real.test.mjs`, and `tests/list-real-browser.mjs` for the page on a PC and a phone.
+
 ## Checking it
 
 - `node --test tests/lists.test.mjs tests/lists-order.test.mjs tests/list-from-answer.test.mjs tests/list-talk.test.mjs`

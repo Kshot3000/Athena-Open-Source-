@@ -6991,8 +6991,13 @@ async function sendMessage(options={}){
   const realTime=!about&&!toTranslate&&!taskCommand&&!childHere&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open?answers.here?.timesReal(said,new Date()):null;
   if(realTime?.parts){await sendInParts(realTime.parts,options);return;}
   if(realTime)said=realTime;
+  // LIST-REAL-1: "I got everything but the eggs", "we're at Costco, what do I need", "add call the bank and mow the lawn to my to-do list".
+  const listsFree=!realTime&&!about&&!toTranslate&&!taskCommand&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open&&!current()?.document&&!current()?.photo&&answers.here;
+  const listWords=listsFree?listsFree.listWords(said,{book:lists,last:listLately()}):null;if(listWords)said=listWords;
+  const lastTold=current()?.messages.at(-1),listReal=listsFree&&!buysForRecipe(said)?listsFree.listReal(said,{book:lists,last:listLately(),named:lastTold?.named??[],asking:lastTold?.source==="list"?lastTold.asking??null:null,fresh:!current()?.messages.length,now:new Date(),parse:words=>parseListAsk(words,lastTold,lists,{taken:notForList})}):null;
+  if(listReal&&current()&&handleListRequest(listReal,content,current(),options))return;
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
-  const parts=realTime?null:!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(asSaid(content)),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
+  const parts=realTime||listWords?null:!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(asSaid(content)),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
   if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
@@ -7054,7 +7059,7 @@ async function sendMessage(options={}){
   // "What should I do now" or "what do we do", in the middle of talking something over with her, is about that.
   const span=dueAsk?.span??{from:new Date(),to:new Date(new Date().setHours(24,0,0,0))},lastSaid=current()?.messages.at(-1),openDay=plainAsk&&asksWhatToDo(said)&&(!dueAsk&&lastSaid?.role==="assistant"&&!lastSaid.source||!lists.open(TODO).length&&!book.links.length&&!dayRows(span,new Date()).length&&(childHere||!book.events(span.from,span.to).length));
   if(dueAsk&&!openDay&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
-  const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?packedToo(said,current()?.messages??[])??(buysForRecipe(said)?null:parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList})):null;
+  const listHeard=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?packedToo(said,current()?.messages??[])??(buysForRecipe(said)?null:parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList})):null,listRequest=answers.here?.listApart(listHeard)??listHeard;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
