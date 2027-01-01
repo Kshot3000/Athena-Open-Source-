@@ -48,6 +48,9 @@ The invoices, with the names and addresses on them, on this device only (`athena
 
 Right after an invoice, "add 25 for gas" is a line with that price, "what's the total" tells the sum, and "send it to him" says that she cannot send it and how to go on (NEXT-SENTENCE-1).
 
+"It's from Baker Lawn Care" and "my business is called Baker Gardens" fill in whose invoice it is. "My name is Tom Baker" goes under a business that stands there already (INVOICE-FROM-1).
+
+
 ## Proofs
 
 - `node --test tests/invoice.test.mjs tests/invoice-talk.test.mjs`

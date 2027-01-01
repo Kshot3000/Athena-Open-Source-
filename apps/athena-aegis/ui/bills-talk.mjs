@@ -106,13 +106,15 @@ function readFollow(text, plain, lately, bills, now) {
 const PRICED = /[$€£]|\d\.\d\d\b|\d ?(?:dollars?|bucks?|euros?|pounds?|quid|usd|eur|gbp)\b/i, BEFORE_RHYTHM = /(\d[\d,]*) ?(?:\/|(?:an?|per|each|every|monthly|weekly|yearly|annually|quarterly|biweekly|fortnightly)\b)/i;
 /** What is as likely an appointment as a bill. */
 const MEETS = /\b(?:gym|class|lessons?|yoga|course|clean(?:er|ing)|dentist|doctor|therapy|club|school|daycare)\b/i, SAYS_BILL = /\b(?:bill|payment|subscription|membership|due|price)\b/i;
+/** BILLS-HOUSE-1: "car insurance 600 every 6 months": what a household pays, noted down without a verb. "My rent is 1200 a month", in passing, is only talk. */
+const HOUSE = /^(?:(?:the )?(?:(?:car|auto|home|house|health|life|renters?'?|pet|dental|travel) insurance|rent|mortgage|electric(?:ity)?|water|gas|internet|wi-?fi|phone|cell ?phone|cable|heating|sewer|trash|car|student loan|loan|hoa|storage(?: unit)?|daycare|child ?care|parking)(?: (?:bill|payment|fees?|dues))?),? (?:\$|€|£)?\d/i;
 /** A price with how often it comes is a bill also when nobody says "bill": "add Hulu 7.99 a month". */
 function readNew(plain, now, home) {
-  const put = PUT_IN.exec(plain), joined = put ? null : JOINED.exec(plain), body = (put ?? joined)?.[1] ?? (KNOWN.test(plain) && !/^(?:i|we|my|our|they|you)\b/i.test(plain) ? plain : ""); if (!body) return null;
+  const put = PUT_IN.exec(plain), joined = put ? null : JOINED.exec(plain), house = !put && !joined && HOUSE.test(plain), body = (put ?? joined)?.[1] ?? (house || KNOWN.test(plain) && !/^(?:i|we|my|our|they|you)\b/i.test(plain) ? plain : ""); if (!body) return null;
   const wish = readBill(joined ? body.replace(/^(?:subscription|membership),? (?:to|for|with|at)? ?/i, "") : body, { now, home, auto: !!joined });
   if (!wish.name || wish.cents === null || wish.odd || NO_BILL.test(wish.name) || /\b(?:list|calendar|reminder|note|event)\b/i.test(plain)) return null;
   // "Running 5 miles a week" and "stand-up every week at 10" hold no price.
-  if (!PRICED.test(body) && !(Number(BEFORE_RHYTHM.exec(body)?.[1].replace(/,/g, "")) >= 5 && (put || joined))) return null;
+  if (!PRICED.test(body) && !(Number(BEFORE_RHYTHM.exec(body)?.[1].replace(/,/g, "")) >= 5 && (put || joined || house))) return null;
   if (!put && !joined && /^(?:max|gym|times|magazine)\b/i.test(wish.name) && !PRICED.test(body)) return null;
   if (wish.every === null && !(joined && /\b(?:subscription|membership)\b/i.test(plain))) return null;
   return wish.name.split(" ").length > (put || joined ? 4 : 3) ? null : { do: "add", ...wish };
@@ -122,7 +124,7 @@ function readNext(raw, plain, list, now, home) {
   const body = plain.replace(/^(?:(?:also|another|then|plus|no|nope|sorry|wait|actually|oops)[,.]? )+/i, ""), mended = /^(?:no|nope|sorry|wait|actually|oops)\b/i.test(plain);
   const costs = new RegExp(`^(?:my |the |our )?(.+?)${KIND} (?:is|was|costs?|should be) (?:only |really |actually )?(${PAID})(?: now)?$`, "i").exec(body), [bill, two] = costs ? meant(costs[1], list) : [], sum = bill && !two && centsOf(costs[2], home);
   if (sum && (mended || /\b(?:is|costs?|should be) /i.test(body))) return { do: "price", ids: [bill.id], cents: sum.cents, money: bill.money };
-  if (!/^(?:and|also|another|then|plus)\b/i.test(raw) || body.split(" ").length > 12) return null;
+  if (!/^(?:and|also|another|then|plus|add|put in|note|track)\b/i.test(raw) && !HOUSE.test(body) || body.split(" ").length > 12) return null;
   const wish = readBill(body.replace(/^(?:add|put in|note|track) /i, ""), { now, home });
   return wish.name && wish.cents !== null && wish.first !== null && !wish.odd && wish.name.split(" ").length < 4 && !NO_BILL.test(wish.name) && !MEETS.test(wish.name) ? { do: "add", ...wish } : null;
 }

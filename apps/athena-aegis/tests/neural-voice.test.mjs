@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, mouthOpenness, createNeuralPlayer, NEURAL_BUFFER_AHEAD, NEURAL_VOICE } from "../ui/neural-voice.mjs";
+import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, mouthOpenness, createNeuralPlayer, NEURAL_BUFFER_AHEAD, NEURAL_VOICE, REST_AFTER } from "../ui/neural-voice.mjs";
 import { VOICES, voiceOf } from "../ui/her-voices.mjs";
 import { speechStreamTransition } from "../ui/speech-stream.mjs";
 
@@ -484,4 +484,22 @@ test("her voice is loaded ahead of the first answer that is read aloud", () => {
   // At the start when answers are read aloud or her name wakes her, when Talk begins, when her name is switched on.
   assert.match(appJs, /\.finally\(\(\)=>\{renderVoice\(\);if\(state\.voice\.autoSpeak\|\|state\.wake\)warmVoice\(\);\}\)/);
   assert.equal(appJs.split("void tongues.warm().catch(()=>{});warmVoice();").length, 3);
+});
+
+test("SOUND-REST-1: the sound card is let go when she has been quiet, never while she works on a passage", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const log = [], ctx = fakeContext(log); let give;
+  ctx.suspend = async () => { log.push("suspend"); ctx.state = "suspended"; };
+  ctx.resume = async () => { log.push("resume"); ctx.state = "running"; };
+  let held = false;
+  const player = createNeuralPlayer({ invoke: async () => { if (held) await new Promise(done => { give = done; }); return wav(100); }, makeContext: () => ctx });
+  assert.equal(await player.speakChunk(planOf("One."), 0), true);
+  t.mock.timers.tick(REST_AFTER - 1); assert.deepEqual(log, ["start"]);
+  held = true;
+  const slow = player.speakChunk(planOf("Two."), 0); await flush();
+  t.mock.timers.tick(REST_AFTER * 3); assert.deepEqual(log, ["start"], "she is still making the words");
+  give(); assert.equal(await slow, true); held = false;
+  t.mock.timers.tick(REST_AFTER); assert.deepEqual(log, ["start", "start", "suspend"]);
+  assert.equal(await player.speakChunk(planOf("Three."), 0), true);
+  assert.deepEqual(log, ["start", "start", "suspend", "resume", "start"]);
 });

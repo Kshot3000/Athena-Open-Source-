@@ -40,6 +40,9 @@ Nothing. The page stores and sends nothing, and what was typed is gone when it c
 - `ui/code-worker.mjs` finds the codes with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT), which is [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache-2.0) for the web. It is about 1 MB, in `ui/vendor/zxing`, loaded only when a picture is read, in a worker whose ways to the network are shut first. `ui/code-read.mjs` says what a code holds and hears the sentences; `ui/code-view.mjs` is the reading half of the page.
 - Wifi codes are written for WPA, WPA2 and WPA3 with a password, or for an open network. Old WEP networks and company sign-ins with a user name are not covered.
 
+"The network is HomeNet and the password is ..." fills in both, and the password is not shown in the chat.
+
+
 ## Proofs
 
 - `node --test tests/qr.test.mjs`: the dots against those of another maker (Python's `qrcode`), the text of each kind, the sentences, the password, the translations.

@@ -624,9 +624,13 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .oly-withheld{color:#f6dc9c}
 .oly-panel #oly-matches{flex:1 1 auto;min-height:0;overflow:auto;list-style:none;margin:0 calc(var(--a-gap-2)*-1);padding:0}
+/* A line out of view costs nothing until it is scrolled to: opening Find drew all 135 of them, half a second on a phone. */
+#oly-matches>li{content-visibility:auto;contain-intrinsic-size:auto calc(var(--a-u)*3.3)}
 .oly-row{display:flex;align-items:center;gap:var(--a-gap-3);width:100%;min-height:calc(var(--a-u)*3.3);padding:var(--a-gap-1) var(--a-gap-3);border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink);font:inherit;text-align:left;cursor:pointer}
 .oly-row .oly-glyph{color:var(--a-light)}
 .oly-row:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffffff12}
+/* Inside the line, which is cut at its edge. */
+#oly-matches .oly-row:focus-visible{outline-offset:-3px}
 .oly-copy{flex:1;display:grid;min-width:0;line-height:1.35}
 .oly-copy :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oly-copy strong{font-weight:600}

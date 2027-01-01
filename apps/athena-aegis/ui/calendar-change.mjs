@@ -57,6 +57,8 @@ const HERE = /^(?:make (?:it|that)|put (?:it|that) (?:down )?(?:as )?|(?:it|that
 const AT_PLACE = new RegExp(`^(?:[Mm]y |[Tt]he |[Oo]ur )(.{2,60}?)(?:'s| is| will be| is going to be)(?: now)? (?:at ((?:the )?(?:\\d+ )?\\p{Lu}.+)|in ((?:the )?(?:conference |meeting )?[Rr]oom \\S.*))$`, "u");
 /** "Invite Tom too", "Tom is coming as well": the name goes into the title. Capital letters only, so "add milk" stays a list's. */
 const NO_PLACE = [/^(?:the )?(?:morning|afternoon|evening|night|meantime|end|start|beginning|top|bottom|moment|same|usual)\b/i, /^(?:spanish|french|german|italian|portuguese|english|general|fact|case|bold|red|blue|green)\b/i, /\b(?:hours?|minutes?|days?|weeks?|months?|o'clock)$/i];
+/** "Starbucks on 5th" and "Main and 3rd" are streets, "on the 5th" is a day. */
+const offStreet = place => place.replace(/ (?:on|at|and|&|near|off) (?:(?:east|west|north|south|[ewns]\.?) )?\d{1,3}(?:st|nd|rd|th)(?: (?:street|st\.?|avenue|ave\.?|road|rd\.?))?$/i, "");
 const COMPANY = [/^(?:invite|bring|include|add) ((?:my )?\p{Lu}[\p{L}'-]+(?:(?:,| and| &) \p{Lu}[\p{L}'-]+){0,3})(?: along)?(?: too| as well| to (?:it|that))?$/u, /^((?:my )?\p{Lu}[\p{L}'-]+(?: and \p{Lu}[\p{L}'-]+)?) (?:is|are|'s) (?:coming|joining(?: us| me)?|going)(?: along)?(?: too| as well| with (?:us|me))?$/u];
 const DROP = new RegExp(`^(?:cancel|delete|remove|scrap|drop|take off|call off|skip|erase|get rid of|take|cross off) (all (?:of )?)?${NAME}(?: (?:off|from)(?: (?:my |the )?(?:calendar|schedule))?)?$`, "i");
 const GONE = [
@@ -130,8 +132,8 @@ export function parseChangeAsk(content, now = new Date(), events = [], just = nu
   if (just && WHERE.test(ask)) return { do: "again", tell: "where", event: just };
   if (just && HOW_LONG.test(ask)) return { do: "again", tell: "long", event: just };
   for (const each of RENAME) if ((m = each.exec(ask))) { const one = m.length > 2 && m[1] === undefined ? just && { event: just } : who(m.length > 2 ? m[1] : "it"), title = split(m.at(-1)).title; if (one && title && !NOT_NAME.test(m.at(-1))) return put(one, { do: "name", title }); }
-  for (const [i, each] of PLACE.entries()) if ((m = each.exec(ask))) { const one = i && m[1] ? who(m[1]) : just && { event: just }; if (one && !readWhen(m.at(-1), now)) return put(one, { do: "name", place: m.at(-1).replace(/[.!,;]+$/, "") }); }
-  if (just && (m = HERE.exec(ask) ?? ONLY_AT.exec(ask)) && NO_PLACE.every(each => !each.test(m[1])) && !readWhen(`at ${m[1]}`, now) && !readWhen(m[1], now)) return { do: "name", event: just, place: m[1].replace(/[.!,;]+$/, "") };
+  for (const [i, each] of PLACE.entries()) if ((m = each.exec(ask))) { const one = i && m[1] ? who(m[1]) : just && { event: just }; if (one && !readWhen(offStreet(m.at(-1)), now)) return put(one, { do: "name", place: m.at(-1).replace(/[.!,;]+$/, "") }); }
+  if (just && (m = HERE.exec(ask) ?? ONLY_AT.exec(ask)) && NO_PLACE.every(each => !each.test(m[1])) && !readWhen(`at ${offStreet(m[1])}`, now) && !readWhen(offStreet(m[1]), now)) return { do: "name", event: just, place: m[1].replace(/[.!,;]+$/, "") };
   if (just && !just.allDay) for (const each of COMPANY) if ((m = each.exec(ask)) && !readWhen(m[1], now)) return { do: "name", event: just, title: `${just.title}${/ with /i.test(just.title) ? " and" : " with"} ${m[1]}`, invited: m[1] };
   // "Make it 30 minutes" is how long it takes, "make it 30 minutes later" when it is.
   if ((m = LONG[0].exec(ask)) && !(/^make/i.test(ask) && /\bdays?|\bweeks?/i.test(m[2]))) {
@@ -145,7 +147,7 @@ export function parseChangeAsk(content, now = new Date(), events = [], just = nu
     const one = who(m[1]), much = amountIn(m[i ? 2 : 4]), way = i ? "" : `${m[3] ?? ""} ${m[5] ?? ""}`, early = /up|earlier|ahead/i.test(way) || /forward/i.test(way) && /^moved$/i.test(m[2]);
     if (one && much && (i || /delayed|postponed|pushed|bumped/i.test(m[2]) || way.trim())) return put(one, { do: "move", shift: { ms: (much.ms ?? 0) * (early ? -1 : 1), days: (much.days ?? 0) * (early ? -1 : 1) } });
   }
-  if ((m = AT_PLACE.exec(ask))) { const one = who(m[1]), place = (m[2] ?? m[3]).replace(/[.!,;]+$/, ""); if (one && !readWhen(`at ${place}`, now)) return put(one, { do: "name", place }); }
+  if ((m = AT_PLACE.exec(ask))) { const one = who(m[1]), place = (m[2] ?? m[3]).replace(/[.!,;]+$/, ""); if (one && !readWhen(`at ${offStreet(place)}`, now)) return put(one, { do: "name", place }); }
   if ((m = SHIFT.exec(ask))) {
     const one = who(m[2]), much = amountIn(m[4]), word = `${m[3] ?? ""} ${m[5] ?? ""}`.toLowerCase();
     // "Back" is later, "up" and "ahead" are earlier. "Forward" is earlier when something is moved or brought, and later when it is pushed.

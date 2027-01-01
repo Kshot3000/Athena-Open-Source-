@@ -60,6 +60,16 @@ dialog.pulse.calendar button.cal-event[data-lanes] {padding-left:calc(6*var(--a-
 dialog.pulse.calendar button.cal-event[data-over] {box-shadow:none;border-color:color-mix(in srgb,var(--of) 30%,transparent);border-left-color:color-mix(in srgb,var(--of) 60%,#0a1626);background:#0a1626ee;color:#c9d8e2}
 .cal-event[aria-current] {outline:2px solid #f0d9a6;outline-offset:1px}
 .cal-free {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);margin:0;padding:calc(14*var(--a-px)) calc(22*var(--a-px));border-radius:calc(14*var(--a-px));background:#050d18e0;color:#dce8f0;font-size:var(--a-type);text-align:center;pointer-events:none}
+.cal-free p {margin:0}.cal-free:has(button:not([hidden])) {width:min(calc(300*var(--a-px)),calc(100% - var(--gutter) - calc(24*var(--a-px))));box-sizing:border-box;left:calc(50% + var(--gutter)/2);padding:calc(14*var(--a-px))}
+dialog.pulse.calendar .cal-free button {pointer-events:auto;display:block;width:100%;margin-top:calc(10*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px));border:1px solid #62e5ff38;border-radius:calc(10*var(--a-px));background:#0d1f33;font-weight:400;text-align:center;white-space:normal}
+.cal-free button span {display:block;font-size:var(--a-type-small);color:#a9c0cf}.cal-free button strong {font-weight:600;color:#fff}
+/* CAL-MORE-1: planned hours that are out of sight, above and below. */
+dialog.pulse.calendar button.cal-more {position:absolute;z-index:4;left:calc(50% + var(--gutter)/2);transform:translateX(-50%);display:flex;align-items:center;gap:calc(7*var(--a-px));min-height:calc(34*var(--a-px));padding:calc(5*var(--a-px)) calc(14*var(--a-px));border:1px solid #62e5ff4d;border-radius:99px;background:#0b1a2cf0;font-weight:500;font-size:var(--a-type-small);color:#dce8f0;box-shadow:0 calc(4*var(--a-px)) calc(16*var(--a-px)) #0007}
+dialog.pulse.calendar button.cal-more[hidden] {display:none}
+.cal-more[data-cal=above] {top:var(--over,0)}.cal-more[data-cal=below] {bottom:calc(10*var(--a-px))}
+.cal-more::before {content:"";width:calc(7*var(--a-px));height:calc(7*var(--a-px));border:solid currentColor;border-width:2px 0 0 2px;transform:translateY(25%) rotate(45deg)}
+.cal-more[data-cal=below]::before {transform:translateY(-25%) rotate(225deg)}
+.cal-more b {font-weight:600;color:#62e5ff}
 .cal-panel {top:calc(130*var(--a-px));right:calc(18*var(--a-px));bottom:max(calc(18*var(--a-px)),env(safe-area-inset-bottom));width:calc(368*var(--a-px));overflow:auto;padding:calc(20*var(--a-px))}
 .cal-panel:focus {outline:none}
 .cal-panel>.pulse-close {position:absolute;right:calc(12*var(--a-px));top:calc(12*var(--a-px))}

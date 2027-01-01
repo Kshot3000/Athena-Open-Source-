@@ -37,6 +37,8 @@ export function quickNext(said, { ask = "", answer = "", word = "", wants = "" }
   // What the whole question comes to. Her last answer may already be about something smaller: "Each of the 3 pays $25.80".
   const whole = answers(before), told = typeof whole === "string" ? flat(whole) : flat(answer);
   if (/^(?:(?:and|give me|pick|roll|flip|now) )*(?:another(?: one| number)?|one more(?: time)?|once more|a different one)$/i.test(text)) return parseChance(before) ? before : null;
+  // "And G", after a chord.
+  if (/\bchord\b/i.test(before) && (m = /^(?:(?:and|now|then|what about|how about|or) )+(?:an? |the )?([a-g](?:[ -]?(?:sharp|flat|major|minor|maj|min|m|7|seventh|#|♭))*)$/i.exec(text))) return first([`how do I play a ${m[1]} chord`]);
   if (word) for (const [shape, whole] of OF_WORD) if (shape.test(text)) return first([whole(word)]);
   // "And gregarious", after the meaning of a word, and the same word in another language.
   if (word && /\b(?:mean|means|meaning|define|definition|pronounce|pronunciation|sentence|word for|opposite of)\b/i.test(before) && (m = /^(?:and |what about |how about )+(?:the word )?([a-z][a-z'-]{2,24})$/.exec(text)) && !/^(?:you|me|him|her|them|now|then|today|tomorrow|tonight|yesterday|this|that|these|those|synonyms?|antonyms?|rhymes?|here|there)$/.test(m[1])) return first([`what does ${m[1]} mean`]);

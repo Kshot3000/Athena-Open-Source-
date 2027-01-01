@@ -40,6 +40,9 @@ Nothing. The poster and its photos stay in memory until Athena closes, and nothi
 - In the PDF the poster is a picture of about 300 points to the inch, so its words can't be selected.
 - A saved poster can't be opened again to change it.
 
+"Change the time to 10" leaves the day where it is, and "change the date to Sunday" the time (POSTER-PART-1).
+
+
 ## Proofs
 
 - `node --test tests/poster.test.mjs`

@@ -45,6 +45,9 @@ The days come from [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) 
 
 Right after an answer about cards, "add a card: What is the capital of France? Paris", "add another one: ..." and "how many cards do I have" work also when there is no set yet (NEXT-SENTENCE-1).
 
+More cards can also be said as pairs: "add adios means goodbye", "and perro = dog". "Call them Spanish words" names the set (FLASH-ADD-1).
+
+
 ## Proofs
 
 - `node --test tests/flash.test.mjs tests/flash-talk.test.mjs`

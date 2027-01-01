@@ -101,6 +101,7 @@ test("a short sentence afterwards changes it", () => {
   assert.equal(talk("remind me every monday and thursday at 6 to work out", "make it every other week"), "every other week on Monday and Thursday at 6:00 pm");
   assert.equal(talk("remind me every monday and thursday at 6 to work out", "make it every other week", "make it every week", "make it at 7"), "every Monday and Thursday at 7:00 pm");
   assert.equal(talk("remind me every 2 hours to drink water", "from 8 to 6", "not on weekends", "every 3 hours"), "every weekday at 8:00 am, 11:00 am, 2:00 pm and 5:00 pm");
+  assert.equal(talk("remind me every 2 hours to drink water", "from 8 to 6", "stop reminding me on weekends", "every 3 hours"), "every weekday at 8:00 am, 11:00 am, 2:00 pm and 5:00 pm");
   assert.equal(talk("remind me every day at 8 to take my pills", "twice a day"), "every day at 8:00 am and 8:00 pm");
   assert.equal(talk("remind me on the first monday of every month to test the alarm", "every 3 months", "only the last friday"), "every 3 months on the last Friday at 9:00 am");
   const weekly = one("remind me every friday at 5 to send the report");

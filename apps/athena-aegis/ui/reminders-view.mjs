@@ -18,10 +18,11 @@ export function dateOf(day, time) {
   const at = day && time ? new Date(`${day}T${time}`) : null;
   return at && !Number.isNaN(at.getTime()) ? at : null;
 }
-/** What the form offers first: the next full hour that is at least half an hour away. */
+/** What the form offers first: the next full hour that is at least half an hour away. Late in the evening and at night that is nine in the morning: nobody asks to be told at midnight. */
 export function firstOffer(now) {
   const at = new Date(now.getTime() + 30 * MINUTE);
   if (at.getMinutes() || at.getSeconds()) at.setHours(at.getHours() + 1, 0, 0, 0);
+  if (at.getHours() >= 22) at.setDate(at.getDate() + 1); if (at.getHours() >= 22 || at.getHours() < 6) at.setHours(9, 0, 0, 0);
   return at;
 }
 const ALL = [0, 1, 2, 3, 4, 5, 6], WEEKDAYS = [1, 2, 3, 4, 5];

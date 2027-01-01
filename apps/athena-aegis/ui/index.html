@@ -1874,7 +1874,8 @@
     <div class="cal-days" data-cal="days"></div>
     <div class="cal-allday" data-cal="allday" tabindex="0" role="group" aria-label="All day"></div>
     <div class="cal-grid" data-cal="grid" tabindex="0" role="group" aria-label="The hours of the week"><div class="cal-hours" data-cal="hours" aria-hidden="true"></div><div class="cal-columns" data-cal="columns"></div></div>
-    <p class="cal-free" data-cal="free" hidden>Nothing is planned this week.</p>
+    <button type="button" class="cal-more" data-cal="above" hidden></button><button type="button" class="cal-more" data-cal="below" hidden></button>
+    <div class="cal-free" data-cal="free" hidden><p data-cal="none">Nothing is planned this week.</p><button type="button" data-cal="soon" hidden></button></div>
   </div>
   <aside class="pulse-panel cal-panel" data-cal="panel" tabindex="-1" aria-label="Details" hidden></aside>
 </dialog>
@@ -2945,7 +2946,7 @@
   </form>
   <section class="bl-main" data-bl="main" aria-label="One month">
     <div class="bl-turn"><button type="button" data-bl="earlier" aria-label="Month before">‹</button><strong data-bl="which" translate="no" role="status"></strong><button type="button" data-bl="later" aria-label="Month after">›</button></div>
-    <div class="bl-top"><span class="bl-ring" data-bl="ring" aria-hidden="true"></span><div><p class="bl-sum" data-bl="sum" role="status"></p><p class="bl-all" data-bl="all"></p></div></div>
+    <div class="bl-top"><span class="bl-ring" data-bl="ring" aria-hidden="true"></span><div><p class="bl-sum" data-bl="sum" role="status"></p><p class="bl-all" data-bl="all"></p><p class="bl-soon" data-bl="soon" hidden></p></div></div>
     <ul class="bl-list" data-bl="list" aria-label="Your bills"></ul>
     <p class="bl-said" data-bl="said" role="status"></p>
     <div class="bl-acts"><button type="button" class="bl-gold" data-bl="add">New bill</button><button type="button" data-bl="undo">Undo</button></div>
