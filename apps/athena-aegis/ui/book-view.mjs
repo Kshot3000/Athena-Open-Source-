@@ -87,7 +87,7 @@ export function createBooks(root, host) {
   function more() {
     ui.found.append(...hits.slice(shown, shown + PAGE).map(item => {
       const row = make("li", "book-item"), pick = make("button", "book-pick"), cover = make("span", "book-cover book-drawn"), words = make("span", "book-words"), sort = nameOfKind(item), have = shelf.from(item.id);
-      pick.type = "button"; pick.dataset.free = item.id; cover.style.setProperty("--long", Math.max(...item.title.split(/[:;]/)[0].split(/[\s-]+/).map(word => word.length))); cover.append(drawCover(document, item.id, sort?.code ?? "n", sort?.hue ?? 210), own("b", "", item.title.split(/[:;]/)[0].replace(/\s*\([^)]*$/, ""))); if (item.author) cover.append(own("i", "", item.author));
+      pick.type = "button"; pick.dataset.free = item.id; cover.style.setProperty("--long", Math.max(...item.title.split(/[:;]/)[0].split(/[\s-]+/).map(word => word.length))); const art = drawCover(document, item.id, sort?.code ?? "n", sort?.hue ?? 210); for (const each of ["--hue", "--deep"]) cover.style.setProperty(each, art.style.getPropertyValue(each)); cover.append(art, own("b", "", item.title.split(/[:;]/)[0].replace(/\s*\([^)]*$/, ""))); if (item.author) cover.append(own("i", "", item.author));
       words.append(own("strong", "", item.title)); if (item.author) words.append(own("small", "", item.author)); if (sort) words.append(make("small", "", sort.label));
       if (have) words.append(make("small", "book-done", "On your shelf")); else if (item.file === false) words.append(make("small", "book-done", "Opens as a web page"));
       pick.append(cover, words); pick.addEventListener("click", () => void get(item)); row.append(pick); return row;
