@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf scan words offline recorder flash scores family writer wiki
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos qr pdf scan words offline recorder flash scores family writer wiki served
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -103,6 +103,15 @@ const SCENES = {
       <path d="M320 200V124.01" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M320 200l58 33" stroke="#ffd98a" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/><circle cx="320" cy="200" r="9" fill="#fff"/><circle cx="422.2" cy="259" r="12" fill="#ffe9bd" filter="url(#glow)"/>`),
 
   lists: () => panel("left:178px;top:62px;width:290px;height:274px;padding:30px 28px;transform:rotateY(-18deg) rotateX(6deg) rotateZ(1.5deg) translateZ(20px)", range(5, at => `<div class="row" style="margin-bottom:21px"><s class="tick ${at < 3 ? "on" : ""}">${at < 3 ? '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="#3b2503" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}</s>${line([54, 70, 46, 64, 38][at], at < 3 ? "dim" : "bright", "height:10px")}</div>`), "front"),
+
+  // COOK-END-1: the last page of Cook with me. A glass cover over a light, because nobody knows what the dish looks like.
+  served: () => svg(`<ellipse cx="320" cy="316" rx="214" ry="30" fill="#ffb45a" opacity=".34" filter="url(#soft)"/><path d="M180 292a140 140 0 0 1 280 0z" fill="url(#pane)" stroke="#d6f1ff" stroke-width="3.5" filter="url(#glow)"/>
+      <circle cx="320" cy="232" r="52" fill="#ffc861" opacity=".6" filter="url(#soft)"/>
+      <path d="M206 268a118 118 0 0 1 62-82" fill="none" stroke="#f2fbff" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+      <path d="M320 178c4.600 34 12 42 50 52-38 10-45.400 18-50 52-4.600-34-12-42-50-52 38-10 45.400-18 50-52z" fill="url(#gold)" stroke="#fff6dc" stroke-width="2" stroke-linejoin="round" filter="url(#glow)"/>
+      ${[[248, 246, 9], [394, 252, 8], [272, 270, 5], [378, 204, 5.5], [360, 274, 4]].map(([x, y, r]) => `<path d="M${x} ${y - r * 1.7}l${r * .36} ${r * 1.34} ${r * 1.34} ${r * .36}-${r * 1.34} ${r * .36}-${r * .36} ${r * 1.34}-${r * .36}-${r * 1.34}-${r * 1.34}-${r * .36} ${r * 1.34}-${r * .36}z" fill="#ffe3a6" opacity=".9" filter="url(#glow)"/>`).join("")}
+      <circle cx="320" cy="138" r="13" fill="url(#gold)" stroke="#fff3cf" stroke-width="2.5" filter="url(#glow)"/>
+      <path d="M134 294h372q10 0 7 9-5 15-26 15H153q-21 0-26-15-3-9 7-9z" fill="url(#ice)" stroke="#f2fbff" stroke-width="2" filter="url(#glow)"/>`),
 
   cook: () => svg(`<ellipse cx="320" cy="322" rx="190" ry="30" fill="#ff9a3c" opacity=".5" filter="url(#soft)"/>
       ${range(9, at => { const x = 212 + at * 27, tall = 30 + 16 * chance(at); return `<path d="M${x - 9} 330q-7-14 9-${tall}q16 ${tall - 14} 9 ${tall}z" fill="url(#fire)" filter="url(#glow)"/>`; })}

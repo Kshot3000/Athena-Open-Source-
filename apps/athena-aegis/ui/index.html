@@ -3262,6 +3262,7 @@
     <button type="button" class="pulse-close" data-cook="close" aria-label="Close the kitchen">×</button>
   </header>
   <section class="cook-stage" data-cook="stage" tabindex="0" role="group" aria-labelledby="cook-title">
+    <img class="start-art cook-art" data-cook="art" alt="" decoding="async" hidden>
     <p class="cook-where" data-cook="where"></p>
     <h3 class="cook-step" data-cook="step" tabindex="-1"></h3>
     <ul class="cook-uses" data-cook="uses" aria-label="For this step" hidden></ul>
@@ -3269,6 +3270,8 @@
     <p class="cook-changed" data-cook="changed" hidden></p>
     <p class="cook-unsaid" data-cook="unsaid" hidden><span data-cook="missing"></span> <button type="button" data-cook="when">Ask when to add that</button></p>
     <div class="cook-times" data-cook="times" hidden></div>
+    <p class="start-words" data-cook="after" hidden></p>
+    <div class="start-ideas" data-cook="asks" role="group" aria-label="Ask her" hidden></div>
     <div class="cook-none start" data-cook="none" hidden>
       <img class="start-art" src="./assets/start/cook.webp" alt="" decoding="async">
       <h3>What are we cooking?</h3>
