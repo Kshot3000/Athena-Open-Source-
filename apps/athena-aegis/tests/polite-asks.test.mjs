@@ -86,3 +86,9 @@ test("when something is due is known from a reminder, or from what was said", ()
   const facts = [{ text: "My library book is due on the 20th.", ts: +now }]; assert.match(parseToldAsk("when is my library book due", facts, now).answer, /^Your library book is due on the 20th\. You told me that/); assert.equal(parseToldAsk("when is my essay due", facts, now), null);
   const bills = createBills({ now: () => now }), add = said => parseBillRequest(said, bills, now); assert.equal(add("rent 1200 on the 5th").every, "month"); assert.equal(add("rent 50 dollars on the 1st").cents, 5000); assert.equal(add("water 2 plants on the 5th"), null);
 });
+
+// ANYWAY-1
+test("an order after the word that leads back to it, without a comma", () => {
+  for (const lead of ["anyway ", "by the way ", "btw ", "so anyway ", "right so ", "okay cool ", "thanks ", "one more thing "]) for (const order of ["set a timer for 5 minutes", "add milk to my shopping list", "what time is it in Tokyo"]) assert.equal(plainOrder(lead + order).replace(/\?$/, ""), order, lead + order);
+  for (const line of ["great job", "nice write up", "cool show", "great book", "right now", "right turn here", "thanks for the help", "by the way I like it"]) assert.equal(plainOrder(line), line);
+});

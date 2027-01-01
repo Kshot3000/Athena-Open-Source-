@@ -62,3 +62,13 @@ test("a later line of a talk may come with the small words of speaking", () => {
   assert.equal(says("it was an accident", "Um, so I cut myself, you know."), plain); assert.equal(says("No, it was an accident", "I cut myself") === "" || says("No, it was an accident", "I cut myself") === plain, true);
   for (const said of ["yeah", "okay so", "um", "I think"]) assert.equal(parseQuickRequest(said, NOW, "how do I cook rice", ["how do I cook rice"])?.urgent, undefined, said);
 });
+
+// ANYWAY-1
+test("the word that leads back to a question costs no answer, in this line and in the ones behind it", () => {
+  const says = (...lines) => parseQuickRequest(lines.at(-1), NOW, lines.at(-2) ?? "", lines.slice(0, -1))?.answer ?? "";
+  const talks = [["I can't sleep"], ["I can't sleep", "I keep thinking about work"], ["i have an interview tomorrow", "should i send a thank you note"], ["my dad keeps repeating himself", "is it alzheimers"], ["how do I ask for a raise"]];
+  for (const talk of talks) { const plain = says(...talk); assert.ok(plain, talk.at(-1)); for (const lead of ["anyway ", "Anyway, ", "so anyway ", "by the way ", "btw ", "quick question ", "Quick question: ", "one more thing ", "i was wondering ", "right so ", "real quick "]) assert.equal(says(...talk.slice(0, -1), lead + talk.at(-1)), plain, lead + talk.at(-1)); }
+  for (const tail of [" exactly", " anyway", " by the way", " or what", " right now", " then"]) assert.equal(says("he says i never listen", `so what do i do${tail}`), says("he says i never listen", "so what do i do"), tail);
+  assert.match(says("anyway what should i watch tonight", "something funny"), /Greek Wedding/); assert.match(says("anyway what should i watch tonight", "with the kids"), /Horton/);
+  for (const line of ["anyway", "by the way", "right now", "what now", "thanks for the great talk", "great aunt died"]) assert.equal(says(line), "", line);
+});

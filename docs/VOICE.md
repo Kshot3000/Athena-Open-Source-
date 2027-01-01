@@ -253,6 +253,10 @@ should boil corn" is "how long should I boil corn").
 - BARE-ORDER-1: "I just got home. Open the globe, please. Thanks!" is "open the globe". 250 to 370 of 383 orders were lost that way. Before an
   order only where somebody is and what they do may go, and behind it only thanks and "can you"; "write a card that says thank you" stays.
 - A-LINE-SAID-1 (`bareLines`): the small words of speaking in any line of a talk, "yeah, well, it was an accident", and fear or a call for help
+- ANYWAY-1, 2027-01-01 (`LEAD` and `TRAIL` in bare-question.mjs, `PASSING` in run-up.mjs): "anyway", "by the way", "quick question", "right so", "cool",
+  "thanks" before a question or an order, and "exactly", "or what", "right now" behind it, without any comma. Of 80 answers in everyday talks 52 had been
+  lost after "anyway" and the whole talk behind it; now 2. "Right", "cool" and "thanks" go only where a new beginning follows: not in "right side of my
+  face", "thanks for the help", "great book".
 - HEARD-FIGURES-1 (`heardFigures` in `ui/reminder-times.mjs`, called at the end of `plainOrder`): numbers said as words reach every tool as figures, "cancel my three pm", "Hulu seven point nine nine a month", "March third", "one twenty over eighty". A small number with no measure behind it ("one of these", "two teams"), a title and anything in quotes stay as said, and so do the chat and what her model reads. FIGURES-HEARD-1 does the same for the quick answers, after the sentence as said found nothing, or before it when a weight, an age or a distance is in it: "how much Tylenol for a forty pound kid" has a general answer and a better one. A tool needs no number words of its own. BODY-NUMBERS-1 (`ui/body-numbers.mjs`): what a pulse, an oxygen reading, a temperature, a blood pressure or a blood sugar means, sources on top.
   beside a sentence: "I cut myself last night, I don't know what to do". About 100 of 516 sentences for `care` and the danger answers found
   no help with such words around them. Tried only after the line as it was said found nothing.
@@ -899,6 +903,11 @@ into the list, each point as far as its bold part carries it, and her question.
 - Typed questions, Listen and Replay read the whole answer, as before.
 
 Proofs: the two tests above. Not yet heard on a real PC or phone.
+
+SPOKEN-SHORT-2, 2027-01-01: points without a gist in bold count too. "I can't sleep" had taken 62 seconds, because one point had no bold words. Now the
+first sentence of such a point is its gist ("Turn the clock around."), a question at its start goes with what answers it ("Things going round in your
+head? Write them down, one line each."), and a point whose rest warns (never, don't, careful, unless) is said to its end. Two points are enough. For
+long answers (over 480 letters) saving an eighth is enough. 60 of 246 everyday answers are shorter now (47 before); "I can't sleep" takes 27 seconds.
 
 ## Tables aloud (TABLE-ALOUD-1, 2026-12-23)
 

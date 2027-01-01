@@ -47,7 +47,7 @@ test("a list whose points begin in bold is said as its gist, with her question a
   const rest = said(planOf(DOCTOR, plan.more)); assert.match(rest, /^First, Write down for two weeks[\s\S]*Tuesday/); assert.equal(`Then call his doctor this week, it's time. ${rest}`, said(planOf(DOCTOR)), "tell me more: the whole list, from its first point");
 });
 test("what is no such list stays whole, and short or hands-on answers too", () => {
-  assert.equal(spokenShort(LIST), "", "no gist in bold"); assert.equal(spokenShort("**One.** Two.\n\nThree?"), ""); assert.equal(shortPlan(""), null); assert.equal(spokenShort(`## Pancakes\n${DOCTOR}`), "");
+  assert.equal(spokenShort("**One.** Two.\n\nThree?"), ""); assert.equal(shortPlan(""), null); assert.equal(spokenShort(`## Pancakes\n${DOCTOR}`), "");
   const named = "Look at four things on your next visit, without calling it a check, and without any hurry:\n1. **Batteries.** Two new ones, and wait a minute until the screen comes back.\n2. **Front only?** Often enough. Ask why, if they want to do all four of them at once.\n3. **Say it once:** \"Not today, uncle Bob. Tell us about your trip.\" Then get up and help in the kitchen for a while.\n\nAll of it is done in an hour, and most of it costs nothing at all.\n\nWho is there?";
   assert.match(spokenShort(named), /Batteries\. Two new ones[\s\S]*Front only\? Often enough\.\n[\s\S]*"Not today, uncle Bob\. Tell us about your trip\."\n\nWho is there\?$/); assert.ok(!mayShare("what stretches can I do", DOCTOR));
   assert.equal(spokenShort(DOCTOR.replace("call his doctor this week", "call 1-800-799-7233, free, day and night")), "", "nothing is left out around a helpline");
@@ -56,4 +56,13 @@ test("what is no such list stays whole, and short or hands-on answers too", () =
 test("only plain words ask for the rest of it, yes does not", () => {
   for (const words of ["tell me more", "Go on.", "okay go on", "the details please", "read it all", "explain that", "more"]) assert.ok(wantsRest(words), words);
   for (const words of ["yes", "ok", "yes please", "no", "please", "thanks", "what about his pills", "he wouldn't go", ""]) assert.ok(!wantsRest(words), words);
+});
+
+// SPOKEN-SHORT-2
+test("a list without bold words is said as the first sentence of each point; a question goes with its answer, a warning stays", () => {
+  assert.match(spokenShort(LIST), /2\. Water deep and seldom\.\n[\s\S]*4\. Leave the grass longer\.\n/);
+  const sleep = "Then don't force it, that only wakes you more.\n1. Turn the clock around. Counting the hours is the worst part.\n2. Awake for what feels like twenty minutes? **Get up.** Another room, a small lamp, something dull: a book you know, folding laundry.\n3. Things going round in your head? Write them down, one line each. Tomorrow they'll still be there, and you can let go.\n4. Breathe in for 4, out for 6, ten times. The long way out is what calms.\n\nWhat keeps you up?";
+  assert.equal(spokenShort(sleep), "Then don't force it, that only wakes you more.\n1. Turn the clock around.\n2. Awake for what feels like twenty minutes? **Get up.**\n3. Things going round in your head? Write them down, one line each.\n4. Breathe in for 4, out for 6, ten times.\n\nWhat keeps you up?");
+  const warns = sleep.replace("The long way out is what calms.", "Never hold it if you feel dizzy."); assert.match(spokenShort(warns), /ten times\. Never hold it if you feel dizzy\./);
+  assert.equal(spokenShort("Five simple things, one after the other, and none of them costs any money at all:\n- Walk to the corner and back.\n- Call somebody you like, and ask about the day they had.\n- Open the window for ten minutes, also when it's cold outside.\n- Put away the one thing that has bothered you longest.\n\nWhich one first?"), "", "one sentence each: nothing to leave out");
 });

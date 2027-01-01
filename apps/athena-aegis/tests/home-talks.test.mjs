@@ -210,7 +210,7 @@ test("the days of a trip: the road is counted, and a long drive isn't done in on
 // INTERVIEW-ON-1
 test("a job interview: the kind of job, being fired, what to bring, nervous, a weakness, a first job", () => {
   const talk = "I'm nervous about my job interview tomorrow";
-  assert.match(last(talk), /Tell me about yourself[\s\S]*ask me a question like they would/); assert.match(last(talk, "it's for a warehouse job"), /lift and stand all day/); assert.match(last(talk, "it's for a warehouse job", "what will they ask me"), /lift and stand[\s\S]*These five/);
+  assert.match(last(talk), /^That's normal[\s\S]*Three stories/); assert.match(last("I have a job interview tomorrow"), /Tell me about yourself[\s\S]*ask me a question like they would/); assert.match(last("should i send a thank you note after an interview"), /^Yes, the same evening/); assert.match(last("what should I wear to a job interview"), /^One step neater/); assert.match(last("what should i bring to an interview"), /copies of your resume/); assert.equal(last("what time is my interview"), ""); assert.match(last(talk, "it's for a warehouse job"), /lift and stand all day/); assert.match(last(talk, "it's for a warehouse job", "what will they ask me"), /lift and stand[\s\S]*These five/);
   assert.match(last(talk, "what do I say about being fired"), /I was let go[\s\S]*Don't hide it/); assert.match(last(talk, "what should I bring"), /copies of your resume/); assert.match(last(talk, "im so nervous"), /^That's normal/); assert.match(last(talk, "what if they ask about my weakness"), /^A real one/);
   assert.match(last(talk, "how do i answer why i left my last job"), /nowhere further to go/); assert.match(last(talk, "i've never had a job"), /invited you anyway/); assert.match(last(talk, "how much money should i ask for"), /What range/); assert.match(last(talk, "should i send a thank you note"), /three sentences/);
   assert.match(last(talk, "what do I say about being fired", "I was late too often"), /I was let go because I was late too often[\s\S]*That's why I'm here/); assert.match(last(talk, "i was let go", "i got into a fight with my boss"), /calmer/); assert.match(last(talk, "what if they ask about why i was fired", "they never told me why"), /didn't give a reason/); assert.equal(homeTalk("i was late too often", [talk], () => "x"), "");
@@ -291,4 +291,17 @@ test("ten more talks go on from what was said, line after line", () => {
 test("those ten talks leave alone what isn't theirs", () => {
   for (const line of ["I want to get a dog bed", "I want to have a hot dog", "my son called me on his phone", "my son went out", "the kids are going out tonight", "I'm behind on my rent", "I had a great first date", "my daughter wants to go to a party", "my son got hurt at the birthday party", "my neighbor's dog died", "I hate flying ants", "my kid needs a phone charger", "my daughter wants a new iphone case", "I'm nervous about the flight simulator"]) assert.equal(homeTalk(line), "", line);
   for (const [first, line] of [["I'm scared of flying", "is it safe to cosleep"], ["my daughter's birthday party is on saturday", "what time is it in Tokyo"], ["my daughter's birthday party is on saturday", "what should I cook tonight"], ["my phone won't charge", "I spilled coffee on my shirt"], ["my phone won't charge", "how much is tesla stock"], ["I have a first date tonight", "should I pay off debt or save"], ["I'm behind on everything at work", "how do I ask my boss for a raise"], ["I want to get a dog", "what are good habits for students"]]) assert.equal(homeTalk(line, [first]), "", line);
+});
+
+test("no placeholder is ever left in an answer: herself, himself, themselves", () => {
+  const talk = ["my mom keeps asking the same questions", "for about six months"]; const said = homeTalk("is it alzheimers", talk) ?? ""; assert.match(said, /decide herself/); assert.match(homeTalk("is it alzheimers", ["my dad keeps asking the same questions", "for about six months"]) ?? "", /decide himself/);
+  assert.doesNotMatch(said, /\((?:she|her|herself)\)/i);
+});
+
+test("\"too much work\" about a dessert is not about a job", () => {
+  assert.equal(homeTalk("too much work", ["i'm making tacos", "okay what about dessert"]) ?? "", ""); assert.match(homeTalk("too much work", ["my boss gave me two new projects"]) ?? "", /^Then first a minute of quiet/); assert.match(homeTalk("too much work") ?? "", /^Then first a minute of quiet/);
+});
+
+test("an interview and nervous in one sentence: the nerves first, the questions after", () => {
+  const line = "I have an interview tomorrow and I'm nervous"; assert.match(homeTalk(line), /^That's normal, and they expect it/); assert.match(homeTalk("what will they ask", [line]), /Tell me about yourself/); assert.match(homeTalk("I have an interview tomorrow"), /^\*\*These five/);
 });
