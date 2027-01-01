@@ -3,9 +3,9 @@
    Paint and small controls only; each view keeps its own layout. Loaded after
    the views and before olympus.css and the high contrast rules. */
 :root {
- --pane:radial-gradient(ellipse 80% 46% at 0 0,#3fc4ee2e,transparent),radial-gradient(ellipse 70% 40% at 100% 100%,#eec96f1c,transparent),linear-gradient(160deg,#0d2b43db,#061424eb 62%);
+ --pane:radial-gradient(ellipse 80% 46% at 0 0,#3fc4ee2e,transparent),radial-gradient(ellipse 70% 40% at 100% 100%,#eec96f1c,transparent),linear-gradient(160deg,#0d2043db,#061024eb 62%);
  --pane-edge:linear-gradient(90deg,transparent,#9ff2ff 22%,#e8fcff 34%,#9ff2ff 46%,transparent 88%) 0 0/100% 1px no-repeat;
- --pane-light:inset 0 1px 24px #62e5ff1f,0 0 0 1px #62e5ff14,0 0 46px #2aa9d638,0 30px 90px #000a;
+ --pane-light:inset 0 1px 24px #9cc8ff1f,0 0 0 1px #9cc8ff14,0 0 46px #2aa9d638,0 30px 90px #000a;
  --gold-fill:linear-gradient(180deg,#fff0c9,#e6c684 46%,#c5a66b);
 }
 
@@ -13,14 +13,14 @@
 :is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body) {background:#040b15;isolation:isolate;-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {
  content:"";position:absolute;inset:-4%;z-index:-1;pointer-events:none;
- background:radial-gradient(ellipse 75% 70% at 50% 46%,#04101e59,#040b15c7),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat;
+ background:radial-gradient(ellipse 75% 70% at 50% 46%,#06123259,#040b15c7),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat;
 }
 /* The bright heart sits behind the picture, not behind the words. */
 :is(.studio,.lessons,.meeting)::before {inset:-34% -8% 0}
 .jobs::before {inset:0 -8% -40%}
 :is(.studio,.meeting)::before {left:-4%;right:-26%}
 /* Models and boards float in it, on a dimmer and calmer part of the sky. */
-:is(.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 62% 60% at 50% 48%,#0a2c4494,#040b15cc),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat}
+:is(.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 62% 60% at 50% 48%,#0a1e4494,#040b15cc),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat}
 .now::before,.privacy::before {background:linear-gradient(#040d19a8,#040d19c4),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat}
 @media (prefers-reduced-motion:no-preference) {
  :root[data-motion=running] :is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:pane-drift 80s steps(300) infinite alternate}
@@ -30,10 +30,10 @@
 
 /* Panes inside the views. */
 .pulse-panel,.privacy-switch {
- background:var(--pane-edge),radial-gradient(ellipse 90% 40% at 0 0,#3fc4ee26,transparent),linear-gradient(160deg,#0f2f48a8,#061424c9);
- border-color:#7fe9ff40;box-shadow:inset 0 0 26px #62e5ff12,0 0 34px #2aa9d624,0 20px 50px #0007;
+ background:var(--pane-edge),radial-gradient(ellipse 90% 40% at 0 0,#3fc4ee26,transparent),linear-gradient(160deg,#0f2348a8,#061024c9);
+ border-color:#7fe9ff40;box-shadow:inset 0 0 26px #9cc8ff12,0 0 34px #2aa9d624,0 20px 50px #0007;
 }
-.now-athena {background:var(--pane-edge),linear-gradient(160deg,#103049e6,#061424f0);border-color:#7fe9ff52;box-shadow:0 0 40px #2aa9d640,0 -14px 40px #050b1499}
+.now-athena {background:var(--pane-edge),linear-gradient(160deg,#102449e6,#061024f0);border-color:#7fe9ff52;box-shadow:0 0 40px #2aa9d640,0 -14px 40px #050c2099}
 
 /* A list with nothing in it yet is a short note, not a tall empty box. */
 :is(.studio,.meeting) .pulse-side:has(:is(ol,ul):empty) {bottom:auto}
@@ -47,21 +47,21 @@
 
 /* Titles and buttons in the views. */
 .pulse .pulse-bar h2 {color:#fbe9bf;text-shadow:0 0 18px #eec96f66,0 1px 2px #000}
-.pulse button {background:linear-gradient(180deg,#17415eb8,#0a2036cc);border-color:#7fe9ff4d;box-shadow:inset 0 1px 0 #dffaff2e;transition:border-color .18s,box-shadow .18s,background-color .18s}
-.pulse button:hover:not(:disabled) {box-shadow:inset 0 1px 0 #dffaff52,0 0 20px #62e5ff52}
+.pulse button {background:linear-gradient(180deg,#17305eb8,#0a1936cc);border-color:#7fe9ff4d;box-shadow:inset 0 1px 0 #dffaff2e;transition:border-color .18s,box-shadow .18s,background-color .18s}
+.pulse button:hover:not(:disabled) {box-shadow:inset 0 1px 0 #dffaff52,0 0 20px #9cc8ff52}
 .pulse .pulse-form button {background:var(--gold-fill);box-shadow:inset 0 1px 0 #fff9,0 0 20px #eec96f3d}
 .pulse .pulse-form button:hover:not(:disabled) {box-shadow:inset 0 1px 0 #fff,0 0 30px #eec96f80}
-.pulse-form input {background:#04101ec7;border-color:#7fe9ff59;box-shadow:inset 0 0 18px #62e5ff14}
-.pulse-form input:focus-visible {box-shadow:inset 0 0 18px #62e5ff2e,0 0 28px #62e5ff4d}
+.pulse-form input {background:var(--a-well);border-color:#7fe9ff59;box-shadow:inset 0 0 18px #9cc8ff14}
+.pulse-form input:focus-visible {box-shadow:inset 0 0 18px #9cc8ff2e,0 0 28px #9cc8ff4d}
 .pulse .pulse-close {border-radius:50%}
 
 /* Her portrait, lit like the rest of her. */
-.music-welcome img {box-shadow:0 0 0 1px #ffe9b8,0 0 0 6px #62e5ff1f,0 0 0 7px #7fe9ff66,0 0 70px #62e5ff8c}
+.music-welcome img {box-shadow:0 0 0 1px #ffe9b8,0 0 0 6px #9cc8ff1f,0 0 0 7px #7fe9ff66,0 0 70px #9cc8ff8c}
 .meeting-welcome :is(h3,p) {text-shadow:0 0 14px #030a14,0 1px 4px #030a14}
 
 /* The World view's own panes. */
-:is(.w-panel,.w-card,.w-athena) {background:var(--pane-edge),radial-gradient(ellipse 90% 40% at 0 0,#3fc4ee26,transparent),linear-gradient(160deg,#0f2f48c4,#061424de);border-color:#7fe9ff40;border-radius:18px;box-shadow:inset 0 0 26px #62e5ff12,0 0 34px #2aa9d624,0 20px 50px #0007}
-.world :is(button,select):not(.w-gold,.w-list button,.w-more button,.w-close) {background:linear-gradient(180deg,#17415ec7,#0a2036d9);border-color:#7fe9ff4d;border-radius:12px;box-shadow:inset 0 1px 0 #dffaff2e}
+:is(.w-panel,.w-card,.w-athena) {background:var(--pane-edge),radial-gradient(ellipse 90% 40% at 0 0,#3fc4ee26,transparent),linear-gradient(160deg,#0f2348c4,#061024de);border-color:#7fe9ff40;border-radius:18px;box-shadow:inset 0 0 26px #9cc8ff12,0 0 34px #2aa9d624,0 20px 50px #0007}
+.world :is(button,select):not(.w-gold,.w-list button,.w-more button,.w-close) {background:linear-gradient(180deg,#17305ec7,#0a1936d9);border-color:#7fe9ff4d;border-radius:12px;box-shadow:inset 0 1px 0 #dffaff2e}
 .world .w-gold {background:var(--gold-fill);border-radius:12px;box-shadow:inset 0 1px 0 #fff9,0 0 20px #eec96f3d}
 .w-ask input {border-color:#7fe9ff59!important;border-radius:12px!important}
 :root[data-contrast=more] :is(.w-panel,.w-card,.w-athena) {background:#040a13;border-color:#fff}

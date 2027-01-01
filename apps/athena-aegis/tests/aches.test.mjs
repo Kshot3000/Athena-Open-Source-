@@ -53,3 +53,9 @@ test("what they say next is talk again", () => {
   assert.equal(withAcheTalk(other, "I lifted a box", { small: true }), other);
   assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /childHere&&quickRequest\?\.ache\)quickRequest\.answer="\*\*Tell your mom/);
 });
+
+// ACHE-MOVED-1
+test("when it hurts, in everyday words, is as plain as that it hurts", () => {
+  for (const said of ["my back hurts when I get up", "my back hurts in the morning", "my back hurts from sitting all day", "my neck hurts from sleeping wrong", "my knees hurt when I go up the stairs", "my shoulder hurts at night", "my back hurts from shoveling snow what can I do"]) assert.match(acheAnswer(said, "en-US") ?? "", /What helps most people:/, said);
+  for (const said of ["my back hurts when I pee", "my back hurts when I breathe", "my back hurts after I fell off a ladder", "my head hurts every morning", "my stomach hurts after work", "my back hurts after the accident", "my back hurts when I get up and my legs are numb"]) assert.doesNotMatch(acheAnswer(said, "en-US") ?? "", /^Ouch/, said);
+});

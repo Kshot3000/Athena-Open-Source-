@@ -683,7 +683,8 @@ const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow =
 // the home screen stands there, and no question goes on without them: `sendMessage` waits.
 const answers = { here: null, coming: null };
 const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => answers.here = read).catch(error => { answers.coming = null; throw error; });
-const parseQuickRequest = (...asked) => answers.here?.parseQuickRequest(...asked) ?? null;
+// MEALS-1: with "my wife hates mushrooms" in her notes, three dishes from a table are the wrong answer.
+const parseQuickRequest = (...asked) => { const own = answers.here?.parseQuickRequest(...asked) ?? null; return own?.meal && answers.here.foodNoted(state.memory.map(n => String(n?.text ?? ""))) ? null : own; };
 const parseRealBill = (...asked) => answers.here?.parseRealBill(...asked) ?? null;
 const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...asked) ?? null, parseWorkoutRequest = said => answers.here?.parseWorkoutRequest(said) ?? null, workoutAnswer = wish => answers.here.workoutAnswer(wish);
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);

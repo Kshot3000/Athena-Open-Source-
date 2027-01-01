@@ -214,3 +214,26 @@ dialog.pulse .said-undo {flex:none;min-height:var(--a-tap);padding:0 var(--a-gap
 dialog.pulse .said-undo[hidden] {display:none}
 .sc-gone {display:flex;align-items:center;justify-content:center;gap:var(--a-gap-2);margin:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
 .sc-gone:not(:has([data-sc=gone]:not(:empty))) {display:none}
+
+/* HANDLES-1: what is moved, ticked or filled is the same thing in every tool: a golden ball in a groove, a golden tick, a bar that
+   fills with gold. A page only says how wide. “--full” is how far a slider is; where a page does not say it, the ball tells by where it is. */
+@property --gone {syntax:"<percentage>";inherits:true;initial-value:0%}
+:where(dialog:is(.pulse,.world)) input[type=range] {--ball:calc(22*var(--a-px));appearance:none;-webkit-appearance:none;height:var(--a-tap);margin:0;background:none;cursor:pointer}
+input[type=range]:where(dialog:is(.pulse,.world) *)::-webkit-slider-runnable-track {height:calc(8*var(--a-px));border-radius:var(--a-pill);box-shadow:0 1px 0 var(--a-line);
+ background:linear-gradient(90deg,color-mix(in srgb,var(--a-light) 46%,var(--a-deep)),var(--a-light)) 0 0/var(--full,var(--gone)) 100% no-repeat,var(--a-groove)}
+input[type=range]:where(dialog:is(.pulse,.world) *)::-webkit-slider-thumb {-webkit-appearance:none;width:var(--ball);height:var(--ball);margin-top:calc((8*var(--a-px) - var(--ball))/2);border:0;border-radius:50%;background:var(--a-ball);box-shadow:0 2px 6px color-mix(in srgb,var(--a-night) 80%,transparent);transition:scale var(--a-quick)}
+@media (hover:hover) {input[type=range]:where(dialog:is(.pulse,.world) *):enabled:hover::-webkit-slider-thumb {scale:1.12}}
+@supports (animation-timeline:--ball-at) {
+ input[type=range]:where(dialog:is(.pulse,.world) *) {overflow:hidden;timeline-scope:--ball-at;animation:ball-gone linear both!important;animation-timeline:--ball-at!important;animation-range:entry 100% exit 0%!important} /* not a movement: where the ball is, also with motion off */
+ input[type=range]:where(dialog:is(.pulse,.world) *)::-webkit-slider-thumb {view-timeline:--ball-at inline}
+}
+@keyframes ball-gone {from {--gone:100%}to {--gone:0%}}
+:where(dialog.pulse) input:is([type=checkbox],[type=radio]) {appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;display:grid;place-items:center;width:calc(24*var(--a-px));height:calc(24*var(--a-px));margin:0;border:1px solid var(--a-line-strong);border-radius:calc(7*var(--a-px));background:var(--a-well);cursor:pointer}
+:where(dialog.pulse) input[type=radio] {border-radius:50%}
+:where(dialog.pulse) input:is([type=checkbox],[type=radio]):checked {background:var(--a-gilt);border-color:var(--a-gold)}
+:where(dialog.pulse) input[type=checkbox]:checked::before {content:"";width:28%;height:55%;margin-top:-12%;border:solid var(--a-gold-ink);border-width:0 calc(2.5*var(--a-px)) calc(2.5*var(--a-px)) 0;rotate:42deg}
+:where(dialog.pulse) input[type=radio]:checked::before {content:"";width:38%;height:38%;border-radius:50%;background:var(--a-gold-ink)}
+:where(dialog:is(.pulse,.world)) input:is([type=range],[type=checkbox],[type=radio]):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+:where(progress) {appearance:none;-webkit-appearance:none;height:calc(8*var(--a-px));border:0;border-radius:var(--a-pill);overflow:hidden;background:var(--a-groove)}
+progress::-webkit-progress-bar {background:none}
+progress::-webkit-progress-value {border-radius:var(--a-pill);background:var(--a-gilt);transition:inline-size .3s ease-out}

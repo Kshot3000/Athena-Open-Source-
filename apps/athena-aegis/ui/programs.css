@@ -17,8 +17,6 @@ dialog.pulse.prg .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-
 .prg-acts {grid-area:acts;display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));min-height:var(--a-tap)}
 dialog.pulse.prg .prg-acts button {flex:1 1 auto;padding:0 calc(14*var(--a-px))}
 .prg-acts button:disabled {opacity:.45}
-.prg progress {grid-area:bar;appearance:none;-webkit-appearance:none;width:100%;height:calc(6*var(--a-px));margin-bottom:calc(8*var(--a-px));border:0;border-radius:9px;overflow:hidden;background:#ffffff24}
-.prg progress::-webkit-progress-bar {background:#ffffff24}
-.prg progress::-webkit-progress-value {background:var(--a-gold)}
+.prg progress {grid-area:bar;width:100%;margin-bottom:calc(8*var(--a-px))}
 .prg-said {min-height:1.4em;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.4;text-align:center;text-wrap:balance}
 .prg-said[data-tone=error] {color:var(--a-bad)}

@@ -27,6 +27,18 @@ test("Two grown-ups on a sofa", () => {
   assert.equal(titles(talk("give me 5 movie ideas")[0]).length, 5); assert.match(talk("can you recommend a movie", "my wife wants something romantic")[1], /You've Got Mail/); assert.match(talk("any good action movies")[0], /The Fugitive/);
 });
 
+// WATCH-TONIGHT-1
+test("\"What should I watch tonight\" means a film, without the word", () => {
+  for (const line of ["what should I watch tonight", "what should we watch?", "I'm bored, what can I watch", "something to watch with my wife", "I want to watch something", "what's good to watch"]) assert.match(talk(line)[0] ?? "", /^All different/, line);
+  assert.match(talk("what should I watch tonight", "something funny")[1], /Mrs\. Doubtfire/);
+  assert.match(talk("what should I watch tonight", "something funny", "not that one")[2], /^Then one of these/);
+  assert.match(talk("what should I watch with my kids")[0], /^These go from about 5/);
+  assert.match(talk("what should I watch tonight", "something scary")[1], /Jaws/);
+  assert.doesNotMatch(talk("what should I watch with my 6 year old", "something scary")[1] ?? "", /Jaws|Poltergeist/);
+  assert.doesNotMatch(talk("what should I watch tonight, nothing scary please")[0] ?? "", /Jaws/);
+  for (const line of ["what should I watch out for when buying a used car", "what should I watch for after surgery", "who can watch my dog", "what game can I watch tonight", "what should I watch on netflix", "what shows should I watch", "can you watch something for me"]) assert.equal(talk(line)[0], null, line);
+});
+
 test("What needs a search, or has nothing to do with films, is left alone", () => {
   for (const line of ["is the new dune movie out yet", "good movies on netflix", "whats the name of that movie with the shark", "who played in the movie heat", "good movies about the civil war", "movies with tom hanks", "what movies are playing near me", "i watched a movie last night", "make a movie from my photos", "christmas movies for kids", "add a movie to my list", "what should i watch out for", "put movie night on the calendar for friday at 7", "can you suggest a snack for movie night", "movie night"]) assert.equal(filmPicks(line), null, line);
   assert.equal(talk("any good action movies", "what should i cook tonight")[1], null); assert.equal(talk("any good action movies", "tell me a joke", "another one")[2], null); assert.equal(talk("hi", "something funny")[1], null); for (const line of ["my daughter has her first soccer game tomorrow", "i need more milk", "whats next week", "my dog is so funny", "shes 7 minutes late", "i have seen my son cry", "tell me more about the second one", "play some music", "my kids are sick"]) assert.equal(talk("whats a good movie for my 6 year old", "something with horses", line)[2], null, line);
