@@ -5,6 +5,7 @@
  * is attached to the chat: "turn it around" may be about anything.
  * PHOTO-MANY-1: "my photos" and "all of them at once" are for many of them.
  * PHOTO-WORDS-1: "put the date on my photo", "write Happy Birthday on it".
+ * PHOTO-COLOR-1: "fix my photo", "make the colors pop", "it looks washed out".
  */
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |(?:how (?:do|can|would) i|is there a way to) |please )+/i;
@@ -37,6 +38,11 @@ export const passportShape = region => PASSPORT[/-([A-Z]{2})\b/.exec(String(regi
 /** "My photos", "10 pictures", "in bulk". */
 const MANY = /\b(?:(?:photos|pictures|pics|images|selfies|portraits|snapshots|screenshots)\b(?! (?:editor|cropper|resizer))|(?:pngs|jpe?gs|webps|(?:png|jpe?g|webp) files) (?:in)?(?:to|as)\b)/i, BULK = /^(?:batch|bulk|mass)[- ](?=\w+ )/i;
 
+const AMOUNT = "(?:(?:way|much|far|a (?:bit|little)|so|very|really|pretty|quite|kind of|kinda|all|just|too) )*", LOOKS = "(?:'s| is| are|(?: just| all)? looks?| came out| turned out|'re| seems?)", AT = "(?:of|in|on|to|for)";
+const PALE = "(?:dull|flat|faded|washed[- ]?out|pale|drab|hazy|lifeless|bland|underexposed|overexposed|badly lit|poorly lit)", LIGHTING = "(?:light(?:ing)?|colou?rs?|exposure|white balance|tones?|brightness|contrast)";
+const OLDEN = "(?:old(?:[- ](?:fashioned|timey|school|style|time|looking))?|vintage|retro|antique|aged|sepia|nostalgic)", EFFECT = "(?:filter|effect|look|tone|style|tint)";
+const SLIDERS = [[/bright|light|expos/i, "light"], [/contrast/i, "contrast"], [/warm|temperature|balance/i, "warm"], [/./, "color"]];
+
 const CIRCLE = { crop: true, shape: "round" };
 /** What is said of a photo (P stands for it), and what it asks for. */
 const forms = P => [
@@ -52,7 +58,19 @@ const forms = P => [
   [`(?:compress|shrink|reduce|resize|make|get|squeeze) ${P} (?:down )?(?:to )?(?:be )?(?:under |below |less than |smaller than |at most |max(?:imum)? )?(\\d{1,4}(?:[.,]\\d+)?) ?(kb|mb|kilobytes?|megabytes?|megs?)`, ([, n, unit]) => { const under = bytes(n, unit); return under >= 2e4 && { under }; }],
   [`(?:compress|shrink|resize|downsize|squeeze|reduce) ${P}(?: down)?${WHY}|(?:make|get) ${P} (?:smaller|small)${WHY}|make ${P} take (?:up )?less space|(?:reduce|shrink|lower|decrease) (?:the )?(?:file )?sizes? of ${P}${WHY}|(?:reduce|shrink|lower|decrease) ${P} (?:file )?size${WHY}|scale ${P} down|scale down ${P}|${P} (?:is|are) (?:way |much |a (?:bit|little) )?too (?:big|large)${WHY}`, () => ({ under: 1e6 })],
   [`(?:make|turn|change|convert) ${P} (?:in)?(?:to )?(?:a )?${GRAY}(?: (?:photo|picture|image))?|(?:remove|take) the colou?rs? (?:from|out of) ${P}`, () => ({ gray: true })],
-  [`(?:brighten|lighten)(?: up)? ${P}(?: up)?|make ${P} (?:brighter|lighter|less dark)|${P}(?:'s| is| came out)(?: a (?:bit|little))? too dark`, () => ({ light: 25 })], [`darken ${P}|make ${P} darker|${P}(?:'s| is| came out)(?: a (?:bit|little))? too (?:bright|light)`, () => ({ light: -20 })],
+  [`(?:put|add|apply|use) (?:an? |the )?${GRAY} ${EFFECT} (?:on|onto|to|over) ${P}`, () => ({ gray: true })],
+  [`(?:brighten|lighten)(?: up)? ${P}(?: up)?|make ${P} (?:look )?(?:brighter|lighter|less dark)|${P}${LOOKS}(?: a (?:bit|little))? (?:too|so|very|really|way too|much too) (?:dark|dim)|(?:increase|raise|turn up|boost|add) (?:the |more |some )?(?:brightness|light|exposure) ${AT} ${P}`, () => ({ light: 25 })],
+  [`darken ${P}|make ${P} (?:look )?(?:darker|less bright)|${P}${LOOKS}(?: a (?:bit|little))? (?:too|so|way too|much too) (?:bright|light)|(?:reduce|lower|decrease|turn down) the (?:brightness|light|exposure) ${AT} ${P}`, () => ({ light: -20 })],
+  [`(?:increase|raise|boost|turn up|add|improve|enhance) (?:the |more |some )?contrast ${AT} ${P}|(?:give|add) ${P} more contrast|make ${P} (?:more contrasty|punchier)|${P}${LOOKS} ${AMOUNT}low contrast|${P} (?:has|have) (?:too little|no|not enough) contrast`, () => ({ contrast: 25 })],
+  [`(?:reduce|lower|decrease|turn down|soften) the contrast ${AT} ${P}|(?:give|make) ${P} less contrast(?:y)?|${P} (?:has|have) too much contrast`, () => ({ contrast: -25 })],
+  [`(?:make|let) (?:the )?colou?rs? ${AT} ${P} (?:more )?(?:pop|stand out|stronger|brighter|richer|deeper|livelier|vivid|vibrant|intense|saturated|colou?rful)(?: more| out)?|make ${P} (?:look )?(?:more )?(?:pop|vivid|vibrant|saturated|colou?rful)(?: more)?|(?:boost|increase|raise|turn up|intensify|strengthen|bring out|pump up|enhance) the (?:colou?rs?|saturation|vibrancy|vibrance) ${AT} ${P}|saturate ${P}|add more colou?r to ${P}|give ${P} more colou?r`, () => ({ color: 35 })],
+  [`(?:tone down|mute|soften|reduce|lower|decrease|turn down) the (?:colou?rs?|saturation) ${AT} ${P}|desaturate ${P}|make ${P} less (?:colou?rful|saturated|vivid)|make the colou?rs? ${AT} ${P} (?:softer|weaker|paler|less (?:strong|vivid|bright|intense))|${P}${LOOKS} (?:way |a (?:bit|little) )?too (?:colou?rful|saturated|vivid)`, () => ({ color: -30 })],
+  [`warm(?: up)? ${P}(?: up)?|make ${P} (?:look )?warmer|make the colou?rs? ${AT} ${P} warmer|${P}${LOOKS} (?:way |a (?:bit|little) )?too (?:blue|bluish|cold|cool)|make ${P} (?:look )?less (?:blue|cold)`, () => ({ warm: 25 })],
+  [`cool(?: down)? ${P}(?: down)?|make ${P} (?:look )?(?:cooler|colder)|make the colou?rs? ${AT} ${P} (?:cooler|colder)|${P}${LOOKS} (?:way |a (?:bit|little) )?too (?:yellow|yellowish|orange|warm)|make ${P} (?:look )?less (?:yellow|orange|warm)`, () => ({ warm: -25 })],
+  [`(?:make|turn|change|convert) ${P} (?:look )?(?:like )?(?:in(?:to)? |to )?(?:an? |something )?(?:it(?:'s| is| was) )?(?:${OLDEN}|(?:from |taken in )?the (?:past|old days|\\d{4}s|\\d0s))(?: (?:photo|picture|${EFFECT}))?|(?:put|add|apply|use|give) (?:an? |the |some )?${OLDEN}(?: ${EFFECT})? (?:on|onto|to|over) ${P}|give ${P} (?:an? )?${OLDEN} ${EFFECT}`, () => ({ old: true })],
+  [`(?:put|add|apply|use|try) (?:an? |some |the |another )?(?:(?:nice|cool|pretty|good|photo|colou?r|instagram) )?(?:filters?|effects?) (?:on|onto|to|over) ${P}|filter ${P}`, () => ({ tune: "look" })],
+  [`(?:enhance|improve|fix|retouch|touch up|correct|auto[- ]?(?:fix|enhance|correct|adjust))(?: up)? ${P}(?: up| automatically)?|make ${P} (?:look )?(?:much |a lot )?(?:better|nicer|nice|good|great|beautiful|amazing|professional)|${P}${LOOKS} ${AMOUNT}(?:(?:dark|${PALE}),? and (?:too )?(?:dark|${PALE})|${PALE})|(?:fix|improve|correct|enhance) (?:the )?${LIGHTING}(?: (?:and|&) (?:the )?${LIGHTING})? ${AT} ${P}`, () => ({ better: true })],
+  [`(?:adjust|change|edit|set|control|play with) (?:the )?(brightness|light(?:ing)?|exposure|contrast|colou?rs?|saturation|warmth|(?:colou?r )?temperature|white balance|tones?)(?: (?:and|&) (?:the )?${LIGHTING})? ${AT} ${P}`, ([, what]) => ({ tune: SLIDERS.find(([words]) => words.test(what))[1] })],
   [`(?:convert|change|turn|make|save|export) ${P} (?:in)?(?:to |as )?(?:an? )?${KIND}`, ([, kind]) => ({ type: kindOf(kind) })],
   // Whatever is saved here is drawn anew, so nothing hidden in the file goes along.
   [`(?:remove|delete|strip|take|get rid of|clear|erase|wipe|clean)(?: out| off)? (?:the |all (?:the )?|any |my )?${HIDDEN}(?:,? (?:and|or) (?:the )?${HIDDEN})* (?:from|out of|off(?: of)?|in|on|of) ${P}${WHY}|strip ${P} of (?:the |all )?${HIDDEN}`, () => ({ clean: true })],
@@ -60,6 +78,7 @@ const forms = P => [
   [`(?:crop|cut|trim|make|turn|shape) ${P} (?:out )?(?:(?:in)?to |in |as )?(?:an? )?(?:perfect )?(?:round|circle|circular|oval)(?: (?:shape|frame|photo|picture))?`, () => ({ ...CIRCLE })], [`(?:cut|crop|make) (?:an? )?(?:circle|round (?:photo|picture|cut ?out)) (?:out of|from|of|in) ${P}`, () => ({ ...CIRCLE })],
   [`(?:put|add|insert|place|stick) (?:the |an? |my |our |some )?(?:\\p{L}+ )?(?:logos?|stickers?) (?:on|onto|to|in|into|over|under) ${P}`, () => ({ cannot: "logo" })],
   [`(?:turn|make|convert|change) ${P} (?:look )?(?:(?:in)?to |like |as )?(?:an? |the )?(?:\\p{L}+ )?(?:cartoons?|paintings?|drawings?|sketch(?:es)?|anime|comics?|caricatures?|line art|pixel art|watercolou?rs?)(?: (?:style|character|version))?|cartooni[sz]e ${P}`, () => ({ cannot: "redraw" })],
+  [`${P} (?:needs?|could use|wants?|has too little) (?:some |a (?:bit|little) )?(?:more )?(light|brightness|contrast|colou?r|warmth)`, ([, what]) => ({ light: { light: 25 }, contrast: { contrast: 25 }, color: { color: 35 }, warm: { warm: 25 } })[SLIDERS.find(([words]) => words.test(what))[1]]],
   // What this page cannot do is said, before her model promises it.
   [`(?:sharpen|unblur|deblur|de-blur|upscale|enlarge|colou?ri[sz]e|animate) ${P}|make ${P} (?:bigger|larger|sharper|clearer|less (?:blurry|fuzzy|grainy)|(?:in )?(?:hd|high(?:er)? (?:resolution|quality|res)))|${P} (?:is|are|came out) (?:too |so |all )?(?:blurry|fuzzy|grainy|out of focus)|(?:increase|improve|raise) the (?:resolution|quality|sharpness) of ${P}|(?:remove|fix|get rid of|take out) (?:the |my |our )?red[- ]?eyes? (?:from|in|on|out of) ${P}`, () => ({ cannot: true })],
 ];
@@ -74,7 +93,7 @@ const ASKS = [...made(NAMED),
   [new RegExp(`^(?:convert|change|turn|save) (?:an? |the |my |this |that |these |all (?:of )?(?:(?:the|my|these) )?)?(?:jpe?gs?|pngs?|webps?)(?: (?:files?|photos?|pictures?|images?))? (?:in)?(?:to |as )(?:an? )?${KIND}$`, "i"), ([, kind]) => ({ type: kindOf(kind) })], [/^(?:png|webp) to jpe?g(?: converter)?$/i, () => ({ type: "jpg" })], [/^(?:jpe?g|webp) to png(?: converter)?$/i, () => ({ type: "png" })],
   [new RegExp(`^(?:(?:make|create|prepare|crop|cut|get|i need|i want)(?: me)? )?(?:an? |my |some )?(?:passport|visa|id)(?:[- ]sized?)? (?:photos?|pictures?|pics?)(?: (?:maker|(?:from|out of|of|with) ${NAMED}))?$`, "iu"), () => ({ crop: true, passport: true })], [/^(?:remove|fix|get rid of|take out) (?:the |my )?red[- ]eyes?$/i, () => ({ cannot: true })],
   [new RegExp(`^(?:(?:make|create|cut|get|give)(?: me)? )?(?:an? |my )?(?:round|circular|circle) (?:\\w+ )?(?:photo|picture|pic|image|avatar)(?: (?:maker|cropper|(?:from|out of|of|with) ${NAMED}))?$`, "iu"), () => ({ ...CIRCLE })],
-  [new RegExp(`^(?:edit|retouch|touch up|adjust|fix|fix up|improve|enhance|correct) ${NAMED}$|^(?:(?:open|start|use) (?:the |your |a )?)?(?:photo|picture|image) (?:editor|cropper|resizer)$`, "iu"), () => ({ crop: true })]];
+  [new RegExp(`^(?:edit|adjust) ${NAMED}$|^(?:(?:open|start|use) (?:the |your |a )?)?(?:photo|picture|image) (?:editor|cropper|resizer)$`, "iu"), () => ({ crop: true })]];
 // PHOTO-WORDS-1: words or the date on the photo. Where, how large and in which color may follow.
 const INK = { white: "white", black: "black", gold: "gold", golden: "gold", yellow: "gold", orange: "gold", red: "red", pink: "pink", purple: "pink", blue: "blue", green: "green" }, INKED = Object.keys(INK).join("|");
 const PLACE = "(?:the |its )?(?:very )?(top|bottom|upper|lower|middle|cent(?:er|re)|left|right|corner)(?:[- ]?(?:hand[- ]?)?(left|right|middle|cent(?:er|re)))?(?:[- ]hand)?(?: (?:corner|side|edge))?";
@@ -115,6 +134,11 @@ function wordsAsked(plain, here) {
   }
   return null;
 }
+/** "Make it better" may be about anything she wrote, so a photo must be what the chat is about. */
+const ofPhotos = wish => wish.better || wish.old || wish.tune || wish.color || wish.warm || wish.contrast;
+/** "My photo is too dark, can you fix it?" and "fix my photo, it's too dark" are one wish. */
+const FIX_IT = /(?<=(?:'s|'re| is| are| came out| turned out| looks?| has| have) .+?)[,.;!?]* (?:so |and |but )?(?:(?:can|could|would|will) you (?:please )?)?(?:fix|correct|improve|help|brighten|edit|change)(?: me)?(?: with)?(?: (?:it|that|this|them))?$/i;
+const IT_IS = new RegExp(`^(?:fix|improve|correct|edit|help(?: me)? with) (${NAMED})(?:[,.;:]+| -| because| since|) (?:because |since )?(?:it|they|this)((?:'s|'re| is| are| came out| turned out| looks?) .+)$`, "i");
 const SHORT = [...made(HERE), [new RegExp(`^edit ${HERE}$|^crop$`, "i"), () => ({ crop: true })]];
 // What cannot be opened is said, not promised.
 const HEIC = /^(?:(?:convert|change|turn|open|save|make) .{0,30})?\bhei[cf]s?\b.{0,30}\b(?:to|into|as) (?:an? )?(?:jpe?gs?|pngs?)(?: files?| photos?| pictures?)?$/i;
@@ -128,6 +152,7 @@ const TONGUES = [
   ["(?:reduce|reducir|achica|achicar|comprime|comprimir) P|haz P más pequeñas?|(?:réduis|réduire|compresse|compresser) P|(?:verkleinere|verkleiner|komprimiere) P|mache? P kleiner|P verkleinern|(?:riduci|ridurre|rimpicciolisci|comprimi) P|(?:reduza|reduzir|diminua|diminuir|comprima|comprimir) P", { under: 1e6 }],
   ["(?:pon|poner|añade|añadir|escribe) la fecha (?:en|a|sobre) P|(?:mets|mettre|ajoute|ajouter|écris) la date (?:sur|à) P|(?:setze?|schreibe?|mache?|füge?) das datum (?:auf|in) P(?: ein)?|(?:metti|mettere|aggiungi|scrivi) la data (?:su P|(?:sulla|alla|sulle|alle) (?:mia |mie )?(?:foto|immagin[ei]))|(?:coloque|colocar|ponha|põe|adicione|escreva) a data (?:em P|nas? (?:minhas? )?(?:fotos?|imagem|imagens))", { words: { date: "day" } }],
   ["(?:recorta|recortar|haz) P (?:en círculo|en redondo|redonda)|(?:recadre|recadrer|découpe|découper|mets) P en (?:rond|cercle)|schneide? P (?:rund|kreisförmig)(?: zu| aus)?|mache? P rund|P rund (?:zuschneiden|machen)|(?:ritaglia|ritagliare|fai|rendi) P (?:in cerchio|rotonda|tonda)|(?:recorte|cortar|corte|deixe) P (?:em círculo|redonda)", CIRCLE],
+  ["(?:mejora|mejorar|arregla|arreglar) P|(?:améliore|améliorer|corrige|corriger|arrange|arranger) P|(?:verbessere|verbesser|korrigiere) P|P verbessern|(?:migliora|migliorare|sistema|sistemare|correggi) P|(?:melhore|melhorar|corrija|corrigir) P", { better: true }],
   ["(?:aclara|aclarar) P|(?:éclaircis|éclaircir) P|mache? P heller|(?:schiarisci|schiarire) P|(?:clareie|clarear) P", { light: 25 }],
 ].map(([words, wish]) => [new RegExp(`^(?:${words.replaceAll("P", "(?:(?:la|mi|una|esta) (?:foto|imagen)|(?:la|ma|une|cette) (?:photo|image)|l'image|(?:das|mein|ein|dieses) (?:foto|bild)|(?:la|una|questa|la mia) (?:foto|immagine)|(?:a|minha|a minha|uma|esta|essa) (?:foto|imagem)|" + PLURAL + ")")})$`, "iu"), wish]);
 const MANY_IN = /(?:^| )(?:sulle|alle|nas) /iu, MANY_THERE = new RegExp(`(?:^| )(?:${PLURAL})(?: |$)`, "iu");
@@ -138,15 +163,16 @@ export const cuedPhotos = () => [...ASKS, ...WORDS.named, ...TONGUES].map(([form
 
 /**
  * @param photo whether a photo is attached to the chat
+ * @param next whether that photo is what was spoken of last
  * @param region the owner's, such as "en-US", for the shape of a passport picture
- * @returns {{many?: true, clean?: true, passport?: string, cannot?: true | "logo" | "redraw", words?: object, crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, gray?: true, size?: object, under?: number, type?: string, heic?: true} | null}
+ * @returns {{many?: true, clean?: true, passport?: string, cannot?: true | "logo" | "redraw", words?: object, crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, contrast?: number, color?: number, warm?: number, gray?: true, old?: true, better?: true, tune?: string, size?: object, under?: number, type?: string, heic?: true} | null}
  */
-export function parseFixRequest(content, { photo = false, region = "" } = {}) {
+export function parseFixRequest(content, { photo = false, next = false, region = "" } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160) return null;
-  const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, ""), bulk = text.replace(WISH, ""), one = bulk.replace(BULK, ""), plain = one.replace(/ (?:a (?:little|bit)|slightly|much|way) (?=(?:bright|light|dark|small))/i, " ");
+  const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, ""), bulk = text.replace(WISH, ""), one = bulk.replace(BULK, ""), plain = one.replace(FIX_IT, "").replace(IT_IS, "$1$2").replace(/ (?:a (?:little|bit)|slightly|much|way) (?=(?:bright|light|dark|small|warm|cool|cold|more|less|better|nicer))/i, " ");
   if (!photo && !PHOTO_CUE.test(text)) return null;
   if (HEIC.test(plain)) return { heic: true };
-  for (const [form, wish] of [...ASKS, ...(photo ? SHORT : [])]) { const hit = form.exec(plain), found = hit && wish(hit.filter((part, at) => at === 0 || part !== undefined)); if (!found) continue;
+  for (const [form, wish] of [...ASKS, ...(photo ? SHORT : [])]) { const hit = form.exec(plain), found = hit && wish(hit.filter((part, at) => at === 0 || part !== undefined)); if (!found || photo && !next && ofPhotos(found) && !PHOTO_CUE.test(plain)) continue;
     // "Make the picture bigger" may be about anything on screen.
     if (found.cannot && !photo && /\bthe (?:picture|image)\b.*\b(?:bigger|larger)$|^enlarge the (?:picture|image)$/i.test(plain)) return null;
     if (found.passport) [found.shape, found.passport] = passportShape(region);
@@ -160,10 +186,11 @@ export function fixAnswer(wish, here) {
   if (wish.heic) return "I can't open HEIC photos yet. Open it in your photo app, save it as JPG, and choose that one.";
   if (wish.cannot === "logo") return "I can write words on a photo, but I can't put a logo or a sticker on it. A poster can carry both: say “make a poster”, and put your photo and your logo on it.";
   if (wish.cannot === "redraw") return "I can't redraw a photo as a cartoon or a painting. I can paint a new picture from your words, such as “paint a cartoon dog on a beach”.";
-  if (wish.cannot) return "I can't sharpen a photo, make it larger or take out red eyes. I can crop, turn, straighten and brighten it, or make it smaller.";
+  if (wish.cannot) return "I can't sharpen a photo, make it larger, color a black and white one or take out red eyes. I can improve its light and colors, crop it, turn it, or make it smaller.";
   if (wish.words) return wordsAnswer(wish, here);
   if (wish.shape === "round" && !wish.many) return here ? "Here is your photo in a circle. Move the circle to where you want it, then save it. Your own photo stays as it is." : "Here are your photos. Choose one, and it opens in a circle with clear corners. If a site makes the circle itself, take Square instead.";
   if (wish.many && !here) return "Here are your photos. Choose all of them, set the first one, and Save all does the same to the rest. Your own photos stay as they are.";
+  if (wish.better) return here ? "Here is your photo. I set its light and colors from what is in it. The sliders do more or less. Your own photo stays as it is." : "Here are your photos. Choose one, and I set its light and colors from what is in it. Your own photo stays as it is.";
   return here ? "Here is your photo, ready to change. Save it when it looks right. Your own photo stays as it is." : "Here are your photos. Choose one, and it opens ready to change. Your own photo stays as it is.";
 }
 function wordsAnswer({ words, many }, here) {

@@ -3,11 +3,13 @@
  * photo itself is never written to; what is saved is a new picture.
  * PHOTO-MANY-1: with several photos chosen, the same change can be saved for
  * all of them, one after another, into one folder.
+ * PHOTO-COLOR-1: Improve looks at the photo and moves the sliders for its light
+ * and colors; what was asked for last can be made more or less.
  * PHOTO-WORDS-1: words or the day it was taken, drawn in the frame as they
  * will be saved, and dragged to their place.
  */
 import { LOCALE } from "./language.mjs";
-import { WHOLE, filterOf, fixedName, freshLook, mirroredLook, paint, paintWords, pictureOf, pulled, sameLook, shapeRatio, shapedBox, shownWords, sides, sizeOf, turnedLook, unusedName, weight, wordsAfter, wordsFont } from "./photo-fix.mjs";
+import { TONES, WHOLE, betterLook, betterOf, betterWords, filterOf, fixedName, freshLook, halfBetter, mirroredLook, paint, paintWords, pictureOf, pulled, sameBetter, sameLook, samplesOf, shapeRatio, shapedBox, shownWords, sides, sizeOf, turnedLook, unusedName, weight, wordsAfter, wordsFont } from "./photo-fix.mjs";
 
 /** The longest side it is shown at while it is changed. */
 const SHOWN = 1600, HOLD = 30;
@@ -17,12 +19,12 @@ const SHOWN = 1600, HOLD = 30;
  * @param saveMany {folder(), add(name, bytes)} for all chosen photos at once, or null
  */
 export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone = false }) {
-  const $ = id => document.getElementById(id), layer = $("photo-crop"), frame = $("photo-crop-box"), line = $("photo-fix-line"), shapes = $("photo-shapes"), sizes = $("photo-fix-size"), kinds = $("photo-fix-type"), lean = $("photo-lean"), light = $("photo-light"), gray = $("photo-gray"), all = $("photo-fix-all"), one = $("photo-fix-save");
+  const $ = id => document.getElementById(id), layer = $("photo-crop"), frame = $("photo-crop-box"), line = $("photo-fix-line"), shapes = $("photo-shapes"), sizes = $("photo-fix-size"), kinds = $("photo-fix-type"), lean = $("photo-lean"), gray = $("photo-gray"), old = $("photo-old"), improve = $("photo-better"), tones = Object.keys(TONES).map(key => [key, $(`photo-${key}`)]), all = $("photo-fix-all"), one = $("photo-fix-save");
   const kept = new WeakMap(), past = new WeakMap(), most = phone ? 24e6 : 40e6, START = "Drag the corners to keep only a part.";
   const wordsOn = $("photo-words"), field = $("photo-words-text"), dated = $("photo-words-date"), how = $("photo-words-how"), large = $("photo-words-size"), inks = $("photo-words-ink");
   /** The day a photo was taken, in words, or nothing. What reads the file is loaded the first time it is needed. */
   const takenWords = async (file, kind) => { const { dateWords, takenOn } = await import("./photo-date.mjs"), taken = await takenOn(file); return taken && { stamp: dateWords(taken.date, LOCALE, kind === "time" && taken.time), from: taken.from }; };
-  let on = null, pull = null, due = 0, laid = null;
+  let on = null, pull = null, due = 0, laid = null, last = null;
   const own = sizes.querySelector("[data-own]"), extra = shapes.querySelector("[data-own]");
   const note = () => kept.set(on.file, { turn: on.turn, look: on.look });
   const real = () => sides(on.photo.width, on.photo.height, on.look.turn);
@@ -47,10 +49,10 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
   function tell() {
     const { look, photo } = on, want = chosen();
     for (const button of shapes.children) button.setAttribute("aria-pressed", String(button.dataset.shape === look.shape));
-    lean.value = look.lean; light.value = look.light; // Filled from the middle, where nothing is changed.
-    for (const slider of [lean, light]) { const at = (slider.value - slider.min) / (slider.max - slider.min) * 100; slider.style.setProperty("--from", `${Math.min(50, at)}%`); slider.style.setProperty("--to", `${Math.max(50, at)}%`); }
-    lean.setAttribute("aria-valuetext", `${look.lean}°`); light.setAttribute("aria-valuetext", `${look.light}%`);
-    gray.setAttribute("aria-pressed", String(look.gray));
+    lean.value = look.lean; for (const [key, slider] of tones) { slider.value = look[key]; slider.setAttribute("aria-valuetext", `${look[key]}%`); } // Filled from the middle, where nothing is changed.
+    for (const slider of [lean, ...tones.map(([, each]) => each)]) { const at = (slider.value - slider.min) / (slider.max - slider.min) * 100; slider.style.setProperty("--from", `${Math.min(50, at)}%`); slider.style.setProperty("--to", `${Math.max(50, at)}%`); }
+    lean.setAttribute("aria-valuetext", `${look.lean}°`); $("photo-color").disabled = $("photo-warm").disabled = look.gray; // Gray has no colors to make stronger or warmer.
+    gray.setAttribute("aria-pressed", String(look.gray)); old.setAttribute("aria-pressed", String(look.old)); improve.setAttribute("aria-pressed", String(!!look.better));
     const { words } = look; if (field.value !== (words?.text ?? "")) field.value = words?.text ?? ""; dated.setAttribute("aria-pressed", String(!!words?.stamp)); how.hidden = !shownWords(words);
     if (words) { large.value = words.size * 100; large.style.setProperty("--from", "0%"); large.style.setProperty("--to", `${(large.value - large.min) / (large.max - large.min) * 100}%`); for (const button of inks.children) button.setAttribute("aria-pressed", String(button.dataset.ink === words.ink)); }
     // Only a JPEG can be made to fit a number of bytes.
@@ -111,14 +113,31 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     on = { file, photo, turn, small, look, batch, many: !!wish.many, all: null, allowed: false, busy: false }; tellAll();
     own.hidden = own.disabled = true; sizes.value = ""; kinds.value = wish.type ?? (file.type === "image/png" ? "png" : "jpg");
     for (let left = wish.turn ?? 0; left > 0; left--) look = turnedLook(look);
-    if (wish.mirror) look = mirroredLook(look); if (wish.light) look = { ...look, light: Math.max(Number(light.min), Math.min(Number(light.max), look.light + wish.light)) }; if ("gray" in wish) look = { ...look, gray: !!wish.gray };
+    if (wish.mirror) look = mirroredLook(look); look = toned(look, wish); if (asked(wish)) last = { file, wish };
+    on.still = JSON.stringify(look) === JSON.stringify(on.look);
     const shape = wish.shape ?? look.shape; ownShape([...shapes.children].some(each => each !== extra && each.dataset.shape === shape) ? "" : shape); if (wish.shape) look = shaped(look, wish.shape);
     if (look.shape === "round" && !wish.type) circleKind(true);
     askedSize(wish);
     dialog.dataset.fix = "true"; layer.hidden = $("photo-fix").hidden = false; $("photo-foot").hidden = true; $("photo-fix").scrollTop = 0;
     change(look, startWords(wish, look)); watch.observe(canvas); watch.observe(stage); if (wish.words) setWords(wish.words);
     if (wish.words && !shownWords(on.look.words) && !wish.words.date && !wish.words.today) { field.scrollIntoView({ block: "nearest" }); field.focus({ preventScroll: true }); return; }
+    if (wish.tune) { const there = wish.tune === "look" ? improve : $(`photo-${wish.tune}`); there.scrollIntoView({ block: "nearest" }); there.focus({ preventScroll: true }); return; }
     (wish.lean ? lean : wish.crop || !asked(wish) ? frame : wish.many && !all.hidden ? all : one).focus({ preventScroll: true });
+  }
+  const numbers = () => betterOf(samplesOf(on.small));
+  /** The look after a wish about light and colors. */
+  function toned(look, wish) {
+    if (wish.plain) look = betterLook({ ...look, gray: false, old: false }, null);
+    if (wish.better) look = betterLook(look, numbers());
+    for (const [key, most] of Object.entries(TONES)) if (wish[key]) look = { ...look, [key]: Math.max(-most, Math.min(most, look[key] + wish[key])), ...(key === "color" && wish[key] > 0 && { gray: false }) };
+    if ("gray" in wish) look = { ...look, gray: !!wish.gray, old: false }; if (wish.old) look = { ...look, old: true, gray: false }; return look;
+  }
+  /** "A bit less", "more": about what was asked for last. Empty when that had nothing to do with light and colors. */
+  function again(by) {
+    if (!on || last?.file !== on.file) return ""; const { wish } = last, keys = Object.keys(TONES).filter(key => wish[key]), was = JSON.stringify(on.look);
+    if (!wish.better && !keys.length) return "";
+    const look = wish.better ? by > 0 ? toned(on.look, { contrast: 8, color: 12 }) : on.look.better ? halfBetter(on.look) : on.look : toned(on.look, Object.fromEntries(keys.map(key => [key, Math.round(wish[key] * by)])));
+    change(look); return JSON.stringify(look) === was ? "That is as far as it goes." : by > 0 ? "A bit more now." : "A bit less now.";
   }
   /** Is something already done to the photo, or is it only opened? */
   const asked = wish => Object.keys(wish).some(key => key !== "many");
@@ -128,6 +147,8 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     if (wish.passport) return `Passport shape, ${wish.passport}. Put the face in the middle, and check what your office asks for.`;
     if (wish.clean) return "What you save here has no place, date or camera in it.";
     if (wish.lean) return "Move Straighten until it stands straight.";
+    if (wish.better) return wish.many && !all.hidden ? "Done with this one. Save all looks at each of the others and improves it too." : betterWords(look.better);
+    if (wish.tune) return wish.tune === "look" ? "Try Improve, Black and white or Old photo." : "Move the slider until it looks right.";
     const { size } = wish, [way, number] = Object.entries(size ?? {})[0] ?? [];
     if (way) { const [w, h] = sizeOf(on.photo.width, on.photo.height, look, {}, most); if (number > (way === "wide" ? w : way === "high" ? h : Math.max(w, h))) return "The photo is smaller than that, so it keeps its size."; }
     if (wish.many && !all.hidden && !wish.crop) return asked(wish) ? "Done with this one. Save all does the same to the rest." : START;
@@ -180,11 +201,13 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
   shapes.addEventListener("click", event => { const shape = event.target.closest("button")?.dataset.shape; if (!shape || !on || on.busy) return; circleKind(shape === "round"); change(shape === "free" ? { ...on.look, shape } : shaped(on.look, shape), shape === "round" ? startWords({ shape }) : START); });
   $("photo-fix-turn").addEventListener("click", () => { if (on) change(turnedLook(on.look)); });
   $("photo-fix-mirror").addEventListener("click", () => { if (on) change(mirroredLook(on.look)); });
-  gray.addEventListener("click", () => { if (on) change({ ...on.look, gray: !on.look.gray }); });
+  gray.addEventListener("click", () => { if (on) change(toned(on.look, { gray: !on.look.gray })); });
+  old.addEventListener("click", () => { if (on) change(on.look.old ? { ...on.look, old: false } : toned(on.look, { old: true })); });
+  improve.addEventListener("click", () => { if (!on || on.busy) return; if (on.look.better) { change(betterLook(on.look, null)); return; } const look = toned(on.look, { better: true }); last = { file: on.file, wish: { better: true } }; change(look, betterWords(look.better)); });
   // One move of a slider is one step back.
-  let sliding = false; for (const slider of [lean, light]) slider.addEventListener("change", () => { sliding = false; }); const slide = () => { if (!sliding) mark(); sliding = true; };
+  let sliding = false; for (const slider of [lean, ...tones.map(([, each]) => each)]) slider.addEventListener("change", () => { sliding = false; }); const slide = () => { if (!sliding) mark(); sliding = true; };
   lean.addEventListener("input", () => { if (on && !on.busy) { slide(); on.look = { ...on.look, lean: Number(lean.value) }; note(); soon(); } });
-  light.addEventListener("input", () => { if (on && !on.busy) { slide(); on.look = { ...on.look, light: Number(light.value) }; note(); tell(); } });
+  for (const [key, slider] of tones) slider.addEventListener("input", () => { if (on && !on.busy) { slide(); on.look = { ...on.look, [key]: Number(slider.value) }; note(); tell(); } });
   // What is written in one go is one step back.
   let writing = false; field.addEventListener("focus", () => { writing = false; });
   field.addEventListener("input", () => { if (!on || on.busy) return; if (!writing) mark(); writing = true; on.look = { ...on.look, words: wordsAfter(on.look.words, { text: field.value, typed: true }) }; note(); tell(); });
@@ -208,7 +231,7 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
       for (const [at, file] of files.entries()) {
         if (!here() || run.stop) break;
         line.textContent = `Photo ${at + 1} of ${count}…`; let photo = null, made, undatedNow = false;
-        try { photo = file === mine.file ? mine.photo : await open(file, mine.allowed); const own = sameLook(look, mine.turn, first, file === mine.file ? mine.turn : turn(file), photo);
+        try { photo = file === mine.file ? mine.photo : await open(file, mine.allowed); let own = sameLook(look, mine.turn, first, file === mine.file ? mine.turn : turn(file), photo); if (look.better && file !== mine.file) own = sameBetter(own, betterOf(samplesOf(photo)));
           // Each photo has its own day, and none is made up.
           if (own.words?.date) { const taken = await takenWords(file, own.words.date).catch(() => null); own.words = { ...own.words, stamp: taken?.stamp ?? "" }; undatedNow = !taken; }
           made = await pictureOf(photo, own, { ...want, type, most }); }
@@ -238,9 +261,14 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     if (!on || on.busy) return false; const list = [...past.get(on.file) ?? []], now = JSON.stringify(on.look); let look = list.pop(); while (look === now) look = list.pop(); if (!look) return false;
     past.set(on.file, list); on.look = JSON.parse(look); note(); const { shape } = on.look; circleKind(shape === "round"); ownShape([...shapes.children].some(each => each !== extra && each.dataset.shape === shape) ? "" : shape); line.textContent = START; draw(); return true;
   }
-  return { start, end, undo,
+  return { start, end, undo, again,
+    /** What the line says, and whether the last wish changed nothing because a slider was at its end. */
+    get line() { return line.textContent; }, get still() { return !!on?.still; },
+    /** Whether "a bit less" can be about the light and colors of this photo. */
+    toned: file => last?.file === file && (!!last.wish.better || Object.keys(TONES).some(key => last.wish[key])),
     /** What the line says once the day of the photo has been looked for. */
     async told() { await on?.reading; return on ? line.textContent : ""; },
+    grayOn: file => !!(on?.file === file ? on : kept.get(file))?.look.gray,
     /** Whether there are words on this photo, also after the page was left. */
     wordsOn: file => !!shownWords((on?.file === file ? on : kept.get(file))?.look.words),
     get on() { return !!on; }, get small() { return !!on && Object.keys(chosen()).length > 0; } };

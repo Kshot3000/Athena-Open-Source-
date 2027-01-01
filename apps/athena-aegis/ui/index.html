@@ -2457,10 +2457,11 @@
     <div class="rec-mine" data-rec="mine" hidden><h3>Your recordings</h3><ul data-rec="list"></ul></div>
   </section>
   <section class="rec-making" data-rec="making" aria-label="Recording" hidden>
-    <p class="rec-time" data-rec="time" role="timer" translate="no">0:00</p>
-    <div class="rec-monitor">
+    <div class="rec-machine">
+      <span class="rec-reel" data-rec="offReel" aria-hidden="true"><i></i><b></b></span><span class="rec-reel" data-rec="onReel" aria-hidden="true"><i></i><b></b></span>
+      <p class="rec-time" data-rec="time" role="timer" translate="no">0:00</p>
+      <div class="rec-dial"><meter data-rec="level" min="0" max="1" low=".65" high=".94" optimum=".5" value="0" aria-label="Microphone peak"></meter><span aria-hidden="true"><i data-rec="needle"></i></span></div>
       <canvas data-rec="live" aria-hidden="true"></canvas>
-      <div class="rec-strip"><meter data-rec="level" min="0" max="1" low=".65" high=".94" optimum=".5" value="0" aria-label="Microphone peak"></meter></div>
       <small data-rec="warning" role="status"></small>
     </div>
     <ul class="rec-lines" data-rec="lines" tabindex="0" aria-label="What you said"></ul>
@@ -2469,10 +2470,11 @@
   </section>
   <section class="rec-one" data-rec="one" aria-label="One recording" hidden>
     <div class="rec-head"><input data-rec="name" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Name of the recording" translate="no"><p data-rec="when" translate="no"></p></div>
-    <div class="rec-sound" data-rec="playing">
+    <div class="rec-sound rec-machine" data-rec="playing">
+      <span class="rec-reel" data-rec="fromReel" aria-hidden="true"><i></i><b></b></span><span class="rec-reel" data-rec="toReel" aria-hidden="true"><i></i><b></b></span>
       <div class="rec-wave" data-rec="wave" role="img" aria-label="The sound of the recording"></div>
       <progress class="rec-cleaning" data-rec="cleaning" max="1" value="0" aria-label="Taking the noise out" hidden></progress>
-      <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" title="Speed">1×</button></div>
+      <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><div class="rec-keys"><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" title="Speed">1×</button></div></div>
       <div class="rec-cutting" data-rec="cutting" hidden><p>Drag the ends of the golden part, or press these while it plays.</p><div><button type="button" data-rec="from">Starts here</button><button type="button" data-rec="to">Ends here</button><button type="button" data-rec="hear">Hear this part</button><b data-rec="picked" translate="no"></b></div><div><button type="button" class="rec-gold" data-rec="out">Cut it out</button><button type="button" data-rec="only">Keep only this</button><button type="button" data-rec="leave">Cancel</button></div></div>
     </div>
     <div class="rec-said"><ul data-rec="words" tabindex="0" aria-label="What was said"></ul><p data-rec="wordsay"></p></div>
@@ -3561,10 +3563,19 @@
     <div class="photos-chips">
       <button type="button" id="photo-fix-turn">Turn</button>
       <button type="button" id="photo-fix-mirror">Mirror</button>
-      <button type="button" id="photo-gray" aria-pressed="false">Black and white</button>
     </div>
     <label class="photos-slide"><span>Straighten</span><input type="range" id="photo-lean" min="-20" max="20" step="0.5" value="0"></label>
-    <label class="photos-slide"><span>Brightness</span><input type="range" id="photo-light" min="-60" max="60" step="1" value="0"></label>
+    <div class="photos-chips" role="group" aria-label="Light and colors">
+      <button type="button" id="photo-better" aria-pressed="false">Improve</button>
+      <button type="button" id="photo-gray" aria-pressed="false">Black and white</button>
+      <button type="button" id="photo-old" aria-pressed="false">Old photo</button>
+    </div>
+    <div class="photos-tones">
+      <label class="photos-slide"><span>Brightness</span><input type="range" id="photo-light" min="-60" max="60" step="1" value="0"></label>
+      <label class="photos-slide"><span>Contrast</span><input type="range" id="photo-contrast" min="-60" max="60" step="1" value="0"></label>
+      <label class="photos-slide"><span>Color</span><input type="range" id="photo-color" min="-100" max="100" step="1" value="0"></label>
+      <label class="photos-slide"><span>Warmth</span><input type="range" id="photo-warm" min="-60" max="60" step="1" value="0"></label>
+    </div>
     <div class="photos-write">
       <input id="photo-words-text" type="text" maxlength="120" autocomplete="off" aria-label="Words on the photo" placeholder="Write on the photo">
       <button type="button" id="photo-words-date" aria-pressed="false">Date taken</button>
