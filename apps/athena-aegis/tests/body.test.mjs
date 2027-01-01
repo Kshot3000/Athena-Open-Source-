@@ -5,6 +5,8 @@ import { gunzipSync } from "node:zlib";
 import { LAYER_NAMES, LOOKS, STOPS, belongsTo, bodyAnswer, bodyTour, findInBody, layName, parseBodyRequest, partsOf, readBody, sizeOf } from "../ui/body-source.mjs";
 import { colourOf, layOf, lifeAt, rayMeets, seeThrough, stuffOf } from "../ui/body-scene.mjs";
 import { JOURNEYS, grainOf, journeyOf, lineOf, quizFor, quizOf } from "../ui/body-paths.mjs";
+import { PICTURES } from "../ui/body-pictures.mjs";
+import { PLACES } from "../ui/places-source.mjs";
 import { openView } from "../ui/view-tool.mjs";
 
 const at = path => new URL(path, import.meta.url), read = path => readFileSync(at(path), "utf8");
@@ -17,6 +19,10 @@ test("plain requests open the body, and everyday words keep their meaning", () =
   const app = read("../ui/app.js"); assert.ok(app.indexOf("?parseBodyRequest(") > 0 && app.indexOf("?parseBodyRequest(") < app.search(/&&parseWorldRequest\(|\?parseWorldRequest\(/), "the heart is asked for before a town");
 });
 
+test("every part and journey in the list has its picture, and they weigh little", () => {
+  assert.deepEqual([...PICTURES.ids], [...JOURNEYS, ...STOPS].map(({ id }) => id)); assert.ok(PICTURES.across * PICTURES.down >= PICTURES.ids.length); assert.ok(statSync(at("../ui/assets/body/list.webp")).size < 60_000);
+  assert.match(read("../ui/body.css"), new RegExp(`list\\.webp\\) 0 0/${PICTURES.across}00% ${PICTURES.down}00%`)); for (const { id } of PLACES) assert.ok(statSync(at(`../ui/assets/places/${id}.webp`)).size < 14_000, id);
+});
 test("the model is whole: every corner and triangle is real and close by", () => {
   assert.ok(statSync(at("../ui/vendor/body/body.bin")).size < 4e6); assert.equal(body.parts.length, 2227); assert.equal(body.indices.length, book.triangles * 3);
   const { positions: p, indices } = body; let longest = 0;

@@ -30,3 +30,5 @@ orb. It works offline and uses no language model.
 - The bundled places leave out how colour changes with the angle of view, so
   shiny things look a little flat.
 - Nobody has measured how smoothly this runs on a phone or an older PC.
+
+The three small pictures in the list (PLACES-FACES-1) are taken in the places themselves by `release/places_pictures.mjs`.

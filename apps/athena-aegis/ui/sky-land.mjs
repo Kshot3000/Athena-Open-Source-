@@ -16,15 +16,16 @@ const AIR = `uniform mat3 uTurn; uniform vec3 uSun,uMoon,uWarm; uniform float uN
   float dust(vec3 j, float light){ vec3 at=j*330.0, cell=floor(at), q=fract(cell*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yxz+33.33); q=fract((q.xxy+q.yxx)*q.zyx); float near=length(fract(at)-0.25-q*0.5); return (1.0-smoothstep(0.05,0.24,near))*step(1.0-light*0.62,q.z)*(0.25+q.x*q.x*0.9); }
   vec3 air(vec3 d, float detail){ float up=max(d.y,0.0), s=uSun.y, near=max(dot(d,uSun),0.0);
     float side=0.5+0.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5));
-    vec3 j=transpose(uTurn)*d, star=milky(j); float light=dot(star,vec3(0.33)); star*=(0.10+1.35*light)*mix(vec3(0.80,0.92,1.18),vec3(1.10,0.98,0.84),smoothstep(0.10,0.55,light)); if(detail>0.9) star=star*0.80+vec3(0.85,0.92,1.0)*dust(j,light)*(0.16+1.0*light);
-    vec3 night=mix(vec3(0.0050,0.0125,0.0260),vec3(0.0016,0.0042,0.0115),pow(up,0.40));
-    night+=vec3(0.010,0.026,0.036)*exp(-up*9.0)+vec3(0.012,0.010,0.006)*exp(-up*26.0);
-    night+=star*0.36*detail*uDeep*(1.0-uMoonlight*0.72)*smoothstep(0.01,0.34,up);
+    vec3 j=transpose(uTurn)*d, star=milky(j); float light=dot(star,vec3(0.33)); // SKY-GLOW-1: blue at its edges, gold at its heart, a breath of rose between, and its faint winter side is seen too.
+    star*=(0.30+0.34*exp(-light*9.0)+1.55*light)*mix(mix(vec3(0.52,0.84,1.62),vec3(1.16,0.88,1.06),smoothstep(0.05,0.24,light)),vec3(1.34,0.99,0.62),smoothstep(0.20,0.62,light)); if(detail>0.9) star=star*0.80+vec3(0.85,0.92,1.0)*dust(j,light)*(0.16+1.0*light);
+    vec3 night=mix(vec3(0.0070,0.0230,0.0560),vec3(0.0026,0.0074,0.0270),pow(up,0.42));
+    night+=vec3(0.010,0.046,0.066)*exp(-up*7.0)+vec3(0.030,0.040,0.026)*exp(-up*30.0);
+    night+=star*0.46*detail*uDeep*(1.0-uMoonlight*0.82)*smoothstep(0.01,0.34,up);
     float glow=max(dot(d,uMoon),0.0);
     night+=(vec3(0.012,0.022,0.038)*(0.35+0.65*exp(-up*2.0))+vec3(0.055,0.070,0.090)*pow(glow,22.0)+uWarm*0.10*pow(glow,420.0)*uDeep)*uMoonlight*(0.35+0.65*uDeep);
     vec3 high=mix(vec3(0.006,0.018,0.062),vec3(0.040,0.150,0.400),smoothstep(-0.16,0.34,s)), rim=mix(vec3(0.020,0.046,0.100),vec3(0.330,0.520,0.700),smoothstep(-0.10,0.30,s));
     vec3 day=mix(rim,high,pow(up,0.46))*mix(0.42,1.0,smoothstep(0.02,0.40,s)); float dusk=smoothstep(-0.30,-0.04,s)*(1.0-smoothstep(0.03,0.34,s));
-    day+=dusk*(vec3(0.92,0.33,0.065)*exp(-up*13.0)*side*side*side*side+vec3(0.52,0.20,0.12)*exp(-up*5.0)*side*side*0.50+vec3(0.20,0.085,0.15)*exp(-((up-0.15)/0.11)*((up-0.15)/0.11))*(1.0-side*0.6));
+    day+=dusk*(vec3(1.18,0.42,0.080)*exp(-up*13.0)*side*side*side*side+vec3(0.52,0.20,0.12)*exp(-up*5.0)*side*side*0.50+vec3(0.20,0.085,0.15)*exp(-((up-0.15)/0.11)*((up-0.15)/0.11))*(1.0-side*0.6));
     vec3 c=mix(day*smoothstep(-0.30,0.10,s),night,uNight);
     c+=uWarm*uWarm*(pow(near,60.0)*0.13+pow(near,900.0)*0.50)*smoothstep(-0.05,0.03,s); return c*uFilter; }`;
 const DITHER = "c+=(hash(gl_FragCoord.xy)-0.5)/900.0; gl_FragColor=vec4(max(c,0.0),1.0);";
@@ -62,6 +63,8 @@ export function createLand(T, uniforms, { phone }) {
           for(int k=0;k<2;k++){ vec3 lamp=k==0?uMoon:uSun; float power=k==0?uMoonlight*dark:smoothstep(-0.02,0.06,uSun.y)*(1.0-dark); if(power<0.004||lamp.y<-0.02) continue;
             vec3 h=normalize(lamp-d); vec2 slope=h.xz/max(h.y,0.02); float path=exp(-dot(slope,slope)/0.0105), spark=exp(-dot(slope+g*1.9,slope+g*1.9)/0.0016);
             c+=uWarm*power*(path*0.16*(0.35+0.65*(1.0-near))+spark*0.75*near+path*spark*0.6)*(k==0?0.75:0.95)*uFilter; } }
+        // The lamps of each temple lie on the water before it.
+        if(e<0.0) for(int k=0;k<2;k++){ float turn=k==0?3.62:0.42; vec2 axis=vec2(sin(turn),-cos(turn)); if(dot(ring,axis)<0.80) continue; float x=asin(clamp(ring.x*axis.y-ring.y*axis.x,-1.0,1.0)), deep_=clamp(-e-0.046,0.0,1.0), wave=noise(vec2(x*60.0,1.0/(0.02-e)*1.6+uTime*0.7)); c+=vec3(1.0,0.46,0.13)*dark*exp(-x*x/(0.0016+deep_*0.010))*exp(-deep_*7.5)*smoothstep(0.0,0.006,deep_)*(0.10+0.42*wave*wave); }
         // Mountains across the water, in two ranges, paler with distance.
         float from=noise(ring*1.7+3.0), one=ridge(ring*5.2+11.0), two=ridge(ring*8.7+2.0);
         float far_=0.062*one*smoothstep(0.36,0.66,from)-0.0016, mid=0.044*two*smoothstep(0.50,0.74,noise(ring*2.3+17.0))-0.0022;
@@ -69,6 +72,8 @@ export function createLand(T, uniforms, { phone }) {
         float shade=0.75+0.5*noise(vec2(atan(ring.x,ring.y)*90.0,e*260.0));
         float on=smoothstep(far_+w,far_-w,e)*step(-0.0004,e); c=mix(c,mix(rock+moonlit,rim,mix(0.42,0.60,sunlit)-e*3.0),on); cover=max(cover,on);
         on=smoothstep(mid+w,mid-w,e)*step(-0.0004,e); c=mix(c,mix(rock*shade+moonlit*shade,rim,0.20),on); cover=max(cover,on);
+        // A breath of mist lies where the mountains meet the sea.
+        { float off=(e-0.0015)/0.0085, mist=exp(-off*off)*(0.45+0.55*noise(vec2(atan(ring.x,ring.y)*7.0+uTime*0.004,2.0))); c=mix(c,rim*1.35+vec3(0.004,0.012,0.018)*dark,mist*0.50*cover); }
         // Two headlands close by, each with its temple.
         for(int k=0;k<2;k++){ float turn=k==0?3.62:0.42; vec2 axis=vec2(sin(turn),-cos(turn)); float along=dot(ring,axis); if(along<0.80) continue; float x=asin(clamp(ring.x*axis.y-ring.y*axis.x,-1.0,1.0))*(k==0?-1.0:1.0);
           float wide=x<0.0?0.34:0.21, rise=1.0-smoothstep(0.060,wide,abs(x)); float crag=noise(vec2(x*46.0,3.0))*0.0045+noise(vec2(x*140.0,9.0))*0.0018;

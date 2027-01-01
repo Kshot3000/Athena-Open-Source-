@@ -75,11 +75,11 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     vertexShader: `attribute vec3 tint; attribute vec2 glow; varying vec3 vTint; varying float vLit; uniform mat3 uTurn; uniform float uTime,uNight,uZoom,uPixel,uMoonlight;
       void main(){ vec3 d=uTurn*position; float power=pow(2.512,-glow.x*0.62); float low=1.0-smoothstep(0.0,0.5,d.y);
         float shimmer=1.0+sin(uTime*(3.0+glow.y*5.0)+glow.y*60.0)*(0.05+0.24*low);
-        vTint=mix(tint,tint*tint,0.55); vLit=clamp(0.46+power*1.9,0.0,3.2)*shimmer*uNight*smoothstep(-0.01,0.10,d.y)*mix(1.0,smoothstep(6.5,2.0,glow.x),uMoonlight*0.6);
-        gl_PointSize=clamp(2.3+power*11.0,2.3,20.0)*uPixel*min(sqrt(uZoom),1.8); ${sea ? "vLit*=0.30*smoothstep(2.6,0.4,glow.x)*(0.55+0.45*sin(uTime*2.1+glow.y*90.0)); gl_PointSize*=2.6; if(glow.x>2.6)d.y=-1.0; d.y=-d.y; if(d.y>-0.02)d.y=1.0;" : ""}
+        vTint=mix(tint,tint*tint*tint,0.60); vLit=clamp(0.62+power*2.1,0.0,3.4)*shimmer*uNight*smoothstep(-0.01,0.10,d.y)*mix(1.0,smoothstep(6.5,2.0,glow.x),uMoonlight*0.6);
+        gl_PointSize=clamp(2.5+power*15.0,2.5,34.0)*uPixel*min(sqrt(uZoom),1.8); ${sea ? "vLit*=0.30*smoothstep(2.6,0.4,glow.x)*(0.55+0.45*sin(uTime*2.1+glow.y*90.0)); gl_PointSize*=2.6; if(glow.x>2.6)d.y=-1.0; d.y=-d.y; if(d.y>-0.02)d.y=1.0;" : ""}
         gl_Position=projectionMatrix*viewMatrix*vec4(d*1000.0,1.0); if(${sea ? "d.y>0.0" : "d.y<-0.02"})gl_Position=vec4(2.0,2.0,2.0,1.0); }`,
     fragmentShader: `varying vec3 vTint; varying float vLit; void main(){ vec2 p=gl_PointCoord-0.5; ${sea ? "p.x*=3.4;" : ""} float r=length(p); if(r>0.5)discard;
-        float core=smoothstep(0.24,0.0,r), halo=pow(1.0-r*2.0,3.0); gl_FragColor=vec4(mix(vTint,vec3(1.0),core*0.45)*(core*1.25+halo*0.55)*vLit,1.0); }` }));
+        float core=smoothstep(0.20,0.0,r), halo=pow(1.0-r*2.0,3.4); gl_FragColor=vec4((mix(vTint,vec3(1.0),core*0.55)*core*1.35+vTint*halo*0.60)*vLit,1.0); }` }));
     points.frustumCulled = false; points.renderOrder = sea ? 6 : 2; scene.add(points); };
   pointsOf(false); if (!phone) pointsOf(true);
 
@@ -115,6 +115,18 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   // The same worlds as discs, for coming close, and the land over it all.
   const glass = createGlass(T, scene, { phone, changed: () => { dirty = true; }, shared: uniforms });
   add(createLand(T, uniforms, { phone }), 5);
+
+  // SKY-GLOW-1: now and then a shooting star, for half a second and never twice in one place. Scenery, like the sea: it says nothing about showers.
+  const meteor = phone ? null : add(new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ uniforms: { uLit: { value: 0 } }, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, side: 2,
+    vertexShader: "varying vec2 vAt; void main(){ vAt=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: "varying vec2 vAt; uniform float uLit; void main(){ float side=1.0-abs(vAt.y-0.5)*2.0, tail=vAt.x*vAt.x; gl_FragColor=vec4(mix(vec3(0.35,0.70,1.0),vec3(1.0),tail)*tail*side*(1.0-smoothstep(0.985,1.0,vAt.x))*uLit,1.0); }" })), 3);
+  let falling = null, nextFall = 7;
+  function shoot(dt, moving) {
+    if (!meteor) return; const fit = moving && uniforms.uNight.value > 0.8 && fov > 32 && !target; nextFall -= dt; if (!falling && fit && nextFall < 0) { const az = (yaw + (Math.random() - 0.5) * fov * 0.9) * RAD, alt = Math.min(80, Math.max(24, pitch + (Math.random() - 0.1) * fov * 0.35)) * RAD; falling = { age: 0, at: new T.Vector3(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)).multiplyScalar(960), lean: -(0.35 + Math.random() * 0.8) * (Math.random() < 0.5 ? 1 : -1) + (Math.random() < 0.5 ? Math.PI : 0) }; nextFall = 16 + Math.random() * 26; }
+    if (falling) { falling.age += dt / 0.62; if (falling.age >= 1 || !moving) falling = null; }
+    meteor.visible = !!falling; if (!falling) return; const { age, at, lean } = falling, down = Math.sin(lean) > 0 ? lean + Math.PI : lean;
+    meteor.position.copy(at); meteor.lookAt(0, 0, 0); meteor.rotateZ(down); meteor.scale.set(90 + 190 * Math.sin(Math.PI * Math.min(1, age * 1.2)), 8, 1); meteor.translateX(age * 320); meteor.material.uniforms.uLit.value = 3.4 * Math.sin(Math.PI * Math.min(1, age * 1.05)) * Math.min(1, age * 8);
+  }
 
   // --- State and camera
   let sky = null, target = null, figuresOn = true, yaw = 180, pitch = 28, fov = 74, goal = { yaw: 180, pitch: 28, fov: 74 }, live = false, last = 0, dirty = true, drag = null, moved = 0, pinch = 0, drawIn = 1;
@@ -225,7 +237,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     const most = moving ? Math.max(1e-6, Math.min(1, fov * 2.2 * dt / Math.max(1e-6, away * ease))) : 1; yaw += dx * ease * most; pitch += dy * ease * most;
     const wanted = moving ? Math.min(widest(), Math.max(goal.fov, away * 1.5)) : goal.fov; fov *= Math.exp(Math.log(wanted / fov) * ease);
     drawIn = moving ? Math.min(1, drawIn + dt / 1.8) : 1; uniforms.uDraw.value = drawIn;
-    if (moving) uniforms.uTime.value += dt;
+    if (moving) uniforms.uTime.value += dt; shoot(dt, moving);
     uniforms.uVoice.value += (level - uniforms.uVoice.value) * (moving ? 0.25 : 1);
     uniforms.uZoom.value = 74 / fov;
     uniforms.uDeep.value = Math.min(1, Math.max(0, (fov - 1.5) / 14)); uniforms.uFrame.value.set(canvas.clientWidth, canvas.clientHeight).multiplyScalar(renderer.getPixelRatio() / 2);
