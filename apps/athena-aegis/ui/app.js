@@ -6308,7 +6308,7 @@ async function viewNext(asked,t,options,draft){
   }
   if(last.source==="pdf"){
     const count=pdfView.pages.length,wish=pagesNext(content,{count,at:count===1?0:-1});if(wish)return tell(count||wish.do==="add"?pdfView.said(wish):(pdfView.open(),"There is no PDF open yet. Choose one first."));
-    const more=count?pdfFollow(content):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures)$/.test(more.task)?pdfPagesIn(content):[],on});return true;
+    const more=count?pdfFollow(content):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures|hide)$/.test(more.task)?pdfPagesIn(content):[],on});return true;
   }
   if(last.source==="scan"){const count=scanView.count,look=scanLook(content),more=scanExtra(content),wish=look?{look}:more?{do:more}:pagesNext(content,{count,at:scanView.at});return !!wish&&tell(scanView.said(wish));}
   if(last.source==="writer"){const wish=writerNext(content);return !!wish&&tell(await writer.said(wish));}
@@ -6621,7 +6621,7 @@ async function sendMessage(options={}){
   const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
   if(lawRequest){const lt=current();if(lt&&await handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
-  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
+  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures|hide)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
   const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
   if(scanRequest){const st=current();if(st){const file=scanRequest.here?photoFile(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}

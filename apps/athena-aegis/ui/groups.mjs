@@ -56,7 +56,7 @@ export const FIRST = Object.freeze(["nav-world", "nav-solar", "nav-body", "nav-s
 export const WORDS = Object.freeze({
   "nav-law": "legal lawyer attorney rights court case contract lease landlord tenant sue lawsuit statute constitution letter police arrest divorce will debt",
   "nav-markets": "stock stocks share shares crypto cryptocurrency bitcoin ethereum coin price chart candles trading technical analysis rsi macd watchlist invest nasdaq dow finance",
-  "nav-pdf": "pdf convert word compress smaller shrink reduce size combine merge join sign signature fill form contract lease split rotate reorder pages picture image jpg jpeg png watermark draft stamp scan document",
+  "nav-pdf": "pdf redact redaction black out blackout censor hide private convert word compress smaller shrink reduce size combine merge join sign signature fill form contract lease split rotate reorder pages picture image jpg jpeg png watermark draft stamp scan document",
   "nav-writer": "word processor docx doc document documents letter letters write writing text editor edit page pages microsoft office google docs type essay report",
   "nav-sheet": "spreadsheet spreadsheets excel xlsx csv sheet table workbook cells rows columns formula formulas sum average budget numbers google sheets calc accounting timesheet",
   "nav-scan": "scan scanner scanning paper papers document documents letter receipt form bill invoice homework photo camera straighten crop flatten shadow pdf copy digitize",
