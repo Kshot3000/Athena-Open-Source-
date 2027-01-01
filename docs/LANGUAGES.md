@@ -48,6 +48,14 @@ The translations were made by an AI. No native speaker has read them yet; correc
 - **How:** `ui/say-abroad.mjs` turns the ask into the English one the tools read, with the owner's own words kept letter for letter. `ui/answer-abroad.mjs` has a form of each answer in each language (typed gaps: a day, a clock, money, a sky), used before the packs. A new answer needs a line in `RULES` there, or a line in the packs.
 - Not yet: "how do you say X in Japanese" asked in another language, moving a thing between lists, and two asks in one sentence. They go to her model.
 
+- **Polite or familiar** (VOUS-ASK-1): "ajoutez", "ponga", "aggiunga", "fügen Sie" and "can you add …" in all five languages reach the same tools as "ajoute" and "pon". `ui/polite-asks.mjs` turns the beginning of an ask into its familiar form before the readers look.
+
+## One way of speaking (VOUS-1)
+
+French says **vous** on every page, in her answers and in the examples to say. Only what is told to a child (Kids' corner, Coding blocks) says "tu". German says du, Spanish tú, Italian tu, Portuguese você. `tests/vous-asks.test.mjs` names a French text that slips back.
+
+French also puts a space before ? ! : ; » and %. `french` in `ui/language.mjs` makes it one that never breaks, so no line begins with a lone "?" (LINE-END-1).
+
 ## How it works
 
 - `ui/lang/<code>.mjs` maps each English text to its translation. `{}` is a gap for a name or number.

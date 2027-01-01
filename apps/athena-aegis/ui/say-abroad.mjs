@@ -11,6 +11,7 @@
  * reminders in reminder-tongues.mjs, and groups are cut from the owner's text.
  */
 import { kept } from "./kept-pattern.mjs";
+import { familiar } from "./polite-asks.mjs";
 import { clockAlone, fold, momentInEnglish, timeAndThing } from "./reminder-tongues.mjs";
 
 const flat = text => String(text ?? "").normalize("NFC").replace(/[’´`]/g, "'").replace(/\s+/g, " ").trim();
@@ -201,6 +202,8 @@ function listName(code, g) {
 }
 const unit = text => UNITS.get(text), one = text => /^\d/.test(text) ? numberHere(text) : "1";
 
+// "Zeig mir den Kalender", with no day, is for the page itself.
+const SHOW_IT = /^(?:zeig|montre|affiche|muestra|ensena|mostra|mostre|apri|fammi vedere)/;
 /** What is built from what was heard. `g` holds the groups in the owner's letters, `f` the same folded. */
 const BUILD = {
   spent: (g, f) => `I spent ${numberHere(g.a)} ${MONEY.get(f.money)} on ${g.what}`, total: (g, f) => `how much have I spent ${f.span ? SPAN.find(([shape]) => shape.test(f.span))?.[1] ?? "this month" : "this month"}`,
@@ -217,7 +220,7 @@ const BUILD = {
   until: (g, f, code) => { const day = dayNamed(code, g.day); return day && `how many days until ${day}`; }, feast: (g, f) => { const day = FEASTS.get(f.day) ?? FEASTS.get(f.day.replace(/^(?:la |le |el |il |o |a )/, "")); return day ? `when is ${day}` : ""; },
   coin: () => "flip a coin", die: (g, f) => f.a ? `roll ${COUNT.get(f.a) ?? f.a} dice` : "roll a dice", watch: () => "start the stopwatch", halt: () => "stop the stopwatch", music: () => "play music", hush: () => "stop the music",
   news: () => "what's happening in the world", can: () => "what can you do",
-  day: (g, f, code) => { const when = [g.front, g.when].filter(Boolean).join(" ").trim(), at = when ? dayAndTown(code, when) : ""; return at === null || / in /.test(at ?? "") ? "" : !when && !new RegExp("kalender|calend|agenda|termine|impegni").test(f[0]) ? "" : `what's on my calendar${at || " today"}`; },
+  day: (g, f, code) => { const when = [g.front, g.when].filter(Boolean).join(" ").trim(), at = when ? dayAndTown(code, when) : ""; return at === null || / in /.test(at ?? "") ? "" : !when && !new RegExp("kalender|calend|agenda|termine|impegni").test(f[0]) || !when && SHOW_IT.test(f[0]) ? "" : `what's on my calendar${at || " today"}`; },
 };
 const sky = (ask, g, code) => { const at = dayAndTown(code, [g.front, g.rest].filter(Boolean).join(" ")); return at === null ? "" : `${ask}${at}`; };
 // The calendar before the lists and the notes: "pon dentista el viernes en el calendario".
@@ -236,15 +239,16 @@ function everyTime(code, own, P) {
 }
 
 /** The words of an ask without "hola", "bitte" and the marks around it. */
-function bare(text, P) {
+function bare(text, P, code) {
   let own = flat(text).replace(/^[¿¡\s]+/, "").replace(/[?!.…\s]+$/, ""); if (own.length > 300 || fold(own).length !== own.length) return "";
-  own = own.slice(P.polite.exec(fold(own))?.[0].length ?? 0); const end = P.thanks.exec(fold(own)); if (end?.index > 0) own = own.slice(0, end.index);
+  // "Pouvez-vous", then "s'il vous plaît, ajoutez": what is polite stands before the ask, and in its verb.
+  own = familiar(own, code); own = familiar(own.slice(P.polite.exec(fold(own))?.[0].length ?? 0), code); const end = P.thanks.exec(fold(own)); if (end?.index > 0) own = own.slice(0, end.index);
   return own;
 }
 
 /** The ask in English for the tools that do it, with the owner's own words in it, or "". */
 export function inEnglish(text, code) {
-  const P = SAY[code] && patterns(code), own = P ? bare(text, P) : ""; if (!own) return "";
+  const P = SAY[code] && patterns(code), own = P ? bare(text, P, code) : ""; if (!own) return "";
   const low = fold(own), often = everyTime(code, own, P); if (often) return often;
   for (const name of ORDER) for (const shape of P[name] ?? []) {
     const hit = shape.exec(low); if (!hit) continue;
@@ -271,7 +275,7 @@ const NEXT = {
  * @param {boolean} [weather] whether the last questions were about the weather.
  */
 export function goesOn(text, code, source = "", weather = false) {
-  const L = NEXT[code], P = L && patterns(code); let own = P ? bare(text, P) : ""; if (!own || own.length > 90) return "";
+  const L = NEXT[code], P = L && patterns(code); let own = P ? bare(text, P, code) : ""; if (!own || own.length > 90) return "";
   // "Und was steht auf der Liste?" is a whole ask behind its "and".
   const behind = P.more.exec(fold(own)) && inEnglish(own.slice(own.indexOf(" ") + 1), code); if (behind) return behind; if (!source && !weather) return "";
   const exactly = shape => kept(`^(?:${shape})$`, "du").exec(fold(own)), dated = source === "reminder" || source === "routine" || source === "calendar";
