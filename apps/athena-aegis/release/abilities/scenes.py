@@ -955,6 +955,44 @@ def remind_call():
     for k, r in enumerate((.34, .58, .82)): line([(.42 + r * math.cos(math.radians(a)), -.1, .62 + r * math.sin(math.radians(a))) for a in range(-62, 3, 6)], .034, WARM if k < 2 else GOLD, taper=[.3] + [1] * 9 + [.3])
 
 
+# What Athena's memory shows: her owl, and a thing for each of the three ideas. Kept beside the shelves.
+@scene
+def memory_owl():
+    stage(eye=(0, -8.8, 1.9), look=(0, 0, .98)); blue = paint("#1c55c4", .16, 1, .20); deep = paint("#123a8c", .22, .9, .14); pale = paint("#cfe2ff", .35, .7, .16)
+    things = [ball(1, blue, (0, 0, .74), (.60, .52, .72)), ball(1, blue, (0, -.02, 1.42), (.56, .47, .44)), ball(1, pale, (0, -.20, .68), (.43, .36, .54))]
+    for row, (z, n) in enumerate(((.98, 3), (.82, 4), (.66, 5), (.50, 4), (.34, 3))):
+        for k in range(n):
+            a = math.radians((k - (n - 1) / 2) * 19); w = math.sqrt(max(0, 1 - ((z - .68) / .54) ** 2)); x, y = .43 * w * math.sin(a) * 1.05, -.20 - .365 * w * math.cos(a)
+            things.append(line([(x - .055, y, z + .045), (x, y - .012, z - .015), (x + .055, y, z + .045)], .016, GOLD))
+    for s in (-1, 1):
+        things += [disc(.235, .05, pale, (s * .215, -.44, 1.46), (90, 0, s * 10), bevel=.02), ring(.235, .030, GOLD, (s * .215, -.465, 1.46), (90, 0, s * 10)), ball(.155, paint("#ffb52e", .10, 1, .55), (s * .215, -.46, 1.46), (1, .45, 1)), ball(.092, NAVY, (s * .205, -.52, 1.46), (1, .4, 1)), ball(.030, paint("#ffffff", .1, 1, .9), (s * .205 - .035, -.556, 1.50))]
+        things.append(line([(s * .10, -.44, 1.66), (s * .30, -.36, 1.80), (s * .47, -.16, 1.98)], .070, GOLD, taper=[.35, 1, .25]))
+        things.append(group([ball(1, deep, (0, 0, 0), (.16, .40, .56))] + [line([(s * .13, -.22 + k * .15, .06 - k * .05), (s * .16, -.20 + k * .15, -.20 - k * .06), (s * .10, -.10 + k * .13, -.44 - k * .04)], .022, GOLD, taper=[.4, 1, .4]) for k in range(3)], (s * .56, .02, .80), (0, s * -12, 0)))
+        for k in (-1, 0, 1): things.append(line([(s * .22 + k * .07, -.36, .10), (s * .22 + k * .09, -.52, .12), (s * .22 + k * .10, -.60, .03)], .040, GOLD, taper=[.8, 1, .4]))
+    things.append(lathe([(0, 0), (.055, .05), (.085, .16), (0, .20)], GOLD, (0, -.52, 1.26), (14, 0, 0)))
+    group(things, (0, 0, .20)); group([plate(1.10, .80, paint("#14439a", .35, .7, .12), deep=.05, round_=.05), plate(1.02, .74, PEARL, (.02, 0, .0), deep=.13, round_=.03, edge=.01), plate(1.10, .80, paint("#14439a", .35, .7, .12), (0, -.09, 0), deep=.05, round_=.05)], (0, -.02, .11), (-90, 0, 6), 1.32)
+
+
+@scene
+def memory_name():
+    stage(); card = [plate(1.72, 1.16, paint("#1c55c4", .2, 1, .16), deep=.12, round_=.18, edge=.03), plate(1.56, .70, PEARL, (0, -.07, -.13), deep=.05, round_=.10), plate(.34, .09, NAVY, (0, -.07, .44), deep=.04, round_=.045), line([(-.58, -.11, -.16), (-.44, -.11, .06), (-.34, -.11, -.24), (-.20, -.11, .02), (-.08, -.11, -.20), (.06, -.11, -.04), (.20, -.11, -.18), (.56, -.11, -.10)], .034, NAVY)]
+    card += [line([(-.10, -.03, .48), (-.34, .02, .86), (-.30, .1, 1.24)], .030, GOLD), line([(.10, -.03, .48), (.34, .02, .86), (.30, .1, 1.24)], .030, GOLD)]; group(card, (0, 0, .72), (-6, 0, 12), 1.06)
+
+
+@scene
+def memory_answers():
+    stage()
+    def talk(w, h, m, s): return [plate(w, h, m, deep=.16, round_=h * .46, edge=.04), shape([(s * w * .26, -h * .36), (s * w * .44, -h * .84), (s * w * .06, -h * .44)], .12, m, bevel=.03)]
+    group(talk(1.42, .78, paint("#1c55c4", .16, 1, .2), -1) + [plate(.84 - .24 * k, .075, PEARL, (-.10 - .12 * k, -.10, .12 - .22 * k), deep=.03, round_=.037, edge=.01) for k in range(2)], (-.30, .15, 1.40), (0, 0, 8))
+    group(talk(1.16, .66, GOLD, 1) + [ball(.07, NAVY, (x, -.10, 0), (1, .5, 1)) for x in (-.26, 0, .26)], (.44, -.35, .62), (0, 0, -8))
+
+
+@scene
+def memory_place():
+    stage(); key = [ring(.40, .095, GOLD, (-.62, 0, 0)), rod(.085, (-.24, 0, 0), (1.02, 0, 0), GOLD, bevel=.02), ring(.10, .035, GOLD, (-.20, 0, 0), (0, 90, 0)), ball(.20, paint("#1f86ff", .05, 1, .35), (-.62, 0, 0), (1, .6, 1))]
+    key += [box((.13, .10, .34), GOLD, (.92, 0, -.20), bevel=.025), box((.13, .10, .25), GOLD, (.68, 0, -.16), bevel=.025)]; group(key, (-.10, 0, .98), (0, -34, 0), 1.12)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:

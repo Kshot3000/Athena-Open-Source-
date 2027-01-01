@@ -42,9 +42,15 @@ export function createWordsView(root, host) {
     const page = startPage(document, { picture: "words", title: "Find the right word", words: "What it means, other words for it, how it is said and what rhymes. With no internet.",
       ideas: [idea("A word for today", "", () => void show(word), word), idea("Other words for “happy”", "", () => void show("happy")), idea("The opposite of “brave”", "", () => void show("brave"))] });
     page.querySelector(".start-idea em").translate = false; ui.start.replaceChildren(page); seatForm(ui.form, bar, ui.start);
-    // The meaning of today's word, when its file has been read.
-    const found = await host.book.find(word).catch(() => null); if (mine !== asked || !found) return;
-    const line = make("small", "", found.parts[0].s[0].d); line.translate = false; page.querySelector(".start-idea em").after(line);
+    // Each card shows a little of what it opens, when the word's file has been read.
+    const read = each => host.book.find(each).then(found => found?.parts[0].s[0], () => null), cards = [...page.querySelectorAll(".start-idea")];
+    const fill = (card, ...lines) => { if (mine === asked) (card.querySelector("strong, b")?.parentNode ?? card).append(...lines.map(([tag, text]) => { const line = make(tag, "", text); line.translate = false; return line; })); };
+    const near = (sense, each, kind) => starsAround(each, sense, true).filter(star => star.kind === kind).map(star => star.word);
+    await Promise.all([
+      read(word).then(sense => { if (sense) fill(cards[0], ["small", sense.d]); }),
+      read("happy").then(sense => { if (sense) fill(cards[1], ["em", near(sense, "happy", "like").slice(0, 3).join(", ")], ["small", sense.d]); }),
+      read("brave").then(async sense => { const [far] = sense ? near(sense, "brave", "against") : [], meaning = far && await read(far); if (meaning) fill(cards[2], ["em", far], ["small", meaning.d]); }),
+    ]);
   }
 
   function drawMap(word, sense) {

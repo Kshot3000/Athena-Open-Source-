@@ -67,12 +67,12 @@ test("everything that Keep track writes down has its own small 3D thing", async 
   for (const kind of TRACKED) { assert.ok(statSync(at(`ui/assets/track/${kind}.webp`)).size < 28_000, kind); assert.match(scenes, new RegExp(`def track_${kind}\\(`), kind); }
 });
 
-test("every shelf of a shopping list has a 3D thing of its own, and Reminders a bell and two more", () => {
-  const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves"));
-  assert.equal(names.length, AISLES.length + 1); assert.deepEqual(there.map(file => file.replace(".webp", "")).sort(), [...names, "remind-bell", "remind-break", "remind-call"].sort());
+test("every shelf of a shopping list has a 3D thing of its own, Reminders a bell and two more, Memory an owl and three", () => {
+  const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves")), windows = ["remind-bell", "remind-break", "remind-call", "memory-owl", "memory-name", "memory-answers", "memory-place"];
+  assert.equal(names.length, AISLES.length + 1); assert.deepEqual(there.map(file => file.replace(".webp", "")).sort(), [...names, ...windows].sort());
   for (const name of names) { assert.ok(css.includes(`[data-thing=${name}] {--thing:url("./assets/shelves/${name}.webp")}`), name); assert.match(scenes, new RegExp(`\\ndef shelf_${name}\\(`), name); }
-  for (const name of ["bell", "break", "call"]) { assert.ok(read("ui/dialogs.css").includes(`./assets/shelves/remind-${name}.webp`), name); assert.match(scenes, new RegExp(`\\ndef remind_${name}\\(`), name); }
-  for (const file of there) assert.ok(statSync(at(`ui/assets/shelves/${file}`)).size < 15_000, file);
+  for (const name of windows) { assert.ok(read("ui/dialogs.css").includes(`./assets/shelves/${name}.webp`), name); assert.match(scenes, new RegExp(`\\ndef ${name.replace("-", "_")}\\(`), name); }
+  for (const file of there) assert.ok(statSync(at(`ui/assets/shelves/${file}`)).size < (file === "memory-owl.webp" ? 34_000 : 15_000), file);
 });
 
 test("the figure of Workouts and the Rep counter stands on the one marble podium, whole, and the ring runs in its stone", () => {

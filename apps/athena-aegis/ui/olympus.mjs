@@ -505,13 +505,21 @@ export function createOlympus(root, host) {
     sync();
   }
 
+  // FIND-3D-1: a tool shows its own picture, as its card does (release/abilities/pack.py), and everything else its sign on a small plate.
+  const pictured = new Set(ORB_GROUPS.flatMap(({ abilities }) => abilities));
+  function thumbOf(target) {
+    const look = make("span", "oly-look"); look.setAttribute("aria-hidden", "true");
+    if (pictured.has(target)) look.append(Object.assign(make("img", ""), { alt: "", loading: "lazy", decoding: "async", width: 168, height: 105, src: `./assets/abilities/small/${target.slice(4)}.webp` }));
+    else look.append(make("i", "oly-glyph"));
+    return look;
+  }
+
   function build(asks) {
     rows.clear();
     const lines = found.map(({ entity, said }) => {
       const row = make("li"), pick = action("", () => activate(entity.id), "oly-row");
       dress(pick, entity);
-      const mark = make("i", "oly-glyph"), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
-      mark.setAttribute("aria-hidden", "true");
+      const mark = thumbOf(entity.ref.app?.target), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
       // What the owner wrote or named keeps its own words.
       if (OWN.has(entity.type)) name.translate = false;
       if (entity.type === "session") line.translate = false;
@@ -524,9 +532,9 @@ export function createOlympus(root, host) {
     });
     if (asks) {
       // Nothing is a dead end: whatever was typed can also go to her.
-      const row = make("li"), pick = action("", () => { const problem = host.askFound(asks); if (problem) say(problem); else { search.value = ""; openFind(false, false); render(); } }, "oly-row oly-to-her"), mark = make("i", "oly-glyph"), copy = make("span", "oly-copy"), words = make("small", "", asks);
+      const row = make("li"), pick = action("", () => { const problem = host.askFound(asks); if (problem) say(problem); else { search.value = ""; openFind(false, false); render(); } }, "oly-row oly-to-her"), mark = thumbOf(), copy = make("span", "oly-copy"), words = make("small", "", asks);
       pick.dataset.type = "say"; pick.dataset.entity = ASKS;
-      mark.setAttribute("aria-hidden", "true"); words.translate = false;
+      words.translate = false;
       copy.append(make("strong", "", "Ask Athena"), words);
       pick.append(mark, copy);
       rows.set(ASKS, pick);
