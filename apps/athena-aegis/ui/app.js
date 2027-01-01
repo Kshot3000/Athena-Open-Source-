@@ -45,7 +45,7 @@ import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { MEMORY_LIMITS, looksSecret, normaliseNote, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, planForgetNotes, NOTHING_TO_KEEP } from "./athena-memory.mjs";
+import { MEMORY_LIMITS, notesBack, looksSecret, normaliseNote, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, planForgetNotes, NOTHING_TO_KEEP } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryView } from "./memory-view.mjs";
@@ -487,6 +487,11 @@ function forgetInChats(ids){
   state.statements=state.statements.filter(s=>!state.earlier.aside.has(s.threadId));
   saveEarlier();syncMeaning();
   return known.length;
+}
+/** The chats that are set aside, as they were before a note was forgotten. */
+function setAside(ids){
+  if(ids.length===state.earlier.aside.size)return;
+  state.earlier.aside=new Set(ids);saveEarlier();syncMeaning(0);
 }
 function saveEarlier(){
   // Ids of chats that no longer exist mean nothing; but an unread store may still hold them.
@@ -2960,7 +2965,11 @@ function renderBrief(brief,review=0){
   box.append(go,dismiss);
 }
 const memoryView=createMemoryView($,{notes:()=>state.memory,locale:LOCALE,
-  forget(note){state.memory=state.memory.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();},
+  forget(note){
+    const was=state.memory,aside=[...state.earlier.aside];
+    state.memory=was.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();
+    return ()=>{state.memory=notesBack(was.filter(n=>n===note||state.memory.includes(n)),state.memory);setAside(aside);persistMemory();};
+  },
   change(note,words){
     const plan=replaceNote(state.memory,note,words,{findings:screenInput(words)});
     if(plan.ok&&plan.reason!=="same"){state.memory=plan.notes;persistMemory();}
@@ -3217,7 +3226,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   let reply,kept,shown,asks;const before={notes:state.memory,aside:[...state.earlier?.aside??[]]};
   if(command.action==="undo"){
     const was=noteBefore.get(t.messages.at(-1)),now=new Set(was.notes),gone=state.memory.filter(n=>!now.has(n)),back=was.notes.filter(n=>!state.memory.includes(n)),quoted=list=>list.length>3?`${list.length} notes`:list.map(n=>`“${n.text.replace(/\.$/,"")}”`).join(" and ");
-    state.memory=was.notes;if(was.aside.length!==state.earlier.aside.size){state.earlier.aside=new Set(was.aside);saveEarlier();syncMeaning(0);}
+    state.memory=notesBack(was.notes,state.memory);setAside(was.aside);
     reply=back.length&&gone.length?`It says again: ${quoted(back)}.`:back.length?`I have it back: ${quoted(back)}.`:`Taken out again: ${quoted(gone)}.`;
   }else if(command.action==="find"){
     const found=findNotes(state.memory,command,{score,said:state.statements});
@@ -5551,7 +5560,7 @@ const programsView=pageLater(()=>import("./programs-view.mjs"),({createProgramsV
 $("nav-programs").hidden=!pictures.offered();
 $("nav-programs").addEventListener("click",()=>{closeMenu();programsView.open();});
 // MOVIE-1: cut and join the owner's videos, with music and her voice.
-const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>createMovieView($("movie"),{
+const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>createMovieView($("movie"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   translate:inLanguage,offered:()=>pictures.offered(),get(){pictures.get();},
   missing:()=>movieMissing(),
   call(command,args={},seen){
@@ -6109,7 +6118,7 @@ function selectConversation(thread){
   leftChat();
   const previous=current();
   if(previous){
-    previous.draft=el.prompt.value;
+    previous.draft=el.prompt.value;if(unsent(previous))halfWritten=previous;
     previous.scrollTop=el.workspace.scrollTop;
     previous.followLatest=nearLatest();
     // "Ask anything about lease.txt" belongs to the chat that holds the file.
@@ -6124,6 +6133,17 @@ function selectConversation(thread){
   const wasOpen=body.classList.contains("menu-open");
   closeMenu();
   if(wasOpen) $("conversation").focus({preventScroll:true});
+}
+// NO-SLIP-1: words half written in a chat with nothing in it. Recent chats shows only chats
+// with something said in them, so "New chat" goes back to these instead of hiding them for good.
+let halfWritten=null;
+const unsent=t=>!!t&&!t.messages.length&&!!t.draft?.trim()&&state.threads.includes(t);
+function openNewChat(){
+  if(!state.editing)syncComposerDraft();
+  const waits=[current(),halfWritten].find(unsent);
+  if(!waits||state.pendingSend||state.busy)return newConversation();
+  if(waits!==current())selectConversation(waits);
+  el.prompt.focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
   if(state.pendingSend||state.busy){info("She is still answering. Press Stop first, then start a new chat.");return;}
@@ -7582,7 +7602,7 @@ function refreshRecap(t){
   })();
 }
 
-$("new-chat").addEventListener("click",()=>{toChat();newConversation();});
+$("new-chat").addEventListener("click",()=>{toChat();openNewChat();});
 el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();brainBack();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
@@ -7644,7 +7664,7 @@ $("drop-chats").addEventListener("click",()=>answerKeep(false));
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  toChat();newConversation();
+  toChat();openNewChat();
 });
 $("search-close").addEventListener("click",()=>el.searchDialog.close());
 el.searchQuery.addEventListener("input",renderSearch);
@@ -7823,7 +7843,7 @@ document.addEventListener("keydown",event=>{
   if(event.defaultPrevented||event.isComposing||document.querySelector("dialog:modal")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){
     if(event.key.toLowerCase()==="n"){
-      event.preventDefault();toChat();newConversation();
+      event.preventDefault();toChat();openNewChat();
     }
     if(event.key.toLowerCase()==="f"&&!state.busy){
       event.preventDefault();openSearch();
@@ -8461,7 +8481,8 @@ saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
 addEventListener("pagehide",()=>{saveLastSeen(new Date());syncComposerDraft();persistConversations();});
-newConversation(false);
+// What was half written when Athena closed stands in the Ask bar again.
+if(unsent(state.threads[0]))selectConversation(state.threads[0]);else newConversation(false);
 deliverDueReminders();
 syncReminderNotices();
 setInterval(deliverDueReminders,15000);

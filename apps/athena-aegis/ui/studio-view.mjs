@@ -12,6 +12,7 @@ import { makeFile, ready } from "./studio-files.mjs";
 import { seatForm } from "./start-page.mjs";
 import { WIKI, guessed, isFactual, subjectOf, withoutGuesses } from "./topic-source.mjs";
 import { WHOLE, drawWords, readMarks, sourceLine } from "./studio-text.mjs";
+import { undoBeside } from "./undo-line.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const USUAL_SHARES = "These are the usual shares of US households. Click any figure to make it yours.";
@@ -23,14 +24,14 @@ const plannedHere = work => { const rows = work.kind === "sheet" && work.pieces[
 export function createStudio(root, host) {
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries([...root.querySelectorAll("[data-studio]")].map(node => [node.dataset.studio, node])), bar = root.querySelector(".pulse-bar");
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-studio]")].map(node => [node.dataset.studio, node])), taken = undoBeside(ui.status), bar = root.querySelector(".pulse-bar");
   const sources = new Map();
   let works = loadWorks(host.storage()), work = null, at = 0, job = 0, busy = false, status = "", showing = false, talk = 0, talking = false, saving = false, large = false;
   /** Prices the model made up were taken out of the sheet. */
   let leftBlank = false, usual = false;
 
   const keep = () => { if (!saveWorks(works, host.storage())) say("This device would not keep your work. Save it as a file before closing.", "error"); };
-  function say(text, kind = "") { status = text; ui.status.textContent = text; ui.status.dataset.tone = kind; }
+  function say(text, kind = "") { taken.off(); status = text; ui.status.textContent = text; ui.status.dataset.tone = kind; }
   /** Drop every work. False while she is writing one. */
   function forget() { if (busy) return false; works = []; work = null; at = 0; if (root.open) render(); return true; }
   const pieces = () => work?.kind === "slides" ? work.pieces.length + 1 : work?.pieces.length ?? 0;
@@ -62,6 +63,15 @@ export function createStudio(root, host) {
   function letGo(ids) {
     const used = new Set(works.flatMap(idsOf));
     for (const id of ids) if (id && !used.has(id)) { seen.get(id)?.then(url => { if (url.startsWith("blob:")) URL.revokeObjectURL(url); }, () => {}); seen.delete(id); void (built.has(id) ? host.scenes : host.pictures).remove(id).catch(() => {}); }
+  }
+  /** NO-SLIP-1: a part that was taken out comes back with one press. Its picture is deleted once that offer is over. */
+  function takeOut(list, where) {
+    const to = work, was = at, [gone] = list.splice(where, 1), ids = [gone.id, gone.picture]; keep(); say("Taken out."); render();
+    taken.offer(() => { if (!works.includes(to)) return letGo(ids); list.splice(where, 0, gone); if (work === to) at = was; keep(); say(""); render(); }, () => letGo(ids));
+  }
+  function pictureOff(piece) {
+    const to = work, id = piece.picture; delete piece.picture; keep(); say("Taken out."); render();
+    taken.offer(() => { if (!works.includes(to) || piece.picture) return letGo([id]); piece.picture = id; keep(); say(""); render(); }, () => letGo([id]));
   }
   /** Every id that came from Blender, so its files are asked of the right place. */
   const built = new Set();
@@ -207,7 +217,7 @@ export function createStudio(root, host) {
     node.append(body);
     if (total) { const foot = make("tfoot"), tr = make("tr"); total.forEach((cell, c) => tr.append(make("td", cell.formula ? "studio-number studio-worked" : "", money(cell.value, c)))); foot.append(tr); node.append(foot); }
     wrap.append(node); paper.append(wrap);
-    if (!busy) { const row = make("div", "pulse-actions"); row.append(button("Add a row", () => { if (piece.sheet.rows.length > LIMITS.rows) return; piece.sheet.rows.push(head.map(() => "")); keep(); render(); }), button("Remove last row", () => { if (piece.sheet.rows.length > 2) { piece.sheet.rows.pop(); keep(); render(); } })); paper.append(row); }
+    if (!busy) { const row = make("div", "pulse-actions"); row.append(button("Add a row", () => { if (piece.sheet.rows.length > LIMITS.rows) return; piece.sheet.rows.push(head.map(() => "")); keep(); render(); }), button("Remove last row", () => { const { rows } = piece.sheet; if (rows.length > 2) takeOut(rows, rows.length - 1); })); paper.append(row); }
     return paper;
   }
 
@@ -261,7 +271,7 @@ export function createStudio(root, host) {
     }
     const again = button(done && !piece.film ? "Draw it again" : done ? "Make a picture of it" : "Build it", () => done || piece.words ? go(done ? false : piece.film) : void run()), film = button(piece.film && done ? "Film it again" : "Make a film of it", () => go(true)), row = wrapped("pulse-actions", again);
     again.disabled = film.disabled = busy || full; if (done) row.append(film);
-    if (work.pieces.length > 1 && !busy) row.append(button("Remove this one", () => { const [gone] = work.pieces.splice(at, 1); keep(); letGo([gone.id]); render(); }));
+    if (work.pieces.length > 1 && !busy) row.append(button("Remove this one", () => takeOut(work.pieces, at)));
     parts.push(make("h3", "", "What it is built from"), list, lookRow, shapeRow, sizeRow, row);
     if (done) {
       const save = (label, ext) => { const b = button(label, () => void store(ext)); b.disabled = busy || saving; return b; }, open = button("Open in Blender", () => { say("Opening Blender…"); void host.scenes.open(piece.id, event => say(sceneProgress(event))).then(() => say("Blender is opening with a copy of this scene. Save your own version there."), error => say(String(error?.message ?? error), "error")); }); open.disabled = busy;
@@ -289,7 +299,7 @@ export function createStudio(root, host) {
     const again = button(film ? piece.state === "done" ? "Make a new one" : "Make it" : piece.state === "done" ? "Paint a new one" : "Paint it", () => void version({ words: words.value.trim(), shape: shape.value })); again.disabled = busy || work.pieces.length >= PICTURE_LIMITS.versions && piece.state === "done";
     const row = (label, node) => { const r = make("label", "studio-row", label); r.append(node); return r; };
     parts.push(make("h3", "", "What it shows"), words, row("Shape", shape), row("Size", size), wrapped("pulse-actions", again));
-    if (work.pieces.length > 1 && !busy) again.after(button("Remove this one", () => { const [gone] = work.pieces.splice(at, 1); keep(); letGo([gone.id]); render(); }));
+    if (work.pieces.length > 1 && !busy) again.after(button("Remove this one", () => takeOut(work.pieces, at)));
     if (film) parts.push(make("p", "pulse-note", `${piece.seconds ? `Made on this device in ${tookWords(piece.seconds)}. ` : ""}Five seconds, without sound. Hands, faces and fast movement often come out wrong. The saved file keeps a note of these words and that a program made it.`));
     else parts.push(make("p", "pulse-note", `${piece.seconds ? `Painted on this device in ${tookWords(piece.seconds)}. ` : ""}Hands, faces and lettering often come out wrong. The saved file keeps a note of these words and that a program painted it.`));
     return parts;
@@ -318,7 +328,7 @@ export function createStudio(root, host) {
         const row = make("label", "studio-row", "Layout"); row.append(layout); parts.push(row);
         if (piece.state === "done" && canHoldPicture(piece) && host.pictures.offered()) {
           const line = make("div", "pulse-actions"), paintIt = button(piece.picture ? "New picture" : "Add a picture", () => void illustrate(piece)); paintIt.disabled = busy; line.append(paintIt);
-          if (piece.picture) { const off = button("Take it off", () => { const id = piece.picture; delete piece.picture; keep(); letGo([id]); render(); }); off.disabled = busy; line.append(off); }
+          if (piece.picture) { const off = button("Take it off", () => pictureOff(piece)); off.disabled = busy; line.append(off); }
           parts.push(line);
         }
         const notes = make("textarea"); notes.rows = 5; notes.maxLength = LIMITS.notes; notes.value = piece.notes ?? ""; notes.disabled = busy; notes.setAttribute("aria-label", "What to say on this slide");
@@ -327,7 +337,7 @@ export function createStudio(root, host) {
       }
       if (work.kind !== "sheet") {
         const i = work.pieces.indexOf(piece), row = make("div", "pulse-actions"), swap = by => { [work.pieces[i], work.pieces[i + by]] = [work.pieces[i + by], work.pieces[i]]; at += by; keep(); render(); };
-        const up = button("Earlier", () => swap(-1)), down = button("Later", () => swap(1)), out = button("Remove", () => { const [gone] = work.pieces.splice(i, 1); keep(); letGo([gone.picture]); render(); });
+        const up = button("Earlier", () => swap(-1)), down = button("Later", () => swap(1)), out = button("Remove", () => takeOut(work.pieces, i));
         up.disabled = busy || i === 0; down.disabled = busy || i === work.pieces.length - 1; out.disabled = busy || work.pieces.length < 2; row.append(up, down, out); parts.push(row);
       }
     }
@@ -634,7 +644,7 @@ export function createStudio(root, host) {
   ui.browse.addEventListener("click", () => { const on = root.toggleAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", String(on)); });
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", e => { if (showing) { e.preventDefault(); stopTalk(); showing = false; render(); } });
-  root.addEventListener("close", () => { stopTalk(); showing = false; });
+  root.addEventListener("close", () => { stopTalk(); showing = false; if (taken.on) say(""); });
   root.addEventListener("keydown", e => {
     if (work?.kind !== "slides" || /^(?:INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const by = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, ...(showing ? { " ": 1 } : {}) }[e.key];

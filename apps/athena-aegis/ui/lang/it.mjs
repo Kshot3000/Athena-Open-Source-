@@ -6733,6 +6733,8 @@ export default {
   "Added one thing.": "Aggiunta una cosa.",
   "Added {} things.": "Aggiunte {} cose.",
   "I can't read when that is. Choose the day and the time here, then press Add.": "Non capisco quando è. Scegli qui il giorno e l'ora, poi premi Aggiungi.",
+  "Forgotten.": "Dimenticato.",
+  "{} is off the list.": "{} non è più nell’elenco.",
   "I can't reach the internet right now.": "In questo momento non riesco a raggiungere internet.",
   "This source can't be reached right now.": "Questa fonte non è raggiungibile in questo momento.",
   "{} is not answering right now.": "{} non risponde in questo momento.",

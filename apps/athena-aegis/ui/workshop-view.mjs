@@ -26,6 +26,8 @@ export function createWorkshopView(root, host) {
   const $ = name => root.querySelector(`[data-shop="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  // NO-SLIP-1: a lot of work goes with this one, so it takes a second press, as in Long jobs.
+  const sureButton = act => { let back = 0; const node = button("Delete", () => { if (back) { clearTimeout(back); act(); return; } node.textContent = "Yes, delete it"; back = setTimeout(() => { back = 0; if (node.isConnected) node.textContent = "Delete"; }, 6000); }); return node; };
   const ui = Object.fromEntries(["form", "topic", "kind", "status", "list", "body", "close", "new"].map(name => [name, $(name)]));
   let selected = null, drawn = "", box = null, fit = null, playing = "", showCode = false, sharing = false, wanted = "", bench = null, size = "full";
   const bar = root.querySelector(".pulse-bar"), narrow = root.ownerDocument.defaultView.matchMedia("(max-width:760px)");
@@ -156,7 +158,7 @@ export function createWorkshopView(root, host) {
       if (app && ready) actions.append(button("Share as an add-on", () => { sharing = !sharing; drawn = ""; render(); }));
       if (project.versions.length) actions.append(button("Undo the last change", () => shop().undo(project.id)));
     } else if (again) actions.append(again);
-    actions.append(button("Delete", () => { endPlay(); shop().remove(project.id); select(null); }));
+    actions.append(sureButton(() => { endPlay(); shop().remove(project.id); select(null); say("Deleted."); }));
     sheet.append(actions);
     if (showCode && project.code) { const box = codeBox(project.kind, "The code"); box.write(project.code); sheet.append(box.root); }
     if (sharing && app && project.code) sheet.append(shareForm(project));

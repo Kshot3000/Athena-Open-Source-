@@ -940,6 +940,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - What Studio makes is shown as what it is (STAGE-3D-1, `make_*` in pieces.py, packed to `ui/assets/make`): a picture in
   a carved frame, a film between two curtains that draw back once when it is new, a slide on a screen, a document on
   leather. The curtains stay behind the film and never cover it. Presenting a slide fills the window, without a frame.
+- In Edit videos the clips are pictures on one film between two reels (REEL-3D-1, `make_film`, `make_reel`). The reels turn
+  only while the video is made, as far as it is. The finished video gets the Studio's curtains.
 
 ## The first minute (WELCOME-1)
 
