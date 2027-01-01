@@ -209,7 +209,7 @@ export function createStudio(root, host) {
     paper.append(title);
     if (piece.state !== "done") { paper.append(waiting(piece)); return paper; }
     const { head, cells, total } = sheetCells(piece.sheet), signs = moneySigns(piece.sheet), money = (value, c) => typeof value === "number" && signs[c] ? `${value < 0 ? "-" : ""}${signs[c]}${shown(Math.abs(value))}` : shown(value), node = make("table"), wrap = make("div", "studio-grid"), thead = make("thead"), body = make("tbody"), top = make("tr");
-    head.forEach((name, c) => { const th = make("th", "", name); th.scope = "col"; if (!busy) editable(th, piece.sheet, ["rows", 0, c], `Name of column ${c + 1}`); top.append(th); });
+    head.forEach((name, c) => { const th = make("th", "", name); th.scope = "col"; if (cells.some(row => typeof row[c].value === "number" || row[c].formula)) th.className = "studio-number"; if (!busy) editable(th, piece.sheet, ["rows", 0, c], `Name of column ${c + 1}`); top.append(th); });
     thead.append(top); node.append(thead);
     cells.forEach((row, r) => { const tr = make("tr"); row.forEach((cell, c) => {
       const td = make("td", typeof cell.value === "number" ? "studio-number" : "", money(cell.value, c));
