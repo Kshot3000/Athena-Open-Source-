@@ -13,7 +13,7 @@ dialog.pulse.prm .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-
 .prm[data-empty] .start-art {display:block}
 .prm-write h3 {font:500 calc(36*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-align:center;text-wrap:balance}
 .prm-write .start-words {align-self:center;text-align:center}
-.prm textarea {box-sizing:border-box;width:100%;flex:1 1 calc(180*var(--a-px));min-height:calc(150*var(--a-px));resize:none;padding:calc(18*var(--a-px)) calc(22*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:#0a1c3ad9;color:var(--a-ink);font:400 max(16px,calc(20*var(--a-px)))/1.55 var(--a-face);outline:0}
+.prm textarea {box-sizing:border-box;width:100%;flex:1 1 calc(180*var(--a-px));min-height:calc(150*var(--a-px));resize:none;padding:calc(18*var(--a-px)) calc(22*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:var(--a-well);color:var(--a-ink);font:400 max(16px,calc(20*var(--a-px)))/1.55 var(--a-face);outline:0}
 .prm textarea:focus {border-color:var(--a-light)}
 .prm textarea::placeholder {color:var(--a-ink-3)}
 .prm-long {text-align:center;color:var(--a-ink-2);font-size:var(--a-type);font-variant-numeric:tabular-nums}

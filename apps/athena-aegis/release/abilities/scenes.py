@@ -1503,6 +1503,17 @@ def set_pulse():
     _near(); g, b = _bright(), _blue(); group([plate(1.80, 1.60, b, (0, 0, -.06), deep=.20, round_=.20, edge=.05), plate(1.60, 1.02, _white(), (0, -.10, -.24), deep=.06, round_=.10), *[line([(x, -.06, .62), (x, -.06, .98)], .085, g, smooth=False) for x in (-.46, .46)]] + [box((.24, .10, h), _bright() if k == 2 else _blue(), (-.42 + k * .42, -.17, -.66 + h / 2), bevel=.03) for k, h in enumerate((.34, .56, .78))], (0, 0, 1.0), (0, 0, 14))
 
 
+@scene
+def set_crossword():
+    """The same as a sign: as small as a line of words, the long one reads as a satellite. OWL, OAK, KEY, LAY."""
+    stage(eye=(0, -8.3, 4.9), look=(0, 0, .96)); parts = [plate(2.02, 2.02, NAVY, (0, .09, 0), deep=.14, round_=.16)]
+    for z, row in enumerate(("OWL", "A A", "KEY")):
+        for x, c in enumerate(row):
+            if c == " ": continue
+            gold = z == 0; at = ((x - 1) * .64, -.05 - .08 * gold, (1 - z) * .64); parts.append(plate(.59, .59, GOLD if gold else ICE, at, deep=.16, round_=.09, edge=.025)); parts.append(text(c, .46, NAVY if gold else PEARL, (at[0], at[1] - .10, at[2] - .01), deep=.05))
+    group(parts, (0, 0, 1.0), (-18, 0, 15))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:
