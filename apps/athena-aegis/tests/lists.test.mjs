@@ -218,3 +218,8 @@ test("the constellation of a finished list stays in its sky, whatever is on the 
     stars.slice(1).forEach((at, i) => assert.ok(Math.hypot(at.x - stars[i].x, at.y - stars[i].y) >= at.size * .8, `${id} ${many}: two stars lie on each other`));
   }
 });
+
+test("a word alone and a chore after it are two things, two things done to the towels are one", () => {
+  assert.deepEqual(splitItems("laundry, groceries and call mom"), ["laundry", "groceries", "call mom"]);
+  assert.deepEqual(splitItems("call mom, wash and dry the towels"), ["call mom", "wash and dry the towels"]); assert.deepEqual(splitItems("clean and vacuum the car"), ["clean and vacuum the car"]);
+});

@@ -119,7 +119,7 @@ export function remindersAlong(reminders, event, to, now = new Date()) {
 const THEN = /^(?:(?:ok|okay|and|so|please|can you|could you|great|perfect|thanks?),? )*(?:(?:remind|tell|alert|ping|nudge) me(?: to ([^.?!]{2,60}?))? (?:then|at that time)|set (?:me )?(?:an?|the) (alarm|reminder) (?:for|at) (?:then|that(?: time)?|it)|(wake) me(?: up)? (?:then|at that time))(?: please)?[.!?]*$/i;
 /** @returns the sentence with the time in it, such as "remind me to leave at 7:25", or "" */
 export function thenSaid(text, answer) {
-  const ask = THEN.exec(String(text ?? "").replace(/\s+/g, " ").trim()), told = ask && /^(Leave by|Be asleep by|At) \*\*([\d:]+(?: [AP]M)?|noon|midnight)\*\*/.exec(String(answer ?? "")); if (!told) return "";
+  const ask = THEN.exec(String(text ?? "").replace(/\s+/g, " ").trim()), told = ask && /^(Leave by|Be asleep by|At) \*\*([\d:]+(?: [AP]M)?|noon|midnight)\*\*/i.exec(String(answer ?? "")); if (!told) return ""; told[2] = told[2].replace(/[ap]m$/, half => half.toUpperCase());
   if (/^alarm$/i.test(ask[2] ?? "") || ask[3]) return `set an alarm for ${told[2]}`;
   return `remind me to ${ask[1] ?? { "Leave by": "leave", "Be asleep by": "go to bed", At: "look at the time" }[told[1]]} at ${told[2]}`;
 }

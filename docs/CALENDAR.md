@@ -100,3 +100,7 @@ Not proved yet: a real iCloud, Fastmail, Yahoo, Google or Outlook account, and n
 ## A full calendar
 
 With more than six entries over several days, each day is named once with its entries under it. "When is my next dentist appointment" names the next one and says how many follow.
+
+## Days told in passing (TOLD-DATES-1, 2027-01-01)
+
+"I have a chem midterm on the 14th and a history paper due the 19th" is said back with the days left, and she asks whether to put them on the calendar. Only a yes does ("yes", "put them on my calendar"). In the same chat she then answers "when is the paper due", "how many days until the midterm", "what about the paper", and "remind me to start the paper 3 days before" counts from the paper, not from the first day named. Could it be either, she asks which. Chemo, funerals and courts are never answered with an offer like that. Code: `ui/told-dates.mjs`.

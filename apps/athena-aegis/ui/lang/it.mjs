@@ -6749,6 +6749,7 @@ export default {
   "This Excel file could not be opened. Open it in Excel, save it again as .xlsx, and try once more.": "Non è stato possibile aprire questo file Excel. Aprilo in Excel, salvalo di nuovo come .xlsx e riprova.",
   "This picture is very long, so she reads its writing first.": "Questa immagine è molto lunga, quindi prima ne legge il testo.",
   "One moment, she is still reading the writing in the picture.": "Un momento, sta ancora leggendo il testo dell’immagine.",
+  "Nobody could read that color on this background. Tell me another one, or change the background first.": "Su questo sfondo nessuno riuscirebbe a leggere quel colore. Dimmene un altro o cambia prima lo sfondo.",
   "I can't reach the internet right now.": "In questo momento non riesco a raggiungere internet.",
   "This source can't be reached right now.": "Questa fonte non è raggiungibile in questo momento.",
   "{} is not answering right now.": "{} non risponde in questo momento.",

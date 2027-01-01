@@ -24,6 +24,8 @@ const ANY = new RegExp(`^(?:${SEEK})(?: (?:me|us))?(?: something(?: (?:good|new|
 const THE_BOOK = /^(?:find|get|fetch|download|look for|open|read)(?: (?:me|us))?(?: the)? (?:(?:e-?)?book|novel) (.+)$/i;
 const BY_NAME = /^(?:(?:start |begin )?read(?:ing)?|download|open|start|let's read|i want to read|i'd like to read|get|find)(?: (?:me|us))? (.+?)$/i, ALOUD = /,? (?:to (?:me|us)|aloud|out loud)$/i;
 // A book somebody wants to buy, write or be told about is another matter.
+/** "What's the wifi at the library" is about the one in town. */
+const OF_THE_HOUSE = /\b(?:wi-?fi|password|passcode|hours|opening|parking|address|phone|number|code|printer|restrooms?|bathrooms?|open|closed?|job|event|meeting|class|story ?time|card)\b|^(?:when|where|who|how|is|are|was|were|i|we|my|meet|remind)\b/i;
 const NOT_THIS = /\b(?:buy|order|sell|write|writing|summar\w+|review|reviews|recommend\w*|return|borrow|my|near|nearest|closest|check ?book|note ?books?|cheapest|amazon|price)\b/i;
 const strip = words => words.replace(/^["“'‘]|["”'’]$/g, "").trim();
 
@@ -38,7 +40,7 @@ export function parseLibraryRequest(content) {
   const aloud = ALOUD.test(said) || /^(?:let's |i want to |i'd like to |start |begin )?read(?:ing)? (?:me|us) /i.test(said), name = BY_NAME.exec(said.replace(ALOUD, "")), reads = /\bread/i.test(said);
   if (name) { const title = plain(strip(name[1])).replace(/^(?:book|novel) /, ""), id = FAMOUS && Object.hasOwn(FAMOUS, title) ? FAMOUS[title] : null; if (id && (reads || title.includes(" "))) return { action: "get", id: `g${id[0]}`, title: id[1], aloud }; }
   const find = (query, kind = "") => ({ action: "find", query: strip(query), kind });
-  let hit = SEARCH.exec(said) ?? WITHIN.exec(said);
+  let hit = SEARCH.exec(said) ?? (OF_THE_HOUSE.test(said) ? null : WITHIN.exec(said));
   if (hit) { const what = hit[1].replace(new RegExp(`^(?:${MANY.replaceAll("(?: (", "(?:(")} )?${NOUN} (?:about|on|by|called) `, "i"), "").trim(); return NOT_THIS.test(said.replace(/library/i, "").replace(/\b(?:in|from) my\b/i, "")) ? null : find(what); }
   if (NOT_THIS.test(said)) return null;
   if (FREE.test(said) || ANY.test(said)) return { action: "library" };

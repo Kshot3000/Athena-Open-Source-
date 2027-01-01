@@ -203,6 +203,13 @@ export function createPosterView(root, host) {
       if (by > 1 && shown(next) < now * 1.04) return "There is no more room for it here. Make the words shorter, or press them on the poster to move them.";
       do_ = () => Object.assign(thing, next); told = by > 1 ? "It is bigger now." : "It is smaller now.";
     }
+    else if (wish.ink) {
+      const light = color => { const [r, g, b] = [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16) / 255).map(one => one <= .04045 ? one / 12.92 : ((one + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b + .05; };
+      const own = PALETTES[poster.palette], words = poster.things.filter(thing => "text" in thing && (!wish.of || thing.role === wish.of)); if (!words.some(thing => thing.text.trim())) return "That is not on it.";
+      // What stands on a colored band is read against the band, the rest against the paper.
+      const seen = words.filter(thing => { const under = light(thing.color === "on" ? own.accent : own.paper), ink = light(wish.ink); return Math.max(under, ink) / Math.min(under, ink) >= 2.2; }); if (!seen.some(thing => thing.text.trim())) return "Nobody could read that color on this background. Tell me another one, or change the background first.";
+      do_ = () => { for (const thing of seen) thing.color = wish.ink; }; told = `The letters are ${wish.named} now.${seen.length < words.filter(thing => thing.text.trim()).length ? " The ones on the colored band stay as they are, so they can be read." : ""}`;
+    }
     else if (wish.palette) { do_ = () => { poster.palette = wish.palette; }; told = `The colors are ${translate(PALETTES[wish.palette].name)} now.`; }
     else if (wish.shape) { do_ = () => { poster = reshape(poster, wish.shape, { paper }); for (const thing of poster.things) settle(thing); }; told = `Its shape now: ${translate(SHAPES[wish.shape].name)}.`; }
     else if (wish.drop) { const thing = at(wish.drop); if (!thing?.text.trim()) return "That is not on it."; do_ = () => { thing.text = ""; delete poster.rest[wish.drop]; }; told = "It is off the poster."; }
