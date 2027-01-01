@@ -20,6 +20,8 @@ Once there is a set, she understands what people say about it. Names need not be
 
 These sentences are in English for now; her answers come in the app's language. Without the words "flash cards" they count only while a set fits, so "delete my credit cards" is not about this page. `ui/flash-talk.mjs` reads and answers them by fixed rules.
 
+"What cards should I study today?" counts what waits in every set, and "How many French verbs do I have to learn?" in the set of that name.
+
 ## How it goes
 
 - **Her model writes** twelve cards, or as many as you asked for up to 30. She can be wrong, so the cards are shown to read, change or remove before you learn them. **Add 10 more** writes others.

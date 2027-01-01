@@ -34,6 +34,12 @@ export function parseBookRequest(content, books = CLASSICS) {
   if (book.own && !named && !/read/.test(verb) && wanted.split(" ").length < 2) return null;
   return { action: "read", id: book.id, title: book.title, aloud: aloud || !!ask[2], fresh };
 }
+/** "What book am I reading", "how far am I in my book": from the shelf, or null when nothing was read here. */
+export function askBook(content, last = null) {
+  if (!last) return ""; const said = withoutRunUp(String(content ?? "").trim().replace(/[.!?]+$/, "").replace(/’/g, "'")).replace(TAIL, ""), title = `“${last.title}”${last.author ? ` by ${last.author}` : ""}`, far = `${Math.min(100, Math.round(last.done * 100))}%`;
+  if (/^(?:what|which) (?:book |e-?book |novel )?(?:am i|are we)(?: currently)? reading(?: (?:now|right now|at the moment|currently))?$|^what(?:'s| is) the (?:book|name of the book) (?:i'm|i am|we're|we are) reading$|^what(?:'s| is) (?:my|our) current book$/i.test(said)) return `${title}. You are ${far} through it. Say “read my book” to go on.`;
+  return /^how (?:far|much) (?:am i|are we|have i|have we|did i|did we)(?: (?:gotten|got|read|come|get))?(?: (?:in|into|through|of))* (?:my|the|our|this) (?:book|novel)$|^(?:what|which) (?:page|chapter|part) (?:am i|are we) on(?: in (?:my|the|our) book)?$|^how much (?:is|of (?:my|the|our) book is) left(?: (?:in|of) (?:my|the|our) book)?$/i.test(said) && /book|novel/i.test(said) ? `You are ${far} through ${title}.` : "";
+}
 /** @param last the book that was read last, or null */
 export function bookAnswer(request, last = null) {
   if (request.action === "shelf") return "Here are your books. Press one to read it, or let me read it to you.";

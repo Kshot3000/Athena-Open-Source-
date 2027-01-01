@@ -7,6 +7,7 @@ Read an ebook, or let Athena read it aloud. Ask for it in the chat, by voice or 
 - "Show me my books", "Read me a book"
 - "Read me A Christmas Carol", "Open Alice in Wonderland", "Read the Wizard of Oz from the beginning"
 - "Keep reading my book", "Read my book to me"
+- "What book am I reading?", "How far am I in my book?"
 
 Four classics come with her: A Christmas Carol, Alice's Adventures in Wonderland with John Tenniel's pictures, The Wonderful Wizard of Oz and The Adventures of Sherlock Holmes. **Add a book** takes EPUB and Kindle files (MOBI, AZW3); so does dropping one on the window.
 
