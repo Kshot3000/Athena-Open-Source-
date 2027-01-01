@@ -1089,6 +1089,20 @@ is `assets/orb-small.webp`. It has its own rim of light, so it gets no gold ring
 loud as she speaks. Her face stands only large: at home and behind a single answer in Right now.
 `panels.test.mjs` fails when a small face comes back.
 
+## The orb answers a hand (ORB-TOUCH-1)
+
+A mouse or finger near the glass draws the gold and the water toward it and turns them round it, and a press
+sends one wave out from there. It fades in and out within half a second. With no hand near, every picture of the
+orb is exactly what it was. Who asks for less motion gets none of it. It is light only: a press on the orb still
+starts Talk, and nothing else moves. `hand` and `poke` in `ui/olympus.mjs`, the water in `ui/light-orb.mjs`.
+
+## Her owl (OWL-ALIVE-1)
+
+The owl on her shoulder holds still, then turns its head in one go to something else. It looks where the mouse
+points, blinks, leans its head while she listens, looks at her now and then while she speaks, and closes its eyes
+when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
+`ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a

@@ -93,6 +93,19 @@ export function headPose({ seconds = 0, toward = null, listening = false, thinki
 }
 
 /**
+ * OWL-ALIVE-1: where her owl looks. An owl holds still, then turns its head at once to something else, and its
+ * eyes hardly move. It looks where the owner points, leans its head while she listens, looks at her now and then
+ * while she speaks, and sleeps when she does. Whoever calls this eases what comes back.
+ */
+export function owlPose({ seconds = 0, toward = null, listening = false, speaking = false, asleep = false }) {
+  if (asleep) return { yaw: 0, roll: 0, lids: 1 };
+  const luck = n => Math.abs(Math.sin(n * 91.7 + 3.1) * 43758.5453) % 1, beat = seconds / 4.4, turn = Math.floor(beat), look = beat - turn < luck(turn) * .6 ? turn - 1 : turn;
+  const idle = luck(look + 11) < .3 ? 0 : luck(look + 23) * 2 - 1, way = listening ? 0 : speaking && look % 2 === 0 ? .8 : toward ? Math.max(-1, Math.min(1, toward.x)) : idle;
+  const blink = Math.floor(seconds / 5.9), since = (seconds / 5.9 - blink - luck(blink + 47) * .8) * 5.9;
+  return { yaw: way * .42, roll: listening ? .13 : (luck(look + 5) - .5) * .12, lids: since > 0 && since < .34 ? Math.min(1, Math.sin(since / .34 * Math.PI) * 1.25) : 0 };
+}
+
+/**
  * How far each forearm is lifted, in radians. She opens her hands as she
  * speaks, one after the other, with the real loudness behind it; she lifts one
  * to what she is using, and lets both hang otherwise.
@@ -122,6 +135,8 @@ export function createEcho() {
 
 // Her features, in the painting's own coordinates.
 const FACE = Object.freeze({ middle: [.505, .110], reach: [.050, .046], eyes: [[.4799, .0992], [.5264, .0992]], mouth: [.5049, .1318], neck: .158 });
+// Her owl's head in the painting: its middle, how far it reaches to a side, its neck, and its eyes.
+const OWL = Object.freeze({ middle: [.3775, .1445], reach: .0455, neck: .158, eyes: [[.3655, .1459], [.3925, .1459]] });
 // Where her neck is drawn: left, top, right and foot, on the painting. And how near the hair behind it is.
 const NECK = [.436, .118, .576, .1875], NAPE = 62 / 255;
 // Her belt in the painting: its middle, how far it reaches to the sides and up and down, and how much its ends hang.
@@ -182,7 +197,7 @@ precision highp float;
 in vec2 own;in vec3 at;in float side;flat in float layer;out vec4 paint;
 uniform sampler2D skin,form,echo,fine;uniform mat3 turn;
 uniform vec3 key,star,tint;uniform vec2 fade;
-uniform vec4 mood;uniform vec3 speech;
+uniform vec4 mood;uniform vec3 speech,owl;
 uniform vec2 gaze;uniform float time,energy,swirl,fault,ward,inward,wake,glow,voice,lids,lifted,dots;
 const vec3 GOLD=vec3(1.,.8,.46),MARBLE=vec3(.863,.91,.941);
 // Where the finer picture of her head lies on her painting.
@@ -191,6 +206,12 @@ ${SKULL}${CLOTH}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // A square, written out: pow() of a number below zero is not defined, and some graphics chips answer with nothing.
 float sq(float x){return x*x;}
+// Her owl turns its head: what is painted there goes round a ball, fastest in the middle, and its collar stays.
+vec2 owled(vec2 uv){
+ float hold=smoothstep(.162,.151,uv.y)*smoothstep(.1150,.1215,uv.y-.0075*smoothstep(.386,.402,uv.x))*smoothstep(.4195,.4120,uv.x);if(hold<=0.)return uv;
+ vec2 neck=vec2(${OWL.middle[0]},${OWL.neck}),d=(uv-neck)*vec2(1.,1.5);float a=owl.y*hold;d=vec2(cos(a)*d.x+sin(a)*d.y,cos(a)*d.y-sin(a)*d.x);uv=neck+d/vec2(1.,1.5);
+ float side=clamp((uv.x-neck.x)/${OWL.reach},-1.,1.);
+ if(abs(side)<1.)uv.x=neck.x+${OWL.reach}*sin(clamp(asin(side)-owl.x*hold*(1.-side*side*side*side),-1.5707,1.5707));return uv;}
 void main(){
  // Her neck goes on behind her jaw, and her hair behind her neck, each in the
  // reflection of what shows beside it.
@@ -225,6 +246,7 @@ void main(){
  // Move the painted irises with the catchlight, not the eye sockets.
  q-=gaze/SPAN*1280.*eye*(1.-over)*(1.-smoothstep(.60,.95,abs(e)));
  vec2 from=CORNER+q/1280.*SPAN;
+ if(layer==0.){vec2 was=from;from=owled(from);if(from.x>.4165&&was.x<.4165&&from!=was)discard;}
  if(layer==0.&&throat(from)>.5)discard;
  vec4 art=texture(skin,from);
  // Her head comes from the finer picture, every line of the painting kept.
@@ -325,6 +347,11 @@ void main(){
  solid=max(solid,marble*.93);
  color=lightly;
  float whole=mix(max(max(metal*.6,face*.66),min(.92,smoothstep(.25,.95,shade)*.42+rim*.8+crest*.6+brink*.6+metal*.5)),solid,mine);
+ // Its eyes are lit like hers, and its lids come down from above.
+ vec2 ol=(from-${at2(OWL.eyes[0])})/vec2(.0056,.0039),ow=(from-${at2(OWL.eyes[1])})/vec2(.0056,.0039);
+ float pupil=min(dot(ol,ol),dot(ow,ow)),lid=mix(-1.5,1.5,owl.z),uncovered=smoothstep(lid-.25,lid+.25,dot(ol,ol)<dot(ow,ow)?ol.y:ow.y)*(1.-step(.99,owl.z));
+ float owlish=uncovered*(1.-fault*.7)*step(from.x,.41)*step(.13,from.y)*step(from.y,.157);
+ whole=max(whole,owlish*exp(-pupil*.7));
  // Light in the threads of the marble.
  float reach=distance((uv-vec2(${STATUE.heart}))*vec2(${STATUE.aspect.toFixed(5)},1.),vec2(0.));
  float rest=pow(.5+.5*cos(reach*21.-time*1.15),10.)*.34;
@@ -345,6 +372,10 @@ void main(){
  color+=vec3(.94,1.,1.)*seeing*exp(-glint*32.);
  color+=(1.-fault)*(1.-lids)*tint*.05*exp(-iris*.10)*face;
  color=mix(color,vec3(.006,.035,.075)+tint*.10*voice+mix(tint,vec3(1.),.45)*.34*smoothstep(.02,.12,deep_)*smoothstep(.44,.24,deep_)*smoothstep(1.,.5,abs(u)),inside);
+ float lidded=(1.-uncovered)*smoothstep(1.7,1.1,pupil)*step(from.x,.41)*step(.13,from.y)*step(from.y,.157);
+ vec2 oe=dot(ol,ol)<dot(ow,ow)?ol:ow;color=mix(color,mix(vec3(.20,.56,.92),vec3(.01,.05,.14),smoothstep(.30,.08,abs(oe.y-.62+.30*oe.x*oe.x))),lidded);
+ color=mix(color,vec3(.01,.05,.11),owlish*(1.-smoothstep(.02,.16,pupil))*.85);
+ color+=owlish*vec3(.20,.84,1.)*(exp(-sq(pupil-.42)*7.)*(.55+.5*energy)+exp(-pupil*.55)*.30);
  // Trouble dims her. It never turns her to stone.
  color=mix(color,vec3(dot(color,vec3(.3,.55,.15)))*vec3(.36,.70,.95),fault*.8);
  // She wakes from the heart outward: the threads first, then the marble.
@@ -427,6 +458,7 @@ void main(){
  float still=(1.-hair)*(1.-drawn)*(1.-sent*path);
  bright*=1.-.50*still*(1.-smoothstep(.7,1.35,length(face)));
  bright*=1.+.35*still*(1.-smoothstep(.135,.165,uv.y))*step(.43,uv.x);
+ bright*=1.-.85*still*(1.-smoothstep(.8,1.25,length((uv-vec2(.3775,.1430))/vec2(.042,.0185))));
  vec3 own=mix(hue,mix(vec3(.30,.80,1.),vec3(1.,.83,.52),step(.82,which)),hair);
  color=mix(own,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
  color=mix(color,vec3(dot(color,vec3(.34)))*vec3(.62,.74,.84),fault*.8);
@@ -747,7 +779,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
      * 255 and its `share` how much of it is drawn. `form` gathers her stars
      * from the sky, 0 to 1.
      */
-    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, ribbon = null, face = headPose({}), voice = 0, speech = null, zoom = fade[0] < .5 ? 1 : 0, state = "standby", tone = 0, arms = [0, 0], sharpness = 1, glowing = true, fine = 1 }) {
+    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, ribbon = null, face = headPose({}), owl = owlPose({}), voice = 0, speech = null, zoom = fade[0] < .5 ? 1 : 0, state = "standby", tone = 0, arms = [0, 0], sharpness = 1, glowing = true, fine = 1 }) {
       if (lost) return;
       const ratio = Math.min(1.75, Math.max(fine, globalThis.devicePixelRatio || 1)) * sharpness;
       const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
@@ -802,6 +834,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.uniform4f(body.at("mood"), expression.smile, expression.lift, expression.frown, expression.care);
         gl.uniform3f(body.at("speech"), expression.open, expression.wide, expression.round);
         gl.uniform2f(body.at("gaze"), face.gaze.x, face.gaze.y);
+        gl.uniform3f(body.at("owl"), owl.yaw, owl.roll, owl.lids);
         gl.uniform3fv(body.at("key"), key);
         gl.uniform3f(body.at("star"), ...inside(star), .24);
         drawRelief(gl, mesh);

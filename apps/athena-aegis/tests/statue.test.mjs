@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
+import { headPose, owlPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
 import { ORB, grainPixels } from "../ui/light-orb.mjs";
 import { HORIZON } from "../ui/olympus.mjs";
 import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, createViewPace, frameDue, heroFrameRate, paceViews, viewFrameRate } from "../ui/pace.mjs";
@@ -146,6 +146,20 @@ test("her head turns toward what she uses, within what a neck can do", () => {
     shut += lids > .5;
   }
   assert.ok(shut > 0 && shut < 480, "she blinks, and mostly has her eyes open");
+});
+
+test("her owl turns its head now and then, holds still between, blinks, and sleeps when she does", () => {
+  let turns = 0, shut = 0, last = owlPose({ seconds: 0 }).yaw, looked = 0;
+  for (let seconds = 0; seconds < 180; seconds += .05, looked++) {
+    const { yaw, roll, lids } = owlPose({ seconds });
+    assert.ok(Math.abs(yaw) <= .42 && Math.abs(roll) <= .13 && lids >= 0 && lids <= 1, "further than its painting can turn");
+    turns += yaw !== last; last = yaw; shut += lids > .5;
+  }
+  assert.ok(turns > 8 && turns < 45, `${turns} turns in three minutes: alive, never restless`);
+  assert.ok(shut > 0 && shut < looked * .08, "it blinks, and mostly has its eyes open");
+  assert.ok(owlPose({ seconds: 9, toward: { x: 1, y: 0 } }).yaw > 0 && owlPose({ seconds: 9, toward: { x: -1, y: 0 } }).yaw < 0, "it looks where the owner points");
+  assert.deepEqual(owlPose({ seconds: 9, asleep: true, toward: { x: 1, y: 0 } }), { yaw: 0, roll: 0, lids: 1 });
+  const listening = owlPose({ seconds: 9, listening: true }); assert.ok(listening.yaw === 0 && listening.roll > .1, "it leans its head while she listens");
 });
 
 test("speech adds a small nod without moving the eye target", () => {
