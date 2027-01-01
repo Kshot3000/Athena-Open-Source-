@@ -8,6 +8,7 @@ import { CROSSWORD_KEY, KINDS, OWN, createCrossword } from "./crossword-game.mjs
 import { FEWEST, LAID, asLines, clueFor, cluesPrompt, readClues, readWordList, wordsPrompt } from "./crossword-own.mjs";
 import { onPaper } from "./crossword-paper.mjs";
 import { readWords } from "./crossword-source.mjs";
+import { winRain } from "./win.mjs";
 
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
@@ -82,7 +83,7 @@ export function createCrosswordView(root, host) {
   /** The last letter ends it; a full board with a mistake says so. */
   function after() {
     const { done, full, game } = play; asked = false; if (done) { listing(false); for (const [at, cell] of cells.entries()) cell.style.setProperty("--far", Math.abs(Math.floor(at / game.cols) - Math.floor(chosen / game.cols)) + Math.abs(at % game.cols - chosen % game.cols)); host.tone?.("answer"); }
-    draw(); fresh = -1; if (done) ui.another.focus({ preventScroll: true }); else if (full) say("The crossword is full, but something is not right yet. Check letters shows where.");
+    draw(); fresh = -1; if (done) { ui.another.focus({ preventScroll: true }); winRain(root, ui.end); } else if (full) say("The crossword is full, but something is not right yet. Check letters shows where.");
   }
   function write(letter) {
     const { game } = play, at = chosen, spot = word.cells.indexOf(at), had = !!game.letters[at]; quiet();

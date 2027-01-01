@@ -43,6 +43,7 @@ const HALF = / and (?:a (?:half|quarter|third)|one half|three quarters)(?= \p{L}
  * "Milk, eggs and bread" as single things. `shop` also cuts at a lone "and":
  * on a to-do list "clean and vacuum the car" stays one thing.
  */
+const DOING = /^(?:call|text|email|write|read|wash|dry|fold|iron|clean|vacuum|mop|sweep|dust|scrub|wipe|rinse|cook|bake|cut|trim|chop|peel|sort|pack|unpack|print|sign|scan|copy|send|mail|pick|drop|pay|check|test|fix|mend|paint|sand|prime|plant|water|feed|walk|brush|bathe|buy|order|return|book|plan|find|get|go|meet|visit|drive|park|load|unload|empty|fill|charge|shop|eat|drink|run|stretch|rest|study|review|edit|proofread|finish|start|stop|open|close|lock|turn|move|lift|carry|measure|mix|stir|wrap|tape|label|file|shred|back|save|delete|update|install|download)$/i;
 export function splitItems(text, shop = false) {
   const kept = [], hold = hit => `\u0001${kept.push(hit) - 1}\u0001`;
   // A comma inside a number is no gap between things.
@@ -51,7 +52,8 @@ export function splitItems(text, shop = false) {
   return line.split(/\s*[;,]\s*(?:(?:and|&|plus|also)\s+)?/i).flatMap(part => {
     const [first, ...more] = part.split(and);
     // "Buy a gift and wash the car" is two things, "clean and vacuum the car" one.
-    return shop || several && more.length && first.trim().includes(" ") ? [first, ...more] : [part];
+    // "Laundry, groceries and call mom" is three, "call mom, wash and dry the towels" is two.
+    return shop || several && more.length && (first.trim().includes(" ") || !DOING.test(first.trim())) ? [first, ...more] : [part];
   }).map(part => flat(part.replace(/\u0001(\d+)\u0001/g, (_, at) => kept[at])).replace(/^(?:and|also|plus|then) /i, "").replace(/[.!?]+$/, "")).filter(part => /[\p{L}\p{N}]/u.test(part));
 }
 

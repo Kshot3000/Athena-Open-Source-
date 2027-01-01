@@ -83,7 +83,8 @@ function moreOften(said, text, again) {
   if (!again?.text || !AND.test(flat(said))) return "";
   const at = again.times?.length === 1 ? ` at ${Math.floor(again.times[0] / 60) % 12 || 12}:${String(again.times[0] % 60).padStart(2, "0")} ${again.times[0] < 720 ? "am" : "pm"}` : "", days = MORE_DAYS.exec(text)?.[1];
   if (days) return `remind me every ${days.replace(/\b(?:every|each) /gi, "").replace(/days\b/gi, "day")}${at} to ${again.text}`;
-  const thing = MORE_THING.exec(text)?.[1]; if (!thing || NOT_THIS.test(thing)) return "";
+  // "Recycling is every other week": the thing is the recycling.
+  const thing = MORE_THING.exec(text)?.[1]?.replace(new RegExp(` (?:is|are|goes? out|comes?|(?:is|are|gets?) picked up)(?=,? ${EVERY})`, "i"), ""); if (!thing || NOT_THIS.test(thing)) return "";
   return `remind me ${A_THING.test(thing) ? "about" : "to"} ${thing}${HOUR.test(thing) ? "" : at}`;
 }
 
@@ -120,7 +121,8 @@ function aboutReminders(text, { open, lately, just, routine }, now) {
     return `remind me ${m[4] ? label.replace(/ at .*$/, ` ${m[4]}`) : label} to ${m[5]}`;
   }
   // "And remind me the day before too": the reminder itself is the thing it comes before, at its own hour.
-  if ((m = BEFORE_IT.exec(text))) {
+  // "Start studying (chem midterm, Thursday, January 14)": there the day before is the exam's, and told-dates.mjs knows it.
+  if (!/\((?:[^()]{2,80}, )?(?:sun|mon|tues|wednes|thurs|fri|satur)day, [^()]+\)$/i.test(just.text) && (m = BEFORE_IT.exec(text))) {
     const days = m[2] ? 1 : 0, by = days ? 0 : spanMs(/^half an hour$/i.test(m[1]) ? "30 minutes" : m[1]), at = days ? new Date(due.getFullYear(), due.getMonth(), due.getDate() - 1, /night|evening/i.test(m[2]) ? 19 : due.getHours(), /night|evening/i.test(m[2]) ? 0 : due.getMinutes()) : new Date(+due - by);
     if (!days && !by) return null;
     const when = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(due).replace(/\u202f/g, " ");

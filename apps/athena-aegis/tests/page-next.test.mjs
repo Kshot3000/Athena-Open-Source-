@@ -69,3 +69,11 @@ test("weekends until a day, and somebody's birthday by its date", () => {
   assert.match(quickNext("how many weekends is that", last, ask => ask === last.ask ? last.answer : null).answer, /^9 weekends/);
   assert.equal(quickNext("and until my birthday on March 9", last), "how many days until March 9");
 });
+
+test("letters in another color, and what a sign says with figures in it", () => {
+  const next = said => parsePosterNext(said, true);
+  assert.deepEqual(next("make the letters red"), { ink: "#c81e28", of: "", named: "red" }); assert.deepEqual(next("make the title blue"), { ink: "#1d4fb8", of: "title", named: "blue" }); assert.equal(next("red letters").named, "red");
+  assert.deepEqual(next("make it red"), { palette: "berry" }, "the whole sheet, as before");
+  assert.deepEqual(next("add back Tuesday at 9"), { set: { more: "Back Tuesday at 9" } }); assert.deepEqual(next("add open again monday at 8"), { set: { more: "Open again Monday at 8" } });
+  for (const said of ["add 2 and 2", "add call mom at 5 to my calendar", "add milk to my shopping list", "put the kids to bed"]) assert.equal(next(said), null, said);
+});

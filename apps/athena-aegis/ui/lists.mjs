@@ -281,6 +281,8 @@ const A_NOTE = /^(?:add|put|make|write)(?: down)? (?:a|another|one more) (?:new 
 /** Said the plain way: "to do list" is "to-do list". */
 function plain(content) {
   return flat(String(content ?? "").replace(/[’]/g, "'").replace(/\r?\n+/g, "\n").replace(/:\s*\n\s*/g, ": ").replace(/\n\s*(?:[-*•]\s+)?/g, ", ")).replace(LEAD, "").replace(/[.?!\s]+$/, "").replace(TAIL, "")
+    // "Put a shopping list together: caulk, light bulbs", "I need a grocery list: milk and eggs".
+    .replace(/^(?:(?:let's |please )*(?:put|get|throw|pull) (?:together )?|(?:i|we) (?:need|want)(?: to (?:make|start))? |(?:let's |please )*(?:build|begin|draw up|write up|put up) )(an?|my|our) ((?:[a-z&'-]+ ){1,3}list)(?: together| going| started| up)?(?=:| with (?!my|the|our|every|all))/i, (all, a, list, at, whole) => `${whole[at + all.length] === ":" ? "make" : "start"} ${a} ${list}`)
     .replace(/\b(my|our|the|an?|new|another) to ?do(s?)\b/gi, "$1 to-do$2").replace(/\bto ?do(?= (?:check)?lists?\b)/gi, "to-do").replace(/\btodo(s?)\b/gi, "to-do$1").replace(/-(?=(?:check)?lists?\b)/gi, " ").replace(/^(what|how)s\b/i, "$1's");
 }
 

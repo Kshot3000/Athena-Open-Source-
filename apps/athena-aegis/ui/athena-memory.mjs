@@ -103,7 +103,7 @@ const NOTE_OPEN = [
 ];
 // Heads that are ordinary words without a colon after them.
 const NOTE_COLON = [
-  String.raw`(?:new |quick )?(?:note|memo)`, "write down", "save this", "keep this", "keep (?:this )?in mind",
+  String.raw`(?:new |quick )?(?:note|memo)`, "take notes(?: for me)?", "notes?", "write down", "save this", "keep this", "keep (?:this )?in mind",
   "remember this", String.raw`(?:don'?t|do not|never) forget(?: this)?`,
 ];
 const NOTE_SAVE = new RegExp(LEAD + String.raw`(?:(?:${NOTE_OPEN.join("|")})\s*[:,–—-]?|(?:${NOTE_COLON.join("|")})\s*:)\s+(?:that\s+)?([\s\S]{1,2000})$`, "i");

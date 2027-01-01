@@ -101,6 +101,7 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
 }
 /* LOW-1: see view-frame.css. The board has the left side to itself. */
 @media (min-width:600px) and (max-height:520px) {
+ .sudoku::before {background-size:auto,cover;background-position:0 0,50% 72%}
  .sudoku[open] {grid-template:"bar levels" auto "stage keys" minmax(0,1fr)/minmax(0,1fr) minmax(0,calc(360*var(--a-px)));gap:calc(8*var(--a-px)) calc(20*var(--a-px))}
  .sudoku-levels {flex-wrap:nowrap;align-self:center}
  .sudoku-stage {min-height:0}

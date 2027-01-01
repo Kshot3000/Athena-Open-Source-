@@ -1,6 +1,7 @@
 // REMIND-MOVE-1: an open reminder, timer or alarm gets another time.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { whichTimer } from "../ui/athena-reminders.mjs";
 import { SNOOZE_MS, parseMoveRequest, planMove, toldText } from "../ui/reminder-moves.mjs";
 import { deliveryReply, dueLabel } from "../ui/athena-reminders.mjs";
 import { digitClocks } from "../ui/reminder-times.mjs";
@@ -134,4 +135,9 @@ test("an open reminder is moved by what it says", () => {
   const command = parseMoveRequest("move mow the lawn to tomorrow", now, null, open); assert.equal(command?.action, "move"); assert.equal(new Date(planMove(open, command, now).reminders[0].due).getTime(), new Date(2026, 11, 24, 17).getTime());
   assert.equal(parseMoveRequest("push mowing the lawn back an hour", now, null, open), null); assert.equal(parseMoveRequest("postpone mow the lawn until friday at 10", now, null, open)?.when.to, "friday at 10");
   for (const text of ["move the couch to the hall", "move the sofa to tomorrow", "move mow the lawn to the other list", "move mow the lawn"]) assert.equal(parseMoveRequest(text, now, null, open), null, text);
+});
+
+test("of two timers she says which one is gone", () => {
+  const now = new Date(2027, 0, 5, 10, 5), timer = (id, minutes) => ({ id, text: "your timer", due: new Date(+now + minutes * 60_000).toISOString() }), two = [timer("a", 10), timer("b", 20)];
+  assert.match(whichTimer(two[1], two, now), /^, the one until 10:25/); assert.equal(whichTimer(two[1], [two[1]], now), ""); assert.equal(whichTimer({ text: "call mom", due: two[0].due }, two, now), "");
 });

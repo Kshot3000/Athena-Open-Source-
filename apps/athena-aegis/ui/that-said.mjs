@@ -7,6 +7,7 @@
  */
 import { parseCalendarAsk } from "./calendar-talk.mjs";
 import { partySum } from "./party-sums.mjs";
+import { moreSaid } from "./that-said-more.mjs";
 import { plainOrder } from "./run-up.mjs";
 import { parseTrackRequest } from "./track-words.mjs";
 
@@ -44,7 +45,7 @@ const DAYS = "(?:today|tonight|tomorrow(?: (?:morning|afternoon|evening|night))?
 const SPENT = /^(?:Written down: [$€£]|Changed to [$€£]|Nothing is written down yet about spending|[$€£][\d.,]+ (?:today|yesterday|this|last|in)\b)/, HOW_MUCH = new RegExp(`^(?:how much (?:is|was|does|did) (?:that|it)(?: (?:come to|make|add up to|all together|altogether))?|what(?:'s| is| does) (?:that|the total|my total)(?: (?:come to|make|add up to))?)(?: (?:for )?(today|yesterday|this week|this month|this year|last week|last month))?(?: so far| in total| altogether| all together)?$`, "i");
 const BILLED = /^(?:Added to your bills: (.{1,60}?), [$€£]|Paid: (.{1,60}?), [$€£]|(.{1,60}?), [$€£][\d.,]+,? (?:is|was) due )/, IT_DUE = /^(?:when(?:'s| is) (?:it|that|that one)(?: (?:due|due again|next due))|when do i (?:have to |need to )?pay (?:it|that)|when(?:'s| is) (?:the )?(?:next one|next payment)(?: due)?)$/i, PAID_IT = /^(?:i(?:'ve| have)? (?:just |already )?paid (?:it|that)(?: (?:today|already|just now))?|mark (?:it|that) (?:as )?paid|(?:it|that)(?:'s| is| was| has been) paid(?: already)?|paid (?:it|that))$/i;
 const MEDS = /\b(?:took|take|taken|had|have) (my (?:[a-z]+ ){0,3}?(?:pills?|meds|medicines?|medications?|vitamins?|tablets?|antibiotics?|insulin|inhaler|iron|melatonin|supplements?|drops))\b/i, TOOK = /^(?:when did i (?:last )?(?:take|have) (?:it|that|them|those|one)(?: last)?|(?:did|have) i (?:already )?(?:take|taken|took|have|had) (?:it|that|them|those)(?: (?:today|already|yet|this morning))*|when was the last (?:time|one))$/i;
-const PRESSURE = /^(?:(?:log|write down) )?(?:my |the )?(?:blood pressure|bp)(?: reading)?(?: (?:is|was|just now|today|this morning|came out at|reads?|at))* (\d{2,3}) ?(?:over|\/) ?(\d{2,3})\b/i, SUGAR = /^(?:my |the )?(?:blood sugar|blood glucose|glucose)(?: level)?(?: (?:is|was|just now|today|this morning|at))* (\d{1,3}(?:\.\d)?)(?: ?(mg\/?dl|mmol(?:\/l)?))?(?:,? (?:today|this (?:morning|afternoon|evening)|just now|before (?:breakfast|lunch|dinner)|after (?:breakfast|lunch|dinner)))?$/i;
+const PRESSURE = /^(?:(?:log|write down) )?(?:my |the |his |her |(?:my )?[a-z]+'s )?(?:blood pressure|bp)(?: reading)?(?: (?:is|was|just now|today|this morning|came out at|reads?|at))* (\d{2,3}) ?(?:over|\/) ?(\d{2,3})\b/i, SUGAR = /^(?:my |the )?(?:blood sugar|blood glucose|glucose)(?: level)?(?: (?:is|was|just now|today|this morning|at))* (\d{1,3}(?:\.\d)?)(?: ?(mg\/?dl|mmol(?:\/l)?))?(?:,? (?:today|this (?:morning|afternoon|evening)|just now|before (?:breakfast|lunch|dinner)|after (?:breakfast|lunch|dinner)))?$/i;
 const FINE = /^(?:is (?:that|it|this) (?:ok|okay|good|bad|normal|high|low|too high|too low|fine|healthy|dangerous|a problem)(?: for me)?|should i (?:be worried|worry)(?: about (?:that|it))?|what does (?:that|it) mean)$/i, LAST_TIME = /^(?:what (?:was|were) (?:it|that|they|my last one|the last one)(?: (?:last time|before(?: that)?|the last time|last week|yesterday))|(?:and )?(?:the )?last time|show me the (?:others|last ones|other ones))$/i;
 const WALK = /\bwalk(?:ed|ing)?(?: for| about| around| a| like)* ((?:\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten)(?: and a half)?) ?(miles?|km|kilomet(?:er|re)s?)\b/i, BURNS = /^how many calories (?:is|was|are|did|does|do|would) (?:that|it|i|this)(?: (?:burn|use|burned|burnt))?(?: (?:with|doing) (?:that|it))?$|^(?:what|how much) did (?:that|i) burn$/i;
 const COST = /^(?:the |my |our )?(.{2,40}?) (?:was|were|cost(?: me| us)?|came to) ([$€£] ?\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*(?:\.\d{1,2})? ?(?:dollars?|bucks?|euros?))$/i;
@@ -70,6 +71,7 @@ export function thatSaid(text, before = [], answer = "") {
   const asked = /^Your note says “.+” Shall I change (.{3,60}?) to (.{1,50})\?$/s.exec(answer); if (asked && /^(?:yes|yeah|yep|sure|ok|okay|please|please do|do it|go ahead|yes please|change it|yes change it|correct)$/i.test(flat(text).replace(/,/g, ""))) return { say: `change ${asked[1].replace(/^your /, "my ")} to ${asked[2]}` };
   const said = bare(text), last = flat(before.at(-1)).replace(LEAD, ""); if (!said || said.length > 90 || !last || last.length > 200 || /\n/.test(String(before.at(-1)))) return null;
   const recent = find => { for (const each of before.slice(-12).reverse()) { const hit = find(flat(each).replace(LEAD, "")); if (hit) return hit; } return null; };
+  const more = moreSaid(said.replace(/\?$/, ""), last.replace(/[?.!]+$/, ""), before, answer); if (more) return more;
   let hit;
   if (LOG.test(said)) {
     // "My blood pressure was 128 over 82", "is that ok", "log that": a question about it stands between.
@@ -109,6 +111,10 @@ export function thatSaid(text, before = [], answer = "") {
   if (/: your alarm\b/.test(answer) && (hit = /^(?:set )?(?:another|one more|a second)(?: one| alarm)? (?:at|for) (\d{1,2}(?::\d{2})?(?: ?[ap]\.?m\.?)?|noon|midnight)$/i.exec(said))) return { say: `set an alarm for ${hit[1]}` };
   // "I parked on level 3", "where did I park", "remember that".
   if (/^(?:remember|keep|save|note|write down|don't forget) (?:that|this|it)(?: down)?$/i.test(said) && NO_NEWS.test(last) && !/^I will remember/.test(answer)) { const told = flat(before.at(-2)).replace(LEAD, ""); return told.split(" ").length > 2 && told.length < 140 && !NO_NEWS.test(told) && !/\?$/.test(told) ? { say: `remember that ${told}` } : null; }
+  // "Remind me every day at 8 to take my pill", and at eight: "I took it".
+  if (/^(?:(?:yes|ok|okay|yep),? )?(?:i )?(?:just |already )?(?:took|have taken|had|'ve taken) (?:it|them|that|those|one|mine)(?: (?:now|just now|already|today|this morning|tonight))*$/i.test(said) && !/^Written down/.test(answer)) { const mine = recent(each => /\b(?:take|took|taken|have|had) (my (?:[a-z]+ ){0,3}?(?:pills?|meds|medicines?|medications?|vitamins?|tablets?|antibiotics?|insulin|inhaler|iron|melatonin|supplements?|drops))\b/i.exec(each))?.[1].toLowerCase(); return mine ? { say: `i took ${mine}` } : null; }
+  // "Move groceries to tomorrow", from a to-do list, which holds no days: a reminder does.
+  if ((hit = /^(?:move|push|put|do) (.{2,40}?) (?:to|off (?:to|until|till)|until|till) (tomorrow(?: morning| night| evening)?|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/i.exec(said)) && /\bto-do list\b/.test(answer) && answer.toLowerCase().includes(`“${hit[1].replace(/^(?:the|my) /i, "").toLowerCase()}”`)) return { say: `remind me ${hit[2]} about ${hit[1].toLowerCase()}` };
   if (TOOK.test(said)) { const mine = recent(each => MEDS.exec(each))?.[1].toLowerCase(); return mine ? { say: /^(?:did|have)/i.test(said) ? `did i take ${mine} today` : `when did i last take ${mine}` } : null; }
   if (FINE.test(said)) return (hit = PRESSURE.exec(last)) ? { say: `is a blood pressure of ${hit[1]} over ${hit[2]} normal` } : null;
   if (LAST_TIME.test(said)) { const which = before.slice(-3).reverse().map(each => flat(each).replace(LEAD, "")).find(each => PRESSURE.test(each) || SUGAR.test(each) || WEIGH.test(each) && /weigh/i.test(each)); return which ? { say: `show me my ${PRESSURE.test(which) ? "blood pressure" : SUGAR.test(which) ? "blood sugar" : "weight"}` } : null; }
@@ -131,7 +137,10 @@ export function thatSaid(text, before = [], answer = "") {
     if (told && !MOVED.test(told) && !TURNS.test(told)) for (const [form, title] of PLAN) { const got = form.exec(rest); if (!got) continue; const hour = PLAN_HOUR.exec(extra)?.[0] ?? PLAN_HOUR.exec(told)?.[0] ?? ""; return { say: `add ${title(got)} to my calendar ${PLAN_DAY.exec(extra)?.[0] ?? day}${hour ? ` ${hour}` : ""}` }; }
   }
   if ((hit = DAY_BEFORE.exec(said))) {
-    const day = recent(each => /^remind me\b/i.test(each) ? null : DATE.exec(each) ?? /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i.exec(each)); return day ? { say: `${hit[1]} before ${day[1] ?? day[0]}` } : null;
+    const day = recent(each => /^remind me\b/i.test(each) ? null : DATE.exec(each) ?? /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i.exec(each));
+    // Of two things told at once, told-dates.mjs knows which one is meant.
+    if (day && (day.input.match(new RegExp(DATE.source, "gi"))?.length > 1 || /Shall I put (?:it|them) on your calendar\?$/.test(answer))) return null;
+    return day ? { say: `${hit[1]} before ${day[1] ?? day[0]}` } : null;
   }
   if ((hit = ERRAND.exec(said)) && !DUTY.test(last) && !OWE.test(last) && !/^(?:before|when|if)\b/i.test(hit[1] ?? "") && (!hit[1] || /\d|noon|day|tomorrow|tonight|morning|evening|week|month|\bin\b/i.test(hit[1]))) {
     const noted = NOTED.test(last), news = last.replace(NOTED, "").replace(/^(?:to|that) /i, ""); if (news.split(" ").length > 2 && news.length < 100 && !NO_NEWS.test(news)) return { say: `remind me ${hit[1] ? `${hit[1]} ` : ""}${noted && /^(?:note|take|make|write|remember).{0,14} to /i.test(last) ? "to" : "that"} ${news}` };

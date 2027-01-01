@@ -4,8 +4,7 @@
  * everything aloud, for the children who come here cannot read yet; the same
  * words stand below the sheet.
  */
-import { doodleStrokes } from "./draw-source.mjs";
-import { DRAWINGS, pictureOf } from "./kids-drawings.mjs";
+import { DRAWINGS } from "./kids-drawings.mjs";
 import { createPad, node, sketch, wayOf } from "./kids-pad.mjs";
 import { createKidsStars } from "./kids-source.mjs";
 import { SHAPES, cleanName, pointsOf, strokesOf, strokesOfAll } from "./kids-strokes.mjs";
@@ -16,8 +15,9 @@ const THINGS = ["apple", "fish", "shape:star", "flower", "butterfly", "banana", 
 const TABS = ["letters", "numbers", "shapes", "colors", "draw"], ROUNDS = 5;
 /** Letters that look alike are not asked for next to each other. */
 const ALIKE = ["bdpq", "ilj", "mnhu", "ceo", "vwy", "ft"];
+/** The picture of a toy by the name of a doodle, or "shape:star". */
+export const toyOf = name => `./assets/toys/${name.replace(/\W/g, "_")}.webp`;
 const lines = strokes => strokes.map(stroke => pointsOf(stroke));
-const doodle = name => { const own = name.startsWith("shape:") ? SHAPES[name.slice(6)] : pictureOf(name); return own ? lines(own) : doodleStrokes(name, { x: 0, y: 0, w: 100, h: 100 }); };
 
 /** @param host {storage, language, random, motion(), speak(text), hush(), tone(name), save(name, bytes) or null: a child's profile writes no files} */
 export function createKidsView(root, host) {
@@ -43,8 +43,8 @@ export function createKidsView(root, host) {
   function cards() {
     if (tab === "letters") return [...words.letters.map(({ letter }) => card(letter, `${letter} ${letter.toLowerCase()}`, paintOf(tab, letter), glyph(letter), glyph(letter.toLowerCase())))];
     if (tab === "numbers") return words.numbers.map((name, at) => card(String(at), name, paintOf(tab, String(at)), glyph(String(at), { box: { x: -4, y: -12, w: 108 + 88 * (at > 9), h: 124 } })));
-    if (tab === "shapes") return Object.entries(words.shapes).map(([id, { name }]) => card(id, plainName(name), paintOf(tab, id), sketch(document, lines(SHAPES[id]), { wide: 7 }), make("span", "", plainName(name))));
-    if (tab === "colors") return Object.entries(words.colors).map(([id, { name, paint }]) => card(id, plainName(name), paint, make("i", "kids-blob"), make("span", "", plainName(name))));
+    if (tab === "shapes") return Object.entries(words.shapes).map(([id, { name }]) => card(id, plainName(name), paintOf(tab, id), picture(`shape:${id}`), make("span", "", plainName(name))));
+    if (tab === "colors") return Object.entries(words.colors).map(([id, { name, paint }]) => card(id, plainName(name), paint, picture(`paint:${id}`), make("span", "", plainName(name))));
     const blank = card("free", words.say("free"), "#ffffff", make("i", "kids-blank"), make("span", "", words.say("free")));
     return [...Object.entries(DRAWINGS).map(([id, steps]) => card(id, plainName(words.pictures[id]), paintOf(tab, id), sketch(document, steps.flatMap(([, strokes]) => lines(strokes)), { wide: 3 }), make("span", "", plainName(words.pictures[id])))), blank];
   }
@@ -58,7 +58,8 @@ export function createKidsView(root, host) {
   }
 
   // ── One of them, large ──────────────────────────────────────
-  const picture = (name, paint) => { const drawn = sketch(document, doodle(name), { wide: 4 }); drawn.style.color = paint; return drawn; };
+  /** TOYS-3D-1: every picture is a toy (release/abilities/toys.py). The name stands beside it, so it has no words of its own. */
+  const picture = name => Object.assign(make("img", "kids-toy"), { src: toyOf(name), alt: "", draggable: false, decoding: "async" });
   function open(id) {
     item = id; naming = null; small = false; step = 0; show("lesson"); if (tab === "draw") pad.draw({ fresh: true }); lesson(); void introduce(); ui.sheet.focus({ preventScroll: true });
   }
@@ -68,17 +69,17 @@ export function createKidsView(root, host) {
     ui.sizes.hidden = tab !== "letters" || !!naming; ui.big.textContent = item; ui.small.textContent = item.toLowerCase(); ui.big.setAttribute("aria-pressed", String(!small)); ui.small.setAttribute("aria-pressed", String(small));
     ui.look.replaceChildren(); ui.look.dataset.many = ""; ui.word.textContent = ""; ui.mix.replaceChildren();
     if (naming) { ui.word.append(...[...naming].map((letter, at) => { const one = make("span", "", letter); if (at === step) one.dataset.now = ""; else if (at < step) one.dataset.done = ""; return one; })); pad.trace(strokesOf(sign()), { color: paint, lines: true, box: { x: -30, y: -34, w: 160, h: 180 } }); }
-    else if (tab === "letters") { const { word, picture: name } = letterOf(); ui.look.append(picture(name, paint)); ui.word.textContent = word; pad.trace(strokesOf(sign()), { color: paint, lines: true, box: { x: -30, y: -34, w: 160, h: 180 } }); }
+    else if (tab === "letters") { const { word, picture: name } = letterOf(); ui.look.append(picture(name)); ui.word.textContent = word; pad.trace(strokesOf(sign()), { color: paint, lines: true, box: { x: -30, y: -34, w: 160, h: 180 } }); }
     else if (tab === "numbers") {
       const count = Number(item), thing = THINGS[count % THINGS.length]; ui.look.dataset.many = count > 10 ? "20" : count > 4 ? "10" : "4"; ui.word.textContent = words.numbers[count];
-      ui.look.append(...Array.from({ length: count }, (_, at) => { const one = make("button", "kids-thing", picture(thing, paint), make("b", "", String(at + 1))); one.type = "button"; one.setAttribute("aria-label", String(at + 1)); one.addEventListener("click", () => { one.dataset.lit = ""; void say(plainName(words.numbers[ui.look.querySelectorAll("[data-lit]").length])); one.lastChild.textContent = ui.look.querySelectorAll("[data-lit]").length; }, { once: true }); return one; }));
+      ui.look.append(...Array.from({ length: count }, (_, at) => { const one = make("button", "kids-thing", picture(thing), make("b", "", String(at + 1))); one.type = "button"; one.setAttribute("aria-label", String(at + 1)); one.addEventListener("click", () => { one.dataset.lit = ""; void say(plainName(words.numbers[ui.look.querySelectorAll("[data-lit]").length])); one.lastChild.textContent = ui.look.querySelectorAll("[data-lit]").length; }, { once: true }); return one; }));
       pad.trace(strokesOfAll(item), { color: paint, lines: true });
-    } else if (tab === "shapes") { ui.word.textContent = plainName(words.shapes[item].name); pad.trace(SHAPES[item], { color: paint }); }
+    } else if (tab === "shapes") { ui.look.append(picture(`shape:${item}`)); ui.word.textContent = plainName(words.shapes[item].name); pad.trace(SHAPES[item], { color: paint }); }
     else if (tab === "colors") {
       const { name, picture: like, mix } = words.colors[item]; ui.word.textContent = plainName(name);
-      const dark = ["yellow", "white", "pink", "orange"].includes(item), inside = node(document, "g", { transform: "translate(24 24) scale(.52)", fill: "none", stroke: dark ? "#2a2140" : "#fff", "stroke-width": 4.5, "stroke-linecap": "round", "stroke-linejoin": "round" }, ...doodle(like).map(points => node(document, "path", { d: wayOf(points) })));
-      pad.still({ x: -8, y: -8, w: 116, h: 116 }, node(document, "path", { class: "kids-paint", fill: paint, stroke: "#ffffff40", d: "M50 0C70 -2 80 8 91 20S102 44 99 58 88 82 76 92 48 101 34 97 9 86 3 70 -2 42 6 28 28 2 50 0z" }), inside);
-      if (mix) ui.mix.append(...[mix[0], "+", mix[1], "=", item].map(part => { if (part.length === 1) return make("span", "", part); const blob = make("i", "kids-blob"); blob.style.setProperty("--paint", words.colors[part].paint); return blob; }));
+      const image = (name, x, y, size) => node(document, "image", { href: toyOf(name), x, y, width: size, height: size });
+      pad.still({ x: -8, y: -8, w: 116, h: 116 }, image(`paint:${item}`, -6, -6, 112), node(document, "ellipse", { class: "kids-shade", cx: 51, cy: 79, rx: 26, ry: 5 }), image(like, 18, 16, 66));
+      if (mix) ui.mix.append(...[mix[0], "+", mix[1], "=", item].map(part => { if (part.length === 1) return make("span", "", part); return picture(`paint:${part}`); }));
     } else guide();
     ui.lesson.setAttribute("aria-label", ui.word.textContent); tools();
   }
@@ -149,9 +150,9 @@ export function createKidsView(root, host) {
       const button = make("button", "kids-tile"); button.type = "button"; button.dataset.item = id; button.style.setProperty("--paint", tab === "colors" ? words.colors[id].paint : PAINTS[four.indexOf(id) * 2 % PAINTS.length]);
       // The small letter is looked for by its capital, a number by counting: pressing the same sign twice would teach nothing.
       if (tab === "letters") { button.append(glyph(id.toLowerCase())); button.setAttribute("aria-label", id.toLowerCase()); }
-      else if (tab === "numbers") { const group = make("span", "kids-group", ...Array.from({ length: Number(id) }, () => sketch(document, doodle(THINGS[game.round % THINGS.length]), { wide: 6 }))); group.dataset.many = id; button.append(group); button.setAttribute("aria-label", words.numbers[id]); }
-      else if (tab === "shapes") { button.append(sketch(document, lines(SHAPES[id]), { wide: 7, box: { x: -16, y: -8, w: 132, h: 116 } })); button.setAttribute("aria-label", plainName(words.shapes[id].name)); }
-      else { button.append(make("i", "kids-blob")); button.setAttribute("aria-label", plainName(words.colors[id].name)); }
+      else if (tab === "numbers") { const group = make("span", "kids-group", ...Array.from({ length: Number(id) }, () => picture(THINGS[game.round % THINGS.length]))); group.dataset.many = id; button.append(group); button.setAttribute("aria-label", words.numbers[id]); }
+      else if (tab === "shapes") { button.append(picture(`shape:${id}`)); button.setAttribute("aria-label", plainName(words.shapes[id].name)); }
+      else { button.append(picture(`paint:${id}`)); button.setAttribute("aria-label", plainName(words.colors[id].name)); }
       button.addEventListener("click", () => void answer(button, id, right)); return button;
     }));
     ui.round.replaceChildren(...game.ask.map((_, at) => { const dot = make("i", "kids-dot"); if (at < game.round) dot.dataset.done = ""; if (at === game.round) dot.dataset.now = ""; return dot; })); ui.more.hidden = true; ui.listen.hidden = false; void ask();

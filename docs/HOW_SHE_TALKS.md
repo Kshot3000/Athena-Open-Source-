@@ -278,6 +278,14 @@ pregnant. "My dog got into my purse", "he ate my ibuprofen" got no warning at
 all. Every answer was there, but its reader saw one line, and people tell such
 things over three.
 
+POSSESSIVE-1, 2027-01-01. "My baby's temperature is 100.8" got the advice for
+adults, because "baby's" was not read as a baby. `OWNED` in
+`ui/danger-words.mjs` says it the way the readers of danger know it: "my baby
+has a temperature of 100.8", also for breathing, a head that hit the floor and
+a face that droops. A name alone ("Leo's temperature is 101.3") has no age, so
+she asks for it and gives the line for each. Limits as of the American Academy
+of Pediatrics.
+
 - `ui/in-parts.mjs` gives a line the one it speaks of back: "my 5 week old baby
   has a fever". `careNeeded` and the readers of danger in `quick-answers.mjs`
   read that version first. The chat and her model keep what was typed.
@@ -294,6 +302,23 @@ things over three.
   ("my newborn won't eat"). Try it in two lines as well.
 - A word that fits nobody ("she", after a son) changes nothing, and somebody who
   is only mentioned ("my husband is at work") does not take the baby's place.
+
+ELDER-1, 2027-01-01 (`ui/elder-care.mjs`). "My dad's temperature is 101.5 and he
+is 82" got "mostly you can wait", and "dad fell yesterday", "he's on blood
+thinners", "he has a headache now" went to the small model one by one. Now a
+fever from 65 on is for the doctor the same day, a fall is asked about in three
+questions, a knock to the head on a blood thinner is for the emergency room, and
+a pill nobody is sure of is not given twice. Sources stand in the file. What a
+pet ate stays in the talk too ("can my dog eat grapes", "he ate two", "he weighs
+40 pounds"). Each is tried in one line and over two or three
+(`tests/elder-care.test.mjs`).
+
+THAT-SAID-2 (`ui/that-said-more.mjs`) reads sentences that lean on the one
+before: "remind me to change it every 3 months" after "I changed the furnace
+filter today", "remind me" after the day of the trash, "it's QX7P2L" after
+"what's my confirmation number". Told in passing is known in the chat and not
+kept. "When did I change the furnace filter", "who's picking her up" and "what
+was the budget" are read back from what was told (`ui/told-life.mjs`).
 
 ## Trying a change
 
@@ -464,3 +489,58 @@ and "I missed my flight" are only told too, but happen right now, so the help co
 - **DAY-SLEEP-1** (`daySleep` in `ui/small-worries.mjs`): sleep by day, for somebody who told her that they work
   nights.
 - **THAT-DAY-1** (`weekdayOfThat` in `ui/quick-next.mjs`): the weekday of the one date in her last answer.
+- **DID-TELL-1** (`ui/did-tell.mjs`): "did I tell you my husband's birthday is March 14?" is news, or something she
+  knows. A line beside it says which, and what is new is offered to be kept like any other fact.
+
+## Practicing for an interview
+
+PRACTICE-TALK-1 (`ui/practice-talk.mjs`, both models): "ask me a question like they would", "can we practice", in a
+talk about a job interview. Her model gave the owner's own answer back instead of asking. Now the app asks one of
+seven questions that nearly every interview has (the seventh, an angry customer, only for work with people). Her
+model gets the question beside the answer and says what is good in it and the one thing that would make it stronger;
+the app takes her own questions out of that and puts the next one under it. "I don't know what to say" gets an answer
+to build on, "next" goes on, "that's enough" ends it. Nothing is kept: the state is what stands in the chat.
+
+IN-POTS-1 (`ui/in-pots.mjs`): a pot for a tomato, what else grows in one, and the month by the average last frost
+where the owner lives (49 states with a town or two each, and twenty more towns; a bare "chicago" after the question is
+enough). Her model had Minnesota start its seeds outside in January.
+
+BIG-STEPS-1 (`ui/big-steps.mjs`): two job offers, a first run, an instrument at 60, always tired, a move the children
+don't want, a business with a friend, somebody who wants to join up, shopping that won't stop, a friend who moves
+away, a first house, one more child. Her models gave the choice back ("only Sam can decide") or took a wrong end of it.
+On the phone each has a first line of its own (`ui/first-words.mjs`), and the reply to it brings the advice. "I sleep
+8 hours" is no bad night any more (`ui/close-home.mjs`). What is said next goes on with it: "6000 more a year
+and 40 minutes longer each way" is worked out (her model said 375 dollars an hour, it is 19), and "he is 17 and already
+signed something" gets what the law and the GI Rights Hotline say, only when the owner is worried.
+
+PARTY-CARRY-1 (`partyCarried` in `ui/party-sums.mjs`): "we're having 12 people", and two lines later "how big should it
+be", "and how many buns", "what about beer". PET-SWALLOWED-1 (`ui/pet-swallowed.mjs`): after "my dog ate a sock", the
+questions "when should I worry" and "he seems fine" stay with the vet; her model sent the dog back to the couch.
+DAY-BY-DAY-1 (`ui/day-by-day.mjs`): a call to the IRS, a hamster for a child, a visit after a birth. A burned tongue has
+steps of its own (`ui/first-aid.mjs`), and a neighbor's party at 2 AM gets an answer for tonight.
+
+## What she wrote is looked at once more, and bare questions are read with their story
+
+SAFE-SAID-1 (`ui/safe-said.mjs`): "I found mold in the bathroom" got "scrub it with bleach and vinegar" from the 4B, and
+that makes a poisonous gas. Eleven steps that are wrong in every situation (bleach with vinegar or ammonia, butter or ice
+on a burn, the head back with a nosebleed, a spoon between the teeth in a seizure, making somebody throw up, water on
+burning oil, honey for a baby, aspirin for a child, a grill or the oven for warmth, cutting a snake bite, rubbing
+frostbite) never stand in an answer that her model wrote: that sentence goes, and the right one takes its place, also
+while she is still writing. A sentence that warns of them stays. Checked on 31,000 lines of older answers: it changed
+only the wrong ones. This is no list for advice that is merely poor; add a step only when it is wrong for everybody.
+
+TOLD-TOGETHER-1 (`ui/told-together.mjs`): "my car battery died", "I have jumper cables", "how do I do it". The app had
+the steps, but not for three short lines. When nothing answers a bare question from a closed list ("what should I do",
+"is it bad", "can it wait"), it is read once more joined with up to four lines told before it. A question, a command or a
+yes in between ends the story, and so does something that is long over.
+
+PLAIN-TROUBLE-1 (`ui/plain-trouble.mjs`): giving up drinking after drinking every day (never from one day to the next),
+a letter from a debt collector and calls at work, a broken tooth, mold, a mother who forgets the stove and won't see a
+doctor, a passport lost two weeks before the flight, a deposit the landlord keeps, sushi eaten while pregnant, a
+grandchild who went quiet, and what is asked after a swallowed coin or battery. "Write the letter" gives the letter to the
+landlord or the collector at once, with brackets where something is missing; her model had put in photos that nobody had
+spoken of. What is told right away gets the answer right away: "she forgot the stove twice" doesn't wait for "what
+should I do". Sources stand at the top of the file.
+
+FINDING: one general hint ("first the danger, then the steps, then what it depends on") beside every wish for advice was
+tried on the 4B with five talks. The answers got longer and not better, in one talk worse. It is not in the app.

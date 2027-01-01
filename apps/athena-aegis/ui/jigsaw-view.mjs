@@ -9,6 +9,7 @@ import { createJigsaw } from "./jigsaw-game.mjs";
 import { COUNTS, KNOB, cutPieces, trace } from "./jigsaw-logic.mjs";
 import { PICTURES, openPhoto, paintPicture, readPhoto } from "./jigsaw-pictures.mjs";
 import { nearestCount } from "./jigsaw-source.mjs";
+import { winRain } from "./win.mjs";
 
 const GOLD = "#f1cc74", BLUE = "#45c4ff", clamp = (value, low, high) => Math.max(low, Math.min(Math.max(low, high), value));
 
@@ -123,7 +124,7 @@ export function createJigsawView(root, host) {
   /** After every change: it is kept, and the last piece ends it. */
   function finish() {
     const was = play.kept; if (!play.save() && was) noRoom();
-    if (play.done) { chosen = hint = null; carried = false; finale = still() ? 1 : view.performance.now(); host.tone?.("answer"); say(""); show(); ui.another.focus({ preventScroll: true }); return; } show();
+    if (play.done) { chosen = hint = null; carried = false; finale = still() ? 1 : view.performance.now(); host.tone?.("answer"); say(""); show(); ui.another.focus({ preventScroll: true }); winRain(root, ui.board); return; } show();
   }
   const noRoom = () => say("There is no room to keep this puzzle. It is gone when you close Athena.");
 

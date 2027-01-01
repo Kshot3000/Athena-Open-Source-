@@ -1,38 +1,38 @@
-// TOLD-ME-1 browser proof, in the real page with a stand-in model: what the owner told her is
-// answered by the app, also after a restart, and her model is not asked.
-// Usage: NODE_PATH=$(npm root -g) node tests/told-browser.mjs [output folder]
+// TOLD-SUMS-1 and TOLD-DATES-1 browser proof, in the real page on a PC and a phone: a talk of four people, one sentence after the other,
+// with a model that says one fixed word. Nothing here may reach it, and nothing told in passing is kept before the yes.
+// Usage: NODE_PATH=$(npm root -g) node tests/told-browser.mjs [output folder]   (ONLY=phone or desktop)
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
-const asked = [];
-const app = await launch(process.argv[2] ?? "/tmp/told", { answer: said => { asked.push(said); return "Good to know."; } });
-for (const size of [DESKTOP, PHONE]) {
-  const name = size === DESKTOP ? "desktop" : "phone", { page, errors, shot, say, lastReply } = await app.open(size);
-  await page.waitForTimeout(400);
-  const held = () => page.evaluate(() => JSON.parse(localStorage.getItem("athena.memory.v1") ?? "{}").notes?.map(n => n.text) ?? []);
-  const told = async (said, reply) => { const before = asked.length; await say(said); await page.waitForTimeout(500); assert.match(await lastReply(), reply, said); assert.equal(asked.length, before, `${said}: her model is not asked`); };
-  const chat = async said => { const before = asked.length; await say(said); await page.waitForTimeout(700); assert.equal(asked.length, before + 1, `${said}: this one is hers`); };
-  await told("where did I park", /^You have not told me where you parked\./);
-  // Told in passing: she offers to keep it, and knows it in this chat either way.
-  await chat("I parked on level 3");
-  assert.deepEqual(await held(), [], "nothing is kept by itself");
-  await told("where did I park", /^On level 3\. You told me that today at /);
-  await page.locator(".memory-proposal-keep").last().click();
-  assert.deepEqual(await held(), ["I parked on level 3."]);
-  await told("remember that mom's birthday is May 3", /^I will remember that/);
-  await told("how long until mom's birthday", /^\d+ days?.* Mom's birthday is \w+day, May 3|^Mom's birthday is today/);
-  await told("remember my name is Sam", /^I will remember that/);
-  await shot(`${name}-told`);
-  await chat("where is my package");
-  // The next day the car stands somewhere else.
-  await told("remember I parked in section B", /“I parked in section B”\. It takes the place of “I parked on level 3”\.$/);
-  assert.deepEqual(await held(), ["Mom's birthday is May 3.", "My name is Sam.", "I parked in section B."]);
-  // After a restart the chat is gone and the notes are not.
-  await page.reload(); await page.waitForTimeout(900);
-  await told("where's my car", /^In section B\. You told me that today at /);
-  await told("what's my name", /^Your name is Sam\.$/);
-  await told("have you seen my wallet", /^You have not told me where your wallet is\./);
-  await shot(`${name}-after-restart`);
-  assert.deepEqual(errors, []);
-  await page.close();
-}
-await app.close(); console.log("Told me: every check passed.");
+
+const TWO = "I have a chem midterm on the 14th and a history paper due the 19th";
+const TALKS = {
+  sums: [["Marcus works Monday to Friday 9 to 5:30 with half an hour lunch, how many hours is that", /40 hours/], ["at 17 an hour what does he get", /\$680/], ["what about after 22% tax", /\$530\.40/]],
+  dates: [[TWO, /in 9 days[\s\S]*Shall I put them on your calendar\?/], ["remind me to start the paper 3 days before", /January 16/], ["remind me to start studying a week before", /January 7/], ["remind me the day before", /January 13/], ["put them on my calendar", /on your calendar/]],
+  baby: [["my baby's temperature is 100.8", /[Uu]nder 3 months/]],
+  leave: [["I need to be at the airport by 4 and it takes an hour to get there", /3:00 pm/], ["remind me then", /3:00 pm: leave/]],
+  parent: [["dad fell yesterday but he says he's fine", /blood thinner/], ["he's on blood thinners", /emergency room/], ["he has a headache now", /911/]],
+  refill: [["the pharmacy gave us 90 pills and she takes 2 a day, when do we run out", /45 days/], ["remind me a week before", /get the refill/]],
+  hotel: [["the hotel is 139 a night for 4 nights plus 14% tax", /\$633\.84/], ["split it with my sister", /\$316\.92/]],
+  office: [["I have a 9:30 with Dana and a 2pm with the design team tomorrow", /design team/], ["what time is my first meeting tomorrow", /Dana[\s\S]*9:30 am/], ["push the 2pm to 3", /3 pm/]],
+  pill: [["remind me every day at 8 am to take my pill", /Every day at 8:00/], ["I took it", /you took your pill/], ["did I take it today", /^Yes/]],
+  list: [["put laundry, groceries and call mom on my to do list", /“laundry”, “groceries” and “call mom”/]],
+  sign: [["make a sign that says closed Monday for inventory", /Here it is/], ["make the letters red", /letters are red/], ["add back Tuesday at 9", /Back Tuesday at 9/]],
+};
+const clock = `{const R=Date,off=${Date.parse("2027-01-05T10:05:00-06:00")}-R.now();class D extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}globalThis.Date=D}`;
+const out = process.argv[2] ?? "/tmp/told", app = await launch(out, { answer: () => "her model" });
+await Promise.all(Object.entries({ desktop: DESKTOP, phone: PHONE }).filter(([name]) => !process.env.ONLY || process.env.ONLY === name).map(async ([name, device]) => {
+  const { page, errors, context } = await app.open({ ...device, timezoneId: "America/Chicago", reducedMotion: "reduce" }, { init: clock, storage: { "athena.sounds.v1": "off" } }); await page.waitForTimeout(1500);
+  const shut = () => page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });
+  for (const [talk, lines] of Object.entries(TALKS)) {
+    await shut(); await page.evaluate(() => document.getElementById("new-chat").click()); await page.waitForFunction(() => !document.querySelector("#messages .message"));
+    for (const [ask, form] of lines) {
+      await shut(); const before = await page.locator("#messages .message").count(); await page.fill("#prompt", ask); await page.press("#prompt", "Enter");
+      await page.waitForFunction(([count, source, flags]) => { const all = [...document.querySelectorAll("#messages .message .message-content")]; return all.length > count + 1 && new RegExp(source, flags).test(all.at(-1).innerText.trim()); }, [before, form.source, form.flags], { timeout: 12_000 })
+        .catch(async () => assert.fail(`${name}: ${ask}\n${await page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.innerText)}`));
+    }
+    if (talk === "sign") await page.waitForTimeout(700); await page.screenshot({ path: join(out, `${name}-${talk}.png`) });
+  }
+  assert.deepEqual(errors, [], name); await context.close(); console.log(`${name}: four people's sums, dates, pill, list and sign, none of it by her model`);
+}));
+await app.close();

@@ -953,6 +953,16 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   an arrow up or down beside a price, one for each news subject. A new league or subject needs a line there.
 - A connection is her face and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
+- Kids' corner is a toy box (TOYS-3D-1, release/abilities/toys.py to assets/toys, `toyOf` in kids-view.mjs): one toy for every letter word of the six
+  languages, for what is counted, for each shape and a puddle for each paint. A new word in kids-words.mjs needs its toy. Only the Draw page keeps lines, because the child draws them.
+- The whiteboard hangs in a frame and has real tools (DRAW-3D-1, `draw_*` to assets/draw): gold round Night glass, walnut round the Blackboard,
+  maple round Paper, no wider than the space that was round the controls, and it takes no press. The ten tools are the things themselves on an enamel
+  tray; the one in hand is lifted. Inks are drops. `thing` in draw-panels.mjs: a new tool needs its own `draw_*` picture (test in draw.test.mjs).
+- A won game is a moment (WIN-3D-1, `win_*` to assets/win, win.mjs, win.css): in Solitaire all 52 cards whirl through the night and come down as a wreath with
+  the cup in it; Sudoku and Crossword give a laurel wreath (`.win-prize`, first in the end section). `winRain(root, from)` bursts leaves, stars and ribbons from
+  the prize once, also in Jigsaw, Guess the word and Score keeper, and is gone within five seconds. With reduced motion everything lies where it ends and nothing rains.
+- A timer above the Ask bar is a pocket watch (CLOCK-3D-1, `clock_*`): the dial is a picture, the blue left on it and the hand are drawn by clocks-view.mjs; the
+  stopwatch has two knobs, and a timer that is done is a bell that swings three times. In QR codes each kind is a thing (CODE-3D-1, `code_*`), the code a lit screen.
 
 ## The first minute (WELCOME-1)
 

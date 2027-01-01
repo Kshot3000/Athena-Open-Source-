@@ -72,3 +72,12 @@ test("what is said after it never makes it small", () => {
   const far = [{ role: "assistant", content: "answer", care: "pet" }, ...Array.from({ length: 6 }, () => ({ role: "user", content: "x" }))];
   assert.equal(withCareHint([{ role: "user", content: "whats for dinner" }], far, ["911", "988"]).at(-1).content, "whats for dinner");
 });
+
+// POSSESSIVE-1: with the apostrophe gone nobody saw a baby in "babys", and "my baby's temperature is 100.8" got the advice for adults.
+test("what belongs to a child is about the child", () => {
+  for (const said of ["my baby's temperature is 100.8", "my newborn's temp is 100.6", "the baby's fever is 101"]) { assert.match(quick(said), /[Uu]nder 3 months/, said); assert.doesNotMatch(quick(said), /wait this one out/, said); }
+  // A name has no age, so all three cases are told.
+  assert.match(quick("Leo's temperature is 101.3"), /[Uu]nder 3 months/); assert.match(quick("my son's temperature is 104.5"), /doctor/i);
+  assert.match(mendDanger("my baby's breathing is really fast"), /my baby is breathing fast/); assert.match(mendDanger("my son's head hit the floor"), /my son hit his head on the floor/);
+  for (const said of ["the oven's temperature is 350", "my baby's birthday is 10.5", "the water's temperature is 102"]) assert.doesNotMatch(quick(said), /doctor/i, said);
+});

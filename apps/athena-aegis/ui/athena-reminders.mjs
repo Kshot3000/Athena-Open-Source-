@@ -346,6 +346,9 @@ export function dueThen(reminders, words, now) {
   return said ? reminders.filter(r => Date.parse(r.due) === said.getTime()) : [];
 }
 
+/** ", the one until 10:25 am": only where another timer goes on. */
+export const whichTimer = (gone, reminders, now) => isKind(gone, "timer") && reminders.some(r => r !== gone && isKind(r, "timer")) ? `, the one until ${dueLabel(new Date(gone.due), now).replace(/^(?:today )?at /, "")}` : "";
+
 export function planCancel(reminders, query, now, kind = "") {
   const q = flatten(query).toLowerCase().replace(/[.?]+$/, "");
   if (!q && !kind) return { ok: false, reminders, reason: "empty", reply: "Tell me which reminder to cancel." };
@@ -357,7 +360,7 @@ export function planCancel(reminders, query, now, kind = "") {
       reply: `${hits.length} ${kind || "reminder"}s match. Be more specific, or cancel one in the Memory panel.` };
   }
   return { ok: true, reminders: reminders.filter(r => r !== hits[0]), reason: "cancelled", removed: hits[0],
-    reply: isKind(hits[0], "timer") ? `Cancelled: ${hits[0].text}.` : `Cancelled. I will not remind you ${dueLabel(new Date(hits[0].due), now)}: ${hits[0].text}.` };
+    reply: isKind(hits[0], "timer") ? `Cancelled: ${hits[0].text}${whichTimer(hits[0], reminders, now)}.` : `Cancelled. I will not remind you ${dueLabel(new Date(hits[0].due), now)}: ${hits[0].text}.` };
 }
 
 export function planCancelAll(reminders, kind = "") {

@@ -45,7 +45,7 @@ const ASKS = [
   say("(?:show me|see|open|pull up|bring up|let me see) (?:the |a |your )?(?:world map|map of the world|map of the earth|globe|earth)", () => "open world view"),
   say(`(?:show me|see|find|fly to|take me to|go to|where is) ([\\p{L}][\\p{L}' ,.-]{1,40}?) on (?:the|your|a) (?:globe|map|world map|earth)`, m => (NOT_PLACES.test(m[1]) ? null : `/world fly me to ${m[1]}`)),
   say(`(?:show me |are there |where are |see )?(?:the |any |all the |all )*(?:planes|flights|aircraft|airplanes)(?: (?:that are |are )?(?:flying|in the air|in the sky|overhead|up|nearby|near me|above me))*${WHEN}`, m => (/^(?:the |any |all )*(?:planes|flights|aircraft|airplanes)$/i.test(m[0]) || /flights$/i.test(m[0]) || /overhead|near|above/i.test(m[0]) ? null : "/world show aircraft")),
-  say("where(?:'s| is) the (?:international )?space station(?: (?:right now|now|today|tonight|at))*", () => "where is the space station"),
+  say("where(?:'s| is) the (?:iss|(?:international )?space station)(?: (?:right now|now|today|tonight|at|located|currently))*|(?:show me|let me see|find|track) the (?:iss|(?:international )?space station)(?: (?:right now|now|on the (?:globe|map)))*", () => "where is the space station"),
   say(`how (?:windy|strong) is (?:it|the wind) (?:over|across) the .{3,30}|how(?:'s| is) the wind (?:over|across|around) the (?:world|ocean|.{2,20} ocean)${WHEN}`, () => "show the wind"),
   say(`where(?:'s| is| are) (.{3,40}?)(?: located)?(?: in the world)?`, m => ((countryCalled(m[1]) || LANDMARK.test(m[1])) && !/\b(?:my|your|our|nearest|closest)\b/i.test(m[1]) ? `/world fly me to ${m[1]}` : null)),
   // Last 30 days
