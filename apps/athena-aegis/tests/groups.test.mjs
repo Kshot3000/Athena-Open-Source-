@@ -2,7 +2,7 @@
 // stars of the home screen never lie on each other or on the orb.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { FEW, SKY, placeHome } from "../ui/olympus.mjs";
 import { FIRST, GROUPS, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "../ui/groups.mjs";
 import { routeOf } from "./everyday/route.mjs";
@@ -42,7 +42,10 @@ test("the stars and the words to try belong to real cards", () => {
 test("everyday words find a card, and every card has its picture", () => {
   assert.deepEqual(Object.keys(WORDS).sort(), [...all].sort(), "add everyday words for it in groups.mjs");
   for (const id of ORB_GROUPS.flatMap(group => group.abilities)) assert.ok(existsSync(new URL(`../ui/assets/abilities/${id.slice(4)}.webp`, import.meta.url)),
-    `${id} needs a picture of its screen, or a scene in release/ability_pictures.mjs`);
+    `${id} needs a picture of its screen, or a scene in release/abilities/scenes.py`);
+  // TOOLS-3D-1: small, and each that is a scene can be made again.
+  const scenes = readFileSync(new URL("../release/abilities/scenes.py", import.meta.url), "utf8"), screens = ["body", "chess", "draw", "graphs", "map", "molecules", "music", "physics", "places", "play", "pulse", "sky", "solar", "water", "world"];
+  for (const name of ORB_GROUPS.flatMap(group => group.abilities).map(id => id.slice(4))) { const { size } = statSync(new URL(`../ui/assets/abilities/${name}.webp`, import.meta.url)); assert.ok(size < (screens.includes(name) ? 50_000 : 30_000), `${name}: ${size} bytes`); assert.ok(screens.includes(name) || scenes.includes(`@scene\ndef ${name}(`), name); }
   for (const id of FIRST) assert.ok(TRY[id] && existsSync(new URL(`../ui/assets/abilities/wide/${id.slice(4)}.webp`, import.meta.url)), id);
   assert.deepEqual(wordsOf("How do I make a picture?"), ["make", "picture"]);
   assert.deepEqual(wordsOf("me"), ["me"]);

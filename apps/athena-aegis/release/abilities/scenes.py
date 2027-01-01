@@ -1,0 +1,732 @@
+"""TOOLS-3D-1: one small scene for each tool card (see kit.py). Writes <name>.png."""
+import argparse, math, sys, time
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kit
+from kit import *
+
+SCENES, PRINTS = {}, Path("/tmp/prints")   # PRINTS: made by prints.mjs
+def scene(f): SCENES[f.__name__.replace("_", "-")] = f; return f
+
+
+@scene
+def law():
+    stage()
+    lathe([(0, 0), (.62, 0), (.62, .07), (.50, .12), (.46, .20), (.20, .27), (.10, .34), (.075, .6), (.065, 1.35), (.10, 1.42), (.10, 1.48), (.05, 1.56), (.05, 1.75), (0, 1.78)], GOLD)
+    ball(.10, GOLD, (0, 0, 1.84)); tip = 5
+    def arm(s): a = math.radians(tip); return (s * 1.15 * math.cos(a), 0, 1.66 - s * 1.15 * math.sin(a))
+    L, R = arm(-1), arm(1); line([L, (-.55, 0, 1.74), (0, 0, 1.68), (.55, 0, 1.66), R], .038, GOLD)
+    for (x, y, z), m, inside in ((L, GLASS, LIGHT), (R, GLASS, WARM)):
+        ball(.055, GOLD, (x, y, z)); low = z - .86
+        for a in (20, 140, 260): line([(x, y, z), (x + .44 * math.cos(math.radians(a)), y + .44 * math.sin(math.radians(a)), low)], .008, GOLD, smooth=False)
+        lathe([(0, low - .20), (.20, low - .18), (.36, low - .10), (.45, low)], m, (x, y, 0), solid=.03); ring(.45, .018, GOLD, (x, y, low), (0, 0, 0)); ball(.13, inside, (x, y, low - .03))
+
+
+@scene
+def cook():
+    stage(look=(0, 0, .95))
+    lathe([(0, .30), (.74, .30), (.84, .36), (.86, .5), (.86, 1.02), (.90, 1.05)], GLASS, solid=.045); ring(.885, .03, GOLD, (0, 0, 1.05), (0, 0, 0)); ring(.80, .03, GOLD, (0, 0, .33), (0, 0, 0))
+    lathe([(0, .36), (.76, .36), (.80, .42), (.80, .84), (0, .84)], paint("#ffa21f", .15, .6, 1.0))
+    for s in (-1, 1): line([(s * .87, 0, .92), (s * 1.10, 0, .95), (s * 1.14, 0, .84), (s * 1.08, 0, .74), (s * .87, 0, .76)], .035, GOLD)
+    for x, y, r in ((-.4, -.3, .06), (.1, -.5, .05), (.45, -.2, .07), (-.1, .1, .08), (.25, .35, .05), (-.5, .2, .05)): ball(r, paint("#ffd58a", .1, 1, .6), (x, y, .85))
+    for k in range(22):
+        a = k * 2 * math.pi / 22; lathe([(0, 0), (.055, .03), (.06, .09), (.03, .18), (0, .27)], LIGHT if k % 2 else WARM, (.58 * math.cos(a), .58 * math.sin(a), .02))
+    for k, x in enumerate((-.32, 0, .32)): line([(x, 0, 1.15), (x + .09, 0, 1.33), (x - .07, 0, 1.55), (x + .06, 0, 1.78), (x, 0, 1.96 + .1 * (k == 1))], .034, paint("#bfe4ff", .6, 0, .9), taper=[.3, 1, 1, .7, .05])
+
+
+@scene
+def sudoku():
+    stage(eye=(0, -8.3, 4.9), look=(0, 0, .96)); known = {(0, 2): "5", (2, 2): "8", (2, 1): "2", (1, 0): "4", (0, 0): "9", (1, 1): "7"}; parts = []
+    parts.append(plate(2.02, 2.02, NAVY, (0, .09, 0), deep=.14, round_=.16)); parts.append(ring(0.001, .001, GOLD))
+    for x in range(3):
+        for z in range(3):
+            mid = (x, z) == (1, 1); at = ((x - 1) * .64, -.05 - .10 * mid, (z - 1) * .64); parts.append(plate(.59, .59, GOLD if mid else ICE, at, deep=.16, round_=.09, edge=.025))
+            if (x, z) in known: parts.append(text(known[(x, z)], .44, NAVY if mid else PEARL, (at[0], at[1] - .10, at[2] - .01), deep=.05))
+    group(parts, (0, 0, 1.0), (-18, 0, 15))
+
+
+def page(w=1.25, h=1.7, rows=7, m=ICE, gold=(), head=None, at=(0, 0, 0), turn=(0, 0, 0), ink=PEARL, short=(.55, .9, .8, 1, .7, .95, .6, .85, .5), top=0):
+    """A sheet with lines on it, and no word in them."""
+    parts = [plate(w, h, m, deep=.055, round_=.10)]; step = (h - .34 - top) / max(1, rows)
+    for k in range(rows):
+        wide = (w - .32) * short[k % len(short)]; on = k in gold
+        parts.append(plate(wide, min(.062, step * .42), GOLD if on else ink, (-(w - .32) / 2 + wide / 2, -.038, h / 2 - top - .22 - k * step), deep=.03, round_=.03, edge=.008))
+    return group(parts + (head or []), at, turn)
+
+
+def tick(r, at, turn=(0, 0, 0), face=GOLD, mark=NAVY):
+    return group([disc(r, r * .22, face), ring(r * .98, r * .07, face, (0, -r * .1, 0)), line([(-.45 * r, -r * .15, .02 * r), (-.12 * r, -r * .15, -.32 * r), (.48 * r, -r * .15, .36 * r)], r * .085, mark, smooth=False)], at, turn)
+
+
+def pen(at, turn, scale=1, body=GOLD):
+    return group([rod(.085, (0, 0, .36), (0, 0, 1.62), body), rod(.012, (0, 0, 0), (0, 0, .36), PEARL, r2=.085), rod(.004, (0, 0, -.03), (0, 0, .09), NAVY, r2=.03), rod(.092, (0, 0, 1.5), (0, 0, 1.58), MARBLE), rod(.085, (0, 0, 1.62), (0, 0, 1.78), paint("#3f8cff"), r2=.07)], at, turn, scale)
+
+
+@scene
+def files():
+    stage(); page(at=(-.82, .55, .98), turn=(0, -9, 14)); page(at=(.82, .55, .98), turn=(0, 9, -14)); page(1.4, 1.86, 7, gold=(3,), at=(0, -.1, 1.02))
+
+
+@scene
+def folders():
+    stage(eye=(0, -8.4, 3.0), look=(0, 0, .86)); page(1.3, 1.3, 4, PEARL, ink=paint("#4b7fd8"), at=(-.30, .16, 1.22), turn=(0, -7, 4)); page(1.3, 1.3, 4, PEARL, gold=(1,), ink=paint("#4b7fd8"), at=(.34, .08, 1.14), turn=(0, 8, -3))
+    w, h = 2.2, 1.25; back = [(-w / 2, 0), (w / 2, 0), (w / 2, h + .1), (.1, h + .1), (-.1, h + .28), (-w / 2, h + .28)]; shape(back, .06, ICE, (0, .36, .03), bevel=.04)
+    group([plate(w + .08, h, ICE, (0, 0, h / 2), deep=.07, round_=.12), plate(.62, .17, GOLD, (-.64, -.05, h - .26), deep=.04, round_=.05)], (0, -.14, .03), (14, 0, 0))
+
+
+@scene
+def pdf():
+    stage(); page(at=(-.80, .5, .96), turn=(0, -8, 16)); page(at=(.80, .5, .96), turn=(0, 8, -16)); page(1.42, 1.86, 5, top=0, at=(0, -.12, 1.02), short=(.6, 1, .9, .95, .5), head=None)
+    line([(-.34, -.19, .46), (-.24, -.19, .66), (-.18, -.19, .44), (-.07, -.19, .58), (0, -.19, .46), (.10, -.19, .56), (.16, -.19, .47), (.44, -.19, .55)], .022, GOLD); pen((.46, -.24, .60), (14, 34, 0), .86)
+
+
+@scene
+def writer():
+    stage(); page(at=(-.86, .5, .96), turn=(0, -8, 18)); page(1.5, 1.9, 7, gold=(3,), at=(-.02, 0, 1.04), turn=(0, 0, -6)); pen((.42, -.34, .84), (10, 40, 0), 1.0)
+
+
+@scene
+def scan():
+    stage(); page(.95, 1.25, 6, PEARL, ink=paint("#5b86cf"), at=(-1.15, .35, .72), turn=(0, -18, 12)); page(1.3, 1.74, 7, PEARL, ink=paint("#5b86cf"), at=(.35, 0, 1.02))
+    plate(1.94, .035, WARM, (.35, -.12, 1.0), deep=.03, round_=.015); plate(1.7, .55, paint("#ffae3d", .4, 0, .9), (.35, .10, .74), deep=.01) if False else None
+    for sx in (-1, 1):
+        for sz in (-1, 1): x, z = .35 + sx * .90, 1.03 + sz * .98; line([(x, -.1, z - sz * .28), (x, -.1, z), (x - sx * .28, -.1, z)], .028, GOLD, smooth=False)
+
+
+@scene
+def sheet(back=1):
+    stage(eye=(0, -7.9 * back, 3.8 * back), look=(0, 0, .82 + .2 * (back - 1))); parts = [plate(2.5, 1.72, NAVY, deep=.08, round_=.12)]
+    for c in range(5):
+        for r_ in range(6): top, sum_ = r_ == 0, c == 4; parts.append(plate(.44, .235, GOLD if sum_ and r_ == 5 else paint("#2f6fe0", .3) if top else ICE if sum_ else PEARL, ((c - 2) * .475, -.06, (2.5 - r_) * .268), deep=.05, round_=.04, edge=.012))
+    group(parts, (-.12, 0, .96), (-16, 0, 12)); text("\u03a3", .95, GOLD, (1.28, -.45, .50), (90, 0, -14), deep=.16, bevel=.02)
+
+
+@scene
+def mail():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .9)); w, h = 2.3, 1.42; page(1.86, 1.5, 5, PEARL, gold=(1,), ink=paint("#4b7fd8"), at=(0, .10, 1.24))
+    plate(w, h, ICE, (0, .24, h / 2 + .02), deep=.05, round_=.1); mid = .60
+    shape([(-w / 2, 0), (0, mid), (w / 2, 0)], .05, ICE, (0, -.14, .03), bevel=.02); shape([(-w / 2, .02), (-.05, mid - .02), (-w / 2, h)], .04, paint("#2d6be6", .25), (0, -.06, .03), bevel=.02); shape([(w / 2, .02), (.05, mid - .02), (w / 2, h)], .04, paint("#2d6be6", .25), (0, -.06, .03), bevel=.02)
+    line([(-w / 2, -.19, .05), (0, -.19, mid + .03), (w / 2, -.19, .05)], .016, GOLD, smooth=False); ball(.17, WARM, (w / 2 - .02, -.12, h + .02))
+
+
+@scene
+def calendar():
+    stage(eye=(0, -7.8, 3.5), look=(0, 0, 1.0)); parts = [plate(2.3, 1.95, PEARL, deep=.1, round_=.14), plate(2.3, .42, paint("#2c6ae8", .22), (0, -.035, .765), deep=.09, round_=.12)]
+    for c in range(6):
+        for r_ in range(4): on = (c, r_) == (3, 1); parts.append(plate(.25, .22, GOLD if on else paint("#3e7ff0", .3) if (c, r_) in ((1, 2), (4, 3), (0, 1), (5, 0)) else paint("#b9cdf0", .4), ((c - 2.5) * .345, -.07 - .05 * on, .36 - r_ * .32), deep=.05 + .06 * on, round_=.05, edge=.012))
+    for x in (-.7, -.23, .23, .7): parts.append(ring(.10, .025, GOLD, (x, -.02, .98), (0, 90, 0)))
+    group(parts, (0, 0, 1.0), (-14, 0, -14))
+
+
+@scene
+def lists():
+    stage(); parts = [plate(1.5, 1.94, ICE, deep=.09, round_=.13), plate(.62, .16, GOLD, (0, -.06, .95), deep=.1, round_=.06)]
+    for k in range(5):
+        z = .60 - k * .33; done = k < 3; parts.append(plate(.22, .22, GOLD if done else NAVY, (-.50, -.06, z), deep=.06, round_=.05)); parts.append(plate((.78, .6, .7, .5, .66)[k], .07, paint("#8fb0e8") if done else PEARL, (-.24 + (.78, .6, .7, .5, .66)[k] / 2, -.055, z), deep=.03, round_=.03, edge=.008))
+        if done: parts.append(line([(-.56, -.105, z + .0), (-.515, -.105, z - .05), (-.43, -.105, z + .06)], .016, NAVY, smooth=False))
+    group(parts, (0, 0, 1.0), (-5, 0, 17))
+
+
+@scene
+def reminders():
+    stage(eye=(0, -9.5, 2.6), look=(0, 0, 1.06)); parts = [disc(.98, .16, MARBLE, bevel=.03), ring(.98, .075, GOLD, (0, -.03, 0))]
+    for k in range(12): a = math.radians(k * 30); big = k % 3 == 0; parts.append(plate(.05 if big else .028, .17 if big else .09, GOLD if big else NAVY, (.78 * math.sin(a), -.1, .78 * math.cos(a)), (0, math.degrees(a), 0), deep=.03, round_=.012, edge=.006))
+    parts += [line([(0, -.13, 0), (0, -.13, .60)], .030, NAVY, smooth=False), line([(0, -.15, 0), (.40, -.15, -.18)], .036, NAVY, smooth=False), ball(.075, GOLD, (0, -.15, 0))]
+    parts.append(line([(.98 * 1.16 * math.sin(a), -.03, .98 * 1.16 * math.cos(a)) for a in [k * math.radians(114) / 24 for k in range(25)]], .03, WARM)); parts.append(ball(.075, WARM, (1.137 * math.sin(math.radians(114)), -.03, 1.137 * math.cos(math.radians(114)))))
+    group(parts, (0, 0, 1.06), (0, 0, 14))
+
+
+@scene
+def kids():
+    stage(eye=(0, -7.8, 3.1), look=(0, 0, .74))
+    for word, x, y, z, turn, m, ink in (("A", -.86, 0, .44, 14, GLASS, GOLD), ("3", .80, .05, .44, -20, GOLD, NAVY), ("B", -.04, .12, 1.30, 7, ICE, PEARL), ("C", 0, -.28, .44, -4, MARBLE, paint("#2c6ae8"))):
+        m = paint("#2e74f2", .2) if m == GLASS else m; group([box((.84, .84, .84), m, bevel=.09), text(word, .66, ink, (0, -.43, 0), deep=.05)], (x, y - .0, z), (0, 0, turn))
+
+
+@scene
+def crossword():
+    stage(eye=(0, -7.2, 4.4), look=(0, 0, .5)); cells = [(x - 2, 0, c) for x, c in enumerate("ATHENA")] + [(1, 1, "Z"), (1, -1, "U"), (1, -2, "S")]
+    group([group([box((.50, .50, .30), GOLD if (x, z) == (1, 0) else ICE if z == 0 else MARBLE, bevel=.05), text(c, .34, NAVY if (x, z) == (1, 0) or z else PEARL, (0, -.01, .165), (0, 0, 0), deep=.03)], (x * .54, z * .54, 0)) for x, z, c in cells], (-.24, .12, .42), (24, -4, 8), 1.08)
+
+
+def leaf(me, m): return kit._put(bpy.data.objects.new("leaf", me), m)
+
+
+def person(at=(0, 0, 0), scale=1, m=ICE, ring_=None):
+    """A head and shoulders, like a piece of a board game."""
+    parts = [ball(.20, m, (0, 0, .62)), lathe([(0, 0), (.33, 0), (.345, .05), (.31, .16), (.20, .33), (.10, .42), (0, .44)], m)]
+    if ring_: parts.append(ring(.36, .022, ring_, (0, 0, .03), (0, 0, 0)))
+    return group(parts, at, scale=scale)
+
+
+def bubble(w, h, m, at, turn=(0, 0, 0), tail=-1, lines=3, ink=PEARL):
+    parts = [plate(w, h, m, deep=.16, round_=.2, edge=.04), shape([(tail * w * .34, -h / 2 + .06), (tail * w * .14, -h / 2 + .06), (tail * w * .36, -h / 2 - .24)], .10, m, bevel=.03)]
+    for k in range(lines): wide = (w - .44) * (1, .85, .6)[k % 3]; parts.append(plate(wide, .07, ink, (-(w - .44) / 2 + wide / 2, -.10, (lines / 2 - .5 - k) * .2), deep=.04, round_=.035, edge=.01))
+    return group(parts, at, turn)
+
+
+def wave(n, wide, high, at=(0, 0, 0), gold=None, r=.035, seed=3):
+    """The bars of a voice."""
+    random.seed(seed); out = []
+    for k in range(n):
+        u = (k - (n - 1) / 2) / ((n - 1) / 2); h = high * (.16 + .84 * random.uniform(.35, 1)) * math.exp(-2.2 * u * u); x = u * wide / 2; out.append(plate(r * 2, max(h, r * 2.1), WARM if gold and gold(u) else LIGHT, (x, 0, 0), deep=r * 2, round_=r, edge=.01))
+    return group(out, at)
+
+
+@scene
+def translate():
+    stage(); bubble(1.55, .92, ICE, (-.48, .12, 1.42), (0, 0, 10), -1, 2); bubble(1.55, .92, GOLD, (.50, -.20, .62), (0, 0, -8), 1, 2, NAVY)
+    for c, s in (((.86, 0, 1.42), 1), ((-.86, -.1, .62), -1)): line([(c[0] + s * .05, c[1], c[2] + s * .26), (c[0] + s * .36, c[1], c[2] + s * .16), (c[0] + s * .44, c[1], c[2] - s * .14)], .03, LIGHT if s > 0 else WARM); rod(.085, (c[0] + s * .44, c[1], c[2] - s * .12), (c[0] + s * .42, c[1], c[2] - s * .32), LIGHT if s > 0 else WARM, r2=.002)
+
+
+@scene
+def family():
+    stage(eye=(0, -9.4, 4.2), look=(0, 0, 1.06))
+    spots = {"a": (-1.25, .5, 1.42), "b": (-.45, .5, 1.42), "c": (.45, .5, 1.42), "d": (1.25, .5, 1.42), "e": (-.85, .1, .72), "f": (.85, .1, .72), "g": (0, -.35, .04)}
+    for k, (x, y, z) in spots.items():
+        m = GOLD if k == "g" else ICE if k in "ef" else MARBLE; person((x, y, z + .05), .74 if k != "g" else .95, m); disc(.31 if k != "g" else .42, .05, NAVY if k != "g" else MARBLE, (x, y, z + .02), (0, 0, 0)); ring(.31 if k != "g" else .42, .014, GOLD, (x, y, z + .035), (0, 0, 0))
+    for a, b, c in (("a", "b", "e"), ("c", "d", "f"), ("e", "f", "g")):
+        A_, B_, C_ = (Vector(spots[i]) for i in (a, b, c)); m = (A_ + B_) / 2; line([A_ + Vector((.3, 0, .02)), B_ - Vector((.3, 0, -.02))], .016, WARM, smooth=False); line([m + Vector((0, 0, .02)), (m.x, m.y - .02, C_.z + .78 * (.95 if c == "g" else .74) + .12)], .016, WARM, smooth=False)
+
+
+@scene
+def words():
+    stage(eye=(0, -8.2, 3.2), look=(0, 0, .92)); mid = (0, -.1, .95); ball(.40, GOLD, mid)
+    for k, (x, y, z, r_, m) in enumerate(((-1.25, .1, 1.55, .24, ICE), (1.20, .3, 1.60, .25, MARBLE), (-1.35, -.1, .55, .22, MARBLE), (1.35, -.2, .62, .24, ICE), (.28, .5, 1.88, .19, ICE), (-.30, -.6, .24, .20, ICE), (-1.95, .5, 1.08, .13, LIGHT), (1.98, .4, 1.1, .13, LIGHT), (.82, -.6, .20, .12, WARM))):
+        ball(r_, m, (x, y, z)); a, b = Vector(mid), Vector((x, y, z)); d = (b - a).normalized(); rod(.016, a + d * .38, b - d * r_ * .96, PEARL)
+
+
+@scene
+def books():
+    stage(eye=(0, -7.6, 4.0), look=(0, 0, .62)); cover = []
+    for s in (-1, 1):
+        n = 20; prof = [(s * k / n * 1.22, .34 * math.sin(math.pi * (k / n) ** .62) * .72 + .10 - .05 * k / n) for k in range(n + 1)]; v = [(x, y, z) for x, z in prof for y in (-.80, .80)]
+        for lift, m in ((0, PEARL), (.02, PEARL)):
+            me = bpy.data.meshes.new("leaf"); low = [(x, y, .05) for x, _ in prof for y in (-.80, .80)]; vv = [(x, y, z + lift) for x, y, z in v] + low; f = [(2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1)[::s] for k in range(n)] + [(2 * k, 2 * (n + 1) + 2 * k, 2 * (n + 1) + 2 * k + 2, 2 * k + 2)[::s] for k in range(n)] + [(2 * n, 2 * (n + 1) + 2 * n, 2 * (n + 1) + 2 * n + 1, 2 * n + 1)[::s]]
+            me.from_pydata(vv, [], f); me.update(); cover.append(leaf(me, m))
+        for r_ in range(7):
+            y = .58 - r_ * .19; a, b = (.14, .92 if r_ % 3 != 2 else .66); pts = []
+            for q in range(9):
+                u = a + (b - a) * q / 8; i = u * n; k = min(n - 1, int(i)); z = prof[k][1] + (prof[k + 1][1] - prof[k][1]) * (i - k); pts.append((s * u * 1.22, y, z + .03))
+            cover.append(line(pts, .020, WARM if (s, r_) == (-1, 2) else paint("#4b7fd8")))
+        cover.append(box((1.34, 1.76, .05), paint("#1f55d6", .25), (s * .68, 0, .02), bevel=.02))
+    cover.append(line([(.03, -.80, .16), (.05, -.98, .10), (.04, -1.16, .02)], .035, GOLD)); group(cover, (0, 0, .42), (16, 0, 0), 1.12); [ball(random.uniform(.012, .03), WARM, (random.uniform(-.8, .8), random.uniform(-.3, .3), 1.05 + random.random() * .95)) for _ in range(26)]
+
+
+@scene
+def wiki():
+    stage(); page(at=(-.86, .6, .98), turn=(0, -8, 16)); page(at=(.86, .6, .98), turn=(0, 8, -16)); page(1.5, 1.9, 7, gold=(1,), at=(0, 0, 1.04), short=(.5, .45, .42, .4, .95, 1, .8)); ball(.34, paint("#e2744a", .5, .3), (.34, -.20, 1.38)); ring(.52, .018, GOLD, (.34, -.20, 1.38), (68, 18, 0))
+
+
+@scene
+def flash():
+    stage(eye=(0, -7.8, 2.9), look=(0, 0, .9)); plate(1.95, 1.3, MARBLE, (-.30, .5, .98), (0, -12, 10), .05, .16); plate(1.95, 1.3, ICE, (-.14, .25, .96), (0, -6, 8), .05, .16)
+    group([plate(2.05, 1.36, paint("#1d55dd", .22), deep=.09, round_=.17, edge=.025), text("7 \u00d7 8", .58, PEARL, (0, -.07, .10), deep=.05), plate(.72, .07, WARM, (0, -.065, -.32), deep=.04, round_=.035), line([(x * .94, -.05, z * .60) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .012, GOLD, closed=True, smooth=False)], (.12, -.18, .92), (0, 3, -6))
+
+
+@scene
+def guess():
+    stage(eye=(0, -7.9, 4.5), look=(0, 0, .90)); rows = ("....o", ".o.g.", "ggggg"); out = []
+    for r_, row in enumerate(rows):
+        for c, x in enumerate(row): out.append(ball(.215, {".": NAVY, "o": paint("#2f7bff", .15, 1, .35), "g": GOLD}[x], ((c - 2) * .54, 0, (1 - r_) * .54)))
+    out += [plate(2.94, 1.86, paint("#0d2c78", .25, .8), (0, .16, 0), deep=.1, round_=.2, edge=.03), line([(x * 1.38, .09, z * .84) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .012, GOLD, closed=True, smooth=False)]; group(out, (0, 0, .95), (-20, 0, 12))
+
+
+@scene
+def solitaire():
+    stage(eye=(0, -7.8, 2.8), look=(0, 0, .92)); red, black = paint("#e0283c", .25, .8, .1), paint("#101a38", .3)
+    heart = [(.5 * 16 * math.sin(a) ** 3 / 16, .5 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) / 16) for a in [k * 2 * math.pi / 60 for k in range(60)]]
+    def spade(s): return [(x * s, -z * s + .08 * s) for x, z in heart]
+    for k, (word, x, y, turn) in enumerate((("K", -.72, .30, -15), ("Q", -.06, .08, -2), ("A", .62, -.16, 12))):
+        m = black if word == "K" else red; parts = [plate(1.14, 1.62, PEARL, deep=.045, round_=.13), text(word, .30, m, (-.38, -.035, .58), deep=.02), text(word, .30, m, (.38, -.035, -.58), (90, 180, 0), deep=.02)]
+        size = .78 if word == "A" else .55; parts.append(shape([(a * size, b * size) for a, b in (heart if m == red else spade(1))], .03, m, (0, -.035, 0), bevel=.008)); 
+        if m == black: parts.append(shape([(-.10, -.34), (.10, -.34), (.02, -.05), (-.02, -.05)], .03, m, (0, -.035, .05), bevel=.008))
+        parts.append(line([(a * .535, -.024, b * .775) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .008, GOLD, closed=True, smooth=False)); group(parts, (x, y, .98 - abs(turn) * .004), (0, turn, 0))
+
+
+@scene
+def scores():
+    stage(eye=(0, -8.9, 3.2), look=(0, 0, 1.02))
+    for x, h, m, n in ((-.98, .62, MARBLE, "2"), (0, .98, MARBLE, "1"), (.98, .40, MARBLE, "3")): box((.94, .84, h), m, (x, 0, h / 2), bevel=.035); box((.98, .88, .05), GOLD, (x, 0, h + .01), bevel=.015); text(n, .38 if h > .5 else .28, GOLD, (x, -.44, h / 2 - .02), deep=.05)
+    lathe([(0, 0), (.24, 0), (.24, .05), (.09, .10), (.055, .18), (.05, .30), (.13, .38), (.27, .52), (.34, .72), (.36, .92), (.335, .92), (.31, .74), (.24, .56), (.10, .44), (0, .42)], GOLD, (0, 0, 1.03))
+    for s in (-1, 1): line([(s * .34, 0, 1.03 + .86), (s * .54, 0, 1.03 + .84), (s * .53, 0, 1.03 + .62), (s * .28, 0, 1.03 + .53)], .030, GOLD)
+    ball(.25, ICE, (-.98, 0, .90)); ball(.22, ICE, (.98, 0, .65))
+
+
+@scene
+def wheel():
+    stage(eye=(0, -9.5, 2.9), look=(0, 0, 1.16)); colors = ["#1b4fd0", MARBLE, "#0c2a78", GOLD, "#2f7bff", MARBLE, "#0c2a78", "#2f7bff"]; out = []
+    for k, m in enumerate(colors):
+        a, b = math.radians(k * 45 + 90 - 22.5), math.radians(k * 45 + 90 + 22.5); out.append(shape([(0, 0)] + [(.90 * math.cos(a + (b - a) * q / 14), .90 * math.sin(a + (b - a) * q / 14)) for q in range(15)], .08, m, bevel=.012))
+    out += [ring(.93, .06, GOLD), disc(.15, .16, GOLD, (0, -.05, 0)), ball(.085, WARM, (0, -.14, 0))] + [ball(.034, PEARL, (.93 * math.cos(math.radians(k * 22.5)), -.06, .93 * math.sin(math.radians(k * 22.5)))) for k in range(16)]
+    group(out, (0, 0, 1.06), (0, 11, 18)); shape([(-.11, 0), (.11, 0), (0, -.26)], .08, WARM, (0, -.14, 2.17), bevel=.02)
+
+
+@scene
+def home():
+    stage(eye=(1.2, -9.4, 3.5), look=(0, 0, 1.06)); box((1.7, 1.3, 1.0), MARBLE, (0, 0, .55), bevel=.03); disc(1.55, .05, paint("#12379c", .3), (0, 0, .025), (0, 0, 0)); ring(1.55, .02, GOLD, (0, 0, .05), (0, 0, 0))
+    shape([(-1.06, 0), (1.06, 0), (0, .80)], 1.5, ICE, (0, 0, 1.06), bevel=.03); line([(-1.1, -.80, 1.05), (0, -.80, 1.89), (1.1, -.80, 1.05)], .035, GOLD, smooth=False); box((.20, .2, .5), MARBLE, (.55, .25, 1.72), bevel=.02)
+    for x in (-.5, .5): plate(.36, .36, WARM, (x, -.66, .68), deep=.04, round_=.05); [rod(.012, a, b, GOLD) for a, b in (((x, -.69, .5), (x, -.69, .86)), ((x - .18, -.69, .68), (x + .18, -.69, .68)))]
+    plate(.34, .62, paint("#1f55d6", .3), (0, -.66, .37), deep=.05, round_=.06); ball(.03, GOLD, (.11, -.70, .36))
+    for k, r_ in enumerate((.16, .29, .42)): line([(r_ * math.sin(a), -.84, 2.0 + r_ * math.cos(a)) for a in [math.radians(-48 + q * 8) for q in range(13)]], .020, LIGHT)
+    ball(.045, LIGHT, (0, -.84, 2.02)); [ball(.11, paint("#1e63ff", .4, .6, .1), (x, y, .13)) for x, y in ((-1.1, -.5), (-1.22, -.15), (1.12, -.45), (1.25, 0))]
+
+
+@scene
+def now():
+    stage(eye=(0, -9.3, 2.5), look=(0, 0, 1.06)); ball(.56, WARM, (-.42, .45, 1.38))
+    for k in range(12): a = math.radians(k * 30); rod(.030, (-.42 + .72 * math.cos(a), .45, 1.38 + .72 * math.sin(a)), (-.42 + .90 * math.cos(a), .45, 1.38 + .90 * math.sin(a)), GOLD)
+    m = paint("#dcecff", .55, .2, .12); [ball(r_, m, (x, -.1, z)) for x, z, r_ in ((-.72, .72, .34), (-.28, .92, .46), (.24, .78, .38), (-.10, .58, .34), (.52, .62, .24))]
+    group([plate(1.25, .84, ICE, deep=.08, round_=.12), line([(-.45, -.07, -.18), (-.18, -.07, .02), (.02, -.07, -.08), (.24, -.07, .18), (.45, -.07, .24)], .026, GOLD, smooth=False), ball(.06, WARM, (.45, -.07, .24))], (.98, -.55, .50), (0, 0, -12))
+
+
+@scene
+def sports():
+    stage(); o = "#e2702c"; group([ball(.78, paint(o, .5, .2, .06)), ring(.785, .018, NAVY, turn=(0, 0, 0)), ring(.785, .018, NAVY, turn=(0, 90, 0)), line([(.786 * math.sin(a) * math.cos(.62 + .5 * math.cos(a) ** 2), -.786 * math.sin(a) * math.sin(.62 + .5 * math.cos(a) ** 2), .786 * math.cos(a)) for a in [k * math.pi / 30 for k in range(31)]], .018, NAVY), line([(-.786 * math.sin(a) * math.cos(.62 + .5 * math.cos(a) ** 2), -.786 * math.sin(a) * math.sin(.62 + .5 * math.cos(a) ** 2), .786 * math.cos(a)) for a in [k * math.pi / 30 for k in range(31)]], .018, NAVY)], (.28, -.1, .80), (12, 24, 20))
+    for k in range(11): u = k / 11; ball(.022 + .032 * u, WARM, (-1.75 + 1.35 * u, .2 - .1 * u, .25 + 2.75 * u - 1.35 * u * u - .15 * u))
+    lathe([(0, 0), (.24, 0), (.24, .05), (.09, .10), (.055, .18), (.05, .30), (.13, .38), (.27, .52), (.34, .72), (.36, .92), (.335, .92), (.31, .74), (.24, .56), (.10, .44), (0, .42)], GOLD, (1.42, .55, 0)); [line([(1.42 + s * .34, .55, .86), (1.42 + s * .54, .55, .84), (1.42 + s * .53, .55, .62), (1.42 + s * .28, .55, .53)], .030, GOLD) for s in (-1, 1)]
+
+
+@scene
+def markets():
+    stage(eye=(.6, -8.2, 2.6), look=(0, 0, .90)); box((2.9, .9, .10), MARBLE, (0, 0, .05), bevel=.02); ys = [.42, .34, .58, .50, .74, .92, .84, 1.12, 1.30, 1.62]
+    for k, h in enumerate(ys):
+        x = -1.22 + k * .271; up = k == 0 or h > ys[k - 1]; box((.155, .155, .30), LIGHT if False else (paint("#2f86ff", .15, 1, .35) if up else paint("#0c2f8f", .2, 1, .05)), (x, 0, h), bevel=.02); rod(.012, (x, 0, h - .27), (x, 0, h + .27), PEARL)
+    line([(-1.22 + k * .271, -.20, h * .86 - .10) for k, h in enumerate(ys)], .030, GOLD); ball(.075, WARM, (-1.22 + 9 * .271, -.20, 1.62 * .86 - .10)); [rod(.006, (-1.42, .35, z), (1.42, .35, z), LIGHT) for z in (.45, .9, 1.35, 1.8)]
+
+
+@scene
+def bills():
+    stage(eye=(.8, -8.2, 2.9), look=(0, 0, .86)); box((2.9, .9, .08), MARBLE, (0, 0, .04), bevel=.02)
+    for k, h in enumerate((.55, .82, .68, 1.28, .92, .74, .60)): x = (k - 3) * .385; on = k == 3; n = round(h / .075); [disc(.155, .062, GOLD if on else ICE, (x + random.uniform(-.008, .008), random.uniform(-.01, .01), .08 + .075 * (q + .5)), (0, 0, 0), bevel=.016) for q in range(n)]
+    tick(.24, (0, -.02, 1.62))
+
+
+@scene
+def habits():
+    stage(eye=(0, -8.2, 2.8), look=(0, 0, .90)); pts = [(-1.45, .1, .36), (-.98, .15, .66), (-.55, .1, .50), (-.08, .05, .88), (.42, 0, .74), (.86, -.05, 1.10)]; line(pts + [(1.35, -.15, 1.42)], .020, LIGHT)
+    for k, p_ in enumerate(pts): tick(.20 + k * .008, p_, face=ICE, mark=PEARL); rod(.012, (p_[0], p_[1], 0), (p_[0], p_[1], p_[2] - .22), PEARL); disc(.10, .03, MARBLE, (p_[0], p_[1], .015), (0, 0, 0))
+    tick(.40, (1.35, -.15, 1.45)); rod(.018, (1.35, -.15, 0), (1.35, -.15, 1.03), GOLD); disc(.17, .04, MARBLE, (1.35, -.15, .02), (0, 0, 0))
+
+
+@scene
+def track():
+    stage(eye=(0, -8.2, 2.8), look=(0, 0, .9)); page(1.2, 1.6, 6, at=(-.95, .4, .88), turn=(0, -7, 16)); parts = [plate(1.75, 1.5, NAVY, deep=.09, round_=.13, edge=.025), line([(x * .83, -.05, z * .70) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .010, GOLD, closed=True, smooth=False)]
+    for k, h in enumerate((.35, .55, .46, .78, .66, 1.08)): parts.append(box((.17, .17, h), GOLD if k == 5 else ICE, (-.62 + k * .248, -.13, -.56 + h / 2), bevel=.03))
+    group(parts, (.45, -.1, .84), (0, 0, -10))
+
+
+@scene
+def invoice():
+    stage(); page(at=(-.72, .5, .96), turn=(0, -9, 14)); page(1.45, 1.9, 5, PEARL, ink=paint("#5b86cf"), top=.42, head=[plate(1.15, .24, paint("#1f55d6", .25), (0, -.045, .70), deep=.05, round_=.05), plate(.52, .17, GOLD, (.32, -.045, -.76), deep=.05, round_=.05)], short=(.5, 1, 1, 1, .6), at=(.15, 0, 1.04)); tick(.27, (1.02, -.28, .36))
+    for k in range(4): disc(.17, .05, GOLD, (-1.22 + .015 * (k % 2), -.55, .03 + .056 * k), (0, 0, 0), bevel=.014)
+    disc(.17, .05, GOLD, (-.88, -.72, .19), (72, 0, 24), bevel=.014)
+
+
+@scene
+def resume():
+    stage(); page(at=(-.80, .5, .96), turn=(0, -9, 14)); person_ = [plate(1.45, .52, GOLD, (0, -.04, .69), deep=.05, round_=.10), disc(.19, .05, NAVY, (-.45, -.09, .70)), ball(.075, PEARL, (-.45, -.14, .75), (1, .5, 1)), ball(.12, PEARL, (-.45, -.13, .59), (1, .4, .55)), plate(.62, .07, NAVY, (.20, -.075, .76), deep=.03, round_=.03), plate(.42, .05, NAVY, (.10, -.075, .62), deep=.03, round_=.025)]
+    page(1.45, 1.9, 5, top=.48, head=person_, gold=(0, 3), short=(.4, 1, .85, .45, .95), at=(.18, 0, 1.04))
+
+
+@scene
+def password():
+    stage(eye=(0, -8.0, 2.7), look=(0, 0, .86)); box((1.25, .46, 1.0), ICE, (0, .1, .56), bevel=.13); line([(-.38, .1, 1.02), (-.38, .1, 1.36), (-.27, .1, 1.62), (0, .1, 1.74), (.27, .1, 1.62), (.38, .1, 1.36), (.38, .1, 1.02)], .085, GOLD)
+    disc(.15, .05, GOLD, (0, -.14, .66)); disc(.06, .05, NAVY, (0, -.165, .68)); plate(.055, .20, NAVY, (0, -.165, .58), deep=.05, round_=.01)
+    k = [ring(.20, .05, GOLD, (-.52, 0, 0)), rod(.042, (-.32, 0, 0), (.58, 0, 0), GOLD), box((.06, .05, .20), GOLD, (.52, 0, -.12), bevel=.01), box((.06, .05, .15), GOLD, (.38, 0, -.10), bevel=.01)]; group(k, (.92, -.62, .30), (0, 22, 14))
+    for q in range(4): ball(.085, LIGHT if q < 3 else NAVY, (-1.50 + q * .235, -.55, .10))
+
+
+@scene
+def qr():
+    from PIL import Image
+    stage(eye=(0, -8.0, 2.9), look=(0, 0, .92)); n = 15; out = [plate(1.9, 1.9, PEARL, deep=.07, round_=.15)]; random.seed(11); st = 1.62 / n
+    def find(x, y): return any(ax <= x < ax + 5 and ay <= y < ay + 5 for ax, ay in ((0, 0), (n - 5, 0), (0, n - 5)))
+    for x in range(n):
+        for y in range(n):
+            if not find(x, y) and random.random() < .47: out.append(box((st * .92, .05, st * .92), paint("#0d2f93", .25, .8), ((x - 7) * st, -.055, (7 - y) * st), bevel=.012))
+    for ax, ay in ((0, 0), (n - 5, 0), (0, n - 5)):
+        cx, cz = (ax + 2 - 7) * st, (7 - ay - 2) * st; out += [plate(st * 5, st * 5, GOLD, (cx, -.05, cz), deep=.05, round_=.09), plate(st * 3.4, st * 3.4, PEARL, (cx, -.075, cz), deep=.05, round_=.05), plate(st * 2, st * 2, GOLD, (cx, -.10, cz), deep=.05, round_=.04)]
+    group(out, (-.30, .15, .98), (0, 0, 15)); group([plate(.86, 1.62, NAVY, deep=.11, round_=.15, edge=.03), plate(.76, 1.50, paint("#1d55dd", .2, .8, .12), (0, -.05, 0), deep=.03, round_=.11), tick(.22, (0, -.10, 0))], (1.10, -.45, .82), (-4, 5, -16))
+
+
+def photo(name, w, h, edge=.06, glow=.25):
+    """A print with a white border."""
+    return [plate(w, h, PEARL, deep=.05, round_=.05), plate(w - 2 * edge, h - 2 * edge, picture(PRINTS / f"{name}.png", glow), (0, -.032, 0), deep=.02, round_=.03)]
+
+
+def bare(name, w, h, round_=.05, glow=.2): return [plate(w, h, PEARL, deep=.045, round_=round_), plate(w - .004, h - .004, picture(PRINTS / f"{name}.png", glow), (0, -.026, 0), deep=.012, round_=round_, edge=.004)]
+
+
+def frame(x, z, w, h, y=-.28, m=GOLD):
+    for sx in (-1, 1):
+        for sz in (-1, 1): a, b = x + sx * w / 2, z + sz * h / 2; line([(a, y, b - sz * .26), (a, y, b), (a - sx * .26, y, b)], .026, m, smooth=False)
+
+
+def film(names, at, turn=(0, 0, 0)):
+    """A strip of film that swings through the air."""
+    n, w = len(names), .98; out = []
+    for k, name in enumerate(names):
+        x = (k - (n - 1) / 2) * w; out += [plate(w + .02, .98, NAVY, (x, 0, 0), deep=.035, round_=.01, edge=.005), plate(.86, .64, picture(PRINTS / f"{name}.png", .4), (x, -.025, 0), deep=.015, round_=.05)]
+        for q in range(6): out += [plate(.085, .085, PEARL, (x - w / 2 + (q + .5) * w / 6, -.022, z), deep=.01, round_=.02, edge=.003) for z in (-.41, .41)]
+    return group(out, at, turn)
+
+
+@scene
+def photos():
+    stage(); group(photo("photo-winter", 1.45, 1.12), (-.98, .5, .80), (0, -7, 20)); group(photo("photo-fireworks", 1.45, 1.12), (.98, .55, .80), (0, 7, -20)); group(photo("photo-sea", 1.95, 1.46, .07), (0, -.15, .92), (-3, 0, 0)); frame(0, .92, 2.2, 1.68)
+
+
+@scene
+def cards():
+    stage(); w, h = 1.15, 1.49; group(bare("card-hearts", w, h), (-.84, .30, .84), (0, -13, 12)); group(bare("card-winter", w, h), (.84, .34, .84), (0, 13, -12)); group(bare("card-cake", w * 1.14, h * 1.14), (0, -.10, .90))
+    [ball(.045, WARM if k % 2 else GOLD, (random.uniform(-1.7, 1.7), random.uniform(-.9, -.4), .045)) for k in range(9)]
+
+
+@scene
+def wallcal():
+    stage()
+    for name, x, y, turn, lean, k in (("month-0", -.96, .45, 16, -7, .9), ("month-9", .96, .45, -16, 7, .9), ("month-3", 0, -.1, 0, 0, 1.06)): w = 1.34; h = w * 932 / 720; group(bare(name, w, h, .03, .02) + [ring(.055, .014, GOLD, (q * .16 - .56, -.01, h / 2 + .005), (0, 90, 0)) for q in range(8)], (x, y, h / 2 * k + .04), (0, lean, turn), k)
+
+
+@scene
+def poster():
+    stage()
+    for name, x, y, turn, lean, k in (("poster-party", -.90, .40, 16, -8, .95), ("poster-help", .90, .44, -16, 8, .95), ("poster-sale", 0, -.10, 0, 0, 1.1)): w = 1.30; h = w * 828 / 640; group(bare(name, w, h, .03) + [ball(.05, GOLD, (0, -.05, h / 2 - .09))], (x, y, h / 2 * k + .05), (0, lean, turn), k)
+
+
+@scene
+def collage():
+    stage(); group([plate(2.62, 1.80, MARBLE, (0, .05, 0), deep=.09, round_=.06, edge=.02), *bare("collage", 2.5, 1.667, .05), line([(x * 1.29, -.03, z * .88) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .018, GOLD, closed=True, smooth=False)], (0, 0, .98), (-4, -2, 10))
+
+
+@scene
+def jigsaw():
+    stage(eye=(0, -7.9, 3.0), look=(0, 0, .96)); cols, rows, w, h = 4, 3, .62, .60; random.seed(4)
+    side = {(c, r_, d): random.choice((-1, 1)) for c in range(cols + 1) for r_ in range(rows + 1) for d in "vh"}
+    knob = [(0, 0), (.36, 0), (.40, .035), (.36, .10), (.37, .17), (.43, .215), (.5, .228), (.57, .215), (.63, .17), (.64, .10), (.60, .035), (.64, 0), (1, 0)]
+    def edge(a, b, k):
+        ax, az = a; dx, dz = b[0] - a[0], b[1] - a[1]; return [(ax + dx * u - dz * v * k, az + dz * u + dx * v * k) for u, v in (knob[:-1] if k else [(0, 0)])]
+    sea = picture(PRINTS / "photo-sea.png", .35); away = {(3, 2): (.30, .24, -18), (3, 0): (.42, -.10, 22), (0, 0): (-.50, -.10, -24)}; out = []
+    for c in range(cols):
+        for r_ in range(rows):
+            x0, z0 = (c - cols / 2) * w, (r_ - rows / 2) * h; A_, B_, C_, D_ = (x0, z0), (x0 + w, z0), (x0 + w, z0 + h), (x0, z0 + h)
+            pts = edge(A_, B_, side[c, r_, "h"] if r_ else 0) + edge(B_, C_, -side[c + 1, r_, "v"] if c < cols - 1 else 0) + edge(C_, D_, -side[c, r_ + 1, "h"] if r_ < rows - 1 else 0) + edge(D_, A_, side[c, r_, "v"] if c else 0)
+            o = printed(shape(pts, .09, sea, bevel=.012), cols * w, rows * h); mx, mz = x0 + w / 2, z0 + h / 2; dx, dz, t_ = away.get((c, r_), (0, 0, 0)); e = group([group([o], (-mx, 0, -mz))], (mx + dx, -.16 if t_ else 0, mz + dz), (0, t_, 0)); out.append(e)
+    group(out, (0, 0, .98), (-8, 0, 8), .88)
+
+
+@scene
+def movie():
+    stage(); film(["photo-sea", "photo-balloons", "photo-winter", "photo-flowers"], (0, .25, 1.18), (0, -5, 7)); disc(.44, .12, GOLD, (0, -.35, .92), bevel=.03); shape([(-.13, -.20), (-.13, .20), (.22, 0)], .06, PEARL, (0, -.44, .92), bevel=.025); wave(30, 2.6, .42, (0, -.5, .28), gold=lambda u: abs(u) < .25, r=.022)
+
+
+def mic(at, scale=1, turn=(0, 0, 0)):
+    p = [rod(.20, (0, 0, .95), (0, 0, 1.28), NAVY), ball(.20, GOLD, (0, 0, 1.28)), ball(.20, NAVY, (0, 0, .95)), ring(.205, .025, GOLD, (0, 0, 1.10), (0, 0, 0))] + [ring(.20 * math.cos(math.radians(a)) + .004, .010, NAVY, (0, 0, 1.28 + .20 * math.sin(math.radians(a))), (0, 0, 0)) for a in (12, 28, 44, 60)] + [line([(.20 * math.cos(b) * math.sin(a) * 1.01, .20 * math.sin(b) * math.sin(a) * 1.01, 1.28 + .202 * math.cos(a)) for a in [q * math.pi / 2 / 8 for q in range(9)]], .008, NAVY) for b in [k * math.pi / 6 for k in range(12)]]
+    p += [line([(.33 * math.cos(a), 0, 1.0 + .33 * math.sin(a)) for a in [math.radians(180 + 18 * q) for q in range(11)]], .028, GOLD), rod(.030, (0, 0, .67), (0, 0, .12), GOLD), lathe([(0, 0), (.36, 0), (.36, .05), (.28, .09), (.06, .12), (0, .13)], MARBLE)]; return group(p, at, turn, scale)
+
+
+@scene
+def recorder():
+    stage(); wave(36, 3.5, 1.35, (0, .35, .95), gold=lambda u: u > .05, r=.030); mic((0, -.15, 0), 1.22)
+
+
+@scene
+def dictate():
+    stage(); page(1.6, 1.8, 6, gold=(4,), at=(-.42, .2, 1.0), turn=(0, 0, 10)); mic((.92, -.30, 0), 1.05); wave(9, .7, .34, (-.45, -.35, .26), r=.022)
+
+
+@scene
+def meeting():
+    stage(); wave(30, 3.0, .95, (0, .5, 1.42), gold=lambda u: u > 0, r=.030); bubble(1.3, .70, ICE, (-.72, -.05, .66), (0, 0, 10), -1, 2); bubble(1.3, .70, GOLD, (.74, -.25, .58), (0, 0, -10), 1, 2, NAVY)
+
+
+def screen(w, h, inside, at, turn=(0, 0, 0), stand=True, bar=False):
+    """A monitor. `inside` stands on its glass."""
+    p = [plate(w, h, NAVY, deep=.09, round_=.11, edge=.03), plate(w - .10, h - .10, paint("#0f3bb0", .2, .8, .10), (0, -.04, 0), deep=.03, round_=.08), *inside]
+    if bar: p += [plate(w - .10, .15, paint("#0b2566", .25, .8), (0, -.055, h / 2 - .125), deep=.03, round_=.05)] + [ball(.028, c, (-w / 2 + .16 + k * .09, -.08, h / 2 - .125), (1, .4, 1)) for k, c in enumerate((WARM, LIGHT, PEARL))]
+    if stand: p += [box((.14, .08, .34), GOLD, (0, .06, -h / 2 - .12), bevel=.02), disc(.38, .05, MARBLE, (0, .03, -h / 2 - .28), (0, 0, 0))]
+    return group(p, at, turn)
+
+
+def tile(w, h, at, m=ICE, ink=PEARL, rows=2): return [plate(w, h, m, at, deep=.05, round_=.06)] + [plate((w - .14) * (1, .6)[k % 2], .035, ink, (at[0] - (w - .14) * (0, .2)[k % 2], at[1] - .035, at[2] - h * .12 - k * .09), deep=.02, round_=.015, edge=.005) for k in range(rows)]
+
+
+def pointer(at, scale=1, m=PEARL): return group([shape([(0, 0), (0, -.58), (.135, -.45), (.225, -.66), (.315, -.62), (.225, -.415), (.41, -.40)], .07, m, bevel=.02)], at, (0, 0, -6), scale)
+
+
+@scene
+def pc():
+    stage(); icons = [x for k in range(6) for x in tile(.30, .27, (-.78 + (k % 3) * .38, -.08, .18 - (k // 3) * .36), GOLD if k == 4 else ICE, rows=0)]
+    screen(2.35, 1.5, icons + [plate(.86, .86, PEARL, (.62, -.14, .02), deep=.05, round_=.07), *[plate((.6, .5, .62, .4)[k], .05, GOLD if k == 1 else paint("#4b7fd8"), (.62 - .31 + (.6, .5, .62, .4)[k] / 2, -.175, .27 - k * .15), deep=.02, round_=.02, edge=.006) for k in range(4)]], (0, .1, 1.14), (0, 0, 8)); pointer((.20, -.55, .82), .9, GOLD)
+
+
+@scene
+def sites():
+    stage(); cards_ = [x for k in range(6) for x in tile(.60, .44, (-.68 + (k % 3) * .68, -.09 - .06 * (k == 1), .18 - (k // 3) * .54), GOLD if k == 1 else ICE, NAVY if k == 1 else PEARL)]; screen(2.35, 1.56, cards_, (0, .1, .98), (0, 0, -10), stand=False, bar=True); pointer((.16, -.48, 1.10), .95)
+
+
+@scene
+def watch():
+    stage(); screen(1.9, 1.5, [plate((1.5, 1.2, 1.4, 1.0, 1.3)[k] * .8, .06, GOLD if k == 2 else PEARL, (-.72 + (1.5, 1.2, 1.4, 1.0, 1.3)[k] * .4, -.07, .34 - k * .21), deep=.02, round_=.03, edge=.008) for k in range(5)], (-.52, .3, .98), (0, 0, 12), stand=False, bar=True)
+    eye_ = [(.80 * math.cos(a), .43 * math.sin(a) * abs(math.sin(a)) ** .35) for a in [k * 2 * math.pi / 64 for k in range(64)]]; group([shape(eye_, .10, PEARL, bevel=.03), line([(x * 1.03, -.05, z * 1.04) for x, z in eye_], .035, GOLD, closed=True), ball(.37, ICE, (0, -.02, 0), (1, .55, 1)), ring(.25, .03, WARM, (0, -.19, 0)), ball(.16, NAVY, (0, -.14, 0), (1, .7, 1)), ball(.04, PEARL, (-.07, -.26, .08))], (.72, -.35, .80), (0, 0, -12), 1.02)
+
+
+@scene
+def near():
+    stage(); screen(1.75, 1.15, [x for k in range(6) for x in tile(.40, .32, (-.50 + (k % 3) * .50, -.08, .22 - (k // 3) * .44), GOLD if k == 4 else ICE, rows=0)], (.92, .25, .98), (0, 0, -14)); group([plate(.74, 1.40, NAVY, deep=.10, round_=.14, edge=.03), plate(.64, 1.28, paint("#0f3bb0", .2, .8, .10), (0, -.05, 0), deep=.03, round_=.10)] + [x for k in range(6) for x in tile(.24, .24, (-.14 + (k % 2) * .28, -.085, .34 - (k // 2) * .32), GOLD if k == 1 else ICE, rows=0)], (-1.35, -.1, .74), (-4, 0, 16))
+    for name, x, y, z, turn, k in (("photo-winter", -.72, -.30, 1.42, 16, .62), ("photo-sea", -.06, -.35, 1.66, 2, .78), ("photo-flowers", .66, -.20, 1.34, -12, .66)): group(photo(name, 1.0, .78, .05, .35), (x, y, z), (0, turn * .5, -turn * .4), k)
+    line([(-1.25, -.05, 1.0), (-.75, -.05, 1.42), (0, -.05, 1.66), (.70, -.05, 1.32), (.95, .05, 1.05)], .016, WARM)
+
+
+@scene
+def jobs():
+    stage(); page(1.25, 1.66, 6, gold=(2,), at=(.95, 0, .92), turn=(0, 0, -10))
+    def gear(r, teeth, m, at, turn=0):
+        o = []; n = teeth * 4
+        for k in range(n): a = (k + .5) * 2 * math.pi / n; q = r * (1.16 if k % 4 in (1, 2) else .94); o.append((q * math.cos(a), q * math.sin(a)))
+        hole = [(r * .36 * math.cos(-a), r * .36 * math.sin(-a)) for a in [k * 2 * math.pi / 40 for k in range(40)]]; return group([shape(o, .16, m, bevel=.025, holes=(hole,)), ring(r * .40, .03, WARM if m == GOLD else LIGHT, (0, -.10, 0)), ring(r * .70, .012, PEARL, (0, -.11, 0))], at, (0, turn, 0))
+    gear(.52, 12, GOLD, (-.72, 0, 1.22)); gear(.36, 9, ICE, (-1.52, .05, .72), 12); gear(.34, 9, MARBLE, (-.42, -.1, .42), 6); [ball(.035, WARM, (.02 + k * .09, -.25, 1.08 + .05 * math.sin(k))) for k in range(4)]
+
+
+@scene
+def anywhere():
+    stage(eye=(0, -7.0, 4.4), look=(0, 0, .58)); group([plate(2.5, .62, PEARL, deep=.10, round_=.28, edge=.03), ball(.17, paint("#1e63ff", .12, 1, .5), (-.98, -.10, 0)), ring(.19, .02, LIGHT, (-.98, -.10, 0)), plate(1.1, .075, paint("#4b7fd8"), (-.12, -.07, 0), deep=.03, round_=.035), plate(.42, .34, GOLD, (.94, -.07, 0), deep=.05, round_=.16)], (0, .45, 1.14), (-22, 0, 0), 1.1)
+    def key(x, w, m, mark, ink): return [group([box((w, .62, .34), m, bevel=.10), box((w - .12, .50, .05), m, (0, .0, .17), bevel=.025), *mark(ink)], (x, -.35, .22), (0, 0, 0))]
+    a = lambda ink: [line([(-.17, -.10, .205), (-.06, -.10, .205), (.06, .11, .205), (.18, .11, .205)], .020, ink, smooth=False), line([(.06, -.10, .205), (.18, -.10, .205)], .020, ink, smooth=False)]; b = lambda ink: [line([(-.13, 0, .205), (0, .14, .205), (.13, 0, .205), (.06, 0, .205), (.06, -.13, .205), (-.06, -.13, .205), (-.06, 0, .205)], .018, ink, closed=True, smooth=False)]; c = lambda ink: [line([(-.36, .05, .205), (-.36, -.07, .205), (.36, -.07, .205), (.36, .05, .205)], .020, ink, smooth=False)]
+    key(-1.25, .74, ICE, a, PEARL); key(-.44, .74, MARBLE, b, NAVY); key(.74, 1.46, GOLD, c, NAVY)
+
+
+@scene
+def prompter():
+    stage(); screen(2.45, 1.5, [plate((1.5, 1.75, 1.9, 1.7, 1.3)[k], .11 if k != 2 else .17, GOLD if k == 2 else paint("#3c6fd6") if k in (0, 4) else PEARL, (.06, -.08, .52 - k * .26), deep=.03 if k != 2 else .07, round_=.05) for k in range(5)] + [shape([(-1.06, -.10), (-1.06, .10), (-.92, 0)], .06, WARM, (0, -.10, 0), bevel=.015)], (0, .1, 1.14), (0, 0, -8))
+
+
+@scene
+def workshop():
+    stage(); screen(2.0, 1.5, [plate(1.5, .24, PEARL, (0, -.07, .32), deep=.04, round_=.06)] + [plate(.33, .22, GOLD if k == 1 else ICE, (-.585 + k * .39, -.075, -.02), deep=.06, round_=.06) for k in range(4)] + [plate(1.5, .30, paint("#0b2566", .25, .8), (0, -.07, -.40), deep=.04, round_=.07), plate(.62, .10, WARM, (-.36, -.10, -.40), deep=.03, round_=.045)], (-.30, .15, .98), (0, 0, 10), stand=False, bar=True)
+    w = [rod(.075, (0, 0, 0), (0, 0, 1.15), GOLD), shape([(.27 * math.cos(a), .27 * math.sin(a)) for a in [math.radians(118 + k * 304 / 30) for k in range(31)]] + [(.10, .10), (-.10, .10)][::1], .12, GOLD, (0, 0, 1.34), bevel=.025), ring(.13, .055, GOLD, (0, 0, -.08))]; group(w, (1.28, -.35, .30), (0, -24, 0), .98)
+    n = 6; group([shape([(.17 * math.cos(k * math.pi / 3), .17 * math.sin(k * math.pi / 3)) for k in range(n)], .11, ICE, bevel=.02, holes=([(.08 * math.cos(-a), .08 * math.sin(-a)) for a in [k * math.pi / 12 for k in range(24)]],))], (.72, -.72, .18), (20, 0, 12))
+
+
+@scene
+def studio():
+    stage(); pie = []; 
+    for k, (a, b, m) in enumerate(((90, 210, GOLD), (210, 330, ICE), (330, 450, MARBLE))): pie.append(shape([(0, 0)] + [(.34 * math.cos(math.radians(a + (b - a) * q / 20)), .34 * math.sin(math.radians(a + (b - a) * q / 20))) for q in range(21)], .09, m, (-.68 + .03 * math.cos(math.radians((a + b) / 2)), -.10, -.10 + .03 * math.sin(math.radians((a + b) / 2))), bevel=.012))
+    bars = [box((.16, .12, h), GOLD if k == 3 else ICE, (.16 + k * .24, -.12, -.46 + h / 2), bevel=.025) for k, h in enumerate((.30, .44, .38, .68))]
+    screen(2.5, 1.52, [plate(1.2, .12, PEARL, (-.46, -.07, .50), deep=.04, round_=.05), plate(.7, .06, WARM, (-.71, -.07, .33), deep=.03, round_=.03), *pie, *bars], (0, .15, 1.12), (0, 0, 8)); pen((1.30, -.55, .22), (8, 32, 0), .9)
+
+
+@scene
+def programs():
+    stage(eye=(0, -7.9, 3.0), look=(0, 0, .86)); o = [(1.0 * math.cos(a) * (1 + .08 * math.sin(2 * a)), .74 * math.sin(a) * (1 - .10 * math.cos(a))) for a in [k * 2 * math.pi / 72 for k in range(72)]]; hole = [(.16 * math.cos(-a) + .42, .13 * math.sin(-a) - .30) for a in [k * 2 * math.pi / 40 for k in range(40)]]
+    blobs = [ball(.155, paint(c, .12, 1, .12), (x, -.08, z), (1, .42, 1)) for c, x, z in (("#f0b13c", -.66, .06), ("#e2483c", -.42, .40), ("#ff7fb0", -.02, .52), ("#3fa0ff", .40, .42), ("#39c98a", .68, .10), ("#f2f6ff", -.50, -.32))]; group([shape(o, .10, MARBLE, bevel=.03, holes=(hole,)), line([(x * 1.015, 0, z * 1.015) for x, z in o], .022, GOLD, closed=True), *blobs], (-.22, .1, .96), (-10, -6, 8), 1.06)
+    group([rod(.05, (0, 0, .55), (0, 0, 1.75), paint("#1f55d6", .2, 1), r2=.032), rod(.062, (0, 0, .34), (0, 0, .58), GOLD, r2=.054), lathe([(0, 0), (.02, .02), (.065, .14), (.075, .24), (.06, .36)], paint("#ff8a2e", .4, .4, .15))], (.62, -.50, .42), (6, 32, 0), 1.0); line([(-.15, -.62, .05), (.10, -.70, .05), (.34, -.56, .05), (.60, -.56, .10)], .045, paint("#ff8a2e", .2, 1, .2), taper=[.2, 1, 1, .6])
+
+
+@scene
+def beats():
+    stage(eye=(0, -7.2, 4.4), look=(0, 0, .66)); rows = ("x..x..x.", ".o...o..", "..gg..g.", "x.o.x.oo"); out = [plate(2.9, 1.72, NAVY, (0, .07, 0), deep=.14, round_=.14, edge=.035), line([(x * 1.37, -.005, z * .79) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .010, GOLD, closed=True, smooth=False)]
+    for r_, row in enumerate(rows):
+        for c, x in enumerate(row): out.append(plate(.27, .27, {".": paint("#12358f", .3, .8), "x": LIGHT, "o": WARM, "g": GOLD}[x], ((c - 3.5) * .325, -.05, (1.5 - r_) * .355), deep=.10, round_=.06, edge=.02))
+    group(out, (0, 0, .56), (-52, 0, 0), .96); wave(34, 2.8, .50, (0, .5, 1.36), r=.022)
+
+
+@scene
+def practice():
+    stage(eye=(0, -8.8, 3.4), look=(0, 0, 1.0)); group([disc(.95, .05, paint("#070d22", .18, 1), bevel=.012), *[ring(r_, .006, paint("#20386e", .2), (0, -.027, 0)) for r_ in (.50, .58, .66, .74, .82, .89)], disc(.32, .06, GOLD, (0, -.01, 0)), disc(.06, .08, NAVY, (0, -.01, 0))], (-.30, .2, 1.0), (-8, 0, 12)); a = [math.radians(205 - k * 7) for k in range(22)]
+    line([(-.30 + 1.12 * math.cos(q), .08, 1.0 + 1.12 * math.sin(q)) for q in a], .035, WARM); q = a[-1]; rod(.10, (-.30 + 1.12 * math.cos(q), .08, 1.0 + 1.12 * math.sin(q)), (-.30 + 1.12 * math.cos(q - .2), .08, 1.0 + 1.12 * math.sin(q - .2)), WARM, r2=.002)
+    wave(18, 1.7, .9, (.95, -.5, .50), gold=lambda u: abs(u) < .32, r=.030)
+
+
+def note(at, m=GOLD, two=False, scale=1, turn=0):
+    p = [group([ball(.15, m, scale=(1.15, .7, .82))], (x, 0, 0), (0, 22, 0)) for x in ((0, .62) if two else (0,))] + [rod(.026, (x + .14, 0, .03), (x + .14, 0, .82 + .08 * bool(x)), m) for x in ((0, .62) if two else (0,))]
+    p.append(shape([(.12, .70), (.785, .78), (.785, .92), (.12, .84)], .05, m, bevel=.012) if two else line([(.14, 0, .80), (.24, 0, .62), (.36, 0, .52), (.34, 0, .30)], .035, m, taper=[1, 1, .7, .1])); return group(p, at, (0, turn, 0), scale)
+
+
+@scene
+def songbook():
+    stage(eye=(0, -8.0, 2.9), look=(0, 0, .92))
+    for k in range(5): line([(x, .10 * math.sin(x * 1.4), .52 + k * .20 + .22 * math.sin(x * 1.25 + .4)) for x in [-2.1 + q * .21 for q in range(21)]], .013, LIGHT)
+    f = lambda x, k: (x, .10 * math.sin(x * 1.4) - .06, .52 + k * .20 + .22 * math.sin(x * 1.25 + .4)); note(f(-1.55, 1), PEARL, scale=.92); note(f(-.85, 2), ICE, True, .92, 2); note(f(.25, 1), GOLD, False, 1.12); note(f(1.0, 2), PEARL, True, .9, 4)
+
+
+@scene
+def tuner():
+    stage(); out = []
+    for k in range(-10, 11): a = math.radians(k * 7.2); big = k % 5 == 0; r0, r1 = 1.18, 1.18 + (.20 if big else .11); out.append(rod(.020 if big else .012, (r0 * math.sin(a), 0, r0 * math.cos(a)), (r1 * math.sin(a), 0, r1 * math.cos(a)), WARM if k == 0 else GOLD if big else PEARL))
+    out += [line([(1.10 * math.sin(a), 0, 1.10 * math.cos(a)) for a in [math.radians(-74 + k * 7.4) for k in range(21)]], .020, LIGHT), rod(.030, (0, -.10, 0), (0, -.10, 1.12), WARM, r2=.006), ball(.10, GOLD, (0, -.10, 0))]; group(out, (0, .25, .66), scale=1.0)
+    group([disc(.40, .10, MARBLE), ring(.40, .035, GOLD, (0, -.03, 0)), text("A", .50, GOLD, (0, -.07, -.01), deep=.07)], (0, -.22, .48)); [group([line([(-.09, 0, .95), (-.09, 0, .45), (-.06, 0, .36), (0, 0, .32), (.06, 0, .36), (.09, 0, .45), (.09, 0, .95)], .032, PEARL), rod(.032, (0, 0, .32), (0, 0, 0), PEARL), ball(.05, GOLD)], (s * 1.22, -.3, .06), (0, s * 10, 0)) for s in (-1, 1)]
+
+
+@scene
+def metronome():
+    stage(); import bmesh
+    def block(w0, d0, w1, d1, h, m, at, bevel=.04):
+        me = bpy.data.meshes.new("block"); v = [(sx * w / 2, sy * d / 2, z) for w, d, z in ((w0, d0, 0), (w1, d1, h)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7)] + [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)]); me.update(); return kit._put(bpy.data.objects.new("block", me), m, at, bevel=bevel)
+    block(1.32, .86, .52, .44, 1.66, MARBLE, (0, .1, .12)); block(1.46, 1.0, 1.42, .96, .12, GOLD, (0, .1, 0), .02); box((.56, .48, .08), GOLD, (0, .1, 1.81), bevel=.02); ball(.07, GOLD, (0, .1, 1.90)); group([plate(.30, 1.20, NAVY, (0, 0, .60), deep=.05, round_=.05)] + [plate(.16 if k % 2 else .22, .018, GOLD, (0, -.03, .18 + k * .125), deep=.02, round_=.005, edge=.003) for k in range(8)], (0, -.335, .28), (-7.2, 0, 0))
+    group([rod(.020, (0, 0, 0), (0, 0, 1.58), GOLD), shape([(-.13, -.10), (.13, -.10), (.17, .10), (-.17, .10)], .10, WARM, (0, 0, 1.02), bevel=.015)], (0, -.44, .38), (-7, 20, 0))
+    for k, a in enumerate((-34, -20, -6, 8)): pass
+    line([(1.42 * math.sin(a), -.2, .38 + 1.42 * math.cos(a)) for a in [math.radians(-38 + k * 4) for k in range(20)]], .012, LIGHT)
+
+
+@scene
+def coding():
+    stage(eye=(0, -7.9, 2.9), look=(0, 0, .88))
+    def part(w, h, m, x, z, rows=1): o = [(0, 0), (.16, 0), (.20, -.055), (.34, -.055), (.38, 0), (w, 0), (w, h), (.38, h), (.34, h - .055), (.20, h - .055), (.16, h), (0, h)]; return [shape(o, .30, m, (x, 0, z), bevel=.035)] + [plate(w * .42, .07, PEARL, (x + w * .40, -.20, z + h / 2), deep=.03, round_=.03)]
+    g, o, b, t = paint("#2fae66", .25, .8, .06), paint("#f08a24", .25, .8, .06), paint("#2f74f0", .25, .8, .08), paint("#16a6b4", .25, .8, .06)
+    group(part(1.15, .34, g, 0, 1.50) + part(1.55, .34, o, 0, 1.13) + part(1.25, .33, b, .24, .77) + part(1.25, .33, t, .24, .41) + part(1.55, .34, o, 0, .05) + [box((.24, .34, .80), o, (.12, 0, .75), bevel=.035)], (-1.45, .1, .02), (0, 0, 12))
+    for k, (x, y, z) in enumerate(((.42, -.55, .12), (.92, -.45, .12), (1.42, -.35, .12), (1.42, .15, .32), (1.42, .15, .12))): box((.46, .46, .20), ICE if k < 3 else MARBLE, (x, y, z), bevel=.04)
+    group([ball(.19, GOLD, (0, 0, .28)), lathe([(0, 0), (.16, 0), (.18, .06), (.12, .16), (0, .2)], GOLD), ball(.045, NAVY, (-.07, -.17, .31)), ball(.045, NAVY, (.07, -.17, .31)), rod(.010, (0, 0, .46), (0, 0, .58), GOLD), ball(.035, WARM, (0, 0, .60))], (.92, -.45, .22)); shape([(.13 * (1 if k % 2 else .45) * math.cos(k * math.pi / 5 + math.pi / 10), .13 * (1 if k % 2 else .45) * math.sin(k * math.pi / 5 + math.pi / 10)) for k in range(10)], .05, WARM, (1.42, .15, .72), bevel=.01)
+
+
+@scene
+def lessons():
+    stage(eye=(0, -7.8, 3.2), look=(0, 0, .86)); import numpy as np
+    n, m_ = 128, 40; v, f = [], []
+    for k in range(m_ + 1):
+        u = k / m_; r_ = 1.28 - 1.08 * u ** .62; z = 1.22 * u ** 1.25
+        for a in range(n): q = a * 2 * math.pi / n; rough = 1 + (.10 * math.sin(q * 7 + 2 * math.sin(3 * q)) + .05 * math.sin(q * 17 + u * 5)) * (1 - u * .6); v.append((r_ * rough * math.cos(q), r_ * rough * math.sin(q), z + .02 * math.sin(q * 11 + k)))
+    f = [(k * n + a, k * n + (a + 1) % n, (k + 1) * n + (a + 1) % n, (k + 1) * n + a) for k in range(m_) for a in range(n)]; me = bpy.data.meshes.new("hill"); me.from_pydata(v, [], f); me.update(); leaf(me, paint("#20304f", .75, .1)); disc(.21, .02, WARM, (0, 0, 1.18), (0, 0, 0)); disc(1.55, .05, MARBLE, (0, 0, .0), (0, 0, 0)); ring(1.55, .02, GOLD, (0, 0, .03), (0, 0, 0))
+    for a0, far in ((-95, .9), (-62, .62), (-128, .55), (-30, .4)):
+        pts = []
+        for k in range(12): u = 1 - far * k / 11; r_ = 1.28 - 1.08 * max(u, 0) ** .62; q = math.radians(a0 + 9 * math.sin(k * .9)); rough = 1 + (.10 * math.sin(q * 7 + 2 * math.sin(3 * q)) + .05 * math.sin(q * 17 + u * 5)) * (1 - u * .6); pts.append((r_ * rough * math.cos(q) * 1.02, r_ * rough * math.sin(q) * 1.02, 1.22 * u ** 1.25 - .002))
+        line(pts, .036, paint("#ff8420", .3, 0, .75), taper=[1.3] + [1] * 8 + [.9, .7, .4])
+    for k in range(70): u = random.random(); a = random.uniform(-.55, .55) * (1 + u); ball(random.uniform(.014, .045) * (1.3 - u), WARM if random.random() < .5 else paint("#ff8420", .3, 0, .9), (math.sin(a) * u * .95, random.uniform(-.2, .2), 1.22 + u * .86 * math.cos(a)))
+
+
+@scene
+def hands():
+    stage(); tips = {"thumb": [(-.16, .30), (-.44, .52), (-.66, .78), (-.82, 1.00)], "index": [(-.30, .86), (-.40, 1.20), (-.46, 1.46), (-.50, 1.70)], "middle": [(-.06, .92), (-.07, 1.32), (-.08, 1.60), (-.08, 1.86)], "ring": [(.16, .88), (.24, 1.24), (.29, 1.50), (.33, 1.74)], "small": [(.36, .76), (.52, 1.02), (.62, 1.22), (.70, 1.40)]}; w = (.02, 0, .12)
+    for name, pts in tips.items():
+        p = [w] + [(x, 0, z) for x, z in pts]; [rod(.045, a, b, ICE) for a, b in zip(p, p[1:])]; [ball(.075 if k < 3 else .095, GOLD if k < 3 else WARM, q) for k, q in enumerate(p[1:])]
+    p = [(x, 0, z) for x, z in (tips[k][0] for k in ("thumb", "index", "middle", "ring", "small"))]; [rod(.035, a, b, ICE) for a, b in zip(p[1:], p[2:])]; ball(.12, GOLD, w)
+    for k, r_ in enumerate((.35, .60, .85)): line([(.72 + r_ * math.cos(a) * .9, 0, 1.0 + r_ * math.sin(a)) for a in [math.radians(-34 + q * 6.8) for q in range(11)]], .026, LIGHT)
+
+
+def body(j, at=(0, 0, 0), scale=1, hot=()):
+    """An athlete of white marble, poured as one piece. `j` names the places of the joints, x to the right, z up; `hot` are the limbs that work, in gold."""
+    P = {k: Vector(v) for k, v in j.items()}; out = []; clay = {MARBLE: [], GOLD: []}
+    def limb(a, b, r0, mid, r1, name=""):
+        n = max(5, round((P[b] - P[a]).length / .035))
+        for q in range(n + 1): u = q / n; clay[GOLD if name in hot else MARBLE].append((P[a].lerp(P[b], u), r0 + (r1 - r0) * u + (mid - (r0 + r1) / 2) * math.sin(math.pi * min(1, u * 1.15)) ** 2))
+    for s in "lr":
+        limb(s + "hip", s + "knee", .118, .115, .072, "thigh"); limb(s + "knee", s + "foot", .070, .078, .040, "shin"); limb(s + "arm", s + "elbow", .072, .066, .046, "upper"); limb(s + "elbow", s + "hand", .046, .050, .032, "fore")
+        h = P[s + "hand"] + (P[s + "hand"] - P[s + "elbow"]).normalized() * .05; clay[MARBLE] += [(h, .050)]; f = P[s + "foot"]; t_ = Vector(j.get("toe", (0, -.07, -.03))).normalized(); clay[MARBLE] += [(f + t_ * d - Vector((0, 0, .03)), .042) for d in (-.02, .03, .08, .12)]
+    limb("waist", "chest", .135, .135, .165); limb("chest", "neck", .165, .15, .055); limb("larm", "rarm", .075, .10, .075); limb("lhip", "rhip", .12, .13, .12); limb("neck", "head", .052, .055, .07)
+    for m, spots in clay.items():
+        if not spots: continue
+        me = bpy.data.metaballs.new("clay"); me.resolution = me.render_resolution = .022; me.threshold = .30; o = bpy.data.objects.new(f"clay-{len(bpy.data.objects)}", me); kit.S.collection.objects.link(o)
+        for at_, r_ in spots: e = me.elements.new(); e.co = at_; e.radius = r_ * 1.52; e.stiffness = 2
+        bpy.context.view_layer.update(); mesh = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); n = leaf(mesh, m); n.modifiers.clear(); out.append(n)
+    out.append(ball(.125, MARBLE, P["head"] + Vector((0, 0, .03)), (.86, .95, 1.14))); out.append(ring(.118, .016, GOLD, P["head"] + Vector((0, 0, .07)), (8, 0, 0))); return group(out, at, scale=scale)
+
+
+JACK = dict(waist=(0, 0, .92), chest=(0, 0, 1.18), neck=(0, 0, 1.48), head=(0, 0, 1.68), lhip=(-.10, 0, .88), rhip=(.10, 0, .88), lknee=(-.24, -.02, .49), rknee=(.24, -.02, .49), lfoot=(-.38, 0, .08), rfoot=(.38, 0, .08), larm=(-.23, 0, 1.40), rarm=(.23, 0, 1.40), lelbow=(-.42, 0, 1.64), relbow=(.42, 0, 1.64), lhand=(-.36, 0, 1.93), rhand=(.36, 0, 1.93))
+SQUAT = dict(waist=(.30, 0, .60), chest=(.12, 0, .83), neck=(-.06, 0, 1.07), head=(-.16, 0, 1.25), lhip=(.32, -.10, .55), rhip=(.32, .10, .55), lknee=(-.16, -.14, .50), rknee=(-.16, .14, .50), lfoot=(.08, -.14, .08), rfoot=(.08, .14, .08), larm=(-.04, -.20, 1.00), rarm=(-.04, .20, 1.00), lelbow=(-.34, -.18, .99), relbow=(-.34, .18, .99), lhand=(-.62, -.14, 1.02), rhand=(-.62, .14, 1.02), toe=(-.09, 0, -.03))
+LUNGE = dict(waist=(0, 0, .74), chest=(0, 0, 1.0), neck=(-.02, 0, 1.30), head=(-.03, 0, 1.50), lhip=(0, -.10, .70), rhip=(0, .10, .70), lknee=(-.42, -.12, .62), rknee=(.18, .12, .28), lfoot=(-.40, -.12, .08), rfoot=(.58, .12, .12), larm=(-.02, -.22, 1.22), rarm=(-.02, .22, 1.22), lelbow=(.10, -.36, .98), relbow=(-.10, .36, .98), lhand=(-.12, -.28, .86), rhand=(-.32, .28, 1.02), toe=(-.09, 0, -.03))
+
+
+@scene
+def workout():
+    stage(); disc(1.75, .05, NAVY, (0, .1, .0), (0, 0, 0)); ring(1.75, .022, GOLD, (0, .1, .03), (0, 0, 0)); body(JACK, (0, .25, .02), 1.0, ("upper", "core")); body(SQUAT, (-1.18, -.25, .02), .88, ("thigh",)); body(LUNGE, (1.16, -.25, .02), .90, ("thigh", "shin"))
+
+
+@scene
+def reps():
+    stage(); disc(.85, .05, NAVY, (-.62, .1, .0), (0, 0, 0)); ring(.85, .022, GOLD, (-.62, .1, .03), (0, 0, 0)); body(SQUAT, (-.55, .1, .02), 1.25, ("thigh",)); frame(-.62, .96, 1.9, 1.78, y=-.5); text("12", .98, GOLD, (1.18, -.1, .92), (90, 0, -12), deep=.16, bevel=.02); [ring(.10, .020, WARM if k < 2 else paint("#1f55d6"), (.88 + k * .30, -.2, .30)) for k in range(3)]
+
+
+@scene
+def room():
+    stage(glow=1.2)
+    for k in range(-9, 10): rod(.0035, (k * .36, -2.2, .004), (k * .36, 2.6, .004), paint("#2a7bff", .4, 0, .7)); rod(.0035, (-3.3, k * .28 + .2, .004), (3.3, k * .28 + .2, .004), paint("#2a7bff", .4, 0, .7))
+    from PIL import Image, ImageChops, ImageFilter
+    im = Image.open(UI / "assets/start/room.webp").convert("RGBA"); w, h = im.size; cut = im.crop((int(w * .36), 0, int(w * .65), int(h * .74))); soft = Image.new("L", cut.size, 0); soft.paste(255, (int(cut.width * .17), int(cut.height * .05), int(cut.width * .83), cut.height)); cut.putalpha(ImageChops.multiply(cut.getchannel("A"), soft.filter(ImageFilter.GaussianBlur(cut.width * .06)))); cut.save("/tmp/her.png")
+    tall = 2.04; plate(tall * cut.width / cut.height, tall, picture("/tmp/her.png", .62, True), (0, 0, tall / 2 + .02), deep=.002, round_=.01, edge=.0003)
+    ring(.52, .018, LIGHT, (0, 0, .03), (0, 0, 0)); ring(.66, .010, GOLD, (0, 0, .03), (0, 0, 0)); frame(0, 1.02, 1.75, 1.95, y=-.3)
+
+
+@scene
+def roomplan():
+    stage(eye=(2.6, -7.0, 5.2), look=(0, 0, .42), lens=60); wood, cloth, rug = paint("#9a6236", .4, .4), paint("#2f6fd8", .7, 0, .04), paint("#b5452f", .8, 0); p = [box((2.7, 2.3, .08), wood, (0, 0, .04), bevel=.02), box((2.7, .08, 1.15), PEARL, (0, 1.15, .6), bevel=.015), box((.08, 2.3, 1.15), PEARL, (-1.35, 0, .6), bevel=.015)] + [box((2.66, .008, .004), paint("#6d4323"), (0, -1.0 + k * .25, .083), bevel=0) for k in range(9)]
+    p += [box((1.3, .9, .02), rug, (.1, .05, .09), bevel=.008), box((1.35, .50, .22), cloth, (.1, .80, .24), bevel=.07), box((1.35, .16, .42), cloth, (.1, .99, .40), bevel=.06), box((.16, .5, .32), cloth, (-.52, .80, .30), bevel=.06), box((.16, .5, .32), cloth, (.72, .80, .30), bevel=.06), *[box((.30, .12, .24), c, (x, .84, .44), (-14, 0, 0), bevel=.05) for x, c in ((-.28, GOLD), (.46, PEARL))]]
+    p += [box((.70, .38, .05), MARBLE, (.1, .05, .32), bevel=.015), *[rod(.015, (.1 + x, .05 + y, .09), (.1 + x, .05 + y, .30), GOLD) for x in (-.3, .3) for y in (-.14, .14)], box((.45, .45, .20), paint("#d9a13a", .7, 0), (-.85, .05, .22), bevel=.07), box((.12, .45, .40), paint("#d9a13a", .7, 0), (-1.05, .05, .36), bevel=.05), rod(.012, (1.08, .92, .08), (1.08, .92, .86), GOLD), lathe([(.16, .80), (.09, 1.02)], WARM, (1.08, .92, 0), solid=.008), disc(.11, .02, GOLD, (1.08, .92, .09), (0, 0, 0))]
+    p += [box((.22, .62, .80), wood, (-1.2, -.68, .48), bevel=.015)] + [box((.14, .05, .17), c, (-1.10, -.90 + k * .065, .30 + .25 * r_), bevel=.006) for r_ in range(3) for k, c in enumerate([ICE, GOLD, rug, PEARL, cloth, GOLD, ICE])] + [lathe([(0, 0), (.09, 0), (.12, .18), (.10, .18), (0, .16)], MARBLE, (-1.12, .90, .08))] + [line([(-1.12, .90, .25), (-1.12 + .12 * math.cos(a), .90 + .12 * math.sin(a), .48), (-1.12 + .24 * math.cos(a), .90 + .2 * math.sin(a), .56)], .022, paint("#2f9e5a", .5), taper=[.5, 1, .1]) for a in [k * math.pi / 4 for k in range(8)]]
+    group(p, (0, 0, .02)); line([(1.35, -1.28, .05), (-1.35, -1.28, .05)], .012, GOLD); [rod(.010, (x, -1.36, .05), (x, -1.20, .05), GOLD) for x in (-1.35, 1.35)]
+
+
+# ---------- pages that have a first page but no card of their own, and what Studio makes ----------
+@scene
+def addons():
+    stage(); [plate(.84, .84, m, (x, 0, z), deep=.26, round_=.17, edge=.05) for m, x, z in ((ICE, -.47, .47), (MARBLE, -.47, 1.41), (ICE, .47, 1.41))]
+    k = [(0, 0), (.36, 0), (.40, .035), (.36, .10), (.37, .17), (.43, .215), (.5, .228), (.57, .215), (.63, .17), (.64, .10), (.60, .035), (.64, 0)]; w = .74
+    def edge(a, b, q): dx, dz = b[0] - a[0], b[1] - a[1]; return [(a[0] + dx * u - dz * v * q, a[1] + dz * u + dx * v * q) for u, v in (k if q else [(0, 0)])]
+    c = [(-w / 2, -w / 2), (w / 2, -w / 2), (w / 2, w / 2), (-w / 2, w / 2)]; group([shape(edge(c[0], c[1], 0) + edge(c[1], c[2], -1) + edge(c[2], c[3], -1) + edge(c[3], c[0], 1), .24, GOLD, bevel=.035)], (.60, -.14, .50), (0, 12, 0), 1.02)
+
+
+@scene
+def links():
+    stage(eye=(0, -8.2, 2.8), look=(0, 0, .98)); ball(.40, paint("#1e63ff", .1, 1, .4), (0, 0, 1)); ring(.52, .018, GOLD, (0, 0, 1), (72, 10, 0))
+    for q, a in enumerate(range(20, 380, 60)):
+        x, z = 1.52 * math.cos(math.radians(a)), 1 + .84 * math.sin(math.radians(a)); m = (ICE, MARBLE, GOLD)[q % 3]; plate(.42, .42, m, (x, 0, z), deep=.16, round_=.10, edge=.04); [ball(.022, WARM if m == GOLD else LIGHT, (x * u, 0, 1 + (z - 1) * u)) for u in [.40 + .065 * e for e in range(6)]]
+
+
+@scene
+def offline():
+    stage(); m = paint("#dcecff", .55, .2, .10); [ball(r_, m, (x, .1, z)) for x, z, r_ in ((-.82, .62, .44), (-.34, 1.02, .58), (.34, .96, .52), (.86, .62, .42), (0, .58, .52), (-.4, .5, .42), (.45, .5, .42))]; group([disc(.44, .12, GOLD, bevel=.03), line([(-.20, -.09, .0), (-.05, -.09, -.15), (.22, -.09, .17)], .045, NAVY, smooth=False)], (.30, -.62, .48))
+
+
+@scene
+def map():
+    stage(eye=(0, -7.6, 4.2), look=(0, 0, .62)); p = [box((2.7, 1.9, .10), paint("#12389c", .3, .8, .04), (0, 0, .05), bevel=.04)]; random.seed(6)
+    for x in range(8):
+        for y in range(6):
+            if (x, y) in ((4, 2), (4, 3), (3, 2)) or random.random() < .12: continue
+            g = (x, y) in ((6, 4), (1, 1), (6, 0)); h = .03 if g else random.uniform(.06, .34); p.append(box((.24, .22, h), paint("#2f9e5a", .6) if g else ICE if random.random() < .7 else MARBLE, (-1.17 + x * .334, -.76 + y * .304, .10 + h / 2), bevel=.02))
+    p.append(line([(-1.34, -.60, .125), (-.50, -.60, .125), (-.16, -.60, .125), (-.16, -.16, .125), (.15, .05, .125)], .030, WARM, smooth=False)); group(p, (0, 0, .02), (0, 0, 14))
+    lathe([(0, 0), (.06, .12), (.20, .40), (.31, .66), (.335, .80), (.30, .96), (.20, 1.08), (.08, 1.14), (0, 1.15)], GOLD, (.13, .05, .16)); disc(.15, .10, NAVY, (.13, -.25, .96), (80, 0, 0))
+
+
+@scene
+def make_document():
+    stage(eye=(0, -10.6, 2.7), look=(0, 0, .98)); page(at=(-.86, .5, .96), turn=(0, -8, 16)); page(at=(.86, .5, .96), turn=(0, 8, -16)); page(1.45, 1.9, 5, PEARL, ink=paint("#5b86cf"), top=.86, head=[plate(.9, .11, paint("#12389c"), (-.10, -.04, .76), deep=.04, round_=.04), plate(.5, .05, GOLD, (-.30, -.04, .60), deep=.03, round_=.02), plate(1.17, .50, picture(PRINTS / "photo-sea.png", .3), (0, -.04, .26), deep=.03, round_=.04)], at=(0, -.05, 1.04))
+
+
+@scene
+def make_slides():
+    stage(eye=(0, -10.6, 2.7), look=(0, 0, .98)); group([plate(1.7, 1.1, ICE, deep=.06, round_=.10)], (-.95, .6, .95), (0, -5, 18)); group([plate(1.7, 1.1, ICE, deep=.06, round_=.10)], (.95, .6, .95), (0, 5, -18))
+    group([plate(2.2, 1.36, paint("#0f2f9c", .2, .8, .08), deep=.09, round_=.11, edge=.025), *[plate(w, h, m, (-.92 + w / 2, -.07, z), deep=.04, round_=min(.05, h / 2)) for w, h, z, m in ((.86, .11, .40, PEARL), (.62, .11, .24, PEARL), (.34, .05, .08, WARM), (.74, .05, -.10, paint("#8fb0e8")), (.60, .05, -.22, paint("#8fb0e8")), (.68, .05, -.34, paint("#8fb0e8")))], ball(.15, WARM, (.55, -.10, 0)), ring(.30, .012, PEARL, (.55, -.08, 0), (74, 0, 0)), ring(.46, .012, PEARL, (.55, -.08, 0), (82, 24, 0)), ball(.055, ICE, (.83, -.14, .05)), ball(.07, GOLD, (.17, -.12, -.16))], (0, -.1, .92))
+
+
+@scene
+def make_sheet():
+    sheet(1.34); parts = [plate(1.25, .92, NAVY, deep=.08, round_=.10, edge=.02)] + [box((.14, .12, h), GOLD if k == 4 else ICE, (-.44 + k * .22, -.10, -.34 + h / 2), bevel=.025) for k, h in enumerate((.24, .36, .30, .50, .68))]; [bpy.data.objects.remove(o) for o in list(kit.S.objects) if o.type == "FONT"]; group(parts, (.95, -.62, .56), (0, 0, -8))
+
+
+@scene
+def make_picture():
+    stage(eye=(0, -10.6, 2.7), look=(0, 0, .98)); lamp_ = [plate(2.2, 1.62, GOLD, (0, .06, 0), deep=.12, round_=.05, edge=.03), plate(2.02, 1.44, paint("#0b2566", .3, .6, .10), deep=.10, round_=.03), ball(.16, PEARL, (-.62, -.03, .44), (1, .3, 1)), shape([(-1.0, -.10), (-.5, .16), (-.1, -.06), (.35, .22), (1.0, -.12), (1.0, -.3), (-1.0, -.3)], .05, paint("#1f55d6", .3, .6, .08), (0, -.06, -.05), bevel=.01)]
+    lamp_ += [line([(x, -.10 - .03 * k, -.30 - k * .13 + .035 * math.sin(x * 9 + k * 2)) for x in [-.98 + q * .098 for q in range(21)]], .022, LIGHT if k % 2 else paint("#2f74f0", .2, 1, .3)) for k in range(4)] + [lathe([(0, 0), (.19, 0), (.12, .74), (.15, .76), (.15, .80), (0, .80)], PEARL, (.52, -.14, -.34)), *[lathe([(.19 - .07 * (z / .74) + .006, z), (.19 - .07 * ((z + .15) / .74) + .006, z + .15)], paint("#e0402e", .3), (.52, -.14, -.34)) for z in (.12, .42)], ball(.085, WARM, (.52, -.14, .52)), lathe([(.13, 0), (0, .15)], paint("#e0402e", .3), (.52, -.14, .62)), ball(.34, paint("#101a38", .6), (.50, -.10, -.56), (1.5, .4, .7))]
+    lamp_ += [shape([(0, .03), (-1.42, .30), (-1.42, -.10), (0, -.03)], .01, paint("#ffd98a", .5, 0, .55), (.44, -.08, .52), bevel=0)]; group(lamp_, (0, 0, .98), (-3, 0, 9))
+
+
+@scene
+def make_video():
+    stage(eye=(0, -10.6, 2.7), look=(0, 0, .98)); film(["photo-sea", "photo-balloons", "photo-winter", "photo-fireworks"], (0, .25, 1.04), (0, -7, 8)); disc(.50, .14, GOLD, (0, -.40, 1.0), bevel=.035); shape([(-.15, -.23), (-.15, .23), (.25, 0)], .07, PEARL, (0, -.50, 1.0), bevel=.028)
+
+
+@scene
+def make_scene():
+    stage(eye=(0, -13.4, 3.2), look=(0, 0, 1.12)); red = paint("#e0402e", .25, .8, .05); rocket = [lathe([(.16, 0), (.27, .12), (.33, .45), (.33, .80), (.27, 1.15), (.20, 1.34)], MARBLE), lathe([(.205, 1.33), (.13, 1.52), (0, 1.74)], GOLD), ring(.335, .018, GOLD, (0, 0, .30), (0, 0, 0)), disc(.14, .06, GOLD, (0, -.32, .86)), disc(.10, .07, paint("#1e63ff", .1, 1, .4), (0, -.33, .86)), lathe([(.13, -.10), (.17, 0)], NAVY), lathe([(0, -.62), (.06, -.42), (.13, -.20), (.11, -.10), (0, -.08)], WARM)]
+    for a in (0, 120, 240): rocket.append(group([shape([(.28, .42), (.58, .02), (.58, -.16), (.26, .06)], .06, red, bevel=.02)], turn=(0, 0, a - 30)))
+    group(rocket, (-.62, .1, .62), (0, 12, 0)); [ball(r_, paint("#dcecff", .6, 0, .1), (x, y, r_ * .7)) for x, y, r_ in ((-1.05, .1, .20), (-.78, -.15, .16), (-.48, .0, .18), (-1.32, 0, .12), (-.22, -.1, .11))]
+    b = [box((.44, .32, .42), ICE, (0, 0, .50), bevel=.08), box((.54, .40, .40), ICE, (0, 0, .96), bevel=.10), plate(.42, .24, NAVY, (0, -.20, .96), deep=.03, round_=.08), ball(.05, LIGHT, (-.10, -.22, .97), (1, .5, 1.2)), ball(.05, LIGHT, (.10, -.22, .97), (1, .5, 1.2)), rod(.014, (0, 0, 1.14), (0, 0, 1.30), GOLD), ball(.045, WARM, (0, 0, 1.33)), disc(.07, .04, WARM, (0, -.17, .54)), ring(.10, .03, GOLD, (0, 0, .74), (0, 0, 0))]
+    for q in (-1, 1): b += [rod(.05, (q * .26, 0, .62), (q * .40, -.05, .40 if q < 0 else .86), GOLD), ball(.075, MARBLE, (q * .41, -.05, .37 if q < 0 else .90)), rod(.055, (q * .11, 0, .30), (q * .11, 0, .10), GOLD), box((.17, .26, .10), MARBLE, (q * .11, -.03, .06), bevel=.04)]
+    group(b, (.62, -.25, 0), (0, 0, -10), 1.05)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
+    for name in A.names or SCENES:
+        t = time.time(); SCENES[name](); shoot(Path(A.folder).resolve() / f"{name}.png", A.size, A.spp); print(f"{name} {time.time() - t:.0f}s", flush=True)
