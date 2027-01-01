@@ -207,7 +207,7 @@
 .oly-core::after{content:"";position:absolute;inset:17.6%;border-radius:50%;opacity:0;transition:opacity .4s;background:conic-gradient(var(--a-gold) calc(var(--share,0)*1turn),#c5a66b2e 0);
  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
 .oly-core[data-share=true]::after{opacity:1}
-.oly-core img{position:absolute;inset:27%;width:46%;height:46%;opacity:0;scale:.6;transition:opacity .45s,scale .6s cubic-bezier(.2,1.4,.4,1)}
+.oly-core img{position:absolute;inset:28%;width:44%;height:44%;filter:drop-shadow(0 .4em 1em #01061499);opacity:0;scale:.6;transition:opacity .45s,scale .6s cubic-bezier(.2,1.4,.4,1)}
 [data-state=aegis] .oly-core img{opacity:1;scale:1}
 /* BASE-BACK-1: where the orb cannot be drawn, or while the graphics chip is away, one picture of the same orb stands there. */
 .oly-core[data-still=true]{background:url("./assets/olympus/orb-still.webp") center/100% 100% no-repeat}
@@ -720,11 +720,11 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-aegis,.oly-fault{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--a-gap-1) var(--a-gap-4);padding:var(--a-gap-4);border-radius:var(--a-round-l);background:var(--a-slate);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);animation:oly-in var(--a-calm)}
 .oly-aegis{border-color:#f1cc7499}
 .oly-aegis img{grid-row:1/3;width:calc(var(--a-u)*3);height:calc(var(--a-u)*3)}
-.oly-fault{grid-template-columns:minmax(0,1fr) auto}
+.oly-fault::before{content:"";grid-row:1/3;width:calc(var(--a-u)*3);height:calc(var(--a-u)*3);background:var(--thing) center/contain no-repeat}
 :is(.oly-aegis,.oly-fault,.oly-card) h3{font:600 var(--a-type-lead)/1.35 var(--a-face);overflow-wrap:anywhere}
 :is(.oly-aegis,.oly-fault,.oly-card) p{color:var(--a-ink-2);overflow-wrap:anywhere}
 .oly-aegis h3,.oly-aegis p{grid-column:2}
-.oly-fault :is(h3,p){grid-column:1}
+.oly-fault :is(h3,p){grid-column:2}
 .oly-fault.arrives{position:relative;overflow:hidden}
 .oly-fault.arrives::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--a-gold);transform:scaleX(var(--share));transform-origin:0 0;transition:transform var(--a-calm)}
 :is(.oly-aegis,.oly-fault) .oly-actions{grid-column:-2;grid-row:1/3}
@@ -849,8 +849,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
  .olympus .sent-soon{max-width:88%;margin-left:14px}
  .oly-pages{padding-inline:16px}
  .oly-aegis{grid-template-columns:auto minmax(0,1fr)}
- .oly-fault{grid-template-columns:minmax(0,1fr)}
- :is(.oly-aegis,.oly-fault) .oly-actions{grid-column:1/-1;grid-row:auto}
+ .oly-fault{grid-template-columns:auto minmax(0,1fr)}
+ :is(.oly-aegis,.oly-fault) .oly-actions{grid-column:1/-1;grid-row:auto;margin-top:var(--a-gap-2)}
  .oly-ask:has(#read-aloud:not([hidden])) #send-button:disabled{display:none}
  /* TYPING-1: a question of several lines has the width to itself (app.js). */
  .oly-ask[data-tall]{flex-wrap:wrap;row-gap:0}

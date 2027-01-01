@@ -616,7 +616,9 @@ export function createOlympus(root, host) {
   }
 
   // ── What Athena is doing ────────────────────────────────────
-  const ACTIONS = {
+  // FAULT-3D-1: what went wrong has its thing beside it, as every page has.
+const FAULT_THINGS = { "Her brain stopped": "signs/stay", "She can't hear you": "signs/wake", "Her voice stopped": "signs/voice", "Not set up yet": "signs/models", "On her way": "signs/models", "Her download is paused": "signs/models" };
+const ACTIONS = {
     "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); host.focusAsk(); }],
     "retry-model": ["Wake her up", () => host.retryModel()],
     "set-up": ["Set up Athena", () => host.retryModel()],
@@ -667,6 +669,7 @@ export function createOlympus(root, host) {
     // A bar for the eye. A screen reader hears that it began, not every percent.
     if (!failed) return;
     box.classList.toggle("arrives", arrives);
+    box.style.setProperty("--thing", `url("./assets/${FAULT_THINGS[mood.label] ?? "start/quiet"}.webp")`);
     box.style.setProperty("--share", mood.light ?? 0);
     if (arrives && mood.state === "standby") box.setAttribute("aria-live", "off"); else box.removeAttribute("aria-live");
   }
