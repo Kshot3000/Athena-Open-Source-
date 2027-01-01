@@ -7877,7 +7877,9 @@ el.searchQuery.addEventListener("keydown",event=>{
   }
 });
 $("open-photos").addEventListener("click",()=>$("nav-photos").click());
-for(const button of $("oly-more").querySelectorAll("[data-sign]"))button.prepend(sign(document,button.dataset.sign));
+const MORE_THINGS={photo:"photos",word:"read",screen:"pc",folder:"folders",write:"files",text:"writer",skill:"skills",brain:"models"};   // RAIL-3D-1: the same small pieces as everywhere
+for(const button of $("oly-more").querySelectorAll("[data-sign]")){const thing=MORE_THINGS[button.dataset.sign];if(!thing){button.prepend(sign(document,button.dataset.sign));continue;}
+  const mark=document.createElement("i");mark.className="oly-sign";mark.ariaHidden="true";mark.style.setProperty("--icon",`url(./assets/signs/${thing}.webp)`);button.prepend(mark);}
 $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});

@@ -13,6 +13,13 @@
  --a-night:#050b18;--a-deep:#081733;--a-glow:#0c2450;--a-rail:#060e1f;--a-panel:#0d1c38;--a-card:#0e1f3e;--a-raised:#17305c;--a-mine:#1c3c70;
  --a-ink:#eaf4ff;--a-ink-2:#c3d6ec;--a-ink-3:#9db4d0;                 /* all at least 7:1 on --a-panel */
  --a-gold:#f1cc74;--a-gold-ink:#1b1403;--a-light:#8fe0ff;--a-line:#9cc8ff26;--a-line-strong:#9cc8ff59;--a-bad:#ffb3a1;--a-good:#8fe3b8;
+ /* GILT-1, what things are made of. Each ends in the plain color it stands for, so words on it are measured against that.
+    Gold metal for the one main action, blue glass for everything else that is pressed, lit glass for what is chosen, slate for cards. */
+ --a-gilt:linear-gradient(180deg,#fff0c2,#f8d98e 22%,#eec565 62%,#dba744) #f1cc74;
+ --a-glass:linear-gradient(180deg,#1c3f79,#132c5b 46%,#0d2149) #0e1f3e;
+ --a-lit:linear-gradient(165deg,#275ab2,#1a4288 48%,#112f68) #17305c;
+ --a-slate:linear-gradient(168deg,#153064,#0d2047 44%,#0a1a3a) #0d1c38;
+ --a-well:linear-gradient(180deg,#06122d,#0a1d44) #081838;                /* what is written into */
  --a-round-s:calc(var(--a-u)*.6);--a-round-m:calc(var(--a-u)*.95);--a-round-l:calc(var(--a-u)*1.25);--a-pill:999px;
  --a-shade:0 .8em 2.6em #02061080;
  --a-tap:max(44px,calc(var(--a-u)*2.6));                             /* the smallest thing to press */

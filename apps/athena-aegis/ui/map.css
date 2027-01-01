@@ -26,7 +26,7 @@
 .streets-sizes :is(strong,small) {display:block}
 .streets-sizes small {margin-top:2px;font-size:var(--a-type-small);font-weight:400;color:#a9c0cf}
 .streets .streets-sizes [aria-pressed=true] {border-color:#f0d9a6;background:#f0d9a61f}
-.streets .streets-gold {min-width:calc(210*var(--a-px));min-height:calc(52*var(--a-px));font-size:var(--a-type);background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
+.streets .streets-gold {min-width:calc(210*var(--a-px));min-height:calc(52*var(--a-px));font-size:var(--a-type);background:var(--a-gilt);color:#101a26;border-color:#f3e3c0}
 .streets button:disabled {opacity:.45}
 .streets .pulse-side {max-height:calc(100dvh - calc(130*var(--a-px)));width:calc(344*var(--a-px));z-index:1}
 /* MAP-2: what is around here, and the way from one place to another. */
@@ -41,7 +41,7 @@ dialog.pulse.streets .streets-kinds button:hover {border-color:#f0d9a6}
 .streets-way {display:flex;flex-direction:column;min-height:0;flex:1;padding-bottom:calc(12*var(--a-px))}
 .streets-ends {display:grid;grid-template-columns:1fr calc(40*var(--a-px));gap:calc(4*var(--a-px)) calc(8*var(--a-px));padding:0 calc(14*var(--a-px))}
 .streets-ends label {grid-column:1;font-size:var(--a-type-small);color:#a9c0cf;margin-top:calc(4*var(--a-px))}
-.streets-ends input {grid-column:1;min-width:0;min-height:calc(40*var(--a-px));padding:0 calc(12*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #5d86a066;background:#06131fcc;color:#f4f8fb;font:inherit;font-size:var(--a-type-small)}
+.streets-ends input {grid-column:1;min-width:0;min-height:calc(40*var(--a-px));padding:0 calc(12*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #5d86a066;background:var(--a-well);color:#f4f8fb;font:inherit;font-size:var(--a-type-small)}
 .streets-ends input:focus-visible {outline:2px solid #9fe9ff;outline-offset:1px}
 .streets .streets-ends [data-map=swap] {grid-column:2;grid-row:2/5;align-self:center;width:calc(40*var(--a-px));min-height:calc(40*var(--a-px));padding:0;display:grid;place-items:center}
 .streets-ends svg {width:calc(20*var(--a-px));height:calc(20*var(--a-px))}

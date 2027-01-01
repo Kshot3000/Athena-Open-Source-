@@ -1,7 +1,7 @@
 /* CLOCKS-1: timers and the stopwatch above the Ask bar. */
 .clocks{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);min-width:0;margin:0 var(--a-gap-2) var(--a-gap-2)}
 .clocks[hidden]{display:none}
-.clock{display:flex;align-items:center;gap:calc(var(--a-gap-2)*.75);min-width:0;max-width:100%;padding:0 0 0 calc(var(--a-gap-2)*.5);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink-3);font-size:var(--a-type-small)}
+.clock{display:flex;align-items:center;gap:calc(var(--a-gap-2)*.75);min-width:0;max-width:100%;padding:0 0 0 calc(var(--a-gap-2)*.5);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .clock strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink-2);font-weight:500}
 .clock-time{color:var(--a-ink);font-size:var(--a-type-lead);font-weight:600;font-variant-numeric:tabular-nums}
 /* CLOCK-3D-1: a pocket watch, two knobs on the stopwatch, and a bell once it has rung. The blue on the dial is the time that is left. */

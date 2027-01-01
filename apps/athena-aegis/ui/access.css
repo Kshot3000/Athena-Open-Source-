@@ -91,8 +91,8 @@
 /* A page's main button is gold without an edge; on black it needs one, and a yellow one says that it is the main one. */
 :root[data-contrast=more] body dialog:is(.pulse,.world) button:is([class*=-gold],[type=submit],.cook-next,.room-go,.workout-start,.jobs-main):not(:disabled,[aria-pressed=true]) {border:2px solid #ffe08a!important}
 /* A button that shows a color keeps it, or the chosen color could not be seen. */
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) {background:#ffe08a!important;color:#000!important}
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(.access-dialog *):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) :is(span,small,strong,b,time):not(:where(.studio-slide *)) {color:#000!important}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-current=page],[aria-selected=true],[aria-checked=true]):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) {background:#ffe08a!important;color:#000!important}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-current=page],[aria-selected=true],[aria-checked=true]):not(.access-dialog *):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) :is(span,small,strong,b,time):not(:where(.studio-slide *)) {color:#000!important}
 /* Ask, once there is something to ask. */
 :root[data-contrast=more] body .oly-ask #send-button:not(:disabled) {background:#ffe08a!important;color:#000!important}
 :root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}
@@ -149,3 +149,4 @@
 @media (max-width:600px) {.quick-looks {grid-template-columns:minmax(0,1fr)} .quick-looks>li+li {margin-top:var(--a-gap-4)} .quick-look {min-height:0}}
 @media (prefers-reduced-motion:reduce) {.quick-keys kbd {transition:none}}
 :root[data-motion=paused] .quick-keys kbd {transition:none}
+:root[data-contrast=more] body :is(.sidebar,.oly-ask) {background:#040a13;border-color:#fff}

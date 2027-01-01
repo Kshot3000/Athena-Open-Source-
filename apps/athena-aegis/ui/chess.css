@@ -30,7 +30,7 @@
 .chess[data-mode=game] [data-for]:not([data-for~=game]),.chess[data-mode=puzzle] [data-for]:not([data-for~=puzzle]),.chess[data-mode=review] [data-for]:not([data-for~=review]) {display:none!important}
 .chess-modes {display:grid;grid-template-columns:repeat(3,auto);gap:calc(4*var(--a-px));padding:calc(4*var(--a-px));border-radius:var(--a-round-s);background:#040d18}
 dialog.chess .chess-modes button {min-height:calc(38*var(--a-px));padding:0 calc(6*var(--a-px));border-color:transparent;background:none;white-space:nowrap}
-dialog.pulse.chess .chess-modes button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-line-strong)}
+dialog.pulse.chess .chess-modes button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-line-strong)}
 .chess .chess-side {grid-template-columns:repeat(3,1fr)}
 .chess[data-mode=game] .chess-set {grid-template-columns:1fr}
 .chess[data-mode=puzzle] .chess-set {grid-template-columns:1fr}
@@ -52,7 +52,7 @@ dialog.pulse.chess .chess-modes button[aria-pressed=true] {background:var(--a-ra
 /* Moves that can be pressed. */
 .chess-moves>li>button {all:unset}
 dialog.pulse.chess .chess-moves button {all:unset;box-sizing:border-box;min-height:calc(26*var(--a-px));padding:0 calc(8*var(--a-px));margin-left:calc(-8*var(--a-px));border-radius:calc(7*var(--a-px));cursor:pointer;font-variant-numeric:tabular-nums;font-size:var(--a-type-small)}
-dialog.pulse.chess .chess-moves button:hover {background:var(--a-card)}
+dialog.pulse.chess .chess-moves button:hover {background:var(--a-glass)}
 dialog.pulse.chess .chess-moves button[aria-current] {background:var(--a-raised);color:#fff}
 dialog.pulse.chess .chess-moves button:focus-visible {outline:2px solid var(--a-light)}
 .chess-moves i {font-style:normal;font-weight:700;margin-left:2px;color:#e2bf7c}

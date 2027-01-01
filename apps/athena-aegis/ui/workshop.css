@@ -10,9 +10,9 @@
 /* The finished app, as wide as she is asked to make it. */
 .shop-tools {display:flex;align-items:center;gap:calc(8*var(--a-px));margin-top:calc(18*var(--a-px))}
 .shop-title {flex:1;min-width:0;font:500 var(--a-type-lead)/1.2 var(--a-face-title);color:var(--a-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;visibility:hidden;padding-left:calc(10*var(--a-px))}
-.shop-sizes {display:flex;gap:calc(4*var(--a-px));padding:calc(4*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
+.shop-sizes {display:flex;gap:calc(4*var(--a-px));padding:calc(4*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 dialog.pulse .shop-sizes button {min-height:max(36px,calc(36*var(--a-px)));border-color:transparent;background:none;padding:0 calc(14*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
-dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-line-strong);color:var(--a-ink)}
+dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-line-strong);color:var(--a-ink)}
 .shop-stage {width:100%;height:clamp(calc(360*var(--a-px)),100dvh - 352*var(--a-px),calc(1000*var(--a-px)));margin:calc(12*var(--a-px)) auto 0;box-sizing:border-box;border-radius:var(--a-round-m);border:1px solid var(--a-line-strong);box-shadow:0 calc(18*var(--a-px)) calc(70*var(--a-px)) #0008,0 0 calc(60*var(--a-px)) #62a8ff1f;transition:width .45s cubic-bezier(.2,.8,.2,1);overflow:hidden}
 .shop-stage[data-size=phone] {width:min(100%,calc(400*var(--a-px)));border-width:calc(6*var(--a-px));border-color:#0a1a36;border-radius:calc(34*var(--a-px));outline:1px solid var(--a-line-strong)}
 .shop-stage[data-size=tablet] {width:min(100%,calc(800*var(--a-px)));border-width:calc(6*var(--a-px));border-color:#0a1a36;border-radius:calc(24*var(--a-px));outline:1px solid var(--a-line-strong)}
@@ -55,7 +55,7 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-raised);b
 .shop-build .shop-code {height:clamp(calc(300*var(--a-px)),52vh,calc(760*var(--a-px)));max-height:none;margin:0}
 .shop-build .shop-output {height:auto;min-height:calc(180*var(--a-px));max-height:52vh}
 @container page (min-width:760px) {.shop-build[data-shape=true] {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.shop-shape {position:relative;display:flex;flex-direction:column;min-height:calc(260*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);overflow:hidden;background:var(--a-panel);animation:oly-passage .5s ease-out both}
+.shop-shape {position:relative;display:flex;flex-direction:column;min-height:calc(260*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);overflow:hidden;background:var(--a-slate);animation:oly-passage .5s ease-out both}
 .shop-shape[hidden] {display:none}
 .shop-shape>small {padding:calc(9*var(--a-px)) calc(16*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-3);border-bottom:1px solid var(--a-line)}
 .shop-shape-stage {position:relative;flex:1;pointer-events:none}

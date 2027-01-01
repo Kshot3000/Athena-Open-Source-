@@ -4,18 +4,18 @@
 .cards [hidden] {display:none!important}
 .cards[open] {display:grid;grid-template:auto minmax(0,1fr)/minmax(0,calc(480*var(--a-px))) minmax(0,calc(640*var(--a-px)));justify-content:center;gap:calc(18*var(--a-px)) calc(48*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
 dialog.pulse.cards .pulse-bar {position:relative;inset:auto;grid-column:1/-1;margin-inline:min(0px,calc((1168*var(--a-px) + 2*var(--view-gap) - var(--view-w))/2))}
-.gc-make {align-self:safe center;min-width:0;display:grid;gap:calc(13*var(--a-px));margin:0;padding:calc(20*var(--a-px)) calc(24*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
+.gc-make {align-self:safe center;min-width:0;display:grid;gap:calc(13*var(--a-px));margin:0;padding:calc(20*var(--a-px)) calc(24*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-slate)}
 .gc-two {display:grid;grid-template-columns:1fr 1fr;gap:calc(14*var(--a-px))}
 .gc-line {display:grid;gap:calc(5*var(--a-px));min-width:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
-.gc-line :is(input,textarea,select) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.45 var(--a-face)}
+.gc-line :is(input,textarea,select) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.45 var(--a-face)}
 .gc-line textarea {display:block;resize:none;height:calc(138*var(--a-px))}
 .gc-chips {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 dialog.pulse.cards .gc-chips button {min-height:var(--a-tap);padding:0 calc(15*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1.2 var(--a-face)}
-dialog.pulse.cards .gc-chips button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+dialog.pulse.cards .gc-chips button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 .gc-group {margin:0;padding:0;border:0;min-width:0;display:grid;gap:calc(8*var(--a-px))}
 .gc-group>p {margin:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
 .gc-designs {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(8*var(--a-px))}
-dialog.pulse.cards .gc-designs button {display:block;min-height:0;min-width:0;padding:0;border:2px solid transparent;border-radius:calc(9*var(--a-px));background:var(--a-card);overflow:hidden}
+dialog.pulse.cards .gc-designs button {display:block;min-height:0;min-width:0;padding:0;border:2px solid transparent;border-radius:calc(9*var(--a-px));background:var(--a-glass);overflow:hidden}
 dialog.pulse.cards .gc-designs button[aria-pressed=true] {border-color:var(--a-gold)}
 .gc-designs canvas {display:block;width:100%;height:auto;aspect-ratio:var(--card-shape)}
 

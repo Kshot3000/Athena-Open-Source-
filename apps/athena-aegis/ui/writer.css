@@ -24,17 +24,17 @@ dialog.pulse.writer .wr-tools button[aria-expanded=true] {border-color:var(--a-l
 dialog.pulse.writer .wr-tools [data-wr=ask] {color:var(--a-gold);border-color:color-mix(in srgb,var(--a-gold) 55%,transparent)}
 .wr-size {display:flex;align-items:center;gap:calc(4*var(--a-px));flex:none}
 .wr-size output {min-width:calc(30*var(--a-px));text-align:center;color:var(--a-ink)}
-dialog.pulse.writer .wr-tools select {flex:none;max-width:calc(158*var(--a-px));min-height:var(--a-tap);padding:0 calc(10*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face)}
+dialog.pulse.writer .wr-tools select {flex:none;max-width:calc(158*var(--a-px));min-height:var(--a-tap);padding:0 calc(10*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face)}
 .wr-tools option {background:#0f2143;color:#eaf4ff}
 dialog.pulse.writer .wr-inks button {width:var(--a-tap);height:var(--a-tap);min-width:0;min-height:0;padding:0;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 48%,#fff 50%);border:2px solid var(--a-line-strong)}
 
-.wr-asking {flex:none;padding:calc(12*var(--a-px)) calc(14*var(--a-px));border:1px solid color-mix(in srgb,var(--a-gold) 40%,transparent);border-radius:var(--a-round-s);background:var(--a-panel);display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px))}
+.wr-asking {flex:none;padding:calc(12*var(--a-px)) calc(14*var(--a-px));border:1px solid color-mix(in srgb,var(--a-gold) 40%,transparent);border-radius:var(--a-round-s);background:var(--a-slate);display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px))}
 .wr-quoted {color:var(--a-ink-2);overflow-wrap:anywhere}
 .wr-ways {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px))}
 .wr-ways button,.wr-asking>button,.wr-offer button {padding:0 calc(14*var(--a-px))}
 .wr-ways button:disabled {opacity:.45}
 .wr-ways form {display:flex;gap:calc(6*var(--a-px));flex:1 1 calc(280*var(--a-px));min-width:0}
-dialog.pulse.writer .wr-ways input {flex:1;min-width:0;box-sizing:border-box;min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face)}
+dialog.pulse.writer .wr-ways input {flex:1;min-width:0;box-sizing:border-box;min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face)}
 .wr-asking>button {justify-self:start}
 .wr-offer {display:grid;gap:calc(10*var(--a-px))}
 .wr-offer p {max-height:9em;overflow:auto;padding:calc(10*var(--a-px)) calc(12*var(--a-px));border-left:2px solid var(--a-gold);color:var(--a-ink);line-height:1.5;overflow-wrap:anywhere}

@@ -16,7 +16,7 @@
 .scan-view,.scan-sheet {--fit:min(100cqw,100cqh*var(--wide,.7));width:var(--fit);aspect-ratio:var(--wide,.7)}
 .scan-view {position:relative}
 .scan-view :is(video,svg,canvas:not(.scan-loupe)) {position:absolute;inset:0;width:100%;height:100%;display:block}
-.scan-view video {object-fit:fill;border-radius:var(--a-round-m);background:var(--a-panel)}
+.scan-view video {object-fit:fill;border-radius:var(--a-round-m);background:var(--a-slate)}
 .scan-sheet {display:block;touch-action:pan-y pinch-zoom;background:#fff;box-shadow:0 0 calc(70*var(--a-px)) rgb(120 200 255/.24)}
 .scan-pages .scan-stage {padding:calc(6*var(--a-px))}
 
@@ -29,7 +29,7 @@
 .scan-aim {margin:0;min-height:1.45em;text-align:center;text-wrap:balance;font-size:var(--a-type-lead);line-height:1.45;color:var(--a-ink)}
 .scan-shutter {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--a-gap-4);padding-bottom:calc(6*var(--a-px))}
 .scan-shutter>[data-scan=finish] {justify-self:end;min-width:calc(96*var(--a-px))}
-dialog.pulse.scan button.scan-shoot {box-sizing:border-box;width:calc(72*var(--a-px));height:calc(72*var(--a-px));padding:0;border:calc(4*var(--a-px)) solid var(--a-night);border-radius:50%;background:var(--a-gold);box-shadow:0 0 0 calc(3*var(--a-px)) var(--a-gold)}
+dialog.pulse.scan button.scan-shoot {box-sizing:border-box;width:calc(72*var(--a-px));height:calc(72*var(--a-px));padding:0;border:calc(4*var(--a-px)) solid var(--a-night);border-radius:50%;background:var(--a-gilt);box-shadow:0 0 0 calc(3*var(--a-px)) var(--a-gold)}
 dialog.pulse.scan button.scan-shoot:active {scale:.94}
 dialog.pulse.scan button.scan-shoot:disabled {opacity:.55}
 .scan-taken {justify-self:start;display:grid;place-items:center;min-width:calc(34*var(--a-px));height:calc(34*var(--a-px));border-radius:var(--a-pill);background:var(--a-raised);color:var(--a-ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -47,17 +47,17 @@ dialog.pulse.scan button.scan-small[aria-current] {border-color:var(--a-light);b
 dialog.pulse.scan button.scan-small[data-unsure] {border-color:var(--a-gold)}
 .scan-small canvas {max-width:100%;max-height:100%;min-height:0;background:#fff}
 .scan-small span {position:absolute;right:calc(4*var(--a-px));bottom:calc(4*var(--a-px));display:grid;place-items:center;min-width:calc(20*var(--a-px));height:calc(20*var(--a-px));border-radius:var(--a-pill);background:var(--a-night);color:var(--a-ink);font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
-.scan-side {grid-area:1/2/-1/3;align-self:center;max-height:100%;overflow:hidden auto;box-sizing:border-box;display:grid;gap:calc(18*var(--a-px));padding:calc(22*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
+.scan-side {grid-area:1/2/-1/3;align-self:center;max-height:100%;overflow:hidden auto;box-sizing:border-box;display:grid;gap:calc(18*var(--a-px));padding:calc(22*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-slate)}
 .scan-count {margin:0;font:500 calc(24*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
 .scan-looks {display:flex;gap:calc(4*var(--a-px));padding:calc(4*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-night)}
 dialog.pulse.scan .scan-looks button {flex:1 1 0;min-width:0;min-height:var(--a-tap);height:auto;padding:calc(6*var(--a-px));border:0;border-radius:calc(var(--a-round-m) - 4*var(--a-px));background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1.25 var(--a-face);white-space:normal;text-wrap:balance}
-dialog.pulse.scan .scan-looks button:hover {background:var(--a-card)}
-dialog.pulse.scan .scan-looks button[aria-pressed=true] {background:var(--a-raised);color:var(--a-ink)}
+dialog.pulse.scan .scan-looks button:hover {background:var(--a-glass)}
+dialog.pulse.scan .scan-looks button[aria-pressed=true] {background:var(--a-lit);color:var(--a-ink)}
 .scan-do {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 /* What is done to this page: one row of signs, each with its word. */
 .scan-tools {display:flex;flex-wrap:wrap;gap:calc(4*var(--a-px))}
 dialog.pulse.scan .scan-tools button:not(.scan-undo) {flex:1 1 0;min-width:0;display:grid;justify-items:center;align-content:start;gap:calc(5*var(--a-px));height:auto;min-height:calc(58*var(--a-px));padding:calc(9*var(--a-px)) calc(2*var(--a-px)) calc(6*var(--a-px));border-color:transparent;background:none;font-size:var(--a-type-small);line-height:1.2;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
-dialog.pulse.scan .scan-tools button:not(.scan-undo):hover {background:var(--a-card)}
+dialog.pulse.scan .scan-tools button:not(.scan-undo):hover {background:var(--a-glass)}
 .scan-side svg {width:calc(22*var(--a-px));height:calc(22*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .scan-tools .scan-undo {flex:1 0 100%}
 .scan-side .scan-do {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
