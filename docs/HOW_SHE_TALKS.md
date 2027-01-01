@@ -330,6 +330,19 @@ worked out of the calendar's own answers. What her model said is never written
 down as a note this way, only what the app worked out. New words for an old
 thing go there, with a near miss in `tests/come-back.test.mjs`.
 
+MADE-BEFORE-1 (`ui/made-before.mjs`) is for the next day, in a new chat: "open
+the flyer I made yesterday", "show me the poem about Milo", "what was that sum",
+"what did I make this week", "where did we leave off", "who's winning". What has
+a page of its own (a table in the file, `THINGS`) is opened as it was left, and
+her answer names it. What stands only in a chat (`SPOKEN`) is told again with the
+day and the question it belongs to. A private line is never told again this way,
+and a name she does not have goes on to the other tools. A question with "the"
+and no day is answered only when something is found, so "open the poster about
+Italy" is not claimed. Words that could be about the world ("who won the war",
+"the Lakers score") stay out. A new page needs one row in `THINGS`. The tests are
+`tests/made-before.test.mjs` and, in the page on two days,
+`tests/next-day-browser.mjs`.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
@@ -592,3 +605,20 @@ anybody who spoke of not eating.
 
 OWN-WORKS-1 (`plainlySaid` in `ui/safe-said.mjs`): what she says about her own workings leaves the answer ("without a
 source to check", "I left the tool call undone", "so we can remember it next time"), unless she was asked about it.
+
+HEAVY-WORDS-1 (`ui/heavy-words.mjs`, urgent like a first-aid answer) and HARD-PLACES-1 (`ui/hard-places.mjs`): the
+sentences that somebody types once, late. 115 of them were tried on 2027-01-01; some 55 had no answer in the app, and her
+model said "I cannot confirm or deny any details" to "I used heroin today", "sounds like a scratch" to a red line going up
+an arm, and "did you tell your wife?" to a gun in a son's room. Now: using again, alcohol withdrawal, voices, days without
+sleep, a child who speaks of hurting others, one's own rage, somebody else's pills, giving up an antidepressant or a pill
+for the heart, a lump, a parent who falls or stops eating, abuse in a home, a stranger online and somebody under 18, a
+partner who controls, panic, feeling empty, a child lost; and bullying, a stolen number, a locked screen, rent, food, an
+eviction, gambling, pregnant at 16, telling the parents, an affair. Sources and the day they were read stand at the top of
+both files. On what somebody decides (to keep a pregnancy, to leave, to tell) she takes no side.
+
+Each row has what it hears, what it doesn't mean (`not`, `need`), its answer, and often what comes next (`then`): "I have
+a fever" after the red line, "they tell me to" after the voices, "he has a list" after the threat. `heavyNext` is asked
+before the other tables, because they read a line alone: the fever answer said "mostly you can wait". Numbers for the US
+only stand in the US answer. The national gambling number changed to 1-800-697-3738. `careNeeded` also hears "he wants to
+end it", a goodbye message, "I hate myself", "I'm worthless", "I was assaulted" and "I have a stalker". Near misses:
+tests/heavy-words.test.mjs; add some with every new row ("my son passed his driving test" got condolences once).

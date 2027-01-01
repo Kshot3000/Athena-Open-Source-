@@ -20,6 +20,9 @@ She answers only what the tree says. Where it holds nothing, the question goes t
 - In any chat: "How old is my grandmother?", "When was my dad born?", "What's my grandmother's name?", "How many kids did my great-grandfather have?", "Who in my family was born first?". She answers only from what the tree holds (`askFamily` in `ui/family-talk.mjs`).
 - Start with your own name, open a file, or look at the example, the family of Queen Victoria.
 - Press somebody to see who they are to you, and to add a parent, a partner, a son or daughter, a brother or sister.
+- The card of a person names their closest family: parents, partner, children, brothers and sisters, each with their face. Press one to go on to them. In the tree the same people have a fine gold edge.
+- With nobody picked, a PC lists the whole family beside the tree, the closest to you first (the first 120; the search finds everybody).
+- From far away a card shows only the name, large, and from farther still only the face, so a large tree can still be read. The buttons for the size stand in the bar at the top, never over somebody.
 - A day may be whole, a month, a year or a guess: "March 12, 1932", "May 1932", "1932", "about 1932".
 - **Put in the middle** draws the tree around somebody else. A large tree does not show every side branch at once, and the page says how many people are shown.
 - Everybody of one generation stands on one line where the tree allows it, and a card is only as tall as its words.
