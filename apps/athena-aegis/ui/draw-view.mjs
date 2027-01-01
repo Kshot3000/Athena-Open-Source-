@@ -12,6 +12,7 @@ import { cleanShape } from "./draw-shapes.mjs";
 import { doodleFor, readSketch, sketchPrompt } from "./draw-source.mjs";
 import { branchItems, branchPrompt, readBranches, startItems } from "./draw-starts.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const PEN = [3, 5, 10], MARKER = [4, 6, 9], LINE = [1.8, 2.6, 5], TEXT = [22, 30, 46], REST = 480, SIDES = { right: [1, 0], left: [-1, 0], below: [0, 1], above: [0, -1] };
 const KEYS = { h: "hand", v: "move", p: "pen", m: "marker", e: "erase", s: "shape", a: "arrow", t: "text", n: "note" }, SHAPE_KEYS = { b: "box", o: "oval", d: "diamond" };
@@ -177,7 +178,7 @@ export function createDrawing(root, host) {
   const exact = i => { if (i.kind !== "text") return i; const b = textBox(pen, i.text, i.size); return { ...i, x: i.x + i.w / 2 - b.w / 2, w: b.w, h: b.h }; };
   const fresh = () => board.fresh("s"), stopped = "I stopped drawing.";
   /** One piece of her work at a time; `work(on)` gives back her words, `on()` says whether to go on. */
-  async function work(fn) { const mine = ++busy; chosen = []; panel(""); draw(); try { return await fn(() => busy === mine && root.open); } catch (error) { const words = String(error?.message ?? error); say(words, "error"); return words; } finally { if (busy === mine) busy = 0; draw(); } }
+  async function work(fn) { const mine = ++busy; chosen = []; panel(""); draw(); try { return await fn(() => busy === mine && root.open); } catch (error) { const words = plainTrouble(error); say(words, "error"); return words; } finally { if (busy === mine) busy = 0; draw(); } }
   async function sketch(about) {
     const wish = about.trim(); if (!wish) return "Tell me what to draw."; if (busy) return "I am still drawing."; finish(); ui.field.value = wish; const one = doodleFor(wish, { whole: true });
     return work(async on => {
@@ -204,7 +205,7 @@ export function createDrawing(root, host) {
     const b = boundsOfAll(board.items), pad = 56, k = Math.min(2, most / (Math.max(b.w, b.h) + pad * 2)), sheet = document.createElement("canvas"); sheet.width = Math.ceil((b.w + pad * 2) * k); sheet.height = Math.ceil((b.h + pad * 2) * k); const on = sheet.getContext("2d"), [core, edge] = { night: ["#12304c", "#071321"], slate: ["#31443f", "#1a2622"], paper: ["#ffffff", "#ffffff"] }[way], deep = on.createRadialGradient(sheet.width / 2, sheet.height * .4, 0, sheet.width / 2, sheet.height * .4, Math.max(sheet.width, sheet.height) * .75); deep.addColorStop(0, core); deep.addColorStop(1, edge); on.fillStyle = deep; on.fillRect(0, 0, sheet.width, sheet.height);
     const draw = more => { on.setTransform(k, 0, 0, k, (pad - b.x) * k, (pad - b.y) * k); for (const item of board.items) drawItem(on, item, { look: way, ...more }); }; if (LOOKS[way].glow) { on.filter = `blur(${7 * k}px)`; const glow = document.createElement("canvas"); glow.width = sheet.width; glow.height = sheet.height; const g = glow.getContext("2d"); g.setTransform(k, 0, 0, k, (pad - b.x) * k, (pad - b.y) * k); for (const item of board.items) drawItem(g, item, { look: way, light: true }); on.setTransform(1, 0, 0, 1, 0, 0); on.globalAlpha = .8; on.drawImage(glow, 0, 0); on.globalAlpha = 1; on.filter = "none"; } draw(); return sheet;
   }
-  async function save() { if (!board.items.length) return; panel(""); try { const sheet = picture(), blob = await new Promise(done => sheet.toBlob(done, "image/png")), name = (nameOf(shelf.now) || "whiteboard").replace(/[^\p{L}\p{N} -]/gu, "").trim().slice(0, 40) || "whiteboard", saved = await host.save(`${name}.png`, new Uint8Array(await blob.arrayBuffer())); if (saved) say("Saved as a picture."); } catch (error) { say(String(error?.message ?? error), "error"); } }
+  async function save() { if (!board.items.length) return; panel(""); try { const sheet = picture(), blob = await new Promise(done => sheet.toBlob(done, "image/png")), name = (nameOf(shelf.now) || "whiteboard").replace(/[^\p{L}\p{N} -]/gu, "").trim().slice(0, 40) || "whiteboard", saved = await host.save(`${name}.png`, new Uint8Array(await blob.arrayBuffer())); if (saved) say("Saved as a picture."); } catch (error) { say(plainTrouble(error), "error"); } }
   function show() { if (!board.items.length) return "There is nothing on the whiteboard yet."; finish(); const refusal = host.look(picture({ way: "paper", most: 1400 })); if (refusal) { say(refusal); return refusal; } root.close(); host.draft(inLanguage("What do you see on my whiteboard?")); return ""; }
   function clear() { finish(); panel(""); const had = board.items.length; chosen = []; board.clear(); changed(); if (had) say("Cleared. Undo brings it back."); return had ? "The whiteboard is clear. Undo brings it back." : "The whiteboard is empty already."; }
 

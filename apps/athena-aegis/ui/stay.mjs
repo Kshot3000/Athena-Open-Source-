@@ -9,6 +9,7 @@
  */
 
 /** Out of sight with nothing to do for this long, and her brain leaves the graphics card. */
+import { plainTrouble } from "./trouble.mjs";
 export const REST_MS = 10 * 60_000;
 const LOOK_MS = 30_000;
 
@@ -149,14 +150,14 @@ export function createStayView(root, question, stay, { say = text => text, uses 
     ui.hears.hidden = !listening();
     ui.status.textContent = status;
   }
-  const flip = work => async () => { try { draw(say(await work() ?? "")); } catch (error) { draw(String(error?.message ?? error)); } };
+  const flip = work => async () => { try { draw(say(await work() ?? "")); } catch (error) { draw(plainTrouble(error)); } };
   ui.on.addEventListener("click", flip(async () => { const started = stay.login === "on" || stay.login === "blocked"; await stay.turn(!stay.on); return started && !stay.on ? "She no longer starts with Windows either: without her icon by the clock there is nothing to start to." : ""; }));
   ui.login.addEventListener("click", flip(async () => ({ lent: "“Stay ready” is on too: she starts to her icon by the clock, so it has to be there.", back: "“Stay ready” is off again, as it was before." })[await stay.startWith(!["on", "blocked"].includes(stay.login))]));
   ui.startup.addEventListener("click", () => openStartup());
   ui.close.addEventListener("click", () => root.close());
 
   let answered = true;
-  const answer = how => async () => { answered = true; question.close(); try { await stay.answer(how); } catch (error) { root.showModal(); draw(String(error?.message ?? error)); } };
+  const answer = how => async () => { answered = true; question.close(); try { await stay.answer(how); } catch (error) { root.showModal(); draw(plainTrouble(error)); } };
   ask.stay.addEventListener("click", answer("hide"));
   ask.end.addEventListener("click", answer("end"));
   // Esc and a click beside it: the window stays open, and she asks another time.

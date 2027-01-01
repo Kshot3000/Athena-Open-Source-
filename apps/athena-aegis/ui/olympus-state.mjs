@@ -9,6 +9,8 @@
 //   error     the model, the last request or her voice failed
 //   standby   none of the above
 
+import { plainTrouble } from "./trouble.mjs";
+
 export const OLYMPUS_STATE_CONTRACT = 1;
 
 const CYAN = Object.freeze([.384, .898, 1]);      // energy  #62e5ff
@@ -61,7 +63,7 @@ export const NOT_RUNNING = "Qwen is not running. A verified bundled model and na
 
 export function olympusState(s = {}) {
   const refusal = words(s.refusal);
-  if (refusal) return result("aegis", "Aegis stopped this", plainRefusal(refusal), ["dismiss-aegis"]);
+  if (refusal) return result("aegis", "Aegis stopped this", plainTrouble(refusal), ["dismiss-aegis"]);
   if (s.approval) return result("aegis", "Waiting for your approval", words(s.approval.label), ["allow", "deny"]);
   switch (Object.hasOwn(PRESENCE, s.activity) ? PRESENCE[s.activity] : "") {
     case "speaking": return result("speaking", "Speaking");
@@ -75,11 +77,12 @@ export function olympusState(s = {}) {
   // The failed request is the newest news, unless the model itself is down.
   if (model.missing && model.arriving?.running) return result("standby", "On her way", words(model.arriving.line), ["see-downloads"], { light: model.arriving.share });
   if (model.missing && model.arriving?.share) return result("error", "Her download is paused", words(model.arriving.line) || `${Math.round(model.arriving.share * 100)}% of her brain is here. It carries on from there.`, ["carry-on"], { light: model.arriving.share });
-  if (model.missing) return result("error", "Not set up yet", "Her brain is not on this PC yet. It is downloaded once.", ["set-up"]);
-  if (model.state === "error") return result("error", "Her brain stopped", description || "The app gave no reason.", ["retry-model", "diagnostics"]);
-  if (words(s.turnError)) return result("error", "That didn't finish", words(s.turnError), ["edit-again", "dismiss-error"]);
-  if (words(s.hearingError)) return result("error", "She can't hear you", words(s.hearingError), ["dismiss-error"]);
-  if (words(s.voiceError)) return result("error", "Her voice stopped", words(s.voiceError), ["dismiss-error"]);
+  // Behind the user agreement, before the first look at what is here, the start has already failed for want of a brain.
+  if (model.missing || model.state === "error" && /brain is not on this (?:PC|phone) yet/.test(description)) return result("error", "Not set up yet", "Her brain is not on this device yet. It is downloaded once.", ["set-up"]);
+  if (model.state === "error") return result("error", "Her brain stopped", plainTrouble(description) || "The app gave no reason.", ["retry-model", "diagnostics"]);
+  if (words(s.turnError)) return result("error", "That didn't finish", plainTrouble(words(s.turnError)), ["edit-again", "dismiss-error"]);
+  if (words(s.hearingError)) return result("error", "She can't hear you", plainTrouble(words(s.hearingError)), ["dismiss-error"]);
+  if (words(s.voiceError)) return result("error", "Her voice stopped", plainTrouble(words(s.voiceError)), ["dismiss-error"]);
   // An open microphone is always named here, whatever else she is doing.
   const waking = s.waking ? "Say “Athena”. The microphone listens only for her name, on this device." : "";
   if (model.state === "ready" && words(s.team)) return result("standby", "Her team is working", [words(s.team), waking].filter(Boolean).join(" "));
@@ -88,8 +91,8 @@ export function olympusState(s = {}) {
   // bundled model and native runtime are required." That is what the app says of every brain
   // that is not running, and no news to the owner. A reason of its own is still shown.
   if (model.state === "disconnected" || model.state === "not_installed")
-    return result("standby", "Asleep", (model.state === "not_installed" && description !== NOT_RUNNING && description) || (s.wakes ? "Ask something and she wakes up." : "Her brain isn't loaded."), ["retry-model"], { asleep: true });
-  return result("standby", "Standing by", description);
+    return result("standby", "Asleep", (model.state === "not_installed" && description !== NOT_RUNNING && plainTrouble(description)) || (s.wakes ? "Ask something and she wakes up." : "Her brain isn't loaded."), ["retry-model"], { asleep: true });
+  return result("standby", "Standing by", plainTrouble(description));
 }
 
 /** How a mood looks. Her light comes with her brain: `light` is the share that is here. */
@@ -100,19 +103,4 @@ export function blendLook(from, to, share) {
   const mix = (a, b) => a * (1 - share) + b * share;
   return Object.fromEntries(Object.keys(to).map(key =>
     [key, Array.isArray(to[key]) ? to[key].map((value, i) => mix(from[key][i], value)) : mix(from[key], to[key])]));
-}
-
-/**
- * What Aegis stopped, in everyday words. The rules have names like
- * "ignore-instructions"; those are for the log, not for the person who wrote.
- */
-export function plainRefusal(text) {
-  const reason = String(text ?? "").replace(/^Error:\s*/, "").trim();
-  if (/^Aegis blocked this message: it looks like a credential/.test(reason))
-    return "Something in this chat looks like a password or a key, so it was not sent. Take it out and ask again.";
-  if (/^Aegis blocked (?:this message|those words) \(/.test(reason))
-    return "It reads like an attempt to switch off Athena's safety rules or to get at secrets, so it was not sent. If you meant something else, say it another way.";
-  // What the program that runs her model says about itself.
-  if (/^(?:Qwen (?:did not respond|stopped responding|has not started)|Local model response interrupted|Local Qwen runtime returned an error)/.test(reason)) return "Her brain did not answer.";
-  return reason;
 }

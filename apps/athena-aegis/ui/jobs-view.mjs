@@ -10,6 +10,7 @@ import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { REFUSED, ownSearchUrl, searchGoesTo } from "./search-service.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const PART_WORDS = { waiting: "Waiting", searching: "Searching", reading: "Reading", ready: "Waiting to write", writing: "Writing", checking: `${CHECKER} is checking`, fixing: "Rewriting", done: "Done", failed: "Not answered" };
 const IDEAS = [
@@ -188,7 +189,7 @@ export function createJobsView(root, host) {
     if (busy || each.state === "planning") actions.append(button("Stop", () => { runner().stop(each.id); if (!job()) select(null); }));
     else {
       if (done && !cameBackEmpty(each)) {
-        const copy = button("Copy", () => host.copy(reportMarkdown(each), copy)), word = button("Save as Word", async () => { word.disabled = true; try { const name = await host.saveWord(reportFileName(each), reportMarkdown(each)); if (name) say(`Saved ${name}.`); } catch (error) { say(String(error?.message ?? error), "error"); } word.disabled = false; });
+        const copy = button("Copy", () => host.copy(reportMarkdown(each), copy)), word = button("Save as Word", async () => { word.disabled = true; try { const name = await host.saveWord(reportFileName(each), reportMarkdown(each)); if (name) say(`Saved ${name}.`); } catch (error) { say(plainTrouble(error), "error"); } word.disabled = false; });
         actions.append(button("Ask about this", () => { close(); host.attach(reportDocument(each)); }, missing ? "" : "jobs-main"));
         if (each.summary && host.canSpeak()) actions.append(listenButton(each));
         actions.append(word, copy);

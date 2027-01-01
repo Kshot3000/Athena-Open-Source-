@@ -1452,6 +1452,16 @@ file, with the size it is wanted in, not an `<img>` drawn on a canvas. What the
 graphics card has to learn is asked for with `compileAsync` before the first
 picture (three.js), or comes one effect after the other (Cesium in World).
 
+### When something goes wrong (TROUBLE-PLAIN-1)
+
+Whoever shows an error writes `plainTrouble(error)` from `ui/trouble.mjs`, never `error.message`. It turns what the
+program, the system or the network says into what it means for the person and what to do next: "Runtime lock unavailable"
+is "Something in Athena got stuck. Close her and open her again." What is plain already stays as it is. The state
+(`state.model.description`, `state.turnError`) keeps the exact words, because other code looks at them and System
+readiness shows them. A new message in the Rust code is either plain from the start or gets a line in that table, and the
+table's sentences stand in the five languages. `tests/trouble.test.mjs` reads the Rust files for messages with words such
+as runtime, artifact or lock; `tests/trouble-browser.mjs` opens every page while nothing on the device works.
+
 ## A low, wide window (LOW-1)
 
 A phone held sideways (about 780 by 360) and a PC with its text at 150 to 200 %
@@ -1598,3 +1608,9 @@ in `ui/access.css`. So a page with a light surface needs one of two things:
 Dark words on a gold piece say so with their own rule and `!important`. The main
 button of a page gets a yellow edge there: a class that ends in `-gold`, or its
 name in that rule. A button that shows a color keeps it.
+
+## The finished dish (DISH-3D-1)
+
+- A recipe shows what it makes: beside its name in the chat, on its sheet in Cooking, before its name in the bar, and large on the last page. `dishThing(title)` in `ui/dish-things.mjs` picks it from the words, in six languages; what a dish is stands before what is in it, so chicken soup is a soup.
+- A dish no line knows has none. It never gets a picture of something else.
+- The pictures are made by `release/abilities/dishes.py` and packed to `ui/assets/dishes`.

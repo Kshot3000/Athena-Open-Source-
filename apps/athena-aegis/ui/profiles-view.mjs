@@ -1,5 +1,6 @@
 /** PROFILE-1: the Profiles page, and what a child's profile leaves out. */
 import { OWNER, drawPeople, erasePerson, faceOf, readPeople } from "./who.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 /** Menu buttons a child keeps. A new screen stays closed until it is added here. */
 export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-flash", "nav-kids", "nav-coding", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-guess", "nav-crossword", "nav-scores", "nav-wheel", "nav-sudoku", "nav-solitaire", "nav-jigsaw", "nav-workout", "nav-tuner", "nav-metronome", "nav-practice", "nav-prompter", "nav-songbook", "nav-books", "nav-solar", "nav-physics", "nav-play", "nav-beats", "nav-places", "nav-water", "nav-draw", "nav-collage", "nav-poster", "nav-roomplan", "nav-writer", "nav-sheet", "nav-cards", "nav-qr", "nav-password", "nav-lists", "nav-habits",
@@ -45,7 +46,7 @@ export function createProfiles(root, host) {
       const now = readPeople(await host.call(name, args));
       if (now) state = now;
       return true;
-    } catch (error) { say(String(error?.message ?? error), "error"); return false; }
+    } catch (error) { say(plainTrouble(error), "error"); return false; }
   }
   function show(next, { child = false } = {}) {
     step = next; empty(); say(""); ui.child.checked = child; draw();

@@ -9,6 +9,7 @@ import { LOCALE, setWords } from "./language.mjs";
 import { peakLevel, LIMITS, PEAKS, clock, fileNameOf, kept, lengthOf, past, titleOf, wordsOf } from "./recorder-source.mjs";
 import { createHeights, createStretches, createTake, partsAsPcm, rateFor, samplesOf, wavOf } from "./recorder-sound.mjs";
 import { cleanRate, cleanSound, hasVoice, heightsOf, wavAround } from "./recorder-clean.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const SPEEDS = [1, 1.25, 1.5, 2, .75], SKIP = 10, BLOCK = 512, LEAST = .3;
 /**
@@ -214,7 +215,7 @@ export function createRecorderView(root, host) {
         await keepAbout();
       }
       about.heard = one.seconds; await keepAbout(); writing(false); drawWords();
-    } catch (error) { if (still()) { writing(false); drawWords(); setWords(ui.wordsay, String(error?.message ?? error ?? "") || "The words could not be written down."); } }
+    } catch (error) { if (still()) { writing(false); drawWords(); setWords(ui.wordsay, plainTrouble(error) || "The words could not be written down."); } }
     finally { if (mine === turn) root.removeAttribute("data-writing"); }
   }
 
@@ -257,9 +258,9 @@ export function createRecorderView(root, host) {
   async function saveSound() {
     const entry = one, mine = turn; ui.save.disabled = true; say("I'm making the file…");
     try { const name = await fileOfSound(entry, heardNow()); if (mine === turn) say(name ? "The sound is saved." : ""); }
-    catch (error) { if (mine === turn) say(String(error?.message ?? error) || "The file could not be made.", "error"); } finally { ui.save.disabled = false; }
+    catch (error) { if (mine === turn) say(plainTrouble(error) || "The file could not be made.", "error"); } finally { ui.save.disabled = false; }
   }
-  async function saveWords() { try { const name = await fileOfWords(one, about); if (name) say("The words are saved."); } catch (error) { say(String(error?.message ?? error), "error"); } }
+  async function saveWords() { try { const name = await fileOfWords(one, about); if (name) say("The words are saved."); } catch (error) { say(plainTrouble(error), "error"); } }
   async function openFile(file) {
     const clean = cleanNext; cleanNext = false; if (!file) return; if (store.full) return say("There are 200 recordings already. Delete one first.", "error"); if (file.size > LIMITS.file) return say("That sound file is too large. The most is 40 MB.", "error");
     closeOne(); const mine = turn; say("I'm opening the file…"); let samples; try { samples = await samplesOf(file, undefined, window); } catch { if (mine === turn) say("That file could not be read as sound. MP3, M4A, FLAC, WAV and OGG work.", "error"); return; }

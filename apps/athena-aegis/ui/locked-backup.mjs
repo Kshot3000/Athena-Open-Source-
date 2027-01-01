@@ -10,6 +10,7 @@ import { restoredLists } from "./lists-share.mjs";
 import { loadForgotten } from "./memory-share.mjs";
 import { LOCALE } from "./language.mjs";
 import { KEPT, SETTINGS, countKept } from "./privacy.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export const BACKUP_KEY = "athena.backup.v1";
 export const BACKUP_ACCEPT = ".athena-backup";
@@ -176,7 +177,7 @@ export function createBackup(root, host) {
   async function work(words, job) {
     if (working) return;
     working = true; say(words); draw();
-    try { await job(); } catch (error) { say(String(error?.message ?? error), "error"); }
+    try { await job(); } catch (error) { say(plainTrouble(error), "error"); }
     working = false; draw(); show();
   }
 

@@ -6,6 +6,7 @@
  * read from storage, because device-storage.mjs waits for it: until a locked
  * profile is opened, no note or chat is loaded into the window at all.
  */
+import { plainTrouble } from "./trouble.mjs";
 export const OWNER = "owner";
 const ID = /^(?:owner|[0-9a-f]{12})$/;
 
@@ -70,7 +71,7 @@ export function drawPeople(box, state, enter, { extra = [], asked = () => {} } =
       const all = [...box.querySelectorAll("button"), ...below.querySelectorAll("button")];
       for (const button of all) button.disabled = true;
       trouble.textContent = "";
-      try { await enter(person.id, pin); } catch (error) { trouble.textContent = String(error?.message ?? error); for (const button of all) button.disabled = false; if (field) { field.value = ""; field.focus(); } else tile.focus(); }
+      try { await enter(person.id, pin); } catch (error) { trouble.textContent = plainTrouble(error); for (const button of all) button.disabled = false; if (field) { field.value = ""; field.focus(); } else tile.focus(); }
     };
     tile.addEventListener("click", () => {
       asked(person);

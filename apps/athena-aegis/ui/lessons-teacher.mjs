@@ -9,6 +9,7 @@ import { outlinePrompt, readOutline } from "./lesson-courses.mjs";
 import { phraseSteps } from "./lesson-phrases.mjs";
 import { DEFAULT_STEPS, LIMITS, againPrompt, askPrompt, checkPrompt, newStep, planPrompt, questionPrompt, readLetter, readPlan, readQuestion, readText, shuffled, stepPrompt } from "./lessons-source.mjs";
 import { WIKI, guessed, isSubject, subjectOf, withoutGuesses } from "./topic-source.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const TRIES = 2, QUESTION_TRIES = 3;
 const written = step => step.state === "done" || step.state === "failed";
@@ -97,7 +98,7 @@ export function createTeacher(host, kept = []) {
         } catch (error) {
           drop(lesson); lesson.reason = "";
           for (const step of lesson.steps) if (step.state === "writing") step.state = "waiting";
-          if (error !== stopped) lesson.problem = String(error?.message ?? error);
+          if (error !== stopped) lesson.problem = plainTrouble(error);
         }
         changed();
       }

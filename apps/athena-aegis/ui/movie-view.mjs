@@ -4,6 +4,7 @@
  */
 import { MOVIE_CANNOT, movieAnswer } from "./movie-source.mjs";
 import { LARGEST, LIMITS, MOVIE, SHAPES, SPEEDS, joinWavs, lengthOf, longOf, moment, moved, movieName, movieRequest, newCut, paced, readMoment, sentences, shapeOf, sizeWords, split, turned, without } from "./movie-logic.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 /** What was asked before a video was chosen and can happen as soon as it is. */
 const ONCE = new Set(["head", "tail", "keepfirst", "keeplast", "from", "to", "span", "dropspan", "half", "sound", "shape", "turn", "speed", "limit", "both"]);
@@ -20,7 +21,7 @@ export function createMovieView(root, host) {
   let cuts = [], at = 0, shape = "wide", chosen = false, music = null, voice = null, busy = "", limit = 0, wanted = null, made = null, prior = null, url = "", job = 0, looks = 0, nr = 0;
   const pictures = new Map();
   const say = (text = "", tone = "") => { for (const node of [ui.said, ui.told]) { node.textContent = text; node.dataset.tone = tone; } };
-  const why = error => String(error?.message ?? error);
+  const why = error => plainTrouble(error);
   const make = (tag, name = "", text = "") => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; if (tag === "button") node.type = "button"; return node; };
   const dropFilm = () => { if (url) URL.revokeObjectURL(url); url = ""; made = null; ui.film.removeAttribute("src"); ui.film.load(); wind(0); };
   /** Something changed, so the finished film no longer shows how it will be: the two pictures come back. */

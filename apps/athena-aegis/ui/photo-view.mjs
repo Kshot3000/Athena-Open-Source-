@@ -7,6 +7,7 @@ import { mountFix } from "./photo-fix-view.mjs";
 import { photoSaid } from "./paper-talk.mjs";
 import { createTextReader, doubtful, lineAt, placesIn, readScale, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 /** What is done with the sliders, which end somewhere. */
 const TONED=["light","contrast","color","warm"];
@@ -195,7 +196,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     } catch(error) {
       if(ticket!==epoch)return;
       clear();
-      status.textContent=error.constructor===Error?error.message:"Cannot open this photo. Try a smaller JPEG or PNG.";
+      status.textContent=error.constructor===Error?plainTrouble(error):"Cannot open this photo. Try a smaller JPEG or PNG.";
     }
   }
   // PHOTO-FIX-1: crop, turn, straighten, brighten, shrink, and save it as a new picture.
@@ -438,7 +439,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       prompt.value=addToDraft(prompt.value,summary);
       prompt.dispatchEvent(new Event("input",{bubbles:true}));
       dialog.close();prompt.focus();
-    } catch(error){ status.textContent=error.message; }
+    } catch(error){ status.textContent=plainTrouble(error); }
   });
   /** PAPER-TALK-1: one wish, done to the photo in sight. @param was what the page showed when it was closed  @returns what she says */
   function doSaid({press,fix,hide,cut:behind},was=null){

@@ -225,7 +225,7 @@ test("barge-in stops now, marks the partial interrupted, discards the queue", ()
   assert.match(appJs, /function selectConversation\(thread\)\{\n  stopSpeech\(\);\n  if\(state\.editing\)cancelEdit\(false\);\n  leftChat\(\);/);
   assert.match(appJs, /if\(replayLine&&\$\("olympus"\)\.dataset\.view!=="chat"\)leftChat\(\);/);
   // A line that leaves after a moment is known by what was written, not by what the page shows: in another language the page shows its translation.
-  assert.match(appJs, /const infoBriefly = message => \{ info\(message\); setTimeout\(\(\) => \{ if \(hintNow === message\) info\(""\); \}, 8000\); \};/);
+  assert.match(appJs, /const infoBriefly = message => \{ info\(message\); const line = hintNow; setTimeout\(\(\) => \{ if \(hintNow === line\) info\(""\); \}, 8000\); \};/);
 });
 
 test("presence never claims speaking once playback has stopped", () => {

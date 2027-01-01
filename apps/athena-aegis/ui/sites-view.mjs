@@ -7,6 +7,7 @@ import { renderMarkdown } from "./markdown.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
 import { searchGoesTo } from "./search-service.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const STATE = { plan: "Waiting for you to start", finding: "Looking for shops", running: "Working", asking: "Needs you", stopped: "Stopped", done: "Finished" };
 const IDEAS = [
@@ -65,7 +66,7 @@ export function createSitesView(root, host) {
     const find = button("Find websites for me", async () => {
       find.disabled = true; problem.textContent = "";
       try { if (!await runner().suggest(task.id, draft.task.slice(0, 100))) problem.textContent = "Nothing came back for that search. Name a website yourself."; }
-      catch (error) { problem.textContent = String(error?.message ?? error); }
+      catch (error) { problem.textContent = plainTrouble(error); }
       find.disabled = false;
     });
     actions.append(start, find, button("Discard", () => { runner().remove(task.id); select(null); }));
@@ -163,6 +164,6 @@ export function createSitesView(root, host) {
   $("back").addEventListener("click", () => select(null));
   ui.new.addEventListener("click", () => { select(null); ui.topic.focus(); });
   narrow.addEventListener("change", () => { drawn = ""; render(); });
-  $("forget").addEventListener("click", async () => { try { await host.forget(); say("Its cookies and sign-ins are cleared."); } catch (error) { say(String(error?.message ?? error), "error"); } });
+  $("forget").addEventListener("click", async () => { try { await host.forget(); say("Its cookies and sign-ins are cleared."); } catch (error) { say(plainTrouble(error), "error"); } });
   return Object.freeze({ open, close, begin, render, get isOpen() { return root.open; } });
 }

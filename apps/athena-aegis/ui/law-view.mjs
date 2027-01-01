@@ -12,9 +12,10 @@ import { LETTERS, contractPrompt, contractSummary, fillGap, gapsOf, isContract, 
 import { planNow } from "./now-view.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export const LAW_KEY = "athena.law.v1";
-const reasonOf = error => String(error?.message ?? error).replace(/^Error: /, "").slice(0, 220);
+const reasonOf = error => plainTrouble(error).replace(/^Error: /, "").slice(0, 220);
 const HELP = [["Free legal aid near you", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"], ["Legal help and forms by state", "https://www.lawhelp.org/"], ["Ask a volunteer lawyer online", "https://abafreelegalanswers.org/"]];
 
 /** The pictures of other pages that fit a topic of the law; every one of them has one (law.test.mjs). */

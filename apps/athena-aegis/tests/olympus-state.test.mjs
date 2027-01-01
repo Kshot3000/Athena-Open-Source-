@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CORE_LOOKS, CORE_STATES, OLYMPUS_STATE_CONTRACT, blendLook, lookOf, olympusState, plainRefusal } from "../ui/olympus-state.mjs";
+import { CORE_LOOKS, CORE_STATES, OLYMPUS_STATE_CONTRACT, blendLook, lookOf, olympusState } from "../ui/olympus-state.mjs";
+import { plainTrouble } from "../ui/trouble.mjs";
 import { resolvePresence } from "../ui/athena-presence.mjs";
 
 const ready = { state: "ready" };
@@ -34,20 +35,24 @@ test("Aegis shows only with a reason or a waiting approval, above everything els
 });
 
 test("what Aegis stopped is said in everyday words", () => {
-  const rule = plainRefusal("Error: Aegis blocked this message (ignore-instructions, reveal-system-prompt): it matches a known injection or secret-fishing pattern.");
-  assert.equal(plainRefusal("Aegis blocked those words (ignore-instructions). It was not sent."), rule);
+  const rule = plainTrouble("Error: Aegis blocked this message (ignore-instructions, reveal-system-prompt): it matches a known injection or secret-fishing pattern.");
+  assert.equal(plainTrouble("Aegis blocked those words (ignore-instructions). It was not sent."), rule);
   assert.doesNotMatch(rule, /injection|pattern|-instructions|Error/);
-  assert.match(plainRefusal("Error: Aegis blocked this message: it looks like a credential. Remove secrets from the conversation."), /password or a key.*Take it out/);
-  assert.equal(plainRefusal("Error: Aegis withheld a file."), "Aegis withheld a file.", "any other reason stands as it is");
+  assert.match(plainTrouble("Error: Aegis blocked this message: it looks like a credential. Remove secrets from the conversation."), /password or a key.*Take it out/);
+  assert.equal(plainTrouble("Error: Aegis withheld a file."), "Aegis withheld a file.", "any other reason stands as it is");
 });
 
 test("every error says what failed and offers a next step", () => {
   const cases = [{ model: { state: "error", description: "Qwen did not respond" }, turnError: "older" },
     { model: { state: "error" } }, { model: ready, turnError: "Error: timed out" }, { model: ready, voiceError: "Kokoro is missing" }, { model: ready, hearingError: "No microphone" }];
   const shown = cases.map(olympusState);
-  assert.deepEqual(shown.map(item => item.detail), ["Qwen did not respond", "The app gave no reason.", "timed out", "Kokoro is missing", "No microphone"]);
+  assert.deepEqual(shown.map(item => item.detail), ["Her brain did not answer.", "The app gave no reason.", "timed out", "Kokoro is missing", "No microphone"]);
   for (const item of shown) { assert.equal(item.state, "error"); assert.ok(item.actions.length); }
   assert.equal(stateOf({ ...cases[2], activity: "thinking" }), "thinking", "a new request replaces an old failure");
+});
+
+test("a brain that is not here yet has not stopped", () => {
+  for (const where of ["PC", "phone"]) { const shown = olympusState({ model: { state: "error", description: `Athena's brain is not on this ${where} yet. Download it first.` } }); assert.equal(shown.label, "Not set up yet"); assert.deepEqual(shown.actions, ["set-up"]); assert.doesNotMatch(shown.detail, /\bPC\b/); }
 });
 
 test("a model that is loading or not loaded is not called an error", () => {

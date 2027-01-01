@@ -3,8 +3,9 @@
  * reads the home before and after, so what she says is what the home says.
  */
 import { doneWords, needsYes, parseHomeRequest, settled, targetProblem, tellWords } from "./home.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
-const words = error => String(error?.message ?? error).replace(/^(?:Error: )+/, "");
+const words = error => plainTrouble(error).replace(/^(?:Error: )+/, "");
 /** @param host {native(command, args), wait(ms), changed(), needs()} */
 export function createHome(host) {
   let status = { linked: false, address: "", at_home: false }, things = [], problem = "", card = null, answerCard = null, busy = false, read = 0;
