@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -846,6 +846,50 @@ def mail_fastmail(): _envelope("#2459c8", "#153a8e", "#39c3e6")
 def mail_other(): _envelope("#f1dfb4", "#d9a441", "#b32a52")
 
 
+# ---- BOARD-3D-1: a lesson is written on a board, its question has glass buttons, and a finished one gives a diploma. ----
+def _slate():
+    """Blue slate with the haze of what was wiped off."""
+    m, t, b = kit._principled("slate", Roughness=.72, Coat_Weight=.06, Coat_Roughness=.5); co = t.nodes.new("ShaderNodeTexCoord"); mp = t.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.5, 1, 1.3); mp.inputs["Rotation"].default_value = (0, .5, 0); n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 1.5; n.inputs["Detail"].default_value = 5; n.inputs["Distortion"].default_value = .9
+    ramp = t.nodes.new("ShaderNodeValToRGB"); e = ramp.color_ramp.elements; e[0].position, e[0].color = .36, rgb("#0d2146"); e[1].position, e[1].color = .74, rgb("#1c3a6c")
+    t.links.new(co.outputs["Object"], mp.inputs[0]); t.links.new(mp.outputs[0], n.inputs["Vector"]); t.links.new(n.outputs[0], ramp.inputs[0]); t.links.new(ramp.outputs[0], b.inputs["Base Color"]); return m
+
+@piece(4.0, 900)
+def learn_board():
+    """The page stretches its middle and keeps its edges (border-image)."""
+    plate(3.8, 2.3, _slate(), (0, .10, 0), deep=.06, round_=.02, edge=.004); w, h, r = 1.98, 1.235, .23
+    for s_ in (-1, 1):
+        shape([(-w, s_ * h), (w, s_ * h), (w - r, s_ * (h - r)), (-w + r, s_ * (h - r))][::s_], .20, _wood("#32170b", "#7b4423", 9, True), bevel=.025)
+        shape([(s_ * w, -h), (s_ * w, h), (s_ * (w - r), h - r), (s_ * (w - r), -h + r)][::s_], .20, _wood("#32170b", "#7b4423", 9), bevel=.025)
+    line([(x, -.10, z) for x, z in ((-w + r, -h + r), (w - r, -h + r), (w - r, h - r), (-w + r, h - r))], .014, GOLD, closed=True, smooth=False)
+    for x in (-1, 1):
+        for z in (-1, 1): cap = [(0, 0), (.30, 0), (.235, .065), (.065, .235), (0, .30)]; shape([(x * (w + .004 - a), z * (h + .004 - b)) for a, b in (cap if x * z > 0 else cap[::-1])], .05, GOLD, (0, -.135, 0), bevel=.014); ball(.026, GOLD, (x * (w - .085), -.175, z * (h - .085)), (1, .6, 1))
+
+@piece(3.0, 330)
+def learn_chalk():
+    """What lies on the rail of the board: three chalks and the sponge."""
+    def stick(x, long, color, tilt): group([rod(.078, (-long / 2, 0, 0), (long / 2, 0, 0), paint(color, .75, 0, .22), bevel=.02)], (x, -.1, -.17), (0, tilt, 0))
+    stick(-1.02, .78, "#f4f6fb", 0); stick(-.30, .52, "#ffd470", 0); group([rod(.078, (-.30, 0, 0), (.30, 0, 0), paint("#8fd0ff", .75, 0, .22), bevel=.02)], (-.68, -.16, -.02), (0, 4, 0))
+    plate(1.02, .15, paint("#8a4a24", .35, .6, .05), (.80, -.1, .085), deep=.30, round_=.05, edge=.03); plate(1.00, .20, paint("#dfe6f2", .95, 0, .10), (.80, -.1, -.10), deep=.28, round_=.04, edge=.03)
+
+@piece(2.04, 96)
+def learn_red(): ball(1, paint("#d23a3a", .16, 1, .22)); ring(.90, .035, paint("#ffd0c8", .2, 1, .8), (0, -.42, 0))
+
+@piece(2.0, 420)
+def learn_diploma():
+    """Parchment between two rolls, a laurel in gold, and a seal on its ribbon."""
+    sheet, ink = paint("#f8ecd2", .55, .1, .14), paint("#31508c", .5, .2); silk = paint("#1f5fe0", .35, .5, .15); parts = [box((1.36, .03, 1.44), sheet, (0, 0, .04), bevel=.008)]
+    for z, r_ in ((.78, .115), (-.72, .13)): parts += [rod(r_, (-.74, -.05, z), (.74, -.05, z), sheet, bevel=.02)] + [rod(r_ * .45, (s_ * .74, -.05, z), (s_ * .84, -.05, z), GOLD, bevel=.02) for s_ in (-1, 1)] + [ball(r_ * .62, GOLD, (s_ * .87, -.05, z)) for s_ in (-1, 1)]
+    for s_ in (-1, 1):
+        parts.append(line([(s_ * .30 * math.sin(math.radians(a)), -.04, .30 - .30 * math.cos(math.radians(a))) for a in range(6, 150, 12)], .013, GOLD))
+        for a in range(20, 150, 21):
+            x, z = s_ * .30 * math.sin(math.radians(a)), .30 - .30 * math.cos(math.radians(a))
+            for side in (-1, 1): parts.append(group([ball(1, GOLD, (0, 0, 0), (.030, .016, .068))], (x + side * .045 * math.sin(math.radians(a)) * s_, -.05, z - side * .045 * math.cos(math.radians(a))), (0, -s_ * (90 - a) + side * s_ * 32, 0)))
+    parts.append(shape([((.13 if k % 2 == 0 else .055) * math.sin(math.radians(k * 36)), .32 + (.13 if k % 2 == 0 else .055) * math.cos(math.radians(k * 36))) for k in range(10)], .05, GOLD, (0, -.05, 0), bevel=.014))
+    for w, z in ((.86, -.16), (.70, -.28), (.40, -.40)): parts.append(box((w, .02, .035), ink, (0 if w > .5 else -.18, -.025, z), bevel=.005))
+    parts += [shape([(.30, -.44), (.42, -.42), (.38, -.98), (.29, -.90), (.20, -.97)], .03, silk, (0, -.20, 0), bevel=.006), shape([(.42, -.42), (.54, -.44), (.66, -.95), (.56, -.89), (.48, -.98)], .03, silk, (0, -.19, 0), bevel=.006), _wax("#b32a52", .21, (.42, -.21, -.46))]
+    group(parts, (0, 0, .03), (-6, 0, 12), .98)
+
+
 def _bind(path):
     """The cloth becomes shade and light without a color; the pages and the gold stay as they are."""
     import numpy as np
@@ -865,4 +909,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
