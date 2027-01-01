@@ -1,6 +1,6 @@
 /* BEAT-MAKER-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .beats {background:var(--a-night);-webkit-tap-highlight-color:transparent}
-.beats::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1766,#030a1708 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.26}
+.beats::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 .beats [hidden] {display:none!important}
 .beats h2:focus {outline:none}
 .beats :is(p,h3) {margin:0}
