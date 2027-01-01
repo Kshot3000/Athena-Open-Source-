@@ -4305,7 +4305,7 @@ async function handleStationRequest(request,content,t,options={}){
   if(!await awake(sky,t))return;
   const about=(message,result)=>{const at=result.pass?.start.date.getTime()??request.after??request.at;skyAbout.set(message,{ask:"station",...("days" in request?{days:request.days,...(request.span&&{span:request.span}),...(request.part&&{part:request.part})}:{}),...(request.town&&{town:request.town}),...(at&&{at})});};
   // A reminder needs no page, unless she has to ask first.
-  if(request.remind&&sourcesAllowed(state.toolPermissions["web-fetch"],deviceStorage)){
+  if(request.remind&&sky.mayAnswer(request)){
     info("Finding the space station's path…");let found;try{found=await sky.station(request);}catch(error){found={text:sky.lostWords(error),pass:null};}
     info("");if(current()!==t||state.busy)return;
     const due=found.pass&&found.reminder(request.ahead);
@@ -4317,7 +4317,8 @@ async function handleStationRequest(request,content,t,options={}){
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"sky"};
   message.content=sky.open(request,{tell:true,done:result=>{
     if(!t.messages.includes(message))return;
-    message.content=result.text;message.ts=new Date();about(message,result);persistConversations();renderAll();
+    // Asked for a reminder, but she had to ask for the internet first: none is set yet, and that is said.
+    message.content=result.text+(request.remind&&result.pass?"\n\nNo reminder is set yet. Say “remind me” and I'll set it.":"");message.ts=new Date();about(message,result);persistConversations();renderAll();
   }});
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);about(message,{});
   if(t.title==="New conversation")t.title=conversationTitle(content);

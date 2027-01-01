@@ -239,23 +239,28 @@ export function createSky(root, host) {
     if (request.town) return findPlace(request.town, zone()) ?? host.station.place(request.town);
     const kept = place && !visiting && !place.guess ? place : loadPlace(); return kept.guess ? host.station.home() ?? kept : kept;
   }
+  /** Already looked up in the last six hours: what follows needs no second yes from an owner who wants to be asked. */
+  let path = null;
+  const mayAnswer = request => host.station.allowed() || !!path && Math.abs(Date.now() - path.at) < 216e5 && (!request.town || !!findPlace(request.town, zone()));
+  const orbitText = async () => { if (host.station.allowed() || !path || Date.now() - path.at >= 216e5) path = { text: (await host.station.orbit()).text, at: Date.now() }; return path.text; };
   /** The answer without a page: { text, pass, place, ... }. It throws in words for the owner. */
   async function askStation(request) {
-    const [read, where] = await Promise.all([host.station.orbit(), stationPlace(request)]), orbit = stationOrbit(read.text), when = now();
+    const [text, where] = await Promise.all([orbitText(), stationPlace(request)]), orbit = stationOrbit(text), when = now();
     if (orbitAge(orbit, when) > TOO_OLD) throw new Error(`The newest orbit I have is from ${dateLabel(orbit.epoch, where)}, and that is too old to tell when it comes. It needs the internet for a new one.`);
     const answer = stationAnswer(request, orbit, where, when);
     return { ...answer, orbit, reminder: ahead => answer.pass && passReminder(answer.pass, where, now(), ahead) };
   }
   const lostWords = error => { const text = String(error?.message ?? error).replace(/^Error: /, ""); return /^(?:The newest orbit|I could not find a place)/.test(text) ? text : notGot(error); };
-  async function findStation({ aloud = false, talk = false, done = null } = {}) {
-    const mine = ++asked, { request } = station; station = { request, state: "loading" }; renderDetail();
+  /** `more` stays with the card, so "Look it up" and "Try again" still answer in the chat where it was asked. */
+  async function findStation() {
+    const mine = ++asked, { request, more } = station, { aloud, talk, done } = more; station = { request, more, state: "loading" }; renderDetail();
     let answer = null, words = ""; try { answer = await askStation(request); } catch (error) { words = lostWords(error); }
     done?.(answer ?? { text: words, pass: null });
     // Somebody who went on to something else is not pulled back.
     if (mine !== asked || !root.open || !station) return;
-    if (!answer) { station = { request, state: "lost", words }; renderDetail(); return; }
+    if (!answer) { station = { request, more, state: "lost", words }; renderDetail(); return; }
     visiting = true; usePlace(answer.place, { save: false });
-    station = { request, state: "told", orbit: answer.orbit, answer }; renderEvents();
+    station = { request, more, state: "told", orbit: answer.orbit, answer }; renderEvents();
     following = false; why = "later"; setDate(answer.pass ? answer.pass.top.date : bestTime(now(), place).date); trackOf(); aimAt(answer.pass, { instant: !host.motion() });
     if (!talk) return;
     if (answer.pass && host.motion()) watchPass();
@@ -265,9 +270,9 @@ export function createSky(root, host) {
   /** Opens its card and looks it up, or asks first where the owner wants to be asked. @returns what she says meanwhile */
   function openStation(request, { aloud = false, talk = false, done = null } = {}) {
     endTour(); stopPlaying(); selected = null; event = null; near = 0; scene?.setTrack(null); root.removeAttribute("data-lost");
-    station = { request, state: host.station.allowed() ? "loading" : "ask" }; renderWords();
+    station = { request, more: { aloud, talk, done }, state: mayAnswer(request) ? "loading" : "ask" }; renderWords();
     if (station.state === "ask") return "I opened Night sky. Press Look it up there, and I'll get the space station's path.";
-    void findStation({ aloud, talk, done }); return "Finding the space station's path…";
+    void findStation(); return "Finding the space station's path…";
   }
 
   function renderBar() {
@@ -390,5 +395,5 @@ export function createSky(root, host) {
   });
   root.addEventListener("close", () => { endTour(); playing = 0; clearInterval(timer); clearTimeout(settle); scene?.stop(); });
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
-  return Object.freeze({ open, close, station: askStation, lostWords, forgetPlace() { place = null; }, home: () => visiting || !place ? loadPlace() : place, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
+  return Object.freeze({ open, close, station: askStation, mayAnswer, lostWords, forgetPlace() { place = null; }, home: () => visiting || !place ? loadPlace() : place, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
 }

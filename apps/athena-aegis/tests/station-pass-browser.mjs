@@ -1,6 +1,6 @@
 // STATION-PASS-1 browser proof: "when can I see the space station" is answered from its orbit, drawn in the Night sky,
 // and the next sentences follow it. No model is asked, and the place never leaves the app.
-// Usage: NODE_PATH=$(npm root -g) node tests/station-pass-browser.mjs [folder]   (ONLY=pc, phone or lost)
+// Usage: NODE_PATH=$(npm root -g) node tests/station-pass-browser.mjs [folder]   (ONLY=pc, phone, lost or asks)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PHONE, launch } from "./view-harness.mjs";
@@ -51,6 +51,13 @@ try {
     await ask("when can I see the ISS", /I can't reach the internet right now/); await page.waitForSelector("text=Try again"); await shot("pc-lost");
     down = false; await page.locator('[data-sky="detail"] button', { hasText: "Try again" }).click(); await page.waitForSelector(".sky-facts"); await page.waitForTimeout(1500); await shot("pc-still");
     await ask("remind me when the space station passes over", /space station at 4:5\d/); await context.close();
+  }
+  if (want("asks")) {
+    // The owner wants to be asked before anything comes from the internet: nothing is fetched until the button is pressed.
+    const { page, ask, calls, lastReply, shot, context } = await begin({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, "Asia/Singapore", { storage: { "athena.tool.permissions.v1": JSON.stringify({ "web-fetch": "ask" }) } });
+    await ask("remind me when the space station passes over", /Press Look it up there/); await shot("pc-asks"); assert.equal(calls.filter(([command]) => command === "world_feed").length, 0);
+    await page.locator('[data-sky="detail"] button', { hasText: "Look it up" }).click(); await page.waitForSelector(".sky-facts"); assert.match(await lastReply(), /tonight at 8:49[\s\S]*No reminder is set yet/);
+    await ask("remind me", /space station at 8:49/); await context.close();
   }
   console.log("station pass: ok");
 } finally { await app.close(); }
