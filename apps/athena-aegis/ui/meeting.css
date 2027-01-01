@@ -81,6 +81,7 @@ dialog.pulse.meeting .meeting-answer button.meeting-when {margin-inline:3px}
 dialog.meeting .meeting-more {display:none}
 /* On a phone the page is one column: what stands above and below the notes
  * takes only the room it needs, and the notes have all the rest. */
+@media (min-width:761px) and (max-width:880px) {dialog.pulse.meeting .pulse-bar {gap:calc(10*var(--a-px))}dialog.pulse.meeting .pulse-bar h2 {font-size:calc(21*var(--a-px))}}
 @media (max-width:760px) {
  .meeting[open] {display:flex;flex-direction:column;gap:calc(8*var(--a-px));padding:max(calc(10*var(--a-px)),env(safe-area-inset-top)) calc(12*var(--a-px)) max(calc(10*var(--a-px)),env(safe-area-inset-bottom))}
  dialog.meeting>:is(.pulse-bar,.meeting-status,.meeting-stage,.pulse-foot,.meeting-welcome) {position:relative;inset:auto;flex:none}
