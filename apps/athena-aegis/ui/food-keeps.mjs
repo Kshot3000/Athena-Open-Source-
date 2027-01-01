@@ -72,8 +72,12 @@ function kept(said, now) {
   return null;
 }
 /** "Can you freeze leftover ham": from the same chart, where the months are for the taste. */
-function freezes(food) {
+function freezes(food, cooked = false) {
+  if (cooked && ["chicken", "meat", "fish", "shrimp"].includes(food)) food = "leftovers";
   if (/salad|hard-boiled/.test(food)) return `Better not: ${food} do${/eggs/.test(food) ? "" : "es"} not freeze well. That is from the US food safety chart.`;
+  // Raw and cooked have times of their own, and raw meat is frozen the day it is bought, not after cooling.
+  const raw = { chicken: "Raw, a whole one is at its best for a year and pieces for 9 months", meat: "Raw steaks, chops and roasts are at their best for 4 to 12 months", fish: "Raw, a fatty fish such as salmon or tuna is at its best for 2 to 3 months and a lean one such as cod for 6 to 8 months", shrimp: "Raw, they are at their best for 6 to 18 months" }[food];
+  if (raw) return `Yes. ${raw}, and frozen at 0°F (-18°C) ${food === "shrimp" || food === "meat" ? "they stay" : "it stays"} safe after that too.${food === "chicken" || food === "meat" ? " Cooked: 2 to 6 months." : ""}\n1. Into the freezer while it is fresh, within a day or two of buying it\n2. Wrap it tightly or press the air out of the bag, and write the date on it\n3. Thaw it in the fridge, not on the counter\n\nThe months are from the US food safety chart.`;
   const months = { "raw eggs in the shell": "", "eggnog from the shop, once it is open,": "6 months", "cooked ham": "1 to 2 months", "soup or stew": "2 to 3 months", leftovers: "2 to 6 months", bacon: "1 month", "ground meat": "3 to 4 months", "hot dogs from an open pack": "1 to 2 months", "sliced lunch meat from an open pack": "1 to 2 months", "raw sausage": "1 to 2 months" }[food];
   if (months === "") return "Yes, but not in the shell. Beat them first, then freeze them, up to a year. That is from the US food safety chart.";
   return months ? `Yes. It tastes best within **${months}**, and frozen at 0°F (-18°C) it stays safe after that too.\n1. Let it cool, but freeze it within two hours of cooking\n2. Small flat portions in freezer bags, with the air pressed out. Write the date on them\n3. Thaw it in the fridge overnight, then heat it until it steams all through\n\nThe months are from the US food safety chart.` : null;
@@ -103,7 +107,7 @@ export function foodKeeps(text, now = new Date()) {
   }
   if (!food) return null;
   if (FREEZER.test(said) && !FRIDGE.test(said)) {
-    if (/\bcan (?:i|you|we) freeze\b|\b(?:ok|okay|safe) to freeze\b/.test(said)) return freezes(food[0]);
+    if (/\bcan (?:i|you|we) freeze\b|\b(?:ok|okay|safe) to freeze\b/.test(said)) return freezes(food[0], COOKED.test(said) && !RAW.test(said));
     return /\b(?:still|ok|okay|safe|good|bad|how long|lasts?|keeps?)\b/.test(said) && !/\bthaw|refreeze|again\b/.test(said) ? `Food that stayed frozen the whole time, at 0°F (-18°C), stays safe. Only the taste and texture get worse over the months. That is from the US food safety chart.` : null;
   }
   // "How long is leftover turkey good for" and "is 5 day old chicken still good" mean the fridge.

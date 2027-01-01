@@ -1,7 +1,7 @@
 /* CLOCKS-1: timers and the stopwatch above the Ask bar. */
 .clocks{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);min-width:0;margin:0 var(--a-gap-2) var(--a-gap-2)}
 .clocks[hidden]{display:none}
-.clock{display:flex;align-items:center;gap:calc(var(--a-gap-2)*.75);min-width:0;max-width:100%;padding:0 0 0 calc(var(--a-gap-2)*.5);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink-3);font-size:var(--a-type-small)}
+.clock{display:flex;align-items:center;gap:calc(var(--a-gap-2)*.75);min-width:0;max-width:100%;padding:0 0 0 calc(var(--a-gap-2)*.5);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .clock strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink-2);font-weight:500}
 .clock-time{color:var(--a-ink);font-size:var(--a-type-lead);font-weight:600;font-variant-numeric:tabular-nums}
 /* CLOCK-3D-1: a pocket watch, two knobs on the stopwatch, and a bell once it has rung. The blue on the dial is the time that is left. */
@@ -21,5 +21,7 @@
 .clock[data-state=done] :is(.clock-time,button){color:var(--a-gold)}
 .clock[data-state=done] .clock-dial{background-image:url("./assets/shelves/remind-bell.webp")}
 .clock[data-state=done] .clock-dial svg{display:none}
+/* On a phone three timers stood in three rows and hid the answer above them. From the third on there are two in a row, without the dial. */
+@media (max-width:640px){.clocks:has(.clock:nth-child(3)){display:grid;grid-template-columns:1fr 1fr}.clocks:has(.clock:nth-child(3)) .clock{justify-content:space-between;gap:2px;padding-left:var(--a-gap-2)}.clocks:has(.clock:nth-child(3)) .clock-dial{display:none}.clocks:has(.clock:nth-child(3)) strong{flex:1}.clocks:has(.clock:nth-child(3)) .clock-time{font-size:var(--a-type)}.clocks:has(.clock:nth-child(3)) .clock:last-child:nth-child(odd){grid-column:1/-1}}
 @media (prefers-reduced-motion:no-preference){.clock[data-state=done] .clock-dial{transform-origin:50% 12%;animation:clock-ring 1s ease-in-out 3}}
 @keyframes clock-ring{15%{transform:rotate(15deg)}35%{transform:rotate(-13deg)}55%{transform:rotate(9deg)}75%{transform:rotate(-6deg)}}

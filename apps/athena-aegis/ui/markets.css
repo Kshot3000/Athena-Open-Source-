@@ -2,7 +2,7 @@
    what differs is here. A colour never stands alone: a rise and a fall also have
    an arrow and a sign, and every line on the chart is named above it. */
 .markets .markets-body {grid-row:4;z-index:1;position:relative;min-height:0;display:grid;grid-template-columns:calc(304*var(--a-px)) minmax(0,1fr);gap:calc(14*var(--a-px));padding:calc(4*var(--a-px)) calc(18*var(--a-px)) calc(14*var(--a-px))}
-.markets-side {display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:calc(18*var(--a-px));border:1px solid #62e5ff2e;background:var(--a-panel);overflow:hidden}
+.markets-side {display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:calc(18*var(--a-px));border:1px solid #62e5ff2e;background:var(--a-slate);overflow:hidden}
 .markets .markets-side .now-rail {flex-wrap:wrap;padding:calc(12*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px));border-bottom:1px solid #62e5ff1f}
 .markets .markets-side .now-rail button {padding:calc(6*var(--a-px)) calc(11*var(--a-px))}
 .markets-list {overflow:auto;flex:1;min-height:0;padding:calc(4*var(--a-px)) calc(8*var(--a-px))!important;overscroll-behavior:contain}

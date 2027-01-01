@@ -1103,6 +1103,16 @@ points, blinks, leans its head while she listens, looks at her now and then whil
 when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
 `ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
 
+## What things are made of (GILT-1, RAIL-3D-1)
+
+`ui/design.css` holds five materials, and no page writes its own: `--a-gilt` (gold metal, the one main action),
+`--a-glass` (blue glass, everything else that is pressed), `--a-lit` (lit glass, what is chosen), `--a-slate`
+(cards and windows) and `--a-well` (what is written into). Each ends in the plain color it stands for. Words
+keep 4.5 to 1 on the lightest place of each; `view-frame.test.mjs` measures it. High contrast stays flat and black.
+
+The menu and the list behind + show the same small 3D pieces as the tools (`assets/signs`), her name is gold, and
+the Ask bar has an edge of gold and light that turns blue while it is written into.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a

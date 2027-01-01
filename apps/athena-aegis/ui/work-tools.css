@@ -19,7 +19,7 @@
 :is(.pc-glyph,.file-sign)[data-family=box] {--thing:url("./assets/near/box.webp")}:is(.pc-glyph,.file-sign)[data-family=sheet] {--thing:url("./assets/make/sheet.webp")}
 :is(.pc-glyph,.file-sign)[data-family=slides] {--thing:url("./assets/make/slides.webp")}.pc-glyph[data-family=folder] {--thing:url("./assets/signs/folders.webp")}
 .pc-glyph[data-family=app] {--thing:url("./assets/signs/pc.webp")}.pc-glyph[data-family=find] {--thing:url("./assets/signs/search.webp")}
-.pc-job {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--a-gap-2) var(--a-gap-3);margin:var(--a-gap-3) 0 0;padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.pc-job {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--a-gap-2) var(--a-gap-3);margin:var(--a-gap-3) 0 0;padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .pc-job>:is(label,h3).pc-name.pc-name {margin:0;color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
 .pc-job>:not(.pc-glyph,.pc-name) {grid-column:1/-1}
 .pc-dialog .pc-lead {margin:0}
@@ -51,7 +51,7 @@
 .file-sign b {position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:.1em .35em;border-radius:.4em;background:#06122c;box-shadow:0 0 0 1px #e9bd6299;color:#ffe3a6;font:700 max(12px,calc(var(--a-u)*.64))/1.15 var(--a-face);letter-spacing:.02em}
 .found-files>li>.pc-glyph {margin:calc(var(--a-u)*.3)}
 .found-files {list-style:none;margin:var(--a-gap-3) 0 0;padding:0;display:grid;gap:var(--a-gap-2)}
-.found-files li {display:flex;align-items:center;gap:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.found-files li {display:flex;align-items:center;gap:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .found-files span {flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
 .found-files small {font-size:var(--a-type-small);color:var(--a-ink-3)}
 .found-ways {flex:none;display:flex;gap:var(--a-gap-2)}
@@ -65,13 +65,13 @@
 .pc-plan ul {margin:0;padding:0;list-style:none}
 .pc-plan>ul {display:grid;gap:var(--a-gap-2);max-height:min(36vh,420px);overflow:auto;border-radius:var(--a-round-m)}
 .pc-plan>ul:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
-.pc-plan>ul>li {display:grid;grid-template-columns:minmax(calc(var(--a-u)*11),.32fr) minmax(0,1fr);gap:var(--a-gap-2) var(--a-gap-4);padding:var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.pc-plan>ul>li {display:grid;grid-template-columns:minmax(calc(var(--a-u)*11),.32fr) minmax(0,1fr);gap:var(--a-gap-2) var(--a-gap-4);padding:var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .pc-plan>ul>li>div {display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:var(--a-gap-3)}
 .pc-plan>ul>li>div .pc-glyph {grid-row:1/3;align-self:center}
 .pc-plan strong {font-weight:600;overflow-wrap:anywhere}
 .pc-plan small {color:var(--a-ink-3);font-size:var(--a-type-small)}
 .pc-plan li>ul {display:flex;flex-wrap:wrap;align-content:center;gap:var(--a-gap-1)}
 .pc-plan li>ul>li {padding:.15em .7em;border-radius:var(--a-round-s);background:var(--a-raised);font-size:var(--a-type-small);line-height:1.5;overflow-wrap:anywhere}
-.pc-one {display:flex;align-items:center;gap:var(--a-gap-3);margin-top:var(--a-gap-1);padding:var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-card)}
+.pc-one {display:flex;align-items:center;gap:var(--a-gap-3);margin-top:var(--a-gap-1);padding:var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-slate)}
 .pc-one>span {display:grid;min-width:0}
 @media (max-width:820px) {.pc-plan>ul>li {grid-template-columns:minmax(0,1fr)} .pc-job {padding:var(--a-gap-3)}}

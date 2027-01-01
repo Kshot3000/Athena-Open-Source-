@@ -750,6 +750,18 @@ function scrollToLatest(){
   if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
   scrolledIn=state.selectedId;
   updateLatestControl();
+  settleLatest(el.workspace.scrollTop);
+}
+// SCROLL-SETTLE-1: messages out of sight have a guessed height until they are painted, so the end of the
+// chat can move once more: on a phone with timers running the newest answer stayed under the edge.
+let settling=0;
+function settleLatest(at){
+  cancelAnimationFrame(settling);
+  settling=requestAnimationFrame(()=>{settling=requestAnimationFrame(()=>{
+    settling=0;const top=latestTop();
+    if(el.workspace.scrollTop<at-1||top<=el.workspace.scrollTop+1)return;
+    el.workspace.scrollTop=top;updateLatestControl();
+  });});
 }
 /** What rang stands under the last answer, and that one may be long: it comes into sight by itself. */
 function showRung(){
@@ -3476,6 +3488,22 @@ const answeredHere=ask=>parseQuickRequest(ask,new Date(),"",[])?.answer??!!(pars
 function followHere(){
   const lately=reminderLately(),open=openReminders(),ids=lately?.told?[]:lately?.ids??[];
   return {open,lately,just:ids.length===1?open.find(r=>r.id===ids[0])??null:null,routine:!!routineLately(),again:routineLately()?.kind==="say"?routineLately():null,notes:childHere?[]:state.memory};
+}
+/** What followOn and timerReal found: reminders that go, an answer, or one to set. `about` is what "it" means next. */
+function tellFollow(found,content,t,options){
+  if(found.drop)handleMoveRequest({action:"drop",among:found.drop,choice:"all"},content,t,options);
+  else if(found.say||found.reply)sayReminder(answerReminder(content,found.say??found.reply,found.about===undefined?reminderLately(t):found.about,t,options));
+  else handleReminderCommand(found,content,t,options);
+}
+/** TIMER-REAL-1: what runs, what rang in this chat, the alarms that repeat, and the minutes her last answer named. */
+function clocksHere(){
+  const messages=current()?.messages??[],last=messages.at(-1);
+  return {...followHere(),alarms:state.routines.filter(r=>r.kind==="say"&&isKind(r,"alarm")),answer:last?.role==="assistant"?last.content:"",recipe:recipeAmong(messages.slice(-12)),told:messages.filter(m=>m.source==="reminder"&&toldText(m.content)).map(m=>({text:toldText(m.content),ts:m.ts})),watch:stopwatch};
+}
+/** KITCHEN-REAL-1: the question before, her answer to it, and the recipe in this chat. */
+function stoveHere(){
+  const messages=current()?.messages??[],last=messages.at(-1),reads=list=>list.findLast(m=>m.role==="assistant"&&/^Step \d/.test(m.content));
+  return {asked:last?.role==="assistant"?messages.at(-2)?.content??"":"",answer:last?.role==="assistant"?last.content:"",step:reads(messages.slice(-5))?.content,recipe:recipeAmong(messages.slice(-12))??(reads(messages.slice(-5))?recipeAmong(messages.slice(-40)):null),ask:words=>parseQuickRequest(words,new Date(),"",[])?.answer};
 }
 /** The one reminder her last answer was about, set or just told. */
 function justSpoken(){
@@ -7000,16 +7028,26 @@ async function sendMessage(options={}){
   const textWork=!about&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo?parseTextWork(content,textHere(current())):null;
   if(textWork){const xt=current();if(xt)handleQuickRequest(textWork,content,xt,options);return;}
   // TIMES-REAL-1: "remind me this friday at 2", "every weekday at 7 except fridays", "add movie night friday at 7 and brunch sunday at 11", in the words the readers below know.
-  const realTime=!about&&!toTranslate&&!taskCommand&&!childHere&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open?answers.here?.timesReal(said,new Date()):null;
+  let realTime=!about&&!toTranslate&&!taskCommand&&!childHere&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open?answers.here?.timesReal(said,new Date()):null;
   if(realTime?.parts){await sendInParts(realTime.parts,options);return;}
   if(realTime)said=realTime;
+  // TIMER-REAL-1: "I put a pizza in the oven, tell me in 12 minutes", "which one goes off first", "set a timer for that", "set my alarm an hour earlier tomorrow".
+  const clockReal=realTime||about||toTranslate||taskCommand||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||reminderLately()?.open?null:answers.here?.timerReal(said,clocksHere());
+  if(clockReal?.parts){await sendInParts(clockReal.parts,options);return;}
+  if(typeof clockReal==="string")said=realTime=clockReal;
+  // "It" and the button "Put it back" go with the answer before, unless this one names what it is about.
+  else if(clockReal&&current()){tellFollow({about:null,...clockReal},content,current(),options);return;}
+  // KITCHEN-REAL-1: "and well done", "in the microwave", "I only have 1 egg", "what's step 3".
+  const stove=realTime||childHere||about||toTranslate||taskCommand||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||current()?.document||current()?.photo||current()?.messages.at(-1)?.source==="cook"&&kitchen?.recipe?null:answers.here?.kitchenReal(said,stoveHere());
+  if(stove?.answer&&current()){answerLocally(current(),content,stove.answer,"cook",options);return;}
+  if(stove?.ask)said=stove.ask;
   // LIST-REAL-1: "I got everything but the eggs", "we're at Costco, what do I need", "add call the bank and mow the lawn to my to-do list".
-  const listsFree=!realTime&&!about&&!toTranslate&&!taskCommand&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open&&!current()?.document&&!current()?.photo&&answers.here;
+  const listsFree=!realTime&&!stove&&!about&&!toTranslate&&!taskCommand&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open&&!current()?.document&&!current()?.photo&&answers.here;
   const listWords=listsFree?listsFree.listWords(said,{book:lists,last:listLately()}):null;if(listWords)said=listWords;
   const lastTold=current()?.messages.at(-1),listReal=listsFree&&!buysForRecipe(said)?listsFree.listReal(said,{book:lists,last:listLately(),named:lastTold?.named??[],asking:lastTold?.source==="list"?lastTold.asking??null:null,fresh:!current()?.messages.length,now:new Date(),parse:words=>parseListAsk(words,lastTold,lists,{taken:notForList})}):null;
   if(listReal&&current()&&handleListRequest(listReal,content,current(),options))return;
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
-  const parts=realTime||listWords?null:!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(asSaid(content)),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
+  const parts=realTime||stove||listWords?null:!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(asSaid(content)),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
   if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
@@ -7023,11 +7061,7 @@ async function sendMessage(options={}){
   // FOLLOW-ON-1: "and 5 minutes for the sauce", "cancel both", "remind me an hour after that": the whole order, from what her last answer was about.
   const follows=about||task||filled||offered||!inWords||state.editing||options.replaceTail||options.restoreOnFailure||!said?null:followOn(said,followHere());
   if(typeof follows==="string")said=follows;
-  else if(follows){const ft=current();if(ft){
-    if(follows.drop)handleMoveRequest({action:"drop",among:follows.drop,choice:"all"},content,ft,options);
-    else if(follows.say||follows.reply)sayReminder(answerReminder(content,follows.say??follows.reply,reminderLately(ft),ft,options));
-    else handleReminderCommand(follows,content,ft,options);
-    return;}}
+  else if(follows){const ft=current();if(ft){tellFollow(follows,content,ft,options);return;}}
   // TOLD-SUMS-1: "what did I make", right after "I sold 14 candles at $18 each", and not the paid invoices.
   const sumTold=about||task||filled||offered||follows||language!=="en"||!current()?.messages.length||current()?.document||current()?.photo||state.editing||options.replaceTail||options.restoreOnFailure?null:toldSum(said);
   if(sumTold){handleQuickRequest(sumTold,content,current(),options);return;}
@@ -7400,7 +7434,9 @@ async function sendMessage(options={}){
     info(photoBlind(state.model));return;
   }
   // A taught task answers the question it was taught with.
-  const question=task?task.ask:toList?toList.ask:toWord||toCook||content;
+  // IT-IS-1: "how far is it", after "tell me about the moon", goes to her model with its word put in. The screen keeps what was written.
+  const alone=language==="en"&&!about&&!photo&&!t.document,meantIt=alone?answers.here?.withTopic(content,baseMessages.filter(m=>m.role==="user").map(m=>m.content)):"";
+  const question=task?task.ask:toList?toList.ask:toWord||toCook||meantIt||content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant"&&m.content!==DRAWING_KEPT)?.content});
   // ATHENA-MEANING-1: find what bears on this question, in other words too.
@@ -7428,6 +7464,8 @@ async function sendMessage(options={}){
   const listed=task||about||toList||toWord||toCook?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
+  // PLANETS-TOLD-1: what is true of the moon goes along when she tells about it.
+  const skyFacts=alone&&!task&&!listed&&!way?answers.here?.planetFacts(question):"";if(skyFacts)forModel=skyFacts+"\n\nThe owner says: "+question+"\nTell it in your own words, as if you simply knew it.";
   if(about)forModel=forPicked(question,about.text,about);
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.
@@ -7459,7 +7497,7 @@ async function sendMessage(options={}){
   const asTold=plan.messages;if(!task&&!about&&!photo&&!attached&&!reshape&&!translates&&!toList&&!lookUp&&!way)plan.messages=withAgain(plan.messages,question);
   const practices=language==="en"&&!task&&!about&&platform!=="android"&&!!answers.here?.answersPractice(content,baseMessages);
   const reworks=platform!=="android"&&plan.messages!==asTold;
-  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks||reworks||practices||!!answers.here?.toldNow(content)&&platform!=="android",{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
+  const reasoning=reshape||translates||skyFacts?"off":options.reasoning??thinkingFor(talks||reworks||practices||!!answers.here?.toldNow(content)&&platform!=="android",{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
@@ -7891,7 +7929,9 @@ el.searchQuery.addEventListener("keydown",event=>{
   }
 });
 $("open-photos").addEventListener("click",()=>$("nav-photos").click());
-for(const button of $("oly-more").querySelectorAll("[data-sign]"))button.prepend(sign(document,button.dataset.sign));
+const MORE_THINGS={photo:"photos",word:"read",screen:"pc",folder:"folders",write:"files",text:"writer",skill:"skills",brain:"models"};   // RAIL-3D-1: the same small pieces as everywhere
+for(const button of $("oly-more").querySelectorAll("[data-sign]")){const thing=MORE_THINGS[button.dataset.sign];if(!thing){button.prepend(sign(document,button.dataset.sign));continue;}
+  const mark=document.createElement("i");mark.className="oly-sign";mark.ariaHidden="true";mark.style.setProperty("--icon",`url(./assets/signs/${thing}.webp)`);button.prepend(mark);}
 $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});

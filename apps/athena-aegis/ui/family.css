@@ -17,7 +17,7 @@ dialog.pulse.family .fam-gold {padding:0 calc(22*var(--a-px))}
 .fam-first.start {width:min(100%,calc(980*var(--a-px)));min-height:0}
 .family .fam-first h3 {font-size:calc(38*var(--a-px))}
 .family .fam-first .start-words {margin-top:calc(12*var(--a-px))}
-.fam-first form {box-sizing:border-box;width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px));display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:calc(14*var(--a-px));padding:calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel);text-align:start}
+.fam-first form {box-sizing:border-box;width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px));display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:calc(14*var(--a-px));padding:calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-slate);text-align:start}
 .fam-or {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px));margin-top:calc(14*var(--a-px))}
 .fam-or button {padding:0 calc(18*var(--a-px))}
 .fam-first .fam-small {margin-top:calc(22*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
@@ -50,7 +50,7 @@ dialog.pulse.family .fam-zoom button {min-width:var(--a-tap);padding:0 calc(12*v
 
 /* Beside it. */
 .fam-side {grid-area:side;min-height:0;min-width:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
-.family:not([data-mode=start]) .fam-side {border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel);overflow:hidden}
+.family:not([data-mode=start]) .fam-side {border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-slate);overflow:hidden}
 .family[data-mode=start] .fam-side {display:none}
 .fam-pane {grid-area:1/1;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:calc(14*var(--a-px));padding:calc(20*var(--a-px));line-height:1.5;outline-offset:-3px}
 .fam-pane>p {color:var(--a-ink-2)}

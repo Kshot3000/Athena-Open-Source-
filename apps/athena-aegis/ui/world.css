@@ -170,7 +170,7 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
 @media(max-height:560px) and (min-width:701px){.w-athena{bottom:calc(70*var(--a-px));padding:calc(8*var(--a-px)) calc(14*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px))}.w-face{width:calc(52*var(--a-px));height:calc(52*var(--a-px))}.w-athena p{font-size:var(--a-type-small);max-height:4.5em}}
 
 /* WORLD-LOOK-1: what is chosen or open is lit the way it is in every other view. One thing is gold: Brief me. */
-dialog.world :is(.w-look,.w-rides,.w-time) button[aria-pressed=true],dialog.world .w-tabs button[aria-expanded=true]{background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+dialog.world :is(.w-look,.w-rides,.w-time) button[aria-pressed=true],dialog.world .w-tabs button[aria-expanded=true]{background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 /* Live, or the moment that is being looked back at. */
 .w-time:has([data-w=now][hidden]) output::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;border-radius:50%;background:var(--a-light);vertical-align:.1em}
 .w-time output{color:var(--a-ink)}
@@ -179,10 +179,10 @@ dialog.world :is(.w-look,.w-rides,.w-time) button[aria-pressed=true],dialog.worl
 dialog.world .w-list{gap:0}
 dialog.world .w-events .w-list button{background:none;border:0;border-top:1px solid var(--a-line);border-radius:0}
 dialog.world .w-events .w-list button:first-child{border-top:0}
-dialog.world .w-events .w-list button:hover:enabled{background:var(--a-card)}
-dialog.world .w-events .w-list button[aria-pressed=true]{background:var(--a-raised)}
+dialog.world .w-events .w-list button:hover:enabled{background:var(--a-glass)}
+dialog.world .w-events .w-list button[aria-pressed=true]{background:var(--a-lit)}
 /* The coloured edge says what kind of story it is. */
-dialog.world .w-labels .w-label{background:var(--a-panel);border:1px solid var(--a-line);border-left:calc(3*var(--a-px)) solid var(--c);box-shadow:var(--a-shade)}
+dialog.world .w-labels .w-label{background:var(--a-slate);border:1px solid var(--a-line);border-left:calc(3*var(--a-px)) solid var(--c);box-shadow:var(--a-shade)}
 /* One thing to say is a sentence, not a list. */
 .w-card li:only-child{list-style:none;margin-left:calc(-17*var(--a-px))}
 .w-card h2{line-height:1.35}

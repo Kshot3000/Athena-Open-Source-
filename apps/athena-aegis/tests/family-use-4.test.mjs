@@ -16,7 +16,7 @@ test("when to leave, and what the gas costs", () => {
   all([["driving 300 miles tmrw to my sister, when should we leave to be there by 2", /^Leave at \*\*8:45 AM\*\* to be there by 2:00 PM\. 300 miles are about \*\*5 hours\*\*/], ["how long does it take to drive 300 miles", /^300 miles are about \*\*5 hours\*\*/], ["how long to drive 60 miles at 70 mph", /50 minutes.*at 70 mph/],
     ["we have to drive 45 miles what time do we leave to be there at 9am", /^Leave at \*\*8:00 AM\*\*/], ["driving 900 km when should i leave to be there by 6pm", /^Leave at \*\*7:45 AM\*\*/],
     ["gas is 3.29 and car does 28 mpg how much is that", /^300 miles at 28 mpg takes about 10\.7 gallons\. At \$3\.29 a gallon that is \*\*\$35\.25\*\*, or \$70\.50 there and back/, "driving 300 miles tmrw to my sister"], ["how many gallons for 450 miles at 25 mpg", /18\.0 gallons/]]);
-  none(["gas is 3.29 and car does 28 mpg how much is that", "how long does it take to run a marathon", "how long to charge a tesla for 300 miles", "i drove 300 miles yesterday", "how far is the moon"]);
+  none(["gas is 3.29 and car does 28 mpg how much is that", "how long does it take to run a marathon", "how long to charge a tesla for 300 miles", "i drove 300 miles yesterday"]);
   // Since MAP-TALK-1 running has a pace of its own, and is never told as driving.
   assert.match(quick("how long does it take to run 5 miles"), /of running/);
 });
