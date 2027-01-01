@@ -14,7 +14,8 @@ import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups
 import { ORB, createOrb } from "./light-orb.mjs";
 import { keepOpening } from "./opening-place.mjs";
 import { createFirstLight } from "./first-light.mjs";
-import { createNight } from "./night.mjs";
+import { lightCards } from "./card-light.mjs";
+import { AWAKE, createNight, runOut } from "./night.mjs";
 import { under } from "./skies.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
@@ -45,7 +46,7 @@ const MOON = 1.7;              // half the width of the Moon, in sizes of the ty
 const SUGGEST = 14000;        // milliseconds each idea stays on the home screen
 const ASKS = "ask";           // the row that takes a search to her
 const OWN = new Set(["file", "photo", "session", "memory"]);
-export const HORIZON = .62;   // where the temple's roof is on a phone, the same as in olympus.css
+export const HORIZON = .7;   // where the temple's roof is on a phone, the same as in olympus.css
 /**
  * Where the stars stand beside the orb, as shares of the free space on the
  * left (the right mirrors it): three groups of one big star and two small.
@@ -156,11 +157,24 @@ export function createOlympus(root, host) {
   // ── Olympus behind it ───────────────────────────────────────
   const sky = $("night"), gaze = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
   let night = null, painted = false;
+  // WORLD-WAKES-1: how far the orb's light has run out over the world, in seconds, and when it was looked at last.
+  let lit = 0, litAt = 0;
+  /** What is here of her brain, 0 to 1; null when all of it is. Without it the edges of the world stay in the dark. */
+  let brought = null;
+  function waking(graphics, now = performance.now()) {
+    if (root.dataset.night !== "alive") return lit;
+    const passed = litAt ? Math.min(.1, (now - litAt) / 1000) : 0; litAt = now;
+    // Behind words, and for anyone who wants stillness, it is never left half way.
+    const may = running() && graphics !== "light", next = runOut(lit, passed, { brought: may ? brought : null, seen: may && view === "home" });
+    if (next !== lit && !(may && view === "home")) painted = false;
+    return lit = next;
+  }
   const wakeNight = () => {
     night = createNight(sky); painted = false;
+    if (!night) root.dataset.night = "still";
     void night?.ready.then(() => { sky.hidden = night.lost; root.dataset.night = night.lost ? "still" : "alive"; if (!frame) draw(); });
   };
-  if (!simple) { rekindle(sky, wakeNight); wakeNight(); }
+  if (simple) root.dataset.night = "still"; else { rekindle(sky, wakeNight); wakeNight(); }
   // SKY-HOUR-1: the light of the owner's real hour and tonight's Moon, read again every minute.
   let hour = PLAIN, hourNow = null, moon = null, skyAgain = () => {};
   function readHour(read) {
@@ -261,6 +275,7 @@ export function createOlympus(root, host) {
     ability.classList.add("ability-tall");
     ability.prepend(look);
   }
+  if (!simple) lightCards(root, { may: running });
   // Each card also offers words to try, so people learn that they can just ask.
   for (const [id, words] of Object.entries(TRY)) {
     const ability = document.getElementById(id);
@@ -573,6 +588,7 @@ export function createOlympus(root, host) {
 
   function renderMood(signals) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
+    brought = signals.model?.missing ? signals.model.arriving?.share ?? 0 : null;
     const request = mood.actions.includes("allow") ? signals.approval : null;
     mark(root, "data-asks", String(Boolean(request)));
     // The tabs and orbs of what she is really using light up while she does.
@@ -795,8 +811,11 @@ export function createOlympus(root, host) {
     const there = Boolean(moon) && !night.lost && view === "home" && moon.shown * hour.moon > .3;
     if (moonlit.hidden === there) moonlit.hidden = !there;
     if (there) moonlit.style.cssText = `left:${(moon.x - her.offsetLeft).toFixed(1)}px;top:${(moon.y - her.offsetTop).toFixed(1)}px;width:${(moon.radius * 2.6).toFixed(1)}px`;
-    if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))
-      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse, sky: hour, moon,
+    const wake = night ? waking(graphics) : AWAKE;
+    if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || wake < AWAKE || turn % 2 === 0)))
+      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse, sky: hour, moon, moving: running(), wake,
+        // In a window without her column the greeting stands further right, so the temple steps aside for it.
+        aside: her.clientWidth ? 0 : .2,
         orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: spot.across } });
     if (scene.open) scene.paint(performance.now());
     // Preserve the full cadence of her lips and blinks when the card can keep up.
