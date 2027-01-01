@@ -179,13 +179,25 @@ export function farNext(text, way, now = new Date()) {
     const away = other[1] === "from", kept = away ? way.to : way.from, [a, b] = settle({ name: kept.name, spots: [kept] }, city); if (!b || city.name === kept.name) return null;
     const there = { ...b, name: city.name }; return answer(away ? { from: there, to: way.to } : { from: way.from, to: there }, way.flying);
   }
+  // "What about Houston to Austin": another way from end to end.
+  const whole = /^(?:(?:what|how) about |from |and )?(.+ to .+)$/.exec(said), afresh = whole && !/\d/.test(said) && howFar(`how far is ${whole[1]}`) ? wayIn(`how far is ${whole[1]}`) : null; if (afresh) return answer({ from: afresh.from, to: afresh.to }, way.flying);
+  if (/^how (?:far|many (?:miles|km|kilomet(?:er|re)s)) (?:is|was) (?:it|that)(?: again)?$/.test(said)) return answer(way, way.flying);
   if (HOW_LONG.test(said)) return answer(way, FLYING.test(said) || !!way.flying && !/\b(?:driv\w*|drove|car|road)\b/.test(said));
   const m = measure(way);
   if (/^(?:how (?:far|many (?:miles|km|kilomet(?:er|re)s)) (?:is (?:it|that)|would (?:it|that) be) )?(?:(?:there|here) and back|round ?trip)$|^(?:how (?:far|long) (?:is|would) (?:it|that)(?: be)?|and|what about) (?:there and back|the round ?trip|both ways)$/.test(said)) {
     if (!m.road) return null; const [low, high] = m.hours.map(hours => Math.max(1, Math.round(hours * 2))), miles = m.road.replace(/[\d,]+/g, figure => count(Number(figure.replace(/,/g, "")) * 2));
     return { answer: `There and back is roughly ${miles} by road, so about ${low === high ? low : `${low} to ${high}`} hours of driving without breaks. That is my estimate from the map.`, way };
   }
-  const leave = /^(?:(?:what time|when) (?:would|will|do|could|can|should) (?:i|we) (?:get|be|arrive|make it)(?: there| to [a-z ]+?)?|(?:then )?(?:would|will) (?:i|we) (?:get|be) there by when) (?:if|when) (?:i|we) (?:leave|left|start|go|drive off|set off|head out)(?: here| home)? (?:(now|right now)|(?:at )?(noon|midnight|(\d{1,2})(?::([0-5]\d))? ?([ap]\.?m)?\.?)(?: in the (morning|afternoon|evening))?)$/.exec(said);
+  // "How much gas is that at 25 mpg": from the road she named, so it is two figures.
+  const mpg = /\b(\d{1,3}(?:\.\d)?) ?(?:mpg|miles (?:to the|a|per) gallon)\b/.exec(said), price = mpg && /(?<![\d.])(\d\.\d{1,3})(?![\d.])/.exec(said.replace(mpg[0], " "));
+  if (mpg && Number(mpg[1]) && m.road && /miles$/.test(m.road) && /\b(?:gas|fuel|gallons?|cost|spend|need)\b/.test(said) && !/ to (?!the gallon|get|drive)/.test(said)) {
+    const miles = m.road.match(/[\d,]+/g).map(figure => Number(figure.replace(/,/g, ""))), low = miles[0] / mpg[1], high = miles.at(-1) / mpg[1], money = value => `$${Math.round(value)}`;
+    return { answer: `For roughly ${m.road} at ${mpg[1]} mpg you need about ${low.toFixed(0) === high.toFixed(0) ? low.toFixed(0) : `${low.toFixed(0)} to ${high.toFixed(0)}`} gallons one way.${price ? ` At $${Number(price[1]).toFixed(2)} a gallon that is ${money(low * price[1]) === money(high * price[1]) ? money(low * price[1]) : `${money(low * price[1])} to ${money(high * price[1])}`}.` : " Tell me what a gallon costs, such as “3.20 a gallon”, and I work out the money."}`, way: { ...way, mpg: mpg[1] } };
+  }
+  const gallon = way.mpg && /^(?:(?:and|at|its|it is|it|gas|is|costs?|what|if|how much|does|do|that|would|be) )*\$?(\d\.\d{1,3})(?: dollars)?(?: (?:a|per) gallon)?$/.exec(said); if (gallon) return farNext(`how much gas at ${way.mpg} mpg and ${gallon[1]} a gallon`, way, now);
+  // "What if I leave at 3" and "if I leave at 3 when do I get there" ask the same.
+  const starts = /^(?:what )?(?:if|when) ((?:i|we) (?:leave|left|start|go|drive off|set off|head out)(?: here| home)? .+?)(?:,? (?:what time|when) (?:would|will|do|could|can|should) (?:i|we) (?:get|be|arrive|make it)(?: there| to [a-z ]+)?)?$/.exec(said), asked = starts ? `when would i get there if ${starts[1]}` : said;
+  const leave = /^(?:(?:what time|when) (?:would|will|do|could|can|should) (?:i|we) (?:get|be|arrive|make it)(?: there| to [a-z ]+?)?|(?:then )?(?:would|will) (?:i|we) (?:get|be) there by when) (?:if|when) (?:i|we) (?:leave|left|start|go|drive off|set off|head out)(?: here| home)? (?:(now|right now)|(?:at )?(noon|midnight|(\d{1,2})(?::([0-5]\d))? ?([ap]\.?m)?\.?)(?: in the (morning|afternoon|evening))?)$/.exec(asked);
   if (leave) {
     if (!m.hours) return { answer: "No road leads the whole way there, so I can't work out a time by car. For a flight, look at the airline's page for the real times.", way };
     const [, right, at, hour, minute = "0", half = "", part] = leave; let start = now.getHours() * 60 + now.getMinutes();

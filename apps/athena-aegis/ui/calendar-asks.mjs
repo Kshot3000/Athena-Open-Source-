@@ -146,9 +146,10 @@ function workdays(ask, now, dayOf, tag) {
   const WORK = "(?:business|work|working|week)[ -]?days", us = /-US\b/i.test(tag), off = new Set();
   const works = date => date.getDay() % 6 !== 0 && !(closed(date, us) && off.add(closed(date, us)));
   const note = () => us ? `That leaves out weekends${off.size ? ` and ${[...off].join(" and ")}` : " and federal holidays"}.` : "That counts Monday to Friday and takes no public holidays out.";
-  const until = new RegExp(`^how many ${WORK}(?: are there| are left| is it| left)? (?:until|till|til|to|before|between (?:now|today) and) (.{3,40})$`).exec(ask);
-  if (until) {
-    const to = looseDay(until[1], now)?.date ?? dayOf(until[1], now), today = midnight(now);
+  const until = new RegExp(`^how many ${WORK}(?: are there| are left| is it| left)? (?:until|till|til|to|before|between (?:now|today) and) (.{3,40})$`).exec(ask), span = new RegExp(`^how many ${WORK} (?:are |do (?:i|we) have )?(?:(?:still )?left |there |until (?:the )?end of )*(?:in |of )?(?:this|the) (month|year)(?: still)?(?: left)?$`).exec(ask);
+  if (until || span) {
+    const to = span ? new Date(now.getFullYear(), span[1] === "year" ? 12 : now.getMonth() + 1, 0) : looseDay(until[1], now)?.date ?? dayOf(until[1], now), today = midnight(now);
+    if (span && to <= today) return `None after today, for today is the last day of the ${span[1]}.`;
     if (!to || to <= today || daysBetween(today, to) > 3700) return null;
     let n = 0; for (let date = plus(today, 1); date <= to; date = plus(date, 1)) if (works(date)) n++;
     return `${count(n, "working day")} after today, up to and including ${dateWords(to)}. ${note()}`;

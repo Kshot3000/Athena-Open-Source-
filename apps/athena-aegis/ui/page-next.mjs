@@ -9,6 +9,7 @@ import { LENGTHS } from "./password-make.mjs";
 import { parsePasswordRequest } from "./password-source.mjs";
 import { readRest } from "./qr-source.mjs";
 import { readDetails } from "./poster-source.mjs";
+import { isFirstName, properName, properPlace } from "./proper.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|also|then|but|no|actually|great|nice|perfect|athena)[,.! ]+)*(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need)(?: you)? to |let's |please )*/i;
 const tidy = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(COURTESY, "").replace(/(?:[,\s]+(?:please|thanks|thank you|athena|for me|instead))*[.?!\s]*$/i, "").trim();
@@ -31,6 +32,9 @@ export function parseCardNext(content, here) {
   if ((hit = new RegExp(`^(?:${PUT} (?:the |my )?${FRONT}(?: of (?:it|the card))?${TO}|the ${FRONT} should say|(?:on the front,? )(?:it should say|write|put)) (.+)$`, "is").exec(full) ?? /^(?:write|put) (.+) on the (?:front|cover)[.!]?$/is.exec(full))) return hit[1].length <= 60 ? { title: upper(bare(hit[1])) } : null;
   if ((hit = /^(?:sign it(?: from| as| with)?|(?:it(?:'s| is) )?from|(?:the|it'?s) signature(?: is)?|(?:write|put|add) from(?=,? \p{L})|(?:write|put|add) love(?=, ?\p{L}))[ :,]+(.+)$/iu.exec(text) ?? /^(?:[Ww]rite|[Pp]ut|[Aa]dd) love (\p{Lu}.*)$/u.exec(text)) && hit[1].length <= 60 && !/^(?:here|there|now|scratch)\b/i.test(hit[1])) return { from: bare(hit[1]) };
   if ((hit = /^(?:(?:it(?:'s| is)|make it) (?:for|to)|(?:change|set|make) the name to|(?:her|his|their|the) name is|address it to) (\p{Lu}[\p{L}'-]*(?:(?: and| &)? \p{Lu}[\p{L}'-]*){0,3})$/u.exec(text))) return { name: hit[1] };
+  // "Her name is emily", "it's for my friend tom": typed small, and a name people have.
+  if ((hit = /^(?:(?:it(?:'s| is)|that's|this is|make it|address it) (?:for|to)|for|(?:change|set|make) the name to|(?:her|his|their|the) name(?:'s| is)|(?:she|he)(?:'s| is) called)(?: (?:my|our) [a-z]+(?:,| is| named| called)?)? ([\p{L}'-]+(?:(?: and| &)? [\p{L}'-]+){0,2})$/iu.exec(text)) && hit[1].split(/ (?:and |& )?/).every((word, at) => at && !/ (?:and|&) /.test(hit[1]) || isFirstName(word))) return { name: properName(hit[1]) };
+  if ((hit = /^(?:she|he|they|my \w+)(?:'s| is| are|'re|'ll be| will be)? (?:turning|turns|gonna be|going to be|will be)? ?(\d{1,3})(?: years old)?(?: (?:today|tomorrow|soon|this \w+|on \w+(?: \w+)?))?$/i.exec(text)) && hit[1] > 0 && hit[1] <= 120) return { age: Number(hit[1]) };
   if ((hit = /^(?:make (?:it|that|the (?:message|words|card)) |(?:a |an? )?(?:bit |little |something |much )*)?(?:more )?(funny|funnier|silly|sillier|short|shorter|warm|warmer|heartfelt|sweet|sweeter|serious)(?: (?:one|message|words))?$/i.exec(text))) return { tone: /^(?:funn|sill)/i.test(hit[1]) ? "funny" : /^short/i.test(hit[1]) ? "short" : "warm" };
   if (/^(?:(?:give me |try |write |show me )?(?:another|a different|other|different|new|some other)(?: (?:message|words?|text|one|verse|wording))?|something else|i don't like (?:the (?:message|words|text)|it|that))$/i.test(text)) return { more: true };
   if ((hit = new RegExp(`^(?:${PUT} (?:it|the (?:card|colou?r|background|front|picture|design))(?: to| into)? )?(?:a )?((?:dark |light )?(?:${Object.keys(CARD_COLORS).filter(name => !name.includes(" ")).join("|")}))(?: one| card)?$`, "i").exec(text))) return { design: CARD_COLORS[hit[1].toLowerCase()] ?? CARD_COLORS[hit[1].toLowerCase().split(" ").at(-1)] };
@@ -62,7 +66,11 @@ export function parsePosterNext(content, here) {
   if ((hit = new RegExp(`^(?:${PUT} (?:it|the (?:poster|flyer|sign)) (?:to )?)?(${Object.keys(SHAPED).join("|")})$`, "i").exec(text))) return { shape: SHAPED[hit[1].toLowerCase()] };
   if ((hit = new RegExp(`^(?:take out|remove|delete|drop|leave out) (?:the |my )?(${ANY})$`, "i").exec(text))) return { drop: roleOf(hit[1]) };
   if ((hit = new RegExp(`^(?:(?:add|put(?: in)?|write|${PUT}) )(?:the |my |our |an? )?(${ANY})(?: (?:to|is|as|of|says?|:)|:|,)? (.+)$`, "i").exec(full) ?? new RegExp(`^(?:the |my |our )(${ANY}) (?:is|should (?:be|say)) (.+)$`, "i").exec(full))) { const role = roleOf(hit[1]), said = bare(hit[2]); if (role === "when" && said && /^(?:time|hours|day|date)$/i.test(hit[1])) return { set: { when: upper(said) }, part: /^(?:time|hours)$/i.test(hit[1]) ? "time" : "day" };
-    return role && said ? { set: { [role]: upper(said) } } : null; }
+    return role && said ? { set: { [role]: upper(role === "where" ? properPlace(said) : said) } } : null; }
+  // "Where: 12 oak street", and "change it to 3" or "make it Sunday", which can only be the day or the hour.
+  if ((hit = new RegExp(`^(${ANY}) ?: ?(.+)$`, "i").exec(full)) && roleOf(hit[1])) return { set: { [roleOf(hit[1])]: upper(roleOf(hit[1]) === "where" ? properPlace(bare(hit[2])) : bare(hit[2])) } };
+  if ((hit = new RegExp(`^(?:change|make|move|set) (?:it|that)(?: to| at| for| on)* ((?:${CLOCK})|\\d{1,2})$`, "i").exec(full)) && (!/^\d+$/.test(hit[1]) || hit[1] > 0 && hit[1] < 13)) return { set: { when: hit[1] }, part: "time" };
+  if ((hit = /^(?:change|make|move|set) (?:it|that)(?: to| for| on)* ((?:next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/i.exec(full))) return { set: { when: properName(hit[1]) }, part: "day" };
   if ((hit = /^(?:change|replace|switch|swap) (.+?) (?:to|with|for) (.+)$/i.exec(full))) return { swap: [bare(hit[1]).replace(/^the (?:word|day|date) /i, ""), bare(hit[2])] };
   // "Write a poem" and "add milk to my list" are not for the poster: more words need "on it", "add that ...", or to be a few plain ones.
   if ((hit = /^(?:add|write|put) (.+?) (?:to|on|onto) (?:it|(?:the|my|our) (?:poster|flyer|sign))$/i.exec(full) ?? /^add (?:that|the words?:?) (?!to )(.+)$/i.exec(full) ?? /^add (?!(?:an?|my|the|our|your|this|these|those|some|more|another) )([^\d]+)$/i.exec(full))) {

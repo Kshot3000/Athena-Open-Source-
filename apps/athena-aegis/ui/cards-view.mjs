@@ -110,6 +110,7 @@ export function createCardsView(root, host) {
     if (wish.words !== undefined) { card.own = card.words = wish.words; told = `Inside it says now: “${wish.words}”`; }
     else if (wish.title !== undefined) { card.title = wish.title; card.titled = true; told = `The front says now: “${wish.title}”`; }
     else if (wish.name !== undefined) { card.name = wish.name; if (card.words !== card.own) card.words = texts(); told = `It is for ${wish.name} now.`; }
+    else if (wish.age) { if (card.kind !== "birthday") return null; card.age = wish.age; if (!card.titled) card.title = frontOf(card, language); if (card.words !== card.own) card.words = texts(); told = `The front says now: “${card.title}”`; }
     else if (wish.from !== undefined) { card.from = wish.from; told = `It is signed: ${wish.from}.`; }
     else if (wish.tone) { const has = tonesOf(card.kind, language); if (!has.includes(wish.tone)) return "I have no other words of that kind for this card. You can write your own inside."; choose({ tone: wish.tone }); told = `It says now: “${card.words}”`; }
     else if (wish.more) { if (wordsFor(card, language).length < 2) return "I have no other words for this card. You can write your own inside."; choose({ turn: card.words === card.own ? card.turn : card.turn + 1 }); told = `It says now: “${card.words}”`; }
