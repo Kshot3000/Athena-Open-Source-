@@ -93,6 +93,65 @@ export async function photoPdf(bytes, { png = false } = {}) {
   return made.save();
 }
 
+// ── What is black is gone (PDF-BLACKOUT-1) ─────────────────────
+/** Such a page is saved as a picture: there is nothing under its boxes. */
+export const isBlacked = page => page.marks.some(mark => mark.kind === "cover");
+/** The list with these boxes on its pages. @param found Map: page id → boxes {x, y, w, h, up} */
+export const coverPages = (pages, found) => pages.map(page => found.get(page.id)?.length ? change(page, { marks: Object.freeze([...page.marks, ...found.get(page.id).map(box => Object.freeze({ kind: "cover", ...box }))]) }) : page);
+
+/**
+ * Empties everything in the opened file that the pages to keep do not show. A
+ * PDF holds on to more than can be seen: a link keeps the page it leads to, and
+ * many programs give all pages one shared list of pictures. So what the kept
+ * pages draw is followed, and only that stays.
+ * @param keep the places of the pages that stay
+ * @returns false when it cannot be told what a page draws. Nothing is changed then.
+ */
+export function keepOnly(file, keep, lib) {
+  const { PDFName, PDFDict, PDFArray, PDFRef, PDFStream, PDFRawStream, PDFPageLeaf, PDFPageTree, PDFCatalog, PDFNull, decodePDFRawStream } = lib, { context } = file, latin = new TextDecoder("latin1");
+  const named = text => text.replace(/#([\da-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))), names = new Set(), read = new Set(), leaves = file.getPages();
+  /** The names a drawing uses: "/Im1 Do". */
+  const readNames = stream => {
+    if (!(stream instanceof PDFStream) || read.has(stream)) return; read.add(stream);
+    const bytes = stream instanceof PDFRawStream ? decodePDFRawStream(stream).decode() : stream.getUnencodedContents(); for (const [, name] of latin.decode(bytes).matchAll(/\/([^\s/<>[\](){}%]+)/g)) names.add(named(name));
+  };
+  // Where a page or a note on it leads away: another page, the whole of a form, an article, a tree that describes the document.
+  // Only there: a font or a letter may well be called /P.
+  const AWAY = new Set(["Parent", "P", "Dest", "AA", "B", "IRT", "Popup", "StructParent", "StructParents", "PieceInfo", "Metadata", "Thumb"]);
+  let kept;
+  const follow = (value, from = "") => {
+    if (value instanceof PDFRef) { if (kept.has(value)) return; const there = context.lookup(value); if (there instanceof PDFPageLeaf || there instanceof PDFPageTree || there instanceof PDFCatalog) return; kept.add(value); value = there; }
+    if (value instanceof PDFArray) { for (const each of value.asArray()) follow(each, from); return; }
+    if (value instanceof PDFStream) {
+      // A picture has bytes of its own; anything else that names things is a drawing.
+      const kind = String(value.dict.lookup(PDFName.of("Subtype"))); if (kind === "/Form" || value.dict.has(PDFName.of("Resources")) || value.dict.has(PDFName.of("PatternType")) || from === "CharProcs") readNames(value);
+      value = value.dict; from = "";
+    }
+    if (!(value instanceof PDFDict)) return;
+    for (const [key, each] of value.entries()) {
+      const name = named(String(key).slice(1));
+      if (from === "Annots" && (AWAY.has(name) || name === "A" && String(context.lookup(each)?.lookup?.(PDFName.of("S"))) !== "/URI")) continue;
+      if (name === "Resources") things(each); else follow(each, name === "CharProcs" || from === "CharProcs" ? "CharProcs" : "");
+    }
+  };
+  /** Fonts and colours stay. Pictures, and notes on the drawing, only when a kept page names them. */
+  const things = value => {
+    if (value instanceof PDFRef) kept.add(value); const dict = context.lookup(value); if (!(dict instanceof PDFDict)) return;
+    for (const [key, each] of dict.entries()) {
+      if (!/^\/(?:XObject|Properties)$/.test(String(key))) { follow(each); continue; }
+      if (each instanceof PDFRef) kept.add(each); const list = context.lookup(each); if (list instanceof PDFDict) for (const [name, one] of list.entries()) if (names.has(named(String(name).slice(1)))) follow(one);
+    }
+  };
+  try {
+    for (const at of keep) { const inside = leaves[at].node.Contents(); for (const each of inside instanceof PDFArray ? inside.asArray() : [inside]) readNames(context.lookup(each)); }
+    // A drawing inside a drawing can name more, so it is followed until nothing new comes.
+    for (let many = -1; many !== names.size;) { many = names.size; kept = new Set(); for (const at of keep) { const { node } = leaves[at]; things(node.getInheritableAttribute(PDFName.of("Resources"))); for (const size of ["MediaBox", "CropBox", "Rotate"]) follow(node.getInheritableAttribute(PDFName.of(size))); for (const [key, each] of node.entries()) { const name = String(key).slice(1); if (!AWAY.has(name) && name !== "Resources") follow(each, name); } } }
+  } catch { return false; }
+  const stays = new Set([...keep].map(at => leaves[at].ref));
+  for (const [ref, object] of context.enumerateIndirectObjects()) if (!kept.has(ref) && !stays.has(ref) && !(object instanceof PDFPageTree) && !(object instanceof PDFCatalog)) context.assign(ref, PDFNull);
+  return true;
+}
+
 // ── One new PDF out ──────────────────────────────────────────
 /**
  * Where a mark starts. A mark knows its middle in the page's own measure and
@@ -112,24 +171,29 @@ const OPEN_TO_ALL = Object.freeze({ printing: "highResolution", modifying: true,
  * @param sources by name: {bytes, password}
  * @param picture (mark) => PNG bytes, for words the PDF's own letters cannot write
  * @param password when given, the new file opens only with it (AES-256)
+ * @param flat (page) => {jpeg, width, height}, the page as it is seen: for pages with black boxes
  */
-export async function buildPdf(pages, sources, picture, { password = "" } = {}) {
+export async function buildPdf(pages, sources, picture, { password = "", flat = null } = {}) {
   if (!pages.length) throw new Error("There are no pages to save.");
-  const { PDFDocument, StandardFonts, degrees, rgb } = await pdfLibrary(), out = await PDFDocument.create(), files = new Map(), pictures = new Map();
+  const lib = await pdfLibrary(), { PDFDocument, StandardFonts, degrees, rgb } = lib, out = await PDFDocument.create(), files = new Map(), pictures = new Map(), flats = new Set(pages.filter(isBlacked).map(page => page.id)), black = flats.size > 0;
   let letters, known, title;
-  for (const id of new Set(pages.map(page => page.source))) {
+  for (const id of new Set(pages.filter(page => !flats.has(page.id)).map(page => page.source))) {
     const file = await openForWriting(sources.get(id).bytes, sources.get(id).password);
     // What was filled in has to stay when the page leaves its form behind.
     try { const form = file.getForm(); if (form.getFields().length) form.flatten(); } catch { /* the page keeps the look it has */ }
     title ??= file.getTitle(); files.set(id, file);
+    // What was blacked out or taken out must not travel along with the pages that stay. Where that is not certain, those are pictures too.
+    const mine = pages.filter(page => page.source === id), keep = new Set(mine.filter(page => !flats.has(page.id)).map(page => page.index));
+    if (keep.size < file.getPageCount() && !keepOnly(file, keep, lib) && mine.some(page => flats.has(page.id))) { for (const page of mine) flats.add(page.id); files.delete(id); }
   }
   // Each file is copied in one go, so what its pages share (a font, a logo) is written once.
   const copies = new Map();
   for (const [id, file] of files) {
-    const mine = pages.filter(page => page.source === id), made = await out.copyPages(file, mine.map(page => page.index));
+    const mine = pages.filter(page => page.source === id && !flats.has(page.id)), made = await out.copyPages(file, mine.map(page => page.index));
     mine.forEach((page, at) => copies.set(page.id, made[at]));
   }
   for (const page of pages) {
+    if (flats.has(page.id)) { const { jpeg, width, height } = await flat(page); out.addPage([width, height]).drawImage(await out.embedJpg(jpeg), { x: 0, y: 0, width, height }); continue; }
     const sheet = out.addPage(copies.get(page.id)); if (page.turn) sheet.setRotation(degrees(turned(sheet.getRotation().angle + page.turn)));
     for (const mark of [...page.stamp ? [page.stamp] : [], ...page.marks, ...page.number ? [page.number] : []]) {
       const at = anchorOf(mark), rotate = degrees(mark.up), opacity = mark.clear ?? 1; let written = false;
@@ -149,7 +213,8 @@ export async function buildPdf(pages, sources, picture, { password = "" } = {}) 
       sheet.drawImage(pictures.get(png), { x: at.x, y: at.y, width: mark.w, height: mark.h, rotate, ...opacity < 1 && { opacity } });
     }
   }
-  if (title) out.setTitle(title); out.setProducer("Athena"); out.setCreator("Athena");
+  // The title can hold the very name that was covered.
+  if (title && !black) out.setTitle(title); out.setProducer("Athena"); out.setCreator("Athena");
   // One password for everything: who can open the file may also print and copy. Some readers would say no to that otherwise.
   if (password) out.encrypt({ userPassword: password, ownerPassword: password, algorithm: "AES-256", permissions: OPEN_TO_ALL });
   return out.save();

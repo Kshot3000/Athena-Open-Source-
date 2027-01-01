@@ -1,0 +1,117 @@
+/**
+ * PDF-BLACKOUT-1: finds words on a page to the letter, with no DOM, so that a
+ * black box covers all of them and nothing beside them. The letters come from
+ * PDF.js's list of drawing orders, because its plain text gives a place only for
+ * a whole piece of a line. What is under a box leaves the file in pdf-pages.mjs.
+ */
+const ONE = [1, 0, 0, 1, 0, 0];
+/** First m, then n. */
+const times = (n, m) => [n[0] * m[0] + n[2] * m[1], n[1] * m[0] + n[3] * m[1], n[0] * m[2] + n[2] * m[3], n[1] * m[2] + n[3] * m[3], n[0] * m[4] + n[2] * m[5] + n[4], n[1] * m[4] + n[3] * m[5] + n[5]];
+const point = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+
+/**
+ * Every letter of a page in the page's own measure: {text, from: [x, y], to: [x, y], size, angle}.
+ * Hidden ones too, such as the words a scanner lays under its picture.
+ * @param list from page.getOperatorList()  @param font (name) => PDF.js's font, or null
+ */
+export function lettersOf({ fnArray, argsArray }, OPS, font = () => null) {
+  const out = [], kept = []; let now = { at: ONE, size: 0, font: null, tc: 0, tw: 0, th: 1, lead: 0, rise: 0 }, text = ONE, line = ONE;
+  const save = () => kept.push({ ...now }), back = () => { now = kept.pop() ?? now; }, move = (x, y) => { text = line = times(line, [1, 0, 0, 1, x, y]); };
+  const show = glyphs => {
+    const per = now.font?.fontMatrix?.[0] ?? .001, down = !!now.font?.vertical;
+    for (const glyph of glyphs ?? []) {
+      if (typeof glyph === "number") { const by = -glyph / 1000 * now.size; text = times(text, down ? [1, 0, 0, 1, 0, by] : [1, 0, 0, 1, by * now.th, 0]); continue; }
+      if (!glyph) continue; const wide = glyph.width * per * now.size, extra = now.tc + (glyph.isSpace ? now.tw : 0), all = times(now.at, text);
+      if (down) {
+        // Written downwards: each letter is its own box, one size wide and high.
+        const high = Math.abs((glyph.vmetric?.[0] ?? -1000) * per * now.size), [x, y] = point(all, -now.size / 2, -high + now.rise), [tx, ty] = point(all, now.size / 2, -high + now.rise);
+        out.push(letter(glyph, [x, y], [tx, ty], all)); text = times(text, [1, 0, 0, 1, 0, -high + extra]); continue;
+      }
+      out.push(letter(glyph, point(all, 0, now.rise), point(all, wide * now.th, now.rise), all)); text = times(text, [1, 0, 0, 1, (wide + extra) * now.th, 0]);
+    }
+  };
+  const letter = (glyph, from, to, all) => ({ text: glyph.unicode ?? "", from, to, size: Math.abs(now.size) * Math.hypot(all[2], all[3]), angle: Math.atan2(now.size < 0 ? -all[1] : all[1], now.size < 0 ? -all[0] : all[0]) });
+  fnArray.forEach((fn, at) => {
+    const args = argsArray[at] ?? [];
+    if (fn === OPS.save) save(); else if (fn === OPS.restore) back(); else if (fn === OPS.transform) now.at = times(now.at, args);
+    else if (fn === OPS.paintFormXObjectBegin) { save(); if (args[0]) now.at = times(now.at, args[0]); } else if (fn === OPS.paintFormXObjectEnd) back();
+    else if (fn === OPS.beginAnnotation) { save(); now.at = times(args[2] ?? ONE, args[3] ?? ONE); } else if (fn === OPS.endAnnotation) back();
+    else if (fn === OPS.beginText) text = line = ONE; else if (fn === OPS.setTextMatrix) text = line = [...args.length === 1 ? Array.from({ length: 6 }, (_, n) => args[0][n]) : args];
+    else if (fn === OPS.moveText) move(args[0], args[1]); else if (fn === OPS.setLeadingMoveText) { now.lead = -args[1]; move(args[0], args[1]); }
+    else if (fn === OPS.nextLine) move(0, -now.lead); else if (fn === OPS.setLeading) now.lead = args[0]; else if (fn === OPS.setFont) { now.font = font(args[0]); now.size = args[1]; }
+    else if (fn === OPS.setCharSpacing) now.tc = args[0]; else if (fn === OPS.setWordSpacing) now.tw = args[0]; else if (fn === OPS.setHScale) now.th = args[0] / 100; else if (fn === OPS.setTextRise) now.rise = args[0];
+    else if (fn === OPS.setGState) { for (const [key, value] of args[0] ?? []) if (key === "Font") { now.font = font(value[0]); now.size = value[1]; } }
+    else if (fn === OPS.showText || fn === OPS.showSpacedText) show(args[0]);
+    else if (fn === OPS.nextLineShowText) { move(0, -now.lead); show(args[0]); } else if (fn === OPS.nextLineSetSpacingShowText) { now.tw = args[0]; now.tc = args[1]; move(0, -now.lead); show(args[2]); }
+  });
+  return out;
+}
+
+/** How a letter stands to the one before: along the line and beside it, in letter sizes. */
+function step(a, b) {
+  const x = b.from[0] - a.to[0], y = b.from[1] - a.to[1], size = Math.max(a.size, b.size, .01), cos = Math.cos(a.angle), sin = Math.sin(a.angle);
+  return { along: (x * cos + y * sin) / size, beside: Math.abs(y * cos - x * sin) / size, turned: Math.abs(Math.sin(a.angle - b.angle)) > .05 || Math.cos(a.angle - b.angle) < 0 };
+}
+const sameLine = by => !by.turned && by.beside < .35 && by.along > -.6;
+
+/** Letters and digits alone, small, without accents: how things are compared. "Olive-Park," is "olivepark". */
+export const bare = text => String(text ?? "").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Writing that puts no spaces between its words. */
+const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}]/u;
+const DATE = /^(?:\d{4}([-./ ])\d{1,2}\1\d{1,2}|\d{1,2}([-./ ])\d{1,2}\2(?:\d{4}|\d{2}))$/, digits = text => text.replace(/\D/g, "").length;
+/** What can be looked for without knowing the words. Dates and sums of money are not meant. */
+export const KINDS = Object.freeze({
+  email: [[/[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu, () => true]],
+  phone: [[/(?<![\d$€£¥.,])(?:\+ ?|\()?\d[\d ()./-]{5,}\d(?![\d,])/g, text => digits(text) >= 7 && digits(text) <= 15 && !DATE.test(text) && !/^\d{1,3}(?:\.\d{3})+$|^\d{3}[- ]\d{2}[- ]\d{4}$|^\d{4}([ -])\d{4}\1\d{4}/.test(text) && !/^(?:(?:19|20)\d\d[ /-]+)+(?:19|20)\d\d$/.test(text) && (digits(text) >= 9 || /[ ()./-]/.test(text))]],
+  number: [[/(?<![\p{L}\p{N}])[A-Z]{2}\d{2}(?: ?[A-Z\d]{4}){2,7}(?: ?[A-Z\d]{1,3})?(?![\p{L}\p{N}])/gu, () => true], [/(?<![\d$€£¥.,+)-])(?<!\) )\d(?:[ -]?\d){6,18}(?![\d,.]\d|\d)/g, text => (digits(text) >= 8 || /^\d+$/.test(text)) && !DATE.test(text) && !/^(?:1[ -])?\d{3}[ -]\d{3}[ -]\d{4}$/.test(text) && !/^(?:(?:19|20)\d\d[ -])+(?:19|20)\d\d$/.test(text)]],
+});
+
+/** @returns the places as lists of letters. @param wanted {words} or {kind} */
+function places(letters, { words = "", kind = "" }) {
+  const out = [];
+  if (KINDS[kind]) {
+    let line = ""; const of = [];
+    letters.forEach((each, at) => {
+      const by = at ? step(letters[at - 1], each) : null; let between = "";
+      // Far apart is another column: its numbers do not belong together.
+      if (by) between = !sameLine(by) ? "\n" : by.along > 1.2 ? "\t" : by.along > .15 && !/\s$/.test(line) ? " " : "";
+      for (const sign of between + (each.text || "\u0001")) { line += sign; for (let unit = 0; unit < sign.length; unit++) of.push(at); }
+    });
+    // Two patterns can meet the same place: it counts once.
+    const taken = new Set();
+    for (const [form, fits] of KINDS[kind]) for (const hit of line.matchAll(form)) { if (!fits(hit[0].trim())) continue; const all = [...new Set(of.slice(hit.index, hit.index + hit[0].length))]; if (all.some(at => taken.has(at))) continue; all.forEach(at => taken.add(at)); out.push(all); }
+    return out;
+  }
+  const want = bare(words), free = NO_SPACES.test(want); if (!want || [...want].length < 2 && !free) return out;
+  let flat = ""; const of = []; letters.forEach((each, at) => { const own = bare(each.text); flat += own; for (let unit = 0; unit < own.length; unit++) of.push(at); });
+  const kindOf = unit => /\p{N}/u.test(flat[unit] ?? "") ? "digit" : "letter";
+  /** Does a new word begin at this place of `flat`? */
+  const begins = unit => { if (unit <= 0 || unit >= flat.length || free) return true; const a = of[unit - 1], b = of[unit]; if (a === b) return false; if (b - a > 1 || kindOf(unit - 1) !== kindOf(unit)) return true; const by = step(letters[a], letters[b]); return !sameLine(by) || by.along > .15; };
+  for (let from = flat.indexOf(want); from >= 0; from = flat.indexOf(want, from + 1)) {
+    let end = from + want.length; if (!begins(from)) continue;
+    // "Parks" and "Anna's" are covered whole: an end that stays would give the word away.
+    if (!begins(end)) { let more = end; while (!begins(more)) more++; if (kindOf(end - 1) === "digit" || more - end > 2 || want.length < 3) continue; end = more; }
+    const all = []; for (let at = of[from]; at <= of[end - 1]; at++) all.push(at); out.push(all); from = end - 1;
+  }
+  return out;
+}
+
+const SIDE = .08, BELOW = .27, ABOVE = .95;
+/** The boxes over these letters, one for each line: {x, y, w, h, up}, x and y being the middle. */
+function boxesOver(letters, all) {
+  const runs = []; for (const at of all) { const each = letters[at], last = runs.at(-1), by = last && step(last.at(-1), each); if (by && sameLine(by) && by.along < 4) last.push(each); else runs.push([each]); }
+  return runs.filter(run => run.some(each => each.text.trim())).map(run => {
+    while (!run[0].text.trim()) run.shift(); while (!run.at(-1).text.trim()) run.pop();
+    const { angle } = run[0], cos = Math.cos(angle), sin = Math.sin(angle), along = ([x, y]) => x * cos + y * sin, beside = ([x, y]) => y * cos - x * sin, size = Math.max(...run.map(each => each.size));
+    const ends = run.flatMap(each => [along(each.from), along(each.to)]), sides = run.map(each => beside(each.from)), left = Math.min(...ends) - size * SIDE, right = Math.max(...ends) + size * SIDE, low = Math.min(...sides) - size * BELOW, high = Math.max(...sides) + size * ABOVE;
+    const a = (left + right) / 2, b = (low + high) / 2, up = Math.round(((angle * 180 / Math.PI) % 360 + 360) % 360 * 100) / 100 % 360;
+    return { x: a * cos - b * sin, y: a * sin + b * cos, w: right - left, h: high - low, up };
+  });
+}
+/** @returns for each place the words are at, its boxes */
+export const findOn = (letters, wanted) => places(letters, wanted).map(all => boxesOver(letters, all)).filter(boxes => boxes.length);
+
+/** A first look with the page's plain text, which costs little: can the words be on it at all? */
+export const mayHave = (text, { words = "", kind = "" }) => kind === "email" ? text.includes("@") : KINDS[kind] ? digits(text) >= 7 : !!bare(words) && bare(text).includes(bare(words));
+/** Is this box inside one that is there already? */
+export const covered = (box, covers) => covers.some(each => Math.abs(Math.sin((each.up - box.up) * Math.PI / 180)) < .01 && (() => { const at = each.up * Math.PI / 180, x = box.x - each.x, y = box.y - each.y, along = Math.abs(x * Math.cos(at) + y * Math.sin(at)), beside = Math.abs(y * Math.cos(at) - x * Math.sin(at)); return along + box.w / 2 <= each.w / 2 + .5 && beside + box.h / 2 <= each.h / 2 + .5; })());
