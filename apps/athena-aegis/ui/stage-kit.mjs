@@ -265,7 +265,7 @@ export function dais(T, { at, square = false }) {
   if (square) { const wide = at * 0.018, four = (shape, turned) => { const mesh = new T.InstancedMesh(shape, gold, 4), m = new T.Matrix4(); own.push(shape); for (const i of [0, 1, 2, 3]) { const a = i * Math.PI / 2, x = Math.cos(a) * at, y = Math.sin(a) * at; mesh.setMatrixAt(i, turned ? m.makeRotationZ(a).setPosition(x, y, 0) : m.makeTranslation(x - y, x + y, 0)); } room.add(mesh); }; four(new T.CylinderGeometry(wide, wide, at * 2, 12), true); four(new T.SphereGeometry(wide * 2.1, 20, 14), false); }
   else {
     put(new T.TorusGeometry(at, at * 0.013, 14, 144)); put(new T.TorusGeometry(at * 1.075, at * 0.0045, 10, 144));
-    const veil = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: "varying float vUp; void main(){ vUp=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }", fragmentShader: "varying float vUp; void main(){ gl_FragColor=vec4(vec3(0.95,0.66,0.28)*pow(1.0-vUp,2.6)*0.13,1.0); }" }); own.push(veil);
+    const veil = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: T.AdditiveBlending, vertexShader: "varying float vUp; void main(){ vUp=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }", fragmentShader: "varying float vUp; void main(){ gl_FragColor=vec4(vec3(0.95,0.66,0.28)*pow(1.0-vUp,2.6)*0.08,1.0); }" }); own.push(veil);
     const light = put(new T.CylinderGeometry(at * 1.02, at, at * 0.34, 96, 1, true), veil); light.rotation.x = Math.PI / 2; light.position.z = at * 0.17;
   }
   return Object.assign(room, { letGo() { for (const thing of own) thing.dispose(); } });
