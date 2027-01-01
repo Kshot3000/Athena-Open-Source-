@@ -212,7 +212,8 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
   function called(list) { return list === SHOPPING ? "your shopping list" : list === TODO ? "your to-do list" : `your ${nameOf(list)}${/\blist$/i.test(nameOf(list)) ? "" : " list"}`; }
 }
 /** "Call Sam" inside a sentence, but "I" and "DVD" as they are. */
-export const lower = text => globalThis.document?.documentElement?.lang === "de" /* nouns keep theirs */ || /^(?:I\b|\p{Lu}{2}|\p{Lu}\p{L}*\p{Lu}|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
+const PERSON = /^(\p{Lu}\p{L}+)(?: plus (?:one|two|\d)| and \p{Lu}\p{L}+| \p{Lu}\p{L}+)?$/u;
+export const lower = text => globalThis.document?.documentElement?.lang === "de" /* nouns keep theirs */ || isFirstName(PERSON.exec(text)?.[1] ?? "") && !isGrocery(text) || /^(?:I\b|\p{Lu}{2}|\p{Lu}\p{L}*\p{Lu}|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
 
 // ---- what the owner says ----
 const LEAD = /^(?:(?:hey|hi|ok|okay|oh|um+|uh+|erm?|so|well|yeah|yes|yep|sure|alright|all right|great|perfect|cool|nice|awesome|thanks|thank you|and then|then|now|just|nvm|never ?mind|actually|wait)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) (?:you|u)|i(?:'d| would) like (?:you )?to|i want (?:you )?to|don't forget to|remember to) )?(?:please |just |also (?=add|put)|maybe )*/i;
@@ -631,6 +632,8 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
     return say(`${names} ${are} ${how} on ${where} ${done ? "now" : "already"}.${done && mate && shop && from !== book.aisle(rows[0]) ? " I keep that for next time." : ""}`, list);
   };
   const lost = ({ lost = [], unsure = [] }, list) => [lost.length && `I can't find ${inWords(lost)} on ${list ? book.called(list) : "your lists"}.`, ...unsure.map(([word, hits]) => `Which one is “${word}”: ${hits.slice(0, 4).join(", or ")}?`)].filter(Boolean).join(" ");
+  // LIST-REAL-1: what was looked up already, and what she offers.
+  if (ask.do === "told") return say(ask.say, ask.list, ask.asking ? { asking: ask.asking } : {});
   if (ask.do === "lost") return say(lost(ask, ask.list), ask.list);
   if (ask.do === "rename") return rename();
   if (ask.do === "move") {
@@ -638,7 +641,7 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
     const rows = book.names().flatMap(l => book.things(l.id)).filter(i => ask.ids.includes(i.id)), from = rows[0]?.list, to = ask.list ?? book.start(ask.fresh).list; if (!to) return say(`You have ${LIST_LIMITS.lists} lists, and that is the most I can keep. Delete one first.`);
     const names = rows.length > 6 ? count(rows.length) : inWords(rows.map(r => lower(r.text))); return say(from === to ? `${capital(names)} ${several(rows.map(r => r.text), to === TODO) ? "are" : "is"} on ${book.called(to)} already.` : book.move(ask.ids, to) ? `I moved ${names} from ${book.called(from)} to ${book.called(to)}. ${lost(ask, null)}`.trim() : `${capital(book.called(to))} is full.`, to);
   }
-  if (ask.do === "copy") { const rows = ask.ids.map(id => book.names().flatMap(l => book.things(l.id)).find(i => i.id === id)).filter(Boolean); return rows.length ? put({ list: ask.list }, rows.map(r => lower(r.text)), ask.lost?.length ? { after: ` ${lost({ lost: ask.lost }, rows[0].list)}` } : {}) : say(lost(ask, null)); }
+  if (ask.do === "copy") { const rows = ask.ids.map(id => book.names().flatMap(l => book.things(l.id)).find(i => i.id === id)).filter(Boolean); return rows.length ? put({ list: ask.list, fresh: ask.fresh }, rows.map(r => lower(r.text)), ask.lost?.length ? { after: ` ${lost({ lost: ask.lost }, rows[0].list)}` } : {}) : say(lost(ask, null)); }
   // LIST-MEND-1: said about one thing, wherever it is. A thing to do stands in quotes, as it is a sentence of its own.
   const told = row => row.list === TODO ? `“${row.text}”` : capital(lower(row.text)), areThey = rows => rows.length > 1 || several([rows[0].text], rows[0].list === TODO), tell = rows => capital(inWords(rows.map(r => r.list === TODO ? told(r) : lower(r.text)))), rowOf = id => book.names().flatMap(l => book.things(l.id)).find(i => i.id === id);
   if (ask.do === "still") { const rows = ask.ids.map(rowOf).filter(Boolean); return say(`${tell(rows)} ${areThey(rows) ? "are" : "is"} still on ${book.called(rows[0].list)}.`, rows[0].list); }

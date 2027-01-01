@@ -35,7 +35,7 @@ export const noAmount = text => flat(text).replace(AMOUNT, "").replace(/ ?\([^)]
 export const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();
 
 // One thing, though it has an "and" in it.
-const PAIRS = /\b(?:mac(?:aroni)?|half|salt|fish|oil|peanut butter|bread|pork|beans|rice|ham|cookies|sweet|surf|black|head|bed|washer|bacon|cheese|biscuits|chicken|spaghetti) and (?:cheese|half|pepper|chips|vinegar|jelly|butter pickles?|beans|cream|sour|turf|decker|shoulders|breakfast|dryer|egg (?:roll|sandwich|muffin)s?|onion (?:crisps|chips)|gravy|waffles|dumplings|meatballs)\b/gi;
+const PAIRS = /\bben and jerry'?s\b|\b(?:mac(?:aroni)?|half|salt|fish|oil|peanut butter|bread|pork|beans|rice|ham|cookies|sweet|surf|black|head|bed|washer|bacon|cheese|biscuits|chicken|spaghetti) and (?:cheese|half|pepper|chips|vinegar|jelly|butter pickles?|beans|cream|sour|turf|decker|shoulders|breakfast|dryer|egg (?:roll|sandwich|muffin)s?|onion (?:crisps|chips)|gravy|waffles|dumplings|meatballs)\b/gi;
 
 // "Two and a half pounds of chicken" is one thing to buy.
 const HALF = / and (?:a (?:half|quarter|third)|one half|three quarters)(?= \p{L})/giu;
