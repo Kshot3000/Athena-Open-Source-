@@ -1,6 +1,9 @@
 /* LANG-1. The page shares the dialog of access.css. */
 .language fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 16px;padding:0;border:0}
 .language label {display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--a-line);background:var(--a-glass);font-size:17px;color:#fff;cursor:pointer}
+/* HELLO-1: each language greets in its own words; "same as this device" has the globe. */
+.language label b {margin-left:auto;font:500 21px/1 var(--a-face-title);color:var(--a-gold)}
+.language label b:empty {width:38px;height:38px;background:url("./assets/signs/world.webp") center/contain no-repeat}
 .language label:has(:checked) {border-color:var(--a-gold);background:var(--a-lit)}
 .language label:has(:focus-visible) {outline:2px solid var(--a-light);outline-offset:2px}
 .language>button {padding:0 20px;margin:8px 0}

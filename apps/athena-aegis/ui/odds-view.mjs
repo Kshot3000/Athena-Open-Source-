@@ -8,7 +8,7 @@ import { createGlow } from "./pace.mjs";
 import { LEAGUES } from "./now-ask.mjs";
 import { byDay, comingFirst, stamp } from "./now-feeds.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
-import { badgeLook, lineChart, nowThing, teamBadge } from "./now-draw.mjs";
+import { badgeLook, groundOf, lineChart, nowThing, teamBadge } from "./now-draw.mjs";
 import { planNow } from "./now-view.mjs";
 import { cutOff, plainReason, reachWords } from "./now-reach.mjs";
 import { ago } from "./world-feeds.mjs";
@@ -52,7 +52,8 @@ export function createSports(root, host) {
   const wide = () => matchMedia("(min-width:1001px)").matches;
   const odds = value => oddsText(value, kept.format);
   const current = () => board?.items.find(g => g.id === chosen) ?? null;
-  const failed = text => { const box = make("div", "odds-none"); box.append(make("p", "", text)); return box; };
+  // NONE-3D-1: the ground of the league over "no games", the quiet cloud over anything that did not come.
+  const failed = (text, ground = "") => { const box = make("div", "odds-none"); if (ground) { box.dataset.ground = ""; box.style.setProperty("--thing", `url("./assets/arena/${ground}.webp")`); } box.append(make("p", "", text)); return box; };
 
   // --- The list of games
   function pickRow(g, large = false) {
@@ -93,7 +94,7 @@ export function createSports(root, host) {
     const group = (title, items, dated = false) => { if (!items.length) return; const part = make("section", "now-day"), list = make("ul", "odds-games"); list.append(...items.map(g => pickRow(g, g === first))); part.append(make("h3", "", title), list); parts.push(part); };
     group("Your teams", followed);
     for (const day of byDay(comingFirst(rest))) group(day.title, day.items, true);
-    if (!games.length) parts.push(failed(league ? "No games in the days around today. Another league may be playing." : "No games close to today in the main leagues."));
+    if (!games.length) parts.push(failed(league ? "No games in the days around today. Another league may be playing." : "No games close to today in the main leagues.", groundOf(league) || "soccer"));
     if (board.missing?.length) parts.push(make("p", "now-note", `No answer for ${new Intl.ListFormat("en").format(board.missing)}.`));
     if (board.stale) parts.push(make("p", "now-note", `ESPN did not answer just now. This is from ${stamp(board.at)}.`));
     ui.list.replaceChildren(...parts); ui.list.scrollTop = held;
