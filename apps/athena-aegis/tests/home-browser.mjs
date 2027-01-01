@@ -50,7 +50,7 @@ async function run(label, platform, options) {
   await said("turn on the kitchen lights", "I am not linked to your home yet"); await page.waitForSelector("#home[open] .home-link"); await shot("link");
   await page.fill('#home input[name="address"]', "homeassistant.local:8123"); await page.fill('#home input[name="token"]', "bad"); await press("Link my home"); await page.waitForFunction(() => document.querySelector("#home .jobs-problem").textContent.includes("did not accept"));
   await page.fill('#home input[name="token"]', "good-token"); await press("Link my home"); await page.waitForSelector(".home-tile"); assert.equal(await page.evaluate(() => document.querySelector('[data-home="body"]').scrollTop), 0); await shot("rooms");
-  assert.equal(await page.locator(".home-tile .home-mark svg").count(), await page.locator(".home-tile").count());
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll(".home-mark")].filter(mark => mark.children.length && [...mark.children].every(image => image.naturalWidth)).length), await page.locator(".home-tile").count());
   if (label === "phone") { await page.evaluate(() => { document.querySelector('[data-home="body"]').scrollTop = 560; }); await shot("rooms-below"); }
   assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage) + document.querySelector("#home").innerHTML)).includes("good-token"));
 

@@ -8,22 +8,29 @@ const ON = new Set(["on", "open", "opening", "unlocked", "playing", "cleaning", 
 const SIMPLE = { light: "Light", switch: "Plug", input_boolean: "Switch", fan: "Fan", media_player: "Player" };
 const READ = new Set(["sensor", "binary_sensor", "person"]), WARN = new Set(["smoke", "gas", "carbon_monoxide", "moisture", "problem", "safety"]);
 // HOME-LOOK-1: a sign for every thing, by what it is and, where that shows, how it stands. Lines on a 24 by 24 field.
-const SIGNS = {
-  light: "M9.5 18h5M10.5 21h3M9.5 15.2c0-1.6-3-2.8-3-6.2a5.5 5.5 0 0 1 11 0c0 3.4-3 4.6-3 6.2z", switch: "M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4", input_boolean: "M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7zM16 10.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z",
-  fan: "M12 10.4a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM12 10.4c-3-2.6-2.6-7.4.8-7.4 3 0 3.2 4 .6 8.2M13.4 12.8c3.7-1.3 7.7 1.4 6 4.3-1.5 2.6-5.1.8-7.4-3.5M10.6 12.9c-.7 3.9-5 5.9-6.7 3-1.5-2.6 1.9-4.8 6.7-4.7",
-  media_player: "M4 5h16v11H4zM9 20h6M12 16v4", lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2", unlocked: "M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2M12 14.5v2",
-  cover: "M4 4h16M6 4v13M18 4v13M6 8.3h12M6 12.6h12M6 17h12M12 17v3", garage: "M3.5 20V9.5L12 4l8.5 5.5V20M7 20v-8h10v8M7 14.7h10M7 17.4h10",
-  temperature: "M10 13.7V5.5a2 2 0 0 1 4 0v8.2a4 4 0 1 1-4 0zM12 9v7.5", humidity: "M12 3.5c3.2 4 5.5 6.8 5.5 10a5.5 5.5 0 0 1-11 0c0-3.2 2.3-6 5.5-10z", power: "M13 3 6 13.5h5L10.5 21 18 10.5h-5z", illuminance: "M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
-  air: "M3 9h10.5a2.5 2.5 0 1 0-2.4-3.2M3 13h15a2.5 2.5 0 1 1-2.4 3.2M3 17h7.5a2 2 0 1 1-1.9 2.6", door: "M4 20.5h16M6.5 20.5v-17h11v17M14 12v1", window: "M5 4h14v16H5zM12 4v16M5 12h14", motion: "M12 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM5 20.5c.4-4 3.2-6.5 7-6.5s6.6 2.5 7 6.5",
-  warning: "M12 4 2.8 20h18.4zM12 10v4.5M12 17v.4", scene: "M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z", script: "M8 5v14l11-7z", vacuum: "M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 7.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6.5 16.5h11", alarm_control_panel: "M12 3l7.5 2.8v5.7c0 4.5-3 7.9-7.5 9.5-4.5-1.6-7.5-5-7.5-9.5V5.8zM9 12l2.2 2.2L15.2 10", other: "M4.5 17a8.5 8.5 0 1 1 15 0M12 14l3.5-4.5",
-  up: "M6 14.5l6-6 6 6", stop: "M8 8h8v8H8z", down: "M6 9.5l6 6 6-6",
-};
-const ALIKE = { climate: "temperature", person: "motion", energy: "power", carbon_dioxide: "air", pm25: "air", aqi: "air", garage_door: "garage", opening: "door", occupancy: "motion", presence: "motion" };
+const SIGNS = { up: "M6 14.5l6-6 6 6", stop: "M8 8h8v8H8z", down: "M6 9.5l6 6 6-6" };
+// HOUSE-3D-1: what has a picture of its own in assets/house, by the name of the sign; some are called otherwise there.
+const THINGS = new Set("light switch input_boolean fan media_player lock unlocked cover garage climate temperature humidity power illuminance air door window motion warning scene script vacuum alarm_control_panel".split(" "));
+const FILES = { media_player: "tv", input_boolean: "toggle", alarm_control_panel: "alarm" };
+const ALIKE = { person: "motion", energy: "power", carbon_dioxide: "air", pm25: "air", aqi: "air", garage_door: "garage", opening: "door", occupancy: "motion", presence: "motion" };
 /** The name of the sign for a thing. */
 export function signOf({ kind, state, class: what }) {
   const name = kind === "lock" || what === "lock" ? state === "unlocked" || kind === "binary_sensor" && state === "on" ? "unlocked" : "lock" : WARN.has(what) ? "warning" : READ.has(kind) && kind !== "person" || what === "garage" ? what : kind;
-  return SIGNS[ALIKE[name] ?? name] ? ALIKE[name] ?? name : "other";
+  return THINGS.has(ALIKE[name] ?? name) ? ALIKE[name] ?? name : "other";
 }
+/** The pictures of a thing, the second lying over the first: a lamp shines over the dark one, blades turn in the fan, a blind comes down over its window. */
+export function picturesOf(thing) {
+  const name = signOf(thing), on = ON.has(thing.state), file = FILES[name] ?? name;
+  if (name === "light") return on ? ["light", "lit"] : ["light"];
+  if (name === "fan") return ["fan", "blades"];
+  if (name === "cover") return ["cover", "blind"];
+  if (name === "garage") return ["garage", "garageshut"];
+  if (name === "media_player") return [on || !OFF.has(thing.state) ? "tvon" : "tv"];
+  return [["door", "window"].includes(name) && on ? `${file}open` : file];
+}
+const OFF = new Set(["off", "standby", "unavailable", "unknown"]);
+/** How bright a lamp is, or how far a blind is open, from 0 to 1. */
+const partOf = thing => Number.isFinite(thing.level) ? thing.level / 100 : ON.has(thing.state) ? 1 : 0;
 /** Rooms in two columns, about as tall as each other. It counts things and not what shows of them, so no room jumps across when a light goes on. */
 export function twoColumns(rooms) {
   const tall = part => part.reduce((sum, [, inside]) => sum + 1.3 + inside.length, 0); let best = rooms.length, least = Infinity;
@@ -59,12 +66,12 @@ export function createHomeView(root, host) {
   }
   function slider(thing) {
     const input = make("input"); Object.assign(input, { type: "range", min: thing.kind === "light" ? 1 : 0, max: 100, value: thing.level ?? 0 }); input.setAttribute("aria-label", `${thing.name}, level`); input.style.setProperty("--level", `${input.value}%`);
-    input.addEventListener("input", () => { moving = true; input.style.setProperty("--level", `${input.value}%`); }); input.addEventListener("change", () => { moving = false; void act(thing, "level", Number(input.value)); });
+    input.addEventListener("input", () => { moving = true; input.style.setProperty("--level", `${input.value}%`); input.closest(".home-tile").style.setProperty("--part", input.value / 100); }); input.addEventListener("change", () => { moving = false; void act(thing, "level", Number(input.value)); });
     return input;
   }
   function tile(thing) {
     const dead = ["unavailable", "unknown"].includes(thing.state), on = ON.has(thing.state), box = make("li", "home-tile"), mark = make("span", "home-mark"), words = make("div", "home-words"), row = make("div", "home-acts");
-    box.dataset.on = String(on && !dead); box.dataset.kind = thing.kind; mark.append(drawing(signOf(thing))); words.append(asIs(make("strong", "", thing.name))); box.append(mark, words);
+    box.dataset.on = String(on && !dead); box.dataset.kind = thing.kind; box.dataset.sign = signOf(thing); box.style.setProperty("--part", partOf(thing)); mark.append(...picturesOf(thing).map(name => { const image = make("img", `home-${name}`); image.src = `./assets/house/${name}.webp`; image.alt = ""; image.draggable = false; return image; })); words.append(asIs(make("strong", "", thing.name))); box.append(mark, words);
     if (dead) box.dataset.dead = "true";
     // What can only be read says it at the right, where the others have their button.
     if (READ.has(thing.kind) && !dead) { const value = asIs(make("span", "home-value", stateWords(thing))); box.dataset.warn = String(on && WARN.has(thing.class)); box.append(value); return box; }
