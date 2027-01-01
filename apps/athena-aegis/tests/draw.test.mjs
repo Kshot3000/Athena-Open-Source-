@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { doodleFor, doodleStrokes, parseDrawRequest, placeParts, readSketch, sketchPrompt } from "../ui/draw-source.mjs";
-import { INKS, boundsOf, boundsOfAll, createBoard, describeBoard, doodleItems, isLink, moved, readItem, settle, sized, sketchItems, touches } from "../ui/draw-board.mjs";
+import { INKS, TOOLS, boundsOf, boundsOfAll, createBoard, describeBoard, doodleItems, isLink, moved, readItem, settle, sized, sketchItems, touches } from "../ui/draw-board.mjs";
 import { BOARDS_KEY, FIRST_KEY, createShelf, nameOf } from "../ui/draw-boards.mjs";
 import { STARTS, branchItems, branchPrompt, readBranches, startItems } from "../ui/draw-starts.mjs";
 import { cleanShape } from "../ui/draw-shapes.mjs";
@@ -118,4 +118,13 @@ test("Escape shuts an open list before the whiteboard", () => {
   // Seen on a real PC: with the list of boards open and the focus on its button, Escape closed the whole whiteboard.
   const view = readFileSync(new URL("../ui/draw-view.mjs", import.meta.url), "utf8");
   assert.match(view, /root\.addEventListener\("cancel", event => \{ const by = !ui\.shelf\.hidden \? ui\.name : !ui\.menu\.hidden \? ui\.more : null; if \(by\) \{ event\.preventDefault\(\); panel\(""\); by\.focus\(\); \} \}\);/);
+});
+
+test("DRAW-3D-1: every tool is a thing, each look has its frame, and all of it is light", () => {
+  const at = path => new URL(`../${path}`, import.meta.url), panels = readFileSync(at("ui/draw-panels.mjs"), "utf8"), css = readFileSync(at("ui/draw.css"), "utf8"), made = readFileSync(at("release/abilities/pieces.py"), "utf8");
+  const files = readdirSync(at("ui/assets/draw")).map(f => f.replace(/\.webp$/, "")).sort();
+  assert.deepEqual(files, [...TOOLS.filter(tool => tool !== "photo"), "maple"].sort()); for (const file of files) assert.match(made, new RegExp(`def draw_${file}\\(`));
+  assert.match(panels, /tool === "photo" \? "\.\/assets\/near\/picture\.webp"/); assert.ok(existsSync(at("ui/assets/near/picture.webp")));
+  for (const frame of ["play/device", "learn/board", "draw/maple"]) assert.ok(css.includes(`./assets/${frame}.webp`) && existsSync(at(`ui/assets/${frame}.webp`)), frame);
+  assert.match(css, /\.drawing-frame \{[^}]*pointer-events:none/); assert.ok(files.reduce((sum, file) => sum + statSync(at(`ui/assets/draw/${file}.webp`)).size, 0) < 45_000);
 });
