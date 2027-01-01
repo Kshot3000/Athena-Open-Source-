@@ -145,7 +145,7 @@ now | is the pollen high today
 now | how bad are allergies today
 chat | what is air pollution
 chat | what's the best time to run a marathon
-chat | is it a good time to buy a house
+quick | is it a good time to buy a house
 now | what's bitcoin at
 now | price of gold
 now | how is the stock market doing

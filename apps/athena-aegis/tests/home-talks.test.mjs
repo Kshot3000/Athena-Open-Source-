@@ -238,3 +238,33 @@ test("a garden from the balcony to the first seeds, and the letter against a par
   for (const line of ["sign a PDF", "10 minute ab workout", "the app is laggy"]) assert.equal(homeTalk(line, [ticket], () => "x"), "", line);
   assert.match(last("my wifi is so slow", "only in the bedroom", "the router is in the basement"), /through the ceiling/);
 });
+
+// HOUSE-FIRST-1
+test("a first house: the price is worked out from pay, savings and debts, and a price named is checked against it", () => {
+  const house = "I want to buy a house", told = [house, "we have 20000 saved", "I make 65000 a year"];
+  assert.match(last(house), /What you earn in a year/); assert.match(last(house, "we have 20000 saved"), /what do you earn in a year/); assert.match(last(...told), /About \*\*\$185,000\*\*[\s\S]*\$1,517[\s\S]*\$5,550 for closing, \$9,500 down, and \$5,000 stays yours/);
+  assert.match(last(...told, "400 a month car payment"), /stays at about \*\*\$185,000/); assert.match(last(...told, "can we afford a 250000 house"), /\$2,080 a month\*\*[\s\S]*no, not with these numbers/); assert.match(last(...told, "what about $150,000"), /yes, that fits/);
+  assert.match(last("how much house can I afford", "we make 120k together", "we have $60,000 saved", "student loans 900 a month"), /\$345,000\*\*[\s\S]*\$2,700/); assert.match(last(house, "I earn 25 an hour", "i have 4000 in savings"), /What's missing is the start[\s\S]*\*\*\$12,500\*\*/); assert.match(last("can I afford a house on 50000 a year"), /How much have you saved/);
+  assert.match(last(house, "my credit score is 640"), /FHA/); assert.match(last(house, "do i need 20 percent down"), /^Not 20 percent/); assert.match(last(house, "should we rent or buy"), /five years or more/); assert.match(last(house, "what do I do first"), /preapproval/);
+  // The price found costs what lenders allow, to the dollar: loan, tax and insurance, and the insurance under 20 percent down.
+  const loan = 185000 - 9450, month = loan * .006 / (1 - 1.006 ** -360) + 185000 * .016 / 12 + loan * .005 / 12; assert.ok(month <= 65000 * .28 / 12 && month > 65000 * .28 / 12 - 45, String(month));
+  for (const line of ["I want to buy a house plant", "get a dog house", "i make 23.50 an hour how much is that a year", "365 divided by 7", "how do I start a fire"]) assert.equal(homeTalk(line, [house], () => "x"), "", line);
+});
+
+// MOM-FORGETS-1
+test("a parent who forgets: what belongs to a doctor, suddenly is today, and a child is somebody else", () => {
+  const mom = "my mom keeps forgetting things";
+  assert.match(last(mom), /what she wanted in the kitchen[\s\S]*belongs to a doctor/); assert.match(last(mom, "she lives alone"), /The stove/); assert.match(last(mom, "I'm worried about her"), /care about her/); assert.match(last(mom, "she doesn't want to go to the doctor"), /mostly it's fear/); assert.match(last(mom, "is it alzheimers"), /nobody can from a few lines/); assert.match(last(mom, "how do i tell her"), /quiet moment/);
+  const dad = "my dad is getting forgetful"; for (const line of ["since yesterday", "it started yesterday", "its only since last night"]) assert.match(last(dad, line), /^Sudden is something else[\s\S]*Call 911 now if\*\* his face/, line); assert.match(last(dad, "he got lost yesterday"), /call his doctor this week[\s\S]*in his pocket/); assert.match(last(dad, "he drives every day"), /Ride along/); assert.match(last("my wife keeps forgetting stuff", "she's 45"), /^At 45 it's seldom/);
+  assert.match(last("my mom is turning 80", "she lives alone", "she keeps forgetting things"), /It's frightening/); assert.equal(last("my son is 8", "he keeps forgetting things"), ""); assert.equal(homeTalk("my son keeps forgetting things", [], () => "x"), ""); assert.doesNotMatch(last("i hit my husband", "what should i do"), /him decision/);
+});
+
+// NEW-CITY-1, CAR-NOISE-1, RAISE-1, and 3 am
+test("new in a city, a noise in the car, a raise, and the middle of the night", () => {
+  const city = "I just moved to a new city", car = "my car makes a weird noise", raise = "I got a raise";
+  assert.match(last(city), /being recognized/); assert.match(last(city, "I don't know anyone"), /seeing the same people/); assert.match(last(city, "I'm kind of shy"), /Then not the party/); assert.match(last(city, "i miss my old friends"), /^Of course you do/); assert.match(last(city, "any tips"), /for this week/);
+  assert.match(last(car), /When\*\* it does that/); assert.match(last(car, "it's a grinding when I brake"), /metal on metal/); assert.match(last(car, "it's a squealing when I brake", "is it safe to drive"), /gently and this week/); assert.match(last(car, "it's a grinding when I brake", "can i drive it to work"), /^No further than/); assert.match(last(car, "it's a squealing when I brake", "how much will it cost"), /\$250 to \$500 an axle/); assert.match(last("my car is making a loud knocking sound", "can i still drive it"), /^No\./); assert.match(last("there's a weird noise coming from my car", "it's like a humming", "left gets louder"), /probably right/);
+  for (const line of ["I got a speeding ticket", "when do babies start talking", "can i drive to chicago in 2 hours", "how do I stop a draft under the door"]) assert.equal(homeTalk(line, [car], () => "x"), "", line);
+  assert.match(last(raise), /^Congratulations/); assert.match(last(raise, "what should I do with the extra money"), /full match at work/); assert.match(last(raise, "it's 300 dollars a month"), /\$3,600 a year/); assert.match(last(raise, "it's 300 dollars a month", "I have 5000 in credit card debt"), /\$210 a month[\s\S]*under 3 years/); assert.match(last(raise, "5 percent"), /\$2,500 a year for every \$50,000/); assert.equal(homeTalk("I didn't get the raise", [], () => "x"), "");
+  assert.match(last("I can't sleep", "it's 3 am"), /worst hour/); assert.match(last("I can't sleep", "it's 3 am", "what should I do"), /tomorrow at ten/); assert.match(last("I can't sleep", "nothing helps"), /^Just this/); assert.equal(homeTalk("I have to work on christmas", ["I can't sleep"], () => "x"), "");
+});
