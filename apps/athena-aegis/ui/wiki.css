@@ -45,7 +45,7 @@
 .wiki-topics img {display:block;width:100%;height:100%;object-fit:cover}
 .wiki-topics span {position:absolute;inset:auto 0 0;padding:calc(30*var(--a-px)) calc(14*var(--a-px)) calc(11*var(--a-px));text-align:start;font-size:var(--a-type);font-weight:600;line-height:1.25;color:#fff;background:linear-gradient(#030a1800,#030a18d9 62%)}
 .wiki .wiki-topics button:is(:hover,:focus-visible) {border-color:#f0d9a6}
-:root[data-motion=running] .wiki-topics button:hover {transform:translateY(-3px)}
+:root[data-motion=running] .wiki-topics {--lift:-3px}.wiki-topics button:hover {transform:translateY(var(--lift,0))}
 .wiki-paper {padding:0 max(4px,calc(50% - calc(390*var(--a-px)))) max(calc(40*var(--a-px)),env(safe-area-inset-bottom));scrollbar-gutter:stable}
 .wiki-paper header {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:calc(12*var(--a-px)) calc(20*var(--a-px));padding:calc(6*var(--a-px)) 0 calc(16*var(--a-px));border-bottom:1px solid #f3e3c03d}
 .wiki-paper h3 {margin:0;flex:1 1 calc(300*var(--a-px));font:500 clamp(calc(28*var(--a-px)),3.6vw,calc(46*var(--a-px)))/1.14 "Cinzel",Georgia,serif;color:#f6e8c8;overflow-wrap:anywhere;text-shadow:0 0 calc(28*var(--a-px)) #9cc8ff52}

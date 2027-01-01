@@ -192,7 +192,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .sites-steps .start-glyph {width:calc(18*var(--a-px));height:calc(18*var(--a-px));background:var(--a-light)}
 .sites-steps li[data-yes] .start-glyph {background:var(--a-gold)}
 .sites-steps li:not(:last-child)::after {content:"";position:absolute;left:calc(8.5*var(--a-px));top:calc(23*var(--a-px));bottom:calc(1*var(--a-px));width:1px;background:var(--a-line-strong)}
-.sites-leg[data-state=running] .sites-steps li:last-child {color:var(--a-ink);animation:oly-passage .4s ease-out}
+.sites-steps.at-work li:last-child {color:var(--a-ink);animation:oly-passage .4s ease-out}
 .sites-leg .shop-made {margin-top:calc(12*var(--a-px))}.sites-leg .shop-made .sites-steps {margin-top:calc(6*var(--a-px))}
 .sites-card {margin-top:calc(22*var(--a-px));padding:calc(20*var(--a-px)) calc(24*var(--a-px));border-radius:var(--a-round-m);border:1px solid var(--a-gold);background:linear-gradient(160deg,#2f2d22e0,#0b1a34f0);box-shadow:0 0 calc(60*var(--a-px)) #c5a66b30}
 .sites-card h4 {color:#ffe9b8;font-size:var(--a-type-lead)}

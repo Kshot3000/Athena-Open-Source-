@@ -22,6 +22,8 @@ test("each reader a question passes is on the list that practises", () => {
   const readers = new Set([...send.matchAll(/\b(parse[A-Z]\w+)\(/g)].map(hit => hit[1]));
   assert.ok(readers.size > 40);
   assert.deepEqual([...readers].filter(name => !new RegExp(`\\b${name}\\b`).test(list)), []);
+  // These read every question too, whatever they are called: unpractised, they made the first one after the start wait half a second more.
+  for (const name of ["asTyped", "figuresTold", "calendarReal", "timerReal", "listReal", "timesReal", "sendsLetter"]) assert.match(list, new RegExp(`\\b${name}\\b`), name);
 });
 
 test("no style hangs the whole screen on something inside it", () => {
@@ -65,5 +67,21 @@ test("what moves without end on the home screen and behind the pages goes in ste
     // The steps count for each part between two keyframes.
     const parts = css.match(new RegExp(`@keyframes ${name} ?\\{((?:[^{}]*\\{[^{}]*\\})+)`))[1].split("}").length - 2;
     assert.equal(Math.round(parts * steps / seconds), perSecond, name);
+  }
+});
+
+// CONTRAST-APART-1: after a long answer every question had the whole chat styled again some 38 times, because one rule for high
+// contrast looked at the style of what a word stands in, and the style of something changes all the time.
+test("a changed style or a new state never has the whole chat styled again", () => {
+  const index = readFileSync(new URL("index.html", ui), "utf8"), plain = /^(?:p|li|ol|ul|span|strong|em|b|code|pre|td|th|tr|table|h[1-4]|\*)(?:::?[a-z-]+(?:\([^)]*\))?)*$/;
+  assert.match(index, /href="\.\/contrast\.css" media="not all"/, "only there when somebody wants it");
+  const split = (text, sign) => { const out = [""]; let deep = 0; for (const each of text) { if ("([".includes(each)) deep++; if (")]".includes(each)) deep--; if (!deep && sign.test(each)) out.push(""); else out[out.length - 1] += each; } return out.map(part => part.trim()).filter(Boolean); };
+  for (const name of readdirSync(ui).filter(file => file.endsWith(".css") && file !== "contrast.css")) {
+    const css = readFileSync(new URL(name, ui), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, rule] of css.matchAll(/([^{}]+)\{/g)) for (const one of rule.trim().startsWith("@") ? [] : split(rule, /,/)) {
+      const parts = split(one.replace(/\s*[>+~]\s*/g, " "), /\s/), last = parts.pop(), before = parts.join(" "), within = /^:is\((.*)\)$/.exec(last), ends = within ? split(within[1], /,/).map(each => split(each, /\s/).at(-1)) : [last];
+      assert.ok(!/\[style/.test(before), `${name}: ${one}`);
+      if (/(?:^|\s|\))(?::root|html|body|#olympus|\.olympus)\[data-(?:motion|state|athena)/.test(` ${before}`)) assert.ok(!ends.some(each => plain.test(each)), `${name}: ${one}`);
+    }
   }
 });

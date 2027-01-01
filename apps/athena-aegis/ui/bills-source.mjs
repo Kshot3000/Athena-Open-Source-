@@ -88,6 +88,11 @@ export function meant(text, list) {
   const all = list.map(bill => ({ bill, own: [...wordsOf(bill.name).map(same), ...(/\binsurance\b/i.test(bill.name) ? ["insuranc"] : [])] })), exact = all.filter(({ own }) => own.length === said.length && said.every(word => own.includes(word))); if (exact.length) return exact.slice(0, 1).map(({ bill }) => bill);
   return all.filter(({ own }) => said.every(word => own.includes(word))).map(({ bill }) => bill);
 }
+/** Whether the words hold any word of a bill's name: without one, `meant` finds nothing in any part of them. */
+export function anyNamed(text, list) {
+  const said = new Set(wordsOf(text).map(same)); if (/\binsurance\b/i.test(text)) said.add("insuranc");
+  return list.some(({ name }) => wordsOf(name).some(word => said.has(same(word))) || said.has("insuranc") && /\binsurance\b/i.test(name));
+}
 
 const SPAN = "(today|tomorrow|this week|next week|(?:in )?the next (?:7|seven) days|this month|next month|soon|now|right now|yet)", THING = "(?:bills?|subscriptions?|payments?)";
 const DUE_ASK = [new RegExp(`^(?:what|which|how many|are there(?: any)?|(?:is|are) any|do i have(?: any)?|have i(?: got)?(?: any)?|any|show me(?: the| my| all)?|tell me(?: the| my| which)?)(?: of my)? (?:other |more |unpaid |open |late |overdue |upcoming )?${THING}(?: that)?(?: (?:do i (?:still )?have(?: to pay)?|are|is|i have|i still have|have i got))?(?: still| coming)?(?: (?:due|up|left|open|unpaid|late|overdue|to pay|to be paid|not paid|coming|upcoming))*(?:,? (?:for |in )?${SPAN})?$`, "i"),

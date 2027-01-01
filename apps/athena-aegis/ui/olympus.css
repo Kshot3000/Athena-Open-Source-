@@ -368,7 +368,7 @@
 .ask-part .act-sign{color:var(--a-light)}
 @media(pointer:coarse){.ask-part button{min-height:var(--a-tap)}}
 #attached-part q{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink-2);quotes:none}
-.message-content ::selection{background:#3f7fd66b;color:#fff}
+.message-content{--pick:#3f7fd66b;--pick-ink:#fff}
 /* The other answers to the same question: "2 of 3" between two arrows. */
 .message-takes{display:inline-flex;align-items:center;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face);font-variant-numeric:tabular-nums;white-space:nowrap}
 .olympus .message-takes .message-action{min-width:max(30px,calc(var(--a-u)*1.9));padding:0;justify-content:center}
