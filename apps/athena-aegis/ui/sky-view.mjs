@@ -3,22 +3,26 @@
  *
  * Shows the sky for one place and moment (sky-math.mjs) in the dome
  * (sky-scene.mjs) and in a plain list that always works, and lets Athena
- * talk through it. Everything is worked out on the device: there is no
- * network call here and no location permission. The place starts as the
- * city of the device's time zone and says so.
+ * talk through it. Everything is worked out on the device, and there is no
+ * location permission. The place starts as the city of the device's time
+ * zone and says so. Only the space station needs the internet: its orbit
+ * changes, so it is fetched through `host.station` when somebody asks for it.
  */
 import { deviceStorage } from "./device-storage.mjs";
-import { SKY_PLACE_KEY, keptSkyPlace, placeNames, admitPlace, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
+import { SKY_PLACE_KEY, keptSkyPlace, placeNames, admitPlace, altAz, clock, dateLabel, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
 import { skyTalk } from "./sky-words.mjs";
 import { createSkyScene, starColor } from "./sky-scene.mjs";
 import { STARS } from "./vendor/sky/sky-data.mjs";
 import { FIRST_DAY, LAST_DAY } from "./solar-source.mjs";
+import { AHEAD, TOO_OLD, long, orbitAge, passLine, passReminder, passWhen, shine, stationAnswer, stationOrbit } from "./station-pass.mjs";
+import { notGot } from "./now-reach.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
 
 export { SKY_PLACE_KEY };
 const MINUTE = 60000, SPAN = 1440, WEEK = 6 * 24 * 60 * MINUTE;
+const STATION = /^(?:the )?(?:iss|(?:international )?space ?station)$/i, PASSING = 20, capital = text => text[0].toUpperCase() + text.slice(1);
 const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
 /** The solar noon before a moment, so a day on the bar runs noon to noon
  * with the night in the middle. */
@@ -90,15 +94,15 @@ export function createSky(root, host) {
   const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["canvas", "labels", "form", "find", "names", "status", "place", "placeform", "city", "cities", "list", "events", "detail", "caption", "line", "time", "track", "stamp", "date", "light", "up", "soon", "now", "play", "figures", "tour", "back", "close", "facing"].map(name => [name, $(name)]));
   const now = host.now ?? (() => new Date());
-  let place = null, date = null, why = "now", sky = null, selected = null, start = null, scene = null, pending = null, touring = false, tour = 0, near = 0, playing = 0, figures = true, following = false, visiting = false, timer = 0, settle = 0;
+  let place = null, date = null, why = "now", sky = null, selected = null, start = null, scene = null, pending = null, touring = false, tour = 0, near = 0, playing = 0, figures = true, following = false, visiting = false, timer = 0, settle = 0, station = null, asked = 0;
 
-  ui.names.replaceChildren(...["Moon", "Venus", "Mars", "Jupiter", "Saturn", "Orion", "Ursa Major", "Cassiopeia", "Scorpius", "Lyra", "Cygnus", "Sirius", "Vega", "Polaris"].map(name => { const o = make("option"); o.value = name; return o; }));
+  ui.names.replaceChildren(...["Moon", "Venus", "Mars", "Jupiter", "Saturn", "Orion", "Ursa Major", "Cassiopeia", "Scorpius", "Lyra", "Cygnus", "Sirius", "Vega", "Polaris", ...(host.station ? ["Space station"] : [])].map(name => { const o = make("option"); o.value = name; return o; }));
 
   const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
   const loadPlace = () => keptSkyPlace(deviceStorage);
   function openScene() {
     pending ??= takeBack(ui.canvas).then(() => createSkyScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: target => { select(target, { byOwner: true }); }, onLook: ({ facing }) => { if (ui.facing.textContent !== `Facing ${facing}`) ui.facing.textContent = `Facing ${facing}`; } }))
-      .then(made => { scene = made; panels(); scene.setFigures(figures); if (sky) { scene.setSky(sky); if (selected) scene.focus(selected, { instant: true, near }); else aim({ instant: true }); } wake(); return made; })
+      .then(made => { scene = made; panels(); scene.setFigures(figures); if (sky) { scene.setSky(sky); trackOf(); if (station) aimAt(station.answer?.pass, { instant: true }); else if (selected) scene.focus(selected, { instant: true, near }); else aim({ instant: true }); } wake(); return made; })
       .catch(() => { root.dataset.scene = "off"; });
     return pending;
   }
@@ -106,7 +110,7 @@ export function createSky(root, host) {
   /** Tells the scene what the buttons and cards cover. */
   function panels() {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar");
-    const left = side.offsetWidth + 18, right = selected ? beside(root, ui.detail) + 18 : 0; root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
+    const left = side.offsetWidth + 18, right = selected || station ? beside(root, ui.detail) + 18 : 0; root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
     // Her words stand in the free part too, and the scene keeps clear of them.
     const low = ui.caption.hidden ? foot : ui.caption; scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: ui.caption.hidden ? 0 : Math.max(0, Math.min(ui.canvas.clientHeight - ui.caption.offsetTop, ui.canvas.clientHeight / 2)) });
   }
@@ -117,6 +121,8 @@ export function createSky(root, host) {
   function step(at) {
     if (!playing) { lastStep = 0; return false; }
     const gone = lastStep ? Math.min(100, at - lastStep) : 0; lastStep = at;
+    // The station crosses the sky in minutes, so it is followed at its own pace.
+    if (playing === 2) { const end = station?.answer?.pass?.end.date; if (!end || date >= end) { stopPlaying(); return false; } setDate(new Date(Math.min(end, date.getTime() + gone * PASSING)), { quick: true }); return true; }
     // A minute of real time is one whole day.
     setDate(new Date(date.getTime() + gone * SPAN), { quick: true });
     return true;
@@ -167,15 +173,17 @@ export function createSky(root, host) {
   const renderEvents = () => { listed = false; if (!ui.events.hidden) drawEvents(); };
   function drawEvents() {
     if (listed) return; listed = true;
-    ui.events.replaceChildren(...comingUp(now(), place).slice(0, 5).map(event => {
+    const way = [];
+    if (host.station) { const row = make("li"), pick = button("", () => void openStation({ ask: "station" })), words = make("span"), next = station?.answer?.passes[0]; pick.className = "pulse-story"; words.append(make("strong", "", "Space station"), make("small", "", next ? capital(passWhen(next.start.date, place, now()).replace(/^on /, "")) : "When it passes over you")); pick.append(words); row.append(pick); way.push(row); }
+    ui.events.replaceChildren(...way, ...comingUp(now(), place).slice(0, 5).map(event => {
       const row = make("li"), pick = button("", () => showEvent(event)); pick.className = "pulse-story";
       const words = make("span"); words.append(make("strong", "", event.title), make("small", "", whenLabel(event.date, place, now()))); pick.append(words); row.append(pick); return row;
     }));
   }
   let event = null;
   function renderDetail() {
-    ui.detail.hidden = !selected; ui.back.hidden = !selected;
-    panels(); if (!selected) return;
+    ui.detail.hidden = !selected && !station; ui.back.hidden = ui.detail.hidden;
+    panels(); if (station) return renderStation(); if (!selected) return;
     const target = selected, { at, rise, lines } = facts(target, sky, now()), lore = LORE[target.code], parts = [make("h3", "", event ? event.title : target.name)];
     if (event) parts.push(make("p", "", eventText(event, place, now())));
     const where = at.alt < 0 ? "Below the horizon at this time" : `${whereText(at)}`;
@@ -193,6 +201,75 @@ export function createSky(root, host) {
     actions.append(button("Ask Athena about this", () => { close(); host.draft(`Tell me about ${target.kind === "moon" ? "the Moon" : target.kind === "constellation" ? `the constellation ${target.name}` : target.kind === "star" ? `the star ${target.name}` : target.name}`); }));
     parts.push(actions); ui.detail.replaceChildren(...parts);
   }
+
+  // --- STATION-PASS-1: the space station. What is known of it stands in `station`:
+  // { request, state: "ask"|"loading"|"lost"|"told", words, orbit, answer }.
+  /** Its way over the sky with the times at both ends, or none. */
+  function trackOf() { const path = station?.answer?.pass?.path; scene?.setTrack(path?.map((at, i) => ({ ...at, ...(i === 0 || i === path.length - 1 ? { time: clock(at.date, place) } : {}) })) ?? null); }
+  /** Looks at the middle of its way, so most of it is in the picture. */
+  function aimAt(pass, options) {
+    if (!pass) return aim(options); const sum = [0, 0, 0]; for (const { dir } of pass.path) dir.forEach((n, k) => { sum[k] += n; });
+    const { alt, az } = altAz(sum); scene?.lookAt(az, Math.min(58, Math.max(26, alt)), options);
+  }
+  function renderStation() {
+    const parts = [make("h3", "", "Space station")], { state, answer, orbit, words } = station, actions = make("div", "pulse-actions"), pass = answer?.pass;
+    if (state === "ask") { parts.push(make("p", "", "Its path changes, so it comes from the internet, from CelesTrak. Your place is not sent.")); actions.append(button("Look it up", () => void findStation())); }
+    else if (state === "loading") parts.push(make("p", "", "Finding its path…"));
+    else if (state === "lost") { parts.push(make("p", "", words)); actions.append(button("Try again", () => void findStation())); }
+    else if (!pass) parts.push(make("p", "", answer.text.split("\n\n")[0]));
+    else {
+      parts.push(make("p", "sky-where", capital(passWhen(pass.start.date, place, now()))), make("p", "sky-lore", `You can see it for ${long(pass)}, ${shine(pass)}.`));
+      const table = make("dl", "sky-facts"), spot = at => `${clock(at.date, place)}, ${whereText(at)}`;
+      for (const [name, value] of [["Starts", spot(pass.start)], ...([pass.start, pass.end].some(at => Math.abs(at.date - pass.top.date) < 20_000) ? [] : [["Highest", spot(pass.top)]]), [pass.fades ? "Fades out" : "Ends", spot(pass.end)]]) table.append(make("dt", "", name), make("dd", "", value));
+      parts.push(table); actions.append(button("Watch it pass", () => { endTour(); watchPass(); }));
+      const due = passReminder(pass, place, now()), draft = due ? reminderDraft(due.text, due.due, now()) : "";
+      if (draft) actions.append(button("Remind me", () => { close(); host.draft(draft); }));
+    }
+    if (actions.childElementCount) parts.push(actions);
+    const others = answer?.passes.filter(each => each !== pass).slice(0, 6) ?? [];
+    if (others.length) { const list = make("ul", "sky-passes"); list.append(...others.map(each => { const row = make("li"); row.append(button(passLine(each, place, now()), () => { endTour(); choosePass(each); })); return row; })); parts.push(make("h4", "", "Other times"), list); }
+    if (orbit) parts.push(make("p", "sky-note", `From CelesTrak's orbit of ${dateLabel(orbit.epoch, place)}, for the next ${AHEAD} days. Clouds are not known here.`));
+    ui.detail.replaceChildren(...parts);
+  }
+  function choosePass(pass) { stopPlaying(); following = false; why = "picked"; station = { ...station, answer: { ...station.answer, pass } }; setDate(pass.top.date); trackOf(); aimAt(pass); ui.detail.scrollTop = 0; }
+  /** Plays the pass from its first light to its last, twenty times as fast. */
+  function watchPass() { const pass = station?.answer?.pass; if (!pass) return; following = false; why = "picked"; setDate(host.motion() ? pass.start.date : pass.top.date); aimAt(pass); if (host.motion()) { playing = 2; wake(); } renderBar(); }
+  /** The place that was asked about, else the owner's: the one kept here, the one kept for the weather, the city of the time zone. */
+  async function stationPlace(request) {
+    if (request.town) return findPlace(request.town, zone()) ?? host.station.place(request.town);
+    const kept = place && !visiting && !place.guess ? place : loadPlace(); return kept.guess ? host.station.home() ?? kept : kept;
+  }
+  /** The answer without a page: { text, pass, place, ... }. It throws in words for the owner. */
+  async function askStation(request) {
+    const [read, where] = await Promise.all([host.station.orbit(), stationPlace(request)]), orbit = stationOrbit(read.text), when = now();
+    if (orbitAge(orbit, when) > TOO_OLD) throw new Error(`The newest orbit I have is from ${dateLabel(orbit.epoch, where)}, and that is too old to tell when it comes. It needs the internet for a new one.`);
+    const answer = stationAnswer(request, orbit, where, when);
+    return { ...answer, orbit, reminder: ahead => answer.pass && passReminder(answer.pass, where, now(), ahead) };
+  }
+  const lostWords = error => { const text = String(error?.message ?? error).replace(/^Error: /, ""); return /^(?:The newest orbit|I could not find a place)/.test(text) ? text : notGot(error); };
+  async function findStation({ aloud = false, talk = false, done = null } = {}) {
+    const mine = ++asked, { request } = station; station = { request, state: "loading" }; renderDetail();
+    let answer = null, words = ""; try { answer = await askStation(request); } catch (error) { words = lostWords(error); }
+    done?.(answer ?? { text: words, pass: null });
+    // Somebody who went on to something else is not pulled back.
+    if (mine !== asked || !root.open || !station) return;
+    if (!answer) { station = { request, state: "lost", words }; renderDetail(); return; }
+    visiting = true; usePlace(answer.place, { save: false });
+    station = { request, state: "told", orbit: answer.orbit, answer }; renderEvents();
+    following = false; why = "later"; setDate(answer.pass ? answer.pass.top.date : bestTime(now(), place).date); trackOf(); aimAt(answer.pass, { instant: !host.motion() });
+    if (!talk) return;
+    if (answer.pass && host.motion()) watchPass();
+    const turn = ++tour; touring = true; caption(answer.said); renderBar();
+    const spoken = aloud ? await host.speak(answer.said) : "silent"; if (spoken === "silent" && turn === tour) await host.wait(readingTime(answer.said)); if (turn === tour) { touring = false; caption(""); renderBar(); }
+  }
+  /** Opens its card and looks it up, or asks first where the owner wants to be asked. @returns what she says meanwhile */
+  function openStation(request, { aloud = false, talk = false, done = null } = {}) {
+    endTour(); stopPlaying(); selected = null; event = null; near = 0; scene?.setTrack(null); root.removeAttribute("data-lost");
+    station = { request, state: host.station.allowed() ? "loading" : "ask" }; renderWords();
+    if (station.state === "ask") return "I opened Night sky. Press Look it up there, and I'll get the space station's path.";
+    void findStation({ aloud, talk, done }); return "Finding the space station's path…";
+  }
+
   function renderBar() {
     ui.play.textContent = playing ? "Pause" : "Run the night"; ui.play.setAttribute("aria-pressed", String(!!playing));
     ui.figures.setAttribute("aria-pressed", String(figures));
@@ -204,6 +281,7 @@ export function createSky(root, host) {
   function closer(level) { near = level; scene?.focus(selected, { instant: !host.motion(), near }); renderDetail(); }
   function select(target, { byOwner = false, for: shown = null, near: close = false } = {}) {
     if (byOwner) endTour();
+    if (station) { asked++; station = null; if (playing === 2) stopPlaying(); scene?.setTrack(null); }
     selected = target; event = shown; near = Number(close && Boolean(target?.id.startsWith("body:")) && sky.at(target).alt > 0); panels(); root.removeAttribute("data-lost");
     if (target && sky.at(target).alt < 0) scene?.lookAt(sky.at(target).az, 28); else scene?.focus(target, { instant: !host.motion(), near });
     for (const node of ui.list.querySelectorAll("button")) { const on = node.dataset.target === target?.id; node.setAttribute("aria-pressed", String(on)); if (on) node.scrollIntoView({ block: "nearest" }); }
@@ -248,10 +326,16 @@ export function createSky(root, host) {
   }
   /** Open on a request from parseSkyRequest; returns the words that stay
    * in the conversation. */
-  function open(request = { target: null }, { aloud = host.autoSpeak(), tell: talk = false } = {}) {
+  function open(request = { target: null }, { aloud = host.autoSpeak(), tell: talk = false, done = null } = {}) {
     if (!ui.cities.childElementCount) ui.cities.replaceChildren(...placeNames().map(name => { const o = make("option"); o.value = name; return o; }));
     if (!root.open) root.showModal();
     endTour(); playing = 0;
+    if (request.ask === "station") {
+      if (!place || visiting) { usePlace(loadPlace(), { save: false }); visiting = false; } else renderEvents();
+      const best = bestTime(now(), place); why = best.why; following = why === "now"; station = null; selected = null; event = null; near = 0; listing(false); setDate(best.date); openScene(); wake(); tick(); aim();
+      return openStation(request, { aloud, talk, done });
+    }
+    if (station) { asked++; station = null; scene?.setTrack(null); }
     // A place that was only asked about is not kept as the owner's own.
     if (request.place) usePlace(request.place, { save: false }); else if (!place || visiting) usePlace(loadPlace(), { save: false }); else renderEvents();
     visiting = Boolean(request.place);
@@ -270,7 +354,8 @@ export function createSky(root, host) {
   function close() { if (root.open) root.close(); }
 
   ui.form.addEventListener("submit", e => {
-    e.preventDefault(); const target = findTarget(ui.find.value);
+    e.preventDefault(); if (host.station && STATION.test(ui.find.value.trim())) { ui.find.value = ""; ui.find.blur(); void openStation({ ask: "station" }); return; }
+    const target = findTarget(ui.find.value);
     if (!target) { root.dataset.lost = ""; ui.status.textContent = `I do not know "${ui.find.value.slice(0, 40)}". Try a planet, a bright star or a constellation.`; return; }
     ui.find.value = ""; ui.find.blur(); select(target, { byOwner: true });
   });
@@ -278,6 +363,8 @@ export function createSky(root, host) {
     e.preventDefault(); const next = findPlace(ui.city.value, zone());
     if (!next) { root.dataset.lost = ""; ui.status.textContent = "Type a large city near you, or coordinates like 41.9, -87.6."; return; }
     endTour(); usePlace(next); visiting = false; ui.placeform.closest("details").open = false;
+    // With the station out, its passes over the new place are what is wanted.
+    if (station && station.state !== "ask") { void openStation({ ask: "station" }); return; }
     const best = bestTime(now(), place); why = best.why; following = why === "now"; setDate(best.date); select(null); aim();
   });
   function listing(soon) { ui.up.setAttribute("aria-pressed", String(!soon)); ui.soon.setAttribute("aria-pressed", String(soon)); ui.list.hidden = soon; ui.events.hidden = !soon; if (soon) drawEvents(); }
@@ -290,18 +377,18 @@ export function createSky(root, host) {
   ui.time.max = String(SPAN - 1);
   ui.time.addEventListener("input", () => { endTour(); stopPlaying(); following = false; why = "picked"; setDate(new Date(start.getTime() + Number(ui.time.value) * MINUTE), { quick: true }); });
   ui.now.addEventListener("click", () => { endTour(); stopPlaying(); following = true; why = "now"; setDate(now()); });
-  ui.play.addEventListener("click", () => { endTour(); following = false; why = "picked"; playing = playing ? 0 : 1; renderBar(); });
+  ui.play.addEventListener("click", () => { endTour(); following = false; why = "picked"; playing = playing ? 0 : 1; renderBar(); wake(); });
   ui.figures.addEventListener("click", () => { figures = !figures; scene?.setFigures(figures); renderBar(); });
   ui.tour.addEventListener("click", () => touring ? endTour() : void startTour({ aloud: true }));
   ui.back.addEventListener("click", () => select(null, { byOwner: true }));
   addEventListener("resize", panels);
   ui.close.addEventListener("click", close);
-  root.addEventListener("cancel", e => { if (near) { e.preventDefault(); endTour(); closer(near - 1); } else if (selected || touring) { e.preventDefault(); select(null, { byOwner: true }); } });
+  root.addEventListener("cancel", e => { if (near) { e.preventDefault(); endTour(); closer(near - 1); } else if (selected || station || touring) { e.preventDefault(); select(null, { byOwner: true }); } });
   root.addEventListener("keydown", e => {
     const by = { ArrowLeft: -12, ArrowRight: 12 }[e.key];
     if (by && !/^(?:INPUT|TEXTAREA)$/.test(e.target.tagName)) { scene?.turnBy(by); e.preventDefault(); }
   });
   root.addEventListener("close", () => { endTour(); playing = 0; clearInterval(timer); clearTimeout(settle); scene?.stop(); });
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
-  return Object.freeze({ open, close, forgetPlace() { place = null; }, home: () => visiting || !place ? loadPlace() : place, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
+  return Object.freeze({ open, close, station: askStation, lostWords, forgetPlace() { place = null; }, home: () => visiting || !place ? loadPlace() : place, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
 }
