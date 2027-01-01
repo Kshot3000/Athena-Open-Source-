@@ -36,6 +36,10 @@ const TALKS = {
   // RUN-UP-1: asked politely, in a hurry, or for a thing to be read out.
   polite: [["i was wondering if you could set a timer for 10 minutes", /^Your timer is set: 10 minutes/], ["do me a favor and add milk to my shopping list", "I put milk on your shopping list."], ["um, can you remind me to, uh, call the dentist tomorrow at nine", /^I will remind you tomorrow at 9:00 am: call the dentist/],
     ["read this text to me: the cat sat on the mat", "the cat sat on the mat"], ["play tic tac toe", /^I don't have that game/], ["make a pie chart of rent 1200 food 500 gas 150", /rent \[1200\]/], ["could you maybe make it a bar chart", /^Here are your numbers as a chart/], ["put a date on a photo", /^I can't write on a photo itself/]],
+  // SAID-AT-ONCE-1: what one sentence tells stands in its own place on the page.
+  once: [["make an invoice for 300 dollars to bob for mowing the lawn", "Here is the invoice for Bob, $300.00 in all. Check it, then save it as a PDF."], ["make a receipt for 50 dollars from tom for a used bike", /^Here it is for Tom, \$50\.00\. It is an invoice that says it was paid today/],
+    ["make a birthday card for my sister anna who loves gardening", /^Here is your card/], look(() => document.querySelector('#cards [data-gc="words"]').value.split("\n").at(-1), "And may your new year have plenty of time for gardening in it."), ["make a get well card for uncle joe who broke his leg", /They are general ones/],
+    ["my dog is lost, make a poster. he is a black poodle named rex, call emma 555-0142", /^Here it is, with what you told me/], ["make me a resume, my name is john smith and i worked at target for 3 years", /John Smith[^]*Target, 3 years/], ["i was a cashier", /^On your resume now: Cashier at Target/]],
   painting: [pc, ["make a picture of a boat on the sea", /./], { paint: 1 }, ["make it more purple", /./], { paint: 2 }, ["make it wide", /./], { paint: 3 }, ["add a small boat", /./], { paint: 4 }, ["save it", /^I'm saving “/], saved(/\.png$/)],
 };
 const calls = [], painted = [];

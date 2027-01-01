@@ -17,6 +17,7 @@ const REST = [
   ["photos", /^(?:with|from|using|out of|of) (?:(?:all|some|a few|a couple) (?:of )?)?(?:(?:my|our|your|the|this|these|that|a|own|family|vacation|holiday) )*(?:photos?|pictures?|pics?|images?)(?: (?:on it|in it|on top|on every page|on each page|for each month|for every month))?(?=$|[ ,])/i],
   ["days", /^(?:with|and|showing|including) (?:(?:all|the|my|our|family|us|public|federal|some|everyone's|everybody's) )*(?:birthdays?|holidays?|events?|appointments?|important days|anniversar(?:y|ies))(?: (?:on it|in it|marked|filled in))?(?=$|[ ,])/i],
   ["squares", /^(?:with (?:big|large|empty|blank|wide) (?:squares|boxes|spaces)|with (?:room|space|a lot of space|lots of space|lots of room|plenty of room) (?:to write|for (?:notes|writing))(?: (?:in|on))?|(?:that )?(?:i|we) can write (?:on|in)|to write (?:on|in))(?=$|[ ,])/i],
+  ["print", /^with (?:(?:my|our|all|the|everyone'?s?|family|kids'?|children'?s|friends'?|of|and|family's)[ ,]+){0,5}birthdays(?: (?:on|in) it)?(?=$|[ ,])/i],
   ["year", /^(?:(?:all )?on (?:one|a single|1) (?:page|sheet)|at a glance)(?=$|[ ,])/i],
   ["print", /^(?:(?:that )?(?:i|we) can |to |for |and |so (?:i|we) can )(?:print(?:ing)?(?: it)?(?: out)?|save(?: it)?|hang(?:ing)?(?: it)?(?: up)?|put(?: it)?(?: up)?)(?: (?:on|in) (?:the|my|our) (?:wall|fridge|kitchen|office|room|door|refrigerator))?(?=$|[ ,])/i],
   ["print", /^(?:for|on|to) (?:the |my |our )?(?:wall|fridge|kitchen|office|desk|family|refrigerator|home|house|classroom)(?=$|[ ,])/i],

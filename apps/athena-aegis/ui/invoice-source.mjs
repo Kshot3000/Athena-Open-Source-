@@ -6,6 +6,7 @@
 import { LIMITS } from "./invoice-store.mjs";
 import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
 import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";
+import { isSomebody, properName } from "./proper.mjs";
 import { numberOf } from "./track-words.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
@@ -13,6 +14,8 @@ const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|right now|real qu
 const WISH = "(?:(?:can|could|would|will) (?:you|we|i)(?: please)?(?: help me)?(?: to)? |(?:i|we)(?:'d like| would like| want| need| have| wanna)(?: you)? to |help me (?:to )?|let's |let me |please )?";
 const NOUN = "(?:invoice|bill|estimate|price quote|quote|quotation)", LOOKS = "(?:(?:new|quick|simple|professional|proper|nice|short|another|blank|empty) ){0,2}";
 const MAKE = new RegExp(`^(?:${WISH}(?:make|create|write up|draw up|write|draft|prepare|start|do|generate|put together|type up|begin)(?: (?:me|us|up))?|(?:i|we)(?:'d like| would like| want| need)|give me) (?:a |an |my |the |another )?${LOOKS}(?<noun>${NOUN})(?<rest>(?:[ :,]).*)?$`, "i");
+/** RECEIPT-1: an invoice that says "Paid on …" is a receipt. */
+const RECEIPT = new RegExp(`^(?:${WISH}(?:make|create|write up|write out|write|prepare|do|generate|type up)(?: (?:me|us|up))?|(?:i|we)(?:'d like to (?:make|write)| need to (?:make|write|give)| need)) (?:(?<to>(?!me\\b|us\\b|an? )[^\\d$€£,]{1,40}?) )?(?:a |an |the )?${LOOKS}(?:(?<about>rent|payment|deposit|cash|sales|donation) )?receipt(?<rest>(?:[ :,]).*)?$`, "i");
 const SEND = new RegExp(`^${WISH}(?:send|give|write|make) (?<to>(?!me\\b|us\\b|it\\b|this\\b|that\\b|the\\b|up\\b|out\\b|an? )[^\\d$€£,]{1,60}?) (?:a |an |another )${LOOKS}(?<noun>${NOUN})(?<rest>(?:[ :,]).*)?$`, "i");
 const VERB = new RegExp(`^${WISH}(?<noun>invoice|bill)(?: to)? (?<to>(?!me\\b|us\\b|it\\b|this\\b|that\\b|them\\b|number\\b|no\\b|for\\b)[^\\d$€£:]{1,60}?)(?<rest>(?: for |, ?(?=\\d|[$€£])|: ?| (?=[$€£\\d])).+)$`, "i");
 const PAGE = /^(?:(?:open|show(?: me)?|start|go to|pull up|use)(?: the| your| my| a| an)? )?(?:invoice|estimate|invoicing) (?:maker|builder|page|tool|creator|editor|generator)$|^\/invoice$/i;
@@ -22,7 +25,7 @@ const PAID = [
   /^(?:mark|set) (?:the )?invoice (?:number |no\.? ?|#)?(?<number>[\w-]*\d[\w-]*) (?:as |to )?paid$/i, /^invoice (?:number |no\.? ?|#)?(?<number>[\w-]*\d[\w-]*) (?:is|was|has been|got) paid$/i,
   /^(?:mark|set) (?<to>.{1,60}?)(?:'s?)? (?:invoice|bill) (?:as |to )?paid$/i, /^(?:mark|set) the invoice (?:for|to|of) (?<to>.{1,60}?) (?:as |to )?paid$/i, /^(?<to>.{1,60}?) (?:has |have |just |finally )*paid (?:his|her|their|the|its|my) (?:invoice|bill)$/i,
 ];
-const FILE = /^ (?:(?:in|as) )?(?:a |an )?(?:pdf|document)(?: (?:document|file))?$/i, WORK = /^(?:some |the |my )?\p{Ll}+ing\b/u, PEOPLE = /^(?:my|our|a|an|the) (?:clients?|customers?|neighbou?rs?|friends?|boss|company|business|records?|job|work|landlord|tenants?|student|students)$/i;
+const FILE = /^ (?:(?:in|as) )?(?:a |an )?(?:pdf|document)(?: (?:document|file))?$/i, WORK = /^(?:some |the |my )?(?:\p{Ll}+ ){0,2}\p{Ll}+ing\b/u, PEOPLE = /^(?:my|our|a|an|the) (?:clients?|customers?|neighbou?rs?|friends?|boss|company|business|records?|job|work|landlord|tenants?|student|students)$/i;
 
 /** "Make an invoice", with or without a name, in the app's other languages. */
 const TONGUES = [
@@ -43,19 +46,25 @@ const FORMS = [
   ["count", new RegExp(`^(?<cash>${CASH})(?<per>${PER}) (?:for|x|times) (?<many>half an|${FIGURE}|an?) (?<what>.+)$`, "i")],
   ["sum", new RegExp(`^(?<cash>${CASH}) (?:for|of) (?<what>.+)$`, "i")],
   ["count", new RegExp(`^(?<name>\\D+?)(?:,| for|:)? (?<many>half an|${FIGURE}|an?) (?<what>${UNIT}) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "i")],
+  ["count", new RegExp(`^(?<name>\\D+?)(?:,|:) (?<many>${FIGURE}) (?<what>\\p{L}+s) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "iu")],
+  ["sum", new RegExp(`^(?<cash>\\d[\\d.,]*) for (?<what>\\D+)$`, "i")],
   ["sum", new RegExp(`^(?<what>.+?)(?:,|:| -)?(?: (?:for|at|is|was|costs?))? (?<cash>${CASH})(?<per>${PER})?$`, "i")],
+  ["sum", /^(?<what>\D*(?<!\b(?:room|number|no\.?|apartment|apt|unit|suite|lot|model|building|order|job|route|highway|the|in|of|on|for))),? (?<cash>(?!(?:19|20)\d\d$)\d[\d,]*\d(?:\.\d\d)?)$/i],
   ["sum", new RegExp(`^(?:for |at )?(?<cash>${CASH})$`, "i")],
   ["sum", new RegExp(`^(?<cash>${CASH}) (?!(?:each|per|an?|off|in|more|less|deposit)\\b)(?<what>\\D+)$`, "i")],
 ];
 const HAS_CASH = new RegExp(CASH, "i"), capital = text => text.charAt(0).toUpperCase() + text.slice(1), tidy = text => capital(text.replace(/^(?:some|the|of) /i, "").replace(/[\s,;:]+$/, "").trim());
 const figure = said => { const bare = said.replace(/[$€£]|dollars?|bucks|euros?|quid|pounds?/gi, "").trim(), value = /^half an$/i.test(bare) ? .5 : /^an?$/i.test(bare) ? 1 : numberOf(bare); return Number.isFinite(value) && value > 0 && value < 1e9 ? String(Math.round(value * 1e4) / 1e4) : ""; };
 /** One part of the work as a line of the invoice, or null when it says no price in a way that is known. */
-function lineOf(said) {
+function lineOf(text) {
+  const said = text.replace(/^an? (?=[$€£]|\d)/i, ""), down = said !== text && new RegExp(`^(${CASH}) (deposit|down payment)$`, "i").exec(said); if (down) return { what: tidy(down[2]), many: "", each: figure(down[1]) };
   for (const [kind, form] of FORMS) {
     const got = form.exec(said)?.groups; if (!got) continue; const each = figure(got.cash); if (!each) continue;
     if (kind === "sum") return { what: tidy(got.what ?? ""), many: "", each };
     // "3 hours of gardening for $120" is a price for all of it.
     if (got.how === "for" && !got.per) return HAS_CASH.test(got.cash) ? { what: tidy(/^an?$/i.test(got.many) ? got.what : `${got.many} ${got.what}`), many: "", each } : null;
+    // "Dog walking, 5 walks at $20": what is counted is how it is counted.
+    if (got.name && !new RegExp(`^(?:${UNIT})$`, "i").test(got.what)) return { what: `${tidy(got.name)}, per ${got.what.toLowerCase().replace(/(?<=x|ch|sh|ss)es$|s$/, "")}`, many: figure(got.many), each };
     const timed = new RegExp(`^(${UNIT})(?: (?:of )?(.+))?$`, "i").exec(got.what), many = figure(got.many); if (!many) continue;
     return { what: timed ? `${tidy(got.name ?? timed[2] ?? "Work")}, per ${{ h: "hour", d: "day", w: "week", m: "month", n: "night" }[timed[1][0].toLowerCase()]}` : tidy(got.what), many, each };
   }
@@ -64,21 +73,31 @@ function lineOf(said) {
 /** Everything after the name. Nothing said is lost: what is not understood goes in as it was said. */
 export function readWork(said) {
   const parts = said.split(/(,? and |, (?:and )?| plus |; ?)/), whole = []; let open = "";
-  for (let at = 0; at < parts.length; at += 2) { open += parts[at]; if (HAS_CASH.test(open) || new RegExp(` (?:at|@) ${FIGURE}(?:${PER})?$`, "i").test(open)) { whole.push(open); open = ""; } else open += parts[at + 1] ?? ""; }
+  for (let at = 0; at < parts.length; at += 2) { open += parts[at]; if (HAS_CASH.test(open) || new RegExp(` (?:at|@) ${FIGURE}(?:${PER})?$|^\\d[\\d.,]* for \\D+$`, "i").test(open)) { whole.push(open); open = ""; } else open += parts[at + 1] ?? ""; }
   if (open) { if (whole.length && !/^\S+ing\b/.test(open)) whole[whole.length - 1] += (parts.length > 1 ? parts.at(-2) : " ") + open; else whole.push(open); }
   return whole.map(part => part.trim()).filter(Boolean).slice(0, LIMITS.lines).map(part => lineOf(part) ?? { what: tidy(part).slice(0, LIMITS.line), many: "", each: "" });
 }
 /** "Two dollars and fifty cents" is $2.50. */
 const COINS = new RegExp(`(${FIGURE}) (dollars?|bucks|euros?|pounds?)(?: and)? (${FIGURE}) (?:cents?|pence)`, "gi");
 const signIn = said => /€|\beuros?\b/i.test(said) ? "€" : /£|\bquid\b|\bpounds\b(?! of)/i.test(said) ? "£" : /\$|\bdollars?\b|\bbucks\b/i.test(said) ? "$" : "";
-const nameOf = said => { const name = said.trim().replace(/^(?:my|our) (?:client|customer|neighbou?r|friend|landlord|tenant|student) (?=\S)/i, "").replace(/[,:]$/, ""); return !name || PEOPLE.test(name) || /^(?:him|her|them|someone|somebody|me|myself|us)$/i.test(name) ? "" : capital(name).slice(0, LIMITS.line); };
-const WHERE = new RegExp(`^(?<to>[^\\d$€£:]{1,60}?)(?:(?: for|,|:) | (?=(?:at |of )?${CASH})| (?=\\d))(?<work>.+)$`, "i"), BEGINS = new RegExp(`^(?:${CASH}|(?:half an|${FIGURE}|an?) \\S+ .*\\b(?:at|for|@) )`, "i");
-/** What follows "an invoice": for whom, and for what. */
+const nameOf = said => { const name = said.trim().replace(/^(?:my|our) (?:client|customer|neighbou?r|friend|landlord|tenant|student) (?=\S)/i, "").replace(/[,:]$/, ""); return !name || PEOPLE.test(name) || /^(?:him|her|them|someone|somebody|me|myself|us|an?)$/i.test(name) ? "" : capital(properName(name)).slice(0, LIMITS.line); };
+const WHERE = new RegExp(`^(?<to>[^\\d$€£:]{1,60}?)(?:(?: for|,|:) | (?=(?:at |of )?${CASH})| (?=\\d))(?<work>.+)$`, "i"), BEGINS = new RegExp(`^(?:(?:an? )?${CASH}|(?:half an|${FIGURE}|an?) \\S+ .*\\b(?:at|for|@) )`, "i");
+/** INVOICE-WHO-1: whom it is for may stand anywhere: "for $300 to Bob for mowing", "for painting, $600, for the Millers", "a $200 deposit from Linda". */
+const WHO = "(?<to>[^\\d$€£,:]{1,50}?)";
+const PARTY = [new RegExp(`^(?<before>(?: for| of|:)? ?(?:an? )?${CASH}(?:${PER})?) (?:to|from) ${WHO}(?<after>(?:,| for | on ).*)?$`, "i"), new RegExp(`^(?<before>(?: for| of|:)? ?${CASH}) for ${WHO}(?<after>(?:,| for ).+)$`, "i"), new RegExp(`^(?<before>.+?),? (?:for|to|from) ${WHO}(?<after>,.+)?$`, "i"), new RegExp(`^(?<before>.+),? (?:for|to|from) ${WHO}$`, "i")];
 function readRest(rest) {
+  for (const [at, form] of PARTY.entries()) {
+    const { before, to, after = "" } = form.exec(rest ?? "")?.groups ?? {}; if (!to || WORK.test(to) && !isSomebody(to) || at && !isSomebody(to) || !/\p{L}/u.test(before.replace(/^ (?:for|to|of)/, "")) && !HAS_CASH.test(before)) continue;
+    const left = `${before.replace(/,$/, "")}${after}`; if (HAS_CASH.test(left) || new RegExp(` (?:at|@) ${FIGURE}`, "i").test(left)) { const found = readPlain(left); if (found && !isSomebody(found.to)) return { to, work: found.to ? left.trim().replace(/^(?:for|of) /i, "") : found.work }; }
+  }
+  return readPlain(rest);
+}
+/** What follows "an invoice": for whom, and for what. */
+function readPlain(rest) {
   if (!rest || FILE.test(rest)) return {};
   const said = /^(?: (?:for|to)|[:,]| (?=[$€£\d])| (?=of ))\s*(.+)$/i.exec(rest)?.[1].replace(/^of /i, "").replace(/^for /i, ""); if (!said) return null;
   if (BEGINS.test(said) || WORK.test(said)) return { work: said };
-  const parts = WHERE.exec(said)?.groups; if (parts) return { to: parts.to, work: parts.work.replace(/^(?:at|of|for) /i, "") };
+  const parts = WHERE.exec(said)?.groups; if (parts && /^an? /i.test(parts.to)) return { work: said }; if (parts) return { to: parts.to, work: parts.work.replace(/^(?:at|of|for) /i, "") };
   return /\d/.test(said) || said.split(" ").length > 6 ? { work: said } : { to: said };
 }
 
@@ -96,6 +115,11 @@ export function parseInvoiceRequest(content, { here = false, book = null, lately
     for (const form of PAID) { const got = form.exec(said)?.groups; if (got && !/^(?:has|have|did|is|was|who|when|if)\b/i.test(got.to ?? "")) return got.number ? { action: "paid", number: got.number } : { action: "paid", to: got.to.replace(/^(?:the|my) /i, "") }; }
   }
   for (const tongue of TONGUES) { const got = tongue.exec(said)?.groups; if (got) return { action: "make", kind: "invoice", ...(nameOf(got.to ?? "") && { to: nameOf(got.to) }) }; }
+  const slip = RECEIPT.exec(said)?.groups;
+  if (slip && (!slip.rest || HAS_CASH.test(slip.rest))) {
+    const { to = slip.to ?? "", work } = readRest(slip.rest) ?? { work: slip.rest }, lines = work ? readWork(work) : [], about = /^(?:rent|deposit|donation)$/i.test(slip.about ?? "") ? capital(slip.about) : "", sign = signIn(work ?? ""); if (lines[0] && !lines[0].what) lines[0].what = about;
+    return { action: "make", kind: "invoice", paid: true, ...(nameOf(to) && { to: nameOf(to) }), ...(lines.length && { lines }), ...(sign && { sign }) };
+  }
   const verb = VERB.exec(said), send = !verb && SEND.exec(said), made = !verb && !send && MAKE.exec(said), hit = verb || send || made; if (!hit) return null;
   const { noun, rest = "", to: named } = hit.groups, found = verb ? { to: named, work: rest.replace(/^(?: for |, ?|: ?| )/i, "") } : readRest(rest); if (!found) return null; if (send) { found.work ??= found.to; found.to = named; }
   // "Bill" and "quote" are other things as well, so those need a price. "Give me an estimate of the drive" is a question for her.
@@ -128,7 +152,9 @@ export function answerInvoice(wish, invoices, { locale = "en-US", today = invoic
   }
   const { kind, to = "", lines = [], sign } = wish, last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
   const made = invoices.act(() => invoices.start({ kind, to, lines, ...(money && { money }) })); if (!made) return { text: "There is no room for more invoices. Delete one you no longer need.", way: "all" };
-  const text = opened(made), sum = hasPrice(made);
+  const sum = hasPrice(made);
+  if (wish.paid) { const done = sum && invoices.act(() => invoices.change({ paid: today }, made.id)); return { text: done ? `Here it is${made.to ? ` for ${made.to}` : ""}, ${moneyText(sumsOf(made).total, made.money, locale)}. It is an invoice that says it was paid today, so it works as a receipt. Check it, then save it as a PDF.` : "Here is a new invoice. Fill it in and press Mark as paid. Then it says so, and works as a receipt.", way: "write", made, about: made.id }; }
+  const text = opened(made);
   return { text: `${text} ${wish.send ? "I can't send it from here: save it as a PDF and send that." : sum ? "Check it, then save it as a PDF." : "Fill it in and save it as a PDF."}`, way: "write", made, about: made.id };
 
   /** "Here is the invoice for Sarah, $120.00 in all." */

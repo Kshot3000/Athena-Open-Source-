@@ -107,7 +107,7 @@ export function readRest(rest, wifi) {
     const password = secretIn(said), open = OPEN.test(said);
     // A name in quotes is that name, whatever words are in it.
     const before = password ? said.slice(0, said.lastIndexOf(password)) : said, name = /["“]([^"”]+)["”]/.exec(before)?.[1].trim() ?? NAMED.exec(said)?.[1]?.trim() ?? /\b(?:network|wi-?fi) (?:is )?((?!(?:name|and|with|at|in|for|so|to|guest|password|is)\b)\S+(?: \S+){0,3}?),? (?:and |with )?(?:the )?(?:password|passcode)\b/i.exec(said)?.[1]?.trim() ?? "";
-    return { kind: "wifi", fields: { ...(name && { name }), ...(password && { password }), ...(open && { open }) } };
+    return { kind: "wifi", fields: { ...(name && { name: /["“]/.test(before) ? name : name.replace(/[,;]+$/, "") }), ...(password && { password }), ...(open && { open }) } };
   }
   const email = /[^\s@<>"“]+@[^\s@<>]+\.[a-z]{2,}/i.exec(said)?.[0];
   if (link && !email) return { kind: "link", fields: { link } };
