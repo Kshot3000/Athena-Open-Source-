@@ -73,6 +73,9 @@ export function makeTranslator(pack, when = () => null) {
   };
 }
 
+/** LINE-END-1: French puts a space before ? ! : ; » and after «. One that never breaks, so that no line begins with a lone "?". */
+export const french = text => text?.replace(/(?<=\S) (?=[?!:;»%](?![\p{L}\p{N}]))/gu, "\u00a0").replace(/« /g, "«\u00a0") ?? null;
+
 /** What people and models wrote stays as they wrote it. */
 const LEAVE = "[translate=no],textarea,script,style,[contenteditable=true],.message-content:not(.progress-content,[data-local]),code,pre,svg";
 const ATTRIBUTES = ["aria-label", "title", "placeholder", "alt", "aria-roledescription", "aria-valuetext", "data-label"];
@@ -150,7 +153,7 @@ let found = null, asked = null;
 export const ownWords = () => found;
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
-  try { translator = makeTranslator((await coming[0]).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); } catch { return; }
+  try { translator = makeTranslator((await coming[0]).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); if (language === "fr") { const plain = translator; translator = text => french(plain(text)); } } catch { return; }
   try { answers = (await coming[1]).answerAbroad; } catch { /* The packs still say what they can. */ }
   document.documentElement.lang = language;
   translatePage(root, translator);
