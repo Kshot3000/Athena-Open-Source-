@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseOwnHowTo, parseTalkAsk } from "../ui/own-howto.mjs";
+import { parseOwnHowTo, parseTalkAsk, parseToolAsk } from "../ui/own-howto.mjs";
 import { parseHowTo } from "../ui/pc-howto.mjs";
 
 const page = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
@@ -63,4 +63,39 @@ test("a song she only hears is one she can't name", () => {
   for (const said of ["what song is this", "What's this song called?", "name that tune", "can you recognize this song"]) assert.equal(parseOwnHowTo(said)?.id, "name-song", said);
   for (const said of ["what song is number one", "name a song by Queen", "what song is this line from"]) assert.notEqual(parseOwnHowTo(said)?.id, "name-song", said);
   assert.match(app, /name-song"&&music\.player\.song\?null/);
+});
+
+// FIRST-STEPS-1: what a new owner asks in the first minutes went to her model, which has never seen her own screens.
+test("the first questions about her are answered with what is really there", () => {
+  for (const [said, topic] of [["how do I turn off the sounds", "sounds"], ["how do I open settings", "settings"], ["how do i close this page", "back"], ["how do i get to the home screen", "home"], ["what is the plus button for", "plus"], ["do i need an account to use you", "account"],
+    ["are you free to use", "price"], ["how much do you cost", "price"], ["who sees what i type", "private"], ["you are slow", "slow-you"], ["why do you take so long to answer", "slow-you"], ["the screen keeps moving", "motion"], ["how do i stop the animations", "motion"], ["you use a lot of battery", "power"],
+    ["how do i reset the app", "reset"], ["can my wife use you too", "profile"], ["how do i switch users", "profile"], ["can i use you on my computer too", "devices"], ["how do i see all my reminders", "reminder-see"], ["how do i cancel a reminder", "reminder-off"], ["do reminders work when the app is closed", "reminders-closed"],
+    ["the letters are too small", "text-size"], ["i can't read this its too small", "text-size"], ["can you read my texts", "texts"], ["what does aegis do", "aegis"], ["i don't know how to use this app", "lost"], ["how do i turn off listening", "listening-off"], ["how do i install an add-on", "addon"],
+    ["what did you save about me", "place"], ["where are my files", "place"], ["how do i send this to my phone", "send-answer"], ["how do i make you louder", "louder"]]) assert.equal(id(said), topic, said);
+});
+
+test("what is only clear at the start of a chat belongs to the talk later on", () => {
+  for (const [said, topic] of [["is it free", "price"], ["how much does this cost", "price"], ["do i need an account", "account"], ["is this private", "private"], ["how do I get help", "help"], ["where is the menu", "menu"], ["how do i make it darker", "colors"], ["how do i change the background", "sky"], ["this is confusing", "lost"], ["can kids use this", "profile"], ["do i need internet", "online"], ["it's too small", "text-size"]]) {
+    assert.equal(parseOwnHowTo(said, { fresh: true })?.id, topic, said); assert.equal(parseOwnHowTo(said), null, said);
+  }
+  for (const said of ["how do i get home", "are you free tomorrow", "is the museum free", "how do i stop the noise", "my phone gets hot", "how do i save battery", "how do i change my wallpaper", "how do i start from scratch", "what does the plus sign mean", "how do i change accounts", "these shoes are too small", "can my dog use this",
+    "how do i install an extension", "how do i get the sound off this video", "what's new", "is it safe", "where is the help desk at the airport"]) assert.equal(parseOwnHowTo(said), null, said);
+});
+
+test("on a phone she names nothing that only a PC has", () => {
+  const said = ["how do i attach a photo", "how do i print an answer", "how do i copy your answer", "how do i stop you", "how do i delete a chat", "how do i get back", "how do i find an old chat", "how do i start a new chat", "how do i make the text bigger here", "how do i open settings", "where is the menu", "where did my chats go", "where are my files",
+    "how do i uninstall you", "keyboard shortcuts", "why can't you hear me", "what does the orb do", "how do i open the globe", "hide athena", "how do i save this as a pdf", "how do i ask about a sentence", "what are the stars for", "you use a lot of battery", "how do i use you from another program"];
+  for (const ask of said) {
+    const pc = parseOwnHowTo(ask, { fresh: true }), phone = parseOwnHowTo(ask, { phone: true, fresh: true });
+    assert.ok(pc && phone, ask); assert.equal(pc.id, phone.id); assert.notEqual(pc.answer, phone.answer, ask);
+    assert.doesNotMatch(phone.answer, /Ctrl|\bEsc\b|mouse|Windows Settings|on the left|Installed apps|this PC|Alt \+/, ask);
+  }
+});
+
+test("every page she has is found by its name, and a word about the world is left alone", () => {
+  const tools = [["nav-chess", "Chess", "**Play**", "Let's play chess"], ["nav-workshop", "Workshop", "**Create**", ""], ["nav-skills", "Skills", "Settings, under More she can do", ""], ["nav-solar", "Universe", "**World**", ""], ["nav-license", "License", "Settings", ""], ["nav-kids", "Kids' corner", "**Learn**", ""], ["nav-model", "Models", "Settings", ""], ["nav-lists", "Lists", "**My day**", ""]].map(([id, name, place, say]) => ({ id, name, place, say }));
+  const ask = text => parseToolAsk(text, tools);
+  for (const [said, id] of [["where is chess", "nav-chess"], ["Hey Athena, how do I open the workshop?", "nav-workshop"], ["what is the workshop", "nav-workshop"], ["what are skills", "nav-skills"], ["where is the universe page", "nav-solar"], ["where is kids corner", "nav-kids"], ["how do i get to my lists", ""], ["how do i get to the list", "nav-lists"]]) assert.equal(ask(said)?.show.card ?? "", id, said);
+  assert.equal(ask("where is chess").answer, "You find **Chess** in **Play**. You can also just say “Let's play chess”.");
+  for (const said of ["what is chess", "where is the universe", "where is my license", "where is the license", "what is a model", "what are models", "how do i play chess", "where is chess played", "what is a workshop", "where is Chester", "", null]) assert.equal(ask(said), null, said);
 });

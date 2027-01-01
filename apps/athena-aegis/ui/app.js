@@ -295,7 +295,7 @@ import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
 import { PHONE_VOLUME, parseSayAloud, parseVoiceAsk } from "./voice-asks.mjs";
 import { goesOn, mayShare, sharePlan } from "./spoken-share.mjs";
-import { groupOf } from "./groups.mjs";
+import { GROUPS, TRY, groupOf } from "./groups.mjs";
 import { listNode, printPages, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
@@ -688,7 +688,7 @@ const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...ask
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
-const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
+const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said,{phone:platform==="android",fresh:!current()?.messages.length}) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseToolAsk = said => answers.here?.parseToolAsk(said,toolsHere()) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
 let waking = false;
 async function haveAnswers(draft) {
   if (waking) return false;
@@ -4637,7 +4637,7 @@ async function handleSettingsPage(page,content,t,options={}){
 const shownFor=new WeakMap();
 /** What "Show me" would light up now, or null when it is not on this screen. */
 function placeOf(show){
-  if(show.page)return $("oly-explore")?.closest(".oly-pages")??null;
+  if(show.page)return document.querySelector(".oly-pages");
   const id=show.card??show.menu;
   if(id){const node=$(id);return node&&!node.hidden&&!node.disabled?node:null;}
   const seen=[...document.querySelectorAll(show.light)].filter(node=>node.checkVisibility()&&!node.closest("[hidden]"));
@@ -4659,12 +4659,24 @@ function showPlace(show){
   }else node.scrollIntoView({block:"nearest"});
   node.focus({preventScroll:true});glowOnce(node.closest(".ability-box")??node);
 }
+/** Every page that stands on this device now, with the place it is found in and what one can say instead. */
+function toolsHere(){
+  return GROUPS.flatMap(group=>group.abilities.map(id=>{
+    const node=$(id),name=(node?.querySelector(".sidebar-link-label")??node?.querySelector("strong"))?.textContent.trim(),part=node?.closest(".oly-set")?.querySelector(".oly-sub")?.textContent;
+    return !name||node.hidden||node.disabled?null:{id,name,place:group.id==="settings"?`Settings${part?`, under ${part}`:""}`:`**${group.name}**`,say:/\?$/.test(TRY[id]??"?")&&group.id!=="day"?"":TRY[id]??""};
+  })).filter(Boolean);
+}
 function handleOwnHowTo(how,content,t,options={}){
   let answer=how.answer,show=how.show;
   if(childHere&&show?.card&&!CHILD_SCREENS.includes(show.card)){answerLocally(t,content,CHILD_ANSWER,"access",options);return;}
   if(how.id==="not-talking")answer=!voiceAvailable()?voiceSilenceReason({status:state.neuralVoice,persona:"athena"})
-    :state.voice.autoSpeak?"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
+    :state.voice.autoSpeak?platform==="android"?"My voice is on. Press the volume button on the side of your phone and turn up the sound for media.":"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
     :"I read an answer aloud when you press **Listen** under it. Say “read your answers aloud” and I read every one.";
+  // FIRST-STEPS-1: what this device really does.
+  if(how.id==="reminders-closed")answer=!state.reminderNotices?"Only when **Notify me when a reminder comes due** is ticked under Reminders. Without it a reminder waits in the chat until you open me again."
+    :state.noticesPermission==="denied"?"Not yet: this device blocks my notifications. Allow them for Athena in its settings, and reminders come up also when I am closed."
+    :state.noticesClosed?"Yes. A notification comes up, also when I am closed. If the device is off or asleep then, I tell you when you next open me."
+    :"Only while I am running, also in the background. Once I am closed a reminder waits, and I tell you when you next open me.";
   // What is not on this device is not promised.
   if(show?.needs&&$(show.needs).hidden){
     answer=how.id==="photo"?photoBlind(state.model):state.hearing.reason||"I can't hear on this device yet.";show=null;
@@ -7214,7 +7226,7 @@ async function sendMessage(options={}){
   const ownOk=!task&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const talkAsk=ownOk?parseTalkAsk(said):null;
   if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
-  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=howAsk?.id==="name-song"&&music.player.song?null:howAsk?.id==="camera"&&onPc()?null:howAsk;
+  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=(howAsk?.id==="name-song"&&music.player.song?null:howAsk?.id==="camera"&&onPc()?null:howAsk)??(ownOk&&language==="en"?parseToolAsk(said):null);
   if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   // UNDO-1: nothing here knows how to take the last thing back. Her model would say "done" to it.
   if(ownOk&&inWords&&/^(?:(?:no|oops|wait|sorry|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put) (?:that|it|this) back)(?: please)?[.! ]*$/i.test(said)&&current()?.messages.at(-1)?.source&&current().messages.at(-1).source!=="connection"){answerLocally(current(),content,"There is nothing here that I can take back. Tell me how you want it, and I will change it.","access",options);return;}
@@ -8592,7 +8604,7 @@ $("nav-dictate").hidden=!anywhere;
 $("nav-dictate").addEventListener("click",()=>{closeMenu();dictateView.open();});
 if(anywhere)void dictation.start();
 async function handleDictateRequest(request,content,t,options={}){
-  if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"That works on a Windows PC. Here, press Talk and speak to me.","access",options);return;}
+  if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"Press Talk in the Ask bar and speak to me. Typing by voice into other programs works on a Windows PC.","access",options);return;}
   if(request.do!=="open")await dictation.turn(request.do==="on");
   answerLocally(t,content,!dictation.on?"Done. The dictation key does nothing now. Say “turn on dictation” to have it back."
     :dictation.key?`Click where you want to write, hold **${keyWords(dictation.key)}**, speak, and let go. I type your words there. For something longer, press the keys once, talk, and press them again.`
@@ -8629,7 +8641,7 @@ if(onPc()){
 }
 async function handleStayRequest(request,content,t,options={}){
   const say=reply=>answerLocally(t,content,reply,"access",options);
-  if(!stayView||childHere)return say(childHere?CHILD_ANSWER:"That works on a Windows PC.");
+  if(!stayView||childHere)return say(childHere?CHILD_ANSWER:platform==="android"?"On a phone I stop when you close me. Your notes, lists and reminders stay, and your chats too when **Keep my chats** is on in Settings.":"That works on a Windows PC.");
   if(request.do==="open"){say(stayAnswer(request,stay));return stayView.open();}
   const started=["on","blocked"].includes(stay.login);let pair="";
   try{
@@ -8846,7 +8858,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseToolAsk,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,

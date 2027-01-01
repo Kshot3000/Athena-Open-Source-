@@ -594,6 +594,9 @@ export function createOlympus(root, host) {
   function say(message) {
     clearTimeout(statusTimer);
     status.textContent = message;
+    // Over the field she is asked in, never on it. While Find is open that field rests, and Find's own buttons stay free.
+    const field = message && document.getElementById("composer")?.getBoundingClientRect();
+    if (field?.width) { status.style.left = `${field.left + field.width / 2}px`; status.style.bottom = `${Math.max(0, root.clientHeight - (panel.hidden ? field.top - 10 : field.bottom))}px`; }
     if (message) statusTimer = setTimeout(() => { status.textContent = ""; }, 6000);
   }
 

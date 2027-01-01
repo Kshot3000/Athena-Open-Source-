@@ -1370,6 +1370,16 @@ orb waits while a window hides it whole. Work in a second on the phone window in
 container, before and after: Right now 45 and 5 milliseconds, Markets 65 and 5 to 26,
 Sports 24 and 2, Music 21 and 2, What Athena remembers over the home screen 336 and 2.
 
+Questions about her own app are answered by the app (FIRST-STEPS-1, 2027-01-01), because
+her model has never seen her screens: 57 of 89 questions a new owner asks went to it. The
+answers stand in `own-howto.mjs`. Whoever moves, renames or removes something on a screen
+changes them too. An answer that names a key, a mouse or the left side needs its own words
+in `PHONE` there. Words that mean her only at the start of a chat ("is it free") stand in
+`FRESH`, or carry `FIRST` in the list. Every page is found by its name through
+`parseToolAsk`, from the names on the screen: a new page needs nothing, except a line in
+`MEANS` when its name does not say what it is, or in `WORLDLY` when the word means
+something else first ("where is the universe").
+
 A page asked for again while it is open is closed and opened in one go, and the
 browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had
 just said "Here is your beat" was stopped by it. `frameViews` keeps that late word
