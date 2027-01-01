@@ -771,6 +771,11 @@ pictures look like one set.
     python release/abilities/scenes.py alone addons cook law ... --clear --size 1100 --spp 18 --prints prints
     python release/abilities/pack.py alone ui/assets/start
 
+Find shows the same pictures, small, in front of each tool (FIND-3D-1, `assets/abilities/small`,
+written by `pack.py` whenever the cards are packed). Chats, settings and things to say have their
+sign on a small enamel plate of the same size, so all the words stand in one column. On a phone the
+kind is not written out as well: the words get that room.
+
 ## What the games are played with (PLAY-3D-1)
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D

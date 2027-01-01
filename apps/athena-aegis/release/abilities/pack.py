@@ -26,4 +26,8 @@ for file in sorted(source.glob("*.png")):
     # Studio's cards are kept with the first pages and have the night behind them.
     if not alone and file.stem.startswith("make-"): to = home.parent / "start" / to.name
     to.write_bytes(out.getvalue()); total += out.tell(); print(f"{to.name} {im.size[0]}x{im.size[1]} {out.tell() // 1000} KB, quality {quality}")
+# FIND-3D-1: the same pictures as small as a line in Find shows them, made from the cards themselves.
+if home.name == "abilities":
+    (home / "small").mkdir(exist_ok=True)
+    for file in sorted(home.glob("*.webp")): Image.open(file).convert("RGB").resize((168, 105), Image.LANCZOS).save(home / "small" / file.name, "WEBP", quality=82, method=6)
 print(f"{total / 1e6:.2f} MB")
