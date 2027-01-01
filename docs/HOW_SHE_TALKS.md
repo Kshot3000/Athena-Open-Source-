@@ -780,3 +780,18 @@ in `close-talk.mjs`. "How do I drink less" is a row in `heavy-words.mjs`, with t
 - What broke at home stays with her model, which asks back well, and the facts go along with it (`THINGS` in `ui/everyday-help.mjs`): a dryer, a phone that won't charge, a laptop, a garage door and hot water are new.
 - NOTE-UNSAID-1 (`withoutNote` in `ui/plain-reply.mjs`): her model once began its answer with the note beside the question, "Two or three plain sentences as a good friend would:". That line goes.
 - Before you write a new row, ask her real model first. Most of what she knows is fine, and a fixed answer is always the same.
+
+### A higher rent (RENT-UP-1, 2027-01-01)
+
+"My landlord wants to raise the rent by 200 a month": her 4B said "That's a lot to take in. How did you handle that
+conversation?", and its letter asked whether "it would be better to make this a bigger increase later". The talk stands in
+`ui/home-talks.mjs` now: the lease decides, what "month to month" means, the letter with the amount in it and half of it as the offer,
+the short version, a no, and not being able to pay. It names no state's rule, because those differ and change. "What do I wear the first
+day", after "I got the job", stands there too.
+
+Two more talks in the same table, from the same round. GRADE-ON-1: after "my son failed his math test" come his age, "he says he hates it", "he used
+to like it", "he didn't study", a tutor, a punishment ("At twelve, math should feel like a game, not a gatekeeper" before). CAR-CHOICE-1: "a used
+car or a new one", with the money, the miles ("50 miles a day, that's about 84,000 miles a year" before), electric and "so what would you get".
+
+Numbers that are only numbers because of what stands beside them (FIGURES-HEARD-2, `besides` in `ui/reminder-times.mjs`): "two thirds plus
+one sixth", "simplify eighteen twenty fourths", "I'm five ten", "rent eighteen fifty", "Llama three". "Two thirds of a cup" stays words.

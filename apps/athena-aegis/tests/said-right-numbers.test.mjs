@@ -30,3 +30,12 @@ test("a reading from a cuff, a clip, a watch or a thermometer", () => {
   })) assert.ok(read(said).includes(part), `${said}: ${read(said).slice(0, 90)}`);
   for (const other of ["my sugar is 1 cup", "the sugar is 2 cups and the flour is 3", "set a metronome to 120 bpm", "what's the bpm of Billie Jean", "how much oxygen is in the air", "what should my heart rate be when i run", "is 20 normal", "my dogs heart rate is 120"]) assert.equal(read(other), "", other);
 });
+
+// FIGURES-HEARD-2
+test("fractions in a sum, heights, rents and model names are figures; the same words elsewhere stay", () => {
+  for (const [said, figures] of [["two thirds plus one sixth", "2/3 plus 1/6"], ["whats a half times three quarters", "whats 1/2 times 3/4"], ["simplify eighteen twenty fourths", "simplify 18/24"], ["I'm five ten, how much should I weigh", "I'm 5'10, how much should I weigh"],
+    ["split rent eighteen fifty between three", "split rent 1850 between three"], ["my rent is twelve oh five", "my rent is 1205"], ["switch to llama three", "switch to llama 3"], ["open chapter twelve", "open chapter 12"],
+    ["two thirds of a cup", "two thirds of a cup"], ["I'm five minutes late", "I'm five minutes late"], ["he's four", "he's four"], ["rent is due on the twelfth", "rent is due on the twelfth"]]) assert.equal(heardFigures(said), figures, said);
+  const answer = text => parseQuickRequest(text, new Date(2027, 0, 1, 12), "", [])?.answer ?? "";
+  assert.match(answer("whats two thirds plus one sixth"), /\*\*5\/6\*\*/); assert.match(answer("split rent eighteen fifty between three"), /\$616\.67 each/); assert.match(answer("what's my BMI, I'm five ten and a hundred and eighty pounds"), /\*\*25\.8\*\*/);
+});
