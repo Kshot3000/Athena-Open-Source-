@@ -419,3 +419,39 @@ export function saidFigures(text) {
     .replace(/(?<![\d.,:/])(\d[\d,]{0,7}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) and (?:a half|1\/2)\b(?! past)/gi, (_, whole) => `${SMALL[whole.toLowerCase()] ?? whole}.5`)
     .replace(/(?<![\d.,:/])(\d[\d,]{0,7}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) and (a|one|three) quarters?\b(?! (?:past|to|of))/gi, (_, whole, top) => `${SMALL[whole.toLowerCase()] ?? whole}.${/three/i.test(top) ? "75" : "25"}`);
 }
+
+const UP_TO_19 = "(?:ten|eleven|twelve|\\w{3,5}teen)", ROUNDS = "(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)", DIGIT = "(?:one|two|three|four|five|six|seven|eight|nine)";
+const LOW = `(?:${UP_TO_19}|${ROUNDS}(?:[ -]${DIGIT})?)`, HEARD_CLOCK = `(?:${DIGIT}|ten|eleven|twelve)`, MINUTES = `(?:(?:oh|o) ${DIGIT}|ten|fifteen|(?:twenty|thirty|forty|fifty)(?:[ -]${DIGIT})?)`;
+const YEAR = new RegExp(`\\b(nineteen|twenty)[ -](?:(oh|o) (${DIGIT})|(${LOW}))(?! ?(?:dollars|percent|minutes|hours|pounds|people|point|hundred|thousand|vision))\\b`, "gi");
+const CLOCKED = new RegExp(`\\b(${HEARD_CLOCK}) (${MINUTES})(?= ?(?:[ap]\\.? ?m\\b|tonight\\b|in the (?:morning|afternoon|evening)\\b|to ${HEARD_CLOCK}\\b))|(?<=\\b(?:at|by|from|until|till|my|after|before) )(${HEARD_CLOCK}) (${MINUTES})(?! (?:dollars|percent|minutes|pounds|people|miles|hundred|thousand|point|${DIGIT})\\b)\\b`, "gi");
+const POINTS = new RegExp(`\\b(${LOW}|zero|${DIGIT}) point ((?:(?:zero|oh|${DIGIT})\\b ?)+|${LOW})(?![a-z])`, "gi");
+const MEASURED = "[ap]\\.? ?m\\b|percent|degrees|dollars?|bucks|cents|bpm|beats|pixels|pieces?|pounds?|lbs?|ounces?|oz|grams?|kilos?|kg|miles?|kilometers?|km|feet|foot|inches|inch|gallons?|liters?|mpg|mph|years?[ -]olds?|months?[ -]olds?|weeks?[ -]olds?|calories|reps|steps|people";
+const COUNTED = new RegExp(`\\b(${LOW}|${DIGIT})(?=[ -](?:${MEASURED})\\b)`, "gi"), LAST = new RegExp(`(?<=\\b(?:to|at|above|below|over|under|number) )(${LOW})(?= (?:this|today|tonight|tomorrow|please)\\b|[.?!]*$)`, "gi");
+const MONTHLY = new RegExp(`(?<=\\b(?:january|february|march|april|may|june|july|august|september|october|november|december) )(${LOW}|${DIGIT})(?! (?:times|people|dollars|minutes|hours|days|hundred|of|more|person)\\b)\\b`, "gi");
+// "Play Twenty One Pilots" and a movie called "Nineteen Seventeen" are names.
+const NAMES = /["“”]|\b(?:play|song|band|movie|film|album|called|named|titled|lyrics|watch|book|read|spell|say|word|words|translate)\b/i;
+// "March third", "the twenty first of June".
+const ORDINALS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, twentieth: 20, thirtieth: 30, ...Object.fromEntries("thir four fif six seven eigh nine".split(" ").map((word, n) => [`${word}teenth`, n + 13])) };
+const MONTH_NAMES = "january|february|march|april|may|june|july|august|september|october|november|december", NTH_SAID = `(?:(?:(twenty|thirty)[ -])?(${Object.keys(ORDINALS).join("|")}))`;
+const MONTH_NTH = new RegExp(`\\b(${MONTH_NAMES}) (?:the )?${NTH_SAID}\\b(?! (?:of|time|half|week|quarter|one))`, "gi"), NTH_MONTH = new RegExp(`\\b(?:the )?${NTH_SAID} of (${MONTH_NAMES})\\b`, "gi");
+const dayOf = (tens, low) => (tens ? { twenty: 20, thirty: 30 }[tens.toLowerCase()] : 0) + ORDINALS[low.toLowerCase()];
+// "One eighty over one ten" from a blood pressure cuff.
+const ROUND_CUFF = new RegExp(`(?<=\\bhundred )over one (${LOW})\\b`, "gi");
+const CUFF = new RegExp(`(?<!hundred )(?<!hundred and )\\b(?:(an?|one|two)(?: hundred(?: and)?)? )?(?:(?:oh|o) (${DIGIT})|(${LOW})) over (?:(an?|one)(?: hundred(?: and)?)? )?(?:(?:oh|o) (${DIGIT})|(${LOW}))\\b`, "gi"), cuffed = (hundred, oh, low) => String((hundred ? (SMALL[hundred.toLowerCase()] ?? 1) * 100 : 0) + Number(asFigure(oh ?? low)));
+export const datesInFigures = text => String(text ?? "").replace(ROUND_CUFF, (all, low) => `over ${100 + Number(asFigure(low))}`).replace(CUFF, (all, a, b, c, d, e, f) => `${cuffed(a, b, c)} over ${cuffed(d, e, f)}`).replace(MONTH_NTH, (all, month, tens, low, at, whole) => (dayOf(tens, low) < 32 && !(month === "may" && /^ (?!at|is|was|and|for|to|in|until|nineteen|twenty|\d)[a-z]/i.test(whole.slice(at + all.length))) ? `${month} ${dayOf(tens, low)}` : all)).replace(NTH_MONTH, (all, tens, low, month) => (dayOf(tens, low) < 32 ? `${month} ${dayOf(tens, low)}` : all));
+const asFigure = words => wordsToFigures(words.toLowerCase().replace(/-/g, " "));
+/**
+ * HEARD-FIGURES-1: a whole sentence with its numbers in figures, for the tools: "set the thermostat to seventy", "cancel my three
+ * pm", "a metronome at a hundred and twenty bpm", "hulu seven point nine nine a month". A small number with no measure behind
+ * it ("one of them", "two teams") stays a word.
+ */
+export function heardFigures(text) {
+  const given = String(text ?? "").length > 300 || NAMES.test(String(text ?? "")) ? String(text ?? "") : datesInFigures(text); if (given.length > 300 || !NUMBERS.test(given) || NAMES.test(given)) { NUMBERS.lastIndex = 0; return given; }
+  NUMBERS.lastIndex = 0;
+  return saidFigures(given
+    .replace(POINTS, (all, whole, rest) => `${asFigure(whole)}.${rest.trim().split(/\s+/).every(word => /^oh$/i.test(word) || SMALL[word.toLowerCase()] < 10) ? rest.trim().split(/\s+/).map(word => SMALL[word.toLowerCase()] ?? 0).join("") : asFigure(rest.trim())}${/\s$/.test(rest) ? " " : ""}`)
+    .replace(CLOCKED, (all, h, m, hour, minute) => `${asFigure(h ?? hour)}:${asFigure((m ?? minute).replace(/^(?:oh|o) /i, "")).padStart(2, "0")}`)
+    .replace(YEAR, (all, century, oh, digit, low) => `${asFigure(century)}${oh ? `0${asFigure(digit)}` : asFigure(low)}`))
+    .replace(MONTHLY, asFigure).replace(COUNTED, asFigure).replace(LAST, asFigure)
+    .replace(/\b(\d{2,3}) over (\d{2,3}|\w+)\b/g, (all, top, low) => `${top} over ${/^\d/.test(low) ? low : asFigure(low)}`);
+}
