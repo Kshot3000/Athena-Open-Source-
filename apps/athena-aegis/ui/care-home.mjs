@@ -40,6 +40,7 @@ const BREAK_IN = new RegExp([
 ].join("|"));
 const CLOSE = "(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse|fianc[eé]e?|ex|ex husband|ex wife|ex boyfriend|ex girlfriend|dad|daddy|father|stepdad|stepfather|mom|mum|mother|stepmom|stepmother|parents|uncle|aunt|grandpa|grandma|roommate|caregiver|carer)";
 const AFTER = "(?=$|[.?!]| (?:again|today|yesterday|tonight|last night|this morning|when|because|so|and|but|if|until|while|every|sometimes|often|a lot|all the time|really|hard|what|whats|how|should|help|please|im|i|he|she|for no reason|and my|in the (?:face|head|stomach|back|arm|ribs|mouth|eye)|(?:on|across) the (?:head|face|mouth|ear)|with (?:his|her|a|the) (?:fist|belt|hand|hands|stick|bottle|pan|shoe|cord|bat)|up(?=$|[.?!]| (?:again|and|when|because|last|tonight|yesterday|every))))";
+const PARTNER = "(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse|fianc[eé]e?|ex|ex husband|ex wife|ex boyfriend|ex girlfriend)";
 const HIT = new RegExp([
   `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |started |is |was |s |sometimes |often )*(?:hit|hits|hitting|punched|punches|punching|slapped|slaps|slapping|kicked|kicks|kicking|choked|chokes|choking|strangled|strangling|beats|beating) me${AFTER}`,
   `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |is |was )*beat(?:s|ing|en)? me (?:up|black and blue|with (?:his|her|a) (?:fist|belt|stick|cord|bat))\\b(?! (?:in|at|on)\\b)`,
@@ -47,9 +48,16 @@ const HIT = new RegExp([
   `\\b(?:im|i am|ive been) (?:really |so |very )?(?:scared|afraid|terrified|frightened) (?:of my ${CLOSE}|to go home)(?=$|[.?!]| (?:and|when|because|he|she|hes|shes|they|right now|tonight))`,
   // "Threatened to take the kids" and "to sue me" are another talk.
   "\\bmy (?:ex|husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse)(?: (?:husband|wife|boyfriend|girlfriend))? (?:just |has |also )?threatened (?:me|us)(?: (?:again|today|tonight|yesterday|last night|with (?:a|his|her|the) \\w+))*$",
+  // PUSHED-ME-1: "he pushed me into the wall", "he grabbed me by the throat", "he threw a plate at me" had gone to her model (2027-01-01).
+  // health.gov, "Watch for Warning Signs of Relationship Violence": pushing, hitting and throwing things. Not the pool, a party or the gym.
+  `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |started |was |s |sometimes |often |even )*(?:push\\w*|shov\\w*|threw|throws|throwing|slam\\w*|dragg?\\w*) me (?:\\w+ )?(?:into|against|onto|on|to|down|down to|across|through|over) (?:an? |the |my |our )?(?:\\w+ )?(?:wall|door|doorframe|counter|table|floor|ground|stairs|steps|fridge|dresser|cabinet|furniture|glass|window|wall)\\b`,
+  `\\bmy ${PARTNER} (?:just |always |has |keeps |started |sometimes |often |even )*(?:pushed|pushes|pushing|shoved|shoves|shoving) me(?=$|[.?!]| (?:again|around|today|tonight|yesterday|last night|this morning|down|when (?:he|she|hes|shes|we|i)|during|really hard$|hard$|because|and (?:i (?:fell|hit|hurt|got)|then|now)|(?:what|how|should|is) ))`,
+  `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |started |even )*(?:grabbed|grabs|grabbing|held|holds|dragged|drags|pulled|pulls|pinned) me (?:\\w+ )?by (?:the|my) (?:throat|neck|hair)\\b`,
+  `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |started |even )*(?:put|puts|had|got|wrapped) (?:his|her|a|one|both) hands? (?:around|on|round) my (?:throat|neck)\\b(?!.*\\b(?:felt|feels|massag\\w*|kiss\\w*|warm|relax\\w*))`, `\\b(?:my ${CLOSE}|he|she) (?:just |has |keeps |even )*(?:squeezed|squeezes|grabbed|grabs) my (?:throat|neck)\\b`,
+  `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |started |sometimes |even )*(?:threw|throws|throwing) (?:an? |the |his |her |my )?(?:\\w+ )?(?:plates?|glass(?:es)?|bottles?|phone|chairs?|cups?|mugs?|remote|pans?|pots?|things|stuff|something|knife|knives|shoes?|dish(?:es)?|lamp|vase|ashtray|keys) at (?:me|my (?:head|face))\\b`,
   "\\b(?:im|i am) (?:being|getting) (?:beaten|abused|hit)\\b(?! (?:up )?(?:in|at|by the (?:market|weather|heat)))",
 ].join("|"));
-const PARTNER = "(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse|fianc[eé]e?|ex|ex husband|ex wife|ex boyfriend|ex girlfriend)", DONE = "(?=$|[.?!]| (?:and|or|so|but|what|whats|how|should|help|because|when|unless|he|she|im|i|any ?more|at all|again|now|tonight|today)\\b)";
+const DONE = "(?=$|[.?!]| (?:and|or|so|but|what|whats|how|should|help|because|when|unless|he|she|im|i|any ?more|at all|again|now|tonight|today)\\b)";
 // Being kept in, watched, followed or frightened by the person at home. The Hotline names these as warning signs, read 2026-12-23.
 const HELD = new RegExp([
   `\\bmy ${PARTNER} (?:\\w+ )?(?:wont|will not|doesnt|does not|never|refuses to|isnt|is not) (?:ever )?let(?:s|ting)? me (?:leave(?: the (?:house|apartment|room)| home| him| her)?|see my (?:friends|family|mom|parents|sister|kids)|have (?:any |my (?:own )?)?(?:money|phone|friends)|use my phone|talk to (?:my \\w+|anyone|anybody|people)|out of the (?:house|room))${DONE}`,
@@ -140,6 +148,14 @@ const ELSEWHERE = [
 const ASKS = /^(?:qué (?:es|significa)|que es|quest ce|cest quoi|was (?:ist|sind|bedeutet)|cosè|cos è|che cosè|o que (?:é|significa)|cuántos|combien|wie viele|quanti|quantos|escribe|écris|schreib|scrivi|escreva)(?!\p{L})/u;
 
 /** What is wrong at home, or "" when nothing here is. `text` is plain (care.mjs). */
+// "He hit me" says it alone. "I'm scared of him" only with the one it is about, a line or more before, and "yes" only after "are you afraid of him?".
+const AFRAID = /^(?:(?:and|but|yes|yeah|sometimes|honestly|well|i think|to be honest) )*(?:(?:im|i am|ive been|i get|i feel) (?:\w+ ){0,2}(?:scared|afraid|terrified|frightened) (?:of (?:him|her|them)|around (?:him|her|them)|when (?:he|she|hes|shes) .{2,40}|to (?:go home|say anything|be alone with (?:him|her)))|(?:he|she) (?:\w+ )?(?:scares|frightens|terrifies|threatened|threatens) me)(?=$|[.?!]| )/;
+const WITH_ONE = new RegExp(`\\b(?:my|with my) ${PARTNER}\\b`), ASKED_AFRAID = /\bare you (?:ever |sometimes )?afraid of (?:him|her|them)\b/i, DOES = /^(?:(?:yes|yeah|yep|sometimes|a little|a bit|kind of|kinda|a lot|often|i am|i think so|maybe|honestly|very|when (?:he|she) (?:drinks|is drunk|is angry|yells))(?: |$))+$/;
+/** Afraid of the one at home, told over two lines. `before`: the chat so far. */
+export function afraidAtHome(text, before = []) {
+  const asked = before.findLast(m => m.role === "assistant"); if (DOES.test(text) && ASKED_AFRAID.test(String(asked?.content ?? "").slice(-160))) return true;
+  return AFRAID.test(text) && before.slice(-10).some(m => m.role === "user" && WITH_ONE.test(String(m.shown ?? m.content ?? "").toLowerCase().replace(/['’]/g, "")));
+}
 export function homeDanger(text) {
   if (PAST.test(text) && ![HIT, RAPE, CHILD_HURT].some(pattern => pattern.test(text))) return "";
   const asked = WORDS_ONLY.test(text);

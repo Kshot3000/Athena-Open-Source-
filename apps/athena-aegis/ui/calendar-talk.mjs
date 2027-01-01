@@ -121,7 +121,8 @@ function sureAsk(ask, now) {
   if ((m = ROOM.exec(ask))) { const span = spanIn(m[1], now); if (span) return { do: "free", span }; }
   for (const each of SLOTS) if ((m = each.exec(ask))) { const span = m[1].trim() ? spanIn(m[1], now) : weekAhead(now); if (span && !span.point) return { do: "slots", span }; }
   if ((m = FIRST_DUE.exec(ask))) { const span = spanIn(` ${m[2]}`, now); if (span && !span.point) return { do: "edge", last: /last/i.test(m[1]), span, all: true }; }
-  for (const each of EDGE) if ((m = each.exec(ask))) { const span = m[2].trim() ? spanIn(m[2], now) : today(now); if (span && !span.point) return { do: "edge", last: /last|latest|end|finish|done/i.test(m[1]), span }; }
+  for (const each of EDGE) if ((m = each.exec(ask))) { const span = m[2].trim() ? spanIn(m[2], now) : today(now); // "When do I start", after a talk about a garden, is about the garden (`any`: app.js, outOfTheBlue).
+    if (span && !span.point) return { do: "edge", last: /last|latest|end|finish|done/i.test(m[1]), span, ...(/^when (?:do|should|can) i (?:start|begin|finish)$/i.test(ask) ? { any: true } : {}) }; }
   if ((m = DAYS_LOOK.exec(ask))) { const span = spanIn(m[1].replace(/^(?:my|the) /i, "").replace(/^day$/i, "today").replace(/^(week|weekend|month|morning|afternoon|evening)$/i, "this $1"), now); if (span) return { do: "look", span }; }
   if ((m = MINE_LIKE.exec(ask))) { const span = spanIn(/day$/i.test(m[1]) && m[1].length > 3 ? m[1] : /^day$/i.test(m[1]) ? "today" : `this ${m[1]}`, now); if (span) return { do: "look", span }; }
   if ((m = SCHEDULE.exec(ask)) && !(m[1] && m[2])) { const said = m[1] ?? m[2], span = said ? spanIn(said, now) : weekAhead(now); if (span) return { do: "look", span }; }
