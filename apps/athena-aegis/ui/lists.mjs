@@ -652,6 +652,7 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
   if (ask.do === "read" && ask.top) { const [row, ...rest] = book.walk(some, book.open(some)); if (row) named.push(row.id); if (row) return say(`First on ${book.called(some)}: ${lower(row.text)}.${rest.length ? ` ${capital(count(rest.length))} after that.` : ""}`, some); }
   if (ask.do === "read" && book.open(some).length === 1) named.push(book.open(some)[0].id);
   if (ask.do === "read") return say([readOut(book, some), some === TODO ? also() : ""].filter(Boolean).join("\n\n"), some, { open: ask.open });
+  if (ask.do === "newest") { const last = book.things(some).reduce((a, b) => !a || b.at > a.at ? b : a, null); if (!last) return say(`${capital(book.called(some))} is empty.`, some); named.push(last.id); return say(`The last thing you added to ${book.called(some)}: ${lower(last.text)}${last.done ? ". It is crossed off" : ""}.`, some); }
   if (ask.do === "has") {
     const held = book.things(some), hit = matching(held.filter(i => !i.done), ask.item)[0] ?? matching(held, ask.item)[0], where = book.called(some), are = hit ? several([hit.text], some === TODO) : false;
     if (!hit) { const asked = splitItems(ask.item, some !== TODO), many = several(asked, some === TODO); return say(`No, ${inWords(asked)} ${many ? "are" : "is"} not on ${where}. Shall I put ${many ? "them" : "it"} there?`, some, { asking: { offer: "add", list: some, items: asked } }); }

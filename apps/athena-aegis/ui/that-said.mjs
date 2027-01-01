@@ -85,6 +85,13 @@ export function thatSaid(text, before = [], answer = "") {
     const base = [...before].reverse().find(each => !DAY_NEXT.test(flat(each).replace(/\?$/, ""))), ask = base && parseCalendarAsk(plainOrder(base)); if (!ask || !["look", "free", "slots"].includes(ask.do)) return null;
     return { say: `${ask.do === "free" ? "am i free" : ask.do === "slots" ? "when am i free" : "what do i have"} ${hit[1]}` };
   }
+  // "What did I spend this week", "average per day", "compare this week and last week".
+  if ((SPENT.test(answer) || /\b(?:spend|spent|expenses?|bought|buy)\b/i.test(last)) && (hit = /^(?:(?:and |so )?(?:what(?:'s| is) )?(?:the |my )?average|how much is (?:that|it)|(?:and )?what(?:'s| is) that)(?: spending)? (?:per|a|each|every) (day|week|month)$/i.exec(said))) return { say: `how much do i spend a ${hit[1].toLowerCase()}` };
+  if ((SPENT.test(answer) || /\b(?:spend|spent|expenses?|bought|buy)\b/i.test(last)) && (hit = /^compare (?:(?:this|it|that)(?: (?:week|month|year))?|last (?:week|month|year)) (?:and|to|with|against|vs) (?:this|last) (week|month|year)$/i.exec(said))) return { say: `did i spend more than last ${hit[1].toLowerCase()}` };
+  // After her list: what else is on it, and whether all of it is done.
+  if (/\b(?:shopping|grocery|to-do) list\b|\bon your .{2,30} list\b/i.test(answer) && /^(?:what else (?:do i need|is there|is on (?:it|there|the list))|did i (?:finish|get|do|buy) (?:everything|it all|all of (?:it|them))|(?:is|was) (?:everything|that all|it all) (?:done|crossed off|on it)|am i done)$/i.test(said)) return { say: "what's left" };
+  if (/\bI will remind you\b|\breminders?\b/.test(answer) && /^(?:and )?what(?:'s| is|s) (?:next|the next one|coming up(?: next)?)$/i.test(said)) return { say: "when is my next reminder" };
+  if (/\bcalendar\b|^You have .{1,40} (?:this week|today|tomorrow)/.test(answer) && /^(?:and )?what(?:'s| is|s) (?:next|the next one)$/i.test(said)) return { say: "what's my next appointment" };
   if (SPENT.test(answer) && (hit = HOW_MUCH.exec(said))) return { say: `how much did i spend ${hit[1] ?? "today"}` };
   if ((hit = BILLED.exec(answer)) && (IT_DUE.test(said) || PAID_IT.test(said))) { const name = hit[1] ?? hit[2] ?? hit[3]; return { say: IT_DUE.test(said) ? `when is my ${name} bill due` : `i paid my ${name} bill` }; }
   // "Cancel the one for the kids", among the reminders of this talk.
