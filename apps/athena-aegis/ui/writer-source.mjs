@@ -6,6 +6,8 @@
  * here too, as a Word document; signing, joining and turning pages stay with the
  * page for PDFs.
  */
+import { OTHER_TOOLS } from "./studio-talk.mjs";
+
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|today|now|real quick|quickly|here))*[.?!\s]*$/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?(?:help me )?(?:to )?|(?:i|we)(?:'d like| would like| want| wanna| need|'d love| have)(?: you)?(?: to)? |help me (?:to )?|let's |let us |let me |how (?:do|can|would) i |please )+/i;
@@ -61,4 +63,28 @@ export function writerAnswer({ fresh, letter, here, pdf, out } = {}, { open = fa
   if (here) return "Here it is, to change as you like. Your own file stays as it is until you save over it.";
   if (letter) return "Here is a letter to fill in. Write over the parts in brackets. It saves as a Word file.";
   if (fresh) return open ? "Here is an empty page. What you had open is under Open another." : "Here is an empty page. It saves as a Word file."; return open ? "Here is what you had open. Open another takes a different file." : "Choose your Word file, and you can change it here. It stays on this device.";
+}
+
+const TITLED = { bold: "bold", italic: "italic", italics: "italic", underlined: "underline", underline: "underline" };
+/**
+ * WRITER-TALK-1: the next sentence to the document on the page: "add a heading Desserts", "write: ...",
+ * "make it bold", "replace Tom with Dana", "save it". What to write is taken as it was typed.
+ * @returns {{ do: string, text?: string, to?: string, of?: string } | null}
+ */
+export function writerNext(content) {
+  const raw = String(content ?? "").trim(); if (!raw || raw.length > 1200) return null; if (OTHER_TOOLS.test(raw) && !/[:“"]|^(?:please )?(?:write|type) /i.test(raw) || / (?:on|onto|over|in|to) (?:my|the|this) (?:photo|picture|card|poster|collage|video)s?[.! ]*$/i.test(raw)) return null; const typed = raw.replace(START, "").replace(/[‘’]/g, "'").replace(WISH, ""), plain = typed.replace(/\s+/g, " ").replace(END, ""), text = plain.toLowerCase(); let m; const IT = "(?:it|this|that|the (?:document|letter|file|page|text))", bare = words => words.trim().replace(/^["“'](.*)["”']$/s, "$1").trim();
+  if (new RegExp(`^(?:save|download|keep|export)(?: ${IT})?(?: as (?:an? )?${FILE})?$|^(?:i'm |i am )?(?:done|finished)$`).test(text)) return { do: "save" }; if (new RegExp(`^print(?: ${IT})?(?: out)?$|^(?:save|export|download|make|turn)(?: ${IT})? (?:as|in(?:to)?|to) ${PDF_OUT}$`).test(text)) return { do: "print" };
+  if (/^(?:undo(?: (?:it|that|the last (?:one|change|thing)))?|(?:take|put) (?:it|that) back)$/.test(text)) return { do: "undo" }; if (/^(?:redo(?: (?:it|that))?)$/.test(text)) return { do: "redo" }; if (/^how (?:many (?:words|pages)|long)(?: (?:are there|does it have|is (?:it|this)|are in (?:it|this|there)|so far))*$/.test(text)) return { do: "count" };
+  if (m = /^(?:add|put|insert|write|make|start)(?: in)? (?:an?|the|another|a new) (heading|headline|title|subheading|section|chapter)(?: (?:called|named|that says|saying|for|with))?[: ]+(.{1,120}?)(?: (?:at the (?:top|end|bottom)))?$/i.exec(typed.replace(/[.\s]+$/, ""))) return { do: m[1].toLowerCase() === "title" ? "title" : "heading", text: bare(m[2]) };
+  if (m = new RegExp(`^(?:call|name|rename) ${IT}(?: to)? (.{1,80})$`, "i").exec(plain)) return { do: "name", text: bare(m[1]) };
+  if (m = /^(?:make|add|put(?: in)?|insert|write|start) (?:an? |the )?(?:(bullet(?:ed)?|numbered|to-?do|check) )?(?:list|bullet points?|bullets)(?: (?:of|with|for|saying))?[: ]+(.{3,500})$/is.exec(typed.replace(/[.\s]+$/, ""))) { if (/^(?:called|named|about|the \S+$|things|everything|what|where|who|how)\b/i.test(m[2]) || !/[,;\n]| and /i.test(m[2])) return null; return { do: "list", of: /^num/i.test(m[1] ?? "") ? "ordered" : "bullet", text: bare(m[2]) }; }
+  if (m = /^(?:write|type|put|add|insert)(?: in| down)?(?: (?:at the (?:end|bottom)|below(?: that)?|underneath|after that|next))?(?: (?:the|a|another) (?:words?|text|line|sentence|paragraph|note))?(?: (?:that says|saying))?(?:: ?|, ?| (?=["“]))(.{1,1100})$/is.exec(typed)) return { do: "write", text: bare(m[1]) };
+  if (m = /^(?:write|type|put|add|insert)(?: in)? (?:the|a|another) (?:words?|text|line|sentence|paragraph)(?: (?:that says|saying))? (?!(?:about|for|on|of|to|with|from|in)\b)(.{2,1100})$/is.exec(typed)) return { do: "write", text: bare(m[1]) }; if (m = /^(?:write|type) ((?:dear|hi|hello|thank you|thanks|to whom|i |we |my |our |best regards|sincerely|love,|yours).{0,1000})$/is.exec(typed)) if (!/^.{0,60}\b(?:an?|the) (?:letter|e-?mail|message|note|poem|story|song|speech|toast|review|essay|text)\b/i.test(m[1])) return { do: "write", text: bare(m[1]) };
+  if (m = /^(?:replace|change|swap) (?:the (?:words?|name|date) )?["“']?(.{1,80}?)["”']? (?:with|to|for|by) ["“']?(.{1,120}?)["”']?(?: everywhere)?$/i.exec(plain)) if (!/^(?:it|this|that|everything|the (?:font|size|color|colour|text|title|language).*)$/i.test(m[1])) return { do: "replace", of: m[1], text: m[2] };
+  const PART = "(?:it|this|that|everything|all(?: of it)?|the (?:whole (?:thing|text|document)|text|words|title|heading|first line|last (?:line|paragraph)|letters))", part = words => /title|heading|first/.test(words) ? "title" : /last/.test(words) ? "last" : /every|all|whole|text|words|letters/.test(words) ? "all" : "it";
+  if (m = new RegExp(`^(?:make|turn|put) (${PART}) (?:in |into )?(bold|italics?|underlined?)$|^(bold|italici[sz]e|underline) (${PART})$`).exec(text)) return { do: "mark", to: TITLED[m[2]] ?? (/^ital/.test(m[3] ?? "") ? "italic" : m[3]), of: part(m[1] ?? m[4]) }; if (m = new RegExp(`^(?:make|turn) (${PART}) (?:(?:a (?:bit|little)|much|even) )?(bigger|larger|smaller)$`).exec(text)) return { do: m[2] === "smaller" ? "smaller" : "larger", of: part(m[1]) };
+  if (m = new RegExp(`^(center|centre|right-?align|left-?align) (${PART})$|^(?:put|move|align) (${PART}) (?:in the |to the |on the |at the )?(middle|center|centre|right|left)$`).exec(text)) { const to = m[1] ?? m[4]; return { do: "align", to: /^(?:cent|mid)/.test(to) ? "center" : /^right/.test(to) ? "right" : "left", of: part(m[2] ?? m[3]) }; }
+  if (/^(?:add|put in|insert|start) (?:a |the )?(?:new page|page break|next page)$/.test(text)) return { do: "page" }; if (/^(?:add|put in|insert) (?:a |the )?table$/.test(text)) return { do: "table" }; if (/^(?:add|put in|insert) (?:a |my |the )?(?:picture|photo|image|logo)$/.test(text)) return { do: "picture" };
+  if (/^(?:delete|remove|take out|erase) (?:the )?last (?:paragraph|line|part|heading)$/.test(text)) return { do: "drop" }; if (/^(?:clear|empty|erase|delete) (?:it all|everything|all(?: of it)?|the (?:whole )?(?:page|text|document))$/.test(text)) return { do: "clear" };
+  return null;
 }

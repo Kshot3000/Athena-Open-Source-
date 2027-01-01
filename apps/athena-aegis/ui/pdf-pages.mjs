@@ -56,6 +56,27 @@ export function numberPages(pages, style, put) {
   });
 }
 
+// ── Words across the pages, and pages as pictures (PDF-PICTURES-1) ──
+/** The watermark the pages carry, {text}, or null. Like the numbers it belongs to the pages, so Undo takes it too. */
+export const stampOf = pages => pages.find(page => page.stamp)?.stamp.style ?? null;
+/** The list with the same words across every page, or without any. @param put (page, text) => {x, y, w, h, size, up} */
+export function stampPages(pages, style, put) {
+  return pages.map(page => {
+    const stamp = style?.text ? Object.freeze({ kind: "text", ink: "#7b8494", clear: .3, text: style.text, style, ...put(page, style.text) }) : null;
+    return JSON.stringify(stamp) === JSON.stringify(page.stamp ?? null) ? page : change(page, { stamp });
+  });
+}
+/** How large and how steep words lie from corner to corner. `long` is how long they are at size 1. Short ones do not fill the page. */
+export function acrossPage(width, height, long) {
+  const at = Math.atan2(height, width), cos = Math.cos(at), sin = Math.sin(at), tall = 1.2;
+  return { size: Math.min(.9 * width / (long * cos + tall * sin), .9 * height / (long * sin + tall * cos), Math.min(width, height) / 4), tilt: at * 180 / Math.PI };
+}
+export const PICTURES = Object.freeze({ jpg: Object.freeze({ mime: "image/jpeg", quality: .9, dots: 200, side: 4000 }), png: Object.freeze({ mime: "image/png", dots: 300, side: 5000 }) });
+/** Dots for each point of the page: 200 to the inch to look at, 300 to print. A poster stays at what a phone can still draw. */
+export const pictureScale = (width, height, kind) => Math.min(PICTURES[kind].dots / 72, PICTURES[kind].side / Math.max(width, height));
+/** "Lease page 03.jpg": with its zero, so that a folder shows the pages in order. */
+export const pictureName = (name, at, of, kind) => `${newName(name, "x").slice(0, -8)} page ${String(at).padStart(String(of).length, "0")}.${kind}`;
+
 // ── Files in ─────────────────────────────────────────────────
 /** Opens a file for writing. `password` "" also opens one that is only locked against changes. */
 export async function openForWriting(bytes, password = "") {
@@ -79,7 +100,7 @@ export async function photoPdf(bytes, { png = false } = {}) {
  * is when the page is turned later. pdf-lib turns round the lower left corner.
  */
 export function anchorOf({ x, y, w, h, up }) {
-  const at = up * Math.PI / 180, cos = Math.round(Math.cos(at)), sin = Math.round(Math.sin(at));
+  const at = up * Math.PI / 180, exact = up % 90 ? value => value : Math.round, cos = exact(Math.cos(at)), sin = exact(Math.sin(at));
   return { x: x - (cos * w - sin * h) / 2, y: y - (sin * w + cos * h) / 2 };
 }
 /** From the lower left corner of a line of text to where its letters stand, as a part of its height. */
@@ -110,8 +131,8 @@ export async function buildPdf(pages, sources, picture, { password = "" } = {}) 
   }
   for (const page of pages) {
     const sheet = out.addPage(copies.get(page.id)); if (page.turn) sheet.setRotation(degrees(turned(sheet.getRotation().angle + page.turn)));
-    for (const mark of page.number ? [...page.marks, page.number] : page.marks) {
-      const at = anchorOf(mark), rotate = degrees(mark.up); let written = false;
+    for (const mark of [...page.stamp ? [page.stamp] : [], ...page.marks, ...page.number ? [page.number] : []]) {
+      const at = anchorOf(mark), rotate = degrees(mark.up), opacity = mark.clear ?? 1; let written = false;
       if (mark.kind === "text") {
         if (!mark.text.trim()) continue;
         letters ??= await out.embedFont(StandardFonts.Helvetica); known ??= new Set(letters.getCharacterSet());
@@ -119,13 +140,13 @@ export async function buildPdf(pages, sources, picture, { password = "" } = {}) 
         const text = mark.text.normalize("NFC");
         if ([...text].every(letter => known.has(letter.codePointAt(0)))) {
           const rise = mark.h * BASELINE, turn = mark.up * Math.PI / 180;
-          sheet.drawText(text, { x: at.x - Math.sin(turn) * rise, y: at.y + Math.cos(turn) * rise, size: mark.size, font: letters, rotate, color: mark === page.number ? rgb(.2, .2, .2) : rgb(.04, .1, .32) }); written = true;
+          sheet.drawText(text, { x: at.x - Math.sin(turn) * rise, y: at.y + Math.cos(turn) * rise, size: mark.size, font: letters, rotate, color: mark === page.number ? rgb(.2, .2, .2) : mark === page.stamp ? rgb(.48, .52, .58) : rgb(.04, .1, .32), ...opacity < 1 && { opacity } }); written = true;
         }
       }
       if (written) continue;
       const png = mark.png ?? await picture(mark);
       if (!pictures.has(png)) pictures.set(png, await out.embedPng(png));
-      sheet.drawImage(pictures.get(png), { x: at.x, y: at.y, width: mark.w, height: mark.h, rotate });
+      sheet.drawImage(pictures.get(png), { x: at.x, y: at.y, width: mark.w, height: mark.h, rotate, ...opacity < 1 && { opacity } });
     }
   }
   if (title) out.setTitle(title); out.setProducer("Athena"); out.setCreator("Athena");

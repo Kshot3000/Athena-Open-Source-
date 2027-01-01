@@ -4,6 +4,7 @@ import { addToDraft } from "./document-source.mjs";
 import { PHOTO_OFF } from "./photo-ask.mjs";
 import { mountFaces } from "./face-view.mjs";
 import { mountFix } from "./photo-fix-view.mjs";
+import { photoSaid } from "./paper-talk.mjs";
 import { createTextReader, doubtful, lineAt, placesIn, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
 
@@ -48,7 +49,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   const $=id=>document.getElementById(id);
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview"), stage=$("photo-stage"), strip=$("photo-strip");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
-  let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, writing=null, wish=null;
+  let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, writing=null, wish=null, rest=null, hidAs={};
   const fixer=mountFix({dialog,canvas,stage,save,saveMany,phone}), hider=mountFaces({dialog,canvas,stage,save,phone,...(faces&&{finder:faces})});
   const turned=()=>turns.get(files[index])??0;
   /** Nothing of the last photo can be pressed any more. `gone` also takes its picture away. */
@@ -176,7 +177,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       $("photo-ask").hidden=!canAsk();
       delete canvas.dataset.old;
       actions.hidden=canvas.hidden=false;
-      if(wish){const {behind,fix,hide}=wish;wish=null;if(fix)startFix(fix);else if(hide)startHide(hide);else if(behind)startCut(behind);else void startText();}
+      if(wish){const {behind,fix,hide,then}=wish;wish=null;if(then)then();else if(fix)startFix(fix);else if(hide)startHide(hide);else if(behind)startCut(behind);else void startText();}
     } catch(error) {
       if(ticket!==epoch)return;
       clear();
@@ -199,7 +200,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   // HIDE-FACES-1: the faces she finds are hidden, and a tap shows one again or hides something more.
   function startHide(hide={}){
     if(!bitmap||cut||writing||fixer.on||hider.on)return;
-    const small=document.createElement("canvas");small.width=canvas.width;small.height=canvas.height;
+    hidAs=hide;const small=document.createElement("canvas");small.width=canvas.width;small.height=canvas.height;
     small.getContext("2d").drawImage(canvas,0,0);
     hider.start({file:files[index],photo:bitmap,small,turn:turned(),wish:hide});
   }
@@ -376,12 +377,14 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     $("photo-drop").hidden=!canDrop()||!("beside" in dialog.dataset);
   });
   $("photo-close").addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("close",()=>{
-    // "close" arrives late: Photos may have been opened again meanwhile.
-    if(dialog.open)return;
+  // "close" arrives late: Photos may have been opened again meanwhile.
+  dialog.addEventListener("close",()=>{if(!dialog.open)leave();});
+  function leave(){
+    // What is said next may still be about these photos, until others are chosen.
+    rest=bitmap&&!canvas.hidden?{files,index,turns,at:cut?"cut":hider.on?"hide":writing?"text":fixer.on?"fix":"",cut:cut?.masks.length?{masks:cut.masks,size:cut.size,behind:cut.behind}:null,text:writing?text.value:""}:files.length?null:rest;
     clear();wish=null;files=[];turns=new Map();fillStrip();picker.value="";status.textContent="";
     dialog.dataset.any="false";$("photo-more").hidden=true;
-  });
+  }
   for(const id of ["photo-choose","photo-more"])$(id).addEventListener("click",()=>picker.click());
   picker.addEventListener("change",()=>{
     const all=Array.from(picker.files);
@@ -421,7 +424,44 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       dialog.close();prompt.focus();
     } catch(error){ status.textContent=error.message; }
   });
+  /** PAPER-TALK-1: one wish, done to the photo in sight. @param was what the page showed when it was closed  @returns what she says */
+  function doSaid({press,fix,hide,cut:behind},was=null){
+    if(was?.cut){startCut(was.cut.behind);cut.masks=[...was.cut.masks];cut.size=was.cut.size;join();line.textContent=chooseWords;}
+    const button=id=>$(id).click();
+    if(press==="next"||press==="before"){const to=index+(press==="next"?1:-1);if(to<0||to>=files.length)return press==="next"?"That is the last one.":"That is the first one.";go(to);return "Here it is.";}
+    if(press==="save"){
+      if(cut){if(!cut.masks.length)return "Tap what you want to keep first.";button("photo-cut-save");return "I'm saving it as a new picture.";}
+      if(was?.at==="cut"){startCut();return "Tap what you want to keep first.";}
+      if(was?.at==="hide"){startHide(hidAs);return hidAs.draw?"Draw the box once more, then press Save picture.":"I hide the faces once more. Look whether I missed one, then press Save picture.";}
+      if(hider.on){if($("photo-hide-save").hidden)return "Nothing is hidden yet. Tap what you want to hide first.";button("photo-hide-save");return "I'm saving it as a new picture.";}
+      if(!fixer.on)startFix();button("photo-fix-save");return "I'm saving it as a new picture. Your own photo stays as it is.";
+    }
+    if(press==="undo"){
+      if(cut?.masks.length){button("photo-cut-undo");return "Taken back.";}
+      if(cut)backToPhoto();if(hider.on)leaveHide();if(!fixer.on)startFix();return fixer.undo()?"Taken back.":"There is nothing to take back yet.";
+    }
+    if(press==="over"){endCut();endText();hider.end();if(!fixer.on){draw();startFix();}button("photo-fix-again");return "It is as it was.";}
+    if(behind){
+      if(cut?.masks.length){[...$("photo-behind").children].find(way=>way.dataset.behind===behind)?.click();return behind==="blur"?"It is blurred behind it now.":behind==="none"?"There is nothing behind it now.":"The background is changed.";}
+      endCut();endText();fixer.end();hider.end();draw();startCut(behind);return "Tap what you want to keep, then save the picture.";
+    }
+    endCut();endText();fixer.end();hider.end();draw();
+    if(hide){startHide(hide);return hide.draw?"Draw a box over what you want to hide, then save the picture.":"I hide the faces I find. Look whether I missed one, then save the picture.";}
+    startFix(fix);return photoSaid(fix);
+  }
   return {
+    get has(){return dialog.open?!!bitmap&&!actions.hidden||!$("photo-fix").hidden||!$("photo-cut").hidden||!$("photo-hide").hidden:!!bitmap||!!rest;},
+    get many(){return (dialog.open||bitmap?files:rest?.files??[]).length>1;},
+    /** PAPER-TALK-1: what was said about the photo. The page comes back with it when it was closed. */
+    async said(wish_){
+      if(dialog.open)return bitmap?doSaid(wish_):null;
+      if(bitmap)leave();const was=rest;if(!was)return null;
+      $("nav-photos").click();let words="";
+      const ready=new Promise(done=>{const late=setTimeout(done,4000);wish={then:()=>{clearTimeout(late);words=doSaid(wish_,was);done();}};});
+      files=was.files;index=was.index;turns=was.turns;dialog.dataset.any="true";$("photo-more").hidden=false;clear();fillStrip();
+      // It was allowed when the owner opened it, a moment ago.
+      void show(true);await ready;return words||"That photo can't be opened any more. Choose it once more.";
+    },
     // The constellation opens a photo the owner already chose. `approved` is
     // the owner's "Allow once" for this same photo, given a moment earlier.
     open(file,approved=false){

@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseInline, parseMarkdown, parseRich } from "../ui/markdown.mjs";
+import { isAmount, parseInline, parseMarkdown, parseRich } from "../ui/markdown.mjs";
 
 test("inline bold, italic and code become spans; the rest stays text", () => {
   assert.deepEqual(parseInline("a **b** _c_ `d`"), [
@@ -138,4 +138,9 @@ test("formulas and code are drawn by engines that come with the app, without HTM
     assert.ok(readFileSync(new URL("../ui/vendor/" + file, import.meta.url)).length > 500, file);
   const css = readFileSync(new URL("../ui/vendor/katex/katex.min.css", import.meta.url), "utf8");
   for (const [, font] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(readFileSync(new URL("../ui/vendor/katex/" + font, import.meta.url)).length > 1000, font);
+});
+
+test("ANSWER-STARS-1: an amount in a table is told from words and times", () => {
+  for (const amount of ["18 €", "$1,200.50", "45%", "12 kg", "-3", "~20", "1.050 g", "7", "21 °C"]) assert.ok(isAmount(amount), amount);
+  for (const words of ["2 hours", "8:30", "all day", "3 to 5", "2026-12-31", "", "free", "40 cm wide"]) assert.ok(!isAmount(words), words);
 });

@@ -6,6 +6,8 @@
  */
 import { KEEP_BYTES, LAST_COLUMN, LAST_ROW, MOST_BYTES, READY, bareName, between, columnName, createAxis, decodeText, inkOn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, toCommas, wantsCell } from "./sheet-logic.mjs";
 
+import { sheetTalk } from "./sheet-talk.mjs";
+
 export const SHEET_KEY = "athena.sheet.v1";
 const FILLS = [["none", "No color", ""], ["yellow", "Yellow", "#FFE699"], ["green", "Green", "#A9D8A0"], ["blue", "Blue", "#A8D0F5"], ["red", "Red", "#F5B0A8"], ["purple", "Purple", "#D3BDF0"], ["gray", "Gray", "#CBD2DC"]];
 const tobase = bytes => { let text = ""; for (let at = 0; at < bytes.length; at += 32768) text += String.fromCharCode(...bytes.subarray(at, at + 32768)); return btoa(text); }, frombase = text => Uint8Array.from(atob(text), sign => sign.charCodeAt(0));
@@ -29,7 +31,7 @@ export function createSheetView(root, host) {
   const pen = make("canvas").getContext("2d"), inner = make("div", "sht-inner"), bands = Object.fromEntries(["top", "side", "corner"].map(name => { const node = make("div", `sht-band sht-${name}`); inner.append(node); return [name, node]; })), handle = make("i", "sht-handle"), cellBox = make("input", "sht-in"); ui.stage.append(inner);
   cellBox.autocomplete = "off"; cellBox.spellcheck = false; cellBox.setAttribute("aria-label", "What stands in this cell");
   let desk = null, page = null, name = "", opened = false, changed = false, tooBig = false, before = null, last = null, asking = false, goal = null, stamp = 0, frame = 0, keeping = 0, counting = 0, saying = 0, saving = false, waiting = 0, panel = "";
-  let from = { row: 1, column: 1 }, to = from, edit = null, drag = null, ready = { area: "", copy: null };
+  let from = { row: 1, column: 1 }, to = from, edit = null, drag = null, spoken = 0, ready = { area: "", copy: null };
   let k = 1, headW = 46, headH = 28, rowAxis, columnAxis, frozen = { rows: 0, columns: 0 }, merges = [], used = { rows: 0, columns: 0 }, wish = { rows: 0, columns: 0 }, seenRows = [], seenColumns = [], tabsNow = "";
   const nodes = new Map(), PLAIN = Object.freeze({ text: "", content: "", kind: "", money: false, style: Object.freeze({ size: 12, color: "", fill: "", align: "general", format: "general" }) }), range = () => { let area = between(from, to); for (let again = true; again;) { again = false; for (const one of merges) { const end = { bottom: one.row + one.height - 1, right: one.column + one.width - 1 }; if (one.row <= area.bottom && end.bottom >= area.top && one.column <= area.right && end.right >= area.left && (one.row < area.top || one.column < area.left || end.bottom > area.bottom || end.right > area.right)) { area = { top: Math.min(area.top, one.row), left: Math.min(area.left, one.column), bottom: Math.max(area.bottom, end.bottom), right: Math.max(area.right, end.right) }; again = true; } } } return area; };
   const wholes = area => ({ columns: area.top === 1 && area.bottom === LAST_ROW, rows: area.left === 1 && area.right === LAST_COLUMN }), mergeAt = (row, column) => merges.find(one => row >= one.row && row < one.row + one.height && column >= one.column && column < one.column + one.width);
@@ -119,7 +121,7 @@ export function createSheetView(root, host) {
   function broke(error) { if (error?.message === "closed") return; if (!error?.broken) return fail(error); console.warn("sheet:", error); const title = name, bytes = last; desk?.close(); desk = page = null; opened = false; show(); if (bytes) void begin(async () => ({ desk: await openDesk(host.how, { bytes }), name: title, said: "That did not work here. This is your sheet as it was a moment ago." })); else say("That did not work here, and the sheet had to be closed.", "error", true); }
   /** One change. They are worked through in the order they were asked for. @returns what the engine answers, null when it could not */
   async function change(what, ...args) {
-    const mine = desk; try { const { value, state } = await mine.ask(what, args, window_()); if (desk !== mine) return null; use(state); changed = true; clearTimeout(keeping); keeping = setTimeout(keep, 900); return value ?? true; } catch (error) { if (desk === mine) broke(error); return null; }
+    const mine = desk; spoken = 0; try { const { value, state } = await mine.ask(what, args, window_()); if (desk !== mine) return null; use(state); changed = true; clearTimeout(keeping); keeping = setTimeout(keep, 900); return value ?? true; } catch (error) { if (desk === mine) broke(error); return null; }
   }
   const act = async (what, ...args) => { settle(); return change(what, ...args); };
 
@@ -302,6 +304,15 @@ export function createSheetView(root, host) {
     get busy() { try { return !!desk || !!host.storage.getItem(SHEET_KEY); } catch { return !!desk; } },
     /** @param wish { fresh, ready } from parseSheetRequest */
     async open(wish = {}) { await there(); if (wish.ready || wish.fresh) return openReady(wish.ready ?? ""); if (!desk) { await bringBack(); show(); } return true; },
+    /** SHEET-TALK-1: what was said about the sheet that is open. @returns {{ say: string, chart?: string } | null} */
+    async asked(content) {
+      for (let at = 0; root.dataset.busy && at < 50; at++) await new Promise(done => setTimeout(done, 100)); if (!desk) await bringBack(); if (!desk || !page) return null; settle();
+      if (spoken && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it|the last (?:one|change)))?\W*$/i.test(content)) { const many = spoken; await change("undoMany", many); return { say: "Taken back." }; }
+      const mine = desk; let all; try { all = (await mine.ask("all")).value; } catch (error) { if (desk === mine) broke(error); return null; } const wish = desk === mine ? sheetTalk(content, all.cells, all.texts) : null; if (!wish) return null;
+      if (wish.chart) return wish; opened = true; await there(); if (wish.title) { name = wish.title.slice(0, 80); changed = true; void keep(); around(); return { say: wish.say }; } if (!wish.steps?.length) return { say: wish.say };
+      if (await change("steps", wish.steps) === null) return { say: "That did not work here. Nothing was changed." }; spoken = wish.steps.length;
+      const at = wish.steps.find(([what]) => what === "write"); if (at) choose({ row: at[1], column: at[2] }); if (!all.cells.length) void fit().then(() => { spoken = wish.steps.length + 1; }); return { say: wish.say };
+    },
     async take(file) { await there(); return openFile(file); },
     /** A finished file, such as a sheet of the Studio. */
     async bytes(title, bytes) { await there(); return begin(async () => ({ desk: await openDesk(host.how, { bytes }), name: title, fit: true })); },

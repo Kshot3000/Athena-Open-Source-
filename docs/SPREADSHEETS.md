@@ -25,6 +25,13 @@ The open sheet is kept on the device (`athena.sheet.v1`, an Excel file up to 400
 there after a restart. A larger one says that it has to be saved. The original file is only
 changed when it is saved over.
 
+## Going on by talking (SHEET-TALK-1)
+
+After a sheet was opened by asking, the next sentence is about it: "put rent 1200",
+"add groceries 400", "change rent to 1250", "B3 is 50", "sort it by amount", "what's
+the total", "make a chart of it", "undo that". Sums under a table grow with it, and
+one "undo" takes back all that one sentence did. `ui/sheet-talk.mjs`, no model.
+
 ## What it does not do
 
 - No sorting, filters or charts yet.

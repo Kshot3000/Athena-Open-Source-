@@ -14,6 +14,13 @@
 .pdf-more,.pdf-picked svg,.pdf-tools :is([data-pdf=undo],[data-pdf=away]) svg {display:none}
 .pdf :is(.pdf-picked,.pdf-more,[data-pdf=undo],[data-pdf=away]) svg {width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pdf .pdf-more svg {stroke-width:3}
+/* On a large screen one row: what is needed less often waits behind the dots. */
+@media (min-width:821px) and (min-height:501px) {
+ dialog.pulse.pdf .pdf-more {display:grid;place-items:center;min-width:var(--a-tap);order:1}
+ dialog.pulse.pdf .pdf-more[aria-expanded=true] {background:var(--a-raised);border-color:var(--a-light)}
+ .pdf-tools [data-pdf=undo] {order:2}.pdf-tools .pdf-late {order:3}
+ .pdf:not([data-more]) .pdf-late {display:none}
+}
 .pdf-picked {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 .pdf-picked:not(:has(button:not([hidden]))) {display:none}
 .pdf-foot {display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2)}

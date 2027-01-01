@@ -197,7 +197,8 @@ import { readySet } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
 import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext } from "./page-next.mjs";
-import { piecesNext, sheetNext } from "./studio-talk.mjs";
+import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
+import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
 import { hearWheel, parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
@@ -232,7 +233,7 @@ import { answerBill, parseBillRequest } from "./bills-talk.mjs";
 import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
 import { parsePracticeRequest, practiceAnswer } from "./practice-source.mjs";
 import { parseProgramsRequest, programsAnswer } from "./programs-source.mjs";
-import { movieAnswer, parseMovieRequest } from "./movie-source.mjs";
+import { movieAnswer, movieNext, parseMovieRequest } from "./movie-source.mjs";
 import { readSong } from "./practice-sound.mjs";
 import { createStudio as createPieceStudio } from "./music-render.mjs";
 import { PIECES, notesOf, pieceById } from "./music-pieces.mjs";
@@ -240,7 +241,7 @@ import { pieceWav } from "./movie-logic.mjs";
 import { nearAnswer, parseNearRequest } from "./near-source.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
 import { sheetKind } from "./sheet-logic.mjs";
-import { parseWriterRequest, writerAnswer } from "./writer-source.mjs";
+import { parseWriterRequest, writerAnswer, writerNext } from "./writer-source.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
 import { parseTextWork } from "./text-work.mjs";
@@ -248,8 +249,9 @@ import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, translatesText, 
 import { createBook } from "./words-book.mjs";
 import { createWordSounds } from "./words-sound.mjs";
 import { formsOf, moreAnswer, wordAloud } from "./words-more.mjs";
-import { meansThatPdf, parsePdfRequest, pdfAnswer } from "./pdf-source.mjs";
+import { meansThatPdf, parsePdfRequest, pdfAnswer, pdfFollow, pdfPagesIn } from "./pdf-source.mjs";
 import { cutAnswer, parseCutRequest } from "./cut-source.mjs";
+import { collageNext, pagesNext, photoNext, scanExtra, scanLook } from "./paper-talk.mjs";
 import { parseTextRequest, textAnswer } from "./text-source.mjs";
 import { fixAnswer, parseFixRequest } from "./fix-source.mjs";
 import { faceAnswer, parseFaceRequest } from "./face-source.mjs";
@@ -260,7 +262,7 @@ import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseM
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
-import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
+import { HINT_TOKENS, keepsDrawing, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
@@ -4628,7 +4630,7 @@ $("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
 async function handleGraphRequest(request,content,t,options={}){
   if(!await awake(graphs,t))return;
   const now=new Date(),reply=graphs.open(request,{tell:true});
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});viewLately.set(t.messages.at(-1),{formula:request.problem?"":request.formula});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});viewLately.set(t.messages.at(-1),{formula:request.problem?"":request.formula,numbers:!!request.numbers});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -5348,7 +5350,7 @@ const qrView=pageLater(()=>import("./qr-view.mjs"),({createQrView})=>createQrVie
     look(number){if(el.prompt.value.trim()){info("Send or clear what is in the Ask bar first.");return;}toChat();el.prompt.value=`look up ${number}`;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}}}));
 $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // COLLAGE-1: the owner's photos in one picture, put together here. Nothing of it is stored or sent.
-const collageView=pageLater(()=>import("./collage-view.mjs"),({createCollageView})=>createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"}),{count:0});
+const collageView=pageLater(()=>import("./collage-view.mjs"),({createCollageView})=>createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"}),{count:0,look:{}});
 $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();});
 // POSTER-1: posters, flyers and signs. Nothing of them is stored or sent.
 const posterView=pageLater(()=>import("./poster-view.mjs"),({createPosterView})=>createPosterView($("poster"),{save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),phone:platform==="android"}),{begun:false});
@@ -5634,10 +5636,10 @@ async function handleLawRequest(request,content,t,options={}){
   return true;
 }
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
-const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true});
+const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,saveMany,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true,pages:[]});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 // SCAN-PAPER-1: papers in front of the camera, or photos of them, become one clean PDF.
-const scanView=pageLater(()=>import("./scan-view.mjs"),({createScanView})=>createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}}));
+const scanView=pageLater(()=>import("./scan-view.mjs"),({createScanView})=>createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}}),{count:0,at:-1});
 $("nav-scan").addEventListener("click",()=>{closeMenu();scanView.open();});
 /** What her last answer wrote down or looked up, which is what "make that 15" means. */
 const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
@@ -5955,8 +5957,8 @@ function handleHandsRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
 }
 // DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
-createDiagrams({
-  document,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
+const diagrams=createDiagrams({
+  document,save:saveMadeFile,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
@@ -6213,7 +6215,7 @@ function goThere(to,options={},back=false){
 // VIEW-NEXT-1: "and y = 2x + 1", "how big is it", "and Tesla", "faster", "give me a hint", right after the page that showed it.
 /** The button of a page, pressed by what was said. A game that was closed opens again where it was. */
 const PRESSED={solitaire:["solitaire","sol",()=>solitaireView.open()],guess:["guess","guess",()=>guessView.open()],crossword:["crossword","cw",()=>crosswordView.open()],jigsaw:["jigsaw","jig",()=>jigsawView.open()],songbook:["songbook","sb",held=>songbookView.open(held?.song?{song:held.song}:{})],
-  draw:["whiteboard","draw",()=>whiteboard.open()],prompter:["prompter","prm",()=>prompterView.open()],reps:["reps","reps",null],sheet:["sheet","sht",()=>sheetView.open()],wallcal:["wallcal","wc",()=>wallcalView.open()],physics:["physics","physics",held=>physics.open(held??{})]};
+  draw:["whiteboard","draw",()=>whiteboard.open()],prompter:["prompter","prm",()=>prompterView.open()],reps:["reps","reps",null],sheet:["sheet","sht",()=>sheetView.open()],graph:["graphs","graph",held=>graphs.open(held?.formula?held:undefined)],wallcal:["wallcal","wc",()=>wallcalView.open()],physics:["physics","physics",held=>physics.open(held??{})]};
 async function pressHere(wish,source,held,tell){
   const [id,data,open]=PRESSED[source],root=$(id),find=name=>root.querySelector(`[data-${data}="${name}"]`),wait=ms=>new Promise(done=>setTimeout(done,ms)),shown=node=>!!node&&!node.disabled&&!node.hidden&&(source==="draw"||source==="sheet"||!node.closest("[hidden]")),silent=source==="songbook";
   if(!root.open){if(open)void open(held);else return wish.off?tell(wish.off,held,source,silent):false;for(let n=0;n<25&&!shown(find(wish.press));n++)await wait(100);}
@@ -6242,9 +6244,17 @@ function watchSays(wish){
 /** STUDIO-TALK-1: "make the rent 1400", "what's the total", "make it shorter", about what is in the Studio. */
 function studioNext(content,t,tell){
   const work=studio.work,sheet=work?.kind==="sheet"&&work.pieces[0]?.state==="done"?work.pieces[0].sheet:null;
+  if(work&&keepsWork(content))return tell(studio.file()||`I'm saving “${work.title}”.`);
+  const brush=work?.kind==="picture"?pictureNext(content):null;
+  if(brush){
+    if(studio.busy)return tell("I'm still painting. Say it again when it is done.");const painting=work.pieces.some(piece=>piece.state==="done")?studio.repaint(brush):null;if(!painting)return tell(studio.status||"There is no finished picture to change yet.");
+    tell(brush.change?"I'm changing the picture. The one you have stays beside it.":"I'm painting another one. The one you have stays beside it.");const message=t.messages.at(-1);
+    void painting.then(done=>{message.content=done?"The new picture is beside the first one in the Studio. Say what else to change, or “save it”.":`The new picture is not painted. ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});return true;
+  }
   if(!work||studio.busy||!sheet&&!["slides","document"].includes(work.kind))return false;
   if(/^(?:please )?(?:undo(?: (?:that|it|the last (?:one|change)))?|(?:take|put) (?:that|it) back)[.! ]*$/i.test(content))return studio.undo()&&tell("Taken back.");
   const wish=sheet?sheetNext(content,{title:work.title,sheet}):piecesNext(content,work);if(!wish)return false;
+  if(wish.chart){$("studio").close();void handleGraphRequest({numbers:wish.chart},content,t);return true;}
   if(wish.answer!==undefined){if(wish.sheet||wish.title||wish.drop!==undefined)studio.revise(wish,"Changed. Say “undo” to take it back.");return tell(wish.answer);}
   if(state.model.state!=="ready"||state.recapping)return false;
   const changing=studio.change(wish.change,sheet?null:wish.at);if(!changing)return false;
@@ -6252,20 +6262,42 @@ function studioNext(content,t,tell){
   void changing.then(done=>{message.content=done?`I changed “${work.title}”. Look it over in the Studio. Say “undo” and it is as before.`:`The change to “${work.title}” is not finished. ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});
   return true;
 }
-const HAS_NEXT=new Set(["studio","metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
-const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(viewLately.has(last)||skyAbout.has(last)||HAS_NEXT.has(last.source));};
+const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio","metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
+const DRAWING_KEPT="I'm saving it as a picture.";
+/** The last drawing in an answer, as its text. */
+const drawnIn=message=>[...String(message?.content??"").matchAll(/```mermaid\s*\n([\s\S]*?)```/g)].at(-1)?.[1]??"";
+const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(!!drawnIn(last)||viewLately.has(last)||skyAbout.has(last)||HAS_NEXT.has(last.source));};
 /** @returns true when it was answered, a whole question for the readers after this one, or false */
+const PDF_ON={sign:"Go to the page that needs your name, then press Sign.",fill:"Press Write, Today's date or Tick, then drag it to its place."};
 async function viewNext(content,t,options,draft){
   const last=t.messages.at(-1),held=viewLately.get(last);
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,content,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
-  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView}[last.source];
+  const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView,pdf:pdfView,scan:scanView,collage:collageView,writer,movie:movieView}[last.source];
   if(page&&!await awake(page,t,draft))return true;
   if(last.source==="studio")return studioNext(content,t,words=>tell(words,null));
+  // DIAGRAM-SAVE-1: "save it" under a drawing is that drawing.
+  const drawing=drawnIn(last);if(drawing&&keepsDrawing(content)){tell(DRAWING_KEPT,held);void diagrams.save(drawing);return true;}
+  // PAPER-TALK-1: the photo, the pages, the scan or the collage on its page.
+  if(last.source==="photos"){
+    const wish=photoNext(content,{region:navigator.language,many:photos.many});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
+    if(wish.press){tell("There is no photo open yet. Choose one first.");$("nav-photos").click();return true;}if(wish.fix){tell(fixAnswer(wish.fix,false));photos.fix(wish.fix);}else if(wish.hide){tell(faceAnswer(wish.hide,false));photos.hide(wish.hide);}else{tell(cutAnswer(false));photos.cut(wish.cut);}return true;
+  }
+  if(last.source==="pdf"){
+    const count=pdfView.pages.length,wish=pagesNext(content,{count,at:count===1?0:-1});if(wish)return tell(count||wish.do==="add"?pdfView.said(wish):(pdfView.open(),"There is no PDF open yet. Choose one first."));
+    const more=count?pdfFollow(content):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures)$/.test(more.task)?pdfPagesIn(content):[],on});return true;
+  }
+  if(last.source==="scan"){const count=scanView.count,look=scanLook(content),more=scanExtra(content),wish=look?{look}:more?{do:more}:pagesNext(content,{count,at:scanView.at});return !!wish&&tell(scanView.said(wish));}
+  if(last.source==="writer"){const wish=writerNext(content);return !!wish&&tell(await writer.said(wish));}
+  if(last.source==="movie"&&pictures.offered()){const wish=movieNext(content);return !!wish&&tell(movieView.said(wish),null,"movie",true);}
+  if(last.source==="collage"){const wish=collageNext(content,collageView.look);return !!wish&&tell(collageView.said(wish));}
   if(last.source==="metronome"){const now=metronomeView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);}
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
   if(last.source==="lesson"){const wish=lessonNext(content),words=wish&&lessons.asked(wish);return !!words&&tell(words);}
+  if(last.source==="sheet"){const now=await sheetView.asked(content);if(now?.chart){$("sheet").close();await handleGraphRequest({numbers:now.chart},content,t,options);return true;}if(now)return tell(now.say,null,"sheet");}
+  if(held?.pie){const now=chartTalk(content,{typed:held.pie,look:"pie"});if(now?.look&&now.look!=="pie"){await handleGraphRequest({numbers:held.pie,look:now.look},content,t,options);return true;}if(now)return now.typed&&pieOf(now.typed)?tell(`${now.say}\n\n${pieOf(now.typed)}`,{pie:now.typed}):tell(now.say,held);}
+  if(held?.numbers){const now=graphs.asked(content);if(now?.look==="pie"){graphs.close();return tell(`${now.say}\n\n${pieOf(now.numbers)}`,{pie:now.numbers},"pie");}if(now)return tell(now.say,held);}
   if(last.source==="sky"){const whole=skyNext(content,skyAbout.get(last));if(whole)return whole;}
   if(last.source==="watch"){const said=watchSays(watchNext(content));return !!said&&tell(said,null,"watch");}
   if(last.source==="guess"){const wish=guessNext(content,guessView.letters);if(wish?.give)return tell(`The word is ${guessView.word.toUpperCase()}.`);if(wish){tell(wish.word?`I put ${wish.word.toUpperCase()} in for you.`:wish.skip?"Here is another word.":"Here is a word of that length.");guessView.open(wish);return true;}}
@@ -6553,8 +6585,7 @@ async function sendMessage(options={}){
   const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
   if(lawRequest){const lt=current();if(lt&&await handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
-  if(pdfRequest?.task==="pictures"){const pt=current();if(pt){answerLocally(pt,content,pdfAnswer("pictures"),"pdf",options);return;}}
-  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,file});return;}}
+  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
   const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
   if(scanRequest){const st=current();if(st){const file=scanRequest.here?photoFile(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}
@@ -6820,6 +6851,8 @@ async function sendMessage(options={}){
   // MUSIC-TALK-1: last, so what she can play herself never ends here.
   const wantedMusic=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicWanted(said):null;
   if(wantedMusic){const ut=current();if(ut){handleMusicRequest(wantedMusic,content,ut,options);return;}}
+  const pieRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePieRequest(asked):null;
+  if(pieRequest){const gt=current();if(gt){answerLocally(gt,content,`Here is your pie chart.\n\n${pieOf(pieRequest.pie)}`,"pie",options);viewLately.set(gt.messages.at(-1),pieRequest);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){await handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
@@ -6904,7 +6937,7 @@ async function sendMessage(options={}){
   // A taught task answers the question it was taught with.
   const question=task?task.ask:toList?toList.ask:toWord||toCook||content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
-  const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
+  const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant"&&m.content!==DRAWING_KEPT)?.content});
   // ATHENA-MEANING-1: find what bears on this question, in other words too.
   let score=null;
   if(meaning.available&&!about){
@@ -8260,7 +8293,7 @@ setTimeout(()=>void warmUp([parseQuickRequest,said=>parseTrackRequest(said,new D
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ]),1500);

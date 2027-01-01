@@ -331,7 +331,7 @@
 .olympus .message-avatar{display:none}
 .olympus .message-body{padding:0;border:0;background:none;box-shadow:none}
 .olympus .message-user{justify-self:end;max-width:82%}
-.olympus .message-user .message-body{padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-round-l) var(--a-round-l) calc(var(--a-u)*.3);background:var(--a-mine)}
+.olympus .message-user .message-body{padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-round-l) var(--a-round-l) calc(var(--a-u)*.3);background:linear-gradient(#25508f,var(--a-mine));box-shadow:inset 0 1px #ffffff24}
 .olympus .message-content{font-size:calc(var(--a-u)*1.06);line-height:1.65;color:var(--a-ink)}
 .olympus .message-heading{margin:0 0 var(--a-gap-1);min-height:max(28px,calc(var(--a-u)*1.9))}
 .olympus .message-heading :is(strong,small){font-size:var(--a-type-small)}
@@ -395,9 +395,24 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-action.message-action-next{margin:0 var(--a-gap-1) 0 .8em;border:1px solid var(--a-line-strong);background:var(--a-raised);color:var(--a-ink)}
 .olympus .message-action.message-action-next:not(:disabled):hover{border-color:var(--a-light)}
 /* An answer reads like a good page. */
-.olympus .message-content.md .md-heading{margin:1.3em 0 .4em;color:var(--a-ink);font:600 calc(var(--a-u)*1.22)/1.35 var(--a-face);letter-spacing:0;text-transform:none;font-variant:normal}
-.olympus .message-content.md .md-heading:first-child{margin-top:0}
-.olympus .message-content.md li::marker{color:var(--a-ink-3)}
+.olympus .message-content.md .md-heading{margin:1.5em 0 .45em;color:var(--a-ink);font:500 calc(var(--a-u)*1.24)/1.35 var(--a-face-title);letter-spacing:.02em;text-transform:none;font-variant:normal;text-wrap:balance}
+.olympus .message-content.md :is(h3,h4).md-heading{font-size:calc(var(--a-u)*1.4)}
+/* Her capitals are for a few words; a whole sentence in them would shout. */
+.olympus .message-content.md .md-heading.md-long{font:600 calc(var(--a-u)*1.22)/1.4 var(--a-face);letter-spacing:0}
+.olympus .message-content.md .md-heading strong{color:inherit;font-weight:600}
+.olympus .message-content.md .md-heading:first-child{margin-top:.2em}
+.olympus .message-content.md li::marker{color:var(--a-light)}
+/* ANSWER-STARS-1: a point in a list is a small star, as on the home screen, and steps stand on one line of light.
+   Both are drawn beside the words, so what is marked, copied or read aloud stays the words alone. */
+.olympus .message-content.md ul:not(.md-tasks){padding-left:1.55em;list-style:none}
+.olympus .message-content.md ul:not(.md-tasks)>li{position:relative;margin:.38em 0}
+.olympus .message-content.md ul:not(.md-tasks)>li::before{content:"";position:absolute;left:-1.5em;top:.825em;width:.92em;height:.92em;translate:0 -50%;background:radial-gradient(circle,#fff 12%,var(--a-light) 46%,#5fb4ee);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%)}
+.olympus .message-content.md li ul:not(.md-tasks)>li::before{width:.62em;height:.62em;left:-1.3em;opacity:.75}
+.olympus .message-content.md>ol:not(.md-tasks){padding-left:2.45em;list-style:none}
+.olympus .message-content.md>ol:not(.md-tasks)>li{position:relative;margin:0;padding-bottom:.75em}
+.olympus .message-content.md>ol:not(.md-tasks)>li:last-child{padding-bottom:0}
+.olympus .message-content.md>ol:not(.md-tasks)>li::before{content:counter(list-item);position:absolute;right:calc(100% + .7em);top:.825em;translate:0 -50%;box-sizing:border-box;min-width:1.95em;height:1.95em;padding:0 .4em;border-radius:1em;white-space:nowrap;width:max-content;background:var(--a-raised);color:var(--a-light);font-size:.86em;font-weight:600;line-height:1.95em;text-align:center;font-variant-numeric:tabular-nums}
+.olympus .message-content.md>ol:not(.md-tasks)>li:not(:last-child)::after{content:"";position:absolute;left:-1.55em;top:1.85em;bottom:-.02em;width:1px;background:linear-gradient(#8fe0ff73,#8fe0ff26)}
 .olympus .message-content.md :is(th,td){font-size:var(--a-type);padding:.55em .9em}
 .olympus .message-content.md th{color:var(--a-ink-2);font-weight:600}
 
@@ -405,17 +420,22 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .md :is(ul,ol) :is(ul,ol){margin:.2em 0 .35em}
 .md :is(.md-code,.md-table){margin:1em 0}
 .md li>:is(p,.md-code,.md-table,.md-formula){margin:.5em 0}
-.olympus .md-table{border-color:var(--a-line);border-radius:var(--a-round-m);background:rgb(8 23 51/.6)}
+.olympus .md-table{border-color:var(--a-line);border-radius:var(--a-round-m);background:linear-gradient(rgb(19 44 88/.72),rgb(8 20 44/.72))}
 .olympus .md-table :is(th,td){border-bottom-color:var(--a-line)}
-.olympus .md-table th{background:rgb(110 214 255/.06);letter-spacing:0}
+.olympus .md-table th{background:rgb(143 224 255/.07);letter-spacing:0}
 .olympus .md-table tbody tr:nth-child(even) td{background:none}
 .olympus .md-table .md-pinned tr :is(th,td):first-child{background:#0b1b38}
-.olympus .md blockquote{padding:.15em 0 .15em 1em;border-left:3px solid var(--a-raised);color:var(--a-ink-2)}
-.olympus .md hr{border-top-color:var(--a-line)}
+.olympus .md-table .md-number{text-align:right;font-variant-numeric:tabular-nums}
+@media(hover:hover){.olympus .md-table tbody tr:hover td{background:rgb(143 224 255/.06)}}
+.olympus .md blockquote{position:relative;padding:.3em 0 .3em 1.25em;border-left:0;color:var(--a-ink-2);font-size:1.06em}
+.olympus .md blockquote::before{content:"";position:absolute;inset:.2em auto .2em 0;width:3px;border-radius:3px;background:linear-gradient(#fff,var(--a-light) 35%,#3b7fd0)}
+/* A rule is a thread of light with a star on it. */
+.olympus .md hr{position:relative;overflow:visible;height:1px;margin:1.9em 0;border:0;background:linear-gradient(90deg,transparent,var(--a-line-strong) 46%,transparent 47% 53%,var(--a-line-strong) 54%,transparent)}
+.olympus .md hr::after{content:"";position:absolute;left:50%;top:50%;width:1.1em;height:1.1em;translate:-50% -50%;background:radial-gradient(circle,#fff 12%,var(--a-light) 46%,#5fb4ee);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%)}
 .olympus .md-code{border-color:var(--a-line);border-radius:var(--a-round-m);background:#050f22}
 .olympus .md-code-bar{gap:0;padding:var(--a-gap-1) var(--a-gap-1) var(--a-gap-1) var(--a-gap-4);border-bottom-color:var(--a-line);color:var(--a-ink-3);font-size:var(--a-type-small);letter-spacing:0;text-transform:none}
 .olympus .md-code-bar>span:first-child{margin-right:auto}
-.olympus .md-code pre{padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-4);font-size:calc(var(--a-u)*.92);line-height:1.65;color:#dcebff;tab-size:4;}
+.olympus .md-code pre{padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-4);font-size:calc(var(--a-u)*.92);line-height:1.65;color:#dcebff;tab-size:4;mask-image:linear-gradient(90deg,#000 calc(100% - var(--a-gap-4)),transparent)}
 .hl-comment,.hl-quote{color:#8fa6c4;font-style:italic}
 .hl-keyword,.hl-doctag,.hl-selector-tag,.hl-section{color:#c4b1ff}
 .hl-string,.hl-regexp,.hl-addition,.hl-char{color:#a8e6b8}
@@ -783,6 +803,8 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 [data-simple=true] .olympus[data-sky]::after{opacity:1}
 [data-simple=true] .olympus[data-sky]:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.32}
 [data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before{opacity:.32}
+/* Behind the words of a chat the temple is only a hint: its bright columns stood right under the newest lines. */
+[data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before,[data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{mask-image:linear-gradient(#000 52%,#0006 72%)}
 [data-simple=true] .olympus .oly-try{display:none}
 /* It comes up out of the dark once, under the orb that is there already (WORLD-WAKES-1). */
 @media (prefers-reduced-motion:no-preference){[data-simple=true] .olympus::before{animation:phone-wakes 1.8s cubic-bezier(.3,0,.3,1)}}
