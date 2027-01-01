@@ -118,6 +118,26 @@ passing, it is kept beyond the chat only when the owner presses Keep.
 
 A thing told under a name is read back as it stands, with the day it was told: "what's my locker combination", "what's the wifi password at the cabin", "what size shoe does Jake wear", "who's my dentist". Her small model may miss a digit, so it is not asked. With two different ones ("at home" and "at work") she leaves the question to her model, which can ask which. Right after that, "actually it's bluebird43" puts the note right. "What did I tell you about Jake" and "change Jake's shoe size to 10" find the note by its own words (FOLLOW-ON-1).
 
+### Plain facts about somebody's life (TOLD-LIFE-1)
+
+"We adopted a cat, her name is Olive" in one chat, "what's my cat's name" in the
+next: she said nothing was saved about a cat. Names, where somebody lives, the
+owner's work, pills, car and "when is my surgery" are now read from the notes
+and from what was said in this and other chats (`ui/told-life.mjs`), with the
+day. What has a day of its own is read back in the owner's words, because "on
+monday" means another Monday a week later. Two sisters, or a job that ended, go
+to her model. This works without the file for meaning; before, other chats were
+not looked at where that file was missing.
+
+### What she offers to keep (LASTING-NOTES-1)
+
+Of fifty everyday lines that stay true she offered to keep seventeen.
+`ui/lasting-notes.mjs` adds the plain ones: a pet's name, where a friend moved,
+shifts, pills, foods somebody can't stand, a hobby, sizes, glasses, the car.
+Never offered: a passing mood, a song, a loss, a hard illness in the family,
+anything about faith. "I'll remember that Carla moved to Denver", said by her
+model, now turns into the offer it has to be (NOTE-TRUTH-1).
+
 ## How it works
 
 A small sentence model, all-MiniLM-L6-v2 (Apache-2.0), runs inside the app

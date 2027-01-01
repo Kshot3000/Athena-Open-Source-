@@ -261,8 +261,10 @@ export function planForgetNotes(notes, sure = false) {
     : { ok: true, notes, ask: true, reply: `You have ${notes.length} notes, and I can't bring them back once they are deleted. Say “yes, delete all my notes” if you are sure.` };
 }
 
-export function recallReply(notes, { shared = false } = {}) {
+export function recallReply(notes, { shared = false, told = [] } = {}) {
   const where = shared ? "your connected devices" : "this device";
+  const list = told.map(line => `- ${line}`).join("\n");
+  if (!notes.length && told.length) return `I hold no notes yet, but you told me this in our chats:\n${list}\n\nSay “remember that” and what I should keep, and it stays on ${where} when the chat is gone.`;
   if (!notes.length) {
     return `I hold nothing yet. Say “remember that” followed by what I should keep, and it stays on ${where}.`;
   }
@@ -270,7 +272,7 @@ export function recallReply(notes, { shared = false } = {}) {
   const rest = notes.length - recited.length;
   return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on ${where}${rest ? `. The newest ${recited.length}` : ""}:`,
     ...recited.map(n => `- ${n.text}`),
-    ...(rest ? [`\nThe other ${rest} are in the Memory panel.`] : [])].join("\n");
+    ...(rest ? [`\nThe other ${rest} are in the Memory panel.`] : []), ...(told.length ? [`\nYou also told me in our chats:\n${list}`] : [])].join("\n");
 }
 
 // ATHENA-RECALL-1: which notes ride a chat request.
