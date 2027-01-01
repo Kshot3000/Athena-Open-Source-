@@ -417,7 +417,8 @@ pinned 4B, 3 threads, no graphics card, on a machine as slow as an old laptop (4
 - **KEPT-PROMPT-1** (`src-tauri/src/prompt_keep.rs`): the engine's state after reading her instructions and tools lies in the app's
   cache folder (`read-before`, one file, 228 MB for the 4B) and is loaded at the next start and after a rest. It holds nothing the
   owner said: `own` renders the same first message for two times of day and keeps only what both begin with. The file's name is made
-  of the words, the model and the engine. It is written only where reading took over 4 seconds, so a PC with a good card has none.
+  of the words, the model and the engine. It is written only where reading took over 4 seconds, so a PC with a good card has none, and never while
+  folders are shared, because their names stand among her tools.
 - For that, `prepare_chat` puts what never changes first: her prompt, then how she uses her tools, then the time, the notes and
   earlier chats. A new note used to have her read 600 tokens behind it again.
 - **READ-TALK-1** (`readTalk` in `ui/app.js`): when nothing else goes on and she isn't speaking, her brain reads the talk as it

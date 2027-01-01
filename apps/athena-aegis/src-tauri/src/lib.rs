@@ -3058,8 +3058,8 @@ async fn qwen_prepare(app: AppHandle, mut request: ChatRequest, state: State<'_,
         };
         let busy = state.cancel.lock().map(|slot| slot.is_some()).unwrap_or(true);
         let mut read = false;
-        // An own server or another device's brain keeps nothing for her.
-        let kept = if local_server_mode() { None } else { app.path().app_cache_dir().ok().and_then(|cache| prompt_keep::folder(&cache)) };
+        // An own server keeps nothing for her. Shared folders are named among her tools, and their names stay out of the file.
+        let kept = if local_server_mode() || !readable(state)?.is_empty() || state.write_shared.lock().map_or(true, |list| !list.is_empty()) { None } else { app.path().app_cache_dir().ok().and_then(|cache| prompt_keep::folder(&cache)) };
         if !busy {
             stop_warming(state);
             let token = CancellationToken::new();
