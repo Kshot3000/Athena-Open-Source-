@@ -7,10 +7,19 @@ import { FACTS, byHeart, readyFor, readyName, readySet, tonguesFor } from "./fla
 import { MOST, USUAL, bornOut, cardsPrompt, makesSense, readCards, readList, wantsFacts } from "./flash-source.mjs";
 import { GRADES, LIMITS, cleanCard, daysUntil, graded, loadPlanner, nextDay, practice, todays } from "./flash-store.mjs";
 
-const MORE = 10, KEYS = Object.keys(GRADES);
+const MORE = 10, KEYS = Object.keys(GRADES), HAND = 9;
+/** The last page names a card by the hardest answer it got. */
+const WENT = { knew: "I knew it", hard: "It was hard", again: "Took a second try" };
 const plural = (count, one, many) => count === 1 ? one : many;
 /** When a card comes back, in a few words. */
 export const dayWords = days => days < 1 ? "again today" : days === 1 ? "tomorrow" : days < 60 ? `in ${days} days` : `in ${Math.round(days / 30.4)} months`;
+
+/** The hand on the last page: nine cards at most, each kind by its share, and none that is there left out. */
+export function handOf(counts) {
+  const all = counts.reduce((sum, count) => sum + count, 0), held = counts.map(count => all <= HAND ? count : count && Math.max(1, Math.round(HAND * count / all)));
+  for (let over = held.reduce((sum, count) => sum + count, 0) - HAND; over > 0; over--) held[held.indexOf(Math.max(...held))]--;
+  return held;
+}
 
 /**
  * @param host.flash the store, `host.now()` the time, `host.own` the app's language
@@ -21,7 +30,7 @@ export const dayWords = days => days < 1 ? "again today" : days === 1 ? "tomorro
  */
 export function createFlashView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-fl]")].map(node => [node.dataset.fl, node])), { flash } = host, translate = host.translate ?? (words => words);
-  let open = "", queue = [], sitting = [], card = null, turned = false, scheduler = null, done = 0, undo = null, asking = 0, voices = [];
+  let open = "", queue = [], sitting = [], card = null, turned = false, scheduler = null, done = 0, undo = null, asking = 0, voices = [], went = new Map();
   const make = (tag, name, words) => { const node = document.createElement(tag); if (name) node.className = name; if (words !== undefined) node.textContent = words; return node; };
   const button = (words, name, act) => { const node = make("button", name, words); node.type = "button"; node.addEventListener("click", act); return node; };
   /** Words of the owner, or in another language: never translated with the page. */
@@ -36,10 +45,11 @@ export function createFlashView(root, host) {
   function home() {
     stop(); open = ""; card = null; show("home"); const now = host.now(), sets = flash.sets;
     ui.sets.replaceChildren(...sets.map(one => {
-      const { due, fresh } = todays([one], now), today = due.length + fresh.length, row = make("li", "fl-set"), name = own(make("strong"), one.name), words = make("span", "fl-names"), size = own(make("small"), `${one.cards.length} ${translate(plural(one.cards.length, "card", "cards"))}`), learn = button("Learn", today ? "fl-gold" : "", () => begin([one.id])), look = button("Cards", "", () => edit(one.id));
+      const { due, fresh } = todays([one], now), today = due.length + fresh.length, row = make("li", "fl-set"), pile = own(make("span", "fl-pile"), today ? String(today) : ""), name = own(make("strong"), one.name), words = make("span", "fl-names"), size = own(make("small"), `${one.cards.length} ${translate(plural(one.cards.length, "card", "cards"))}`), learn = button("Learn", today ? "fl-gold" : "", () => begin([one.id])), look = button("Cards", "", () => edit(one.id));
       words.append(name, size, make("small", today ? "fl-today" : "", today ? `To learn today: ${today}` : one.cards.length ? "Done for today" : "Still empty"));
       learn.disabled = !one.cards.length; learn.setAttribute("aria-label", `${translate("Learn")}: ${one.name}`); look.setAttribute("aria-label", `${translate("Cards")}: ${one.name}`); learn.translate = look.translate = false; learn.textContent = translate("Learn"); look.textContent = translate("Cards");
-      row.append(words, look, learn); return row;
+      pile.setAttribute("aria-hidden", "true"); pile.dataset.state = today ? today > 1 ? "many" : "one" : one.cards.some(card => card.front && card.back) ? "done" : "empty";
+      row.append(pile, words, look, learn); return row;
     }));
     const { due, fresh } = todays(sets, now); ui.mine.hidden = !sets.length; ui.every.hidden = sets.length < 2 || !(due.length + fresh.length);
     root.dataset.any = String(!!sets.length);
@@ -58,7 +68,7 @@ export function createFlashView(root, host) {
 
   // ── Learning ──
   async function begin(ids, { more = 0, picked = null } = {}) {
-    stop(); sitting = ids; done = 0; say(); const now = host.now(), plan = todays(scope(), now, { more });
+    stop(); sitting = ids; done = 0; went = new Map(); say(); const now = host.now(), plan = todays(scope(), now, { more });
     queue = picked ? [...picked] : [...plan.due, ...plan.fresh]; if (!queue.length) return finish();
     show("learn"); ui.grades.hidden = true; ui.turn.hidden = false; ui.setName.replaceChildren(...(sitting.length === 1 ? [own(make("span"), scope()[0].name)] : [make("span", "", "All your sets")]));
     const mine = queue; try { scheduler = await loadPlanner(); } catch { if (mine === queue) say("The cards could not be opened. Close the page and try again.", { tone: "error" }); return; }
@@ -80,13 +90,22 @@ export function createFlashView(root, host) {
   function grade(name) {
     const now = shown(); if (!now || ui.grades.hidden) return; const at = host.now(), after = graded(scheduler, now.one, name, at), mine = card; host.hush?.();
     if (!flash.card(mine.set, mine.at, after)) noRoom();
+    const key = `${mine.set} ${mine.at}`, before = went.get(key)?.name; if (!before || GRADES[name] < GRADES[before]) went.set(key, { name, front: now.one.front, back: now.one.back, lang: now.set.lang });
     // Not known yet: it comes again after a few others, in the same sitting.
     if (daysUntil(after, at) === 0) queue.splice(Math.min(queue.length, name === "again" ? 3 : 6), 0, mine); else done++;
     next();
   }
+  /** The cards as a hand, how many went how, and the ones that were not known to read once more (FLASH-END-1). */
+  function drawWent() {
+    const all = [...went.values()], of = name => all.filter(one => one.name === name), kinds = Object.keys(WENT), share = handOf(kinds.map(name => of(name).length)), held = all.length ? kinds.flatMap((name, at) => Array(share[at]).fill(name)) : ["knew", "knew", "knew"];
+    ui.hand.style.setProperty("--many", held.length); ui.hand.replaceChildren(...held.map((name, at) => { const one = make("i"); one.dataset.went = name; one.style.setProperty("--at", at - (held.length - 1) / 2); return one; }));
+    ui.tally.hidden = !all.length; ui.tally.replaceChildren(...kinds.map(name => { const line = make("li"), count = of(name).length, sign = make("i"); line.dataset.went = name; line.dataset.none = String(!count); sign.setAttribute("aria-hidden", "true"); line.append(sign, own(make("b"), String(count)), make("span", "", WENT[name])); return line; }));
+    const missed = [...of("again"), ...of("hard")]; ui.once.hidden = !missed.length;
+    ui.missed.replaceChildren(...missed.map(one => { const line = make("li"), front = own(make("strong"), one.front); line.dataset.went = one.name; if (one.lang) front.lang = one.lang; line.append(front, own(make("span"), one.back)); return line; })); ui.hand.parentElement.scrollTop = 0;
+  }
   function finish() {
-    card = null; show("end"); if (done) host.tone?.("keep"); const now = host.now(), sets = scope(), { waiting } = todays(sets, now), days = nextDay(sets, now);
-    ui.result.textContent = !done ? "Nothing is due today." : done === 1 ? "You went over one card." : `You went over ${done} cards.`;
+    card = null; show("end"); drawWent(); if (done) host.tone?.("keep"); const now = host.now(), sets = scope(), { waiting } = todays(sets, now), days = nextDay(sets, now);
+    ui.result.textContent = !done ? "Nothing is due today." : done === 1 ? "You went over one card." : [...went.values()].every(one => one.name === "knew") ? `You knew all ${done} cards.` : `You went over ${done} cards.`;
     ui.next.textContent = days === null || days < 1 ? "" : `The next ones come back ${dayWords(days)}.`; ui.next.hidden = !ui.next.textContent; ui.further.hidden = !waiting; ui.further.textContent = `Learn ${Math.min(MORE, waiting)} new ones now`; ui.anyway.hidden = !practice(sets, now).length; (waiting ? ui.further : ui.leave).focus({ preventScroll: true });
   }
 
