@@ -1022,6 +1022,7 @@ function messageText(m){
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
   if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source));
+  if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
   return text;

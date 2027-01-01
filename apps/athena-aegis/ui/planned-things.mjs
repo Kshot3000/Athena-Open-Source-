@@ -6,6 +6,8 @@
 import { SHELVES, aisleOf } from "./list-aisles.mjs";
 import { foodThing } from "./food-things.mjs";
 export { foodThing };
+// Read behind the start as well (things-later.mjs): how letters look in an answer.
+export { dressLetters } from "./mail-answer.mjs";
 const plan = name => `plan/${name}`;
 const THINGS = [
   // Nothing cheerful beside these. Faith is the owner's own matter: she draws nothing for it.

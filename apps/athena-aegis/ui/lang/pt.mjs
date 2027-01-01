@@ -4552,6 +4552,7 @@ export default {
   "I am opening the answer. Nothing is sent until you press Send.": "Estou abrindo a resposta. Nada é enviado até você tocar em Enviar.",
   "{} It has no words in it.": "{} Não tem palavras.",
   "{} She is reading it.": "{} Ela está lendo.",
+  "Open the letter from {}": "Abrir o e-mail de {}",
   "{} unread letters": "{} mensagens não lidas",
   "You have {}:": "Você tem {}:",
   "Open Email to see the rest.": "Abra E-mail para ver o resto.",
