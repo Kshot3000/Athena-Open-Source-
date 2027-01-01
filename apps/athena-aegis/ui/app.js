@@ -272,6 +272,7 @@ import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { withAcheTalk } from "./aches.mjs";
+import { withAgain } from "./say-again.mjs";
 import { withFaith } from "./faith-note.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet, withFixTalk } from "./everyday-help.mjs";
@@ -7005,7 +7006,10 @@ async function sendMessage(options={}){
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
   if(!task&&!about&&!photo&&!attached)plan.messages=withAcheTalk(plan.messages,question,{small:platform==="android"});
   if(platform==="android"&&!task&&!about&&!photo&&!attached)plan.messages=withFixTalk(plan.messages,question);
-  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
+  // "Make that shorter" is work on her own words: one line says so, and there is nothing to think over.
+  const asTold=plan.messages;if(!task&&!about&&!photo&&!attached&&!reshape&&!translates&&!toList&&!lookUp&&!way)plan.messages=withAgain(plan.messages,question);
+  const reworks=platform!=="android"&&plan.messages!==asTold;
+  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks||reworks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}

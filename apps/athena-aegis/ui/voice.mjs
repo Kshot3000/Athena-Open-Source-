@@ -137,10 +137,19 @@ function spokenInline(spans) {
   return out;
 }
 const asSentence = s => (/[.!?:;]$/.test(s) ? s : s + ".");
+// LINES-ALOUD-1: a poem came out in one breath, "Roses are red Violets are blue Sugar is sweet". A line that ends
+// without a mark gets a small pause when the next begins like a new one, and a stanza or a letter's "Sam" ends there.
+const ENDED = /[.!?:;,…–—-]["'”’»)\]*_]*$/;
+function withPauses(spans) {
+  const lines = spans.map(span => span.text ?? "").join("").split("\n"), verse = lines.length > 2 && lines.every(line => line.trim().length < 60);
+  if (lines.length < 2) return spans;
+  return spans.map(span => span.type === "text" ? { ...span, text: span.text.replace(/([^\n]*)\n(?=\s*(\S?))/g, (_, line, next) => !line.trim() || ENDED.test(line.trim()) || !(verse || /[\p{Lu}"“]/u.test(next)) ? `${line}\n` : `${line.trimEnd()},\n`) } : span);
+}
+const endsHere = (s, block) => block.type === "para" || block.type === "quote" ? s && !ENDED.test(s.trim()) && /[\p{L}\p{N})"”’']$/u.test(s.trim()) ? `${s.trimEnd()}.` : s : s;
 
 function spokenBlock(block) {
   switch (block.type) {
-    case "para": case "quote": return spokenInline(block.inline);
+    case "para": case "quote": return spokenInline(withPauses(block.inline));
     case "heading": return asSentence(spokenInline(block.inline));
     case "code": return "code block omitted.";
     case "rule": return "";
@@ -183,7 +192,7 @@ export function speechText(text) {
   // TABLE-ALOUD-2: the line that leads into a table ends there. With its colon kept, the name of
   // the first row was said as the end of that sentence ("…in a three-column table: Size.").
   const cleaned = parseMarkdown(parked)
-    .map((block, at, blocks) => blocks[at + 1]?.type === "table" ? spokenBlock(block).replace(/\s*:$/, ".") : spokenBlock(block)).filter(Boolean).join(" ")
+    .map((block, at, blocks) => blocks[at + 1]?.type === "table" ? endsHere(spokenBlock(block).replace(/\s*:$/, "."), block) : blocks[at + 1] ? endsHere(spokenBlock(block), block) : spokenBlock(block)).filter(Boolean).join(" ")
     .replace(/\s+/g, " ")
     .trim();
   if (cleaned.length <= MAX_SPEECH_CHARS) return { text: cleaned, truncated: false };
