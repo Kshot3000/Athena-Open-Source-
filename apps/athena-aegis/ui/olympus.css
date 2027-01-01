@@ -409,6 +409,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .md-table :is(th,td){border-bottom-color:var(--a-line)}
 .olympus .md-table th{background:rgb(110 214 255/.06);letter-spacing:0}
 .olympus .md-table tbody tr:nth-child(even) td{background:none}
+.olympus .md-table .md-pinned tr :is(th,td):first-child{background:#0b1b38}
 .olympus .md blockquote{padding:.15em 0 .15em 1em;border-left:3px solid var(--a-raised);color:var(--a-ink-2)}
 .olympus .md hr{border-top-color:var(--a-line)}
 .olympus .md-code{border-color:var(--a-line);border-radius:var(--a-round-m);background:#050f22}

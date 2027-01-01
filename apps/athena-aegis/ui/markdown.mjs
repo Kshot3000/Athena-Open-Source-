@@ -214,6 +214,18 @@ const ATOM = new RegExp([
   /\$\$([\s\S]+?)\$\$/, /\\\[([\s\S]+?)\\\]/, /\\\(([\s\S]+?)\\\)/, /\$(?=\S)([^$]+?)(?<=\S)\$(?!\d)/,
 ].map(r => r.source).join("|"), "g");
 const LINK = /!?\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\((https?:\/\/[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"[^"]*")?\)/y;
+// An address written out as it is, or between < and >. What ends a sentence or closes a bracket is not part of it.
+const ADDRESS = /(?<![\w\/@.-])(<?)(https?:\/\/[a-z\d][^\s<>"`|]*)(>?)/iy;
+function addressAt(part, i, mark) {
+  ADDRESS.lastIndex = i; const m = ADDRESS.exec(part);
+  if (!m || m[1] && !m[3]) return null;
+  let url = m[2].split(mark)[0];
+  if (!m[1]) for (let was = ""; was !== url;) {
+    was = url; url = url.replace(/[.,;:!?'*_~\u2019\u201d\u2026]+$/, "");
+    for (const [open, close] of ["()", "[]"]) if (url.endsWith(close) && url.split(close).length > url.split(open).length) url = url.slice(0, -1);
+  }
+  return /^https?:\/\/[^\/?#]+\.[a-z\d-]{2,}/i.test(url) ? { url, length: m[1] ? m[0].length : url.length } : null;
+}
 const PAIRS = [["del", /~~(?=\S)([\s\S]+?)(?<=\S)~~/y], ["strong", /\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*(?!\*)/y], ["strong", /(?<!\w)__(?=\S)([\s\S]+?)(?<=\S)__(?!\w)/y],
   ["em", /\*(?=[^\s*])((?:[^*]|\*\*[^*]+\*\*)+?)(?<=\S)\*(?![*\w])/y], ["em", /(?<!\w)_(?=[^\s_])([^_]+?)(?<=\S)_(?!\w)/y]];
 
@@ -235,7 +247,7 @@ export function parseRich(text) {
   });
   // Each mark is met once, from left to right, so the atoms come back in order.
   let next = 0;
-  const read = part => {
+  const read = (part, linked = false) => {
     const out = [], push = piece => {
       if (piece.type === "text" && out.at(-1)?.type === "text") out.at(-1).text += piece.text;
       else if (piece.type !== "text" || piece.text) out.push({ ...piece });
@@ -244,12 +256,16 @@ export function parseRich(text) {
       if (part[i] === mark) { push(atoms[next++]); i += 1; continue; }
       if (part[i] === "[" || part[i] === "!") {
         LINK.lastIndex = i; const m = LINK.exec(part);
-        if (m && !m[2].includes(mark)) { push({ type: "link", url: m[2], inside: read(m[1] || m[2]) }); i += m[0].length; continue; }
+        if (m && !m[2].includes(mark)) { push({ type: "link", url: m[2], inside: read(m[1] || m[2], true) }); i += m[0].length; continue; }
+      }
+      if (!linked && (part[i] === "h" || part[i] === "H" || part[i] === "<")) {
+        const address = addressAt(part, i, mark);
+        if (address) { push({ type: "link", url: address.url, inside: [{ type: "text", text: address.url }] }); i += address.length; continue; }
       }
       let found = false;
       if (part[i] === "*" || part[i] === "_" || part[i] === "~") for (const [type, pattern] of PAIRS) {
         pattern.lastIndex = i; const m = pattern.exec(part);
-        if (m) { push({ type, inside: read(m[1]) }); i += m[0].length; found = true; break; }
+        if (m) { push({ type, inside: read(m[1], linked) }); i += m[0].length; found = true; break; }
       }
       if (!found) { push({ type: "text", text: part[i] }); i += 1; }
     }
@@ -510,8 +526,14 @@ export function renderBlocks(doc, blocks, options = {}) {
         node.setAttribute("aria-label", headText ? `Table: ${headText}` : "Table");
         node.tabIndex = 0;
         const table = doc.createElement("table");
+        // A column with sentences in it keeps room for some words on a line. The table scrolls
+        // sideways anyway, and squeezed to a word a line it would make every row tall and empty.
+        const wordy = block.head.map((_, col) => block.rows.some(row => plainWords(row[col] ?? []).length > 24));
+        // What a row is about stays in sight while a table of many columns is pushed sideways.
+        if (block.head.length > 3 && !wordy[0]) table.className = "md-pinned";
         const cell = (tag, spans, col) => {
           const c = doc.createElement(tag);
+          if (wordy[col]) c.className = "md-wordy";
           if (block.aligns[col]) c.style.textAlign = block.aligns[col];
           if (tag === "th") c.scope = "col";
           appendInline(doc, c, spans, options);

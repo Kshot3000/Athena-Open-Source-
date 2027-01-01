@@ -8,7 +8,7 @@
 dialog.pulse.coding .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
 .cd-top {grid-area:top;display:flex;align-items:center;gap:calc(10*var(--a-px)) calc(24*var(--a-px))}
 .cd-tabs,.cd-levels,.cd-pictures {display:flex;align-items:center;gap:calc(8*var(--a-px))}
-dialog.pulse.coding .cd-tabs button[aria-pressed=true] {background:#3a7cc9;border-color:var(--a-light);color:#fff}
+dialog.pulse.coding .cd-tabs button[aria-pressed=true] {background:#2f6cb4;border-color:var(--a-light);color:#fff}
 .cd-levels {margin-inline-start:auto}
 .cd-levels p {min-width:9.5em;text-align:center;font:500 var(--a-type)/1.2 var(--a-face);color:var(--a-ink);font-variant-numeric:tabular-nums}
 dialog.pulse.coding .cd-levels button {min-width:var(--a-tap);padding:0;font-size:calc(24*var(--a-px));line-height:1}
