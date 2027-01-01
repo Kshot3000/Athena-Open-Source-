@@ -6,7 +6,7 @@
 // model-catalog.mjs and model-manage.mjs, what may be downloaded in the native
 // list (src-tauri/packs.json) and its search of Hugging Face (hub-models.mjs).
 import { BRAINS, OWN_MODEL_ID, PC_MODEL_IDS, bestBrain, fitOf, isUncensored } from "./model-catalog.mjs";
-import { brainThing, deleteQuestion, packReady, percent, sizeText } from "./packs.mjs";
+import { askOnCard, brainThing, deleteQuestion, packReady, percent, sizeText } from "./packs.mjs";
 import { memoryText } from "./first-run.mjs";
 import { mountHub, warnings } from "./hub-models.mjs";
 
@@ -81,7 +81,7 @@ export const stillToCome = row => [...(row.here ? [] : [row.pack]), row.eyes].fi
  * arguments of brainRows, and use, off, on, choose, forget and drop act. With
  * host.hub the search of Hugging Face is drawn into `more`.
  */
-export function mountModels(box, { desk, host, more: hubBox = null, place = "PC", confirm = text => globalThis.confirm(text) }) {
+export function mountModels(box, { desk, host, more: hubBox = null, place = "PC", confirm = askOnCard }) {
   const doc = box.ownerDocument;
   // A download can show in two places: its row, and where it was found.
   let bars = [], known = {}, shownRows = [], freeOpen = false;
@@ -138,8 +138,8 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
       else if (row.state === "ready" && host.off) does.append(button("Switch off", row, host.off));
     } else if (row.here) does.append(button("Use", row, () => host.use(row.id), look));
     if (left.length && desk) {
-      const get = button(row.here ? `Add photos · ${sizeText(size)}` : row.state === "partial" ? `Carry on · ${sizeText(size)} left` : `Download · ${sizeText(size)}`, row, () => {
-        if (row.free && row.state === "missing" && !confirm(GROWN_UP)) return;
+      const get = button(row.here ? `Add photos · ${sizeText(size)}` : row.state === "partial" ? `Carry on · ${sizeText(size)} left` : `Download · ${sizeText(size)}`, row, async () => {
+        if (row.free && row.state === "missing" && !await confirm(GROWN_UP, { yes: "Download", no: "Cancel" })) return;
         void host.get(row, left.map(p => p.id));
       }, row.here ? "" : look);
       get.disabled = desk.running != null;
@@ -150,8 +150,8 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
     const own = [row.pack, row.eyes].filter(p => p && ["ready", "partial"].includes(p.state));
     const gone = () => row.hub ? void host.drop(row.id) : void desk.remove(...own.map(p => p.id));
     if (row.picked && !row.active) does.append(button("Forget this file", row, () => host.forget(row.id), "brain-quiet"));
-    else if (!row.active && own.length && desk) does.append(button("Delete", row, () => {
-      if (confirm(deleteQuestion(row.name, own.reduce((sum, p) => sum + p.done, 0)))) gone();
+    else if (!row.active && own.length && desk) does.append(button("Delete", row, async () => {
+      if (await confirm(deleteQuestion(row.name, own.reduce((sum, p) => sum + p.done, 0)), { thing: brainThing(row) })) gone();
     }, "brain-quiet"));
     else if (row.hub && !row.active) does.append(button("Take off the list", row, gone, "brain-quiet"));
     if (row.state === "partial") node.append(make("small", "brain-paused", `Paused at ${percent(row.done, row.bytes)}%`));

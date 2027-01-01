@@ -4,6 +4,7 @@
  */
 import { MOVIE_CANNOT, movieAnswer } from "./movie-source.mjs";
 import { LARGEST, LIMITS, MOVIE, SHAPES, SPEEDS, joinWavs, lengthOf, longOf, moment, moved, movieName, movieRequest, newCut, paced, readMoment, sentences, shapeOf, sizeWords, split, turned, without } from "./movie-logic.mjs";
+import { filmBar } from "./film-bar.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
 /** What was asked before a video was chosen and can happen as soon as it is. */
@@ -93,6 +94,7 @@ export function createMovieView(root, host) {
     ui.seek.max = String(long || 1); ui.seek.value = String(currentTime); ui.seek.setAttribute("aria-valuetext", moment(currentTime)); ui.when.textContent = `${moment(currentTime)} / ${moment(long)}`;
   }
   for (const name of ["play", "pause", "ended", "timeupdate", "loadedmetadata"]) ui.film.addEventListener(name, tune);
+  filmBar(ui.film, { words });
   ui.hear.addEventListener("click", () => { if (ui.film.paused) void ui.film.play().catch(() => {}); else ui.film.pause(); });
   ui.seek.addEventListener("input", () => { ui.film.currentTime = Number(ui.seek.value); tune(); });
   const build = soundOnly => during("make", soundOnly ? "Taking out the sound…" : "Making the video…", async mine => {
