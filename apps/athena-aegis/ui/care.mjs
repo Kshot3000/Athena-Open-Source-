@@ -4,6 +4,7 @@
 // need no model and no internet. After that she talks on, told to be careful.
 import { inOne, together } from "./in-parts.mjs";
 import { homeDanger, PETS } from "./care-home.mjs";
+import { bareLines } from "./bare-question.mjs";
 import { mendDanger } from "./danger-words.mjs";
 
 /** Emergency number and a free listening line, by country. Checked 2026-12-22 against
@@ -132,7 +133,8 @@ const NOT_DOWN = /\b(?:but|still|cant|cannot|can not|wont|shak\w*|shook|hit|hurt
 const STROKE_BEFORE = /\bmy (?:\w+ )?\w+ (?:just )?had a (?:\w+ )?stroke (?:.{2,20} )?(?:yesterday|(?:last|a|\d+|two|three|four|five|six|a few|some) (?:week|month|year|day|summer|winter|spring|fall)s?(?: ago)?)\b/i, SPEECH = /^(?:and |but |so |now )?(?:he|she|they) (?:still )?(?:can'?t|cannot|can barely|can hardly|has trouble|doesn'?t) (?:\w+ )?(?:talk|speak|talking|speaking|find (?:the |his |her )?words)(?: (?:right|well|properly|much|anymore|any more|normally|clearly|at all|yet))*[.!]*$/i;
 export function careNeeded(content, before = []) {
   if (SPEECH.test(String(content ?? "").replace(/’/g, "'").trim()) && before.slice(-8).some(m => m.role === "user" && STROKE_BEFORE.test(m.shown ?? m.content ?? ""))) return "";
-  const kind = needed(content, before); if (kind || !before.length) return kind;
+  // A-LINE-SAID-1: "I'm at home right now. I was assaulted. I don't know what to do" is "I was assaulted".
+  const kind = needed(content, before) || bareLines(content).map(line => needed(line, before)).find(Boolean); if (kind || !before.length) return kind ?? "";
   // IN-PARTS-1: "he ate my ibuprofen", after "my dog got into my purse".
   const lines = before.slice(-16).filter(m => m.role === "user").map(m => m.shown ?? m.content), whole = inOne(content, lines), both = together(content, lines);
   return whole !== content && needed(whole, before) || both && !before.slice(-8).some(m => m.care) && needed(both, before) || "";
