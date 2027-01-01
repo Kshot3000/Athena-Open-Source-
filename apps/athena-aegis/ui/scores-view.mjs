@@ -5,6 +5,7 @@
  */
 import { LARGEST, MOST, createScores, isYou } from "./scores-game.mjs";
 import { goalText, reachedText } from "./scores-source.mjs";
+import { undoBeside } from "./undo-line.mjs";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"], MEDALS = ["first", "second", "third"];
 
@@ -18,10 +19,10 @@ export function createScoresView(root, host) {
   for (const key of KEYS) { const button = make("button", "sc-key", { minus: "−", back: "⌫" }[key] ?? key); button.type = "button"; button.dataset.key = key; if (key === "minus") button.setAttribute("aria-label", "Take points away"); if (key === "back") button.setAttribute("aria-label", "Take back a digit"); ui.keys.append(button); }
 
   /* ---- who is playing ---- */
-  const rows = () => [...ui.names.children];
+  const rows = () => [...ui.names.children], gone = undoBeside(ui.gone, words), ungone = () => { ui.gone.textContent = ""; gone.off(); };
   function addRow(name = "", from = -1) {
     const row = make("div", "sc-row"), input = make("input"), out = make("button", "sc-out", "×"); row.dataset.from = from; input.type = "text"; input.maxLength = 28; input.value = name; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("autocapitalize", "words"); input.enterKeyHint = "next";
-    out.type = "button"; out.addEventListener("click", () => { const at = rows().indexOf(row); row.remove(); number(); (rows()[Math.min(at, rows().length - 1)]?.querySelector("input") ?? ui.more).focus(); });
+    out.type = "button"; out.addEventListener("click", () => { const at = rows().indexOf(row), { value } = input; row.remove(); number(); if (value.trim()) { ui.gone.textContent = `${value.trim()} is off the list.`; gone.offer(() => { ui.names.insertBefore(row, rows()[at] ?? null); ui.gone.textContent = ""; number(); input.focus(); }); } else ungone(); (rows()[Math.min(at, rows().length - 1)]?.querySelector("input") ?? ui.more).focus(); });
     // BY-HAND-1: "Anna, Ben and Cara" in one field are three players.
     const share = text => {
       const names = String(text).split(/\s*[,;\n]\s*(?:(?:and|&)\s+)?|\s+(?:and|&)\s+/i).map(each => each.trim()).filter(Boolean); if (names.length < 2) return false;
@@ -38,7 +39,7 @@ export function createScoresView(root, host) {
     ui.more.disabled = rows().length >= MOST;
   }
   function setup() {
-    setting = true; ui.names.replaceChildren(); low = scores.low; for (const [at, player] of scores.players.entries()) addRow(player.name, at); if (!scores.players.length) for (let at = 0; at < 2; at++) addRow(); number(); draw();
+    setting = true; ungone(); ui.names.replaceChildren(); low = scores.low; for (const [at, player] of scores.players.entries()) addRow(player.name, at); if (!scores.players.length) for (let at = 0; at < 2; at++) addRow(); number(); draw();
   }
   function start() {
     const all = rows().map((row, at) => ({ name: row.querySelector("input").value.trim() || words(`Player ${at + 1}`), from: Number(row.dataset.from) })); setting = false;

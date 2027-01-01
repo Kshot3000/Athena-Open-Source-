@@ -272,3 +272,6 @@
 .about-guard strong{color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
 .about-dialog .about-guard p{margin:2px 0 0}
 @media (max-width:480px){.about-card{column-gap:var(--a-gap-3);padding:var(--a-gap-3)}.about-card>i{width:calc(var(--a-u)*4);height:calc(var(--a-u)*4)}}
+/* NO-SLIP-1: the note that was just forgotten leaves one line with the way back in its place. */
+#memory-list li.memory-lost{border-style:dashed;color:var(--a-ink-2)}
+@media (max-width:600px){#memory-list li.memory-lost{flex-direction:row;align-items:center}}
