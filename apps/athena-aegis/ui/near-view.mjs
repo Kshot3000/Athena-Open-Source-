@@ -29,6 +29,8 @@ export function fileKind(name) {
 }
 /** PARCEL-3D-1: the things in assets/near (release/abilities/pieces.py, `near_*`). */
 const DEVICES = new Set(["phone", "pc"]);
+/** NEAR-PICTURES-1: pictures a window can draw, and the longer side they are kept at while the page is open. */
+const DRAWS = /\.(?:jpe?g|png|gif|webp|avif|bmp)$/i, LOOK = 560, LOOKED = 12;
 
 /**
  * @param host.invoke(command, args) of the native app, or null in a preview
@@ -42,13 +44,36 @@ export function createNearView(root, host) {
   const make = (tag, set = {}, ...inside) => { const node = Object.assign(document.createElement(tag), set); node.append(...inside); return node; };
 
   const drawn = name => `<img src="./assets/near/${name}.webp" alt="" draggable="false">`;
-  const fileLine = (file, ...more) => { const name = make("b", { textContent: file.name }), size = make("span", { textContent: sizeWords(file.size) }); name.translate = size.translate = false; return make("li", {}, make("i", { innerHTML: drawn(fileKind(file.name)) }), name, size, ...more); };
+  /* A photo is shown as itself. Each is read once, one after another, and kept small; what cannot be drawn keeps its sign. */
+  const looks = new Map(); let turn = Promise.resolve();
+  async function lookAt({ id, name }, mine) {
+    if (visit !== mine) return null;
+    try {
+      const whole = await view.createImageBitmap(new Blob([new Uint8Array(await host.invoke("near_look", { id }))], { type: `image/${/[^.]+$/.exec(name)[0].toLowerCase().replace("jpg", "jpeg")}` })), part = Math.min(1, LOOK / Math.max(whole.width, whole.height));
+      const small = make("canvas", { width: Math.max(1, Math.round(whole.width * part)), height: Math.max(1, Math.round(whole.height * part)) }), pen = small.getContext("2d"); pen.imageSmoothingQuality = "high"; pen.drawImage(whole, 0, 0, small.width, small.height); whole.close();
+      return small;
+    } catch { return null; }
+  }
+  /** @returns a promise of the small picture, or null for a file that is none */
+  function look(file) {
+    if (!file.id || !host.invoke || !DRAWS.test(file.name)) return Promise.resolve(null);
+    if (!looks.has(file.id)) { const mine = visit, kept = { small: null }; kept.coming = turn = turn.then(() => lookAt(file, mine)).then(small => kept.small = small); looks.set(file.id, kept); }
+    return looks.get(file.id).coming;
+  }
+  const copyOf = small => { const copy = make("canvas", { width: small.width, height: small.height }); copy.getContext("2d").drawImage(small, 0, 0); return copy; };
+  /* Hundreds of photos can be chosen; the first dozen are shown as photos. */
+  function signOf(file, nr = 0) {
+    const sign = make("i", { innerHTML: drawn(fileKind(file.name)) }), put = small => { if (small) { sign.replaceChildren(copyOf(small)); sign.className = "ns-photo"; } };
+    const had = looks.get(file.id)?.small; if (had) put(had); else if (nr < LOOKED) void look(file).then(put); return sign;
+  }
+  const fileLine = (file, sign, ...more) => { const name = make("b", { textContent: file.name }), size = make("span", { textContent: sizeWords(file.size) }); name.translate = size.translate = false; return make("li", {}, sign, name, size, ...more); };
+  const signed = file => make("i", { innerHTML: drawn(fileKind(file.name)) });
 
   /* Which of the stage's faces is shown. */
   function show(next) { stage = next; for (const node of ui.stage.children) node.hidden = node.dataset.face !== next; root.dataset.stage = next; ui.side.inert = next !== "near"; }
   const total = list => list.reduce((sum, { size }) => sum + size, 0);
   function drawFiles() {
-    ui.files.replaceChildren(...files.map(file => { const off = make("button", { type: "button", textContent: "×" }); off.setAttribute("aria-label", fill("Take {} off the list", file.name)); off.dataset.off = file.id; return fileLine(file, off); }));
+    ui.files.replaceChildren(...files.map((file, nr) => { const off = make("button", { type: "button", textContent: "×" }); off.setAttribute("aria-label", fill("Take {} off the list", file.name)); off.dataset.off = file.id; return fileLine(file, signOf(file, nr), off); }));
     ui.none.hidden = files.length > 0 || reading > 0; ui.count.textContent = files.length ? `${many(files.length, "1 file", "{} files")} · ${sizeWords(total(files))}` : ""; ui.give.disabled = ui.choose.disabled = reading > 0;
     // With files chosen the devices are what to press next, so the gold goes from the button to them.
     const some = files.length > 0; root.dataset.files = String(some); ui.choose.classList.toggle("ns-gold", !some); ui.choose.textContent = some ? "Add more files" : "Choose files"; ui.give.textContent = some ? "Let it get these files" : "Let it get files from here";
@@ -70,7 +95,7 @@ export function createNearView(root, host) {
   const told = {
     devices({ devices: now }) { devices = now; if (to && !now.some(({ id }) => id === to.id) && !sending) to = null; drawDevices(); },
     ask({ session, name, files: list, count, total: size }) {
-      asked = session; ui.asks.textContent = many(count, `${name} wants to send you a file.`, `${name} wants to send you {} files.`); ui.offered.replaceChildren(...list.slice(0, 8).map(file => { const line = fileLine(file); if (file.program) line.dataset.program = "true"; return line; }));
+      asked = session; ui.asks.textContent = many(count, `${name} wants to send you a file.`, `${name} wants to send you {} files.`); ui.offered.replaceChildren(...list.slice(0, 8).map(file => { const line = fileLine(file, signed(file)); if (file.program) line.dataset.program = "true"; return line; }));
       ui.rest.textContent = `${count > ui.offered.children.length ? `${words(`and ${count - ui.offered.children.length} more`)} · ` : ""}${count > 1 ? sizeWords(size) : ""}`; ui.program.hidden = !list.some(file => file.program); show("ask"); ui.yes.focus({ preventScroll: true });
     },
     gone({ session }) { if (asked === session) { asked = null; show("near"); say("The other device took it back."); } },
@@ -88,7 +113,20 @@ export function createNearView(root, host) {
   /* The two devices, and the way between them that fills as the files go. */
   function between(way, kind) { ui.way.dataset.way = way; ui.far.innerHTML = drawn(DEVICES.has(kind) ? kind : "tablet"); }
   function busy(title, done, all, way = "out", name = "") { between(way, way === "in" ? devices.find(each => each.name === name)?.kind : to?.kind); ui.moving.textContent = title; ui.bar.max = Math.max(1, all); ui.bar.value = done; ui.way.style.setProperty("--done", done / ui.bar.max); ui.much.textContent = all ? `${sizeWords(done)} / ${sizeWords(all)}` : ""; if (stage !== "busy") show("busy"); }
-  function result(title, line, list = [], link = false, good = false) { ui.sign.innerHTML = drawn(good ? "good" : "none"); ui.sign.dataset.good = String(good); ui.ended.textContent = title; ui.where.textContent = line; ui.names.replaceChildren(...list.slice(0, 6).map(name => make("li", { textContent: name, translate: false }))); if (list.length > 6) ui.names.append(make("li", { textContent: words(`and ${list.length - 6} more`) })); root.dataset.link = String(link); show("done"); ui.ok.focus({ preventScroll: true }); }
+  /* Up to three of the photos lie on the sheet like prints; with none of them to draw it is the parcel. */
+  let ending = 0;
+  async function prints(list) {
+    const mine = ++ending, parcel = () => { delete ui.sign.dataset.prints; ui.sign.innerHTML = drawn("good"); }, photos = list.filter(({ id, name }) => id && DRAWS.test(name)).slice(0, 3);
+    if (!photos.length || !host.invoke) return parcel();
+    ui.sign.dataset.prints = photos.length; ui.sign.replaceChildren(); const late = setTimeout(() => { if (mine === ending) parcel(); }, 1500), found = (await Promise.all(photos.map(look))).filter(Boolean); clearTimeout(late);
+    if (mine !== ending) return; if (!found.length) return parcel();
+    ui.sign.dataset.prints = found.length; ui.sign.replaceChildren(...found.map(small => Object.assign(copyOf(small), { className: "ns-print" })), make("span", { className: "ns-seal" }));
+  }
+  function result(title, line, list = [], link = false, good = false) {
+    if (good) void prints(list); else { ending++; delete ui.sign.dataset.prints; ui.sign.innerHTML = drawn("none"); } ui.sign.dataset.good = String(good); ui.ended.textContent = title; ui.where.textContent = line;
+    ui.names.replaceChildren(...list.slice(0, 4).map(file => fileLine(file, signOf(file)))); ui.more.textContent = list.length > 4 ? words(`and ${list.length - 4} more`) : "";
+    root.dataset.link = String(link); show("done"); ui.face.scrollTop = 0; ui.ok.focus({ preventScroll: true });
+  }
 
   /* Choosing. */
   async function add(list) {
@@ -122,7 +160,7 @@ export function createNearView(root, host) {
     try {
       const end = await host.invoke("near_send", { device: device.id, pin: pin ?? null }); if (visit !== mine) return;
       if (end === "pin") { show("pin"); ui.pinfor.textContent = fill("{} asks for its number.", device.name); ui.pin.value = ""; ui.pin.focus(); if (pin) say("That number was wrong.", "error"); return; }
-      if (end === "sent") { const count = files.length; for (const { id } of files) files = await host.invoke("near_remove", { id }); if (visit !== mine) return; render(); result(fill(ENDS.sent, device.name), many(count, "1 file was sent.", "{} files were sent."), [], false, true); }
+      if (end === "sent") { const gone = files, count = gone.length; for (const { id } of gone) files = await host.invoke("near_remove", { id }); if (visit !== mine) return; render(); result(fill(ENDS.sent, device.name), many(count, "1 file was sent.", "{} files were sent."), gone, false, true); }
       else result(end === "stopped" ? words(ENDS.stopped) : fill(ENDS[end] ?? ENDS.lost, device.name), "");
     } catch (error) { if (visit === mine) { show("near"); failed(error); } } finally { sending = false; }
   }
@@ -149,7 +187,7 @@ export function createNearView(root, host) {
   root.addEventListener("dragleave", event => { if (!root.contains(event.relatedTarget)) delete root.dataset.over; });
   root.addEventListener("drop", event => { delete root.dataset.over; if (![...event.dataTransfer?.types ?? []].includes("Files")) return; event.preventDefault(); event.stopPropagation(); if (reading || stage !== "near") return; if (event.dataTransfer.files.length) void add(event.dataTransfer.files); });
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { visit++; clearTimeout(alone); files = []; devices = []; asked = waiting = to = null; ui.qr.replaceChildren(); ui.text.textContent = ""; if (host.invoke) void host.invoke("near_close").catch(() => {}); });
+  root.addEventListener("close", () => { visit++; clearTimeout(alone); files = []; devices = []; asked = waiting = to = null; ending++; looks.clear(); ui.sign.replaceChildren(); ui.names.replaceChildren(); ui.qr.replaceChildren(); ui.text.textContent = ""; if (host.invoke) void host.invoke("near_close").catch(() => {}); });
 
   return {
     get isOpen() { return root.open; },

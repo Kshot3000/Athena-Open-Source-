@@ -61,6 +61,9 @@ const MAX_FILES: usize = 500;
 const MAX_COPY: u64 = 4 * 1024 * 1024 * 1024;
 const MAX_PIECE: usize = 4 * 1024 * 1024;
 const MAX_MESSAGE: usize = 20_000;
+/// A picture the page shows small beside its name: how large its file may be, and of how many that arrived.
+const MAX_LOOK: u64 = 24 * 1024 * 1024;
+const LOOKS: usize = 6;
 /// Left free on the drive, whatever comes in.
 const SPARE: u64 = 200 * 1024 * 1024;
 const TELL_EVERY: Duration = Duration::from_millis(200);
@@ -90,7 +93,7 @@ pub enum Told {
     Gone { session: String },
     Message { name: String, text: String },
     Coming { name: String, done: u64, total: u64 },
-    Came { name: String, files: Vec<String>, failed: usize, stopped: bool, link: bool },
+    Came { name: String, files: Vec<Shown>, failed: usize, stopped: bool, link: bool },
     Going { done: u64, total: u64 },
     /// A file of the link was fetched by a browser.
     Fetched { file: String },
@@ -107,18 +110,20 @@ struct Item { shown: Shown, path: PathBuf, ours: bool, whole: bool }
 
 struct Coming {
     session: String, name: String, link: bool, back: Option<Target>, files: HashMap<String, FileDto>, total: u64,
-    names: Vec<String>, failed: usize, finished: u64, running: HashMap<String, Arc<AtomicU64>>, ended: Option<bool>, told: Instant,
+    kept: Vec<Shown>, failed: usize, finished: u64, running: HashMap<String, Arc<AtomicU64>>, ended: Option<bool>, told: Instant,
 }
 struct Asked { session: String, name: String, back: Target, files: HashMap<String, FileDto>, decide: oneshot::Sender<PrepareUploadDecisionV2> }
 #[derive(Clone)]
 struct Target { host: String, port: u16, protocol: ProtocolType, fingerprint: String }
 
+/// A picture that arrived. On a phone `ours` is a copy, because what lies in its Downloads is no longer a path.
+struct Look { id: String, path: PathBuf, ours: bool }
 struct Going { stop: CancellationToken, host: String, session: Option<String> }
 struct LinkOpen { stop: oneshot::Sender<()>, server: Arc<ServerHandle> }
 struct Open { stop: Vec<oneshot::Sender<()>>, server: Arc<ServerHandle>, discovery: Arc<DiscoveryHandle>, port: u16 }
 
 #[derive(Default)]
-struct Inner { items: Vec<Item>, asked: Option<Asked>, coming: Option<Coming>, going: Option<Going>, open: Option<Open>, link: Option<LinkOpen> }
+struct Inner { items: Vec<Item>, looks: Vec<Look>, asked: Option<Asked>, coming: Option<Coming>, going: Option<Going>, open: Option<Open>, link: Option<LinkOpen> }
 
 type Listener = Box<dyn Fn(Told) + Send + Sync>;
 pub struct NearCore {
@@ -185,6 +190,10 @@ fn mime_of(name: &str) -> &'static str {
         Some("pdf") => "application/pdf", Some("txt") => "text/plain", Some("zip") => "application/zip",
         _ => "application/octet-stream",
     }
+}
+/// The pictures a window can draw.
+fn is_picture(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, ending)| ["jpg", "jpeg", "png", "gif", "webp", "avif", "bmp"].contains(&ending.to_ascii_lowercase().as_str()))
 }
 fn new_code() -> Result<String, String> {
     let mut code = String::new();
@@ -253,7 +262,7 @@ impl NearCore {
         if self.lock().open.is_some() { return Ok(()); }
         // What an earlier run left behind when it was ended in the middle.
         let _ = std::fs::remove_dir_all(&self.copies);
-        self.lock().items.clear();
+        { let mut inner = self.lock(); inner.items.clear(); inner.looks.clear(); }
         let who = self.who().await?;
         let tls = || Some(TlsConfig { cert: who.certificate_pem.clone(), private_key: who.private_key_pem.clone() });
         let (event_tx, event_rx) = mpsc::channel(64);
@@ -286,7 +295,7 @@ impl NearCore {
     pub async fn close(&self) {
         let _turn = self.turn.lock().await;
         self.stop_link().await;
-        let (open, going) = { let mut inner = self.lock(); inner.asked = None; inner.coming = None; inner.items.clear(); (inner.open.take(), inner.going.take()) };
+        let (open, going) = { let mut inner = self.lock(); inner.asked = None; inner.coming = None; inner.items.clear(); inner.looks.clear(); (inner.open.take(), inner.going.take()) };
         if let Some(going) = going { going.stop.cancel(); }
         if let Some(open) = open {
             for stop in open.stop { let _ = stop.send(()); }
@@ -358,6 +367,22 @@ impl NearCore {
     pub fn remove(&self, id: &str) {
         let gone = { let mut inner = self.lock(); inner.items.iter().position(|i| i.shown.id == id).map(|at| inner.items.remove(at)) };
         if let Some(item) = gone.filter(|i| i.ours) { let _ = std::fs::remove_file(item.path); }
+    }
+    /// The bytes of a picture the owner chose to send, or of one that just arrived. Nothing else is read for the page.
+    pub fn look(&self, id: &str) -> Result<Vec<u8>, String> {
+        let path = {
+            let inner = self.lock();
+            inner.items.iter().find(|i| i.whole && i.shown.id == id && is_picture(&i.shown.name)).map(|i| i.path.clone())
+                .or_else(|| inner.looks.iter().find(|l| l.id == id).map(|l| l.path.clone()))
+        }.ok_or("There is no picture to show.")?;
+        let size = std::fs::metadata(&path).map_err(|_| "There is no picture to show.".to_string())?.len();
+        if size > MAX_LOOK { return Err("That picture is too large to show here.".into()); }
+        std::fs::read(&path).map_err(|_| "There is no picture to show.".into())
+    }
+    /// Pictures of an earlier transfer are let go when the next one begins.
+    fn forget_looks(&self) {
+        let old = std::mem::take(&mut self.lock().looks);
+        for look in old.into_iter().filter(|l| l.ours) { let _ = std::fs::remove_file(look.path); }
     }
     fn offered(&self) -> (HashMap<String, FileDto>, HashMap<String, PathBuf>) {
         let inner = self.lock();
@@ -434,7 +459,7 @@ impl NearCore {
         let Some(coming) = coming else { return };
         let servers: Vec<_> = { let inner = self.lock(); inner.open.iter().map(|o| o.server.clone()).chain(inner.link.iter().map(|l| l.server.clone())).collect() };
         for server in servers { server.cancel_v2_session(&coming.session).await; }
-        (self.tell)(Told::Came { name: coming.name, files: coming.names, failed: coming.failed, stopped: true, link: coming.link });
+        (self.tell)(Told::Came { name: coming.name, files: coming.kept, failed: coming.failed, stopped: true, link: coming.link });
         // Without this the other side notices only when its next piece is refused.
         if let (Some(back), Ok(who)) = (coming.back, self.who().await) {
             let pinned = (back.protocol == ProtocolType::Https).then(|| back.fingerprint.clone());
@@ -501,7 +526,8 @@ impl NearCore {
     }
     fn begin(&self, session: String, name: String, back: Option<Target>, files: HashMap<String, FileDto>, decide: oneshot::Sender<PrepareUploadDecisionV2>) {
         let total = total_of(&files); let ids = files.keys().cloned().collect();
-        self.lock().coming = Some(Coming { session, name: name.clone(), link: back.is_none(), back, files, total, names: Vec::new(), failed: 0, finished: 0, running: HashMap::new(), ended: None, told: Instant::now() });
+        self.forget_looks();
+        self.lock().coming = Some(Coming { session, name: name.clone(), link: back.is_none(), back, files, total, kept: Vec::new(), failed: 0, finished: 0, running: HashMap::new(), ended: None, told: Instant::now() });
         if decide.send(PrepareUploadDecisionV2::Accept(ids)).is_err() { self.lock().coming = None; } else { (self.tell)(Told::Coming { name, done: 0, total }); }
     }
     pub fn answer(&self, session: &str, yes: bool) -> bool {
@@ -519,15 +545,31 @@ impl NearCore {
             let saved = match make_new(&folder, &name) { Ok(path) => self.clone().write_file(path, &name, progress, target).await, Err(_) => None };
             {
                 let mut inner = self.lock();
-                let Some(coming) = inner.coming.as_mut().filter(|c| c.session == session) else { return };
+                let Inner { coming, looks, .. } = &mut *inner;
+                let Some(coming) = coming.as_mut().filter(|c| c.session == session) else {
+                    if let Some((_, path)) = saved.filter(|_| self.keeps_copies()) { let _ = std::fs::remove_file(path); }
+                    return;
+                };
                 coming.running.remove(&id);
-                match saved { Some(name) => { coming.names.push(name); coming.finished += coming.files.get(&id).map_or(0, |f| f.size); } None => coming.failed += 1 }
+                match saved {
+                    Some((name, path)) => {
+                        let size = coming.files.get(&id).map_or(0, |f| f.size);
+                        let shown = Shown { id: uuid::Uuid::new_v4().to_string(), program: is_program(&name), name, size };
+                        let ours = self.keeps_copies();
+                        if looks.len() < LOOKS && size <= MAX_LOOK && is_picture(&shown.name) { looks.push(Look { id: shown.id.clone(), path, ours }); }
+                        else if ours { let _ = std::fs::remove_file(path); }
+                        coming.kept.push(shown); coming.finished += size;
+                    }
+                    None => coming.failed += 1,
+                }
             }
             self.progress(true); self.finish();
         });
     }
-    /// The name it was kept under, or None. A file that did not arrive whole is taken away again.
-    async fn write_file(self: Arc<Self>, path: PathBuf, name: &str, progress: Arc<AtomicU64>, target: oneshot::Sender<FileUploadTarget>) -> Option<String> {
+    /// On a phone what comes in is a copy of ours first, and goes from there to its Downloads.
+    fn keeps_copies(&self) -> bool { matches!(self.into, Into::PhoneDownloads) }
+    /// The name it was kept under and where it can be read, or None. A file that did not arrive whole is taken away again.
+    async fn write_file(self: Arc<Self>, path: PathBuf, name: &str, progress: Arc<AtomicU64>, target: oneshot::Sender<FileUploadTarget>) -> Option<(String, PathBuf)> {
         let (progress_tx, mut progress_rx) = mpsc::channel::<u64>(16);
         let (result_tx, result_rx) = oneshot::channel();
         let _ = target.send(FileUploadTarget::Path { path: path.clone(), result_tx, progress_tx: Some(progress_tx) });
@@ -535,12 +577,12 @@ impl NearCore {
         let (result, ()) = tokio::join!(result_rx, async { while let Some(bytes) = progress_rx.recv().await { progress.store(bytes, Ordering::Relaxed); self.progress(false); } });
         if !matches!(result, Ok(Ok(()))) { let _ = tokio::fs::remove_file(&path).await; return None; }
         match &self.into {
-            Into::Folder(_) => { mark_from_outside(&path); Some(path.file_name()?.to_string_lossy().into_owned()) }
+            Into::Folder(_) => { mark_from_outside(&path); Some((path.file_name()?.to_string_lossy().into_owned(), path)) }
             Into::PhoneDownloads => {
                 let kept = name.to_string(); let from = path.clone();
                 let done = tokio::task::spawn_blocking(move || to_phone_downloads(&kept, &from)).await.unwrap_or(false);
-                let _ = tokio::fs::remove_file(&path).await;
-                done.then(|| name.to_string())
+                if !done { let _ = tokio::fs::remove_file(&path).await; }
+                done.then(|| (name.to_string(), path))
             }
         }
     }
@@ -550,7 +592,7 @@ impl NearCore {
     }
     fn finish(&self) {
         let done = { let mut inner = self.lock(); if inner.coming.as_ref().is_some_and(|c| c.ended.is_some() && c.running.is_empty()) { inner.coming.take() } else { None } };
-        if let Some(c) = done { (self.tell)(Told::Came { name: c.name, files: c.names, failed: c.failed, stopped: c.ended == Some(true), link: c.link }); }
+        if let Some(c) = done { (self.tell)(Told::Came { name: c.name, files: c.kept, failed: c.failed, stopped: c.ended == Some(true), link: c.link }); }
     }
 
     // ---- a link for a browser ----
@@ -593,7 +635,7 @@ impl NearCore {
     async fn stop_link(&self) {
         let (link, coming) = { let mut inner = self.lock(); let coming = if inner.coming.as_ref().is_some_and(|c| c.link) { inner.coming.take() } else { None }; (inner.link.take(), coming) };
         if let Some(link) = link { let _ = link.stop.send(()); let _ = tokio::time::timeout(Duration::from_secs(3), link.server.wait_stopped()).await; }
-        if let Some(c) = coming { (self.tell)(Told::Came { name: c.name, files: c.names, failed: c.failed, stopped: true, link: true }); }
+        if let Some(c) = coming { (self.tell)(Told::Came { name: c.name, files: c.kept, failed: c.failed, stopped: true, link: true }); }
     }
     pub async fn close_link(&self) { let _turn = self.turn.lock().await; self.stop_link().await; }
 }
@@ -665,6 +707,12 @@ pub async fn near_add(near: Core<'_>, id: Option<String>, name: String, data: St
 pub async fn near_remove(near: Core<'_>, id: String) -> Result<Vec<Shown>, String> { near.0.remove(&id); Ok(near.0.items()) }
 #[tauri::command]
 pub async fn near_files(near: Core<'_>) -> Result<Vec<Shown>, String> { Ok(near.0.items()) }
+/// A picture of the list, for the page to draw small.
+#[tauri::command]
+pub async fn near_look(near: Core<'_>, id: String) -> Result<tauri::ipc::Response, String> {
+    let core = near.0.clone();
+    tauri::async_runtime::spawn_blocking(move || core.look(&id)).await.map_err(|_| "There is no picture to show.".to_string())?.map(tauri::ipc::Response::new)
+}
 #[tauri::command]
 pub async fn near_send(near: Core<'_>, device: String, pin: Option<String>) -> Result<&'static str, String> { near.0.send(&device, pin).await }
 #[tauri::command]
