@@ -41,3 +41,12 @@ test("the short messages of the pages are translated, but for a few", () => {
   const MOST = 245;
   assert.ok(missing.length <= MOST, `${missing.length} texts stand in English in every language, ${MOST} are allowed. Add the new ones to all five ui/lang/*.mjs:\n${missing.join("\n")}`);
 });
+
+test("LESSON-NAMES-1: every course names all its lessons in every language", async () => {
+  const { COURSES } = await import("../ui/lesson-courses.mjs"), courses = COURSES.filter(course => course.kind !== "tongue");
+  for (const code of ["de", "es", "fr", "it", "pt"]) {
+    const names = (await import(`../ui/lang/lessons/${code}.mjs`)).default;
+    assert.deepEqual(Object.keys(names), courses.map(course => course.id), code);
+    for (const course of courses) { const own = names[course.id].split("|"); assert.equal(own.length, course.lessons.length, `${code}: ${course.id}`); assert.ok(own.every(name => name.trim()), course.id); }
+  }
+});
