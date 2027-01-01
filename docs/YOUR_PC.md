@@ -8,6 +8,9 @@ Windows only. Ask in the chat, or open **Your PC** from the menu or its orb.
 | "show my downloads", "what did I download today" | The files in that folder, the last to arrive first. |
 | "what's taking up space on my computer", "find the biggest videos" | The largest files in the folders she may use, with their sizes. |
 | "where is it", "open its folder", "show me the rest" | After a search: where the file is, its folder behind the same card, and the results after the first eight. |
+| "how big is it", "the older one", "what does it say about pets", "read it to me" | After a search: about the file just spoken of. A text, Word or PDF file is opened and read by her model. |
+| "only the PDFs", "no, the one from 2022", "photos from Christmas", "files bigger than 100 MB", "downloads older than a year" | The search is made again with that in it. |
+| "how many PDFs do I have" | She counts what she may look at, and says "at least" when it was too much for one go. |
 | "tidy my downloads", "organize my desktop by month" | A card lists every move. After a yes, loose files go into subfolders. |
 | "put all the screenshots on my desktop into a Screenshots folder" | The same card, for matching files only. |
 | "undo that tidy" | A card lists what goes back, then the files return. Works after a restart too. |
@@ -28,7 +31,17 @@ On the phone she reaches no files, and says so instead of leaving it to her mode
 - "The pdf I downloaded" is looked for in Downloads, then everywhere else, because it may have been moved.
 - The native side returns at most 40 files. The card shows eight, and her model reads eight.
 - "What's in my Music" is refused, not answered with other folders, when she was not given Music.
-- Not understood: duplicates, files nobody uses, and deleting or renaming. Those go to her model.
+- She does not delete, rename, print, attach or look for doubles, and says how it is done by hand.
+
+## The sentences after a search (PC-REAL-1)
+
+`ui/pc-real.mjs` reads what people say once files are on the screen. It gets the files she found, the one just spoken
+of and the words they were looked for with, and answers with a line, a new search, an opening (behind the usual card)
+or a file to read. `pcLately` in `ui/app.js` decides how long that lasts: an answer from another tool ends it, and up
+to three answers of her model after she read a file do not. A bare word ("boiler") is tried as a name only after a
+search that found nothing, and only when no other tool knows it.
+
+On the phone `phoneReal` says where the phone's own files, screenshot keys and switches are, because she reaches none of them.
 
 ## Rules
 
@@ -55,6 +68,7 @@ files), the `pc_*` commands in `lib.rs`, `ui/pc-work.mjs` (plain words, cards, r
 ## Checks
 
 - `cargo test --lib pc_` and `node --test tests/pc-work.test.mjs`
+- `node --test tests/pc-real.test.mjs` and `node tests/pc-real-browser.mjs <folder>`: whole talks about files, on a small stand-in PC.
 - `node tests/pc-work-browser.mjs <folder>` drives the real screen and the real file code
   over a throwaway folder. The folder question, model answers and final launch are scripted.
 - The Rust tests also cross-build for `x86_64-pc-windows-gnu` and run under Wine.
@@ -83,8 +97,9 @@ Her model knows an older Windows and mixes its menus up. `ui/pc-howto.mjs` holds
 - Where a page of Windows Settings belongs to the answer, a button under it opens that page. "Open it" and "open wifi settings" do the same. Opening a page changes nothing.
 - The page is asked for by a name from a fixed list in `src-tauri/src/this_pc.rs`. No address and nothing the owner typed ever reaches Windows.
 - A child's profile gets the steps and no button.
+- "Turn off wifi", "take a screenshot" and "restart my computer" are orders she cannot carry out. She says so and gives the way (`parseOrder`).
 - Another device or a program with its own way of doing it ("on my iphone", "in excel") goes on to her model.
-- On the phone these questions go to her model.
+- On the phone a few of them are answered (screenshot, restart, Wi-Fi, Bluetooth, flashlight, free space). The rest go to her model.
 
 ## How it looks (YOUR-PC-LOOK-1)
 

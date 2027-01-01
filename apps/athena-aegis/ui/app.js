@@ -100,7 +100,7 @@ import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mj
 import { dressSign, signUrl, stepSign } from "./signs.mjs";
 import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages, readInParts, readyWords } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
-import { doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
+import { countReply, doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountAgreement } from "./agreement.mjs";
@@ -697,7 +697,7 @@ const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...ask
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
-const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said,{phone:platform==="android",fresh:!current()?.messages.length}) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseToolAsk = said => answers.here?.parseToolAsk(said,toolsHere()) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
+const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said,{phone:platform==="android",fresh:!current()?.messages.length}) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseToolAsk = said => answers.here?.parseToolAsk(said,toolsHere()) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseOrder = said => answers.here?.parseOrder(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
 let waking = false;
 async function haveAnswers(draft) {
   if (waking) return false;
@@ -4525,10 +4525,37 @@ async function handleNowRequest(request,content,t,options={}){
 // each step, the card shows that plan, and only an approved plan runs.
 const onPc=()=>nativeAvailable()&&platform==="windows";
 function pcContext(){
-  const last=current()?.messages.findLast(m=>m.role==="assistant");
+  const last=current()?.messages.findLast(m=>m.role==="assistant"),here=pcLately(),found=here?.found??[];
   // A file she just opened or placed is still "it"; one behind "Show more" is not the last one yet.
-  const all=last?.found??last?.opened??[],found=last?.foundAll?all:all.slice(0,SHOWN);
-  return {folders:state.pcFolders.map(f=>f.name),found,hidden:all.length-found.length,tidied:last?.source==="pc"&&last.tidied===true};
+  return {folders:state.pcFolders.map(f=>f.name),found,it:here?.file?found.indexOf(here.file):0,hidden:here?.hidden??0,tidied:last?.source==="pc"&&last.tidied===true};
+}
+/** PC-REAL-1: what she last found, as long as the talk has stayed with it, and the one file of it just spoken of. */
+function pcLately(){
+  const said=current()?.messages??[];let file=null,read=false;
+  for(let i=said.length-1,seen=0,told=0;i>=0&&seen<12;i--){
+    const m=said[i];if(m.role!=="assistant")continue;seen++;
+    // "And who is the landlord?", after she read the lease: her model's own answers in between are still about that file.
+    if(!m.source&&!m.readFrom&&!m.found&&++told<4&&said.slice(Math.max(0,i-8),i).some(b=>b.readFrom))continue;
+    if(m.found&&m.among&&!file)file=m.found[0];
+    if(m.found){const list=m.among??m.found,shown=m.foundAll?list:list.slice(0,SHOWN),found=file&&!shown.includes(file)?[...shown,file]:shown;return {found,all:list,file,total:Math.max(m.foundTotal??0,list.length),hidden:list.length-shown.length,sought:m.sought??null,add:m.soughtMore===true,read};}
+    if(m.source!=="pc"&&!m.readFrom||m.tidied)break;
+    if(!file)file=m.opened?.[0]??m.readFrom??null;
+    if(m.readFrom&&seen===told+1)read=true;
+  }
+  return file?{found:[file],all:[file],file,total:1,hidden:0,sought:null,read}:null;
+}
+/** "Read it to me", right after a search, means the file and not her own line about it. */
+const readsFound=content=>onPc()&&language==="en"&&!childHere&&!!answers.here?.pcReal(content,pcLately())?.read;
+/** What was said about those files: an answer, a new search or an opening. False when it is for her model, which then reads the file. */
+async function handlePcReal(real,content,t,options={}){
+  if(real.request)return handlePcRequest(real.request,content,t,options.keepDraft);
+  const here=pcLately();
+  answerLocally(t,content,real.reply,"pc",options);
+  const m=t.messages.at(-1);
+  if(real.file){m.opened=[real.file];if(real.show){m.found=[real.file];m.among=here?.all;m.foundTotal=here?.total;m.sought=here?.sought??undefined;}}
+  else if(real.files){m.found=real.files;m.foundTotal=real.files.length;if(real.sought!==null)m.sought=real.sought;m.soughtMore=real.add===true;}
+  renderAll();scrollToLatest();
+  return true;
 }
 function handleCare(kind,content,t,options={}){
   // What to do with your hands until help comes stands below it.
@@ -4754,8 +4781,8 @@ async function handlePcRequest(request,content,t,keepDraft=""){
   state.busy=true;state.agentCancelled=false;state.turnError="";lostTurn=null;syncHeroMotion();syncMotion();
   try{
     // "open the window" may be ordinary chat, so nothing shows until it fits.
-    if(request.action!=="open"||request.sure||request.file)show();
-    const needs=request.action==="open"?request.file&&!state.shared.length:request.action==="find"?!state.shared.length:!state.pcFolders.length;
+    if(request.action!=="open"||request.sure||request.file||request.place)show();
+    const needs=request.action==="open"?request.file&&!state.shared.length||request.place&&!state.pcFolders.length:request.action==="find"?!state.shared.length:!state.pcFolders.length;
     if(needs){
       setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
@@ -4785,7 +4812,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
           entry.state="running";setActivity(entry.label);renderMessages();
           const outcome=await runAgentTool(agentInvoke,plan,approved,state.toolPermissions);
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
-          if(outcome.found){reply=findReply(outcome.found);extra={found:outcome.found.files};}
+          if(outcome.found){const {found}=outcome;reply=request.count?countReply(found):(request.lead&&found.files.length?`${request.lead} `:"")+findReply(found);extra={found:found.files,foundTotal:found.total,...(request.action==="find"?{sought:request.description}:{})};}
           else reply=outcome.said??outcome.text;
           if(outcome.ok&&request.action==="tidy")extra.tidied=true;
           if(outcome.ok&&was)extra.opened=[was];
@@ -6756,7 +6783,7 @@ async function sendMessage(options={}){
   readTalk();bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}
   // "Next" and "stop", said while she shows someone around, are for the tour.
   if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
-  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!options.cook&&toHerVoice(content)){acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();return;}
+  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!options.cook&&!readsFound(content)&&toHerVoice(content)){acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();return;}
   if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
   // "Stop" typed while she reads aloud is for her voice.
   // "Cancel that", said of the reminder or the event she just set, takes that away as well.
@@ -6821,10 +6848,14 @@ async function sendMessage(options={}){
   const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content)??(language==="en"?answers.here?.comeBack(said,trailHere(),{alarms:openReminders().filter(r=>isKind(r,"alarm")),reminders:openReminders()}):null):null;
   if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
   if(meant?.say)said=/^when do i need to /i.test(meant.say)&&whenKept(meant.say)||meant.say;
+  // PC-REAL-1: "how big is it", "only the PDFs", "no, that's not it", about the files she just found; "how many PDFs do I have".
+  const filesHere=onPc()&&!childHere&&language==="en"&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")&&!current()?.about&&!current()?.document&&!current()?.photo&&!translatesText(content)&&!careNeeded(content,current()?.messages);
+  const filesNow=filesHere?pcLately():null,real=filesHere?answers.here?.pcReal(said,filesNow,new Date())??(content!==said?answers.here?.pcReal(content,filesNow,new Date()):null):null,readFile=real?.read??null;
+  if(real&&!readFile&&current()&&await handlePcReal(real,content,current(),options))return;
   // MADE-BEFORE-1: "open the flyer I made yesterday", "what was that sum we did", "continue where we left off".
   // "What did I write yesterday" is about the journal, when it has something of that day.
   const wrote=language==="en"&&!childHere&&/\bwhat did (?:i|we) (?:write|put|say)\b/i.test(said)&&!!answers.here?.trackReal(said,logHere(content));
-  const madeWish=!wrote&&language==="en"&&inWords&&!goes?.do&&!meant&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.document&&!current()?.photo?answers.here?.madeAsk(said):null;
+  const madeWish=!readFile&&!wrote&&language==="en"&&inWords&&!goes?.do&&!meant&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.document&&!current()?.photo?answers.here?.madeAsk(said):null;
   const madeThen=madeWish&&answers.here.madeReply(madeWish,{threads:state.threads,current:current()?.id,now:new Date(),kept:key=>deviceStorage()?.getItem(key)??null,keeps:state.keepConversations,private:m=>!!m.care||!!careNeeded(m.content)||screenInput(m.content).length>0});
   if(madeThen?.chat){const old=state.threads.find(each=>each.id===madeThen.chat);if(old){el.prompt.value="";syncComposerDraft();selectConversation(old);renderComposer();return;}}
   if(madeThen?.reply){const mt=current();if(mt){if(madeThen.source==="scores")scores.goOn();answerLocally(mt,content,madeThen.reply,madeThen.source,options);if(madeThen.open)$(madeThen.open)?.click();return;}}
@@ -6867,7 +6898,7 @@ async function sendMessage(options={}){
   const earlierAsks=[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])],tongueFree=!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&(!current()?.photo||!!current().photo.message);
   const wordsWanted=tongueFree&&!translatesText(content)?answers.here?.wordsAsked(content,earlierAsks)??null:null;
   // SAY-ALOUD-1: "read this to me: ..." is read as it stands, and nobody answers it.
-  const aloud=!wordsWanted&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?parseSayAloud(content):"";
+  const aloud=!readFile&&!wordsWanted&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?parseSayAloud(content):"";
   if(aloud){const at=current();if(at){
     answerLocally(at,content,aloud,undefined,{...options,silent:true});const m=at.messages.at(-1);
     // Word for word, also where one of her own lines has a translation.
@@ -7347,7 +7378,7 @@ async function sendMessage(options={}){
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   const skillRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSkillRequest(said,allSkills()):null;
   if(skillRequest){const kt=current();if(kt&&handleSkillRequest(skillRequest,content,kt,options))return;}
-  const appRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAppRequest(said):null;
+  const appRequest=!readFile&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAppRequest(said):null;
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
   const thisPc=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseThisPc(said,{playing:musicMeant(said)}):null;
   if(thisPc){const at=current();if(at&&await handleThisPc(thisPc,content,at,options))return;}
@@ -7506,10 +7537,15 @@ async function sendMessage(options={}){
   if(nowhere){const nt=current();if(nt){answerLocally(nt,content,`I heard “${nowhere}”, and I have no page with that name. Say “open Explore” to see them all, or “fly to” and a place for the globe.`,undefined,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(said,pcContext());
+  // "Insurance", when she asked for a word from the name and no other tool knows it.
+  const bareName=filesHere&&!pcRequest?answers.here?.pcReal(said,pcLately(),new Date(),true):null;
+  if(bareName&&await handlePcReal(bareName,content,current(),options))return;
+  const order=inWindows&&language==="en"&&!childHere&&!seeing?parseOrder(said):null;
+  if(order){const xt=current();if(xt){handleHowTo(order,content,xt,options);return;}}
   if(pcRequest?.action==="where"){const xt=current();answerLocally(xt,content,whereReply(pcRequest.file),"pc",options);xt.messages.at(-1).opened=[pcRequest.file];return;}
-  if(pcRequest?.action==="more"){const xt=current();el.prompt.value=options.keepDraft??"";xt.draft=el.prompt.value;xt.messages.findLast(m=>m.role==="assistant").foundAll=true;renderAll();return;}
+  if(pcRequest?.action==="more"){const xt=current();el.prompt.value=options.keepDraft??"";xt.draft=el.prompt.value;xt.messages.findLast(m=>m.found?.length).foundAll=true;renderAll();return;}
   // The phone gives her no files, and her small brain would say that it looked.
-  const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said):"";
+  const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said)||language==="en"&&!childHere&&answers.here?.phoneReal(said)||"":"";
   if(noFiles){const xt=current();if(xt){answerLocally(xt,content,noFiles,"access",options);return;}}
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
   // FIRST-WORDS-1: a talk that begins with telling. The phone's small brain often took the wrong end of it.
@@ -7681,7 +7717,7 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=platform!=="android"||!!lookUp||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&!about&&!reshape&&!translates&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!!readFile&&nativeAvailable()||!photo&&!about&&!reshape&&!translates&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
     // Asked to look something up with web access off: the owner reads why no search stands here.
     if(webOff){steps.push({label:"Search the web",state:"skipped",summary:WEB_OFF_SEEN});state.progress.steps=steps;}
@@ -7705,7 +7741,7 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||recipeAsked||way||searchFirst||webOff)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||recipeAsked||way||readFile||searchFirst||webOff)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
       try{answer=await chatWithQwenStream(mode,withHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
@@ -7722,7 +7758,8 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges)&&!(platform==="android"&&searchFirst&&step>0);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=step===0&&searchFirst?{content:"",tool_call:lookUpCall(lookUp.query)}:await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
+      if(step===0&&readFile&&agentOn)answer={content:"",tool_call:{id:"read-found",name:"read_file",arguments:JSON.stringify(readFile)}};
+      else answer=step===0&&searchFirst?{content:"",tool_call:lookUpCall(lookUp.query)}:await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
       // JUST-TALK-1: "he taught me how to fish" is no search for how to fish. Asked again with no tool to call; her prompt is not read again.
       if(step===0&&talks&&answer.tool_call&&!state.agentCancelled){
         onStreamEvent(t,id,{kind:"reset"});
@@ -7854,7 +7891,7 @@ async function sendMessage(options={}){
     }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
-    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>{const at=dueLabel(due,new Date());return dueWords(at,language)??at;},inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>{const at=dueLabel(due,new Date());return dueWords(at,language)??at;},inLanguage):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(readFile?{readFrom:real.file}:{}),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(leaned.length?{recalled:leaned}:{}),...(from.length?{web:from}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     const reply=reading?.message?Object.assign(reading.message,written):written;
@@ -8990,7 +9027,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseToolAsk,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseToolAsk,parseHowTo,parseOrder,said=>answers.here?.pcReal(said,null),parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
