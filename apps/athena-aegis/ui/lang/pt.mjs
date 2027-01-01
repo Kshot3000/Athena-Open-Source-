@@ -2711,7 +2711,7 @@ export default {
   "Review your lessons": "Revisar suas lições",
   "Dismiss the follow-up for:": "Dispensar o acompanhamento de:",
   "Cancel reminder:": "Cancelar lembrete:",
-  "Needs the recall by meaning file, which this copy of Athena does not have. She matches your notes by words instead.": "Precisa do arquivo de lembrança por significado, que esta cópia da Athena não tem. Ela busca suas notas por palavras.",
+  "On: she finds plain facts you told her in other chats by their words. This copy of Athena does not have the file that finds them by meaning.": "Ligado: ela encontra pelas palavras os fatos simples que você contou em outras conversas. Esta cópia da Athena não tem o arquivo que os encontra por significado.",
   "Off: Athena uses only your notes and the chat that is open.": "Desligado: a Athena usa só suas notas e a conversa aberta.",
   "On: she finds things you told her in any chat kept on this device, and shows you which.": "Ligado: ela encontra o que você contou em qualquer conversa salva aqui e mostra qual.",
   "Athena could not schedule system notifications. Reminders still appear in the chat.": "A Athena não conseguiu agendar notificações do sistema. Os lembretes ainda aparecem na conversa.",

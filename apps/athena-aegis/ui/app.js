@@ -54,6 +54,7 @@ import { findNotes, noteMeant, notesWith, planNoteChange, replaceNote } from "./
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { asksPcBrain, pcBrainAnswer } from "./pc-brain.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
+import { toldBesides } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations } from "./conversation-store.mjs";
 import { conversationTitle, givenTitle, chatName } from "./chat-title.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
@@ -463,11 +464,11 @@ const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>{
 const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
 let meaningTimer=0;
 function syncMeaning(delay=1200){
-  if(!meaning.available)return;
   clearTimeout(meaningTimer);
   meaningTimer=setTimeout(()=>{
     state.statements=state.earlier.on?earlierStatements(state.threads.filter(t=>!isPrivate(t)),screenInput,{aside:state.earlier.aside}):[];
-    void meaning.learn([...state.memory,...state.statements].map(n=>n.text));
+    // TOLD-LIFE-1: what was said is found by its words also where the file for meaning is missing.
+    if(meaning.available)void meaning.learn([...state.memory,...state.statements].map(n=>n.text));
   },delay);
 }
 /** Put aside the chats that mention something she was told to forget. */
@@ -2931,11 +2932,9 @@ function renderMemory(){
     ?"On: chats are kept on this device. Turning this off erases them."
     :"Off: chats are cleared when the app closes.";
   $("about-chat-storage").textContent=state.keepConversations?"Saved on this device":"They go when Athena closes";
-  $("earlier-chats").checked=state.earlier.on&&meaning.available;
-  $("earlier-chats").disabled=!meaning.available;
-  $("earlier-chats-hint").textContent=!meaning.available
-    ?"Needs the recall by meaning file, which this copy of Athena does not have. She matches your notes by words instead."
-    :!state.earlier.on?"Off: Athena uses only your notes and the chat that is open."
+  $("earlier-chats").checked=state.earlier.on;
+  $("earlier-chats-hint").textContent=!state.earlier.on?"Off: Athena uses only your notes and the chat that is open."
+    :!meaning.available?"On: she finds plain facts you told her in other chats by their words. This copy of Athena does not have the file that finds them by meaning."
     :state.keepConversations?"On: she finds things you told her in any chat kept on this device, and shows you which."
     :"On: she finds things you told her in the chats you have open now. Keep your chats to let her look further back.";
   if(state.keepConversations&&state.historyProblem){
@@ -3182,7 +3181,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   }else if(command.action==="forget_all"){
     const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
     if(forgetInChats(state.threads.map(t=>t.id)))reply+=" I will not bring up anything from your chats so far either.";
-  }else reply=recallReply(state.memory,{shared:share.connected()});
+  }else reply=recallReply(state.memory,{shared:share.connected(),told:toldBesides(state.memory,()=>toldFacts(t))});
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
