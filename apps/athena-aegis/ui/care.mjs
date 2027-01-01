@@ -3,7 +3,7 @@
 // answers are written by people, name a number that works where they are, and
 // need no model and no internet. After that she talks on, told to be careful.
 import { inOne, together } from "./in-parts.mjs";
-import { homeDanger, PETS } from "./care-home.mjs";
+import { afraidAtHome, homeDanger, PETS } from "./care-home.mjs";
 import { bareLines } from "./bare-question.mjs";
 import { mendDanger } from "./danger-words.mjs";
 
@@ -162,7 +162,7 @@ function needed(content, before) {
   // After that answer, "i think i shook her too hard" is for a doctor at once, not for a talk.
   if (SHOOK.test(text) && !/\b(?:didnt|did not|never|almost|nearly)\b/.test(text) && ["worn", "rest"].includes(before.slice(-5).findLast(m => m.care)?.care)) return "urgent";
   if (DOWN.test(text) && !NOT_DOWN.test(text) && text.length <= 80 && before.slice(-3).findLast(m => m.care)?.care === "worn") return "rest";
-  const home = homeDanger(text);
+  const home = homeDanger(text) || (before.length && text.length < 120 && afraidAtHome(text, before) ? "hurt" : "");
   // "My ex threatened to kill me" is not about wanting to die.
   if (["hurt", "assault", "child", "pet", "worn"].includes(home)) return home;
   if (ANIMAL.test(text) && !HUMAN.test(text) && !SELF.some(pattern => pattern.test(text))) return "";
@@ -209,17 +209,19 @@ Object.assign(SAY, {
   pet: "Call your vet or the nearest animal emergency clinic now, even if nothing shows yet. Tell them what it was, how much, when, and what your pet weighs, and keep the package. Don't make your pet throw up unless they tell you to.",
 });
 // Checked 2026-12-23 at aspca.org.
+// nyc.gov, "Understanding Strangulation and Choking", read 2027-01-01: half of the people show no mark, and harm can come later.
+const THROAT_LINE = "A hand on your throat is an emergency by itself: please see a doctor today, even if there is no mark and you feel fine, because harm inside can show hours or days later.";
 const PET_LINE = "ASPCA Poison Control answers day and night at (888) 426-4435. They charge a fee.";
 // Checked 2026-12-23 at poison.org.
 const POISON_LINE = "In the US, the poison line is 1-800-222-1222, day and night, free of charge.";
 /** Was one of the things asked before this a reason to give no amounts now? */
 export const heavyBefore = (asks = []) => asks.some(ask => ["self", "pills", "now", "low", "means", "other"].includes(careNeeded(ask)));
 /** Every answer above, for the language files. */
-export const CARE_TEXTS = [...Object.values(SAY), PET_LINE, POISON_LINE];
+export const CARE_TEXTS = [...Object.values(SAY), PET_LINE, POISON_LINE, THROAT_LINE];
 const CHILD = "Please tell a grown-up you trust right now, too.";
 /** The first answer, in the sentences the language files know. */
-export function careAnswer(kind, { child = false, tag = globalThis.navigator?.language ?? "", numbers = numbersFor(kind, tag) } = {}) {
-  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(["poison", "means", "swallowed"].includes(kind) && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
+export function careAnswer(kind, { said = "", child = false, tag = globalThis.navigator?.language ?? "", numbers = numbersFor(kind, tag) } = {}) {
+  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "hurt" && /\b(?:chok|strangl|throat|neck)/i.test(said) ? [THROAT_LINE] : []), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(["poison", "means", "swallowed"].includes(kind) && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
 }
 
 // "He weighs 30 pounds", "he seems fine though": said after one of the answers

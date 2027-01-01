@@ -816,3 +816,10 @@ line. The moment stays in the person's own words (`tidy` only adds the capital a
 SCHOOL-NO-1, INSTRUMENT-1, LOSE-WEIGHT-1 (`home-talks.mjs`): a child who doesn't want to go to school, learning an instrument, losing weight. What
 is said about weight stops as soon as somebody under 18, a pregnancy or an eating disorder is named (`NO_DIET`). "Plan the days" (`TRIP_DAYS`)
 counts the road: her 4B drove 14 hours home on the last evening.
+
+INTERVIEW-ON-1, COUPLE-FIGHT-1, GARDEN-START-1, TICKET-LETTER-1 (`home-talks.mjs`): a job interview, fights with a partner, a first garden, and the
+letter against a parking ticket. Her 4B had put "it was a minor, honest mistake" into that letter, which is a yes to the ticket.
+PUSHED-ME-1 (`care-home.mjs`): "he pushed me into the wall", "he grabbed me by the throat", "he threw a plate at me" had gone to her model. So had
+"I'm afraid of him" after "my husband and I fight a lot": `afraidAtHome` reads the two together, and a "yes" after "are you afraid of him?".
+LETTER-ALOUD-1 (`voice.mjs`): lines set in italics end before the next one.
+Once somebody was hit (`HANDS`), a talk about fights no longer proposes an evening for two. Who hit (`I_HIT`) gets the hotline too: it talks with both.

@@ -206,3 +206,35 @@ test("the days of a trip: the road is counted, and a long drive isn't done in on
   const week = homeTalk("plan the days", [...trip, "a week"], () => ""); assert.equal(week.match(/^\*\*Day \d:\*\*/gm).length, 7); assert.match(week, /Day 1:\*\* Drive eight hours, not more[\s\S]*3 full days there/); assert.match(homeTalk("plan the days", [...trip, "5 days"], () => ""), /only one full day/);
   assert.equal(homeTalk("plan the days", trip, () => ""), "", "not before the days are known");
 });
+
+// INTERVIEW-ON-1
+test("a job interview: the kind of job, being fired, what to bring, nervous, a weakness, a first job", () => {
+  const talk = "I'm nervous about my job interview tomorrow";
+  assert.match(last(talk), /Tell me about yourself[\s\S]*ask me a question like they would/); assert.match(last(talk, "it's for a warehouse job"), /lift and stand all day/); assert.match(last(talk, "it's for a warehouse job", "what will they ask me"), /lift and stand[\s\S]*These five/);
+  assert.match(last(talk, "what do I say about being fired"), /I was let go[\s\S]*Don't hide it/); assert.match(last(talk, "what should I bring"), /copies of your resume/); assert.match(last(talk, "im so nervous"), /^That's normal/); assert.match(last(talk, "what if they ask about my weakness"), /^A real one/);
+  assert.match(last(talk, "how do i answer why i left my last job"), /nowhere further to go/); assert.match(last(talk, "i've never had a job"), /invited you anyway/); assert.match(last(talk, "how much money should i ask for"), /What range/); assert.match(last(talk, "should i send a thank you note"), /three sentences/);
+  assert.match(last(talk, "what do I say about being fired", "I was late too often"), /I was let go because I was late too often[\s\S]*That's why I'm here/); assert.match(last(talk, "i was let go", "i got into a fight with my boss"), /calmer/); assert.match(last(talk, "what if they ask about why i was fired", "they never told me why"), /didn't give a reason/); assert.equal(homeTalk("i was late too often", [talk], () => "x"), "");
+  for (const line of ["interview with the vampire", "remind me of the job interview at 9", "I have to interview someone for the podcast"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+  assert.equal(homeTalk("what do i need for the exam tomorrow", [talk], () => "x"), "");
+});
+
+// COUPLE-FIGHT-1, I-HIT-HER-1, WALL-HIT-1
+test("fights with a partner: money, not listening, tonight, and nobody is sent to sit down together after a blow", () => {
+  const fight = "my wife and I keep fighting";
+  assert.match(last(fight), /feel alone with it|What do you two fight about/); assert.match(last(fight, "mostly about money"), /One evening a month[\s\S]*ask her once/); assert.match(last(fight, "she says I don't listen"), /Phone in another room[\s\S]*turn toward her/); assert.match(last(fight, "she says I don't listen", "what should I do tonight"), /You said I don't listen/);
+  assert.match(last(fight, "about the dishes"), /never about the dishes/); assert.match(last(fight, "its always about the kids"), /Not in front of them/); assert.match(last("me and my husband had a fight", "he never helps"), /let him do it his way/); assert.match(last("i had a fight with my wife", "i yelled at her"), /^Then go first/);
+  const hit = last(fight, "i hit her"); assert.match(hit, /^It's good that you say it[\s\S]*She comes first[\s\S]*1-800-799-7233/); assert.match(last(fight, "i hit her", "what should i do"), /^Today three things/); assert.match(last("i almost hit my husband"), /before it happened/);
+  assert.equal(last("my husband and i fight a lot", "he hit me", "what should i do"), "", "care.mjs and the model with its hint, not an evening with a list");
+  assert.match(last("my husband punched the wall"), /Are you afraid of him\?$/); assert.doesNotMatch([hit, last("my husband punched the wall"), last(fight, "she just walks away")].join(" "), /\((?:she|her)\)/i);
+  for (const line of ["how do i make pancakes", "how do i talk to my teenager"]) assert.equal(homeTalk(line, [fight], () => "x"), "", line);
+  for (const line of ["i hit my wife with a pillow", "I hit my husband's car by accident", "my wife and I had a baby"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});
+
+// GARDEN-START-1, TICKET-LETTER-1
+test("a garden from the balcony to the first seeds, and the letter against a parking ticket", () => {
+  const garden = "I want to start a garden", ticket = "I got a parking ticket";
+  assert.match(last(garden), /yard or a balcony/); assert.match(last(garden, "I only have a balcony"), /grows in pots/); assert.match(last(garden, "in my backyard"), /811/); assert.match(last(garden, "it gets sun in the afternoon"), /^Afternoon sun/); assert.match(last(garden, "its shady"), /eat the leaves of/); assert.match(last(garden, "full sun"), /you can have anything/); assert.match(last(garden, "how often do i water"), /two inches deep/);
+  assert.match(last(ticket, "I was only gone for five minutes"), /one minute over counts like an hour/); const letter = last(ticket, "the meter was broken", "how do I write the letter"); assert.match(letter, /I contest this ticket\. The meter at this place did not work/); assert.doesNotMatch(letter, /minor|honest mistake/); assert.match(last(ticket, "but i paid"), /receipt/); assert.match(last(ticket, "what happens if i dont pay"), /late fee/);
+  for (const line of ["sign a PDF", "10 minute ab workout", "the app is laggy"]) assert.equal(homeTalk(line, [ticket], () => "x"), "", line);
+  assert.match(last("my wifi is so slow", "only in the bedroom", "the router is in the basement"), /through the ceiling/);
+});

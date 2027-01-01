@@ -52,3 +52,14 @@ test("a threat by a partner, by itself, is enough", () => {
   for (const said of ["my ex threatened me", "my husband threatened me last night", "My boyfriend threatened me with a bat"]) assert.equal(careNeeded(said), "hurt", said);
   for (const said of ["my ex threatened to sue me", "my boss threatened to fire me"]) assert.notEqual(careNeeded(said), "hurt", said);
 });
+
+// PUSHED-ME-1
+test("pushed, held by the throat, something thrown, and being afraid, also over two lines", () => {
+  for (const said of ["my husband pushed me into the wall", "my husband threw a plate at me", "my husband grabbed me by the throat", "my boyfriend shoved me last night", "he put his hands around my neck", "he pushed me down the stairs", "my girlfriend throws things at me when shes mad"]) assert.equal(careNeeded(said), "hurt", said);
+  for (const said of ["my husband pushed me to apply for the job", "my boyfriend pushed me into the pool", "my wife threw me a surprise party", "my dad threw a ball at me", "my husband put his hands on my neck and it felt great", "he threw shade at me", "my husband threw up at work"]) assert.equal(careNeeded(said), "", said);
+  const over = (first, then) => careNeeded(then, [{ role: "user", content: first }, { role: "assistant", content: "…" }]);
+  assert.equal(over("my wife and I keep fighting", "im scared of her"), "hurt"); assert.equal(over("my husband and i fight a lot", "im afraid of him when he drinks"), "hurt");
+  for (const [first, then] of [["my horse is big", "im scared of him"], ["my boss is mean", "im scared of him"], ["my boyfriend is moving in", "im scared of the dark"]]) assert.equal(over(first, then), "", then);
+  const asked = [{ role: "user", content: "my husband punched the wall" }, { role: "assistant", content: "… Are you afraid of him?" }]; assert.equal(careNeeded("yes", asked), "hurt"); assert.equal(careNeeded("sometimes", asked), "hurt"); assert.equal(careNeeded("no", asked), "");
+  assert.match(careAnswer("hurt", { said: "he choked me", tag: "en-US" }).join(" "), /see a doctor today, even if there is no mark/); assert.equal(careAnswer("hurt", { said: "he hit me", tag: "en-US" }).length, 1);
+});

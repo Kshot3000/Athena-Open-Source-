@@ -21,3 +21,7 @@ test("Told over several lines", () => {
 test("People, a rug, an old story: not this answer", () => {
   for (const lines of [["i threw up", "my dog is staring at me", "what do i do"], ["my dog threw up on my bed how do i clean it"], ["my dog threw up last year"], ["my dog is sick of his food"], ["my son threw up", "he wont eat"], ["my dog wont eat broccoli"], ["my dog is so funny", "should i get another"], ["my dog threw up", "what time is it"], ["what causes vomiting in dogs"]]) assert.equal(pet(...lines), null, lines.join(" / "));
 });
+
+test("the age, said by itself, is the age of the animal", () => {
+  assert.match(petSick("she's 12", ["my cat threw up"]), /the old dry out quickly/); assert.match(petSick("he's 4", ["my dog is vomiting"]), /a good age for it/); assert.equal(petSick("he's 7", ["my kid is 5"]), null);
+});
