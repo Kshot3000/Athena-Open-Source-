@@ -85,10 +85,11 @@ export function whenOfThing(content, { open = [], repeats = [] } = {}) {
 const MOST = 20;
 const things = n => (n === 1 ? "one thing" : `${n} things`);
 /** Everything with an hour or a day, and then what else is on the to-do list. `events` is null when the calendar is closed. */
-export function dueReply({ rows, events = null, todo = [], span, now }) {
+export function dueReply({ rows, events = null, todo = [], bills = [], span, now }) {
   const many = span.to - span.from > DAY + 2 * 3_600_000, on = day => (many ? `${capital(dayName(day, now).replace(/^on /, ""))}, ` : "");
   const entries = within(events ?? [], span.from, span.to).filter(e => e.end > now).map(e => ({ at: e.allDay ? new Date(Math.max(e.start, span.from)) : e.start, line: `${on(e.start < span.from ? span.from : e.start)}${e.allDay ? "all day" : timeWords(e)}: ${plainTitle(e.title)} (calendar)` }));
-  const all = [...rows.map(r => ({ at: r.due, line: `${on(r.due)}${clockWords(r.due)}: ${r.text}` })), ...entries].sort((a, b) => a.at - b.at);
+  const owed = bills.map(each => ({ at: each.at, line: `${each.late ? "Late" : capital(many ? dayName(each.at, now).replace(/^on /, "") : "today")}: ${plainTitle(each.name)}, ${each.cost} (bill)` }));
+  const all = [...rows.map(r => ({ at: r.due, line: `${on(r.due)}${clockWords(r.due)}: ${r.text}` })), ...owed, ...entries].sort((a, b) => a.at - b.at);
   const lines = all.length ? [`You have ${things(all.length)} ${span.label}:`, ...all.slice(0, MOST).map(each => `- ${each.line}`)] : [`Nothing is due ${span.label}: no reminder${events ? " and nothing on your calendar" : ""}.`];
   if (all.length > MOST) lines.push(`And ${all.length - MOST} more.`);
   const head = lines.join("\n");

@@ -6,7 +6,7 @@
  */
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const CLOCK = "(\\d{1,2}):(\\d{2}) ([ap]m)", DUE = `(?:(today|tomorrow|yesterday)|(${DAYS.join("|")}) (\\d{1,2}) (${MONTHS.join("|")})) at ${CLOCK}`;
+const CLOCK = "(\\d{1,2}):(\\d{2}) ([ap]m)", DUE = `(?:(today|tomorrow|yesterday)|(${DAYS.join("|")}), (${MONTHS.join("|")}) (\\d{1,2})) at ${CLOCK}`;
 const ONLY = new RegExp(`^${DUE}$`), LINE = new RegExp(`^(${DUE}): (.+)$`, "s"), PIECE = "\\d+ (?:hour|minute|second)s?", LONG = new RegExp(`^${PIECE}(?:(?:,? and|,)? ${PIECE}){0,2}$`), ALONE = new RegExp(`^${CLOCK}$`);
 
 const each = (today, tomorrow, yesterday) => ({ today, tomorrow, yesterday });
@@ -31,7 +31,7 @@ export function dueWords(text, code) {
   const alone = ALONE.exec(text); if (alone) return say.until(hour(alone[1], alone[3]), alone[2]);
   const m = ONLY.exec(text); if (!m) return null;
   // Any week and any year serve for the names of a day and a month.
-  const day = m[1] ? say.near[m[1]] : say.date(names(code, { weekday: "long" }, new Date(2023, 0, 1 + DAYS.indexOf(m[2]))), Number(m[3]), names(code, { month: "long" }, new Date(2023, MONTHS.indexOf(m[4]), 1)));
+  const day = m[1] ? say.near[m[1]] : say.date(names(code, { weekday: "long" }, new Date(2023, 0, 1 + DAYS.indexOf(m[2]))), Number(m[4]), names(code, { month: "long" }, new Date(2023, MONTHS.indexOf(m[3]), 1)));
   return `${day} ${say.clock(hour(m[5], m[7]), m[6])}`;
 }
 

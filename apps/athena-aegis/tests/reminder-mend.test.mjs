@@ -30,7 +30,7 @@ test("a reminder gets other words and keeps its time", () => {
 
 test("“it” and “dad, not mom” mean the one she just spoke of, and undo brings it back", () => {
   const lately = { kind: "set", ids: [open.find(r => r.text === "call mom").id] };
-  for (const said of ["make it say call dad", "change it to call dad", "no, dad, not mom", "not mom, dad", "i said call dad not mom", "it should say call dad"]) assert.equal(words(said, lately).reply, "Changed. I will remind you Friday 1 January at 3:00 pm: call dad.", said);
+  for (const said of ["make it say call dad", "change it to call dad", "no, dad, not mom", "not mom, dad", "i said call dad not mom", "it should say call dad"]) assert.equal(words(said, lately).reply, "Changed. I will remind you Friday, January 1 at 3:00 pm: call dad.", said);
   const done = words("make it say call dad", lately), back = planMove(done.reminders, parseMoveRequest("undo", now, done.about, done.reminders), now, done.about);
   assert.deepEqual(back.reminders.map(r => r.text), open.map(r => r.text));
   // Not said of a reminder, or a wish for another time.

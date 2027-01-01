@@ -20,7 +20,7 @@ const told = (ask, when = now) => {
 const each = table => { for (const [ask, want] of Object.entries(table)) assert.equal(told(ask), want, ask); };
 
 test("a reminder asked for by its name", () => each({
-  "reminder: dentist friday 2pm": "dentist @ Friday 25 December at 2:00 pm",
+  "reminder: dentist friday 2pm": "dentist @ Friday, December 25 at 2:00 pm",
   "Reminder - call the bank at 3": "call the bank @ today at 3:00 pm",
   "reminder for 5pm pick up kids": "pick up kids @ today at 5:00 pm",
   "reminder at 5 to call mom": "call mom @ today at 5:00 pm",
@@ -82,7 +82,7 @@ test("other words for remind me", () => each({
 test("the thing first, and don't let me forget after it", () => each({
   "I have to call the bank at 3, don't let me forget": "call the bank @ today at 3:00 pm",
   "I have to call the bank at 3, remind me": "call the bank @ today at 3:00 pm",
-  "I have a dentist appointment friday at 2pm so don't let me forget": "dentist appointment @ Friday 25 December at 2:00 pm",
+  "I have a dentist appointment friday at 2pm so don't let me forget": "dentist appointment @ Friday, December 25 at 2:00 pm",
   "pick up the kids after school, don't let me forget": "pick up the kids @ today at 3:30 pm",
   "the bank closes at 5, don't let me forget": "the bank closes at 5 @ today at 5:00 pm",
   "don't let me forget, the bank closes at 5": "the bank closes at 5 @ today at 5:00 pm",
@@ -113,7 +113,7 @@ test("moments of the day where a clock could stand", () => each({
   "remind me tomorrow after lunch to call mom": "call mom @ tomorrow at 1:00 pm",
   "remind me to call mom tomorrow after lunch": "call mom @ tomorrow at 1:00 pm",
   "remind me tomorrow to call mom after lunch": "call mom @ tomorrow at 1:00 pm",
-  "remind me friday after work to get the cake": "get the cake @ Friday 25 December at 5:30 pm",
+  "remind me friday after work to get the cake": "get the cake @ Friday, December 25 at 5:30 pm",
   "remind me tonight before bed to set the alarm": "set the alarm @ today at 9:00 pm",
   // The moment belongs to the thing when a time is already said, or after "until", "for" and "by".
   "remind me at 5 to take the chicken out before dinner": "take the chicken out before dinner @ today at 5:00 pm",
@@ -126,9 +126,9 @@ test("moments of the day where a clock could stand", () => each({
 
 test("this weekend is the Saturday, or the Sunday once Saturday has gone by", () => {
   each({
-    "remind me this weekend to mow the lawn": "mow the lawn @ Saturday 26 December at 9:00 am",
-    "remind me to mow the lawn on the weekend": "mow the lawn @ Saturday 26 December at 9:00 am",
-    "remind me this weekend at 5 to call grandma": "call grandma @ Saturday 26 December at 5:00 pm",
+    "remind me this weekend to mow the lawn": "mow the lawn @ Saturday, December 26 at 9:00 am",
+    "remind me to mow the lawn on the weekend": "mow the lawn @ Saturday, December 26 at 9:00 am",
+    "remind me this weekend at 5 to call grandma": "call grandma @ Saturday, December 26 at 5:00 pm",
     "remind me next weekend to mow the lawn": "which_day",
   });
   const saturday = new Date(2026, 11, 26, 14, 0), sunday = new Date(2026, 11, 27, 14, 0);
@@ -149,7 +149,7 @@ test("roughly said", () => each({
   "remind me in an hour or so to call": "call @ today at 12:30 pm",
   // "By five" at the start is no later than five. After the thing it says when the thing is due.
   "remind me by 5 to call the bank": "call the bank @ today at 5:00 pm",
-  "remind me by friday to send the report": "send the report @ Friday 25 December at 9:00 am",
+  "remind me by friday to send the report": "send the report @ Friday, December 25 at 9:00 am",
   "remind me to be home by 5": "no_time",
   // A number after "about" is no clock.
   "remind me about 5 of my friends' birthdays": "no_time",

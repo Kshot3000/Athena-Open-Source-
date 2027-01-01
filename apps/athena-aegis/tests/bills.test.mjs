@@ -77,7 +77,7 @@ test("said twice, the next one is not marked", () => {
   for (const every of ["week", "month", "year"]) { const bills = some([{ ...RENT, every, first: today }]); ask("I paid the rent", bills); assert.match(ask("I paid the rent", bills), /^It is marked as paid already/, every); assert.equal(bills.find(1).paid.length, 1); }
 });
 test("two that fit: she asks, and marks nothing", () => { const bills = some([{ ...RENT, name: "Car loan" }, { ...RENT, name: "Car insurance" }]); assert.equal(ask("I paid the car", bills), "Which one do you mean: Car loan, Car insurance?"); assert.ok(bills.list.every(({ paid }) => !paid.length)); });
-test("a long list is cut with a count", () => { const bills = some(Array.from({ length: 12 }, (_, at) => ({ ...RENT, name: `Number ${at} of many bills`, first: today + at }))); assert.match(ask("what bills are due soon", bills), /; \d+ more bills\.$/); });
+test("a long list shows every one of them", () => { const bills = some(Array.from({ length: 12 }, (_, at) => ({ ...RENT, name: `Number ${at} of many bills`, first: today + at }))); assert.match(ask("what bills are due soon", bills), /:\n\n(?:- Number \d+ of many bills, [^\n]+\n?){12}$/); });
 test("her answers are there in every language", async () => {
   for (const code of ["de", "es", "fr", "it", "pt"]) {
     const say = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default), words = text => say(text) ?? text, bills = some([{ ...RENT, name: "Aikido" }]), locale = code === "pt" ? "pt-BR" : code;

@@ -97,6 +97,7 @@ function question(text, now, { uses, book }) {
   hit = rule(`^(?:what(?:'s| is) )?${MINE} (?:average|usual|normal) spending(?: (?:a|per|each) (day|week|month))?$`).exec(text); if (hit) return { do: "usual", what: "", per: hit[1]?.toLowerCase() ?? "week" };
   if (rule(`^what (?:did|do) i weigh$`).test(rest)) return ask({ kind: "weight" });
   if (rule("^(?:(?:what(?:'s| is)|show(?: me)?) )?(?:my )?weight (?:trend|progress|loss|change)$|^how(?:'s| is| has) my weight(?: been)?(?: doing| going| looking| trending)?$").test(rest)) return ask({ kind: "weight", change: true });
+  { const how = /^how(?:'s| is| has| are| have) my (blood pressure|bp|pressure|blood sugars?|sugar|glucose)(?: levels?| readings?| numbers?)?(?: been)?(?: doing| going| looking| trending| lately)*$/i.exec(rest), kind = how && (/sugar|glucose/i.test(how[1]) ? "sugar" : "pressure"); if (kind && uses(kind)) return ask({ kind, pick: "mean" }); }
   if (uses("weight") && /^how much (?:have|did) i (?:lost|lose|gained|gain)$/i.test(rest)) return ask({ kind: "weight", change: true });
   if (uses("sleep") && /^how (?:did|do|have|am|was) (?:i|my) (?:sleep|slept|sleeping|been sleeping)(?: lately| recently)?$/i.test(rest)) return ask({ kind: "sleep", period: /\blast night\b/i.test(text) ? { ...periodOf("today", now), words: "last night" } : period ?? (/^how did/i.test(rest) ? periodOf("today", now) : periodOf("last 7 days", now)) });
   if (uses("sleep") && /^(?:what(?:'s| is| was) )?my average (?:sleep|night's sleep|hours of sleep)$/i.test(rest)) return ask({ kind: "sleep" });
