@@ -63,7 +63,7 @@ import { splitAsks } from "./two-asks.mjs";
 import { timersApart } from "./timer-words.mjs";
 import { timesApart } from "./times-apart.mjs";
 import { afterRoutine, changeRoutine, endRoutine, missingThing, parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
-import { isClock, isDay } from "./reminder-times.mjs";
+import { datesHeard, isClock, isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
@@ -6454,7 +6454,7 @@ async function sendMessage(options={}){
   }
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
-  let typed=asTyped(content),spelled=wellSpelled(content);let said=plainOrder(typed);
+  let typed=asTyped(content),spelled=wellSpelled(content);let said=plainOrder(typed);if(language==="en")said=datesHeard(said);
   const heardAbroad=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?inEnglish(content)||(abroad?.goesOn(content,language,current()?.messages.at(-1)?.list===TODO?"todo":current()?.messages.at(-1)?.source,!!weatherAsked(current()))??""):"";
   // "Auf die Liste" is the list they were at; with none before, the one for the shop.
   const abroadAsk=current()?.messages.at(-1)?.source==="list"?heardAbroad:heardAbroad.replace(/^((?:add|take|what's on) .*?)the list$/,"$1my shopping list");

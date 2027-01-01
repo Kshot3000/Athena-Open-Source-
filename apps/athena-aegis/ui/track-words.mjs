@@ -8,6 +8,7 @@
  */
 import { kept } from "./kept-pattern.mjs";
 import { properName } from "./proper.mjs";
+import { datesSpelled } from "./reminder-times.mjs";
 
 const flat = text => String(text ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
 
@@ -52,6 +53,20 @@ export function pastDay(said, now) {
   for (const year of [now.getFullYear(), now.getFullYear() - 1]) { const d = new Date(year, monthOf(month), day, 12); if (d.getDate() !== day) return null; if (dayStart(d) <= now) return Math.min(d.getTime(), now.getTime()); }
   return null;
 }
+/** BY-HAND-1: "gas 40 on 12/28" and "12,99" as the rules here read them. */
+export function plainFigures(text) {
+  const spelled = datesSpelled(text); let said = String(text ?? "");
+  if (spelled !== said) said = spelled.replace(/(?:\bon )?\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})(?:, 20\d\d)?/, "on $1 $2");
+  return said.replace(/(?<![\d.,])(\d{1,5}),(\d{1,2})(?![\d,]|\.\d)/g, "$1.$2");
+}
+/** "11pm to 6:30am", "7h 30m" and "7:30" as hours. */
+export function slept(said) {
+  const long = /^(?:slept |sleep )?(\d{1,2}) ?(?:h|hrs?|hours?)(?: and)? ?(\d{1,2}) ?(?:m|mins?|minutes?)?$/i.exec(said) ?? /^(?:slept |sleep )?(\d{1,2}):([0-5]\d)$/.exec(said); if (long) return Number(long[1]) + Number(long[2]) / 60;
+  const night = /^(?:slept |sleep )?(?:from )?(\d{1,2})(?::([0-5]\d))? ?([ap])\.?m?\.? ?(?:to|till?|until|-|–) ?(\d{1,2})(?::([0-5]\d))? ?([ap])\.?m?\.?$/i.exec(said); if (!night) return 0;
+  const at = (hour, minute, half) => Number(hour) % 12 + Number(minute ?? 0) / 60 + (/p/i.test(half) ? 12 : 0), long24 = (at(night[4], night[5], night[6]) - at(night[1], night[2], night[3]) + 24) % 24; return long24 <= 16 ? long24 : 0;
+}
+/** "Log my sleep from 11pm to 6:30am" and "7h 30m of sleep" with the hours counted. */
+const nightHours = said => said.replace(/(?:from )?\b\d{1,2}(?::[0-5]\d)? ?[ap]\.?m\.? ?(?:to|till?|until|-|–) ?\d{1,2}(?::[0-5]\d)? ?[ap]\.?m\b|\b\d{1,2} ?h(?:rs?|ours?)?(?: and)? ?\d{1,2} ?m(?:ins?|inutes?)?\b|(?<=sleep (?:was |is |for )?)\d{1,2}:[0-5]\d(?= hours?$|$)/i, all => { const hours = slept(all); return hours ? `${Math.round(hours * 100) / 100} hours` : all; });
 /** Takes the day out of a sentence, from its end or its beginning. */
 export function withoutDay(text, now) {
   for (const pattern of [kept(`,? (${WHEN})$`, "i"), kept(`^(${WHEN}),? `, "i")]) {
@@ -279,6 +294,7 @@ export const plain = content => flat(content).replace(LEAD, "").replace(/[.!?\s]
  */
 export function parseTrackRequest(said, now = new Date(), { raw = said, lately = null } = {}) {
   if (typeof said !== "string" || !said.trim()) return null;
+  if (/\d[,/]\d/.test(said)) said = plainFigures(said); if (/\bsle(?:ep|pt)\b.*\d|\d.*\bsleep\b/i.test(said)) said = nightHours(said);
   const whole = String(raw ?? said).trim().replace(/[’‘]/g, "'"), written = whole.replace(LEAD, "");
   if (written.length <= 6000) {
     for (const pattern of WRITE) {

@@ -27,7 +27,7 @@ import { deviceStorage } from "./device-storage.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { asksAfter, makeSure } from "./remind-ask.mjs";
 import { roughly } from "./clocks.mjs";
-import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, isClock, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
+import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, datesSpelled, monthsOn, isClock, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
 import { timerOrder } from "./timer-words.mjs";
 export { parseClock, resolveTime };
 
@@ -214,6 +214,8 @@ const HAPPENS = /\S\s+(?:is|are|starts|begins|opens|closes|leaves|departs|arrive
 /** "When I get home", "as soon as he calls": she has a clock and nothing else to go by. */
 const UNTIMED = /\b(?:when(?:ever)?\s+(?:i|i'm|we|we're|he|she|they|you|it|my|the)\b|as\s+soon\s+as\b|once\s+(?:i|i'm|we|he|she|they|it|my|the)\b|next\s+time\b|(?:before|after)\s+(?:i|we)\s+(?:leave|go|get|arrive|finish|come|wake|eat|start)\b)/i;
 const NIGHT = /\b(?:wake|alarm|timer|baby|feed\w*|bottle|pump|pills?|meds?|medicine|medication|dose|oven|turkey|smoker|brisket|roast|night|sleep|bed|shift|check on|laundry|dryer|washer)\b/i;
+/** "Call mom 2:30": a clock at the end needs no "at". "Read chapter 3:15" is no clock. */
+const atMinutes = body => /\b(?:read|study|learn|memorize|quote|chapter|verse|ratio|scale|score|won|lost)\b/i.test(body) ? body : body.replace(/(?<=[a-z\d] )(?<!\b(?:at|around|about|by|before|after|until|till|from|to|for|and|or|the|than|@) )(1?\d|2[0-3]):([0-5][05])$/i, "at $1:$2");
 /** Parse an owner command. Returns null for ordinary chat. */
 export function parseReminderCommand(text, now) {
   const flat = plainAsk(text);
@@ -237,7 +239,7 @@ export function parseReminderCommand(text, now) {
   if (m && !OTHER_ALARM.test(m[1] ?? "")) return { action: "cancel", query: m[1] ?? "", kind: m[2].toLowerCase() };
   m = flat.match(REMIND);
   if (!m) return null;
-  const body = byThen(m[1].replace(/[.]+$/, "").trim().replace(SOMETIME, ""));
+  const body = byThen(atMinutes(monthsOn(datesSpelled(m[1].replace(/[.]+$/, "").trim().replace(SOMETIME, "")), now)));
   let phrase = null, what = null;
   const first = body.match(TIME_FIRST);
   const last = body.match(TIME_LAST);

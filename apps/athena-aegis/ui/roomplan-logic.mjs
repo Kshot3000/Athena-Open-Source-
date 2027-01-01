@@ -31,7 +31,7 @@ export const KINDS = Object.freeze(Object.fromEntries(Object.entries({
 /* ---- Lengths, as people write them ---- */
 /** "12 ft 6 in", "12'6\"", "3,5 m", "150 cm", or a bare number: feet or meters for a room, inches or centimeters for a thing. */
 export function readLength(text, { metric = false, small = false } = {}) {
-  const said = String(text ?? "").toLowerCase().replace(/[’′`´]/g, "'").replace(/[“”″]|''/g, "\"").replace(/½/g, ".5").replace(/(\d),(\d)/g, "$1.$2").trim();
+  const said = String(text ?? "").toLowerCase().replace(/[’′`´]/g, "'").replace(/[“”″]|''/g, "\"").replace(/(\d) ?(½|¼|¾|1\/2|1\/4|3\/4)(?!\d)/g, (all, whole, part) => `${whole}${{ "½": ".5", "1/2": ".5", "¼": ".25", "1/4": ".25" }[part] ?? ".75"}`).replace(/^(\d) ?m ?(\d{2})$/, "$1.$2 m").replace(/(\d),(\d)/g, "$1.$2").trim();
   const both = /^(\d{1,3}(?:\.\d+)?) ?(?:'|ft|feet|foot) ?(?:and )?(\d{1,2}(?:\.\d+)?) ?(?:"|in|inch|inches)?$/.exec(said); if (both) return round(Number(both[1]) * FOOT + Number(both[2]) * INCH);
   const hit = /^(\d{1,4}(?:\.\d+)?) ?(cm|mm|m|centim\S*|met\S*|mèt\S*|'|"|ft|feet|foot|fuß|in|inch|inches|pies?|zoll)?\.?$/.exec(said); if (!hit) return null;
   const many = Number(hit[1]), unit = hit[2] ?? ""; if (!many) return null;
