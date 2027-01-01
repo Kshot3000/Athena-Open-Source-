@@ -416,6 +416,13 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-content.md ul:not(.md-tasks){padding-left:1.55em;list-style:none}
 .olympus .message-content.md ul:not(.md-tasks)>li{position:relative;margin:.38em 0}
 .olympus .message-content.md ul:not(.md-tasks)>li::before{content:"";position:absolute;left:-1.5em;top:.825em;width:.92em;height:.92em;translate:0 -50%;background:radial-gradient(circle,#fff 12%,var(--a-light) 46%,#5fb4ee);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%)}
+/* ANSWER-THINGS-1: her answer about the owner's day, each line with what it is about (dressAnswer in planned-things.mjs). */
+.olympus .message-content.md ul[data-things]{width:fit-content;min-width:min(100%,22em);max-width:100%;box-sizing:border-box;margin:.5em 0 .9em;padding:.15em 1.1em .15em .75em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 32%,#081a3ee6)}
+.olympus .message-content.md ul[data-things]>li{min-height:2.1em;margin:0;padding:.42em 0 .42em 2.9em;align-content:center;color:var(--a-ink)}
+.olympus .message-content.md ul[data-things]>li+li{border-top:1px solid #8fb7ff2e}
+.olympus .message-content.md ul[data-things]>li::before{left:.45em;top:50%;width:1em;height:1em}
+.olympus .message-content.md ul[data-things]>li[data-thing]::before{left:0;width:2.05em;height:2.05em;background:var(--thing) center/contain no-repeat;clip-path:none}
+.olympus .message-content.md p:has(+ul[data-things])>strong:only-child{color:var(--a-gold)}
 .olympus .message-content.md li ul:not(.md-tasks)>li::before{width:.62em;height:.62em;left:-1.3em;opacity:.75}
 .olympus .message-content.md>ol:not(.md-tasks){padding-left:2.45em;list-style:none}
 .olympus .message-content.md>ol:not(.md-tasks)>li{position:relative;margin:0;padding-bottom:.75em}

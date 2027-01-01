@@ -54,6 +54,8 @@ export function aisleOf(text) {
 
 const NOT_FOOD = AISLES.findIndex(aisle => aisle.name === "Household");
 /** Whether something to buy is food or drink: true, false, or null when the word is not known. */
+/** SHELVES-3D-1: the small 3D thing that stands for each shelf, in the order of AISLES (ui/assets/shelves). */
+export const SHELVES = ["produce", "bakery", "meat", "dairy", "cupboard", "frozen", "snacks", "drinks", "household", "health", "baby"];
 export const isFood = text => { const aisle = aisleOf(text); return aisle < 0 ? null : aisle < NOT_FOOD; };
 
 /** Surely something from a shop: its last words name one. "The bread business" is not. */

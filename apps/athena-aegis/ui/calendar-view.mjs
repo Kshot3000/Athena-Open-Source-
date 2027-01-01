@@ -140,7 +140,8 @@ export function createCalendarView(root, host) {
     const blocks = [...ui.columns.querySelectorAll(".cal-event")]; if (!blocks.length) return;
     const line = parseFloat(getComputedStyle(blocks.find(block => block.checkVisibility()) ?? blocks[0]).lineHeight) || 18;
     for (const block of blocks) {
-      const lines = Math.max(1, Math.floor((Number(block.dataset.seen) - 8) / line)); block.style.setProperty("--lines", String(lines)); block.toggleAttribute("data-one", lines === 1);
+      const lines = Math.max(1, Math.floor((Number(block.dataset.seen) - 8) / line)); block.style.setProperty("--lines", String(lines)); block.toggleAttribute("data-one", lines === 1); block.toggleAttribute("data-long", Number(block.dataset.seen) >= 120);
+      if ("long" in block.dataset) block.style.setProperty("--name", `${block.querySelector("strong").offsetHeight}px`);
       // A name that no longer fits beside its picture comes first.
       if (/^(?:small|cut)$/.test(block.dataset.thing)) { const name = block.querySelector("strong"); block.dataset.thing = "small"; if (name.scrollWidth > name.clientWidth) block.dataset.thing = "cut"; }
     }
@@ -151,7 +152,7 @@ export function createCalendarView(root, host) {
     ui.above.style.setProperty("--over", `${ui.grid.offsetTop + 10}px`); const top = ui.grid.scrollTop, bottom = top + ui.grid.clientHeight, all = [...ui.columns.querySelectorAll(".cal-event")].filter(node => node.offsetParent), ahead = all.filter(node => !node.dataset.over), rows = ahead.length ? ahead : all;
     for (const [node, word, hidden] of [[ui.above, "Earlier", rows.filter(each => each.offsetTop + each.offsetHeight <= top + 6).sort((a, b) => b.offsetTop - a.offsetTop)], [ui.below, "Later", rows.filter(each => each.offsetTop >= bottom - 6).sort((a, b) => a.offsetTop - b.offsetTop)]]) {
       const count = panel || !ui.grid.clientHeight ? 0 : hidden.length; if (node.hidden === !count && node.dataset.count === String(count)) { node.goal = hidden[0]; continue; }
-      node.hidden = !count; node.dataset.count = count; node.goal = hidden[0]; node.replaceChildren(make("span", "", word), make("b", "", String(count)));
+      node.hidden = !count; node.dataset.count = count; node.goal = hidden[0]; node.title = word; node.replaceChildren(make("span", "sr-only", word), make("b", "", String(count)));
     }
   }
   for (const node of [ui.above, ui.below]) node.addEventListener("click", () => { const at = node.goal; if (at) ui.grid.scrollTo({ top: Math.max(0, at.offsetTop - 30), behavior: document.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
