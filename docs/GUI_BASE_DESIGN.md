@@ -179,7 +179,10 @@ the screen (`ONLY=desktop` for one part), `tests/access-browser.mjs` opens all
 screens four ways. That one sees pages only as they open. With
 `AXE=<axe.min.js> AXE_OUT=<file>` every proof built on `tests/view-harness.mjs`
 also looks at each page it takes a picture of, in use, and writes what a screen
-reader or weak eyes would miss. `tests/open-ability.mjs` opens a card the way a person does.
+reader or weak eyes would miss. With `LOOK_OUT=<file>` it writes which buttons
+lie under something, which words run out of their button or are cut off, and
+which letters are under 11 px. What scrolls under a bar at the bottom is listed
+too, so look at the picture before changing anything. `tests/open-ability.mjs` opens a card the way a person does.
 
 ---
 
