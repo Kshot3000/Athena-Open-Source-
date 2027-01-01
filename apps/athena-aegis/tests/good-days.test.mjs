@@ -43,3 +43,20 @@ test("GOOD-DAYS-1: in the app's own order, and never ahead of somebody in danger
   const answer = parseQuickRequest("where do i start", new Date(), "i want to lose 20 pounds", ["i want to lose 20 pounds"]);
   assert.match(JSON.stringify(answer ?? ""), /With one thing, not with everything/);
 });
+
+test("GOOD-DAYS-1: one or two lines later", () => {
+  for (const [lines, want] of [
+    [["whats a good hobby", "i dont like sports", "birds sound nice"], /^Good choice[^]*binoculars[^]*Tomorrow morning/],
+    [["whats a good hobby", "i dont like sports", "birds sound nice", "what do i need"], /^\*\*To begin: a window/],
+    [["whats a good hobby", "baking"], /heavy pot/],
+    [["i got promoted", "im nervous about it", "the people"], /^Then you're worried about the right thing/],
+    [["i got promoted", "theyre older than me"], /^Then they have what you don't/],
+    [["i want to lose 20 pounds", "where do i start", "mostly soda"], /ten teaspoons/],
+    [["i want to lose 20 pounds", "where do i start", "mostly soda", "i cant stop drinking it"], /^Of course not, it's sugar/],
+    [["i want to lose 20 pounds", "where do i start", "mostly beer"], /without a doctor/],
+    [["my friend from school found me", "we havent talked in 30 years", "what do i write", "we used to skip class and go fishing"], /think of how we used to skip class and go fishing\./],
+    [["i ate lunch alone again", "a while"], /^Then it's not one bad day/], [["i ate lunch alone again", "i started a new job two months ago"], /^Ah, that explains a lot/],
+    [["my dad is turning 80", "any ideas", "he loves trains"], /the whole day: trains[^]*heritage railways/],
+  ]) assert.match(last(...lines) ?? "", want, lines.join(" / "));
+  for (const lines of [["mostly soda"], ["i cant stop"], ["whats a good hobby", "what do i need"], ["the people"], ["we used to go fishing"], ["my dad is turning 80", "he loves trains"], ["a while"], ["i want to lose 20 pounds", "where do i start", "i cant stop drinking it"]]) assert.equal(last(...lines), null, lines.join(" / "));
+});
