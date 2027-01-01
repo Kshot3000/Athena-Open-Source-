@@ -391,6 +391,8 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     clear();wish=null;files=[];turns=new Map();fillStrip();picker.value="";status.textContent="";
     dialog.dataset.any="false";$("photo-more").hidden=true;
   }
+  /** Opens the page for a wish. Closed a moment ago, its "close" may not have arrived: the photo from before is let go of first. */
+  const comeIn=()=>{if(dialog.open)return;if(bitmap)leave();$("nav-photos").click();};
   for(const id of ["photo-choose","photo-more"])$(id).addEventListener("click",()=>picker.click());
   picker.addEventListener("change",()=>{
     const all=Array.from(picker.files);
@@ -486,28 +488,28 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     },
     /** CUT-OUT-1: asked for in words. `file` is the photo in the chat; without one the owner chooses. */
     cut(behind="none",file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       wish={behind};
       if(file)void begin([file],true);
       else {if(fixer.on)leaveFix();if(hider.on)leaveHide();const shown=bitmap&&!actions.hidden&&!cut;if(shown){wish=null;startCut(behind);}else $("photo-note").textContent="Choose a photo. Then tap what you want to keep. It all happens on this device.";}
     },
     /** READ-TEXT-1: asked for in words, like cut(). */
     text(file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       if(file){wish={};void begin([file],true);return;}
       if(fixer.on)leaveFix();if(hider.on)leaveHide();if(bitmap&&!actions.hidden&&!cut&&!writing){void startText();return;}
       wish={};$("photo-note").textContent="Choose a photo of a letter, a receipt or a sign. Its text stands beside it, ready to copy. It all happens on this device.";
     },
     /** PHOTO-FIX-1: asked for in words, like cut(). */
     fix(asked={},file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       if(file){wish={fix:asked};void begin([file],true);return;}
       if(bitmap&&!actions.hidden){endCut();endText();hider.end();draw();startFix(asked);return;}
       wish={fix:asked};$("photo-note").textContent=asked.many?"Choose all the photos. The first one opens ready to change, and Save all does the same to the rest. Your own photos stay as they are.":"Choose a photo, and it opens ready to change. Your own photo stays as it is.";
     },
     /** HIDE-FACES-1: asked for in words, like cut(). */
     hide(asked={},file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       if(file){wish={hide:asked};void begin([file],true);return;}
       if(bitmap&&!actions.hidden){endCut();endText();fixer.end();hider.end();draw();startHide(asked);return;}
       wish={hide:asked};$("photo-note").textContent=asked.draw?"Choose a photo. Then draw a box over what you want to hide. It all happens on this device.":"Choose a photo. She hides the faces she finds, and a tap shows one again. It all happens on this device.";
