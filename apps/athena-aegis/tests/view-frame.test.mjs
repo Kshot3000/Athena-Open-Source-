@@ -48,6 +48,12 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   for (const pack of ["de", "es", "fr", "it", "pt"]) assert.ok(read(`lang/${pack}.mjs`).includes('"Back to Settings"'), pack);
 });
 
+// Solitaire marked its open cards with data-up: on a phone Back pressed a card and never led out of the game.
+test("data-up means the way out and nothing else, so no stylesheet and no view uses it for a look", () => {
+  const ui = new URL("../ui/", import.meta.url);
+  for (const name of readdirSync(ui).filter(name => /\.(?:css|mjs|js)$/.test(name) && name !== "phone-back.mjs")) assert.doesNotMatch(read(name), /\[data-up\]|dataset\.up\b|flag\(\w+, "up", /, name);
+});
+
 // WAY-UP-1: on a phone "back to the list" and "back to the chat" stood side by side as two arrows.
 test("a button for the way out of something inside a view belongs to the frame, in every view that has one", () => {
   const ups = [...html.matchAll(/<button[^>]*class="[^"]*view-up[^"]*"[^>]*>/g)].map(([tag]) => tag); assert.equal(ups.length, 11);

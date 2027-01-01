@@ -78,6 +78,8 @@ const FRESH = [
   /\bwho (?:won|is winning)\b.*\b(?:last|yesterday|this|today|tonight|20[2-9]\d)\b/i,
   /\bhow much (?:does|do|is|are) .{2,60}\b(?:cost|worth)\b/i,
   /^(?:find|show|get)(?: me)? (?:some )?reviews? (?:of|for|on)\b/i,
+  // "What are the best board games of 2026": a year her model never read about.
+  /^(?:(?:what|which|who)(?:['’]?s|['’]?re| is| are| were)? |(?:show|give|tell) me |list )?(?:the )?(?:\d+ |ten |five )?(?:best|top|newest|most popular|highest[- ]rated|biggest)\b.{2,80}\b(?:20(?:2[5-9]|[3-9]\d)|this year)[\s.?!]*$/i,
 ];
 const changes = said => said.length <= 160 && FRESH.some(form => form.test(said));
 

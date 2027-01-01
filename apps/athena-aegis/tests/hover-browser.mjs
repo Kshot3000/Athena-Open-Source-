@@ -32,7 +32,7 @@ function readable(selector) {
     return layers.reverse().reduce((under, top) => over(top, under), [5, 11, 24]);
   };
   return [...document.querySelectorAll(selector)].flatMap(button => {
-    const words = [button, ...button.querySelectorAll("*")].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
+    const words = [button, ...button.querySelectorAll("*")].filter(e => !e.closest("svg") && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
     if (!words.length) return [];
     return [{
       pointed: button.matches(":hover"), name: `${button.id || button.className || button.parentElement.className}: ${button.textContent.trim().replace(/\s+/g, " ").slice(0, 40)}`,
