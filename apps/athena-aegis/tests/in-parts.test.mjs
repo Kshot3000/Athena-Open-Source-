@@ -22,6 +22,11 @@ test("age, a baby on the way and blood thinners are not forgotten a line later",
   assert.match(last("my son is allergic to peanuts", "he ate a cookie with nuts"), /EpiPen/); assert.match(last("im allergic to shrimp", "i think i ate some"), /EpiPen/); assert.equal(care("my son is allergic to peanuts", "his lip is swelling"), "urgent"); assert.match(last("my daughter is 1", "she fell off the bed"), /^Call 911 if they passed out/);
 });
 
+test("the age that was asked for is answered at once", () => {
+  assert.match(last("my baby has a fever", "shes 2 months old"), /^Call the doctor now, also at night/); assert.match(last("my baby has a fever", "4 months"), /^Then call the doctor today if it is 101/); assert.match(last("my son has a fever", "hes 3"), /longer than three days/); assert.match(last("my daughter has a fever", "18 months"), /longer than a day/);
+  assert.doesNotMatch(last("my dog has a fever", "hes 3"), /At that age/); assert.doesNotMatch(last("i have a fever", "im 40"), /At that age/); assert.doesNotMatch(last("my son has a fever", "its 102"), /At that age/);
+});
+
 test("nothing is added that nobody said", () => {
   const same = (text, ...before) => assert.equal(inOne(text, before), text);
   same("he has a fever"); same("she has a fever", "my son is 4"); same("my mom has a fever", "my baby is 5 weeks old"); same("what time is it", "my dog is old"); same("i have a headache", "my wife is pregnant"); same("i have a headache", "im not pregnant"); same("my headache is gone", "im pregnant"); same("can i have ice cream", "im pregnant"); same("my back hurts", "im pregnant"); same("can he eat pesto, hes allergic to peanuts", "my son is 5");

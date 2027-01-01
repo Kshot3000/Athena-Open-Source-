@@ -140,3 +140,17 @@ export function emergencyAnswer(text, tag = globalThis.navigator?.language ?? ""
   const hit = TABLE.find(([sounds, not]) => sounds.test(said) && !not.test(said));
   return hit?.[2]({ text: said, n: numbersFor("urgent", tag)[0], us: /-US\b/i.test(tag) }) ?? null;
 }
+
+// IN-PARTS-1: "How old?", and "she's 2 months old" took the model 86 seconds and a look at the weather.
+const ONLY_AGE = /^(?:(?:and|oh|um|well|about|almost|only|just|nearly) )*(?:(?:he|she|the baby|my \w+) ?(?:is|s)|hes|shes|its)? ?(?:about |almost |only |just |nearly )*(\d{1,2}|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?: (days?|weeks?|wks?|months?|mos?|years?|yrs?)(?: olds?)?)?$/;
+const WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+/** The age of a child, told after a fever. `earlier`: the owner's lines before. */
+export function feverAge(text, earlier = [], tag = globalThis.navigator?.language ?? "") {
+  const m = ONLY_AGE.exec(plain(text)); if (!m) return null;
+  const told = earlier.slice(-3).map(plain).findLast(each => /\bfever\b/.test(each)); if (!told || !new RegExp(`\\b${KIN}\\b`).test(told) || /\b(?:dog|cat|puppy|kitten|cabin|hay)\b/.test(told)) return null;
+  const n = Number(m[1]) || Math.max(1, WORDS.indexOf(m[1])), unit = m[2] ?? "years", age = /^d/.test(unit) ? n / 30 : /^w/.test(unit) ? n / 4.35 : /^m/.test(unit) ? n : n * 12; if (age > 216) return null;
+  const call = numbersFor("urgent", tag)[0], sure = `Call ${call} for trouble breathing, a stiff neck, a seizure that doesn't stop, a rash that stays when you press a glass on it, or if they are hard to wake.`;
+  if (age < 3) return feverAnswer({ text: `my ${Math.max(1, Math.round(age * 30))} day old baby has a fever`, n: call });
+  if (age < 6) return `Then call the doctor today if it is 101 °F (38.3 °C) or more, or if the baby seems sick, whatever the number says. Not drinking, limp, or hardly any wet diapers: now, also at night.\n\nAcetaminophen (children's Tylenol) only after the doctor has told you how much, and no ibuprofen before 6 months.\n\n${sure}`;
+  return `At that age, how they act says more than the number. Drinking, and playing now and then? Then home is fine.\n\nCall the doctor when it lasts longer than ${age < 24 ? "a day" : "three days"}, reaches 104 °F (40 °C), or they won't drink, are limp or very cranky.\n\n${sure}\n\nHow high is it, and since when?`;
+}

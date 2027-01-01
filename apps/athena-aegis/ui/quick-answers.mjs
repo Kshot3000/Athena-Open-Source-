@@ -13,7 +13,7 @@ import { cookingTimes } from "./cooking-times.mjs";
 import { petFood } from "./pet-foods.mjs";
 import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
 import { bodyFacts } from "./body-facts.mjs";
-import { emergencyAnswer } from "./emergencies.mjs";
+import { feverAge, emergencyAnswer } from "./emergencies.mjs";
 import { mishapAnswer } from "./mishaps.mjs";
 import { crisisAnswer } from "./crises.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
@@ -343,7 +343,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (sent) text = whoFor(text, asks);
   // IN-PARTS-1: "he has a fever", after "my baby is 5 weeks old".
   const danger = text => safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (/\bback\b/i.test(text) && dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
-  const whole = sent ? inOne(text, asks) : text, safe = (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? danger(text);
+  const whole = sent ? inOne(text, asks) : text, safe = (sent ? feverAge(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
   const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null);
   if (dose) return { answer: dose, source: "", urgent: true };
