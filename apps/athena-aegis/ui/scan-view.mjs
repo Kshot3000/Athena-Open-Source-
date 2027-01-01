@@ -201,7 +201,7 @@ export function createScanView(root, host, scanner = createScanner(), read = cre
    * waits. The reader takes much memory, so it goes as soon as all are read, and while the camera is on. Another look
    * leaves the words where they are; other edges or a turn do not.
    */
-  let reader = null, reading = null, settled = 0, hurry = null;
+  let reader = null, reading = null, settled = 0, hurry = null, waits = 0;
   const unread = () => pages.filter(({ made, words }) => made && words?.of !== made.place);
   function readSoon() { window.clearTimeout(settled); if (unread().length) settled = window.setTimeout(() => void readPages(), SETTLED); }
   function readPages() {
@@ -218,14 +218,15 @@ export function createScanView(root, host, scanner = createScanner(), read = cre
   const tellReading = () => say("Reading page {} of {}…".replace("{}", pages.length - unread().length + 1).replace("{}", pages.length), "wait");
   /** Waits for the words, or until somebody does not want to wait any longer. */
   async function wordsReady() {
-    if (!unread().length) return; const now = new Promise(done => { hurry = done; }); tellReading(); render();
-    try { await Promise.race([now, (async () => { while (unread().length && root.open) await readPages(); })()]); } finally { hurry = null; stopReading(); }
+    if (!unread().length) return; const now = new Promise(done => { hurry = done; }); waits = window.performance.now(); tellReading(); render();
+    try { await Promise.race([now, (async () => { while (hurry && unread().length && root.open) await readPages(); })()]); } finally { hurry = null; stopReading(); }
   }
 
   async function pdf(words) { return scansToPdf(await Promise.all(pages.map(async ({ made, words: seen }) => ({ bytes: new Uint8Array(await made.blob.arrayBuffer()), width: made.width, height: made.height, lines: words && seen?.of === made.place ? seen.lines : [] })))); }
   /** @param words whether the words are laid over the pages too */
   async function hand(over, words) {
-    if (hurry) { hurry(); return; } if (busy || !pages.length) return; busy++; render(); say("Writing the PDF…", "wait");
+    // The second press of a double click is no wish to go without the words.
+    if (hurry) { if (window.performance.now() - waits > 500) hurry(); return; } if (busy || !pages.length) return; busy++; render(); say("Writing the PDF…", "wait");
     try {
       await Promise.all(pages.map(({ work }) => work)); if (words) { await wordsReady(); render(); say("Writing the PDF…", "wait"); }
       const found = words && !unread().length && pages.some(page => page.words.lines.length), done = await over(scanName(), await pdf(words)); if (done) letGo();
