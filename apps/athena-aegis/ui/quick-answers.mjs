@@ -36,11 +36,14 @@ import { plainDanger } from "./plain-danger.mjs";
 export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
+export { safeSaid } from "./safe-said.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
+import { toldTogether } from "./told-together.mjs";
+import { afterFall, elderAnswer } from "./elder-care.mjs";
 import { petSick } from "./pet-sick.mjs";
 import { petSwallowed } from "./pet-swallowed.mjs";
 import { safeHome } from "./safe-home.mjs";
@@ -357,12 +360,21 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * { answer } with the exact answer in words, or null when Athena should answer. `earlier` holds the last few things asked, for "what time do i put it in".
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
-export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = [], asks = earlier) {
+export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
+  const own = readAlone(...arguments); if (own || arguments.length < 2 || !earlier.length) return own;
+  // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
+  let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith ? one.answer : ""; });
+  return answer ? { answer, source: "", ...(urgent ? { urgent } : {}) } : null;
+}
+/** One line alone, or with the lines before where a reader asks for them. */
+function readAlone(text, now = new Date(), before = "", earlier = [], known = [], asks = earlier) {
   // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.
   const sent = arguments.length > 1, chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
+  // ELDER-1: "dad fell yesterday" is a story of yesterday, and the danger is today's.
+  const elder = elderAnswer(text, asks); if (elder) return { answer: elder, source: "", urgent: true };
   // LONG-AGO-1: "last night I burned the rice" is a story, and its steps would come a day late.
-  if (longAgo(text)) return null;
+  if (longAgo(text)) { const fell = afterFall(text); return fell ? { answer: fell, source: "", urgent: true } : null; }
   // WHO-FOR-1: "should I give her tylenol" is read with the baby of the lines before in it.
   if (sent) text = whoFor(text, asks);
   // IN-PARTS-1: "he has a fever", after "my baby is 5 weeks old".
@@ -371,7 +383,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const grown = (text, asks) => { const both = sent ? together(text, asks) : "", read = text => plainDanger(text) ?? danger(text) ?? crisisAnswer(text), said = both && read(both); return said && said !== read(both.slice(0, both.lastIndexOf(" and "))) ? said : null; };
   const whole = sent ? inOne(text, asks) : text, safe = (sent ? feverAge(text, asks) ?? feverWhen(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = (sent ? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before);
+  const dose = (sent ? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text);
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };

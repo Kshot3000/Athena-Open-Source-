@@ -20,6 +20,7 @@ import { parseRoutineCommand } from "./routines.mjs";
 import { SPAN, TIME } from "./reminder-times.mjs";
 import { timersApart } from "./timer-words.mjs";
 import { timesApart } from "./times-apart.mjs";
+import { visitsApart } from "./visits-apart.mjs";
 
 const JOIN = /[,.;!?]*\s+(?:and then|and also|and|then|also|plus)\s+|[.;!?]+\s+/gi;
 const POLITE = "(?:(?:please|also|then|athena,?|can you|could you|would you|will you) )*";
@@ -54,7 +55,7 @@ export function splitAsks(content, now) {
   // TIMER-WORDS-1: "set two timers, 5 and 10 minutes".
   const timers = timersApart(text); if (timers) return timers;
   // SEVERAL-TIMES-1: "remind me at 9 and at 5 to take my pills", once nothing else stands beside it.
-  return addThenRemind(text, now) ?? asksApart(text, now) ?? beforesApart(text, now) ?? timesApart(text, now);
+  return addThenRemind(text, now) ?? asksApart(text, now) ?? beforesApart(text, now) ?? timesApart(text, now) ?? visitsApart(text);
 }
 function asksApart(text, now) {
   // "Every day at 8 tell me the news and the weather" is one routine. A reminder that repeats may have something else beside it.

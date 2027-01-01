@@ -104,3 +104,11 @@ With more than six entries over several days, each day is named once with its en
 ## Days told in passing (TOLD-DATES-1, 2027-01-01)
 
 "I have a chem midterm on the 14th and a history paper due the 19th" is said back with the days left, and she asks whether to put them on the calendar. Only a yes does ("yes", "put them on my calendar"). In the same chat she then answers "when is the paper due", "how many days until the midterm", "what about the paper", and "remind me to start the paper 3 days before" counts from the paper, not from the first day named. Could it be either, she asks which. Chemo, funerals and courts are never answered with an offer like that. Code: `ui/told-dates.mjs`.
+
+## Two things in one sentence (VISITS-APART-1, 2027-01-01)
+
+"I have a 9:30 with Dana and a 2pm with the design team today" is two entries
+(`ui/visits-apart.mjs`). Before, one entry was called "Meeting with Dana and the
+dentist at 3". A bare hour is between seven in the morning and six in the
+evening. A meeting "at 9:30 today", said at ten, has begun: it is not written
+down for half past nine at night.
