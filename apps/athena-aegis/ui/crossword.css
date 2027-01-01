@@ -24,7 +24,7 @@ dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-l
 .cw-own h3 {font:500 calc(25*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
 .cw-own p {color:var(--a-ink-2);line-height:1.45}
 .cw-ask {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(8*var(--a-px))}
-.cw-own :is(input,textarea) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0a1c3ad9;color:var(--a-ink);font:400 max(16px,var(--a-type))/1.45 var(--a-face)}
+.cw-own :is(input,textarea) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 max(16px,var(--a-type))/1.45 var(--a-face)}
 .cw-own textarea {display:block;resize:vertical;min-height:calc(190*var(--a-px))}
 .cw-own ::placeholder {color:var(--a-ink-3)}
 .cw-own :is(input,textarea):read-only {opacity:.7}

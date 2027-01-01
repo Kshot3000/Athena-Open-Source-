@@ -240,3 +240,7 @@ input[type=range]:where(dialog:is(.pulse,.world) *)::-webkit-slider-thumb {-webk
 :where(progress) {appearance:none;-webkit-appearance:none;height:calc(8*var(--a-px));border:0;border-radius:var(--a-pill);overflow:hidden;background:var(--a-groove)}
 progress::-webkit-progress-bar {background:none}
 progress::-webkit-progress-value {border-radius:var(--a-pill);background:var(--a-gilt);transition:inline-size .3s ease-out}
+/* FORM-3D-1: a part of a form has a 3D piece before its name (data-piece, the picture stands in --thing), and what is written into is carved into the page. */
+:where(dialog) [data-piece]:not([hidden]) {display:flex;align-items:center;gap:.5em}
+:where(dialog) [data-piece]::before {content:"";flex:none;width:1.7em;height:1.7em;background:var(--thing) center/contain no-repeat}
+:where(dialog.pulse) :where(input:not([type=range],[type=checkbox],[type=radio],[type=file],[type=color]),textarea,select) {box-shadow:var(--a-carved)}
