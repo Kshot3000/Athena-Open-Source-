@@ -457,6 +457,23 @@ shopping list"). Above the words with a mouse, below them on a phone.
 
 Proof: `tests/ask-part-browser.mjs`.
 
+## A press is answered in the next picture (SEEN-AT-ONCE-1, PIECES-1)
+
+- What is sent from the Ask box stands in the chat in the very next picture
+  (`seenAtOnce` in app.js, class `sent-soon`), and only then do her fifty
+  readers look at it, 0.3 to 1.4 seconds on a slow phone. The real message
+  takes its place. "Stop" and everything said while she talks go out at once.
+- Work longer than a few hundredths of a second goes through `ui/pieces.mjs`:
+  write it as a `function*` that yields where it may rest, run it with
+  `inSteps`, and with `atOnce` where nobody waits. What is likely to be asked
+  for next can be made ahead that way, like the next hard Sudoku.
+- A canvas never draws itself onto itself many times: each time copies the
+  whole of it. Draw from one copy, as the lake on the wall calendar does.
+- Measure with the browser's processor slowed four times; a press that holds
+  the page for more than about 0.3 seconds there is worth mending.
+- A new reader that looks at every question also belongs in the `warmUp` list
+  in app.js. Otherwise the first message of the day pays for its patterns.
+
 ## The smallest phones (TINY-1)
 
 On a screen of 340 points or less the unit `--a-u` is 15 instead of 16, so

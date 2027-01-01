@@ -74,10 +74,12 @@ export function createSudokuView(root, host) {
     if (!hint) { hint = play.hint(); if (hint.house === undefined) chosen = hint.at; say(whereToLook(hint)); return draw(); }
     const told = hint; chosen = fresh = told.at; play.follow(told); say(why(told)); const words = ui.said.textContent; const { done } = after(); fresh = -1; if (!done) { say(words); draw(); shine(); }
   }
+  // The next puzzle of each level is made while this one is looked at.
+  let coming = 0; const soon = () => { clearTimeout(coming); coming = setTimeout(() => { const mine = play; void mine?.prepare(() => root.open && play === mine); }, 900); };
   function another() {
     // A game that was begun is thrown away only on a second press.
     if (!play.done && play.begun && !asked) { asked = true; hint = null; draw(); return say("Your game will be lost. Press New puzzle again to start another."); }
-    asked = false; hint = null; play.another(); chosen = 40; say(""); draw(); ui.board.focus({ preventScroll: true });
+    asked = false; hint = null; play.another(); chosen = 40; say(""); draw(); soon(); ui.board.focus({ preventScroll: true });
   }
 
   // A press leaves the focus on the board, so the keys go on working.
@@ -111,7 +113,7 @@ export function createSudokuView(root, host) {
     open({ level } = {}) {
       play ??= createSudoku({ storage: host.storage, random: host.random });
       if (LEVELS.includes(level)) play.choose(level); if (play.done) play.another();
-      hint = null; asked = false; say(""); if (!root.open) root.showModal(); draw(); ui.board.focus({ preventScroll: true });
+      hint = null; asked = false; say(""); if (!root.open) root.showModal(); draw(); ui.board.focus({ preventScroll: true }); soon();
     },
   };
 }
