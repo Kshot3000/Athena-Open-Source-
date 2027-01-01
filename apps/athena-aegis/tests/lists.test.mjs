@@ -5,7 +5,7 @@ import { linesOf } from "../ui/list-from-answer.mjs";
 import { LISTS_KEY, LIST_LIMITS, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, packedToo, parseListAsk, parseListRequest, readLists } from "../ui/lists.mjs";
 import { aisleOf, apart, isGrocery, AISLES } from "../ui/list-aisles.mjs";
 import { noAmount, sameThing, splitItems, stems } from "../ui/list-words.mjs";
-import { starsOf } from "../ui/lists-view.mjs";
+import { figureOf, starsOf } from "../ui/lists-view.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
 import { decodeConversations, encodeConversations } from "../ui/conversation-store.mjs";
 
@@ -209,4 +209,12 @@ test("one more thing for the packing list she just wrote", () => {
   // "Make it a list" takes her answer; an answer with no list in it goes on to her.
   assert.equal(answerList(parseListAsk("make it a list"), createLists(), { question, answer })?.reply.includes("Packing for Rome"), true); assert.equal(answerList(parseListAsk("make it a list"), createLists(), { question: "why is the sky blue", answer: "Because of the air." }), null);
   assert.equal(parseListAsk("make it a numbered list"), null);
+});
+
+test("the constellation of a finished list stays in its sky, whatever is on the list", () => {
+  for (const id of ["shopping", "todo", "i7", "a-long-id-of-a-list"]) for (const many of [1, 2, 3, 8, 9, 24, 200]) {
+    const stars = figureOf(id, many); assert.equal(stars.length, Math.min(many, 24)); assert.deepEqual(stars, figureOf(id, many), "the same every time");
+    for (const { x, y, size } of stars) { assert.ok(x - size / 2 >= 0 && x + size / 2 <= 420, `${id} ${many}: ${x}`); assert.ok(y - size / 2 >= 8 && y <= 116, `${id} ${many}: ${y}`); }
+    stars.slice(1).forEach((at, i) => assert.ok(Math.hypot(at.x - stars[i].x, at.y - stars[i].y) >= at.size * .8, `${id} ${many}: two stars lie on each other`));
+  }
 });

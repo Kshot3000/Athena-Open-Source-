@@ -98,6 +98,22 @@ dialog.pulse.lists button.lists-grip {flex:none;width:calc(34*var(--a-px));heigh
 dialog.pulse.lists button.lists-idea {min-height:calc(38*var(--a-px));padding:0 calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font-size:var(--a-type-small);font-weight:400}
 dialog.pulse.lists button.lists-idea::before {content:"+";margin-right:calc(6*var(--a-px));color:var(--a-light);font-weight:600}
 dialog.pulse.lists button.lists-idea:hover {background:var(--a-raised);color:var(--a-ink)}
+/* LISTS-DONE-1: everything is done. The list's own stars hang lit over the temple. */
+.lists-figure {display:block;box-sizing:border-box;width:100%;aspect-ratio:2;max-height:46vh;margin:calc(8*var(--a-px)) 0 calc(14*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(#030a1700 70%,#081a3ed9),url("./assets/olympus/olympus-night.webp") 50% 41%/100% auto #0a1f45}
+@media (max-height:640px) {.lists-figure {max-height:25vh}}
+.lists-figure line {stroke:#f7dda4;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:1}
+.lists-figure path {fill:#f7d58a;stroke:#fff1c9;stroke-width:.8}
+.lists-figure[data-now] line {animation:lists-line var(--step) calc(var(--i)*var(--step) - var(--step)) linear backwards}
+.lists-figure[data-now] g>g {animation:lists-star .6s calc(var(--i)*var(--step)) cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes lists-line {from {stroke-dashoffset:1}}
+@keyframes lists-star {from {transform:scale(.3);opacity:0}}
+.lists[data-finished] .lists-none {margin:0 calc(12*var(--a-px)) calc(14*var(--a-px));text-align:center;text-wrap:balance;font:500 calc(23*var(--a-px))/1.3 var(--a-face-title);color:#f7dda4}
+dialog.pulse.lists button.lists-anew {display:block;margin:0 auto calc(18*var(--a-px));padding-inline:calc(24*var(--a-px))}
+.lists[data-finished] .lists-clear {display:none}
+/* How far along, where there is no room for the stars at the side. */
+.lists-way {display:none;flex:none;position:relative;height:2px;margin:calc(4*var(--a-px)) calc(22*var(--a-px)) calc(4*var(--a-px)) 0;border-radius:2px;background:#9cc8ff2e}
+.lists-way i {position:absolute;inset:0 auto 0 0;width:calc(var(--done,0)*100%);border-radius:2px;background:linear-gradient(90deg,#f0c86b59,#f7dda4);transition:width var(--a-calm)}
+.lists-way i::after {content:"";position:absolute;right:calc(-9*var(--a-px));top:50%;width:calc(18*var(--a-px));height:calc(18*var(--a-px));translate:0 -50%;background:#f7d58a;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
 .lists-finished {margin-top:calc(12*var(--a-px));border-top:1px solid var(--a-line);padding-top:calc(4*var(--a-px))}
 .lists-finished summary {min-height:var(--a-tap);display:flex;align-items:center;gap:calc(10*var(--a-px));padding-left:calc(6*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2);cursor:pointer;border-radius:var(--a-round-s);list-style:none}
 .lists-finished summary::-webkit-details-marker {display:none}
@@ -125,9 +141,11 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
 .lists-sky[data-soon] {opacity:.38}
 .lists-hint {grid-column:3;grid-row:2;align-self:start;justify-self:center;max-width:calc(300*var(--a-px));margin:calc(10*var(--a-px)) 0 0;text-align:center;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
 .lists-sky[data-whole] line {stroke:#fff1c9;stroke-width:1.8}
+.lists-sky {transition:opacity .7s}
+.lists[data-finished] .lists-sky {opacity:0}
 
 @media (min-width:1041px) {dialog.pulse.lists .pulse-bar {top:0}}
-@media (max-width:1240px) {.lists[open] {grid-template-columns:calc(220*var(--a-px)) minmax(0,1fr)}.lists-sky,.lists-hint {display:none}.lists-status {left:calc(var(--view-gap) + 244*var(--a-px))}}
+@media (max-width:1240px) {.lists[open] {grid-template-columns:calc(220*var(--a-px)) minmax(0,1fr)}.lists-sky,.lists-hint {display:none}.lists-way {display:block}.lists-status {left:calc(var(--view-gap) + 244*var(--a-px))}}
 @media (max-width:760px) {
  .lists[open] {grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}
  .lists-side {display:flex;align-items:center;gap:2px;max-height:none;overflow:auto hidden;padding:calc(4*var(--a-px));scrollbar-width:none}
@@ -151,4 +169,4 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
  .lists-head h3:has(form) {flex:1 0 100%}
  .lists-status {left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - calc(24*var(--a-px)))}
 }
-@media (prefers-reduced-motion:reduce) {.lists-star :is(svg,path),.lists .lists-text,.lists-sky g,.lists-sky path {transition:none}}
+@media (prefers-reduced-motion:reduce) {.lists-star :is(svg,path),.lists .lists-text,.lists-sky,.lists-sky g,.lists-sky path,.lists-way i {transition:none}.lists-figure * {animation:none!important}}
