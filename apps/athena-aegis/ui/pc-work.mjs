@@ -429,20 +429,23 @@ export function doneText(out, kind = "") {
 // ------------------------------------------------------------ what it looks like
 
 const FAMILIES = [["picture", [...PHOTO, "svg", "raw", "psd"]], ["pdf", ["pdf"]], ["sheet", ["xlsx", "xls", "xlsm", "ods", "csv", "numbers"]], ["slides", ["pptx", "ppt", "odp", "key"]],
-  ["media", ["mp4", "mov", "mkv", "avi", "wmv", "webm", "m4v", "mp3", "wav", "flac", "m4a", "ogg", "aac", "wma"]]];
+  ["film", ["mp4", "mov", "mkv", "avi", "wmv", "webm", "m4v"]], ["sound", ["mp3", "wav", "flac", "m4a", "ogg", "aac", "wma"]], ["box", ["zip", "rar", "7z", "gz", "tar", "iso", "exe", "msi", "msix", "apk"]]];
 /** The kind of a file and the letters on its sign, from its name: "cat.jpg" is a picture, JPG. */
 export function fileSign(name) {
   const ending = /[^.]\.([\p{L}\p{N}]{1,5})$/u.exec(String(name ?? ""))?.[1].toLowerCase() ?? "";
   return { family: FAMILIES.find(([, endings]) => endings.includes(ending))?.[0] ?? "other", letters: ending.toUpperCase() };
 }
-const GLYPHS = { Pictures: "app-photos", Videos: "app-recording", Music: "app-music", Documents: "app-document", Spreadsheets: "app-graphs", Presentations: "app-studio", Installers: "app-pc" };
-const glyph = (document, icon) => { const node = document.createElement("i"); node.className = "pc-glyph"; node.style.setProperty("--icon", `url(./assets/olympus/${icon}.svg)`); node.setAttribute("aria-hidden", "true"); return node; };
+/** FILES-3D-1: the small 3D thing for each kind, the ones of Send files and Studio (work-tools.css). */
+const GLYPHS = { Pictures: "picture", Videos: "film", Music: "sound", Documents: "other", Spreadsheets: "sheet", Presentations: "slides", Installers: "box" };
+const glyph = (document, kind) => { const node = document.createElement("i"); node.className = "pc-glyph"; node.dataset.family = kind; node.setAttribute("aria-hidden", "true"); return node; };
+/** The thing a file is, without its letters: beside a name that already ends in them. */
+export const fileThing = (document, name) => glyph(document, fileSign(name).family);
 /** A real name on this PC: shown as it is, never translated. */
 const real = (document, tag, text) => { const node = document.createElement(tag); node.textContent = text; node.translate = false; return node; };
 function sign(document, name) {
   const { family, letters } = fileSign(name);
-  if (!letters) return glyph(document, "app-document");
-  const node = real(document, "i", letters); node.className = "file-sign"; node.dataset.family = family; node.setAttribute("aria-hidden", "true"); return node;
+  if (!letters) return glyph(document, "other");
+  const node = document.createElement("i"); node.append(real(document, "b", letters)); node.className = "file-sign"; node.dataset.family = family; node.setAttribute("aria-hidden", "true"); return node;
 }
 
 /** One folder to tidy, as something to press. */
@@ -463,7 +466,7 @@ export function planLook(document, look) {
     const row = document.createElement("div"), words = document.createElement("span"); row.className = "pc-one";
     words.append(real(document, "strong", look.open));
     if (look.place) { const place = document.createElement("small"); place.textContent = `In ${look.place}`; words.append(place); }
-    row.append(look.kind === "file" ? sign(document, look.open) : glyph(document, look.kind === "folder" ? "app-folders" : "app-pc"), words); box.append(row); return box;
+    row.append(look.kind === "file" ? sign(document, look.open) : glyph(document, look.kind === "folder" ? "folder" : "app"), words); box.append(row); return box;
   }
   if (look.notes.length) { const note = document.createElement("p"); note.append(...look.notes.flatMap(text => { const part = document.createElement("span"); part.textContent = text; return [part, " "]; })); box.append(note); }
   const list = document.createElement("ul"); list.tabIndex = 0; list.setAttribute("aria-label", "Every file that moves");
@@ -471,7 +474,7 @@ export function planLook(document, look) {
     const row = document.createElement("li"), head = document.createElement("div"), files = document.createElement("ul"), count = document.createElement("small");
     const name = look.back ? document.createElement("strong") : real(document, "strong", group.folder);
     if (look.back) name.textContent = `Back to ${group.folder}`;
-    count.textContent = plural(group.files.length, "file"); head.append(glyph(document, !look.back && Object.hasOwn(GLYPHS, group.folder) ? GLYPHS[group.folder] : "app-folders"), name, count);
+    count.textContent = plural(group.files.length, "file"); head.append(glyph(document, !look.back && Object.hasOwn(GLYPHS, group.folder) ? GLYPHS[group.folder] : "folder"), name, count);
     files.append(...group.files.map(file => real(document, "li", file))); row.append(head, files); list.append(row);
   }
   box.append(list); return box;

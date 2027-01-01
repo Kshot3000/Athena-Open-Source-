@@ -11,7 +11,14 @@
  border:1px solid #425e72;padding:12px;color:#ecf7ff;max-height:38dvh;overflow:auto;
 }
 /* PC-WORK-1, YOUR-PC-LOOK-1: the Your PC window, the files she finds and the plan that waits for a yes. */
-.pc-glyph {flex:none;display:block;width:calc(var(--a-u)*1.5);height:calc(var(--a-u)*1.5);background:var(--a-light);-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.pc-glyph {flex:none;display:block;width:calc(var(--a-u)*2.6);height:calc(var(--a-u)*2.6);background:var(--thing) center/contain no-repeat}
+/* FILES-3D-1: what each kind of file is, with its letters on it. */
+:is(.pc-glyph,.file-sign) {--thing:url("./assets/near/paper.webp")}
+:is(.pc-glyph,.file-sign)[data-family=pdf] {--thing:url("./assets/near/pdf.webp")}:is(.pc-glyph,.file-sign)[data-family=picture] {--thing:url("./assets/near/picture.webp")}
+:is(.pc-glyph,.file-sign)[data-family=film] {--thing:url("./assets/near/film.webp")}:is(.pc-glyph,.file-sign)[data-family=sound] {--thing:url("./assets/near/sound.webp")}
+:is(.pc-glyph,.file-sign)[data-family=box] {--thing:url("./assets/near/box.webp")}:is(.pc-glyph,.file-sign)[data-family=sheet] {--thing:url("./assets/make/sheet.webp")}
+:is(.pc-glyph,.file-sign)[data-family=slides] {--thing:url("./assets/make/slides.webp")}.pc-glyph[data-family=folder] {--thing:url("./assets/signs/folders.webp")}
+.pc-glyph[data-family=app] {--thing:url("./assets/signs/pc.webp")}.pc-glyph[data-family=find] {--thing:url("./assets/signs/search.webp")}
 .pc-job {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--a-gap-2) var(--a-gap-3);margin:var(--a-gap-3) 0 0;padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
 .pc-job>:is(label,h3).pc-name.pc-name {margin:0;color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
 .pc-job>:not(.pc-glyph,.pc-name) {grid-column:1/-1}
@@ -40,12 +47,9 @@
 .pc-reach #pc-access[data-open=true]::before {background:var(--a-good)}
 .pc-actions {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 
-.file-sign {flex:none;display:grid;place-items:center;box-sizing:border-box;width:calc(var(--a-u)*2.9);height:calc(var(--a-u)*2.9);border:1px solid color-mix(in srgb,var(--sign) 45%,transparent);border-radius:var(--a-round-s);background:color-mix(in srgb,var(--sign) 13%,transparent);color:var(--sign);font:700 max(12px,calc(var(--a-u)*.76))/1 var(--a-face);--sign:var(--a-ink-2)}
-.file-sign[data-family=picture] {--sign:var(--a-light)}
-.file-sign[data-family=pdf] {--sign:var(--a-bad)}
-.file-sign[data-family=sheet] {--sign:var(--a-good)}
-.file-sign[data-family=slides] {--sign:var(--a-gold)}
-.found-files>li>.pc-glyph {margin:calc(var(--a-u)*.7)}
+.file-sign {flex:none;position:relative;display:block;width:calc(var(--a-u)*3.2);height:calc(var(--a-u)*3.2);background:var(--thing) center top/auto 94% no-repeat}
+.file-sign b {position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:.1em .35em;border-radius:.4em;background:#06122c;box-shadow:0 0 0 1px #e9bd6299;color:#ffe3a6;font:700 max(12px,calc(var(--a-u)*.64))/1.15 var(--a-face);letter-spacing:.02em}
+.found-files>li>.pc-glyph {margin:calc(var(--a-u)*.3)}
 .found-files {list-style:none;margin:var(--a-gap-3) 0 0;padding:0;display:grid;gap:var(--a-gap-2)}
 .found-files li {display:flex;align-items:center;gap:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
 .found-files span {flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}

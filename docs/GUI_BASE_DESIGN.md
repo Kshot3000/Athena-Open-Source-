@@ -942,6 +942,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   leather. The curtains stay behind the film and never cover it. Presenting a slide fills the window, without a frame.
 - In Edit videos the clips are pictures on one film between two reels (REEL-3D-1, `make_film`, `make_reel`). The reels turn
   only while the video is made, as far as it is. The finished video gets the Studio's curtains.
+- A file in the chat, in a plan to tidy and in Your PC stands as the thing it is, with its letters on it (FILES-3D-1,
+  work-tools.css). The things are those of Send files and Studio; a new kind of file goes into `near_*`.
 
 ## The first minute (WELCOME-1)
 

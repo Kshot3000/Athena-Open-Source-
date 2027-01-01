@@ -98,7 +98,7 @@ import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
-import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
+import { doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountFirstRun, whileArriving, readPc } from "./first-run.mjs";
@@ -1785,7 +1785,7 @@ function renderAttached(){
   if(end){const tail=document.createElement("i");name.translate=false;name.textContent="";const head=document.createElement("i");head.textContent=start;tail.textContent=end;name.append(head,tail);}
   if(label!==doc?.name)box.dataset.reading="";else delete box.dataset.reading;
   if(photo&&doc===photo)box.append(photoThumb(photo));
-  else box.append(sign(document,doc?.kind==="site"?"link":"word"));
+  else box.append(doc?.kind==="site"||reading?.site?sign(document,"link"):fileThing(document,(doc??reading).name));
   box.append(name);
   // Scanned pages take a few seconds each. What was read until then is kept.
   if(reading?.scan&&reading.thread===t){
