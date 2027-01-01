@@ -296,7 +296,7 @@ import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
 import { PHONE_VOLUME, parseSayAloud, parseVoiceAsk } from "./voice-asks.mjs";
-import { goesOn, mayShare, sharePlan } from "./spoken-share.mjs";
+import { goesOn, mayShare, sharePlan, shortPlan, wantsRest } from "./spoken-share.mjs";
 import { GROUPS, TRY, groupOf } from "./groups.mjs";
 import { listNode, printPages, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
@@ -2558,10 +2558,10 @@ function speakNextChunk(){
   if(waits)return;
   if(!chunk&&state.speechPlan.more){
     // SPOKEN-SHARE-1: she has asked "Shall I go on?" and keeps her place.
-    const left=state.speechPlan.more;
+    const left=state.speechPlan.more,short=!!state.speechPlan.short;
     state.speechStream=speechStreamTransition(state.speechStream,"barge_in");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechLeft=left;
-    shared={of:m,at:Date.now()};held={length:current()?.messages.length,at:Date.now()};
+    shared={of:m,at:Date.now(),short};held={length:current()?.messages.length,at:Date.now()};
     renderSpeechStream();renderMessages();
     return;
   }
@@ -2650,7 +2650,8 @@ function startSpeechStream(m,growing=null,from=0){
   }
   // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
   let plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
-  if(!growing&&!from&&!replay&&comesInParts(m))plan=sharePlan(plan)??plan;
+  // SPOKEN-SHORT-1: what the app answers itself is said as its gist. That there is more, she says once in a chat.
+  if(!growing&&!from&&!replay&&comesInParts(m)){const chat=current(),brief=appSaid.has(m)||m.source==="exact"?shortPlan(m.content,!saidMore.has(chat)):null;if(brief)saidMore.add(chat);plan=brief??sharePlan(plan)??plan;}
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
@@ -2745,6 +2746,7 @@ const NOW_HELD=120_000;
 // SPOKEN-SHARE-1: in a spoken conversation a long answer stops once, and she asks whether to go on
 // (spoken-share.mjs). `shared`: the answer she asked about, and when.
 let shared=null;
+const saidMore=new WeakSet;
 function comesInParts(m){
   if(!talking()||mustBeQuiet()||language!=="en")return false;
   const messages=current()?.messages??[],at=messages.indexOf(m);
@@ -2754,7 +2756,8 @@ function comesInParts(m){
 /** "Yes" and "no" to her "Shall I go on?". */
 function answersHer(m,content){
   if(!m||shared?.of!==m||state.speechStream!=="interrupted"||current()?.messages.at(-1)!==m||Date.now()-shared.at>NOW_HELD)return false;
-  const said=goesOn(content);
+  // After the short form the last thing she said was a question of its own: "yes" is its answer.
+  const said=shared.short?wantsRest(content)?"on":null:goesOn(content);
   if(said==="on"){shared=null;info("");startSpeechStream(m,null,state.speechLeft);}
   else if(said==="off"){shared=null;stopSpeech();state.speechLeft=0;info("");renderMessages();}
   return !!said;

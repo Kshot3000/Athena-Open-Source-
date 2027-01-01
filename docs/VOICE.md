@@ -869,6 +869,30 @@ Proofs: `tests/spoken-share.test.mjs`, `tests/spoken-share-browser.mjs` (PC and
 phone size, with a stand-in microphone and voice). Not yet heard on a real PC or
 phone.
 
+## In a spoken talk she says the gist (SPOKEN-SHORT-1, 2027-01-01)
+
+"He got lost yesterday", said aloud, got three points with two or three
+sentences each, 36 seconds, and the question she wanted to ask came last. Over
+246 of her own answers in everyday talks it took 30 seconds on average until she
+stopped. In a spoken conversation such an answer is now said short: what leads
+into the list, each point as far as its bold part carries it, and her question.
+47 of the 246 become about a third shorter (36 to 23 seconds here).
+
+- The screen has all of it. "Tell me more", "go on", "the details, please" read
+  the whole list from its first point. She says "I can say more about each of
+  them" once in a chat.
+- "Yes" is an answer to her own question then, and not a wish for more
+  (`wantsRest`, not `goesOn`).
+- Only an answer the app wrote, and only a list of three points or more that each
+  begin in bold. A point that is two words alone ("**Batteries.**") keeps its
+  first sentence, a quote is said to its end, and less than 18 percent saved is
+  not worth it (`spokenShort` in `ui/spoken-share.mjs`).
+- Always whole: what `mayShare` keeps whole, and every answer with the number of
+  a helpline in it.
+- Typed questions, Listen and Replay read the whole answer, as before.
+
+Proofs: the two tests above. Not yet heard on a real PC or phone.
+
 ## Tables aloud (TABLE-ALOUD-1, 2026-12-23)
 
 A listener has no columns to look down. From three columns on, a row is read

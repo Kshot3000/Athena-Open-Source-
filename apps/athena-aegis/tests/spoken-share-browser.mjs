@@ -59,6 +59,16 @@ async function person(name, options) {
   let all = (await heard()).slice(from), rest = all.slice(first.length); assert.ok(!rest.includes("Shall I go on?"), "she asks once"); assert.ok(!first.join(" ").includes(rest[0].slice(0, 40)), "nothing twice"); assert.match(rest.at(-1), /calm water|awake anyway/);
   assert.equal(await messages(), count); assert.equal(asked.length, questions, "her model heard none of it");
 
+  // SPOKEN-SHORT-1: the gist of a list, her own question last. "Tell me more" reads the rest, and "yes" would be an answer to her.
+  from = (await heard()).length; await say("My dad keeps forgetting things.", 1); await stream("speaking"); await stream("done");
+  from = (await heard()).length; await say("He got lost yesterday.", 1); await stream("speaking"); await stream("interrupted");
+  let short = (await heard()).slice(from).join(" "); assert.match(short, /^Then call his doctor this week[^]*First, [^]*Third, [^]*Would he go, if you ask him\?$/); assert.doesNotMatch(short, /Tuesday|Shall I go on/); assert.match(short, /I can say more about each of them/);
+  assert.match(await written(), /Tuesday/, "the details are on the screen"); await shot(`${name}-short`);
+  const lines = await messages(); from = (await heard()).length; await say("Tell me more.", .7); await stream("speaking"); await stream("done");
+  const more = (await heard()).slice(from).join(" "); assert.match(more, /^First, Write down for two weeks[^]*Tuesday[^]*Would he go/); assert.equal(await messages(), lines);
+  from = (await heard()).length; await say("He drives every day.", 1); await stream("speaking"); await stream("interrupted"); short = (await heard()).slice(from).join(" "); assert.doesNotMatch(short, /I can say more/, "said once in a chat");
+  await say("Yes, he did.", .7); await stream("speaking"); assert.ok(await messages() > lines + 2, "an answer to her question, not a wish for more"); await stream("interrupted");
+
   // An answer of her model, and "no".
   from = (await heard()).length; await say("Why do people love bread so much?", 1); await stream("speaking"); await stream("interrupted");
   first = (await heard()).slice(from); assert.equal(first.at(-1), "Shall I go on?"); assert.ok(BREAD.startsWith(first.slice(0, -1).join(" ")));

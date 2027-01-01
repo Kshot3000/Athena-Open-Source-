@@ -1,7 +1,7 @@
 // SPOKEN-SHARE-1: a long answer in a spoken conversation stops after its first part, and she asks.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GO_ON, goesOn, mayShare, sharePlan } from "../ui/spoken-share.mjs";
+import { GO_ON, goesOn, mayShare, sharePlan, shortPlan, spokenShort, wantsRest } from "../ui/spoken-share.mjs";
 import { createGrowingPlan, speechChunkPlan } from "../ui/speech-stream.mjs";
 
 const planOf = (text, from = 0) => speechChunkPlan({ text, gatePassed: true, from }), said = plan => plan.chunks.map(chunk => chunk.text).join(" ");
@@ -36,4 +36,23 @@ test("yes, no, and anything else", () => {
   for (const words of ["yes", "Yes, please.", "yeah go on", "okay", "sure", "go ahead", "Yes, thank you.", "please", "keep going", "oh yes please do", "tell me more", "mhm"]) assert.equal(goesOn(words), "on", words);
   for (const words of ["no", "No, thank you.", "no that's enough", "okay thanks", "I'm good", "thanks", "not now", "no I get it", "never mind"]) assert.equal(goesOn(words), "off", words);
   for (const words of ["", "what about melatonin", "yes but what about melatonin", "no what about tea", "yesterday was better", "stop", "is that enough water", "more salt?", "okay set a timer for 5 minutes"]) assert.equal(goesOn(words), null, words);
+});
+
+// SPOKEN-SHORT-1
+const DOCTOR = "Then call his doctor this week, it's time.\n1. **Write down for two weeks** what happens and when. One line each, like \"Tuesday, asked three times what day it is\". Doctors can do a lot with that.\n2. **Call before the visit** and tell it. They may not be allowed to tell you much, but they may listen.\n3. **Go along, with every pill he takes,** also the ones without a prescription. Some of them cause exactly this.\n\nWould he go, if you ask him?";
+test("a list whose points begin in bold is said as its gist, with her question at the end", () => {
+  assert.equal(spokenShort(DOCTOR), "Then call his doctor this week, it's time.\n1. **Write down for two weeks** what happens and when.\n2. **Call before the visit** and tell it.\n3. **Go along, with every pill he takes,** also the ones without a prescription.\n\nWould he go, if you ask him?".replaceAll("**", ""));
+  const plan = shortPlan(DOCTOR, true); assert.match(said(plan), /I can say more about each of them\. Would he go, if you ask him\?$/); assert.equal(sharePlan(plan), null);
+  const rest = said(planOf(DOCTOR, plan.more)); assert.match(rest, /^First, Write down for two weeks[\s\S]*Tuesday/); assert.equal(`Then call his doctor this week, it's time. ${rest}`, said(planOf(DOCTOR)), "tell me more: the whole list, from its first point");
+});
+test("what is no such list stays whole, and short or hands-on answers too", () => {
+  assert.equal(spokenShort(LIST), "", "no gist in bold"); assert.equal(spokenShort("**One.** Two.\n\nThree?"), ""); assert.equal(shortPlan(""), null); assert.equal(spokenShort(`## Pancakes\n${DOCTOR}`), "");
+  const named = "Look at four things on your next visit, without calling it a check, and without any hurry:\n1. **Batteries.** Two new ones, and wait a minute until the screen comes back.\n2. **Front only?** Often enough. Ask why, if they want to do all four of them at once.\n3. **Say it once:** \"Not today, uncle Bob. Tell us about your trip.\" Then get up and help in the kitchen for a while.\n\nAll of it is done in an hour, and most of it costs nothing at all.\n\nWho is there?";
+  assert.match(spokenShort(named), /Batteries\. Two new ones[\s\S]*Front only\? Often enough\.\n[\s\S]*"Not today, uncle Bob\. Tell us about your trip\."\n\nWho is there\?$/); assert.ok(!mayShare("what stretches can I do", DOCTOR));
+  assert.equal(spokenShort(DOCTOR.replace("call his doctor this week", "call 1-800-799-7233, free, day and night")), "", "nothing is left out around a helpline");
+  assert.match(spokenShort(DOCTOR.replace("**Call before the visit** and", "**Call before the visit**, and")), /visit, and tell it/);
+});
+test("only plain words ask for the rest of it, yes does not", () => {
+  for (const words of ["tell me more", "Go on.", "okay go on", "the details please", "read it all", "explain that", "more"]) assert.ok(wantsRest(words), words);
+  for (const words of ["yes", "ok", "yes please", "no", "please", "thanks", "what about his pills", "he wouldn't go", ""]) assert.ok(!wantsRest(words), words);
 });
