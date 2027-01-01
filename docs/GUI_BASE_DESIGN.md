@@ -929,6 +929,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - In Send files the phones and computers stand round the orb as things (PARCEL-3D-1, `near_*` in pieces.py, packed to
   `ui/assets/near`), every file has the thing of its kind, and what is sent goes along the line as a parcel (`--done`
   in near.css). It arrives with a green seal, or stays with a red one.
+- An open email is a sheet of paper with a stamp, and a new one lies on the leather writing pad (MAIL-3D-1, `mail_*` in
+  pieces.py, packed to `ui/assets/mail`). Who wrote is a wax seal with their first letter; one address keeps one color,
+  in the list and on the letter. What Athena says of a letter never stands on the paper: it is on her own blue plate
+  with her face, above it. The paper sets its own ink, and turns dark with white words in high contrast.
 
 ## The first minute (WELCOME-1)
 
