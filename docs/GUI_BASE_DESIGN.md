@@ -473,6 +473,22 @@ Proof: `tests/ask-part-browser.mjs`.
   "Choose files" and "Choose photos" stand with Files and Photos.
 - Proof: `node tests/find-browser.mjs <folder>`.
 
+## Unfinished work stays (KEEP-WORK-1)
+
+- A phone closes an app it has put away whenever it needs the room. A page where
+  somebody makes something must bring it back: the words of it in the person's
+  storage, photos as the files they came from in the window's database
+  `athena-work` (`ui/kept-work.mjs`, `unfinished(tool, key)` in app.js). Posters,
+  greeting cards and collages use it.
+- The page calls `host.work.changed(() => what to keep, or null)` from the same
+  place that draws, `read()` once when it is made, `photo(id, file)` for each
+  photo taken in, `save()` when it closes. Null means there is nothing worth
+  keeping, such as an empty design.
+- What is read back is checked like a stranger's file. A photo that is gone
+  leaves its place empty.
+- The key stands in `KEPT` in `ui/privacy.mjs`, and `forgetKept` in app.js throws
+  the photos away too. Proof: `tests/kept-work-browser.mjs`.
+
 ## Questions about her own app (OWN-HOWTO-1)
 
 - Her model has never seen her screens and made buttons up. "How do I print an

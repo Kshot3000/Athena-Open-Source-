@@ -1,8 +1,8 @@
 /**
  * CARDS-1: the page that makes a greeting card. What it says on the left, the
  * card on the right, painted again with every letter; press it and it opens.
- * The card stays while the app runs, so nobody loses one by closing the page,
- * and nothing of it is stored or sent.
+ * A card that is being made stays on the device (KEEP-WORK-1), so nobody loses
+ * one by closing the page or the app; nothing of it is sent.
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
 import { DESIGNS, FONTS, PAPERS, PICTURE_SIZE, WIDE, heightOf, paintArt, paintFront, paintInside, paintPicture, paintSheet } from "./cards-art.mjs";
@@ -18,13 +18,14 @@ export function fileName(name, translate = text => text) { const plain = String(
 
 /**
  * @param host.save(name, bytes) resolves to the file's name, or null when the owner changed their mind
+ * @param host.work createKeptWork: where the card stays when the app is closed
  * @param host.language of the words, `host.translate` for a file's name, `host.paper` "letter" or "a4"
  */
 export function createCardsView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-gc]")].map(node => [node.dataset.gc, node])), tones = [...root.querySelectorAll("[data-gc-tone]")];
   const H = heightOf(host.paper), language = host.language ?? "en";
   const fresh = (wish = {}) => { const kind = wish.kind ?? kindOfDay(); return { kind, tone: "warm", age: 0, polite: false, teacher: false, name: "", from: "", design: pictureOf(wish) ?? KINDS[kind][2], turn: 0, ...wish, title: frontOf({ kind, age: wish.age }, language), titled: false, own: null, words: "" }; };
-  let card = null, photo = null, open = false, ready = false, saying = 0, wanted = 0, painted = {}, busy = false;
+  let card = null, photo = null, open = false, ready = false, saying = 0, wanted = 0, painted = {}, busy = false, coming = null;
   const arts = new Map();
 
   function say(text, tone = "") { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = setTimeout(() => say(""), 9000); }
@@ -44,7 +45,9 @@ export function createCardsView(root, host) {
     painted = { front, inside, photo };
     ui.front.setAttribute("aria-label", [card.title, card.name].filter(Boolean).join(", ") || DESIGNS[card.design].name); ui.inside.setAttribute("aria-label", [card.words, card.from].filter(Boolean).join("\n"));
   }
-  const later = () => { wanted ||= view.requestAnimationFrame(paint); };
+  /** The card she proposes by herself is nothing to keep: another day brings another one. */
+  const worth = () => card && (card.name || card.from || card.titled || card.own !== null || photo) ? { card, photo: photo?.kept ?? coming } : null;
+  const later = () => { host.work?.changed(worth); wanted ||= view.requestAnimationFrame(paint); };
   function turn(on) { open = on; ui.card.dataset.open = String(on); ui.turn.setAttribute("aria-pressed", String(on)); ui.turnWords.textContent = on ? "Close the card" : "Open the card"; }
   function render({ fields = true } = {}) {
     if (fields) { ui.kind.value = card.kind; ui.name.value = card.name; ui.title.value = card.title; ui.words.value = card.words; ui.from.value = card.from; }
@@ -72,10 +75,20 @@ export function createCardsView(root, host) {
   for (const button of tones) button.addEventListener("click", () => { choose({ tone: button.dataset.gcTone }); turn(true); render(); });
   ui.another.addEventListener("click", () => { choose({ turn: card.words === card.own ? card.turn : card.turn + 1 }); turn(true); render(); });
   ui.own.addEventListener("click", () => { card.words = card.own; turn(true); render(); });
+  async function opened(file) {
+    const found = await openPicture(file, view), long = Math.max(found.width, found.height); if (long <= PHOTO_SIDE) return found;
+    const small = await view.createImageBitmap(found, { resizeWidth: Math.round(found.width * PHOTO_SIDE / long), resizeHeight: Math.round(found.height * PHOTO_SIDE / long), resizeQuality: "high" }); found.close(); return small;
+  }
+  /** KEEP-WORK-1: the card from before the app was closed. Its words are there at once, its photo a moment later. */
+  function restore() {
+    const was = host.work?.read(({ photo }) => photo ? [photo] : []), kept = was?.card; if (!KINDS[kept?.kind] || !DESIGNS[kept.design]) return;
+    const base = fresh({ kind: kept.kind }), mine = card = { ...base, ...Object.fromEntries(Object.entries(kept).filter(([name, value]) => name in base && (base[name] === null ? typeof value === "string" || value === null : typeof value === typeof base[name]))) };
+    coming = was.photo ?? null; if (coming) void host.work.file(was.photo).then(async file => { const found = file && await opened(file); if (!found) return; if (card !== mine || photo) return found.close(); found.kept = was.photo; photo = found; if (root.open) render(); }).catch(() => {}).finally(() => { coming = null; });
+  }
   ui.photo.addEventListener("click", () => ui.file.click());
   ui.file.addEventListener("change", async () => {
     const file = ui.file.files?.[0]; ui.file.value = ""; if (!file) return;
-    try { let found = await openPicture(file, view); const long = Math.max(found.width, found.height); if (long > PHOTO_SIDE) { const small = await view.createImageBitmap(found, { resizeWidth: Math.round(found.width * PHOTO_SIDE / long), resizeHeight: Math.round(found.height * PHOTO_SIDE / long), resizeQuality: "high" }); found.close(); found = small; } photo?.close?.(); photo = found; say(""); turn(false); render(); }
+    try { const found = await opened(file); found.kept = `p${Date.now().toString(36)}`; void host.work?.photo(found.kept, file); photo?.close?.(); photo = found; say(""); turn(false); render(); }
     catch (error) { say(pictureWords(error), "error"); }
   });
   ui.noPhoto.addEventListener("click", () => { photo?.close?.(); photo = null; turn(false); render(); ui.photo.focus(); });
@@ -98,7 +111,7 @@ export function createCardsView(root, host) {
     return [`${fileName(card.name, host.translate)}.pdf`, await made.save()];
   }, "Saved. Print it on one page, fold the top half back, then fold it like a book."));
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => say(""));
+  root.addEventListener("close", () => { say(""); host.work?.save(); });
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.card);
   root.style.setProperty("--card-shape", String(WIDE / H)); drawList();
 
@@ -121,6 +134,8 @@ export function createCardsView(root, host) {
   }
   const api = {
     change, get isOpen() { return root.open; },
+    /** Deleted on the Privacy page. */
+    forget() { host.work?.forget(); photo?.close?.(); photo = null; card = null; if (root.open) api.open(); },
     /** UNDO-1: the card as it is, and as it was. */
     get now() { return card ? JSON.stringify(card) : ""; },
     /** START-OVER-1: an empty card of the same kind. @returns what puts the old one back, or null when there is none */
@@ -138,5 +153,6 @@ export function createCardsView(root, host) {
       if (ready) start(); else Promise.race([Promise.all(FONTS.map(font => document.fonts.load(font))), new Promise(done => setTimeout(done, 2500))]).then(start, start);
     },
   };
+  restore();
   return api;
 }

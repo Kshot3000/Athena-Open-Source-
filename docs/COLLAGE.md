@@ -26,7 +26,7 @@ layout", "undo that", "save it".
 
 ## What is kept
 
-Nothing. The photos stay in memory while Athena runs, so closing the page loses nothing, and they are gone when she closes. The files themselves are never changed, and nothing is sent.
+The collage that is being made, with copies of its photos, on this device only ([KEEP-WORK-1](GUI_BASE_DESIGN.md)), so nothing is lost when a phone closes Athena. **Start again** ends it. It stands on the Privacy page. The files themselves are never changed, and nothing is sent.
 
 ## How it is built
 
