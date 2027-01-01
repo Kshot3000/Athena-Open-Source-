@@ -14,7 +14,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, la
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, ownWords as findingWords, replyLanguage, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, ownWords as findingWords, readyAnswer, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, countKept, finishForgetting, onlineAnswer, parseForgetKind, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -364,6 +364,9 @@ const portraits = Object.freeze({
 });
 // LANG-1: from here on every text the page shows is translated as it is drawn.
 await startLanguage();
+// SAY-ABROAD-1: "setz Milch auf die Einkaufsliste" in English, for the tools that read it; "" in English and for everything else.
+let abroad=null;if(language!=="en")import("./say-abroad.mjs").then(read=>{abroad=read;},()=>{});
+const sayings=new Map(),inEnglish=content=>{if(!abroad||typeof content!=="string")return "";if(!sayings.has(content)){if(sayings.size>200)sayings.clear();sayings.set(content,abroad.inEnglish(content,language));}return sayings.get(content);},wentOn=new Map(),inAsked=content=>inEnglish(content)||wentOn.get(content)||content;
 // PROFILE-1: a child is using her; see profiles-view.mjs.
 const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
@@ -981,8 +984,10 @@ function openSearch(query=""){
 // every one for each new question stopped the page for longer the longer the
 // chat was. What is written is kept as well: its formulas and coloured code are
 // drawn once, and the result of code run in it does not disappear.
-const timeOfDay=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
+const timeOfDay=new Intl.DateTimeFormat(language==="en"?undefined:LOCALE,{hour:"numeric",minute:"2-digit"});
 const standing=new WeakMap(),written=new WeakMap();   // message → its article; message → its text
+/** SAY-ABROAD-1: an answer of her tools, kept as they wrote it and given in the owner's language. */
+const herWords=m=>language==="en"||!m.source||m.role==="user"?m.content:readyAnswer(m.content);
 function messageText(m){
   const kept=written.get(m);
   if(kept?.content===m.content)return kept.text;
@@ -994,7 +999,9 @@ function messageText(m){
   // literal. Nothing is ever interpreted as HTML.
   // A text she changed is the owner's own: it is shown as it will stand there.
   if(m.role==="user"||m.plain) text.textContent=m.content;
-  else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
+  else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
+  // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
+  if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
   return text;
@@ -1365,7 +1372,7 @@ async function copyFrom(m,button){
 // ANSWER-KEEP-1: the answer as a document, a sheet, a page or a letter.
 const answerWays=createWays($("answer-ways")),againWays=createWays($("again-ways"));
 /** An answer as it goes on paper: with the pages it came from at the end. */
-const onPaper=m=>m.web?.length?withSources(onlyTheText(m.content),m.web,inLanguage("Sources")):m.content;
+const onPaper=m=>m.web?.length?withSources(onlyTheText(herWords(m)),m.web,inLanguage("Sources")):herWords(m);
 function useAnswer(way,thread,m){
   const at=thread.messages.indexOf(m);if(at<0)return;
   const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=answerName(thread.messages,at);
@@ -1674,7 +1681,7 @@ const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseCha
 const listOrMove=text=>parseBriefingAsk(text,new Date(),briefingHere())||parseMendAsk(text,new Date(),mendHere())||parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),openReminders())||(stopwatchAsk(text)?{action:"stopwatch"}:null)||timersApart(text)||timesApart(text,new Date())||toOpenAsk(text)||parseDueAsk(text,new Date())||doneSaid(text);
 // Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
 const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
-const isLocalCommandText=raw=>{const text=plainOrder(asTyped(raw));return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks)||reminderInTongue(raw,new Date(),language));};
+const isLocalCommandText=raw=>{const text=plainOrder(asTyped(inEnglish(raw)||raw));return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks)||reminderInTongue(raw,new Date(),language));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -1960,7 +1967,7 @@ function renderComposer(){
   // Match the Enter path. Local commands need neither a model nor a
   // queue, and an edit always reaches submitPrompt, which explains a
   // refusal instead of leaving a silently dead button.
-  const draft=asTyped(el.prompt.value.trim());
+  const draft=asTyped(inEnglish(el.prompt.value.trim())||el.prompt.value.trim());
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
@@ -2521,7 +2528,7 @@ function startSpeechStream(m,growing=null,from=0){
     state.speechMessage=null;
   }
   // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
-  const plan=growing??sayingPlan(m)??speechChunkPlan({text:m.content,gatePassed:true,persona:"athena",from});
+  const plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
@@ -3225,7 +3232,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 // What was asked last, also after "another one" or "roll again".
 /** What "how many words is that" can be about: her last answer, or the document in the chat. */
 const textHere=t=>({last:()=>{const m=(t?.messages??[]).findLast(m=>m.role==="assistant");return m&&!m.cut?m.content:"";},document:()=>{const doc=t?.document;return doc?{text:doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n"),whole:!doc.partial&&!doc.unread.length}:null;}});
-const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>m.content);
+const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>inAsked(m.content));
 // ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
 const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg/i.test(k.text));
 // TOLD-ME-1: her notes, what the owner said in this chat and in earlier ones, and the birthdays on the calendar.
@@ -3236,10 +3243,10 @@ const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
 const withSayInNote=(messages,question,before)=>withSayIn(messages,question,askedUpTo(before));
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
-const weatherAsked=t=>weatherLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>plainView(asTyped(m.content))));
+const weatherAsked=t=>weatherLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>plainView(asTyped(inAsked(m.content)))));
 // NOW-WORDS-1: "what channel is it on?" goes with the game before it.
 const gameAsked=t=>gameLast((t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>plainView(asTyped(m.content))));
-const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
+const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>inAsked(m.content)));
 function handleQuickRequest({answer,source="exact",urgent=false},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})},asked={role:"user",content,mode,ts:new Date()};
   state.aegisBlock=0;
@@ -3340,7 +3347,7 @@ function reminderLately(t=current()){
 let wholeAsk=null;
 function quickHere(){
   const messages=current()?.messages??[],last=messages.at(-1),asked=messages.at(-2);if(last?.role!=="assistant"||asked?.role!=="user"||!["exact","words","sayin","chance",undefined].includes(last.source))return null;
-  const ask=wholeAsk?.said===asked.content?wholeAsk.ask:asked.content;return {ask,answer:last.content,wants:wholeAsk?.said===asked.content?wholeAsk.wants:"",word:parseWordRequest(ask)?.word??/\bspell (?:the word )?([\p{L}'-]+)[?.!]*$/iu.exec(ask)?.[1]??""};
+  const ask=wholeAsk?.said===asked.content?wholeAsk.ask:inAsked(asked.content);return {ask,answer:last.content,wants:wholeAsk?.said===asked.content?wholeAsk.wants:"",word:parseWordRequest(ask)?.word??/\bspell (?:the word )?([\p{L}'-]+)[?.!]*$/iu.exec(ask)?.[1]??""};
 }
 const answeredHere=ask=>parseQuickRequest(ask,new Date(),"",[])?.answer??!!(parseWordRequest(ask)||parseSayInRequest(ask));
 /** FOLLOW-ON-1: what a short second sentence can lean on. After a calendar answer "it" is the entry. */
@@ -3679,7 +3686,7 @@ function handleRoutineCommand(command,content,t,options={}){
     if(!plan.ok)return sayReminder(answerReminder(content,`${plan.reply} It stays ${whenWords(routine)}.`,null,t,options));
     dropRoutines([routine]);
     return handleReminderCommand(single,content,t,options);
-  }else if(command.action==="drop")return gone([routineLately()],goneWords(routineLately()));
+  }else if(command.action==="drop"||command.action==="cancel"&&!command.query&&routineLately())return gone([routineLately()],goneWords(routineLately()));   // "cancel the routine", said of the one she just set, ended another
   else if(command.action==="list")reply=routineListReply(state.routines);
   else if(command.action==="cancel_all"){
     if(state.routines.length)return gone([...state.routines],`Cancelled all your routines (${state.routines.length}).`);
@@ -4381,7 +4388,7 @@ function handleAppRequest(request,content,t,options={}){
 }
 /** The answer at `at` as a printed page: as it stands on the screen, with its formulas, but without "Here is your letter:". */
 function printAnswer(t,at,title){
-  const m=t.messages[at],own=onlyTheText(onPaper(m)),drawn=own.trim()===m.content.trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
+  const m=t.messages[at],own=onlyTheText(onPaper(m)),drawn=own.trim()===herWords(m).trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
   if(!drawn)node.append(renderMarkdown(document,own));
   requestAnimationFrame(()=>printSheet(title,node));
 }
@@ -6428,6 +6435,11 @@ async function sendMessage(options={}){
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
   let typed=asTyped(content),spelled=wellSpelled(content);let said=plainOrder(typed);
+  const heardAbroad=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?inEnglish(content)||(abroad?.goesOn(content,language,current()?.messages.at(-1)?.list===TODO?"todo":current()?.messages.at(-1)?.source,!!weatherAsked(current()))??""):"";
+  // "Auf die Liste" is the list they were at; with none before, the one for the shop.
+  const abroadAsk=current()?.messages.at(-1)?.source==="list"?heardAbroad:heardAbroad.replace(/^((?:add|take|what's on) .*?)the list$/,"$1my shopping list");
+  const inWords=language==="en"||!!abroadAsk;   // the rules that go on in English may read it
+  if(abroadAsk){said=spelled=typed=abroadAsk;if(!inEnglish(content)){if(wentOn.size>200)wentOn.clear();wentOn.set(content,abroadAsk);}}
   saidLast(current()?.messages.at(-1)?.content);
   // MEANT-1: "no, I meant 50", right after something worked out here, asks that again with 50 in it.
   const righted=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?rightedAsk(said,quickHere(),answeredHere,ask=>!!parseQuickRequest(ask,new Date(),quickHere()?.ask??"",[])?.answer):null;
@@ -6437,9 +6449,9 @@ async function sendMessage(options={}){
   const stead=language==="en"&&!righted&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?steadOf(said,current()?.messages.at(-1)?.source,{title:calendarLately()?.title}):"";
   if(stead)said=spelled=typed=stead;
   // NOTE-BACK-1: "undo that", right after she kept, changed or forgot a note.
-  if(language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&noteBefore.has(current()?.messages.at(-1))&&NOTE_BACK.test(said)){handleMemoryCommand({action:"undo"},content,current(),options);return;}
+  if(inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&noteBefore.has(current()?.messages.at(-1))&&NOTE_BACK.test(said)){handleMemoryCommand({action:"undo"},content,current(),options);return;}
   // UNDO-1: the same for what a page just did, step by step.
-  const backStep=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
+  const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
   const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:heard&&!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")}):null;
@@ -6452,7 +6464,7 @@ async function sendMessage(options={}){
   const wished=language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
   if(goes?.ask||wished)said=goes?.ask||wished;
   // THAT-SAID-1: "log that" and "remind me of that at 9", with the thing in the sentence before.
-  const meant=language==="en"&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse(),current()?.messages.at(-1)?.content):null;
+  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content):null;
   if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
   if(meant?.say)said=meant.say;
   // REMIND-WHEN-1: "when do I call the dentist" and "when is trash day": a reminder says it, unless the calendar does.
@@ -6744,14 +6756,14 @@ async function sendMessage(options={}){
   if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind!=="repeat"?openAsk.kind:openAsk.look?"routine":"reminder"}.`,null,rt,options));return;}
   if(filled)said=filled;
   // FOLLOW-ON-1: "and 5 minutes for the sauce", "cancel both", "remind me an hour after that": the whole order, from what her last answer was about.
-  const follows=about||task||filled||offered||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||!said?null:followOn(said,followHere());
+  const follows=about||task||filled||offered||!inWords||state.editing||options.replaceTail||options.restoreOnFailure||!said?null:followOn(said,followHere());
   if(typeof follows==="string")said=follows;
   else if(follows){const ft=current();if(ft){
     if(follows.drop)handleMoveRequest({action:"drop",among:follows.drop,choice:"all"},content,ft,options);
     else if(follows.say||follows.reply)sayReminder(answerReminder(content,follows.say??follows.reply,reminderLately(ft),ft,options));
     else handleReminderCommand(follows,content,ft,options);
     return;}}
-  const quickLast=about||task||filled||offered||follows||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere(),quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
+  const quickLast=about||task||filled||offered||follows||!inWords||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere(),quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
   if(quickOn?.answer){const qt=current();if(qt){wholeAsk={said:content,ask:quickLast.ask,wants:quickOn.wants};handleQuickRequest(quickOn,content,qt,options);return;}}
   if(quickOn)said=quickOn;
   wholeAsk={said:content,ask:quickOn||(quickLast&&!answeredHere(said)?quickLast.ask:said)};
@@ -6897,7 +6909,7 @@ async function sendMessage(options={}){
   const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=howAsk?.id==="name-song"&&music.player.song?null:howAsk?.id==="camera"&&onPc()?null:howAsk;
   if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   // UNDO-1: nothing here knows how to take the last thing back. Her model would say "done" to it.
-  if(ownOk&&language==="en"&&/^(?:(?:no|oops|wait|sorry|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put) (?:that|it|this) back)(?: please)?[.! ]*$/i.test(said)&&current()?.messages.at(-1)?.source&&current().messages.at(-1).source!=="connection"){answerLocally(current(),content,"There is nothing here that I can take back. Tell me how you want it, and I will change it.","access",options);return;}
+  if(ownOk&&inWords&&/^(?:(?:no|oops|wait|sorry|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put) (?:that|it|this) back)(?: please)?[.! ]*$/i.test(said)&&current()?.messages.at(-1)?.source&&current().messages.at(-1).source!=="connection"){answerLocally(current(),content,"There is nothing here that I can take back. Tell me how you want it, and I will change it.","access",options);return;}
   const forgets=ownOk&&language==="en"&&!childHere?parseForgetKind(said):null;
   if(forgets){const at=current();if(at){
     if(forgets.kind==="all"){answerLocally(at,content,`${/account/.test(forgets.name)?"There is no account with me. ":""}What I keep is on this device. The Privacy page is open: press Delete beside what should go, or the button at the very end for everything.`,"access",options);void privacy.open();return;}

@@ -74,3 +74,28 @@ export function inOne(text, earlier = []) {
   const after = line.slice(m.index + m[0].length), owns = word === "his" || word === "her" && /^ (?!up\b|a\b|an\b|the\b|to\b|some\b|on\b|in\b|out\b|for\b|and\b|with\b|now\b|my\b)\w/i.test(after);
   return `${line.slice(0, m.index)}${name}${owns ? "s" : /^(?:hes|shes|its|theyre)$/.test(word) ? " is" : ""}${after}`;
 }
+
+// A line that starts something, and what makes it dangerous a moment later. Only these belong together.
+const PAIRS = [
+  [/\b(?:(?:hit|hurt|banged|bumped) (?:his|her|my|their|the) head|fell|fallen|slipped)\b/, /\b(?:threw up|throw\w* up|vomit\w*|puk\w+|sleepy|drowsy|headache|head hurts|confused|dizzy|blurry|hips?|groin|cant (?:walk|stand|get up|move|feel)|wont wake|passed out|slurr\w+|seizure|acting (?:\w+ )?(?:weird|funny|strange|odd))\b/],
+  [/\brash\b/, /\b(?:fever|stiff neck|spots|purple|breath\w*|swell\w*|swollen)\b/],
+  [/\b(?:drank|drunk|wasted|been drinking)\b/, /\b(?:threw up|throw\w* up|vomit\w*|puk\w+|pale|(?:lips?|skin|face|nails?|turning|looks?) (?:\w+ )?blue|passed out|breathing|wont (?:wake|answer)|asleep|(?:hes|shes|he is|she is|feels|skin is|hands are) (?:\w+ )?cold(?! (?:out|outside)))\b/],
+  [/\b(?:took|ate|swallowed|got into|put) something\b/, /\b(?:wont (?:tell|say)|dont know what|sleepy|drowsy|weird|threw up|throw\w* up|berr(?:y|ies)|mushrooms?|plant|leaf|leaves|pills?|battery|magnets?|coin|penny|cleaner|bleach|soap|detergent|medicine|vitamins|gumm(?:y|ies)|edible)\b/],
+  [/\bsmells?\b/, /^(?:(?:it|its|smells?|kind of|sort of|maybe|a bit|almost|i think) )*(?:like )?(?:rotten eggs?|bad eggs?|sulfur|gas)$/],
+  [/\b(?:alarm|detector|beep\w*|furnace|heater|generator|fireplace)\b/, /^(?:and |now )?(?:we|were|everyone|everybody|all of us)\b.*\b(?:headaches?|dizzy|sick|nauseous|throwing up|sleepy)\b/],
+  [/\b(?:surgery|operation|swollen|calf|long flight|in a cast)\b/, /\b(?:short of breath|breath\w*|chest|passed out|faint\w*)\b/],
+  [/\bsweat\w*\b/, /\b(?:arm|jaw|chest|shoulder)\b/],
+  [/\b(?:hurt|twisted|sprained|rolled|landed on) (?:my|his|her) (?:\w+ )?(?:ankle|knee|wrist|foot|leg|arm|hand|finger|toe)\b/, /\b(?:cant (?:walk|stand|move|put|bend|feel)|swollen|swelling|bent|crooked|numb|blue|purple|cracked?)\b/],
+];
+const HEADS = "(?:(?:and|but|now|then|so|also|oh|ugh) )*", THEIRS = new RegExp(`^${HEADS}(?:he|she|hes|shes|his|her|they|theyre|it|its|i (?:think|found|see|saw)|maybe|probably)\\b`), MINE = new RegExp(`^${HEADS}(?:i|im|ive|i(?:t|ts)|my (?:\\w+ )?(?:head|arm|leg|chest|hips?|groin|stomach|jaw|ankle|knee|wrist|foot|calf|shoulder|hand|finger|toe|vision|lips))\\b`);
+/** The start of it and what came of it in one line: "my daughter hit her head and she threw up". "" where they don't belong together. */
+export function together(text, earlier = []) {
+  const said = plain(text); if (!earlier.length || said.length > 90 || /^(?:how|what|when|where|who|why|can|could|should|is|are|do|does|will|tell|show|open|play|set)\b|\babout\b/.test(said) || PET.test(said) || KID.test(said) || GROWN.test(said)) return "";
+  const at = earlier.slice(-4), lines = at.map(plain), seed = lines.findLastIndex(each => each.length <= 90 && !/\b(?:movie|game|show|song|ran|run|joke)\b/.test(each) && PAIRS.some(([starts, ends]) => starts.test(each) && ends.test(said))); if (seed < 0) return "";
+  const room = /\b(?:smells?|alarm|detector|beep\w*|furnace|heater|generator|fireplace)\b/.test(lines[seed]), first = strip(inOne(at[seed], at.slice(0, seed)));
+  if (!room && !(own(plain(first)) && !KID.test(first) && !GROWN.test(first) && !PET.test(first) ? MINE : THEIRS).test(said)) return "";
+  // "My son ate something", "I think it was a berry from the yard".
+  const thing = /\b(?:ate|took|swallowed|got into|put) something\b/.test(lines[seed]) && /^(?:(?:i think|i guess|maybe|probably|it|was|is|its|might|could|have|been|be|looked|looks|like) )+((?:an? |some |the |my |one of )?(?:\w+ ?){1,6})$/.exec(said)?.[1];
+  return thing ? first.replace(/something/i, thing) : `${first} and ${strip(text)}`;
+}
+const strip = text => String(text).trim().replace(/[?.!,; ]+$/, "");
