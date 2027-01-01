@@ -17,7 +17,10 @@
 .voices label strong {font-weight:600}
 .voices label small {font-size:14px;line-height:1.35;color:var(--a-ink-2)}
 /* SKIES-1: the same cards, each with its picture. */
-.skies fieldset {grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+/* SKIES-2: three beside each other and two rows, each large enough to choose by looking at it. */
+.about-dialog.skies {width:min(calc(56*var(--a-u)),calc(100vw - 24px));max-width:none}
+.skies fieldset {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(14*var(--a-px))}
+@media (min-width:760px) {.skies fieldset {grid-template-columns:repeat(3,minmax(0,1fr))}}
 .skies label {display:grid;align-content:start;grid-template-columns:auto 1fr;gap:10px 12px;padding:0 14px 12px;overflow:hidden}
 .skies label img {grid-column:1/-1;display:block;width:calc(100% + 28px);height:auto;margin-inline:-14px}
 .skies input {flex:none}

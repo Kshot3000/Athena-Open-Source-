@@ -55,3 +55,5 @@
  :root[data-contrast=more] ::-webkit-scrollbar-thumb{background-color:#fff}
 }
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#9db4d047 transparent}}
+/* A hint longer than its field ends in three dots, not in half a letter. */
+input:placeholder-shown{text-overflow:ellipsis}

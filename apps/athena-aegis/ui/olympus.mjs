@@ -25,7 +25,7 @@ import { STATUE, createStatue, gestureOf, goddessFrame, headPose, owlPose, statu
 import { advanceSpeech, attentionOf, toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createTalkWords } from "./talk-words.mjs";
-import { createDetail, createPace, graphicsLevel, IDLE_FPS, meetCard } from "./pace.mjs";
+import { createDetail, createPace, graphicsLevel, skyPixels, IDLE_FPS, meetCard } from "./pace.mjs";
 import { rekindle } from "./kindle.mjs";
 import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
@@ -860,7 +860,7 @@ const ACTIONS = {
     if (there) moonlit.style.cssText = `left:${(moon.x - her.offsetLeft).toFixed(1)}px;top:${(moon.y - her.offsetTop).toFixed(1)}px;width:${(moon.radius * 2.6).toFixed(1)}px`;
     const wake = night ? waking(graphics) : AWAKE;
     if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || wake < AWAKE || turn % 2 === 0)))
-      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse, sky: hour, moon, moving: running(), wake, quiet,
+      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? skyPixels(root.clientWidth, root.clientHeight, globalThis.devicePixelRatio) : .72 * coarse, sky: hour, moon, moving: running(), wake, quiet,
         // In a window without her column the greeting stands further right, so the temple steps aside for it.
         aside: her.clientWidth ? 0 : .2,
         orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: spot.across } });

@@ -1116,11 +1116,11 @@ the Ask bar has an edge of gold and light that turns blue while it is written in
 ## The halls (HALLS-3D-1)
 
 Behind the page of a tool stands a hall of Olympus, one for each tab: an archive of scrolls (Files), a terrace over
-the sea (World), a workshop (Create), a library (Learn), a hall of games (Play) and a terrace in the first light
-(My day). They are made by `release/abilities/halls.py` and stand still. The night lies over them in blue, most of
+the sea (World), a workshop (Create), a library (Learn), a hall of games (Play), a terrace in the first light
+(My day) and a great clockwork (Settings, HALL-7). They are made by `release/abilities/halls.py` and stand still. The night lies over them in blue, most of
 all in the middle, so words keep their contrast. `hallOf` in `ui/view-frame.mjs` gives a page the hall of the tab its
 card is in; `--hall-back` in `view-frame.css` is the finished ground. Views that are a picture themselves (chess,
-sky, human body and others), Settings and high contrast have none. When a game is won its hall lights up. The tab itself stands in the same hall (`.oly-hall` in `olympus.css`),
+sky, human body and others) and high contrast have none. When a game is won its hall lights up. The tab itself stands in the same hall (`.oly-hall` in `olympus.css`),
 so opening a tool goes deeper into one place; the hall ends where she and the orb stand.
 
 ## What is moved, ticked, filled or chosen (HANDLES-1, CHOSEN-1)
@@ -1736,3 +1736,11 @@ Her words in Right now, Markets, Sports and over the picture views stand in a ca
 What the app says under an answer ("I put 2L milk on your shopping list") is a message of its own. `showSecond` in app.js brings it into sight once, as far as the first line of her answer stays there (SECOND-WORD-1).
 
 While someone talks with her on a phone, the orb leaves the room that her words and "Show the chat" need (`need` in `arrange`, olympus.mjs).
+
+## Sharp Olympus, large skies (FINE-SKY-1, SKIES-2, PRIVACY-CARD-1)
+
+On a strong graphics card Olympus is drawn in the real pixels of a screen that Windows enlarges (125 or 150 %), up to
+what a plain 2560 x 1440 window has always cost (`skyPixels` in `ui/pace.mjs`). A star in the sky keeps its size on the
+screen, and a few are larger than the rest. Home sky shows its six pictures three beside each other, each large enough
+to choose by looking. In Privacy what she keeps and what went online stand on one card each: no line of words lies on
+the picture of a hall. A hint that is longer than its field ends in three dots, everywhere (`design.css`).
