@@ -3328,7 +3328,7 @@ const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.told
 // What the calendar or a bill already took is not told a second time.
 const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
 // SPOKEN-2: "uh huh" after something she told is a nod.
-const nodTo=(said,t)=>{const last=t?.messages.at(-1),answer=last?.role==="assistant"&&!last.care?nodSaid(said,last.content):"";return answer?{answer,source:""}:null;};
+const nodTo=(said,t)=>{const last=t?.messages.at(-1),answer=last?.role==="assistant"&&!last.care?nodSaid(said,last.content,askedEarlier(t)):"";return answer?{answer,source:""}:null;};
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
   ...state.statements.filter(s=>s.threadId!==t?.id).map(s=>({text:s.text,ts:s.ts})),

@@ -688,3 +688,25 @@ got advice about a microphone. Now:
   answer in a hard moment (`care`), they go on as before, because there they mean something.
 
 Whole sentences only. "Nothing works", "hold on to your dreams" and "I didn't get it", after a joke, are talk.
+
+## The second and third line of an everyday talk
+
+HOME-TALKS-1 (`ui/home-talks.mjs`), from 24 talks with the phone's Qwen3.5 2B on 2027-01-01. The first answers were good where
+the app has one; what came behind them went to the model. After "I got a flat tire", "I have a spare", it lifted the car and
+took the nuts off, with no word about loosening them first. A phone that keeps dying, three years old: "You should probably get a
+new phone." After "I burned the bottom of my pot" she told how to save the soup.
+
+One table: `hears` names the talk, `first` answers that line where no other reader does, `then` holds what comes behind it, as
+`[regex, fn]`. `ask("...")` puts a short line to the app again in full words: "its coffee", after "a stain on my couch", becomes
+"how do i get coffee out of a couch". It is asked after everything else, never says the same words twice, and ends with a timer, the
+weather or another thing in between. Whole sentences only: `whole("...")`. To see what a new line catches, put every sentence of
+the tests behind each first line; "im scared" belongs to the tire, "im scared of my husband" does not.
+
+**PET-GONE-1** (`ui/grief.mjs`). "I finally put my son to sleep", "what do I do now" got how to bury an animal, and so did "I put her
+down for a nap". An animal is now only one that is named, and "his body" only after it has died. "My dog died" itself went to the
+model ("It sounds like a very hard day"); it has a first answer, and answers for the name, the age, "I miss him", "I can't stop
+crying" and "it's my fault". A line about death always needs its near misses tried in the nursery.
+
+**THANKS-1** (`nodSaid` in `ui/spoken.mjs`). "Thanks" after answers of the app took 28 seconds and ended in "Anything else I can help
+with today?". "Good idea", after "then it's most likely just the battery", got a new and wrong advice after 17. Both are answered at
+once now: "Tell me how it goes" after steps, "I'm here" after something sad. "Good idea" to "Shall I set a timer?" still is a yes.

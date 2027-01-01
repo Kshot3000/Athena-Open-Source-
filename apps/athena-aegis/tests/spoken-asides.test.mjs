@@ -31,6 +31,14 @@ test("not heard: she says it again or louder", () => {
   assert.deepEqual(parseVoiceAsk("Speak up, I can't hear you."), { does: "volume", to: 1 }); assert.deepEqual(parseVoiceAsk("I can barely hear you"), { does: "volume", to: 1 }); assert.deepEqual(parseVoiceAsk("lower your voice"), { does: "volume", to: -1 });
 });
 test("a nod is answered as one, unless she had asked something", () => {
-  for (const said of ["Uh huh.", "Yeah, no, that's fine.", "okay", "Got it, thanks.", "cool"]) { assert.match(nodSaid(said, "Water boils at 100 degrees Celsius."), /^(?:All right|Good|You're welcome)\.$/, said); assert.equal(nodSaid(said, "I can do that. Shall I?"), "", said); assert.equal(nodSaid(said, "Your timer is still set. Say “cancel it” and I will."), "", said); assert.equal(nodSaid(said, ""), ""); }
+  for (const said of ["Uh huh.", "Yeah, no, that's fine.", "okay", "Got it, thanks.", "cool"]) { assert.match(nodSaid(said, "Water boils at 100 degrees Celsius."), /^(?:(?:All right|Good|You're welcome|Any time|Glad that helped)\.)$/, said); if (!/thanks/.test(said)) assert.equal(nodSaid(said, "I can do that. Shall I?"), "", said); if (!/thanks/.test(said)) assert.equal(nodSaid(said, "Your timer is still set. Say “cancel it” and I will."), "", said); assert.equal(nodSaid(said, ""), ""); }
   for (const said of ["okay so what now", "great idea for dinner", "got it from my mom", "fine print"]) assert.equal(nodSaid(said, "Done."), "", said);
+});
+test("thanks, and a good idea: at once, and for what was said before", () => {
+  const STEPS = "Blot.\n1. Press\n2. Dab\n3. Dry";
+  for (const said of ["thanks", "Thank you so much, Athena!", "perfect, thank you", "thats helpful thanks", "appreciate it"]) { assert.equal(nodSaid(said, STEPS, ["how do i get coffee out of a couch"]), "You're welcome. Tell me how it goes.", said); assert.match(nodSaid(said, "I'm so sorry. What was your dog called?", ["my dog died"]), /I'm here/, said); assert.match(nodSaid(said, "Paris."), /^(?:You're welcome|Any time|Glad that helped)\.$/, said); }
+  for (const said of ["good idea", "ok ill try that", "I'll give it a try, thanks", "nice tip"]) assert.equal(nodSaid(said, "Do you still like the phone otherwise?"), "Good. Tell me how it goes.", said);
+  assert.equal(nodSaid("good idea", "Boil them. Shall I set a timer?"), ""); assert.match(nodSaid("thanks, bye", "Done."), /See you soon/);
+  for (const said of ["thanks, what about the sink", "Thanks. And how long do I boil it?", "no thanks", "thanks but no", "thank you for the music", "great idea for dinner", "i try it every day", "do that again"]) assert.equal(nodSaid(said, "Done."), "", said);
+  assert.equal(nodSaid("thanks", ""), "");
 });
