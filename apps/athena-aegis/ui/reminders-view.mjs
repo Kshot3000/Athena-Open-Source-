@@ -3,6 +3,7 @@
 // their day, the time first, and a cancelled one can be put back. REMIND-PHONE-1:
 // in a narrow window one line says when, and opens the three fields. The rules (what is allowed,
 // how many, how far ahead) stay in athena-reminders.mjs and routines.mjs.
+import { showThing } from "./planned-things.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { TIME } from "./reminder-times.mjs";
@@ -160,7 +161,7 @@ export function createReminders(root, host) {
       const gone = make("span", inLanguage("Cancelled: {}.").replace("{}", () => large(what))); gone.translate = false;
       ui.status.append(gone, undo); undo.focus();
     });
-    li.append(words, button); for (const [place, node] of parts) (place === "first" ? li : words)[place === "first" ? "prepend" : "append"](node);
+    showThing(li, what); li.append(words, button); for (const [place, node] of parts) (place === "first" ? li : words)[place === "first" ? "prepend" : "append"](node);
     return li;
   }
   let seen = null; // What the open window has shown already: only what comes after it lights up.
