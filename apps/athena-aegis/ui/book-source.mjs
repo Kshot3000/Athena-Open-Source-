@@ -7,7 +7,12 @@ import { withoutRunUp } from "./where-to.mjs";
 
 const OTHER_NAMES = { "christmas-carol": ["a christmas carol by charles dickens", "charles dickens"], alice: ["alice in wonderland", "alices adventures in wonderland", "alice's adventures"], "wizard-of-oz": ["the wizard of oz", "oz"], "sherlock-holmes": ["sherlock holmes", "sherlock holmes stories", "a sherlock holmes story"] };
 const bare = text => /^[\x00-\x7f]*$/.test(text) ? text : text.normalize("NFKD").replace(/\p{M}/gu, "");
-export const plain = text => bare(String(text ?? "").toLowerCase()).replace(/[’'‘]/g, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(?:the|a|an) (?=.)/, "");
+const unaccented = text => bare(text.toLowerCase()).replace(/[’'‘]/g, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(?:the|a|an) (?=.)/, "");
+// Letters without accents, which is nearly every title, take half the time this way. There are 80,000 books.
+export const plain = said => {
+  const text = String(said ?? ""); if (!/^[\x00-\x7f]*$/.test(text)) return unaccented(text);
+  return text.toLowerCase().replaceAll("'", "").replaceAll("&", " and ").replace(/[^a-z\d]+/g, " ").trim().replace(/^(?:the|a|an) (?=.)/, "");
+};
 const namesOf = book => [book.title, book.title.split(/[:(]| - /)[0], `${book.title} by ${book.author}`, ...OTHER_NAMES[book.id] ?? []].map(plain).filter(Boolean);
 const WISH = /^(?:(?:can|could|would|will) you |(?:can|could|may) (?:we|i) |(?:i (?:want|would like|wanna)|i'd like)(?: you)?(?: to)? |let'?s |let us |please |now |just )+/i, TAIL = /(?:,? (?:please|now|athena|for me|for us|together|with me|tonight|again))+$/i;
 const ALOUD = /,? (?:to (?:me|us|the kids|my (?:son|daughter|kids?|children))|aloud|out loud|loud)$/i, START = /,? from the (?:start|beginning|top)$/i;
