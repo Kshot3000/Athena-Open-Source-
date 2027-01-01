@@ -515,6 +515,26 @@ race", "14k gold", "won Sunday 21-17", "Sing Ave Maria".
 Not done: "3M" is read as three million, "the 101" as one hundred and one, and
 "desert me" and "a minute amount" get the wrong one of their two sounds.
 
+### Another round of it (SHORT-FORMS-2, 2027-01-01)
+
+Two hundred and seventy everyday sentences were written down as she would say
+them. About thirty-five came out wrong, and each is a pair in the tests now:
+
+| Written | She said | She says |
+|---|---|---|
+| My number is 555-0134 | five hundred fifty five, one hundred thirty four | five five five, zero one three four |
+| a 401k, my W-2s | four hundred one thousand, W two seconds | four oh one k, W twos |
+| 95 mg/dL, 98.6 F | milligrams d L, point six F | milligrams per decilitre, degrees |
+| due 5/12, Mon 5/12 | five twelve | May twelfth ("cut it by 1/2" stays a half) |
+| Sammy Davis Jr. | jay ar | Junior |
+| a 12V battery, AA batteries | twelve V, A A | twelve volt, double A |
+| won 112-98 | one hundred twelve ninety eight | one hundred twelve to ninety eight |
+| take the 101, Oak Dr. in town | one hundred and one, Oak doctor | the one oh one, Oak Drive |
+| he/she, yes/no, 2x/day | he she, two x per day | he or she, two times a day |
+| a minute amount, don't desert me | the minute, the desert | tiny, leave |
+
+The rules are in `speech_short.rs`, `speech_plain.rs` and `speech_sense.rs`.
+
 ## How fast she speaks (PACE-1)
 
 Her speed is the owner's: "speak slower",
@@ -747,6 +767,32 @@ How it works, for whoever changes it:
 Proofs: `tests/read-along-browser.mjs` (the real page: lit in order with
 Listen and while she writes, the answer untouched, the chat follows and stays
 when scrolled away, Read on and Replay), `tests/read-along.test.mjs`.
+
+## A long answer in a spoken talk comes in parts (SPOKEN-SHARE-1, 2027-01-01)
+
+"I can't sleep", said aloud, got five steps and three more sentences read out,
+about a minute of it. Somebody who listens can't skim, so they had to cut in or
+wait. She now does what a person does: after the first part, about twenty-five
+seconds, she asks "Shall I go on?" and listens.
+
+- Only in a spoken conversation (Talk, or after her name). Typed questions with
+  answers read aloud, the Listen button and Replay read the whole answer.
+- Once in an answer. "Yes", "sure", "go on" reads the rest from there; "no",
+  "that's enough", "okay, thanks" ends it and she goes on listening; anything
+  else is simply the next thing said. Silence is fine too: Read on stands under
+  the answer, and all of it is on the screen from the start.
+- She stops at the end of a sentence, before the next item of a list where there
+  is one, and only when at least twenty seconds are left.
+- Never halved: what was asked for as a whole (stories, poems, recipes, "read
+  it to me", lessons, the news), and anything pressing (an emergency number, a
+  dose, water on the floor). `mayShare` in `ui/spoken-share.mjs` has both lists.
+- While she still writes, nothing is held back; when the answer is finished, the
+  passages that are not yet sound get the question (`finishEarly` in `ui/app.js`).
+- English only for now: her other languages read on as before.
+
+Proofs: `tests/spoken-share.test.mjs`, `tests/spoken-share-browser.mjs` (PC and
+phone size, with a stand-in microphone and voice). Not yet heard on a real PC or
+phone.
 
 ## Tables aloud (TABLE-ALOUD-1, 2026-12-23)
 

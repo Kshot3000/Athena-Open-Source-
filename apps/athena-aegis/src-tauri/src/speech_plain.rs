@@ -104,6 +104,10 @@ fn marks(text: &str) -> String {
 // ── Numbers that are names: dates in figures, telephone numbers ─────────
 rules! {
     ISO_DATE = r"\b(\d{4})-(\d{2})-(\d{2})\b";
+    NEAR_YEAR = r"(?i)\b(pre|post|mid|circa)[- ]((?:1[1-9]|20)\d\d)\b";
+    SHORT_DATE = format!(r"\b((?i:on|due|by|since|until|till|before|after|{WEEKDAY})\b\.?,?) (\d{{1,2}})/(\d{{1,2}})\b");
+    LOCAL_PHONE = r"\b([2-9]\d\d)[-–](\d{4})\b";
+    ABOUT_A_PHONE = r"(?i)\b(?:phone|number|cell|mobile|tel|telephone|call(?:s|ed|ing)?|text|dial|reach|fax|line)\b[^.!?\n]{0,40}$";
     PHONE = r"(\+?1[-. ])?\(?\b(\d{3})\)?[-. ](\d{3})[-. ](\d{4})\b";
     HELP_LINE = r"(?i)\b((?:call|dial|text|ring|phone)(?:s|ed|led|ing|ling)?\s)(999|112|988|311|411|211|511|811|111)\b";
     NINE_ONE_ONE = r"\b(?:911|988)\b";
@@ -140,6 +144,16 @@ pub(crate) fn counted(after: &str) -> bool {
         || next.len() > 3 && next.ends_with('s') && !next.ends_with("ss") && !next.ends_with("us") && !next.ends_with("is") && next.chars().all(char::is_lowercase) && !NOT_COUNTED.contains(&next)
 }
 fn codes(text: &str) -> String {
+    // "due 5/12", "Mon 5/12 at 3": a day. "cut by 1/2" is a part, and so is "on 3/4 of it".
+    let text = &*each(&SHORT_DATE, text, |c, before, after| {
+        let (m, d) = (number(c, 2)?, number(c, 3)?);
+        let sure = got(c, 1).len() > 3 || ["on", "due"].contains(&got(c, 1).to_lowercase().as_str());
+        let part = m < d && matches!(d, 2..=6 | 8 | 10 | 16);
+        let goes = word_after(after);
+        if !(1..=12).contains(&m) || !(1..=31).contains(&d) || !sure && part || ends_in_digit(before) || starts_with_digit(after) || after.starts_with(['/', '-', '%', '"']) || goes_on(after)
+            || ["of", "cup", "cups", "inch", "inches", "mile", "miles", "teaspoon", "tsp", "tbsp", "lb", "the", "scale"].contains(&goes) { return None; }
+        Some(format!("{} {} {d}{}", got(c, 1), MONTHS[m as usize - 1], nth(d)))
+    });
     // "12/25/2026" is a day; the month comes first, unless that cannot be.
     let t = each(&FIGURE_DATE, text, |c, before, after| {
         let (first, second, year) = (number(c, 1)?, number(c, 2)?, number(c, 3)?);
@@ -157,6 +171,14 @@ fn codes(text: &str) -> String {
         if ends_in_digit(before) || starts_with_digit(after) || after.starts_with('-') { return None; }
         let lead = if c.get(1).is_some() { "one, " } else { "" };
         Some(format!("{lead}{}, {}, {}", singly(got(c, 2)), singly(got(c, 3)), singly(got(c, 4))))
+    });
+    // "My number is 555-0134": read as an amount, it was "five hundred fifty five one hundred thirty four".
+    // "300-1000 calories" and "527-1453" are spans.
+    let t = each(&NEAR_YEAR, &t, |c, _, after| (!goes_on(after) && !after.starts_with(['-', '/', 's', '\''])).then(|| number(c, 2)).flatten().filter(|year| *year != 2000).map(|year| format!("{} {}", got(c, 1), year_words(year))));
+    let t = each(&LOCAL_PHONE, &t, |c, before, after| {
+        if !stands_alone(before, after) || before.ends_with(['-', '$', '£', '€', '+']) || after.starts_with(['-', '/']) || measured(after) || counted(after) { return None; }
+        let last = number(c, 2)?;
+        (ABOUT_A_PHONE.is_match(before) || got(c, 2).starts_with('0') || last > 2100 && last % 50 != 0).then(|| format!("{}, {}", singly(got(c, 1)), singly(got(c, 2))))
     });
     let t = each(&HELP_LINE, &t, |c, _, after| (!goes_on(after)).then(|| format!("{}{}", got(c, 1), singly(got(c, 2)))));
     // 911 and 988 are never an amount, unless something is counted: "988 people".
@@ -203,6 +225,7 @@ rules! {
     DAY_SPAN = format!(r"\b({WEEKDAY}|{MONTH})\b\.?\s?[-–—]\s?({WEEKDAY}|{MONTH})\b");
     TIME_SPAN = r"(\d:\d\d|\b\d{1,2})(\s?[AaPp]\.?[Mm]\b\.?)?\s?-\s?(\d{1,2}(?::\d\d\b|\s?[AaPp]\.?[Mm]\b))";
     NUMBER_SPAN = r"\b(\d{1,4}(?:\.\d+)?)-(\d{1,4}(?:\.\d+)?)\b";
+    SCORED = r"(?i)\b((?:won|wins?|lost|loses?|tied|leads?|led|beat|beats|defeated|down|up|ahead|trail(?:s|ed|ing)?|score (?:was|is|of|stands at)|final|final score|scored?)(?:,|:)?(?: (?:it|them|by|the|last night|today|[A-Z][a-z]+|game|match|a score of)){0,4} )(\d{1,3})-(\d{1,3})\b";
     SPACED_HYPHEN = r"\b(\d+(?:\.\d+)?)\s-\s(\d+(?:\.\d+)?)\b";
 }
 fn spans(text: &str) -> String {
@@ -218,6 +241,11 @@ fn spans(text: &str) -> String {
         // 2-3 and 1939-45 are spans; a 3-2 win is not.
         let short_year = from.len() == 4 && to.len() == 2 && high > low % 100.0;
         (low < high || short_year).then(|| format!("{from} to {to}"))
+    });
+    // "won 112-98" has a "to" in it when it is said; "a 3-2 win" has none.
+    let t = each(&SCORED, &t, |c, _, after| {
+        if after.starts_with(['-', '/', ':']) || goes_on(after) || counted(after) && !after.starts_with(" win") { return None; }
+        Some(format!("{}{} to {}", got(c, 1), got(c, 2), got(c, 3)))
     });
     each(&SPACED_HYPHEN, &t, |c, before, after| {
         if ends_in_digit(before) || before.ends_with(['.', ',']) { return None; }
@@ -405,7 +433,8 @@ fn years(text: &str) -> String {
 rules! {
     SPOON = r"\b(tbsp|Tbsp|TBSP|tbs|Tbs|tsp|Tsp|TSP)s?\b\.?";
     LITRE = r"\b(\d+(?:\.\d+)?)\s?L\b";
-    PER = r"(\d\s?[a-zA-Zµ]{1,12}|\b(?:dollars?|euros?|pounds?|cents?|pence|yen))\s?/\s?(hours?|hr|h|seconds?|sec|s|minutes?|min|days?|weeks?|wk|months?|mo|years?|yr|kg|lb|l|L|litres?|liters?|gallons?|gal|miles?|mi|km|person|pp|night|serving|unit|dose|each|ea)\b";
+    BODY_HEAT = r"\b((?:9\d|10\d|3[5-9]|4[0-2])\.\d)\s?([FC])\b";
+    PER = r"(\d\s?[a-zA-Zµ]{1,12}|\b(?:dollars?|euros?|pounds?|cents?|pence|yen))\s?/\s?(hours?|hr|h|seconds?|sec|s|minutes?|min|days?|weeks?|wk|months?|mo|years?|yr|kg|lb|l|L|litres?|liters?|gallons?|gal|miles?|mi|km|person|pp|night|serving|unit|dose|each|ea|dL|dl)\b";
     DEGREE_GAP = r"(\d)\s?°\s([CF])\b";
     LETTER_DEGREE = r"\b(\d{2,3})\s?([CF])\b";
     TALL = r#"\b(\d)'\s?(\d{1,2})\b(?:"|”|'')?"#;
@@ -445,12 +474,13 @@ fn units(text: &str) -> String {
         let each_one = match got(c, 2) {
             "ea" | "each" => return Some(format!("{} each", got(c, 1))),
             "h" | "hr" => "hour", "s" | "sec" => "second", "min" => "minute", "mo" => "month", "yr" => "year", "wk" => "week", "kg" => "kilogram",
-            "lb" => "pound", "l" | "L" | "liter" | "liters" | "litres" => "litre", "gal" => "gallon", "mi" => "mile", "km" => "kilometre", "pp" => "person",
+            "lb" => "pound", "l" | "L" | "liter" | "liters" | "litres" => "litre", "gal" => "gallon", "mi" => "mile", "km" => "kilometre", "pp" => "person", "dL" | "dl" => "decilitre",
             other => other.strip_suffix('s').unwrap_or(other),
         };
         Some(format!("{} per {each_one}", got(c, 1)))
     });
     let t = DEGREE_GAP.replace_all(&t, "$1°$2");
+    let t = BODY_HEAT.replace_all(&t, "$1°$2");
     let t = each(&LETTER_DEGREE, &t, |c, before, after| {
         // "350 F" and "20 C", but not "the F-150", "C++" or "B12 C".
         let a_name = after.starts_with(['\'', '+', '#', '-', '/']) || after.starts_with('.') && after[1..].starts_with(char::is_alphanumeric);
@@ -743,6 +773,8 @@ mod tests {
             ("Call 13 11 14 any time", "Call one three, one one, one four any time"), ("1800 341 900", "one eight zero zero, three four one, nine zero zero"),
             ("1-800-799-7233 (or text START to 88788)", "one, eight zero zero, seven nine nine, seven two three three (or text START to eight eight seven eight eight)"),
             ("call 3919", "call three nine one nine"), ("0808 2000 247", "zero eight zero eight, two zero zero zero, two four seven"), ("call 555-0123", "call five five five, zero one two three"),
+            ("The number is 555-0134, extension 12.", "The number is five five five, zero one three four, extension 12."), ("My cell: 867-5309.", "My cell: eight six seven, five three zero nine."),
+            ("It's 867-5309", "It's eight six seven, five three zero nine"),
             ("ZIP 60601", "ZIP six zero six zero one"), ("PIN 1234", "PIN one two three four"), ("Order #48213.", "Order four eight two one three."),
             ("Parcel 4827193650 is on its way", "Parcel four eight two seven one nine three six five zero is on its way")]);
         // Amounts and plain numbers stay what they were.
@@ -760,6 +792,9 @@ mod tests {
     fn slips_of_the_first_reading() {
         check(&[("The Sun is hot. I Sat down.", "The Sun is hot. I Sat down."), ("Sat and Sun we rest", "Saturday and Sunday we rest"), ("Mon, Wed, Fri", "Monday, Wednesday, Friday"),
             ("Dilute 1:10 with water.", "Dilute 1 to 10 with water."), ("a ratio of 1:30", "a ratio of 1 to 30"), ("at 1:10 we leave", "at one ten we leave"),
+            ("The rent is due 5/12.", "The rent is due May 12th."), ("Mon 5/12 at 3", "Monday May 12th at 3"), ("on 1/15", "on January 15th"), ("by 3/31", "by March 31st"), ("cut it by 1/2", "cut it by one half"),
+            ("pre-2020 cars", "pre twenty twenty cars"), ("mid-1990s", "mid-1990s"),
+            ("95 mg/dL", "95 mg per decilitre"), ("a fever of 101.5 F", "a fever of 101.5°F"), ("98.6F", "98.6°F"),
             ("12/25/2026", "December 25th, twenty twenty six"), ("on 1/2/27", "on January 2nd, twenty twenty seven"), ("January 5 or 6", "January 5th or 6th"),
             ("a 65\" TV", "a 65 inch TV"), ("a 3/8\" wrench", "a three eighths of an inch wrench"), ("It is 65\" wide", "It is 65 inches wide"),
             ("3/4 c. milk", "three quarters of a cup milk"), ("2 c flour", "2 cups flour"), ("350 C for an hour", "350°C for an hour"), ("8 fl oz", "8 fluid ounces"),
