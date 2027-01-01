@@ -124,7 +124,10 @@ function sizes(list) {
 /** Several timers asked for in one breath, each as its own order, or null. */
 export function timersApart(said) {
   const text = flat(said).replace(/[?.!\s]+$/, "").replace(LEAD, "").replace(TAIL, "");
-  if (!text || text.length > 200 || !/\btimers?\b/i.test(text) || timerOrder(text)) return null;
+  if (!text || text.length > 200 || !/\btimers?\b/i.test(text) || !/ then /i.test(text) && timerOrder(text)) return null;
+  // "A timer for 25 minutes, then a 5 minute break": the second one rings when the break is over.
+  const then = /^(?:(?:set|start|give me|i need|make)(?: me)? )?(?:an? |the )?(?:timer for (\d{1,3}) ?min(?:ute)?s?|(\d{1,3})[ -]min(?:ute)? timer)(?: (?:of|for) (?:the )?([a-z]{3,20}))?,? (?:and )?then (?:an? |another |one )?(?:for )?(\d{1,3})[ -]?min(?:ute)?s?(?: (?:for (?:a |the )?|of )?(break|rest|pause))?$/i.exec(text);
+  if (then) { const first = Number(then[1] ?? then[2]), second = Number(then[4]); return first && second && first + second < 1440 ? [order(`${first} minutes`, then[3] ? called(then[3]) : ""), order(`${first + second} minutes`, then[5] ? `end of the ${then[5].toLowerCase()}` : "second part")] : null; }
   let m = LISTED.exec(text);
   if (m) { const out = sizes(m[2]), said = m[1]?.toLowerCase(), count = COUNTS[said] ?? (Number(said) || 0); return out && (!count || count === out.length) ? out : null; }
   m = AND_ANOTHER.exec(text);

@@ -142,8 +142,22 @@ export function named(text, now) {
  * A question about the owner's calendar, or null for everything else.
  * @param {object[]} events what the calendar holds
  */
+// CALENDAR-PAST-1: "what was on my calendar yesterday". Only days to come were understood, and her model made a day up.
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"], GONE = "(yesterday(?: (?:morning|afternoon|evening))?|last night|the day before yesterday|last (?:week|weekend|month)|(?:on |last |on last )?(?:" + WEEKDAYS.join("|") + ")|(?:\\d{1,2}|two|three|a couple of) days ago)";
+const PAST = new RegExp(`^(?:what (?:was|did (?:i|we) have|did (?:i|we) do|(appointments|meetings|events|plans)(?: did (?:i|we) have| were there| were))|did (?:i|we) have (?:anything|something|plans|(?:any |an? )?(appointments?|meetings?|events?))|was there anything)(?: (?:going on|planned|scheduled))?(?: (?:on|in) (?:(my|our|the) (?:calendar|schedule|agenda)))?(?: for)? ${GONE}(?: (on|in) (?:my|our|the) (?:calendar|schedule|agenda))?$`, "i");
+/** The days of "yesterday" and "last week", and whether the calendar was named. */
+function pastLook(ask, now) {
+  const m = PAST.exec(ask); if (!m) return null; const said = m[4].toLowerCase(), day = (back, label, from = 0, to = 24) => { const start = dayStart(now, -back); return { from: new Date(+start + from * HOUR), to: to === 24 ? dayStart(start, 1) : new Date(+start + to * HOUR), label }; };
+  const week = back => dayStart(now, -((now.getDay() + 6) % 7) - 7 * back), name = WEEKDAYS.find(each => said.endsWith(each)), ago = /^(\d+|two|three|a couple of) days ago$/.exec(said);
+  const span = said.startsWith("yesterday ") ? day(1, said, ...{ morning: [0, 12], afternoon: [12, 18], evening: [17, 24] }[said.split(" ")[1]]) : said === "yesterday" ? day(1, said) : said === "last night" ? day(1, said, 17) : said === "the day before yesterday" ? day(2, said)
+    : said === "last week" ? { from: week(1), to: week(0), label: said } : said === "last weekend" ? { from: dayStart(week(now.getDay() === 0 ? 0 : 1), now.getDay() === 0 ? -2 : 5), to: dayStart(week(now.getDay() === 0 ? 0 : 1), now.getDay() === 0 ? 0 : 7), label: said } : said === "last month" ? { from: new Date(now.getFullYear(), now.getMonth() - 1, 1), to: new Date(now.getFullYear(), now.getMonth(), 1), label: said }
+    : ago ? day(Number(ago[1]) || (ago[1] === "three" ? 3 : 2), said) : day((now.getDay() - WEEKDAYS.indexOf(name) + 7) % 7 || 7, `last ${name.replace(/^./, letter => letter.toUpperCase())}`);
+  return { span, sure: !!(m[1] || m[2] || m[3] || m[5]) };
+}
+
 export function parseCalendarAsk(content, now = new Date(), events = []) {
   const ask = flat(content).replace(/[?.!\s]+$/, "").replace(TAIL, "").replace(LEAD, ""); if (!ask || ask.length > 120 || /[?!;:]/.test(ask)) return null;
+  const gone = pastLook(ask, now); if (gone) return gone.sure || within(events, gone.span.from, gone.span.to).length ? { do: "look", span: gone.span } : null;
   const sure = sureAsk(ask, now); if (sure) return sure;
   // "Tell me when the dentist is", and "how long does a visit take" asks about the world.
   const turned = ask.replace(/^(when|what time|what day|where) (.{2,60}?) (is|are)$/i, "$1 $3 $2").replace(/^(when|what time) (.{2,60}?) (start|begin|end|finish)e?s$/i, "$1 does $2 $3"), general = /^(?:how long|when|what time|where) (?:is|are|does|do|will) an? /i.test(turned); if (general) return null;
@@ -160,7 +174,7 @@ export function parseCalendarAsk(content, now = new Date(), events = []) {
     const mine = surely || calls || /\b(?:my|our)\b/i.test(ask) || tell === "where" && / (?:am i|do i) /i.test(ask);
     if (tell === "long" && !mine || tell === "where" && !mine && !found[0]?.place) continue;
     // "The meeting" is one of hers, whatever its name.
-    if (found.length || surely || calls && tell !== "yes" || calls && tell === "yes" && (day || span)) return { do: "about", tell, what, day, ...(span ? { span } : {}) };
+    if (found.length || surely || calls && tell !== "yes" || calls && tell === "yes" && (day || span)) return { do: "about", tell, what, day, ...(span ? { span } : {}), ...(tell === "until" && /^how many days\b/i.test(ask) ? { days: true } : {}) };
   }
   return null;
 }
@@ -202,7 +216,7 @@ export function aboutReply(found, request, now) {
   // One that repeats is one thing: its next day stands for it.
   const each = found.filter((e, i) => found.findIndex(o => o.source === "own" ? o.id === e.id : o.title === e.title && o.calendar === e.calendar) === i), e = each[0], words = plainTitle(eventWords({ ...e, one: true }, now)), title = plainTitle(e.title);
   if (tell === "where") return e.place ? `At ${plainTitle(e.place)}: ${title}, ${dayName(e.start, now)}${e.allDay ? "" : ` from ${timeWords(e)}`}.` : `No place is noted for ${words}.`;
-  if (tell === "until") return e.start <= now ? `${title} has started. It goes until ${clockWords(e.end)}.` : `${e.allDay ? count(Math.round((dayStart(e.start) - dayStart(now)) / DAY), "day") : cap(spanWords(e.start - now))} until ${words}.`;
+  if (tell === "until") return e.start <= now ? `${title} has started. It goes until ${clockWords(e.end)}.` : `${e.allDay ? count(Math.round((dayStart(e.start) - dayStart(now)) / DAY), "day") : cap(request.days && e.start - now > DAY ? count(Math.round((dayStart(e.start) - dayStart(now)) / DAY), "day") : spanWords(e.start - now))} until ${words}.`;
   if (tell === "long") return e.allDay ? `${title} is all day${e.end - e.start > DAY + 2 * HOUR ? `, ${count(Math.round((e.end - e.start) / DAY), "day")}` : ""}, from ${dayName(e.start, now).replace(/^on /, "")} on.` : `On your calendar it takes ${spanWords(e.end - e.start)}: ${words}.`;
   if (tell === "end") return e.allDay ? `${words}.` : `At ${clockWords(e.end)}: ${words}.`;
   const yes = tell === "yes" ? "Yes. " : "";

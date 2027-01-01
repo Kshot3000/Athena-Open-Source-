@@ -38,3 +38,7 @@ Nothing is stored or sent. A card that was begun waits while the app is open, an
 - `NODE_PATH=$(npm root -g) node tests/cards-browser.mjs <folder>` makes cards on a PC and a phone, and folds the saved sheet by calculation to see that the words are inside and upright.
 
 Not yet printed on paper, and not yet seen on a real PC or a real phone. The words in the other languages were not read by native speakers.
+
+## Good luck, and goodbye (2027-01-01)
+
+Two more occasions, in all six languages: "a good luck card for Anna on her driving test" and "a goodbye card for my coworker Lisa" (also farewell, going away, we'll miss you). What the luck is for stands in `aim` and gets its own line inside. "Anna's new job" alone stays a congratulation.
