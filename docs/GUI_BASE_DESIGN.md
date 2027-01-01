@@ -1188,6 +1188,8 @@ subject, all subjects, and then to the chat.
   the class `view-up` and its words in a `<span>`. On a phone it is the arrow.
 - A button elsewhere that does the same ("All songs", "Cancel" in a form)
   carries `data-up`.
+- Lessons counts its steps: what was asked for in the chat leads straight back to
+  the chat (`trail` in `lessons-view.mjs`).
 - A button that opens a list over the page and closes it again carries
   `data-up="on"` and says with `aria-pressed` or `aria-expanded` whether the
   list is there. The list closes first.

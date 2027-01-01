@@ -3,7 +3,7 @@
 // outlasts the window, and a course the library does not have. The model's
 // words are scripted.
 import assert from "node:assert/strict";
-import { openAbility } from "./open-ability.mjs";
+import { leaveView, openAbility } from "./open-ability.mjs";
 import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
 
 const said = [];
@@ -23,7 +23,7 @@ const native = (command, args) => {
 const app = await launch(process.argv[2] ?? "courses-captures", { answer, native });
 await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, options]) => {
   const { page, errors, shot, say, lastReply, context } = await app.open(options);
-  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("athena.lessons.v1"))), close = async () => { await page.click("[data-lessons=close]"); await page.waitForTimeout(800); };
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("athena.lessons.v1"))), close = async () => { await leaveView(page, "lessons"); await page.waitForTimeout(800); };
   const wide = async () => assert.deepEqual(await tooWide(page, "#lessons, #lessons .lessons-body, #lessons .lessons-start, #lessons .pulse-bar, #lessons button:not(.lessons-star)"), []);
   await openAbility(page, "nav-lessons"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(1500);
   assert.equal(await page.locator(".lessons-subjects button").count(), 21); await wide(); await shot(`${label}-library`);

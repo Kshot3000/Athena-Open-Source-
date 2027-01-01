@@ -32,4 +32,9 @@ for (const { id, steps, first } of TOOLS) {
   await gesture(); assert.equal(await stands(own), false, `${id}: from its first page out of it`);
   console.log(`${id}: ${steps.length} in, ${steps.length} back, out`);
 }
+// What was asked for in the chat leads straight back to it, however deep it stands.
+if (!only) {
+  await page.fill("#prompt", "start the algebra course"); await page.keyboard.press("Enter"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(500);
+  assert.match(await stands("lessons"), /^lesson/); await gesture(); assert.equal(await stands("lessons"), false, "one step, and the chat is there");
+}
 assert.deepEqual(errors, []); await app.close(); console.log("Back step: every check passed.");

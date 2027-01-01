@@ -13,7 +13,8 @@ await Promise.all(Object.entries(SIZES).filter(([name]) => !process.env.ONLY || 
   const german = label === "german", { page, errors, shot, context } = await app.open({ ...options, reducedMotion: "reduce" }, { storage: { "athena.lessons.v1": kept, ...(german && { "athena.language.v1": "de" }) } });
   const fits = async () => assert.deepEqual(await tooWide(page, "#lessons, #lessons .lessons-body, #lessons .lessons-body *:not(.sr-only)"), [], label);
   const pick = async (kind, i) => { await page.locator(`.lessons-${kind} button`).nth(i).click(); await page.waitForSelector(".lessons-body .lessons-page"); await page.waitForTimeout(250); await fits(); };
-  const home = async () => { await page.evaluate(() => document.querySelector("#lessons [data-lessons=home]").click()); await page.waitForTimeout(150); };
+  // On a phone the arrow goes one step at a time (BACK-STEP-1).
+  const home = async () => { for (let n = 0; n < 4 && await page.evaluate(() => document.querySelector("#lessons").dataset.page !== "welcome"); n++) { await page.evaluate(() => document.querySelector("#lessons [data-lessons=home]").click()); await page.waitForTimeout(150); } };
   await openAbility(page, "nav-lessons"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(700);
   await pick("subjects", 0); await shot(`${label}-subject`);
   await page.locator(".lessons-courses button", { hasText: "lgebra" }).first().click(); await page.waitForSelector(".lessons-course"); await page.waitForTimeout(250); await fits(); await shot(`${label}-begun`);
