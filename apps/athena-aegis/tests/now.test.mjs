@@ -270,7 +270,7 @@ test("with nothing back, one reason stands for all of them, and only what is kno
 });
 test("the page for no internet is in every language and leads to real screens", () => {
   const packs = ["de", "es", "fr", "it", "pt"].map(code => readFileSync(new URL(`../ui/lang/${code}.mjs`, import.meta.url), "utf8")), html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
-  const gaps = [{ kind: "none" }, { kind: "one", name: "{}" }, { kind: "stay" }], texts = [...gaps.flatMap(gap => Object.values(reachWords(gap))), "Open Privacy", "Still nothing. I checked at {}.", ...WITHOUT.flatMap(({ title, line }) => [title, line]), plainReason(lost.raw), besideOthers(lost.raw)];
+  const gaps = [{ kind: "none" }, { kind: "one", name: "{}" }, { kind: "stay" }], texts = [...gaps.flatMap(gap => (({ title, words, line }) => [title, words, line])(reachWords(gap))), "Open Privacy", "Still nothing. I checked at {}.", ...WITHOUT.flatMap(({ title, line }) => [title, line]), plainReason(lost.raw), besideOthers(lost.raw)];
   for (const pack of packs) for (const text of texts) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), text);
   for (const { id } of [...WITHOUT, { id: "nav-privacy" }]) assert.ok(html.includes(`id="${id}"`), id);
 });

@@ -56,13 +56,13 @@ export function reachOf(cards, connected = true) {
   return cards.length > 1 && new Set(reasons).size === 1 ? { kind: "same", reason: reasons[0] } : null;
 }
 
-/** The title, the sentence under it, and what she says about it. */
+/** The picture (NONE-3D-1), the title, the sentence under it, and what she says about it. */
 export function reachWords(gap) {
   switch (gap.kind) {
-    case "stay": return { title: "I'm staying offline", words: "You asked me to in Privacy, so nothing is looked up. These work without the internet.", line: "I'm set to stay offline, so there is nothing new to show." };
-    case "one": return { title: `${gap.name} is not answering`, words: "It may be busy, or the internet may be off. I look again every minute while this page is open. These work without it.", line: `${gap.name} is not answering right now.` };
-    case "same": return { title: "Nothing to show right now", words: gap.reason, line: gap.reason };
-    default: return { title: "No internet right now", words: "Weather, scores, prices and news need it. I look again every minute while this page is open. These work without it.", line: "I can't reach the internet right now." };
+    case "stay": return { picture: "offline", title: "I'm staying offline", words: "You asked me to in Privacy, so nothing is looked up. These work without the internet.", line: "I'm set to stay offline, so there is nothing new to show." };
+    case "one": return { picture: "quiet", title: `${gap.name} is not answering`, words: "It may be busy, or the internet may be off. I look again every minute while this page is open. These work without it.", line: `${gap.name} is not answering right now.` };
+    case "same": return { picture: "quiet", title: "Nothing to show right now", words: gap.reason, line: gap.reason };
+    default: return { picture: "offline", title: "No internet right now", words: "Weather, scores, prices and news need it. I look again every minute while this page is open. These work without it.", line: "I can't reach the internet right now." };
   }
 }
 

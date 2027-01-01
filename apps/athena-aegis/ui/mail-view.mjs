@@ -162,7 +162,8 @@ export function createMailView(root, host) {
   }
 
   /** The list of accounts itself did not open: say why on the page, which would stay empty. */
-  function missing(error) { const again = make("p", "mail-quiet"); again.append(lossWords(error), make("br"), make("br"), button("Try again", () => void api.open())); sheet(again); render(); say(""); }
+  function missing(error) { const page = make("section", "mail-new"), art = make("img", "start-art"), actions = make("div", "pulse-actions"); art.src = "./assets/start/quiet.webp"; art.alt = "";
+    actions.append(button("Try again", () => void api.open(), "jobs-main")); page.append(art, make("h3", "", "Nothing to show right now"), make("p", "mail-quiet", lossWords(error)), actions); sheet(page); render(); say(""); }
 
   // ── Accounts ────────────────────────────────────────────────
   const envelope = (node, service) => node.style.setProperty("--icon", `url(./assets/mail/${service.id}.webp)`);

@@ -19,7 +19,7 @@ import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gameAnswer, h
 import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
-import { lineChart, nowThing, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
+import { groundOf, lineChart, nowThing, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
 import { LOCALE } from "./language.mjs";
 import { bothWords, weatherAnswer } from "./weather-words.mjs";
 import { AIR_ASKS, AIR_SOURCE, airAnswer, airPicture, parseAir } from "./air.mjs";
@@ -143,7 +143,7 @@ export function planCards(request, look, place) {
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
   const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
-  const sports = (league, more = {}) => ({ id: "sports", title: league ? leagueLabel(league) : "Scores", kind: "games", load: () => league ? look.league(league, more.asked) : look.leagues(MAIN_LEAGUES, more.asked),
+  const sports = (league, more = {}) => ({ id: "sports", league, title: league ? leagueLabel(league) : "Scores", kind: "games", load: () => league ? look.league(league, more.asked) : look.leagues(MAIN_LEAGUES, more.asked),
     say: d => { if (more.asked) { const label = league ? leagueLabel(league) : "Games", rest = d.items.length - 4; return d.items.length ? `${dayHeading(label, more.asked)}: ${d.items.slice(0, 4).map(g => underDay(g)).join(" ")}${rest > 0 ? ` And ${rest} more.` : ""}` : `${dayHeading(`No ${league ? `${label} ` : ""}games`, more.asked)}.`; } const games = d.items.slice(0, 3); return games.length ? `${league ? leagueLabel(league) : "Scores"}. ${games.map(g => gameWords(g)).join(" ")}` : `${league ? leagueLabel(league) : "The main leagues"}: no games close to today.`; },
     write: d => more.asked && !d.items.length ? `${dayHeading(`No ${league ? `${leagueLabel(league)} ` : ""}games`, more.asked)}. Source: ESPN.` : d.items.length ? `${more.asked ? dayHeading(league ? leagueLabel(league) : "Games", more.asked) : league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, more.asked ? 16 : 8).map(g => `- ${more.asked ? underDay(g) : gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
@@ -351,7 +351,9 @@ export function createNow(root, host) {
     if (data && entry.drawn && (held || node.querySelector("[data-reading],[aria-expanded=true]"))) return;
     if (!data && error && held) return;
     node.dataset.state = data ? "ready" : error ? "failed" : "loading";
-    const parts = [heading(card, data)];
+    // NONE-3D-1: one card with nothing in it has the page to itself, so a picture stands over the sentence (now.css).
+    node.toggleAttribute("data-alone", cards.length === 1); if (data && groundOf(card.league)) node.style.setProperty("--thing", `url("./assets/arena/${groundOf(card.league)}.webp")`);
+    node.toggleAttribute("data-none", !!error && !data || !!data && !data.items.length); const parts = [heading(card, data)];
     if (data) {
       if (entry.drawn) painters = painters.filter(p => p !== entry.painter);
       const before = painters.length;
@@ -411,9 +413,9 @@ export function createNow(root, host) {
     if (same) return;
     const back = gap && !found; gap = found; frameGap();
     if (gap) {
-      const { title, words } = reachWords(gap), more = [];
+      const { picture, title, words } = reachWords(gap), more = [];
       if (gap.kind === "stay") { const row = make("div", "pulse-actions"); row.append(button("Open Privacy", () => { close(); host.elsewhere("nav-privacy"); }, "now-gold")); more.push(row); }
-      const page = startPage(document, { picture: "offline", title, words, ask: false, more, ideas: WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } })) });
+      const page = startPage(document, { picture, title, words, ask: false, more, ideas: WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } })) });
       ui.grid.replaceChildren(page); ui.grid.scrollTop = 0; say(reachWords(gap).line); status(reachWords(gap).line);
     } else if (back) {
       ui.grid.replaceChildren(...columns); const first = cards[0], line = plan.topic === "all" ? HERE : first.data ? first.card.say(first.data) : plainReason(first.error);
