@@ -155,7 +155,8 @@ function needed(content, before) {
   if (!text || text.length > 600) return "";
   if (text.length < 160 && before.length && before.slice(-10).some(m => m.role === "user" && CRIES.test(plain(m.shown ?? m.content ?? ""))) && !/\b(?:how do i (?:not|avoid)|toy|rattle|bottle|blanket|die|dead|kill\w*|suicid\w*|myself|end it|my life)\b/.test(text)) {
     if (SHOOK_NOW.test(text) && !/\b(?:didnt|did not|never|almost|nearly)\b/.test(text)) return "urgent";
-    if (AT_THE_END.test(text)) return "worn";
+    // The same answer twice in a row helps nobody: then her model goes on, with the hint.
+    if (AT_THE_END.test(text) && !before.slice(-3).some(m => m.care === "worn")) return "worn";
   }
   if (NOW.test(text) && ["self", "pills", "now", "low", "means"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
   // After that answer, "i think i shook her too hard" is for a doctor at once, not for a talk.
