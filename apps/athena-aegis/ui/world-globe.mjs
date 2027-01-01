@@ -169,7 +169,7 @@ void main() {
 const GLOW = { glowOnly: false, contrast: 110, brightness: -0.5, delta: 1.2, sigma: 2.4, stepSize: 2.2 };
 // Metres above the sea a cable is drawn, and how many points beside it still press it.
 const LINE_HEIGHT = 7000, LINE_REACH = 11;
-export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
+export async function createGlobe(host, { outlines, onPick, onFrame, motion, busy = () => false }) {
   globalThis.CESIUM_BASE_URL = ASSETS;
   const C = await import("./vendor/cesium/index.js");
   // WORLD-SKY-1: behind the Earth, the stars a person can see, each where it really is and in its
@@ -534,21 +534,24 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       if (main) sat.label = labels.add({ id, position, text: omm.OBJECT_NAME.startsWith("ISS") ? "ISS" : "Tiangong", font: "600 14px 'DM Sans', sans-serif", fillColor: color("#f3e3bd"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(12, -10), disableDepthTestDistance: Infinity });
       sats.push(sat);
     }
-    const shell = { sats, next: 0 };
+    const shell = { sats, next: 0, due: 0 };
     shells.set(layer, shell);
     marks.set(layer, labels ? [group, labels] : group);
     draw();
     return sats.length;
   }
   const scratch = new C.Cartesian3();
+  /** Moves what the clock has made due, some in each picture. @returns whether anything moved */
   function stepShells(count = 1500) {
+    let moved = false;
     for (const shell of shells.values()) {
-      for (let n = Math.min(count, shell.sats.length); n > 0; n--) {
+      for (let n = Math.min(count, shell.due); n > 0; n--) { shell.due--; moved = true;
         const sat = shell.sats[shell.next = (shell.next + 1) % shell.sats.length], p = place(sat, clockMs, scratch);
         sat.point.show = !!p;
         if (p) { sat.point.position = p; if (sat.label) { sat.label.position = p; sat.label.show = !looked || horizon.isPointVisible(p); } }
       }
     }
+    return moved;
   }
   let orbitLine = null;
   function showOrbit(id) {
@@ -604,7 +607,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     if (all !== wide) { wide = all; setImagery(...source); }
     if (!mode) return;
     camera.cancelFlight();
-    riding = { id, mode, from: { p: V.clone(camera.positionWC), d: V.clone(camera.directionWC), u: V.clone(camera.upWC) }, began: 0, seen: null, entity: null };
+    riding = { id, mode, from: { p: V.clone(camera.positionWC), d: V.clone(camera.directionWC), u: V.clone(camera.upWC) }, began: 0, seen: null, entity: null }; wake();
     // The camera belongs to the ride until the owner ends it.
     scene.screenSpaceCameraController.enableInputs = false; held = true;
   }
@@ -715,18 +718,33 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     onPick(null, g ? { lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude) } : null);
   }, C.ScreenSpaceEventType.LEFT_CLICK);
   let touched = 0;
-  const touch = () => { touched = performance.now(); };
+  const touch = () => { touched = performance.now(); wake(); };
   for (const type of ["pointerdown", "wheel"]) scene.canvas.addEventListener(type, touch, { passive: true });
 
-  let running = false, frame = 0, previous = 0, flying = false, held = false;
+  let running = false, frame = 0, previous = 0, flying = false, held = false, later = 0, left = 0, turned = 0;
+  // Somebody works in another window: satellites, wind, arriving maps and the engine's own loop would go
+  // on drawing for nobody. So she looks once a second whether anything new has to be shown, and no more.
+  // A flight, a ride, her story of the world and a hand on the globe go on as they were, and maps
+  // that are still on their way may arrive first.
+  const unseen = now => {
+    if (document.hasFocus() || flying || riding || busy() || now - touched < 3000) { left = now; return false; }
+    return now - left > (scene.globe.tilesLoaded ? 3000 : 20_000);
+  };
+  const wake = () => { if (!later) return; clearTimeout(later); later = 0; widget.useDefaultRenderLoop = true; previous = 0; draw(); frame = requestAnimationFrame(tick); };
   function tick(now) {
     frame = 0;
     if (!running) return;
+    if (unseen(now)) {
+      widget.useDefaultRenderLoop = false; left = now - 20_001; onFrame?.(now); widget.render();
+      later = setTimeout(() => { later = 0; tick(performance.now()); }, 1000); return;
+    }
+    if (!widget.useDefaultRenderLoop) { widget.useDefaultRenderLoop = true; previous = 0; }
     const elapsed = Math.min(100, now - (previous || now)); previous = now; paced(elapsed);
-    if (shells.size) { stepShells(); draw(); }
+    if (stepShells()) draw();
     if (riding) stepRide(now);
-    // The idle world turns slowly. A touch, a flight or a chosen place stops it.
-    if (motion() && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
+    // The idle world turns slowly, a quarter of a point in a picture: thirty a second are as smooth as all a
+    // fast screen could show, for a fifth of the work. A touch, a flight or a chosen place stops it.
+    if (motion() && !flying && !held && now - touched > 8000) { turned += elapsed; if (turned > 30) { camera.rotate(C.Cartesian3.UNIT_Z, -turned * 0.00002); turned = 0; draw(); } }
     onFrame?.(now);
     if (streams?.on) streams.frame(sight(), elapsed / 1000, { moving: motion(), look: lensLook });
     frame = requestAnimationFrame(tick);
@@ -741,6 +759,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     /** Move the sun, the shadow line and every satellite to this moment. */
     setTime(ms, jump = false) {
       clockMs = ms; clock.currentTime = C.JulianDate.fromDate(new Date(ms));
+      for (const shell of shells.values()) shell.due = shell.sats.length;
       if (jump) stepShells(Infinity);
       draw();
     },
@@ -750,7 +769,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       return new Promise(resolve => {
         const done = () => { flying = false; draw(); resolve(); };
         if (!seconds) { camera.setView({ destination: at(lat, lon, height) }); done(); return; }
-        flying = true;
+        flying = true; wake();
         camera.flyTo({ destination: at(lat, lon, height), duration: seconds, maximumHeight: Math.max(height, Math.min(11_000_000, travel(lat, lon))), easingFunction: C.EasingFunction.CUBIC_IN_OUT, complete: done, cancel: done });
       });
     },
@@ -764,7 +783,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     /** Turn or approach with the keyboard, slower when close to the ground. */
     nudge(x, y, closer) {
       const height = camera.positionCartographic.height, turn = Math.min(0.12, height / 60_000_000);
-      camera.cancelFlight(); touched = performance.now();
+      camera.cancelFlight(); touch();
       if (x) camera.rotateRight(-x * turn); if (y) camera.rotateUp(-y * turn);
       if (closer > 0) camera.zoomIn(height * 0.25); else if (closer < 0 && height < FAR * 1.5) camera.zoomOut(height * 0.33);
       draw();
@@ -783,8 +802,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       const w = C.SceneTransforms.worldToWindowCoordinates(scene, p, overlay);
       return w ? { x: w.x, y: w.y } : null;
     },
-    start() { if (running) return; running = true; previous = 0; scene.globe.tileCacheSize = TILES; widget.resolutionScale = scale = SHARP; widget.useDefaultRenderLoop = true; widget.resize(); draw(); frame = requestAnimationFrame(tick); },
-    stop() { running = false; cancelAnimationFrame(frame); camera.cancelFlight(); widget.useDefaultRenderLoop = false; },
+    start() { if (running) return; running = true; previous = 0; left = performance.now(); scene.globe.tileCacheSize = TILES; widget.resolutionScale = scale = SHARP; widget.useDefaultRenderLoop = true; widget.resize(); draw(); frame = requestAnimationFrame(tick); addEventListener("focus", wake); },
+    stop() { running = false; cancelAnimationFrame(frame); clearTimeout(later); later = 0; removeEventListener("focus", wake); camera.cancelFlight(); widget.useDefaultRenderLoop = false; },
     /** Closed for a while: give back the graphics memory its pictures take. */
     rest() {
       if (running) return;

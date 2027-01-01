@@ -1000,6 +1000,18 @@ went on for their clocks, with 103 and 81 % of a core in the test browser, which
 draws without a graphics chip. Now it is 2 and 4 %. World takes one new picture
 each minute there, and a replay waits.
 
+On a real PC with the internet on, World still took 84 % (WORLD-REST-1): the
+space stations asked for a picture at every refresh of the screen, although their
+clock moves once a second. What moves now asks for a picture only when it has
+moved, and behind another window World looks once a second whether there is
+anything to draw, without the map engine's own loop. Measure a page with the data
+it has in real life. And draw the engine through `widget.render()`: with
+`scene.render()` it lost its clock and then the globe.
+
+A page is on screen before it works something out (LATE-WORK-1). What nobody sees
+yet is made when it is looked at, and long work over many things goes in pieces of
+9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
+
 ## A low, wide window (LOW-1)
 
 A phone held sideways (about 780 by 360) and a PC with its text at 150 to 200 %
