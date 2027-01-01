@@ -2,8 +2,8 @@
 .track {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--a-glow),var(--a-night))}
 .track h2:focus {outline:none}
 .track [hidden] {display:none!important}
-.track[open] {display:grid;grid-template:auto minmax(0,1fr)/calc(244*var(--a-px)) minmax(0,calc(560*var(--a-px))) minmax(0,calc(480*var(--a-px)));gap:calc(18*var(--a-px)) calc(24*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom))}
-.track[data-wide] {grid-template-columns:calc(244*var(--a-px)) minmax(0,calc(760*var(--a-px)))}
+.track[open] {display:grid;grid-template:auto minmax(0,1fr)/calc(268*var(--a-px)) minmax(0,calc(560*var(--a-px))) minmax(0,calc(480*var(--a-px)));gap:calc(18*var(--a-px)) calc(24*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom))}
+.track[data-wide] {grid-template-columns:calc(268*var(--a-px)) minmax(0,calc(760*var(--a-px)))}
 dialog.pulse.track .pulse-bar {position:relative;inset:auto;grid-column:1/-1}
 dialog.pulse.track button:is(.track-kind,.track-text,.track-off,.track-quiet) {border-width:0;background:none;font-weight:400}
 dialog.pulse.track button:is(.track-kind,.track-quiet):hover {background:#9cc8ff14}
@@ -12,6 +12,9 @@ dialog.pulse.track button:is(.track-kind,.track-quiet):hover {background:#9cc8ff
 .track-side ul {list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .track-kind {display:flex;align-items:center;gap:calc(10*var(--a-px));width:100%;text-align:left}
 .track-kind>span {flex:1;min-width:0}
+/* TRACK-3D-1: each kind has its thing, a real 3D picture (release/abilities/scenes.py, ui/assets/track). */
+.track-sign {flex:none;width:calc(34*var(--a-px));height:calc(34*var(--a-px));object-fit:contain;pointer-events:none}
+.track-head .track-sign {width:calc(64*var(--a-px));height:calc(56*var(--a-px))}
 .track-kind small {font-size:var(--a-type-small);color:var(--a-ink-3)}
 dialog.pulse.track button.track-kind[aria-current] {background:var(--a-raised);font-weight:600}
 
@@ -60,14 +63,15 @@ dialog.pulse.track .track-span button[aria-pressed=true] {background:var(--a-rai
 .track-chart text {fill:var(--a-ink-3);font:12.5px var(--a-face);font-variant-numeric:tabular-nums}
 .track-grid {stroke:#9cc8ff1f;stroke-width:1}
 .track-cross {stroke:var(--a-line-strong);stroke-width:1}
-.track-bar {fill:var(--a-light)}
+.track-bar {fill:url(#track-glass)}
+.track-under {fill:url(#track-under)}
 .track-line {fill:none;stroke:var(--a-light);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.track-dot {fill:var(--a-light);stroke:#0d1b36;stroke-width:2}
+.track-dot {fill:url(#track-ball);stroke:#0d1b36;stroke-width:1.5}
 .track-tip {position:absolute;top:calc(-14*var(--a-px));margin:0;padding:calc(6*var(--a-px)) calc(12*var(--a-px));border-radius:var(--a-round-s);background:var(--a-raised);box-shadow:0 0 0 1px var(--a-line),var(--a-shade);white-space:nowrap;pointer-events:none;font-size:var(--a-type-small);color:var(--a-ink-2)}
 .track-tip strong {display:block;color:var(--a-ink)}
 .track-sorts {list-style:none;margin:calc(18*var(--a-px)) 0 0;padding:0;display:grid;gap:calc(10*var(--a-px))}
 .track-sorts li {display:grid;grid-template-columns:1fr auto;gap:calc(4*var(--a-px)) calc(12*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
-.track-sorts i {grid-column:1/-1;height:calc(6*var(--a-px));border-radius:0 3px 3px 0;background:var(--a-light)}
+.track-sorts i {grid-column:1/-1;height:calc(10*var(--a-px));border-radius:var(--a-pill);background:linear-gradient(#3d9be8,#d2f3ff 30%,#56b9f6 56%,#1c62c4)}
 .track-value {color:var(--a-ink);font-variant-numeric:tabular-nums}
 
 /* BUDGET-1: what is left, below where it went. */
@@ -79,10 +83,10 @@ dialog.pulse.track .track-budgets button.track-text {display:grid;grid-template-
 .track-budgets strong {font-weight:600}
 .track-budgets small {font-size:var(--a-type-small);color:var(--a-ink-3);font-variant-numeric:tabular-nums}
 .track-budgets .track-value {text-align:right}
-.track-room {grid-column:1/-1;height:calc(6*var(--a-px));border-radius:3px;background:#9cc8ff1f;overflow:hidden}
-.track-room i {display:block;height:100%;border-radius:0 3px 3px 0;background:var(--a-light)}
+.track-room {grid-column:1/-1;height:calc(9*var(--a-px));border-radius:var(--a-pill);background:#9cc8ff1f;overflow:hidden}
+.track-room i {display:block;height:100%;border-radius:var(--a-pill);background:linear-gradient(#3d9be8,#d2f3ff 30%,#56b9f6 56%,#1c62c4)}
 .track-budgets [data-over] strong {color:var(--a-bad)}
-.track-budgets [data-over] i {background:var(--a-bad)}
+.track-budgets [data-over] i {background:linear-gradient(#e5604f,#ffd9d1 30%,#f08a7c 56%,#a82c20)}
 dialog.pulse.track .track-budgets>.track-quiet {margin-left:calc(-10*var(--a-px))}
 .track-budgets form {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px)) calc(12*var(--a-px));margin-top:calc(8*var(--a-px))}
 .track-budgets label {display:grid;gap:calc(4*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
@@ -98,7 +102,7 @@ dialog.pulse.track .track-status button {border-width:0;border-radius:var(--a-pi
 
 @media (min-width:1041px) {dialog.pulse.track .pulse-bar {top:0}}
 /* A window of a laptop: the list gets the room, so an entry stands on one line. */
-@media (max-width:1600px) {.track[open]:not([data-wide]) {grid-template-columns:calc(244*var(--a-px)) minmax(0,calc(560*var(--a-px))) minmax(0,calc(366*var(--a-px)))}}
+@media (max-width:1600px) {.track[open]:not([data-wide]) {grid-template-columns:calc(268*var(--a-px)) minmax(0,calc(560*var(--a-px))) minmax(0,calc(366*var(--a-px)))}}
 /* Narrow: what was written down first, how the days went below it, and the page scrolls. */
 @media (max-width:1180px) {
  .track[open]:not([data-wide]),.track[data-wide] {grid-template:repeat(3,max-content)/calc(234*var(--a-px)) minmax(0,1fr);align-content:start;overflow:auto}
@@ -111,6 +115,7 @@ dialog.pulse.track .track-status button {border-width:0;border-radius:var(--a-pi
 @media (max-width:760px) {
  .track[open]:not([data-wide]),.track[data-wide] {grid-template:repeat(4,max-content)/minmax(0,1fr);gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}
  .track-side {grid-area:2/1;overflow:auto hidden;padding:calc(4*var(--a-px));scrollbar-width:none}
+ .track-side .track-sign {width:calc(28*var(--a-px));height:calc(28*var(--a-px))}
  .track-side ul {display:flex}.track-side .track-kind {width:auto;white-space:nowrap}.track-side small {display:none}
  .track-sheet {grid-area:3/1;padding:calc(12*var(--a-px)) calc(4*var(--a-px)) calc(8*var(--a-px)) calc(16*var(--a-px))}
  .track-look {grid-area:4/1;padding:calc(12*var(--a-px)) calc(16*var(--a-px)) calc(18*var(--a-px))}
