@@ -57,3 +57,5 @@ dialog.pulse.wallcal .wc-acts button {padding:0 calc(10*var(--a-px));white-space
  .wc-main {gap:calc(4*var(--a-px))}
  .wc-side {align-content:start}
 }
+/* TYPING-1: a field that is written in stops above the two buttons, not under them. */
+.wallcal {scroll-padding-bottom:calc(84*var(--a-px))}

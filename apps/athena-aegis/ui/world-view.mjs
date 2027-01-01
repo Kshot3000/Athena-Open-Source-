@@ -20,9 +20,9 @@ import { citiesCalled, cityArticles, knownCity, titled, townInState } from "./wo
 import { regionCalled } from "./world-waters.mjs";
 import { besideOthers, cutOff } from "./now-reach.mjs";
 import { HERE, TOLD, layerScript } from "./world-asks.mjs";
-import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
+import { CONSENT_KEY, sourcesAllowed, briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
-export const CONSENT_KEY = "athena.world.sources.v6";
+export { CONSENT_KEY };
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
 const NAMES = { "news-un": "UN News", "news-bbc": "BBC News", "news-aljazeera": "Al Jazeera", quakes: "USGS", events: "NASA EONET", disasters: "GDACS", stations: "CelesTrak",
   reports: "NOAA", starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol",
@@ -52,11 +52,7 @@ export function createWorld(dialog, deps) {
   let resting = 0, globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0, tier = 2, looked = 0, offline = "", again = 0, streets = false, looking = 0, relay = null, asking = null;
 
   const motion = () => deps.motion();
-  const consented = () => {
-    const permission = deps.permissions()["web-fetch"];
-    if (permission === "deny") return false;
-    try { return permission === "allow" || deps.storage()?.getItem(CONSENT_KEY) === "allowed"; } catch { return permission === "allow"; }
-  };
+  const consented = () => sourcesAllowed(deps.permissions()["web-fetch"], deps.storage);
   const told = e => e.when ?? ago(e.time, now());
   const blocked = () => deps.permissions()["web-fetch"] === "deny";
   const now = () => at ?? Date.now();

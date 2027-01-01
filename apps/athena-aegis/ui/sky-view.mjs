@@ -8,7 +8,7 @@
  * city of the device's time zone and says so.
  */
 import { deviceStorage } from "./device-storage.mjs";
-import { placeNames, admitPlace, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
+import { SKY_PLACE_KEY, keptSkyPlace, placeNames, admitPlace, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
 import { skyTalk } from "./sky-words.mjs";
 import { createSkyScene, starColor } from "./sky-scene.mjs";
@@ -17,7 +17,7 @@ import { FIRST_DAY, LAST_DAY } from "./solar-source.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
 
-export const SKY_PLACE_KEY = "athena.sky.place.v1";
+export { SKY_PLACE_KEY };
 const MINUTE = 60000, SPAN = 1440, WEEK = 6 * 24 * 60 * MINUTE;
 const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
 /** The solar noon before a moment, so a day on the bar runs noon to noon
@@ -95,10 +95,7 @@ export function createSky(root, host) {
   ui.names.replaceChildren(...["Moon", "Venus", "Mars", "Jupiter", "Saturn", "Orion", "Ursa Major", "Cassiopeia", "Scorpius", "Lyra", "Cygnus", "Sirius", "Vega", "Polaris"].map(name => { const o = make("option"); o.value = name; return o; }));
 
   const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-  function loadPlace() {
-    try { const kept = admitPlace(JSON.parse(deviceStorage().getItem(SKY_PLACE_KEY))); if (kept) return kept; } catch { /* Start from the time zone. */ }
-    return placeFromZone(zone());
-  }
+  const loadPlace = () => keptSkyPlace(deviceStorage);
   function openScene() {
     pending ??= takeBack(ui.canvas).then(() => createSkyScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: target => { select(target, { byOwner: true }); }, onLook: ({ facing }) => { if (ui.facing.textContent !== `Facing ${facing}`) ui.facing.textContent = `Facing ${facing}`; } }))
       .then(made => { scene = made; panels(); scene.setFigures(figures); if (sky) { scene.setSky(sky); if (selected) scene.focus(selected, { instant: true, near }); else aim({ instant: true }); } wake(); return made; })

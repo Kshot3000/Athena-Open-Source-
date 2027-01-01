@@ -9,7 +9,7 @@ test("a low, wide window has the same shape on every page", () => {
   for (const file of ["view-frame", "sky", "solar", "pulse", "sudoku", "solitaire", "wallcal", "draw"]) {
     const css = read(`${file}.css`);
     assert.ok(css.includes("/* LOW-1"), file);
-    for (const [, high] of css.slice(css.indexOf("/* LOW-1")).matchAll(/max-height:(\d+)px\)/g)) assert.equal(high, "520", `${file}: one height for all`);
+    for (const [, high] of css.slice(css.indexOf("/* LOW-1")).split("/* TYPING-1")[0].matchAll(/max-height:(\d+)px\)/g)) assert.equal(high, "520", `${file}: one height for all`);
   }
 });
 
@@ -19,4 +19,13 @@ test("World and the planets wait while somebody works in another window", () => 
   assert.match(world, /away = !document\.hasFocus\(\);/);
   assert.match(world, /if \(playing\) \{ if \(away\) lastPaint = time; else advance\(time\); \}/);
   assert.match(world, /time - lastPaint > \(away \? 60_000 : riding \? 0 : 1000\)/);
+});
+
+test("a phone with its keyboard open has one shape on every page too", () => {
+  for (const file of ["view-frame", "draw", "calendar"]) {
+    const css = read(`${file}.css`).split("/* TYPING-1")[1] ?? "";
+    assert.match(css, /@media \(max-width:599px\) and \(max-height:560px\)/, file);
+  }
+  // Only while the field is written in: in split screen the buttons have to stay.
+  assert.match(read("view-frame.css"), /\.pulse-bar:has\(input:focus\)~:is\(\.pulse-foot,\.drawing-foot\) \{display:none\}/);
 });

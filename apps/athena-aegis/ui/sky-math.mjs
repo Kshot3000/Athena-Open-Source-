@@ -49,6 +49,12 @@ export function admitPlace(raw) {
     Math.abs(raw.lat) > 90 || Math.abs(raw.lon) > 180 || !(raw.zone === "UTC" || ZONES[raw.zone] || ZONE_ALIASES[raw.zone])) return null;
   return { name: raw.name, lat: raw.lat, lon: raw.lon, zone: raw.zone };
 }
+export const SKY_PLACE_KEY = "athena.sky.place.v1";
+/** The place the sky is drawn for: the kept one, else the city of this device's time zone. */
+export function keptSkyPlace(storage) {
+  try { const kept = admitPlace(JSON.parse(storage().getItem(SKY_PLACE_KEY))); if (kept) return kept; } catch { /* Start from the time zone. */ }
+  return placeFromZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
 export const clock = (date, place) => new Intl.DateTimeFormat("en-US", { timeZone: place.zone, hour: "numeric", minute: "2-digit" }).format(date);
 const dayKey = (date, place) => new Intl.DateTimeFormat("en-CA", { timeZone: place.zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 export const dateLabel = (date, place) => new Intl.DateTimeFormat("en-US", { timeZone: place.zone, month: "long", day: "numeric" }).format(date);
