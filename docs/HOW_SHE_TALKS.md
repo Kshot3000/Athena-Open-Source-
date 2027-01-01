@@ -210,6 +210,10 @@ wrong in a calm voice: black tomatoes have bacteria, water goes by "the label on
 your bottle", an egg is tested by knocking on it. ASKED-OFTEN-1
 (`ui/asked-often.mjs`) answers those itself, from sources named at the top of
 the file. Before adding one, ask both models: what they get right stays theirs.
+HANDS-ON-1 (`ui/hands-on.mjs`) does the same for what you do with your hands: a
+tire, a check, a tie, a knife, a wasp nest. The question after that goes to her
+model, which now has the right answer above it. On the PC's model "its too short
+now", "does coffee count" and "the soil is wet" came out right that way.
 
 ## Trying a change
 
