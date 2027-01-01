@@ -652,6 +652,28 @@ when the nearest breath is too early); one without a breath is said whole.
 After "No." the passages of a real answer are 3, 39, 46 and 102 letters, and
 the estimated pause is 0.4 s instead of 2.8 s.
 
+## Her own computer sets the pace (OWN-PACE-1, 2027-01-01)
+
+The two estimates above come from good PCs at rest. Where making a passage takes twice as long
+(an older PC, or one that is busy), 383 real answers in a simulation had 128 silences of more
+than 0.8 seconds and 40 of more than 1.5. Now 49 and 14; on a good PC 6 became 3. The first
+sound comes as soon as before.
+
+- The player (`ui/neural-voice.mjs`) says of each passage how long it took to make and how long
+  it sounds, and `learnPace` in `ui/speech-stream.mjs` corrects both estimates with it, and so
+  also for the speed she speaks at. A slow passage counts at once, a quick one bit by bit.
+  Nothing is stored: each start begins with the estimates.
+- "Got it." is over before anything after it can be made. Where the next sentence has an early
+  breath, its first part comes along: "Got it. If it's an apartment,".
+- A long list without any other place for a breath is broken at a comma, but only where she would
+  otherwise be silent for two seconds, and never inside brackets.
+
+STUCK-MARK-1: a sentence with a sign in it that might still turn out to be markup waits for the
+end of the answer. That was true of every `~`, `#`, `<`, `_` and `[`: after "about ~20 minutes",
+"C#" or "Dear [your name]" she fell silent until the last word was written. Now only what the next
+words can really change waits: an open link, an open pair, the head of a table whose line of dashes
+is not there yet. (She used to read such a head, notice the table, and begin again from the start.)
+
 ## She is heard sooner (SOONER-HEARD-1, 2027-01-01)
 
 Measured on a PC: her first word stood there after 1.0 to 2.4 seconds, and she was
