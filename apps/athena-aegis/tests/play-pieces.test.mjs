@@ -55,3 +55,8 @@ test("ink on the sheet on the music stand is dark enough to read", () => {
   const inks = [/\.sb-scroll \{[^}]*[;{]color:(#\w{6})/, /\.sb-head h3 \{[^}]*color:(#\w{6})/, /\.sb-head p \{color:(#\w{6})/, /\.abcjs-chord \{fill:(#\w{6})/, /\.abcjs-lyric \{fill:(#\w{6})/, /\.sb-letter \{[^}]*fill:(#\w{6})/, /\.sb-now :is\(path,text\) \{fill:(#\w{6})/].map(rule => css.match(rule)[1]);
   for (const ink of inks) assert.ok((light("#dccaa2") + .05) / (light(ink) + .05) >= 3.9 && (light("#f8f0de") + .05) / (light(ink) + .05) >= 4.5, ink);
 });
+
+test("a saved family tree needs no paint from the page", () => {
+  const chart = read("ui/family-chart.mjs"), css = read("ui/family.css"); for (const name of ["NIGHT", "PAPER"]) assert.doesNotMatch(chart.match(new RegExp(`export const ${name} = [^\\n]+`))[0], /url\(/, name);
+  for (const [, id] of css.matchAll(/fill:url\(#([\w-]+)\)/g)) assert.match(chart, new RegExp(`"${id}"`), id);
+});

@@ -28,6 +28,8 @@ dialog.pulse.jigsaw .jig-picture:is(:hover,:focus-visible) {border-color:var(--a
 
 /* The table takes the room the rest leaves. */
 .jig-table {grid-area:table;position:relative;min-height:0}
+/* JIGSAW-3D-1: a walnut table (`desk`, as under Sheet music). The felt, the tray and the thick pieces are drawn in jigsaw-view.mjs. */
+.jig-table::before {content:"";position:absolute;inset:calc(-7*var(--a-px));border:calc(14*var(--a-px)) solid #0000;border-image:url("./assets/play/desk.webp") 24 fill/calc(14*var(--a-px)) stretch}
 .jig-table canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:var(--a-round-m);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline-offset:3px}
 .jig-side {grid-area:side;display:flex;align-items:center;justify-content:space-between;gap:calc(24*var(--a-px));min-height:calc(64*var(--a-px))}
 .jig-words {line-height:1.45;color:var(--a-ink)}

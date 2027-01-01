@@ -10,7 +10,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 
-export const WATCH_LIMITS = Object.freeze({ watches: 12, lines: 600, line: 300, events: 10, shown: 6, words: 60, name: 120 });
+export const WATCH_LIMITS = Object.freeze({ watches: 12, lines: 600, line: 300, events: 10, shown: 6, words: 60, name: 120, path: 60 });
 export const WATCH_STORAGE_KEY = "athena.watches.v1";
 /** What she waits for. */
 export const WATCH_KINDS = Object.freeze(["any", "price", "stock", "says"]);
@@ -134,7 +134,24 @@ export function makeWatch(page, choice, { id, now }) {
   const same = picked && picked.place !== "offer" ? lines.filter(line => place(line) === picked.place && prices(line).length) : [];
   return { id, address: page.url || choice.address, name: nameOf(page), kind: choice.kind, every: EVERY[choice.every] ? choice.every : "six", created: now.toISOString(), looked: now.toISOString(), state: "on", reason: "", failed: 0, lines,
     words: choice.kind === "says" ? flat(choice.words) : "", place: picked?.place ?? "", nth: picked && same.length ? Math.max(0, same.findIndex(line => prices(line)[0].value === picked.value)) : 0, twins: same.length,
-    price: picked?.value ?? 0, said: picked?.said ?? "", below: choice.kind === "price" ? Number(choice.below) || 0 : 0, stock: choice.kind === "stock" ? inStock(page) : null, had: choice.kind === "says" ? has(lines, choice.words) : false, unread: false, events: [] };
+    price: picked?.value ?? 0, said: picked?.said ?? "", below: choice.kind === "price" ? Number(choice.below) || 0 : 0, stock: choice.kind === "stock" ? inStock(page) : null, had: choice.kind === "says" ? has(lines, choice.words) : false, unread: false, events: [], ...(picked && { path: [{ at: now.toISOString(), value: picked.value, said: picked.said }] }) };
+}
+/**
+ * WATCH-LOOK-1: the prices she has read, oldest first, one for each time it was
+ * a different one. Up to 0.1.7 only the drops were kept, so an older watch
+ * begins where those join up, and never with a price nobody has seen.
+ */
+export function pathOf(watch) {
+  if (watch.kind !== "price") return [];
+  if (watch.path?.length) return watch.path;
+  const drops = [...watch.events].reverse(), path = [];
+  drops.forEach(({ at, was, is }, i) => {
+    if (!i && drops.length < WATCH_LIMITS.events) path.push({ at: watch.created, value: amount(was), said: was });
+    else if (path.at(-1)?.said !== was) path.length = 0;
+    path.push({ at, value: amount(is), said: is });
+  });
+  if (!drops.length || path.at(-1).value !== watch.price) path.splice(0, Infinity, { at: watch.looked, value: watch.price, said: watch.said });
+  return path;
 }
 const has = (lines, words) => { const wanted = flat(words).toLowerCase(); return lines.some(line => line.toLowerCase().includes(wanted)); };
 
@@ -150,7 +167,8 @@ export function look(watch, page, now) {
   if (watch.kind === "price") {
     const found = priceNow(watch, page);
     if (!found) { watch.reason = "I can't find the price on the page any more."; return null; }
-    const was = { value: watch.price, said: watch.said };
+    const was = { value: watch.price, said: watch.said }, path = pathOf(watch);
+    watch.path = found.value === path.at(-1).value ? path : [...path.slice(1 - WATCH_LIMITS.path), { at, value: found.value, said: found.said }];
     Object.assign(watch, { price: found.value, said: found.said });
     if (found.value >= was.value || watch.below && (found.value > watch.below || was.value <= watch.below)) return null;
     return tell({ was: was.said, is: found.said });
@@ -178,7 +196,7 @@ export function missed(watch, reason, now) {
 export const dueWatch = (watches, now) => watches.filter(watch => watch.state === "on" && now.getTime() - Date.parse(watch.looked) >= EVERY[watch.every]).sort((a, b) => a.looked < b.looked ? -1 : 1)[0] ?? null;
 
 /** An amount written the way the page writes its own: "$49.99" gives "$40". */
-const inKind = (said, value) => /\d/.test(said) ? said.replace(/\d[\d.,]*/, money(value)) : money(value);
+export const inKind = (said, value) => /\d/.test(said) ? said.replace(/\d[\d.,]*/, money(value)) : money(value);
 /** What she waits for, in a few words. */
 export function waitsFor(watch) {
   if (watch.kind === "price") return watch.below ? `The price at ${inKind(watch.said, watch.below)} or less` : "A lower price";
@@ -198,6 +216,7 @@ export function newsWords(watch, news) {
 // ── Kept on this device ───────────────────────────────────────
 const text = (value, max) => typeof value === "string" && value.length <= max, list = (value, max, each) => Array.isArray(value) && value.length <= max && value.every(each), day = value => text(value, 40) && !Number.isNaN(Date.parse(value));
 const validEvent = event => event && day(event.at) && text(event.was, 80) && text(event.is, 80) && [event.added, event.removed].every(lines => list(lines, WATCH_LIMITS.shown, line => text(line, WATCH_LIMITS.line)));
+const validPath = path => list(path, WATCH_LIMITS.path, step => step && day(step.at) && Number.isFinite(step.value) && step.value > 0 && text(step.said, 80));
 function validWatch(watch) {
   return watch && text(watch.id, 40) && watch.id && text(watch.address, 1500) && pageAddress(watch.address) === watch.address && text(watch.name, WATCH_LIMITS.name) && WATCH_KINDS.includes(watch.kind) && Object.hasOwn(EVERY, watch.every)
     && day(watch.created) && day(watch.looked) && ["on", "paused"].includes(watch.state) && text(watch.reason, 300) && Number.isSafeInteger(watch.failed) && list(watch.lines, WATCH_LIMITS.lines, line => text(line, WATCH_LIMITS.line))
@@ -209,6 +228,8 @@ export function decodeWatches(raw) {
     const kept = JSON.parse(raw);
     if (kept?.v !== 1 || !Array.isArray(kept.watches)) throw new Error();
     const watches = kept.watches.slice(0, WATCH_LIMITS.watches).filter(validWatch);
+    // A line of prices that can't be read is left out, never the page.
+    for (const watch of watches) if (watch.path && !validPath(watch.path)) delete watch.path;
     return { watches, problem: watches.length < kept.watches.length ? "Some watched pages could not be read and were left out." : "" };
   } catch { return { watches: [], problem: "Your watched pages could not be read." }; }
 }

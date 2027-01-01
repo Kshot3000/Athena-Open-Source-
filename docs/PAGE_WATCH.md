@@ -15,6 +15,8 @@ Then in the chat, right after it: "check it now", "every hour", "stop watching i
 
 She looks every hour, every six hours or once a day, **while Athena is running**. When there is news she says so in the chat, and with a system notice. After five looks in a row that failed she stops and says why. Twelve pages at most.
 
+The page of a watched address (WATCH-LOOK-1) says how things stand now: the price, in stock or not, whether the words are there, or when something last changed. Her eye has a ring that fills until the next look. A price has a line of every different price she has read since you began, up to 60, with the price you wait for as a dashed line. Watches from 0.1.7 and older kept only the drops, so their line begins where those join up. When web access is set to Deny, the page says so instead of naming a next look.
+
 The comparison follows fixed rules, without her model, so she cannot imagine a change. The words of the page stay on the Page watch screen and are not put into the chat.
 
 ## Reading a whole website
@@ -40,4 +42,4 @@ The ideas come from two open-source projects: watching pages from OpenClaw (MIT)
 
 ## Checking it
 
-`node --test tests/watch.test.mjs tests/site-read.test.mjs`, and `node tests/watch-browser.mjs <folder>` in `apps/athena-aegis` with invented sites. Not yet seen on a real PC or phone with real shops (PC_TEST.md).
+`node --test tests/watch.test.mjs tests/site-read.test.mjs`, `node tests/watch-browser.mjs <folder>` and `node tests/watch-look-browser.mjs <folder>` in `apps/athena-aegis` with invented sites. Not yet seen on a real PC or phone with real shops (PC_TEST.md).
