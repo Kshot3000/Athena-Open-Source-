@@ -71,11 +71,16 @@ test("the bridge marks a quick ask and prepares with one plain message", async (
     assert.deepEqual(await prepareQwen("athena", "low", { tools: true, webTools: true, quick: true }), { quick: "beside", read: true });
     assert.equal(calls[1][0], "qwen_prepare");
     assert.deepEqual(calls[1][1].messages, [{ role: "user", content: "Hello." }]);
+    // READ-TALK-1: the talk so far, and nothing that is not screened.
+    const talk = [{ role: "user", content: "how do i boil eggs" }, { role: "assistant", content: "Twelve minutes." }, { role: "user", content: "Hello." }];
+    await prepareQwen("athena", "low", { messages: talk }); assert.deepEqual(calls[2][1].messages.map(m => m.content), talk.map(m => m.content));
   } finally { delete globalThis.__TAURI__; }
 });
 
 test("native and renderer agree, and a failed quick reply falls through", () => {
   const rust = read("../src-tauri/src/quick_lane.rs"), app = read("../ui/app.js");
+  // READ-TALK-1: never while she answers or speaks, and a message stops it (with_cancel, lib.rs).
+  assert.match(app, /if\(state\.busy\|\|state\.speaking\|\|state\.pendingSend\|\|preparing\|\|state\.loading\)\{talkAt=setTimeout\(look,900\);return;\}/);
   assert.equal(Number(/MAX_QUICK_BYTES: usize = (\d+)/.exec(rust)[1]), MAX_QUICK_BYTES);
   assert.match(app, /if\(state\.agentCancelled\|\|quickLaneStops\(error\)\)throw error;\s*quick=false;/);
   assert.match(app, /for\(let step=0;!task&&!quick;step\+\+\)/);

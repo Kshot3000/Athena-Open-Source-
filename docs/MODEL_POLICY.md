@@ -403,6 +403,28 @@ its choice on two real cards is PC_TEST 4.303. Phones only get the first point, 
 - The 0.8B and 2B were tried on 30 everyday questions and are not used: the 0.8B gave Michelangelo for the Mona Lisa and called a smile a synonym for happiness, the 2B gave Byron for Frankenstein. The 4B then got 26 of 26 simple facts right. Small hand-read checks, not an eval battery.
 - Not yet run: the second server beside a real 27B or 35B-A3B, and Windows itself. Android has no quick lane.
 
+## She begins sooner (KEPT-PROMPT-1, READ-TALK-1, 2027-01-01)
+
+Where there is no strong graphics card, the wait before her first word is reading, not writing. Measured in the real app with the
+pinned 4B, 3 threads, no graphics card, on a machine as slow as an old laptop (40 tokens a second):
+
+| | before | after |
+| --- | --- | --- |
+| her instructions at the start (2,160 tokens) | 55 s | 0.1 s to load, 2 s for what is new |
+| a question after two answers of the app (504 tokens) | 10.5 s | 1.2 s |
+| a question after an answer of her own (about 150 tokens) | 3 to 4 s | 1.2 s |
+
+- **KEPT-PROMPT-1** (`src-tauri/src/prompt_keep.rs`): the engine's state after reading her instructions and tools lies in the app's
+  cache folder (`read-before`, one file, 228 MB for the 4B) and is loaded at the next start and after a rest. It holds nothing the
+  owner said: `own` renders the same first message for two times of day and keeps only what both begin with. The file's name is made
+  of the words, the model and the engine. It is written only where reading took over 4 seconds, so a PC with a good card has none, and never while
+  folders are shared, because their names stand among her tools.
+- For that, `prepare_chat` puts what never changes first: her prompt, then how she uses her tools, then the time, the notes and
+  earlier chats. A new note used to have her read 600 tokens behind it again.
+- **READ-TALK-1** (`readTalk` in `ui/app.js`): when nothing else goes on and she isn't speaking, her brain reads the talk as it
+  stands, on the phone too. A new message stops it, and what is read by then counts.
+- A new thing that changes from question to question belongs behind the time, or best into the last message.
+
 ## Long stories (LONG-STORY-1, 2026-12-23)
 
 - A made-up story of 700 words or more is written part by part on a PC. The app asks for the first three paragraphs, then for the next three with the story so far in front of her, and for the end once about 550 words are left of the length that was asked for. The parts come into one answer as she writes them. Rules and wording are in `ui/write-it.mjs` (`storyInParts`, `nextPart`, `tellInParts`, `freshPart`). A story of more than 2,000 words is told in 2,000. A phone still gets one answer.
