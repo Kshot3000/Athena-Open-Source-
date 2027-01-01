@@ -105,9 +105,14 @@
 /* CHATS-BY-DAY-1: the Chats window in the calm look of Find. Its head and its field stay where they are, the list scrolls under them. */
 #search-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
 #search-dialog>*{flex:none}
+#search-dialog .dialog-head{align-items:center;margin-bottom:var(--a-gap-3)}
+#search-dialog .dialog-head :is(h2,button){margin-block:0}
+#search-dialog .search-result:focus-visible{outline-offset:-2px}
 #search-dialog #search-status{margin:var(--a-gap-3) 0 0;font-size:var(--a-type-small);color:var(--a-ink-3)}
 #search-dialog .search-results{flex:1 1 auto;min-height:0;overflow:auto;display:block;margin:var(--a-gap-2) calc(var(--a-gap-3)*-1) 0;padding:0 0 var(--a-gap-1)}
 #search-dialog .search-results li{gap:0}
+/* Two hundred chats took a phone a quarter of a second to lay out; what is out of sight waits. */
+#search-dialog .search-results li:not(.chat-day){content-visibility:auto;contain-intrinsic-size:auto calc(var(--a-u)*4)}
 #search-dialog .search-results li.chat-day{position:sticky;top:0;z-index:1;padding:var(--a-gap-3) var(--a-gap-3) var(--a-gap-1);background:var(--a-panel)}
 #search-dialog .chat-day h3{margin:0;font:600 max(12px,calc(var(--a-u)*.78))/1.3 var(--a-face);letter-spacing:.09em;text-transform:uppercase;color:var(--a-ink-3)}
 #search-dialog .search-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px var(--a-gap-2);min-height:calc(var(--a-u)*3.5);padding:var(--a-gap-2) var(--a-gap-3);border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink);font:inherit;text-align:left;cursor:pointer}
@@ -319,8 +324,10 @@
 .olympus .message{position:relative;display:block;margin:0}
 /* LONG-CHAT-SMOOTH-1: what is far outside the view is neither styled nor laid out. A chat of sixty answers froze a phone
    for two seconds when it was opened, and again with each question. The browser keeps each height once it was seen.
-   The newest six are always laid out: a new answer would begin at a guessed height and jump. */
-.olympus #messages>.message:not(:nth-last-child(-n+6)){content-visibility:auto}
+   The newest six are always laid out: a new answer would begin at a guessed height and jump.
+   SMOOTH-CHAT-3: app.js marks the older ones. Counted here with :nth-last-child, every new line made the browser
+   style each word of the whole chat again. */
+.olympus #messages>.message[data-older]{content-visibility:auto}
 .olympus #messages>.message{contain-intrinsic-size:auto calc(var(--a-u)*20)}
 /* FIND-1: what a search led to glows once. */
 @keyframes oly-found{0%,45%{background:#f1cc7417;box-shadow:0 0 0 12px #f1cc7417,0 0 44px 12px #f1cc7422}}
@@ -793,7 +800,8 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 }
 @media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
 @media (prefers-reduced-motion:reduce){.olympus *,.sidebar{animation:none!important;transition:none!important}}
-:root:not([data-motion=running],[data-motion=resting]) :is(.olympus *,.sidebar){animation:none!important}
+/* Not [data-motion]: a rule for every element under an attribute that changes with each question styles all of them anew. */
+:root[data-still] :is(.olympus *,.sidebar){animation:none!important}
 .olympus:not([data-live=true]) *{animation-play-state:paused!important}
 @media (forced-colors:active){.oly-glyph{background:ButtonText}.oly-glass{border:1px solid ButtonText}}
 

@@ -14,6 +14,7 @@
  *   changing what she remembers are refused here, before anything is kept.
  * - The store is a versioned envelope on this device, checked again on load.
  */
+import { kept } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, parseMemoryCommand } from "./athena-memory.mjs";
 import { parseClock, parseReminderCommand } from "./athena-reminders.mjs";
@@ -45,7 +46,7 @@ const WHEN = `(?:${EVERY}(?:,? ${CLOCK})?|${CLOCK},? ${EVERY})`;
 // EVERYDAY-TIMES-1: "every day after lunch" as "every day at 1:00 pm". Only beside
 // the days, and only when no clock is said: "every day at 5 ... before dinner" keeps its words.
 const NEAR_MOMENT = new RegExp(`\\b(${EVERY})[, ]+(${MOMENT_WORDS})\\b|\\b(${MOMENT_WORDS})[, ]+(${EVERY})(?![\\w])`, "i");
-const momentClocks = text => (new RegExp(`(?:^|\\s)${CLOCK}`, "i").test(text) ? text : text.replace(NEAR_MOMENT, (all, every, after, before, days) => (every ? `${every} ${plainTime(after)}` : `${plainTime(before)} ${days}`)));
+const momentClocks = text => (kept(`(?:^|\\s)${CLOCK}`, "i").test(text) ? text : text.replace(NEAR_MOMENT, (all, every, after, before, days) => (every ? `${every} ${plainTime(after)}` : `${plainTime(before)} ${days}`)));
 // "Remind me tomorrow about the monthly report" is one time only.
 const OF_A_THING = /^(?!.*\b(?:every|each)\b).*\b(?:an?|the|my|our|your|his|her|their|this) (?:\w+ )?(?:hourly|weekly|bi-?weekly|fortnightly|monthly|yearly|annual)\b/i;
 const NOT_YET = /\b(?:every|each) (?:other |second |single )?(?:\d+ |few |couple of )?(?:minutes?|hours?|weeks?|months?|years?|quarters?)\b|\bevery (?:other|second|\d+)\b|\b(?:hourly|monthly|yearly|fortnightly)\b/i;
@@ -54,13 +55,13 @@ const LEAD = /^(?:(?:hey|hi|ok|okay|and|also)[, ]+)*(?:athena[,:]?\s+)?(?:(?:can
 /** "Every Monday and Friday evening at 7" as days and minutes of the day. */
 function readWhen(phrase, looseClock = "") {
   const text = phrase.toLowerCase();
-  const named = DAYS.flatMap((day, index) => new RegExp(`\\b${day}s?\\b`, "i").test(text) ? [index] : []);
+  const named = DAYS.flatMap((day, index) => kept(`\\b${day}s?\\b`, "i").test(text) ? [index] : []);
   const days = named.length ? named : /weekday/.test(text) ? WEEKDAYS : /weekend/.test(text) ? WEEKEND : ALL;
-  const part = new RegExp(`\\b${PART}\\b`).exec(text)?.[0];
-  const said = new RegExp(CLOCK, "i").exec(looseClock || text)?.[0];
+  const part = kept(`\\b${PART}\\b`).exec(text)?.[0];
+  const said = kept(CLOCK, "i").exec(looseClock || text)?.[0];
   if (!said) return { days, times: [PART_HOURS[part] * 60 || 540], assumed: true };
   const times = [];
-  for (const raw of said.match(new RegExp(TIME, "gi"))) {
+  for (const raw of said.match(kept(TIME, "gi"))) {
     const clock = parseClock(raw);
     if (!clock) return null;
     let { hour } = clock;
@@ -81,9 +82,9 @@ const COUNTS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6
 const TILL = "(?:until|till?|'til|through|thru|up until|up to)";
 /** "until sunday" and "for 10 days" as {until} or {lasts}, or null. */
 export function readEnd(words, now) {
-  const said = flat(words).toLowerCase(), long = new RegExp(`^(?:for |after )?(?:the )?(?:next )?(${COUNT}) (day|week|month)s?$`).exec(said);
+  const said = flat(words).toLowerCase(), long = kept(`^(?:for |after )?(?:the )?(?:next )?(${COUNT}) (day|week|month)s?$`).exec(said);
   if (long) { const many = COUNTS[long[1]] ?? Number(long[1]), days = long[2] === "day" ? many : long[2] === "week" ? many * 7 : many * 30; return days >= 1 && days <= 400 ? { lasts: days } : null; }
-  const m = new RegExp(`^${TILL} (.{3,40})$`).exec(said); if (!m) return null;
+  const m = kept(`^${TILL} (.{3,40})$`).exec(said); if (!m) return null;
   const name = m[1].replace(/^(?:(?:and including|including|next|this|the end of|the) )+/, ""), nth = /^(\d{1,2})(?:st|nd|rd|th)$/.exec(name);
   const month = /^(january|february|march|april|may|june|july|august|september|october|november|december)$/.exec(name) && nextDate(`${name} 1`, now);
   if (month) return { until: dayKey(new Date(month.getFullYear(), month.getMonth(), 0)) };
@@ -97,7 +98,7 @@ export function readEnd(words, now) {
 }
 /** Take the end off a sentence: [the rest, {until} or {lasts}, the words]. */
 function splitEnd(text, now) {
-  const m = new RegExp(`^(.+?)[,;]? (?:but )?(?:only |just )?((?:${TILL} .{3,40}|for (?:the )?(?:next )?${COUNT} (?:day|week|month)s?))$`, "i").exec(text), end = m && readEnd(m[2], now);
+  const m = kept(`^(.+?)[,;]? (?:but )?(?:only |just )?((?:${TILL} .{3,40}|for (?:the )?(?:next )?${COUNT} (?:day|week|month)s?))$`, "i").exec(text), end = m && readEnd(m[2], now);
   return end ? [m[1], end, ` ${m[2]}`] : [text, {}, ""];
 }
 // "Take my antibiotic twice a day": the hours most people take it at. She says
@@ -106,7 +107,7 @@ const OFTEN = [[/\b(?:twice|two times|2 times|2x) (?:a|per|each|every) ?day\b|\b
   [/\bevery (?:8|eight) hours\b/i, "6am, 2pm and 10pm"], [/\b(?:four times|4 times|4x) (?:a|per|each|every) ?day\b/i, "8am, 12pm, 4pm and 8pm"]];
 function oftenADay(text) {
   if (!/\bremind me\b|\breminder\b|\balarm\b/i.test(text)) return text;
-  for (const [words, times] of OFTEN) if (words.test(text)) return text.replace(words, new RegExp(`\\b${CLOCK}`, "i").test(text.replace(words, "")) ? "every day" : `every day at ${times}`);
+  for (const [words, times] of OFTEN) if (words.test(text)) return text.replace(words, kept(`\\b${CLOCK}`, "i").test(text.replace(words, "")) ? "every day" : `every day at ${times}`);
   return text;
 }
 // "Only till sunday" and "cancel that", right after she took on a routine.
@@ -115,7 +116,7 @@ const THROW_IT = /^(?:(?:no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:undo|(?:can
 const ALWAYS = /^(?:and )?(?:from now on|in (?:the )?future|always),? |,? (?:from now on|in (?:the )?future|from here on)$/i, STOP_ALL = /^(?:(?:no|oh|ok|okay|please)[, ]+)*(?:cancel|delete|remove|stop|end|scrap) (?:it|that|this|that one|the reminder|that reminder)\b/i;
 const TAKE_BACK = /^(?:(?:no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:undo(?: (?:it|that|this))?|take (?:it|that) back|(?:put|change|set|move) (?:it|that) back(?: (?:again|to (?:how|what|where) it was))?|(?:leave|keep) it (?:as|like|the way) it was)(?: please)?$/i;
 const JUST_ONCE = /^(?:(?:no|oh|ok|okay|actually|wait|sorry)[, ]+)*(?:(?:i (?:only |just )?(?:meant|need|want)(?: it| that)? |make (?:it|that) |do (?:it|that) )?(?:just|only)(?: (?:the|this))? (?:once|one time)|(?:just|only) (?:this|the) (?:one|next)(?: time| one)?|once(?: is enough| only)|one time only|(?:don't|do not) repeat (?:it|that|this)|not every (?:day|week|month|year|time))(?: please)?$/i;
-const TO_CHANGE = /^(?:(?:no|oh|ok|okay|actually|wait|sorry|and|but)[, ]+)*(?:only|just|make (?:it|that)|(?:change|move|switch|set) (?:it|that)(?: to| for)?|on|at)\b|^(?:no|actually|sorry)[, ]|\binstead$/i, LEAVE_OUT = new RegExp(`^(?:(?:no|oh|ok|okay|actually|and|but|just)[, ]+)*(?:not(?: on)?|except(?: for)?(?: on)?|skip|leave out|never on|(?:(?:please )?(?:stop|don't|do not|no)) (?:remind(?:ing)? me|doing it|do it|ring(?:ing)?) on) (?:the )?(${ANY_DAYS}|weekends?)$`, "i"), BEGINS = /^(?:(?:no|oh|ok|okay|actually|and|but|only|just)[, ]+)*(?:start(?:ing)?|begin(?:ning)?|from)(?: (?:it|that|this))?(?: from)?(?: on)? (.{3,30})$/i;
+const TO_CHANGE = /^(?:(?:no|oh|ok|okay|actually|wait|sorry|and|but)[, ]+)*(?:only|just|make (?:it|that)|(?:change|move|switch|set) (?:it|that)(?: to| for)?|on|at)\b|^(?:no|actually|sorry)[, ]|\binstead$/i, LEAVE_OUT = kept(`^(?:(?:no|oh|ok|okay|actually|and|but|just)[, ]+)*(?:not(?: on)?|except(?: for)?(?: on)?|skip|leave out|never on|(?:(?:please )?(?:stop|don't|do not|no)) (?:remind(?:ing)? me|doing it|do it|ring(?:ing)?) on) (?:the )?(${ANY_DAYS}|weekends?)$`, "i"), BEGINS = /^(?:(?:no|oh|ok|okay|actually|and|but|only|just)[, ]+)*(?:start(?:ing)?|begin(?:ning)?|from)(?: (?:it|that|this))?(?: from)?(?: on)? (.{3,30})$/i;
 /** What "make it the 5th", "only from 9 to 5", "not on sundays" or "starting monday" changes in a routine, or null. */
 function changeSaid(text, routine, now) {
   const hours = otherHours(text, routine.times); if (hours) return { times: hours };
@@ -125,7 +126,7 @@ function changeSaid(text, routine, now) {
   if (out) { const gone = /weekend/i.test(out[1]) ? WEEKEND : namedDays(out[1]), days = rule.days.filter(day => !gone.includes(day)); return days.length && days.length < rule.days.length ? { days, ...(routine.every ? { every: tidyRule({ ...rule, days }) } : {}) } : null; }
   const step = otherStep(text, routine, rule, now); if (step) return step;
   if (!TO_CHANGE.test(text)) return null;
-  const once = routine.until && routine.until === dayKey(new Date(routine.made)) && gapOf(routine.times) ? { until: undefined } : {}, said = daysSaid({ month: "month", year: "date" }[rule.unit] ?? "week", text), clocked = said ? "" : new RegExp(`^(?:(?:no|oh|ok|okay|actually|wait|sorry|and|but|only|just|make (?:it|that)|(?:change|move|switch|set) (?:it|that)(?: to| for)?)[, ]+)*(?:at )?(${TIME}(?:(?:, | and |, and )(?:at )?${TIME})*)(?: (?:instead|then|please))*$`, "i").exec(text)?.[1];
+  const once = routine.until && routine.until === dayKey(new Date(routine.made)) && gapOf(routine.times) ? { until: undefined } : {}, said = daysSaid({ month: "month", year: "date" }[rule.unit] ?? "week", text), clocked = said ? "" : kept(`^(?:(?:no|oh|ok|okay|actually|wait|sorry|and|but|only|just|make (?:it|that)|(?:change|move|switch|set) (?:it|that)(?: to| for)?)[, ]+)*(?:at )?(${TIME}(?:(?:, | and |, and )(?:at )?${TIME})*)(?: (?:instead|then|please))*$`, "i").exec(text)?.[1];
   if (!said && !clocked) return null;
   const made = parseRoutineCommand(`remind me ${said || `every day at ${clocked}`} to do this`, now); if (made?.action !== "add" || made.reason || made.text !== "do this") return null;
   // "Make it at 7" for one that comes at 6 in the evening is 7 in the evening.
@@ -186,7 +187,7 @@ function lastDay(routine, lasts, now) {
 
 // ---- what to do ----
 const FILL = "(?:the |my |today's |tonight's |this morning's |some |a |an |any )*", TODAY = "(?: (?:for )?(?:today|the day|tonight|this morning|right now))?";
-const part = (words, label, ask) => ({ test: new RegExp(`^${FILL}(?:${words})${TODAY}$`, "i"), label, ask });
+const part = (words, label, ask) => ({ test: kept(`^${FILL}(?:${words})${TODAY}$`, "i"), label, ask });
 /** The things people list in one breath, each with the ask that gets it. */
 const PARTS = [
   part("weather(?: forecast| report)?|forecast", "the weather", "What's the weather today?"),
@@ -208,7 +209,7 @@ const PARTS = [
 ];
 export function knownPart(text) {
   const words = flat(text).replace(/^(?:tell|give|show|read)(?: me)? /i, "");
-  const place = new RegExp(`^${FILL}(?:weather|forecast) (?:in|for) ([\\p{L} .'-]{2,40})$`, "iu").exec(words)?.[1];
+  const place = kept(`^${FILL}(?:weather|forecast) (?:in|for) ([\\p{L} .'-]{2,40})$`, "iu").exec(words)?.[1];
   if (place && !/^(?:today|tonight|tomorrow|the day|me)$/i.test(place)) return { label: `the weather in ${place}`, ask: `What's the weather in ${place}?` };
   const known = PARTS.find(({ test }) => test.test(words));
   return known && { label: known.label, ask: known.ask };
@@ -268,7 +269,7 @@ export function parseRoutineCommand(content, now = new Date()) {
   let m = CANCEL.exec(text);
   if (m) return { action: "cancel", query: flat(`${m[1]} ${m[2] ?? ""}`) };
   m = RUN.exec(text);
-  if (m && !new RegExp(EVERY, "i").test(text)) return { action: "run", query: flat(`${m[1]} ${m[2] ?? ""}`) };
+  if (m && !kept(EVERY, "i").test(text)) return { action: "run", query: flat(`${m[1]} ${m[2] ?? ""}`) };
   m = NO_MORE.exec(text);
   if (m) return { action: "cancel", query: m[1], only: "say" };
   // "What is the monthly payment on a loan at 6%" asks for a sum.
@@ -306,7 +307,7 @@ function parseNew(text) {
   const ringing = Boolean(head), rest = flat(text.slice(head.length).replace(/^[, ]+/, ""));
   const daily = /\bdaily\b/i.test(head);
   let when = null, body = null, clocked = "";
-  const first = new RegExp(`^(${WHEN})\\b[,:]? ?(.*)$`, "i").exec(rest), last = new RegExp(`^(.*?)[, ]*\\b(${WHEN})$`, "i").exec(rest);
+  const first = kept(`^(${WHEN})\\b[,:]? ?(.*)$`, "i").exec(rest), last = kept(`^(.*?)[, ]*\\b(${WHEN})$`, "i").exec(rest);
   if (first) [, when, body] = first;
   else if (last) { body = last[1]; when = last[2]; }
   if (when === null) {
@@ -319,8 +320,8 @@ function parseNew(text) {
   const ring = ringing || Boolean(inner), rings = inner ? inner[1] : head;
   if (inner) body = inner[2];
   if (ring && /alarm|reminder/i.test(rings)) body = body.replace(/^for (?=\d|noon|mid)/i, "at ");
-  if (!new RegExp(CLOCK, "i").test(when)) {
-    const loose = new RegExp(`^(${CLOCK})\\b[,]? ?(.*)$`, "i").exec(body) ?? null, end = !loose && new RegExp(`^(.*?)[, ]*\\b(${CLOCK})$`, "i").exec(body);
+  if (!kept(CLOCK, "i").test(when)) {
+    const loose = kept(`^(${CLOCK})\\b[,]? ?(.*)$`, "i").exec(body) ?? null, end = !loose && kept(`^(.*?)[, ]*\\b(${CLOCK})$`, "i").exec(body);
     if (loose) [, clocked, body] = loose;
     else if (end) { body = end[1]; clocked = end[2]; }
   }
@@ -353,7 +354,7 @@ export function repeatThat(text, reminder) {
   const words = flat(text).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, ""), m = reminder && REPEAT_IT.exec(words);
   if (!m) return reminder ? repeatLike(words, reminder) : null;
   const due = new Date(reminder.due), was = due.getHours() * 60 + due.getMinutes(), said = /week(?:ly)?$/i.test(m[1]) ? `every ${DAYS[due.getDay()]}` : m[1];
-  const timing = readWhen(said, m[2] ?? ""), part = new RegExp(`\\b${PART}\\b`, "i").exec(said)?.[0].toLowerCase(); if (!timing) return null;
+  const timing = readWhen(said, m[2] ?? ""), part = kept(`\\b${PART}\\b`, "i").exec(said)?.[0].toLowerCase(); if (!timing) return null;
   return { action: "add", kind: "say", text: reminder.text, days: timing.days, times: m[2] || part && part !== partOf(was) ? timing.times : [was], instead: reminder.id };
 }
 const REPEAT_LEAD = /^(?:(?:and|actually|no|oh|wait|then)[, ]+)*(?:(?:make|set|do|have|turn|change) (?:it|that|this|(?:the|that|my) (?:reminder|alarm))(?: (?:repeat|into|to|for|happen|an?))*|repeat (?:it|that|this|(?:the|that|my) (?:reminder|alarm))|(?:re)?remind me(?: (?:of|about) (?:it|that))?|(?:it should|it has to|i (?:need|want) (?:it|that))(?: (?:to )?(?:repeat|be|happen))?)? ?(?=(?:on )?(?:every|each|once an?|twice a|three times a|daily|weekly|monthly|yearly|annually|bi-?weekly|hourly|the (?:\d|first|last))\b)/i;

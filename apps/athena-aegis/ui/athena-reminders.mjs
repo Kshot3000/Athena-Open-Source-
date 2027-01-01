@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 
 // ATHENA-PROACTIVE-1: reminders the owner sets — pure logic, no DOM, no
@@ -67,8 +68,8 @@ export const OTHER_ALARM = /\b(?:house|home|smoke|fire|security|burglar|car|door
 const REPEATS = /\b(?:every (?:other )?(?:day|morning|afternoon|evening|night|week|weekday|weekend|month|year|hour|minute|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d)|each (?:day|morning|evening|night|week|month)|(?:daily|weekly|monthly|hourly)(?= at\b| to\b|$))\b/i;
 const LISTS = /^(?:do i have any (?:reminder|timer|alarm)s?|(?:are there |have i (?:got )?|have i set )?any (?:reminder|timer|alarm)s?|(?:read|tell)(?: me)? my reminders|how many reminders (?:do i have|are there)|what(?:'s| is) on my (?:list|reminders?|reminder list|to-?do list))(?: (?:set|coming up|for))*(?: (?:today|tonight|tomorrow|this week|right now|now))?$/i;
 const hasTime = body => TIME_FIRST.test(body) || TIME_LAST.test(body);
-const CLOCK_START = new RegExp(`^${CLOCK_WORDS}(?![\\w:.])`, "i"), SPAN_ONLY = new RegExp(`^${SPAN}$`, "i");
-const atClock = text => (CLOCK_START.test(text) && !new RegExp(`^${SPAN}\\b`, "i").test(text) ? `at ${text}` : text);
+const CLOCK_START = kept(`^${CLOCK_WORDS}(?![\\w:.])`, "i"), SPAN_ONLY = kept(`^${SPAN}$`, "i");
+const atClock = text => (CLOCK_START.test(text) && !kept(`^${SPAN}\\b`, "i").test(text) ? `at ${text}` : text);
 // REMIND-WORDS-1: the thing after "a reminder", as the words after "remind me".
 const TIME_THEN = new RegExp(`^(${TIME})[,]?\\s+(?!(?:to|about|of|that)\\s)(.+)$`, "i");
 function afterReminder(rest) {
@@ -150,10 +151,10 @@ function plainAsk(text) {
   // "Alarm 7am", "alarm for 6:30": said in a hurry, and only with a time after it.
   m = /^(?:an? |new )?alarm[:,]? (?:for |at )?(.+)$/i.exec(ask);
   if (m && (SPAN_ONLY.test(m[1]) || isWhole(atClock(m[1])))) return `remind me about your alarm ${SPAN_ONLY.test(m[1]) ? `in ${m[1]}` : morning(atClock(m[1]))}`;
-  m = new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?timer (?:for )?(${SPAN})(?: (?:for|to) (.+))?$`, "i").exec(ask) ??
-    new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?(${SPAN})[ -]timer(?: (?:for|to) (.+))?$`, "i").exec(ask);
+  m = kept(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?timer (?:for )?(${SPAN})(?: (?:for|to) (.+))?$`, "i").exec(ask) ??
+    kept(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?(${SPAN})[ -]timer(?: (?:for|to) (.+))?$`, "i").exec(ask);
   if (!m) {
-    const named = new RegExp(`^(?:set|start|create|make|give me)(?: me)?(?: up)? (?:an? |my |the )?([\\w'-]+(?: [\\w'-]+){0,2}) timer (?:for |to )?(${SPAN})$`, "i").exec(ask);
+    const named = kept(`^(?:set|start|create|make|give me)(?: me)?(?: up)? (?:an? |my |the )?([\\w'-]+(?: [\\w'-]+){0,2}) timer (?:for |to )?(${SPAN})$`, "i").exec(ask);
     if (named) m = [ask, named[2], named[1]];
   }
   if (m) return `remind me about your ${m[2] ? m[2].replace(/^(?:the|my|your) /i, "") + " " : ""}timer in ${m[1]}`;
@@ -164,7 +165,7 @@ function plainAsk(text) {
 }
 /** An alarm at a bare "6:30" or "half past six" means the morning. */
 const AT_CLOCK = new RegExp(`\\bat ${CLOCK_WORDS}(?![\\w:.])`, "i");
-const morning = phrase => (new RegExp(`\\b${PART}\\b|\\btonight\\b`, "i").test(phrase) ? phrase : phrase.replace(AT_CLOCK, said => {
+const morning = phrase => (kept(`\\b${PART}\\b|\\btonight\\b`, "i").test(phrase) ? phrase : phrase.replace(AT_CLOCK, said => {
   const clock = parseClock(said);
   return !clock || clock.explicit || clock.hour > 11 ? said : `${said} in the morning`;
 }));
@@ -186,7 +187,7 @@ const ABOUT_KIND = [
   String.raw`(?:what(?:'s|s| is)|how much(?: time)?(?:'s| is)) (?:the )?(?:time )?(?:left|remaining)\s+(?:on|for|in)\s+${ONE}`,
   String.raw`when (?:does|will|is)\s+${ONE}\s+(?:go(?:ing)? off|ring|end|finish|run out|be (?:done|up|over|finished)|done|up|set for)`,
   String.raw`(?:what time|when)(?:'s| is| does| will)\s+${ONE}(?:\s+(?:set|go off|ring))?(?: for)?`,
-].map(pattern => new RegExp(`^${pattern}$`, "i"));
+].map(pattern => kept(`^${pattern}$`, "i"));
 /** { kind, query } when the owner asks after a timer or an alarm of hers. */
 function aboutKind(ask) {
   for (const pattern of ABOUT_KIND) {

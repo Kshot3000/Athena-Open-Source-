@@ -114,7 +114,7 @@
  .markets-head .now-facts {order:2;margin-top:calc(12*var(--a-px))!important}
  .markets-tools {order:1}
  .markets-acts {margin-left:0}
- .markets-readout:not([data-held]):has(.markets-line)>:not(.markets-line) {display:none}
+ .markets-readout[data-lines]:not([data-held])>:not(.markets-line) {display:none}
  .markets-under {order:3}
  .markets-under {flex-wrap:nowrap;gap:calc(6*var(--a-px))}
  .markets-under span {flex-basis:0}
@@ -164,8 +164,8 @@
  .markets-chart[data-panes="1"] {height:58dvh}.markets-chart[data-panes="2"] {height:70dvh}
  /* Two rows and no more, so the chart stays where it is: the lines by name, or the bar under the finger. */
  .markets-readout {gap:calc(2*var(--a-px)) calc(12*var(--a-px));height:2.9em;overflow:hidden;align-content:start;line-height:1.4}
- .markets-readout[data-held] .markets-line,.markets-readout:not([data-held]):has(.markets-line)>:not(.markets-line) {display:none}
- .markets-readout:not(:has(.markets-line)) {height:1.5em}
+ .markets-readout[data-held] .markets-line,.markets-readout[data-lines]:not([data-held])>:not(.markets-line) {display:none}
+ .markets-readout:not([data-lines]) {height:1.5em}
  .markets-head .now-facts div:has(.markets-track) {flex:1 1 calc(150*var(--a-px));justify-content:space-between}
  .markets-head .now-facts dt {flex-basis:100%}
 }
