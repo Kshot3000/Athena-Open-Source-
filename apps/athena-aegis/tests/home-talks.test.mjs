@@ -1,7 +1,7 @@
 // HOME-TALKS-1: what comes after the first answer in everyday talks at home.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { homeTalk } from "../ui/home-talks.mjs";
+import { homeSooner, homeTalk } from "../ui/home-talks.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 
 const NOW = new Date(2027, 0, 1, 14);
@@ -123,4 +123,54 @@ test("a birthday present: wants nothing, the money, what they like, and a pick",
   assert.match(last(mom, "she says she doesn't want anything", "I have like 50 dollars", "she likes gardening"), /^For \$50:\n- \*\*a rose/); assert.match(last(mom, "she likes gardening", "what should I get her"), /^If I had to pick one: \*\*a rose/); assert.match(last(mom, "what should i get her"), /mine is broken/);
   assert.match(last("gift ideas for my friend", "they read a lot", "about 20 dollars"), /^For \$20:\n- \*\*a book you loved yourself/); assert.match(last("my friend's birthday is tomorrow", "50 dollars"), /What do they do on a free afternoon/);
   for (const line of ["when is my mom's birthday", "my mom's birthday is march 3", "what can i give my friend for a headache", "remind me of my dads birthday"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});
+
+// QUIT-OR-STAY-1
+test("quit or stay: the years, the money, the family, and what she would do", () => {
+  const quit = "I can't decide if I should quit my job";
+  assert.match(last(quit), /would you still be there in two years/); assert.match(last(quit, "I've been there for 10 years"), /^10 years make it hard/); assert.match(last(quit, "I've been there for 3 months"), /still short/);
+  assert.match(last(quit, "the pay is good but I hate it"), /what do you really need in a month/); assert.match(last(quit, "i hate it"), /Sunday nights/); assert.match(last(quit, "my wife thinks I should stay"), /Does she know how bad it really is/);
+  assert.match(last(quit, "the pay is good but I hate it", "what would you do"), /^I'd go, but not tomorrow/); assert.match(last(quit, "what would you do"), /^I'd look around/); assert.match(last(quit, "but i dont have another job"), /first the new one, then the letter/);
+  for (const line of ["write a resignation letter, i want to quit my job", "how do i quit smoking"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});
+
+// SAVE-MONEY-1
+test("saving money: one sum, from the pay and the rent, and the same one to the end", () => {
+  const save = "how do I save money";
+  assert.match(last(save), /on the day your pay comes/); assert.match(last(save, "I make like 3000 a month"), /\*\*\$150 a month,\*\*[\s\S]*\$1,800/); assert.match(last(save, "i make 48000 a year"), /\*\*\$200 a month/); assert.match(last(save, "i make 800 a week"), /\*\*\$175 a month/);
+  assert.match(last(save, "I make like 3000 a month", "rent is 1200"), /^\$1,200 of \$3,000 is 40 percent[\s\S]*\$1,800 is left[\s\S]*\*\*\$150 a month\*\*/); assert.match(last(save, "rent is 1200"), /^And what comes in/);
+  assert.match(last(save, "I make like 3000 a month", "rent is 1200", "I eat out a lot"), /130 to 170 dollars/); assert.match(last(save, "I make like 3000 a month", "rent is 1200", "I eat out a lot", "where should I start"), /\*\*\$150\*\* every month/);
+  assert.match(last(save, "theres nothing left"), /\*\*211\*\*/);
+  for (const line of ["how do i save money on taxes", "save the document", "how do i save money on gas"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});
+
+// BABY-CRIES-1
+test("a crying baby: the age, fed, two hours, tired, and the doctor", () => {
+  const baby = "my baby won't stop crying";
+  assert.match(last(baby, "she's 2 months"), /hardest stretch[\s\S]*100\.4/); assert.match(last(baby, "he's 6 weeks old"), /hardest stretch/); assert.match(last(baby, "she's 3 months old"), /nearly made it/); assert.match(last(baby, "8 months"), /An ear or a cold/);
+  assert.match(last(baby, "I already fed her"), /^Good, that's off the list\. Don't feed again[\s\S]*hair around a toe/); assert.match(last(baby, "i changed her diaper"), /off the list\. Now these/);
+  assert.match(last(baby, "it's been two hours"), /call the doctor's number now/); assert.match(last(baby, "I'm so tired"), /^Of course you are[\s\S]*Don't sit down on the couch/); assert.match(last(baby, "nothing works"), /ten minutes/); assert.match(last(baby, "is it colic"), /One baby in five/);
+  assert.match(last(baby, "should i call the doctor"), /not three months old yet/); assert.match(last(baby, "she finally fell asleep"), /You did that/); assert.match(homeSooner("she threw up", [baby]), /No water to a baby under six months/); assert.equal(homeSooner("she threw up", []), "");
+});
+
+// SORE-BACK-1
+test("a sore back: where, from what, the leg, stretches, the doctor, since when", () => {
+  const back = "my back hurts";
+  assert.match(last(back, "from sitting all day"), /Get up every half hour/); assert.match(last(back, "i lifted a couch"), /a muscle is strained/); assert.match(homeSooner("from shoveling snow", [back]), /a muscle is strained/); assert.match(last(back, "lower back"), /does it go down into the leg/); assert.match(last(back, "between my shoulder blades"), /pressure in the chest/);
+  assert.match(last(back, "it goes down my leg"), /sciatica[\s\S]*emergency room/); assert.match(last(back, "down both legs"), /^\*\*Both legs is different/); assert.match(last(back, "what stretches can I do"), /Knee to chest[\s\S]*The cat/); assert.match(last(back, "should I see a doctor"), /\*\*Emergency room, now:\*\*/);
+  assert.match(last(back, "it's been three weeks"), /Make an appointment/); assert.match(last(back, "a year"), /Make an appointment/); assert.match(last(back, "since yesterday"), /still fresh/); assert.match(last(back, "two days"), /still fresh/);
+});
+
+// TRIP-1
+test("a trip: the sum adds up, nothing known is asked again, and a named place stays with her model", () => {
+  const trip = "can you help me plan a trip", warm = "somewhere warm in february", app = ask => parseQuickRequest(ask, new Date(), "", [])?.answer ?? "", after = (...lines) => homeTalk(lines.at(-1), lines.slice(0, -1), app);
+  assert.match(after(trip), /Don't start with the place/); assert.match(after(trip, warm), /South Florida/); assert.match(after("where is it warm in february"), /South Florida/);
+  const sum = after(trip, warm, "two adults and a kid", "we have about 2000 dollars"), all = [...sum.matchAll(/\$([\d,]+)/g)].map(hit => Number(hit[1].replace(",", "")));
+  assert.match(sum, /^\$2,000, all in\. For 5 days and 4 nights[\s\S]*Three tickets/); assert.equal(all[1] + all[3] + all[5] + all[6], 2000);
+  assert.match(after(trip, warm, "we live in ohio"), /^Columbus to Orlando is about 800 miles/); assert.match(after(trip, warm, "from denver"), /^Denver to Phoenix/); assert.match(after(trip, warm, "two adults and a kid", "we live in ohio", "we have about 2000 dollars", "5 days"), /the numbers stand[\s\S]*plan the days/);
+  for (const state of ["ohio", "michigan", "new york", "north carolina", "missouri", "texas", "california", "washington", "west virginia", "iowa", "georgia", "pennsylvania"]) assert.match(after(trip, warm, `we live in ${state}`), / is about [\d,]+ miles/, state);
+  assert.match(after(trip, "4 of us", "a weekend"), /^Then don't fly/); assert.match(after(trip, "when should i book"), /five to six weeks/);
+  for (const line of ["plan a trip to rome", "plan a business trip", "what should i pack for my trip", "remind me to book the trip", "help me plan a trip to italy in march"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+  // The app gives four lines to the other readers and eight to these talks.
+  const said = [trip, warm, "two adults and a kid", "we live in ohio", "we have about 2000 dollars", "5 days", "where should we go"]; assert.match(parseQuickRequest("when should i book", new Date(), said.at(-1), said.slice(-4), [], said)?.answer ?? "", /five to six weeks/);
 });
