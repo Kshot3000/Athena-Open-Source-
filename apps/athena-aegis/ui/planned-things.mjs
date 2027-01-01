@@ -1,0 +1,69 @@
+// PLANNED-3D-1: the small real thing that stands beside an entry of the
+// Calendar and a reminder: a tooth for the dentist, a cake for a birthday. Her
+// words decide, in the six languages of the app. Pure, no DOM.
+// The first line that fits wins. A sad or solemn day gets no picture, and what
+// no line knows gets none either: nothing is better than a wrong one.
+const plan = name => `plan/${name}`;
+const THINGS = [
+  // Nothing cheerful beside these. Faith is the owner's own matter: she draws nothing for it.
+  ["", "funeral\\w*|memorial|burial|cremat\\w*|hospice|cancer|chemo\\w*|oncolog\\w*|onkolog\\w*|divorce|court (?:date|hearing)|in court|cemetery|grave(?:yard)?|died|death|passed away|surgery|biopsy|miscarriage|ashes|funerailles|enterrement|obseques|cimetiere|divorcio|entierro|cementerio|tribunal|cirugia|beerdigung|friedhof|trauerfeier|scheidung|gericht|operation|chirurgie|funerale|cimitero|divorzio|velorio|enterro|cemiterio|church|mass|synagogue|mosque|temple|prayer|bible|christmas|easter|ramadan|yoga|third party"],
+  [plan("tooth"), "dentist\\w*|dental|orthodont\\w*|teeth|tooth|braces|root canal|zahn\\w*|kieferortho\\w*|dentiste|dentaire|dents?|dientes?|dentale|denti|dente|dentes|igiene dentale"],
+  [plan("cake"), "birthdays?|bday|b-day|cake|geburtstag\\w*|cumple\\w*|anniversaire|compleanno|aniversario de|aniversario d[ao]|torta|kuchen|torte"],
+  [plan("rings"), "weddings?|anniversary|(?:wedding|engagement|pick up the|pick up my) rings?|bridal|engagement party|hochzeit\\w*|jahrestag|boda|mariage|noces|matrimonio|nozze|casamento"],
+  ["near/box", "gifts?|presents?|geschenk\\w*|regalos?|cadeaux?|regal[oi]|presentes?"],
+  [plan("party"), "party|parties|bbq|barbecue|celebration|baby shower|housewarming|feier|grillen|fiesta|fete|festa|churrasco"],
+  ["toys/dog", "dogs?|puppy|hund\\w*|gassi|perros?|chiens?|cani|(?:il|col|al) cane|cachorros?|caes"],
+  ["toys/cat", "cats?|kitten|kitty|litter box|katzen?\\w*|gatos?|chats? (?:chez|au)|gatt[oi]"],
+  ["track/medicine", "meds?|medicines?|medication|pills?|vitamins?|antibiotics?|prescriptions?|insulin|pharmacy|tablette\\w*|medikament\\w*|apotheke\\w*|pastillas?|medicinas?|medicamentos?|farmacia|medicaments?|pilules?|pharmacie|pillol[ae]|medicin[ae]|remedios?|comprimidos?"],
+  ["toys/eye", "eye (?:doctor|exam|test|appointment)|optician|optometrist|ophthalmolog\\w*|augenarzt\\w*|optiker|oculista|ophtalmo\\w*|oftalmolog\\w*"],
+  [plan("scissors"), "haircuts?|hair (?:appointment|salon|cut|dresser)|hairdresser|barber\\w*|friseur\\w*|frisor\\w*|haare schneiden|peluquer\\w*|corte de pelo|coiffeu\\w*|parrucchier\\w*|cabeleireir\\w*|cortar o cabelo"],
+  [plan("care"), "doctors?|dr(?=\\.? [a-z])|physician|check-?up|physical(?! therap)|clinic|hospital|vaccin\\w*|flu shot|blood test|dermatolog\\w*|cardiolog\\w*|pediatric\\w*|physical therapy|physio\\w*|vet|arzt\\w*|arztin|hausarzt\\w*|kinderarzt\\w*|impf\\w*|krankenhaus|tierarzt\\w*|medico|medica|doctora?|hospital|vacuna|medecin|docteur|vaccin|veterinair\\w*|dottore|dottoressa|ospedale|vaccino|consulta"],
+  ["shelves/remind-call", "call|ring (?:mom|mum|dad|up|back|the)|phone (?:mom|mum|dad|call|the|back)|telephone|facetime|zoom call|phone call|call back|anrufen|telefonieren|anruf|llamar|llamada|appeler|appel|telephoner|chiamare|telefonare|ligar para|telefonar"],
+  ["toys/airplane", "flights?|fly to|airport|boarding|plane|flug\\w*|fliegen|flughafen|vuelo|aeropuerto|vol (?:a|pour|de|vers)|aeroport|avion|volo|aereo|aeroporto|voo|aviao"],
+  ["toys/train", "train (?:to|from|at|station|ticket|leaves)|the train|subway|zug (?:nach|um)|bahnhof|tren|gare|treno|stazione|trem"],
+  ["toys/car", "car|oil change|mechanic|tires?|car wash|gas station|driving (?:lesson|test)|dmv|(?:das|ins|dem) auto|auto (?:waschen|repair|shop)|au garage|reifen\\w*|werkstatt|tuv|coche|taller|voiture|macchina|gommista|carro|oficina"],
+  [plan("suitcase"), "pack(?:ing)?(?! (?:\\w+ )?(?:lunch|lunches))|suitcase|vacation|holidays?|trip|travel|hotel|passport|visa (?:appointment|application)|urlaub\\w*|reise\\w*|koffer|reisepass|vacaciones|viaje|maleta|pasaporte|vacances|voyage|valise|passeport|vacanz[ae]|viaggio|valigia|passaporto|ferias|viagem|mala"],
+  [plan("toast"), "drinks|happy hour|wine|cocktails?|champagne|beers?|aperitif|aperitivo|apero|umtrunk|copas|degustazione|vinho"],
+  ["shelves/remind-break", "coffee|tea|(?:take a|lunch|screen) break|break time|kaffee\\w*|(?:tee|kuchen) trinken|pause|cafe|descanso|(?:un|du) the|pausa|intervalo"],
+  ["shelves/bakery", "bread|bakery|brot|backerei|(?:comprar|el|del) pan|panaderia|(?:du|le) pain|boulangerie|il pane|comprare pane|panetteria|panificio|pao|padaria"],
+  ["shelves/produce", "groceries|grocery|supermarket|farmers'? market|shopping|einkaufen|einkauf|supermarkt|supermercado|compras?|(?:faire |les )courses|supermarche|marche|spesa|supermercato|mercado"],
+  [plan("plate"), "breakfast|lunch|brunch|dinner|supper|restaurant|cook|cooking|bake|oven|eat|potluck|pizza|book a table|reservation|abendessen|mittagessen|fruhstuck\\w*|essen|kochen|ofen|desayuno|almuerzo|comida|cena|cenar|cocinar|dejeuner|diner|cuisiner|pranzo|colazione|cucinare|almoco|jantar|cozinhar"],
+  [plan("cap"), "graduation|school|class|lessons?|exams?|homework|study|college|university|tutor\\w*|course|parent.?teacher|schule|unterricht|prufung\\w*|hausaufgaben|klausur|kurs|elternabend|escuela|clase|examen|deberes|estudiar|universidad|ecole|cours|devoirs|scuola|lezione|esame|compiti|escola|aula|prova|licao"],
+  ["now/soccer", "soccer|fussball\\w*|futbol|calcio|futebol|foot(?:ing)?"], ["now/basketball", "basketball|baloncesto|basket|pallacanestro|basquete"], ["now/baseball", "baseball|softball|t-?ball|little league|beisbol"], ["now/football", "football|super bowl"],
+  ["track/exercise", "gym|work ?out|exercise|(?:weight|strength) training|weights|crossfit|pilates|personal trainer|fitness\\w*|fitnessstudio|gimnasio|entrenar|entrenamiento|salle de sport|musculation|palestra|allenamento|academia|treino"],
+  ["toys/shoe", "(?:go for a |morning |evening |long |park)run|jog\\w*|marathon|hik(?:e|ing)|walk(?!-)|5k|10k|laufen|joggen|wandern|spaziergang|correr|caminar|paseo|courir|marcher|randonnee|promenade|correre|camminare|passeggiata|escursione|caminhada|caminhar"],
+  [plan("ticket"), "concerts?|theat(?:er|re)|musical|opera|comedy show|festival|museum|tickets?|konzert\\w*|eintrittskarten?|concierto|teatro|entradas|billets?|concerto|biglietti|show|ingressos?"],
+  ["signs/movie", "movies?|cinema|film|kino|pelicula|cine"],
+  ["signs/instruments", "piano|guitar|violin|drums?|choir|band practice|recital|klavier\\w*|gitarre\\w*|chor|guitarra|guitare|chitarra|pianoforte|violao"],
+  [plan("wash"), "laundry|washing machine|dryer|wash (?:the )?(?:clothes|sheets|towels)|wasche|waschen|lavadora|lavar la ropa|lessive|lavatrice|bucato|lavar (?:a )?roupa|roupa"],
+  ["link/bin", "trash|garbage|recycling|rubbish|bins?|mull|altpapier|basura|reciclaje|poubelles?|ordures|spazzatura|immondizia|lixo"],
+  [plan("broom"), "clean(?:ing|er|ers)?|vacuum|tidy|sweep|mop|chores|putzen|aufraumen|staubsaugen|limpiar|limpieza|menage|nettoyer|ranger|pulire|pulizie|limpar|faxina|limpeza"],
+  ["now/flower", "(?:water|repot|plant) (?:the |my |our )?(?:\\w+ )?(?:plants?|flowers?|garden|roses|tomatoes)|plants|garden(?:ing)?|blumen|pflanzen|gart\\w*|plantas|flores|regar|jardin\\w*|plantes|fleurs|arroser|piante|fiori|giardin\\w*|jardim"],
+  ["toys/leaf", "mow|lawn|rake|rasen\\w*|cesped|pelouse|prato|grama"],
+  ["shelves/bill-open", "pay|bills?|rent|mortgage|invoices?|tax(?:es)?|insurance|bezahlen|uberweisen|miete|rechnung\\w*|steuer\\w*|pagar|alquiler|facturas?|impuestos|payer|loyer|factures?|impots|pagare|affitto|bollett[ae]|tasse|aluguel|contas?|boleto"],
+  ["track/money", "bank|budget|payday|savings|atm|sparkasse|banco|banque|banca"],
+  [plan("wrench"), "plumber|electrician|repair\\w*|fix|install\\w*|maintenance|handyman|contractor|inspection|klempner|elektriker|reparier\\w*|reparatur|handwerker|fontanero|electricista|arreglar|plombier|electricien|reparer|idraulico|elettricista|riparare|encanador|eletricista|consertar"],
+  ["shelves/baby", "baby ?sit\\w*|daycare|nappies|diapers|baby|kita|kindergarten|guarderia|creche|asilo|bebe"],
+  ["near/box", "packages?|parcels?|delivery|paket\\w*|lieferung|paquete|colis|livraison|pacco|consegna|encomenda"],
+  ["signs/mail", "e-?mails?|letters?|post office|mail|postamt|brief\\w*|correos?|carta|courrier|lettre|posta|lettera|correio"],
+  [plan("case"), "meetings?|interviews?|work|stand-?up|shift|client|presentation|conference|deadline|office|team|besprechung|arbeit\\w*|vorstellungsgesprach|termin mit|schicht|reunion|entrevista|trabajo|turno|travail|entretien|riunione|colloquio|lavoro|reuniao|trabalho"],
+  ["signs/books", "books?|library|book club|read|buch\\w*|bibliothek|lesen|libros?|biblioteca|leer|livres?|bibliotheque|lire|libr[oi]|leggere|livros?|ler"],
+  ["track/water", "drink (?:some |more )?water|water|wasser trinken|beber agua|boire|bere acqua"],
+  ["track/sleep", "bed|bedtime|sleep|nap|schlafen|dormir|dormire|sonno"],
+  ["toys/key", "keys?|schlussel|llaves|cles|chiavi|chaves"],
+  ["toys/house", "house|apartment|realtor|open house|moving|landlord|wohnung\\w*|umzug|haus|piso|mudanza|casa|appartement|demenagement|maison|appartamento|trasloco|apartamento|mudanca"],
+  ["toys/laptop", "computer|laptop|back ?up|update|password"],
+];
+let lines = null; // Made when the first entry is drawn, not when the app starts.
+const made = () => lines ??= THINGS.map(([thing, words]) => [thing, new RegExp(`(?<![\\p{L}\\d])(?:${words})(?![\\p{L}\\d])`, "u")]);
+const plain = words => String(words ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/g, "ss").replace(/[’‘]/g, "'").toLowerCase();
+
+/** The picture of what is planned, as the page finds it, or "". */
+export function thingFor(words) {
+  const text = plain(words).slice(0, 200), line = text && made().find(([, form]) => form.test(text));
+  return line?.[0] ? `./assets/${line[0]}.webp` : "";
+}
+/** Lays the picture on an entry of a list: its rule reads --thing, and data-thing says there is one. */
+export function showThing(node, words) { const thing = thingFor(words); if (thing) { node.dataset.thing = "true"; node.style.setProperty("--thing", `url("${thing}")`); } return Boolean(thing); }
+/** Every picture a line names, for the test that looks whether each is there. */
+export const plannedThings = () => [...new Set(THINGS.map(([thing]) => thing).filter(Boolean))];

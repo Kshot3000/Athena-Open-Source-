@@ -245,7 +245,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 /* WIRE-3D-1: her and the other program on one cord. assets/link, made by release/abilities/pieces.py. */
 .link-wire {--wire-h:calc(64*var(--a-px));display:flex;align-items:center;max-width:calc(600*var(--a-px));margin:0 0 calc(22*var(--a-px))}
 .link-wire :is(.link-her,.link-there) {flex:none;width:calc(84*var(--a-px));height:calc(84*var(--a-px));box-sizing:border-box;border:1px solid #e9bd6299}
-.link-her {border-radius:50%;background:#10243a url("./assets/goddess/athena-hologram-face.webp") center/cover no-repeat}
+.link-wire .link-her {border:0;border-radius:50%;background:url("./assets/orb-small.webp") center/cover no-repeat}
 .link-wire .link-there {border-radius:calc(20*var(--a-px));background:var(--icon) center/68% no-repeat,linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
 .link-plug,.link-socket {flex:none;width:calc(var(--wire-h)*2);height:var(--wire-h);background:center/100% 100% no-repeat}
 .link-plug {background-image:url("./assets/link/plug.webp");margin-right:calc(var(--wire-h)*-1.19)}

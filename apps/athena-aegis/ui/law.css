@@ -78,7 +78,7 @@ dialog.pulse.law .law-topics button {font-size:var(--a-type-small);padding:0 cal
 }
 
 /* LAW-LOOK-1. What is written (a law, an opinion, a contract, a letter) is ink on paper, so the sheet sets its own
-   colors. What she says herself is on blue enamel, with her face. Everything else stays a plain card. */
+   colors. What she says herself is on blue enamel, with her orb. Everything else stays a plain card. */
 .law {--law-serif:Georgia,"Noto Serif","Times New Roman",serif}
 .law .law-sheet {--a-ink:#1d2740;--a-ink-2:#39435c;--a-ink-3:#566079;--a-light:#1a4fa3;border:1px solid #fff8e6;border-bottom:3px solid #c9b486;border-radius:calc(6*var(--a-px));background:linear-gradient(155deg,#fdf7e8,#f6edda 60%,#ebdfc4);color:var(--a-ink);box-shadow:0 calc(8*var(--a-px)) calc(26*var(--a-px)) #00000066}
 .law-sheet.law-card {padding:calc(28*var(--a-px)) calc(52*var(--a-px)) calc(34*var(--a-px))}
@@ -89,7 +89,7 @@ dialog.pulse.law .law-sheet h3 {padding-bottom:calc(10*var(--a-px));border-botto
 .law mark {border-radius:3px;background:#f1c84ba6;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .law-hers {border-color:#e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);font-size:calc(var(--a-type)*1.06)}
 dialog.pulse.law .law-hers h3 {display:flex;align-items:center;gap:calc(12*var(--a-px))}
-.law-hers h3::before {content:"";flex:none;width:calc(38*var(--a-px));height:calc(38*var(--a-px));border:1px solid var(--a-gold);border-radius:50%;background:#10243a url("./assets/goddess/athena-hologram-face.webp") center/cover no-repeat}
+.law-hers h3::before {content:"";flex:none;width:calc(38*var(--a-px));height:calc(38*var(--a-px));border-radius:50%;background:url("./assets/orb-small.webp") center/cover no-repeat}
 /* The letter: the same words lie under the field, and only their gaps show. */
 .law-letter-sheet {display:grid;position:relative;box-sizing:border-box;grid-area:sheet;min-height:calc(700*var(--a-px))}
 .law-letter-sheet>* {box-sizing:border-box;margin:0;padding:calc(40*var(--a-px)) calc(46*var(--a-px));border:0;font:400 var(--a-type)/1.6 var(--law-serif);letter-spacing:normal;word-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;text-align:left}

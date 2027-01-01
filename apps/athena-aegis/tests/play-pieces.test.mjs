@@ -131,11 +131,17 @@ test("BOARD-3D-1: a lesson stands on its board, its answers on glass, and a fini
   assert.match(css, /data-contrast=more\] \.lessons-board \{[^}]*border-image:none/, "white words on black, no picture under them");
 });
 test("STAGE-3D-1: Studio hangs a picture in a frame, runs a film between curtains, and shows a thing for each kind of work", async () => {
-  const css = read("ui/studio.css") + read("ui/movie.css"), view = read("ui/studio-view.mjs"), pieces = read("release/abilities/pieces.py"), { KINDS } = await import("../ui/studio-source.mjs"), there = readdirSync(at("ui/assets/make")).map(file => file.replace(".webp", ""));
-  assert.deepEqual(there.sort(), ["curtain", "film", "frame", "reel", "scene", "sheet", "slides"]);
+  const css = read("ui/studio.css") + read("ui/movie.css") + read("ui/photos.css"), view = read("ui/studio-view.mjs"), pieces = read("release/abilities/pieces.py"), { KINDS } = await import("../ui/studio-source.mjs"), there = readdirSync(at("ui/assets/make")).map(file => file.replace(".webp", ""));
+  assert.deepEqual(there.sort(), ["curtain", "film", "frame", "lamp", "reel", "scene", "sheet", "slides"]);
   for (const name of there) { assert.match(pieces, new RegExp(`\\ndef make_${name}\\(`), name); assert.ok(css.includes(`./assets/make/${name}.webp`), name); assert.ok(statSync(at(`ui/assets/make/${name}.webp`)).size < 22_000, name); }
   for (const kind of Object.keys(KINDS)) if (kind !== "document") assert.ok(css.includes(`.pulse-story[data-kind=${kind}] {--thing:url(`), kind); assert.match(view, /open\.dataset\.kind = w\.kind/);
   assert.match(css, /prefers-reduced-motion:reduce\) \{\.studio-canvas\[data-fresh\]::before/, "the curtains stand still when motion is off");
+});
+test("GALLERY-3D-1: a photo hangs in the carved frame under its lamp, and stands without them while something is done with it", () => {
+  const css = read("ui/photos.css"), looking = ".photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage";
+  assert.ok(css.includes(`${looking} canvas {box-sizing:content-box;`) && /border-image:url\("\.\/assets\/make\/frame\.webp"\)/.test(css));
+  for (const line of css.split("\n")) if (/lamp\.webp|make\/frame\.webp"\) 160\/calc\(var\(--hung\)/.test(line)) assert.ok(line.includes(":not([data-cut],[data-hide],[data-fix],[data-text])"), "places on the photo are counted from its edge");
+  assert.match(css, /@supports \(width:anchor-size\(width\)\)/, "an older phone shows the frame alone");
 });
 test("REEL-3D-1: in Edit videos the clips lie on a film between two reels, which wind it on while it is made", () => {
   const css = read("ui/movie.css"), view = read("ui/movie-view.mjs"), page = read("ui/index.html"), movie = page.slice(page.indexOf('<dialog id="movie"'), page.indexOf("</dialog>", page.indexOf('<dialog id="movie"')));
