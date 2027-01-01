@@ -1,13 +1,18 @@
-// CALM-HOME-1: Olympus at night, behind the main screen, alive (owner,
-// 2026-12-23: "the pc can handle extreme graphics"). The same picture as
-// before, but with depth: near and far slide apart as the pointer moves, the
-// water runs, the fires flicker, mist drifts between the hills, and the orb's
-// own light falls on all of it.
+// OLYMPUS-3D-1 (first CALM-HOME-1): Olympus behind the main screen, alive (owner,
+// 2026-12-23: "the pc can handle extreme graphics"; 2026-12-31: "make Athena so
+// insanely visually appealing everyone will want to try the app").
 //
-// olympus-depth.webp says what is near, what is water and what is fire
-// (release/derive_olympus_depth.py). Without WebGL 2 the still picture in
-// olympus.css stays. Nothing here moves behind words: olympus.mjs stops
-// drawing while a conversation or a page is open.
+// A real landscape, built and lit in three dimensions (release/olympus/): the
+// crag with the temple, a second rock, snow mountains, a sea of clouds. Here
+// the layers are put together again for every picture, each with its own light:
+// near and far slide apart as the pointer moves, water falls, every hearth
+// flickers, the clouds drift, and the orb's own light lies on all of it.
+//
+// olympus-lights.webp holds eight maps side by side: what fire lights, what the
+// orb lights, where water falls, the spray round it; how high and how far each
+// dot is, and for the water how far across and how far down.
+// Without WebGL 2 the still picture in olympus.css stays. Nothing here moves
+// behind words: olympus.mjs stops drawing while a conversation or a page is open.
 
 import { burning, kindle } from "./kindle.mjs";
 import { ORB, grainSoon } from "./light-orb.mjs";
@@ -17,14 +22,14 @@ const VERTEX = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const FRAGMENT = `#version 300 es
 precision highp float;
-out vec4 paint;uniform sampler2D picture,depth,grain,lunar;
+out vec4 paint;uniform sampler2D picture,lights,grain,lunar,farther,rock2,sea;
 uniform vec2 size,look;uniform vec3 orb,tint;uniform float time,energy,shown;
 // The hour (sky-hour.mjs): the light low in the sky and where along it the Sun is, the air above, the stars.
 uniform vec4 dusk;uniform vec3 blush,high;uniform float starry;
 // SKIES-1: how much of the northern lights and of the Milky Way there is.
 uniform vec2 rare;
 // The Moon: its middle, half its width, how much of it shows; how it is turned, and where its light comes from.
-uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
+uniform float falling,wake,aside;uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 // Soft banks of mist: two sheets of noise that slide over each other.
 float bank(vec2 at,float wide,float speed){
@@ -69,70 +74,142 @@ void moonlight(vec2 at,inout vec3 c){
  float light=smoothstep(-.02,.15,dot(n,sunward.xyz));
  vec3 ball=c*(1.-.35*light)+vec3(.010,.014,.024)*(1.-light)+pow(skin,vec3(1.35))*vec3(1.80,1.78,1.71)*light;
  c=mix(c,ball,(1.-smoothstep(1.-1.1/moon.z,1.+1.1/moon.z,far))*moon.w);}
+// OLYMPUS-3D-1: where the camera stands. All of it in heights of the picture, which is two wide: the
+// horizon lies at .72, the lens is 1.978 long, and she looks from 28 metres above the clouds.
+const float SEA=.72,LENS=1.978;const vec4 CLOUD=vec4(0.,.64,2.,1.);
+// The sea of clouds was worked out once as real vapour (release/olympus/clouds.py): how the Moon lights it, and beside
+// that how a lamp over its middle would. Here it drifts: two readings of it take turns, each carried along a
+// little way and let go while the other shows, so it flows without end and never jumps.
+vec4 vapour(vec2 v){return texture(sea,v)*step(0.,v.y);}
+vec4 clouds(vec2 p,vec2 lampAt,float beat){
+ float deep=max(0.,p.y-SEA);if(p.y<SEA-.04)return vec4(0.);
+ vec2 v=(p-CLOUD.xy)/(CLOUD.zw-CLOUD.xy);
+ // Near clouds pass faster than far ones, as they do outside, and swell slowly.
+ float go=.006+deep*.115,beat_=time*.022,one=fract(beat_),two=fract(beat_+.5),mix_=abs(one*2.-1.);
+ vec2 roll=(vec2(texture(grain,vec2(p.x*.9,p.y*2.2)+time*.0010).r,texture(grain,vec2(p.x*.8+.4,p.y*2.)-time*.0008).g)-.5)*vec2(.010,.030)*min(1.,deep*9.);
+ v+=roll+look*vec2(.004+deep*.10,.002+deep*.05);
+ vec4 a=mix(vapour(v+vec2((one-.5)*go,0.)),vapour(v+vec2((two-.5)*go,0.)+vec2(.0,0.)),mix_);
+ vec3 lit=a.rgb*a.rgb;
+ float shape=dot(lit,vec3(.3,.5,.2));
+ // The orb over it: a pool of its light, brightest under it.
+ vec2 off=vec2(p.x-lampAt.x,(p.y-.90)*2.1);float pool=1./(1.+dot(off,off)*9.);
+ float along=(p.x-2.+size.x/size.y*(1.-dusk.w))*size.y/size.x/.34;
+ vec3 c=lit*vec3(.200,.315,.560)+vec3(.0015,.006,.020)+tint*pool*(.03+shape*1.5)*(.36+.34*beat)
+  +(dusk.rgb*2.1+blush*1.2+high)*(.03+shape*.9)*(.35+.65*exp(-along*along))+vec3(.02,.42,.26)*rare.x*(.04+shape*.5);
+ c=sqrt(c/(1.+c*.6));
+ // It melts into the air of the horizon.
+ c=mix(c,vec3(.070,.165,.310)+dusk.rgb*.30+blush*.35,.80*exp(-deep*16.));
+ return vec4(c,a.a);}
+vec4 card(sampler2D from,vec2 p,vec4 box){vec2 v=(p-box.xy)/(box.zw-box.xy);vec4 c=texture(from,v);c.a*=step(0.,v.x)*step(0.,v.y)*step(v.x,1.)*step(v.y,1.);return c;}
+vec3 dim(vec3 l){l=l/(1.+l*.55);return sqrt(l);}
+const vec4 FAR=vec4(0.,.12,2.,.80),ROCK=vec4(.58,.50,1.02,.82),CRAG=vec4(1.10,.28,2.,1.);
+vec4 part(vec2 v,vec2 cell){v=clamp(v,vec2(.002),vec2(.998));return texture(lights,(v+cell)/vec2(4.,2.));}
+// Falling water: across its bed 0 to 1, down in metres from its lip. It springs from a cleft, spreads as it falls,
+// and what is in it falls faster the deeper it is, as real water does.
+vec3 torrent(vec3 stone,float across,float down,float bed,float spray,float beat){
+ float since=sqrt(down*.204+.02),x=across-.5+(texture(grain,vec2(across*.6,down*.011)).r-.5)*.16;
+ float open_=.12+.36*smoothstep(0.,26.,down),ragged=(texture(grain,vec2(across*2.6,since*.34-time*.10)).g-.5)*.16;
+ float veil=1.-smoothstep(open_*.55,open_,abs(x+.05)+ragged),thin=1.-smoothstep(.012,.05,abs(x-.33+ragged*.35)-.012*since);
+ float strand=texture(grain,vec2(x*2.7,since*.42-time*.17)).r*.55+texture(grain,vec2(x*7.1+.3,since*.80-time*.31)).g*.45;
+ float bead=texture(grain,vec2(x*15.,since*1.9-time*.62)).b;
+ float body=clamp(max(veil,thin*.7)*smoothstep(.0,1.6,down)*(.30+1.25*smoothstep(.30,.72,strand)),0.,1.)*bed;
+ vec3 lamp=vec3(.24,.44,.78)+tint*(.10+.12*beat)+(dusk.rgb*1.4+blush+high)*.8;
+ vec3 white=lamp*(.16+.85*smoothstep(.38,.80,strand)+.55*smoothstep(.58,.86,bead));
+ // Where it lands it stands in the air as mist.
+ float smoke=spray*(.35+.65*texture(grain,vec2(across*.35+time*.004,down*.012-time*.012)).r)*smoothstep(6.,34.,down);
+ return mix(stone,white,body*.94)+lamp*smoke*.20;}
 void main(){
  vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y),unit=at/size.y,mid=orb.xy;
- // The night itself, brightest round the orb.
+ float wide=max(1.,size.x/size.y*.5);
+ vec2 p=vec2(2.-(size.x-at.x)/(size.y*wide),1.-(size.y-at.y)/(size.y*wide)),reachTo=(mid-at)/size.y,lampAt=vec2(2.-(size.x-mid.x)/(size.y*wide),1.-(size.y-mid.y)/(size.y*wide));
+ p.x-=aside;lampAt.x-=aside;
+ // WORLD-WAKES-1: when she opens, the light of the orb runs out over a dark world and wakes it.
+ float reach=length(reachTo),front=.10+.30*wake+.14*wake*wake;
+ // The night itself, brightest round the orb and along the horizon.
  float away=length((at-mid)*vec2(1.,1.12))/size.y;
- vec3 c=mix(vec3(.040,.118,.262),vec3(.026,.076,.180),smoothstep(0.,.62,away));
- c=mix(c,vec3(.016,.036,.080),smoothstep(.42,1.15,away));
- float above=1.-smoothstep(.30,.95,unit.y);
- vec2 far=at-look*size.y*.006;
- // No star shines through the dark side of the Moon.
- c+=vec3(.75,.90,1.)*(stars(far,size.y*.031)+.6*stars(far+91.,size.y*.018))*above*.62*starry*(1.-moon.w*(1.-smoothstep(.96,1.02,length(at-moon.xy)/moon.z)));
- c+=vec3(.05,.13,.25)*bank(unit-look*.012,.23,.0022)*.50*(1.-.5*above);
- float wide=min(size.x*.44,size.y*.68);
+ vec3 c=mix(vec3(.040,.118,.262),vec3(.024,.070,.170),smoothstep(0.,.62,away));
+ c=mix(c,vec3(.013,.030,.072),smoothstep(.40,1.10,away));
+ float above=1.-smoothstep(.30,.78,p.y),rise=exp(-max(0.,SEA-p.y)*5.2);
+ c+=vec3(.018,.060,.115)*rise;
+ vec2 far=at-look*size.y*.004;
+ float clear=1.-moon.w*(1.-smoothstep(.96,1.02,length(at-moon.xy)/moon.z));
+ c+=(vec3(.75,.90,1.)*(stars(far,size.y*.031)+.6*stars(far+91.,size.y*.018))*.72+vec3(.62,.76,1.)*stars(far+17.,size.y*.0085)*.34)*above*starry*clear;
  // The light of the hour, along the horizon behind the temple, and in the clouds over it.
- float up=(size.y-wide*.76-at.y)/size.y,along=(at.x-dusk.w*size.x)/(size.x*.34);
+ float up=.575-p.y,along=(at.x-dusk.w*size.x)/(size.x*.34);
  float side=exp(-along*along),glow=exp(-max(up,0.)*8.)*exp(min(up,0.)*6.)*(.07+.93*side);
  float cloud=bank(unit*vec2(.8,1.9)+vec2(.2,.0)-look*.012,.34,.0030),over=exp(-pow((up-.13)/(.17+.05*cloud),2.))*(.16+.84*side);
- vec3 hour=dusk.rgb*glow*(.72+.40*cloud)+blush*over*(.50+.80*cloud);
+ vec3 hour=dusk.rgb*glow*(1.02+.55*cloud)+blush*over*(.50+.80*cloud);
  // It takes the place of the blue instead of lying on it, or gold on blue turns to mud.
  c=c*(1.-.85*clamp(max(hour.r,hour.b)*1.35,0.,1.))+hour+high*above;
- // Neither reaches down to the hill, and neither stands on the Moon.
  if(rare.x+rare.y>.004){
-  float clear=1.-moon.w*(1.-smoothstep(.96,1.02,length(at-moon.xy)/moon.z)),lift=1.-smoothstep(.52,.80,unit.y);
   if(rare.x>.002)c+=aurora(unit-look*.010)*rare.x*clear*(1.-smoothstep(.60,.86,unit.y));
-  if(rare.y>.002)c+=river(unit-look*.006,far)*rare.y*clear*lift;}
+  if(rare.y>.002)c+=river(unit-look*.006,far)*rare.y*clear*(1.-smoothstep(.52,.80,unit.y));}
+ // Now and then a falling star, high up and gone within a second.
+ if(falling>0.){float turn=floor(time/43.),run=fract(time/43.)*43./1.15;if(run<1.){
+  vec2 way=normalize(vec2(-.86,.30+.25*hash(vec2(turn,3.)))),from=vec2(size.x/size.y*(.35+.6*hash(vec2(turn,7.))),.03+.13*hash(vec2(turn,11.)))+way*run*.42,d=unit-from;
+  float back=-dot(d,way),off=abs(dot(d,vec2(-way.y,way.x)))*size.y;
+  c+=vec3(.75,.90,1.)*step(0.,back)*exp(-back*15.)*exp(-off*off*.55)*sin(run*3.1416)*.62*starry*clear;}}
  if(moon.w>.004)moonlight(at,c);
- // The hill. Each dot is looked up where it would be, seen from the side.
- vec2 uv=vec2((at.x-(size.x-wide))/wide,1.-(size.y-at.y)/(wide*1.5));
- vec2 slide=look*vec2(.020,.010),v=uv;
- float near=0.;
- for(int i=0;i<4;i++){near=texture(depth,v).r;v=uv-slide*(near-.35);}
- vec4 kind=texture(depth,v);
- // Water: the light in it falls, faster where it is steep.
- float fall=texture(grain,vec2(v.x*7.,v.y*.9-time*.115)).b,fine=texture(grain,vec2(v.x*19.,v.y*2.1-time*.27)).r;
- vec2 ripple_=vec2((fine-.5)*.006,(fall-.5)*.018)*kind.g;
- vec3 hill=texture(picture,v+ripple_).rgb;
- hill*=1.+kind.g*(fall*1.5+fine*.9-1.05);
- hill+=vec3(.25,.75,1.)*kind.g*pow(fall*.6+fine*.55,5.)*1.1;
- // Fire: every hearth on its own.
- float flame=.72+.38*texture(grain,vec2(floor(v.x*16.)*.13,time*.31)).g+.22*texture(grain,vec2(v.x*2.,time*.9)).b;
- hill=mix(hill,hill*flame*1.25+vec3(.10,.045,.0)*flame,kind.b);
- // Green light from above lies on the stone.
- hill+=hill*vec3(.02,.42,.26)*rare.x*(1.-smoothstep(.30,.75,uv.y));
- // The orb is a lamp: its light reaches the stone that faces it.
- vec2 to=(mid-at)/size.y;float reach=length(to);
- hill+=hill*tint*(.55+energy*1.3)*exp(-reach*1.9)*1.25;
- hill*=.80;
- // Its own sky lets the real one through, and the temple takes the colour of the hour. The rock under it, where words stand, stays dark.
- float air=1.-smoothstep(.06,.30,near);
- hill+=(hill*1.2+.06)*dusk.rgb*(1.-air)*smoothstep(.645,.60,uv.y);
- hill=mix(hill,max(hill*.55,c),air);
- float edge=smoothstep(.0,.50,uv.x)*smoothstep(.30,.62,uv.y)*step(0.,uv.y);
- // Mist in front of the far hill and behind the arches, and more at the foot.
- float deep=bank(unit+vec2(0.,.3)-look*.02,.55,.0065),low=bank(unit*vec2(1.,1.5)-look*.05,.42,.0110);
- vec3 fog=mix(vec3(.085,.200,.345),tint*.42,.22+.30*exp(-reach*2.2))+blush*.40*side;
- hill=mix(hill,fog,deep*.50*(1.-smoothstep(.45,.9,near))*smoothstep(.42,.75,uv.y));
- c=mix(c,hill,edge*shown);
- float foot=smoothstep(.62,1.02,unit.y);
- c=mix(c,fog*.95,low*foot*.50);
- c=mix(c,vec3(.018,.040,.086),smoothstep(.86,1.04,unit.y)*.72);
+ vec3 open_=c;
+ float beat=energy;
+ // The snow mountains, blue with distance. The air in front of them has the colour of the sky behind.
+ vec4 m=card(farther,p+look*vec2(.0016,.0010),FAR);
+ vec3 snow=m.rgb*m.rgb*(vec3(.68)+dusk.rgb*.9+blush*1.1+vec3(.02,.55,.32)*rare.x);
+ float air=.46+.50*smoothstep(.30,SEA-.03,p.y);
+ c=mix(c,mix(dim(snow),open_*.80+vec3(.016,.056,.112)*(.7+.9*smoothstep(.45,SEA,p.y))+hour*.25,air),m.a*shown);
+ vec4 mist=clouds(p,lampAt,beat);
+ // The second holy rock stands in the clouds 1100 metres away.
+ vec2 pr=p+look*vec2(.0043,.0029);vec4 r=card(rock2,pr,ROCK);
+ float foot=smoothstep(.782,.748,pr.y+(texture(grain,vec2(pr.x*1.7+time*.0016,pr.y*2.)).r-.5)*.035);
+ vec3 stone=mix(dim(r.rgb*r.rgb*(vec3(.80)+dusk.rgb*.7+blush)),open_*.75+vec3(.012,.040,.080),.42);
+ c=mix(c,mist.rgb,mist.a);
+ c=mix(c,stone,r.a*foot*shown);
+ // Olympus. Each dot is looked up where it would be, seen from the side.
+ vec2 span=CRAG.zw-CRAG.xy,v=(p-CRAG.xy)/span,slide=look*vec2(2.4,1.6)*LENS/span;float metres=300.;vec2 s=v;
+ for(int i=0;i<3;i++){metres=(part(s,vec2(1.,1.)).r+.6)*250.;s=v+slide/metres;}
+ vec4 hill=texture(picture,s);hill.a*=step(0.,s.x)*step(0.,s.y)*step(s.x,1.)*step(s.y,1.)*shown;
+ if(hill.a>.004){
+  float fire=part(s,vec2(0.)).r,face_=part(s,vec2(1.,0.)).r,tall=(part(s,vec2(0.,1.)).r-.25)*60.;
+  vec3 light=hill.rgb*hill.rgb*(vec3(.50,.58,.74)+dusk.rgb*2.6*side+blush*1.6*side+high+vec3(.05,.75,.45)*rare.x);
+  // Fire: every hearth on its own.
+  float flame=.80+.34*texture(grain,vec2(floor(s.x*34.)*.13,time*.21)).g+.16*texture(grain,vec2(s.x*2.,time*.6)).b;
+  // Each hearth is lit when that light has passed it, and flares up first.
+  if(wake<5.){float lit=front-reach-.16-.22*hash(vec2(floor(s.x*34.),5.));flame*=smoothstep(0.,.10,lit)*(1.+1.1*exp(-max(lit,0.)*6.));}
+  light+=fire*fire*vec3(3.1,1.22,.26)*flame;
+  // The orb is a lamp: this is its own light on the stone, drawn by itself, so it is as bright as she is.
+  light+=face_*face_*tint*(.10+beat*.34)*1.05;
+  float bed=part(s,vec2(2.,0.)).r,spray=part(s,vec2(3.,0.)).r;
+  if(spray>.01)light=torrent(light,part(s,vec2(2.,1.)).r,part(s,vec2(3.,1.)).r*60.,bed,spray,beat);
+  vec3 solid=dim(light);
+  solid=mix(solid,open_*.7+vec3(.012,.036,.075),.10+.16*smoothstep(290.,400.,metres));
+  // Its foot stands in the clouds, which climb and sink along it.
+  float lap=texture(grain,vec2(p.x*1.1+time*.0021,p.y*.7+metres*.004)).r*13.+texture(grain,vec2(p.x*3.7-time*.0030,p.y*2.6)).g*7.-9.;
+  float dry=smoothstep(-1.,8.,tall-lap);
+  vec3 veil=mix(open_*.8+vec3(.02,.06,.12),mist.rgb,mist.a);
+  c=mix(c,mix(veil,solid,dry),hill.a);}
+ // A breath of mist in front of everything, and the dark the Ask bar lies on.
+ float low=bank(unit*vec2(1.,1.5)-look*.05,.42,.0080);
+ c=mix(c,vec3(.050,.125,.225)+tint*.05,low*smoothstep(.74,1.02,unit.y)*.30);
+ c=mix(c,vec3(.018,.040,.086),smoothstep(.84,1.03,unit.y)*.62);
+ if(wake<5.){
+  float seen=smoothstep(front,front-.40,reach);
+  c=mix(c*vec3(.17,.20,.27),c,max(seen,smoothstep(3.6,5.,wake)))+tint*exp(-pow((reach-front+.05)*8.,2.))*.17*exp(-wake*.75);}
  // The glow the orb leaves in the air.
  c+=tint*exp(-max(0.,reach-orb.z*.5/size.y)*5.2)*(.050+.055*energy);
  c+=(hash(gl_FragCoord.xy+fract(time))-.5)/170.;
  paint=vec4(c,1.);
 }`;
+
+/** Seconds after which the orb's first light has reached everything (WORLD-WAKES-1). */
+export const AWAKE = 5;
+/**
+ * How far that light has run after `passed` seconds more. `brought` is the share of her brain that is here, or null
+ * when all of it is: until then the edges of the world wait in the dark. Nobody sees it: then it is there at once.
+ */
+export function runOut(lit, passed, { brought = null, seen = true } = {}) {
+  const end = brought === null ? AWAKE : 1.2 + .8 * Math.max(0, Math.min(1, brought));
+  return seen ? lit + Math.max(-1.5 * passed, Math.min(passed, end - lit)) : end;
+}
 
 const load = src => new Promise((done, fail) => {
   const image = new Image();
@@ -156,8 +233,8 @@ export function createNight(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
   };
-  const ready = Promise.all([load("./assets/olympus/olympus-night.webp"), load("./assets/olympus/olympus-depth.webp"), load("./vendor/planets/moon.webp"), grainSoon(), burning(gl, [program])]).then(([picture, depth, moon, grain]) => {
-    for (const [unit, image] of [picture, depth].entries())
+  const ready = Promise.all([load("./assets/olympus/olympus-crag.webp"), load("./assets/olympus/olympus-lights.webp"), load("./assets/olympus/olympus-far.webp"), load("./assets/olympus/olympus-rock.webp"), load("./assets/olympus/olympus-sea.webp"), load("./vendor/planets/moon.webp"), grainSoon(), burning(gl, [program])]).then(([crag, lights, far, rock, sea, moon, grain]) => {
+    for (const [unit, image] of [[0, crag], [1, lights], [4, far], [5, rock], [6, sea]])
       fill(unit, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image));
     fill(2, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ORB.grain, ORB.grain, 0, gl.RGBA, gl.UNSIGNED_BYTE, grain));
     fill(3, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, moon));
@@ -166,8 +243,8 @@ export function createNight(canvas) {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(program);
-    ["picture", "depth", "grain", "lunar"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
-    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "moon", "face", "sunward"].map(name => [name, gl.getUniformLocation(program, name)]));
+    ["picture", "lights", "grain", "lunar", "farther", "rock2", "sea"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
+    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "moon", "face", "sunward", "falling", "wake", "aside"].map(name => [name, gl.getUniformLocation(program, name)]));
   }).catch(() => { lost = true; canvas.hidden = true; });
   return {
     canvas,
@@ -176,8 +253,9 @@ export function createNight(canvas) {
     /**
      * `orb` is its middle and width in the same units as `width` and `height`.
      * `sky` is the hour (sky-hour.mjs) and `moon` where the Moon stands: x, y, radius, shown.
+     * `wake` is how long ago the orb began to light the world, `aside` how far the mountain steps to the right, in heights of the picture.
      */
-    draw({ width, height, orb, look, seconds, tint, level, sharpness = 1, shown = 1, sky = PLAIN, moon = null }) {
+    draw({ width, height, orb, look, seconds, tint, level, sharpness = 1, shown = 1, sky = PLAIN, moon = null, moving = false, wake = AWAKE, aside = 0 }) {
       if (lost || !tell || !width || !height) return false;
       const scale = sharpness, wide = Math.round(width * scale), high = Math.round(height * scale);
       if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; }
@@ -193,6 +271,9 @@ export function createNight(canvas) {
       gl.uniform3f(tell.blush, ...sky.blush);
       gl.uniform3f(tell.high, ...sky.high);
       gl.uniform1f(tell.starry, sky.stars);
+      gl.uniform1f(tell.falling, moving ? 1 : 0);
+      gl.uniform1f(tell.wake, wake);
+      gl.uniform1f(tell.aside, aside);
       gl.uniform2f(tell.rare, sky.aurora ?? 0, sky.river ?? 0);
       const there = moon && sky.face ? moon.shown * sky.moon : 0;
       gl.uniform4f(tell.moon, (moon?.x ?? 0) * scale, (moon?.y ?? 0) * scale, Math.max(1, (moon?.radius ?? 1) * scale), there);

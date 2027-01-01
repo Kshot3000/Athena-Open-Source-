@@ -38,8 +38,8 @@ first: before adding something to the main screen, take something away.**
 - **Explore**: search, one large picture, then every ability as a card. The
   large one changes each time the page opens; `FIRST` in `ui/groups.mjs` names
   them, their pictures (1600 by 520) are in `ui/assets/abilities/wide/`.
-- **Behind: Olympus at night** (`ui/night.mjs`): a still painting given depth,
-  mist, water and stars. It is dim and still behind words.
+- **Behind: Olympus at night** (`ui/night.mjs`): a real landscape in layers over
+  a sea of clouds, see "The mountain is real". It is dim and still behind words.
 - **Below: one Ask bar** with "+" (photos, text, skills, folders). Approvals,
   Aegis and faults appear on one card right above it, and nowhere else.
 - **A conversation** takes the middle. A new question goes to the top and stays
@@ -719,6 +719,19 @@ orb. Every star can be pressed from the first moment; leaving the home screen
 ends it. With less motion and on a phone it is not shown. Coming home later, the
 stars follow each other softly from the top down.
 
+## The orb wakes the world (WORLD-WAKES-1)
+
+Under the stars the whole world wakes the same way: it lies in the dark, then the
+light of the orb runs out over it, over the clouds, the mountains, the temple.
+Each hearth is lit when that light has passed it, and flares up first. `waking`
+in `ui/olympus.mjs` counts how far it has come, `wake` in `ui/night.mjs` draws it, and after five seconds it costs nothing any more. It
+comes once for each start, on the home screen, on a PC; not with less motion or
+light graphics. Whoever leaves the home screen meanwhile finds it awake.
+
+On a new PC the edges of the world stay in the dark until her brain is there
+(`runOut` in `ui/night.mjs`): the light comes nearer with the download, and when
+she wakes, the rest of the world wakes with her.
+
 ## Flying into a star (FLIGHT-1)
 
 On a PC a full-screen view does not just appear: the star that was pressed comes
@@ -842,6 +855,39 @@ in a small box in her colours.
 - It stands under its thing, above it at the bottom of the window, by the
   pointer over a large area, and never leaves the window.
 
+## The mountain is real (OLYMPUS-3D-1)
+
+Behind the home screen stood a small cut-out of her painting, four times
+enlarged. Now it is a landscape built for it in three dimensions: the crag with
+the temple, its waterfall and lower halls, a second rock with a round temple,
+snow mountains and a sea of clouds.
+
+- `release/olympus/` builds it from nothing but code (Blender as a Python
+  package, about half an hour): `mountain.py`, `clouds.py`, `pack.py`. How to
+  run them stands at the top of `mountain.py`. No picture of anyone else is in it.
+- Every layer is worked out once for each light: Moon, fire, orb, water. So
+  `ui/night.mjs` can flicker each hearth, let the water fall, lay the orb's own
+  light and the colours of the hour on the stone, and move near and far apart
+  as the pointer moves, from the real distance of each dot.
+- The clouds are real vapour, worked out once. Two readings of them take turns,
+  so they drift without end and never jump.
+- `release/olympus/still.mjs` draws the still pictures with the same code:
+  `olympus-still.webp` for the PC's first moment and a PC without WebGL 2,
+  `olympus-night.webp` upright for the phone and faintly behind many pages. Run
+  it again after any change to the look of the night, and
+  `node tests/skies-browser.mjs <folder> pictures` for the small pictures of the skies.
+- In a window too small for her column the mountain steps aside, so the greeting
+  never lies on the bright pillars. Names of stars and the greeting have a soft
+  breath of night behind them. Measure contrast again after any change
+  (`tests/faintest.mjs`): 4.5 or more at every hour and sky.
+
+## A card answers the pointer (CARD-LIGHT-1)
+
+On a PC the card under the pointer is lit from where the pointer is, its edge
+shines there, and its picture moves a little against it, as if it stood behind
+glass (`ui/card-light.mjs`, looks in `ui/olympus.css`). It happens only while
+the pointer moves over a card, so a page at rest costs nothing.
+
 ## The sky follows the owner's day (SKY-HOUR-1)
 
 Olympus stays a night scene, but its sky is the owner's real one. The first
@@ -863,9 +909,8 @@ it always did. Tonight's Moon stands in the free sky above Athena.
 - The Moon can be pressed (`.oly-moon`): Night sky opens with the Moon close
   up. Its hint says the phase.
 - Every word on the home screen keeps a contrast of 4.5 or more at every hour.
-  `tests/sky-hour-browser.mjs` measures it on the screen. The rock under the
-  temple stays dark for that reason. Measure again after any change to the
-  colours in `LOW` and `BLUSH`.
+  `tests/sky-hour-browser.mjs` measures it on the screen. Measure again after
+  any change to the colours in `LOW` and `BLUSH`.
 - With light graphics or without motion the sky is one still picture that is
   drawn again each minute. On a phone the sky stays the still night.
 
