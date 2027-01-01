@@ -20,7 +20,7 @@ import { stems } from "./list-words.mjs";
 import { reminderQuestion, toYou } from "./remind-ask.mjs";
 import { newWords } from "./reminder-mend.mjs";
 import { DAY, SPAN, atHour, isClock, isDay, isWhole, parseClock, resolveTime, spanMs } from "./reminder-times.mjs";
-import { OTHER_ALARM, REMINDER_LIMITS, dueLabel, dueThen, isKind, newId, timeLeft } from "./athena-reminders.mjs";
+import { OTHER_ALARM, REMINDER_LIMITS, dueLabel, dueThen, isKind, whichTimer, newId, timeLeft } from "./athena-reminders.mjs";
 
 const MINUTE = 60_000;
 /** How long "snooze" and "later" are, when nobody says. */
@@ -319,7 +319,7 @@ export function planMove(reminders, command, now, lately = null) {
   function ask(list) { return `Which one: ${list.slice(0, 5).map(r => named(r, now)).join("; or ")}?`; }
   if (rows.length > 1 && !fromTold && !command.all && (command.choice !== "all" || command.action === "reword") && !(command.it && lately?.ids?.length > 1 && lately.kind !== "listed")) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
   if (command.action === "ask_when") return no("when", `To when? It is set for ${dueLabel(new Date(rows[0].due), now)}.`, { kind: "when", ids: [rows[0].id] });
-  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: command.done ? doneWords(rows, now) : rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${r.paused ? "paused" : dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : isKind(rows[0], "timer") ? `Cancelled: ${rows[0].text}.` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
+  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: command.done ? doneWords(rows, now) : rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${r.paused ? "paused" : dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : isKind(rows[0], "timer") ? `Cancelled: ${rows[0].text}${whichTimer(rows[0], reminders, now)}.` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
   if (command.action === "reword") return reworded(reminders, rows[0], command, now);
   if (command.action === "pause" || command.action === "resume") {
     const stop = command.action === "pause", ids = rows.map(r => r.id), changed = rows.map(r => {

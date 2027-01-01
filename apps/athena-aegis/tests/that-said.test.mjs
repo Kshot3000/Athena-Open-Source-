@@ -58,3 +58,10 @@ test("dates with a name before them, an age, a clock, a timer with a break, and 
   assert.deepEqual(timersApart("set a timer for 25 minutes then a 5 minute break"), ["set a timer for 25 minutes", "set a timer for 30 minutes for the end of the break"]); assert.equal(timersApart("set a timer for 10 minutes"), null);
   for (const [text, title] of [["make a no smoking sign", "No smoking"], ["make a beware of dog sign", "Beware of dog"], ["make a please take your shoes off sign", "Please take your shoes off"]]) assert.equal(parsePosterRequest(text)?.texts.title, title, text);
 });
+
+test("a pill taken after its reminder, and a chore that waits for tomorrow", () => {
+  assert.equal(whole("remind me every day at 8 am to take my pill", "I took it"), "i took my pill"); assert.equal(whole("did I take my vitamins today", "yes, I just took them"), "i took my vitamins");
+  assert.equal(whole("what a nice photo", "I took it"), null);
+  const list = "I put “laundry”, “groceries” and “call mom” on your to-do list."; assert.equal(whole("put laundry, groceries and call mom on my to do list", "move groceries to tomorrow", list), "remind me tomorrow about groceries");
+  assert.equal(whole("put laundry on my to do list", "move the meeting to tomorrow", "I put “laundry” on your to-do list."), null);
+});

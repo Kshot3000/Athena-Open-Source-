@@ -278,6 +278,14 @@ pregnant. "My dog got into my purse", "he ate my ibuprofen" got no warning at
 all. Every answer was there, but its reader saw one line, and people tell such
 things over three.
 
+POSSESSIVE-1, 2027-01-01. "My baby's temperature is 100.8" got the advice for
+adults, because "baby's" was not read as a baby. `OWNED` in
+`ui/danger-words.mjs` says it the way the readers of danger know it: "my baby
+has a temperature of 100.8", also for breathing, a head that hit the floor and
+a face that droops. A name alone ("Leo's temperature is 101.3") has no age, so
+she asks for it and gives the line for each. Limits as of the American Academy
+of Pediatrics.
+
 - `ui/in-parts.mjs` gives a line the one it speaks of back: "my 5 week old baby
   has a fever". `careNeeded` and the readers of danger in `quick-answers.mjs`
   read that version first. The chat and her model keep what was typed.
