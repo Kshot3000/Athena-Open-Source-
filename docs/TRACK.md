@@ -44,6 +44,14 @@ The app reads these sentences itself (`ui/track-words.mjs`), so they work at onc
 
 "What was my best run?" names the longest one, "What was the last thing I wrote in my journal?" the last entry, and "What's the biggest expense this month?" the largest sum.
 
+## What it adds up (COUNT-UP-1, 2027-01-01)
+
+`ui/log-figures.mjs` reads the questions that need more than one total: two things together ("how much did I spend on gas and coffee last month"), all but one ("without rent"), this against that ("did I run more in November or December"), a part ("what percent of my spending was food"), the highest, the lowest, the average, days and nights that fit ("how many nights did I sleep less than 7 hours"), what is still to go ("how much more do I have to lose to get to 175"). It knows stretches of time such as "since Christmas", "from the 10th to the 20th", "the first half of December", "the weekend before last".
+
+- A short question goes on from the last one: "and since Christmas?", "and groceries?"
+- Medicine is counted to the hour, and what was written down is named: after "I took ibuprofen", "did I take my pills today" says ibuprofen and no plain yes. A name nobody wrote down is not answered from the log.
+- Without anything of that kind in the log there is no answer here, so a question about the world goes its usual way.
+
 ## Budgets
 
 A budget is for a week or a month, for one thing or for everything: "Set a grocery budget of $400 a month", "I want to spend less than $100 a week on eating out", "Change my gas budget to 80", "Remove my grocery budget" (`ui/spend-words.mjs`).
@@ -75,6 +83,7 @@ Right after a weight or a night, "and 180 yesterday" writes down another day. "D
 ## Checking it
 
 - `node --test tests/track.test.mjs tests/track-talk.test.mjs`
+- `node --test tests/count-up.test.mjs` and `NODE_PATH=$(npm root -g) node tests/count-up-browser.mjs`: a month of kept things (`tests/kept-month.mjs`) and some 150 questions about it, each against a figure worked out beforehand.
 - `NODE_PATH=$(npm root -g) node tests/track-browser.mjs` (chat and screen, on two PC sizes, a narrow window and a phone)
 - `NODE_PATH=$(npm root -g) node tests/track-talk-browser.mjs` (the short ways, typed into the page on a PC and a phone)
 - `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.

@@ -42,6 +42,8 @@ export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
 export { comeBack, olderQuestions } from "./come-back.mjs";
 export { madeAsk, madeReply } from "./made-before.mjs";
+export { logFigures } from "./log-figures.mjs";
+export { keptFigures } from "./kept-figures.mjs";
 export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 export { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";

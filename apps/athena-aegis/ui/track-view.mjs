@@ -5,6 +5,7 @@
  * an entry is a gap, never a zero.
  */
 import { HINTS, NAMES, TRACKED, TRACK_REFUSED, amount, asTable, bySort, cash, charted, chartedName, daily, hours, line, moveTotal, parseTrackRequest, readQuick, refusal, standing, total, urgent, waterTotal } from "./track.mjs";
+import { movedThing, showThing, sortThing, spentThing } from "./planned-things.mjs";
 import { dayStart, moneyOf } from "./track-words.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", WIDE = 400, HIGH = 210, PAD = { left: 46, right: 8, top: 14, bottom: 26 };
@@ -63,6 +64,7 @@ export function createTrackView(root, host) {
   }
   function entry(item) {
     const row = make("li", "track-item"); row.dataset.item = item.id; if (writing === item.id) { row.append(field(item)); return row; }
+    if (kind === "money" || kind === "exercise") showThing(row, "", (kind === "money" ? spentThing : movedThing)(item.text) || "none");
     const words = own(button(line(item), () => { writing = item.id; render(); const input = root.querySelector(".track-write :is(input,textarea)"); input?.focus(); if (kind !== "journal") input?.select(); }, "track-text"));
     const off = button("×", () => { const next = row.nextElementSibling ?? row.previousElementSibling, to = next?.dataset.item; book().remove([item.id]); say("Taken out.", { undo: true }); kept(); focusOn(to); }, "track-off"); off.setAttribute("aria-label", "Take it out");
     row.append(words, make("time", "", clock(item.at)), off); return row;
@@ -99,7 +101,7 @@ export function createTrackView(root, host) {
     ui.limits.hidden = !limits.length; ui.budget.hidden = !ui.limit.hidden;
     ui.limits.replaceChildren(...limits.map(limit => {
       const { spent, left } = standing(limit, book(), now()), row = make("li"), open = button("", () => writeBudget(limit), "track-text"), bar = make("i"), name = limit.what ? own(make("span", "", limit.what.charAt(0).toUpperCase() + limit.what.slice(1))) : make("span", "", "Everything");
-      bar.style.width = `${Math.min(100, spent / limit.value * 100)}%`; row.toggleAttribute("data-over", left < 0);
+      bar.style.width = `${Math.min(100, spent / limit.value * 100)}%`; row.toggleAttribute("data-over", left < 0); showThing(name, "", limit.what ? spentThing(limit.what) : "./assets/track/money.webp");
       open.append(name, make("strong", "track-value", cash(Math.abs(left), limit.unit)), make("small", "", `${cash(spent, limit.unit)} of ${cash(limit.value, limit.unit)}`), make("small", "track-value", `${left < 0 ? "over" : "left"} this ${limit.per}`));
       const off = button("×", () => { book().unlimit([limit]); say("Taken out.", { undo: true }); kept(); ui.budget.focus({ preventScroll: true }); }, "track-off"), room = make("div", "track-room"); off.setAttribute("aria-label", "Take it out"); room.append(bar); row.append(open, off, room); return row;
     }));
@@ -138,7 +140,7 @@ export function createTrackView(root, host) {
     return [...(name ? [make("p", "track-of", name)] : []), svg, tip];
   }
   function bars(sorts, unit) {
-    const list = make("ul", "track-sorts"), most = sorts[0][1]; for (const [name, sum] of sorts) { const row = make("li"), bar = make("i"); bar.style.width = `${Math.max(1.5, sum / most * 100)}%`; row.append(make("span", "", name), make("span", "track-value", cash(sum, unit)), bar); list.append(row); } list.setAttribute("aria-label", "What it went to"); return list;
+    const list = make("ul", "track-sorts"), most = sorts[0][1]; for (const [name, sum] of sorts) { const row = make("li"), bar = make("i"); if (kind === "money") showThing(row, "", sortThing(name)); bar.style.width = `${Math.max(1.5, sum / most * 100)}%`; row.append(make("span", "", name), make("span", "track-value", cash(sum, unit)), bar); list.append(row); } list.setAttribute("aria-label", "What it went to"); return list;
   }
 
   function render() {

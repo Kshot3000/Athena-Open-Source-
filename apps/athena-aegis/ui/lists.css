@@ -59,6 +59,9 @@ dialog.pulse.lists button.lists-star {flex:none;width:calc(46*var(--a-px));heigh
 .lists-star[aria-checked=true] path {fill:#f7d58a;stroke:#fff1c9}
 .lists-star[aria-checked=true] svg {background-image:url("./assets/play/glass.webp");box-shadow:0 0 calc(14*var(--a-px)) #59c4ff8c}
 .lists-words {flex:1;min-width:0;display:flex}
+/* FOOD-3D-1: each thing to buy as itself (food-things.mjs). */
+.lists-words[data-thing]::before {content:"";flex:none;align-self:center;width:calc(34*var(--a-px));height:calc(34*var(--a-px));margin:calc(3*var(--a-px)) calc(4*var(--a-px)) calc(3*var(--a-px)) 0;background:var(--thing) center/contain no-repeat;transition:opacity var(--a-calm)}
+.lists-item[data-done] .lists-words[data-thing]::before {opacity:.45}
 dialog.pulse.lists button.lists-text {padding:calc(10*var(--a-px)) calc(6*var(--a-px));text-align:left;line-height:1.4;overflow-wrap:anywhere;cursor:text;border-radius:0;background:linear-gradient(#f0d9a6,#f0d9a6) no-repeat calc(6*var(--a-px)) 54%/0 1.5px;transition:color var(--a-calm),background-size var(--a-calm)}
 dialog.pulse.lists .lists-item[data-done] button.lists-text {color:var(--a-ink-3);background-size:calc(100% - calc(12*var(--a-px))) 1.5px}
 dialog.pulse.lists button.lists-off {flex:none;width:var(--a-tap);height:var(--a-tap);min-height:0;padding:0;color:var(--a-ink-3);font-size:calc(22*var(--a-px));line-height:1}
@@ -153,8 +156,8 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
  .lists-side .lists-write {min-width:calc(190*var(--a-px))}
  .lists-sheet {padding:calc(12*var(--a-px)) 0 calc(8*var(--a-px)) calc(16*var(--a-px))}
  .lists-scroll {padding-right:calc(12*var(--a-px))}
- /* LISTS-PHONE-1: a shelf stands over its things as a small heading, so the words keep the whole row. */
- [data-shelves]>.lists-items[aria-label]::before {content:attr(aria-label);content:attr(aria-label) / "";display:block;padding:calc(9*var(--a-px)) 0 calc(3*var(--a-px)) calc(50*var(--a-px));background:var(--thing) calc(4*var(--a-px)) 50%/auto calc(36*var(--a-px)) no-repeat;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
+ /* LISTS-PHONE-1: a shelf stands over its things as a small heading, so the words keep the whole row. Only its name: the things show themselves. */
+ [data-shelves]>.lists-items[aria-label]::before {content:attr(aria-label);content:attr(aria-label) / "";display:block;padding:calc(9*var(--a-px)) 0 calc(1*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-gold)}
  [data-shelves]>.lists-items+.lists-items {margin-top:calc(4*var(--a-px))}
  [data-shelves]>.lists-items[data-over]::before {color:var(--a-light)}
  [data-shelves] :is(.lists-shelf,.lists-shelf-name) {display:none}

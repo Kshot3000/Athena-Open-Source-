@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code", "plan", "brain") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code", "plan", "brain", "map", "food") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -1446,5 +1446,47 @@ for _k in range(1, 7):
 def brain_own():
     """A file of your own, with a crystal on it."""
     group([*_sheet_(_w()), group([_gem([paint(c, .06, 1, g) for c, g in (("#2f86ff", .55), ("#8fd6ff", .85), ("#1552d8", .40), ("#58b2ff", .70))], .30, 1.16, (0, 0, -.62))], (-.04, -.40, -.04))], (0, 0, 0), (-9, 0, 15))
+
+
+# ---- MAP-3D-1: what stands beside a place in Maps, where no thing of another page fits. Packed to ui/assets/map. ----
+def _tyre(x, z, r=.40): return [ring(r, .050, _n(), (x, 0, z)), ring(r - .055, .022, _g(), (x, -.01, z)), ball(.07, _g(), (x, 0, z))] + [rod(.012, (x - (r - .06) * math.cos(a), 0, z - (r - .06) * math.sin(a)), (x + (r - .06) * math.cos(a), 0, z + (r - .06) * math.sin(a)), _w()) for a in (0, 1.05, 2.09)]
+
+@piece(2.0, 120)
+def map_bike():
+    a, b, c, d, e = (-.50, 0, -.34), (-.02, 0, -.34), (-.20, 0, .22), (.34, 0, .24), (.52, 0, -.34)
+    group([*_tyre(-.50, -.34), *_tyre(.52, -.34), *[rod(.055, p, q, _b(), bevel=.01) for p, q in ((a, b), (a, c), (b, c), (b, d), (c, d))], rod(.045, d, e, _b(), bevel=.01), rod(.040, c, (-.24, 0, .40), _w()), ball(.13, _n(), (-.26, 0, .44), (1.5, .8, .5)), rod(.040, d, (.30, 0, .46), _w()), line([(.14, 0, .52), (.30, 0, .48), (.44, 0, .40), (.46, 0, .30)], .045, _g()), disc(.10, .07, _g(), (-.02, -.04, -.34), bevel=.02)], (0, 0, .06), (-4, 0, 16), .98)
+
+@piece(2.0, 120)
+def map_parking():
+    _turned([plate(1.34, 1.34, _g(), (0, 0, .24), deep=.14, round_=.24, edge=.05), plate(1.18, 1.18, _b(), (0, -.08, .24), deep=.08, round_=.18, edge=.02), text("P", 1.16, _w(), (0, -.18, .24), deep=.08, face=None, bevel=.02), rod(.075, (0, .05, -.40), (0, .05, -.94), _silver())])
+
+@piece(2.0, 120)
+def map_toilet():
+    """A roll of paper on its holder."""
+    roll = lathe([(.17, -.44), (.52, -.44), (.56, -.40), (.56, .40), (.52, .44), (.17, .44), (.17, -.44)], _w(), (0, 0, 0), (0, 90, 0))
+    _turned([group([roll], (0, 0, .02)), rod(.10, (-.66, 0, .02), (.66, 0, .02), _g(), bevel=.02), *[ball(.15, _g(), (x, 0, .02)) for x in (-.70, .70)], *[line([(x, 0, .02), (x, .10, .46), (x, .20, .62)], .06, _g()) for x in (-.70, .70)], plate(1.60, .22, _b(), (0, .24, .68), deep=.10, round_=.08, edge=.03), shape([(-.44, 0), (.44, 0), (.44, -.80), (.22, -.74), (0, -.80), (-.22, -.74), (-.44, -.80)], .035, _w(), (0, -.55, .02), bevel=.01)])
+
+@piece(2.0, 120)
+def map_fuel():
+    _turned([plate(.94, 1.56, _b(), (-.20, 0, .02), deep=.52, round_=.12, edge=.05), plate(.66, .44, _n(), (-.20, -.27, .42), deep=.06, round_=.05, edge=.02), *[box((.13, .04, .20), paint("#8fe0ff", .2, 1, 1.1), (-.38 + k * .18, -.31, .42), bevel=.02) for k in range(3)], box((1.10, .62, .12), _g(), (-.20, 0, -.80), bevel=.03), shape([(0, .30), (.17, .02), (.13, -.16), (-.13, -.16), (-.17, .02)], .08, _g(), (-.20, -.29, -.22), bevel=.03), line([(.27, 0, -.40), (.52, 0, -.44), (.60, 0, -.20), (.62, 0, .24), (.56, 0, .46)], .055, _n()), box((.16, .14, .34), _g(), (.54, 0, .56), (0, -18, 0), bevel=.03), rod(.045, (.46, 0, .70), (.32, 0, .62), _silver())])
+
+@piece(2.0, 120)
+def map_bed():
+    group([box((.14, 1.06, 1.06), _b(), (-.86, 0, .04), bevel=.05), box((.12, 1.06, .60), _b(), (.86, 0, -.20), bevel=.05), box((1.66, .98, .24), _g(), (0, 0, -.26), bevel=.05), box((1.62, .94, .26), _w(), (0, 0, -.04), bevel=.09), box((1.06, .98, .28), paint("#2f7bff", .3, .8, .25), (.26, 0, .0), bevel=.10), box((.40, .70, .20), _w(), (-.56, 0, .20), (0, -14, 0), bevel=.09), *[ball(.09, _g(), (x, y, -.46)) for x in (-.80, .80) for y in (-.40, .40)]], (0, 0, 0), (18, 0, 28), .86)
+
+@piece(2.0, 120)
+def map_bag():
+    """A shopping bag."""
+    _turned([shape([(-.60, -.86), (.60, -.86), (.72, .36), (-.72, .36)], .50, _b(), bevel=.03), shape([(-.655, -.28), (.655, -.28), (.70, .0), (-.70, .0)], .62, _g(), bevel=.03), *[line([(-.30, y, .30), (-.28, y, .62), (0, y, .84), (.28, y, .62), (.30, y, .30)], .045, _g()) for y in (-.20, .20)]])
+
+@piece(2.0, 120)
+def map_bus():
+    body = [(-.92, -.42), (.92, -.42), (.92, .34), (.84, .48), (-.84, .48), (-.92, .34)]; glass = paint("#bfe6ff", .08, 1, .5)
+    group([shape(body, .62, _b(), bevel=.07), *[plate(.34, .34, glass, (x, -.37, .16), deep=.06, round_=.05, edge=.01) for x in (-.62, -.20, .22)], plate(.30, .64, glass, (.64, -.37, .0), deep=.06, round_=.05, edge=.01), box((1.80, .05, .07), _g(), (0, -.38, -.16), bevel=.01), *[w for x in (-.52, .46) for w in (disc(.20, .16, _n(), (x, -.32, -.44), bevel=.04), disc(.10, .18, _g(), (x, -.33, -.44), bevel=.03))], ball(.07, paint("#fff3c0", .1, 1, 1.4), (.97, -.20, -.26), (.5, 1, 1))], (0, 0, .02), (-7, 0, 20), .92)
+
+@piece(2.0, 120)
+def map_pin():
+    """Any other place."""
+    _turned([lathe([(0, -.92), (.06, -.84), (.30, -.34), (.50, .06), (.56, .34), (.48, .62), (.28, .82), (0, .88)], _g()), ball(.25, _b(), (0, -.44, .36), (1, .6, 1))])
 
 if __name__ == "__main__": render(sys.argv[1], sys.argv[2:] or PIECES)

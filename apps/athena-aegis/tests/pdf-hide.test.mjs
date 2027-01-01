@@ -1,7 +1,7 @@
 // PDF-BLACKOUT-1: words are found to the letter, and what is black is not in the file any more.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KINDS, covered, findOn, lettersOf, mayHave } from "../ui/pdf-hide.mjs";
+import { KINDS, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable } from "../ui/pdf-hide.mjs";
 import { buildPdf, coverPages, isBlacked, newPage, openForWriting, turnPages } from "../ui/pdf-pages.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer, pdfFollow } from "../ui/pdf-source.mjs";
 import { PDFDocument, PDFName, PDFRawStream, PDFStream, StandardFonts, decodePDFRawStream, degrees } from "../ui/vendor/pdf-lib/pdf-lib.min.mjs";
@@ -107,4 +107,41 @@ test("asked for in plain words, with the words to look for", () => {
   for (const ask of ["remove the password from my pdf", "remove page 3 from my pdf", "write a cover letter in a pdf", "remove page numbers from my pdf", "what is a blackout", "hide the faces in my photo", "remove the watermark from a pdf"]) assert.notEqual(parsePdfRequest(ask)?.task, "hide", ask);
   assert.deepEqual(pdfFollow("remove my email"), { task: "hide", find: "email" }); assert.deepEqual(pdfFollow("now black out the emails"), { task: "hide", find: "email" }); assert.equal(pdfFollow("delete my data"), null); assert.equal(pdfFollow("make it black and white"), null);
   assert.ok(!meansThatPdf("redact a pdf", "hide")); for (const here of [true, false]) assert.match(pdfAnswer("hide", here), /not in the file you save/);
+});
+
+// ── BLACKOUT-SCAN-1: pages that are pictures ─────────────────
+/** What the reader of pictures gives for a line: letters of one width on a picture of 1000 by 1000, the line leaning by `lean`. */
+const seenLine = (text, { x = 100, y = 200, wide = 20, high = 48.8, lean = 0 } = {}) => {
+  const far = text.length * wide, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, v) => [(x + u * cos - v * sin) / 1000, (y + u * sin + v * cos) / 1000];
+  return { spots: [...text].map((sign, n) => [sign, (n + .5) / text.length]), corners: [at(0, 0), at(far, 0), at(far, high), at(0, high)] };
+};
+const onPage = (x, y) => [x * 1000, 1000 - y * 1000], seenHits = (text, wanted) => findOn(lettersRead([seenLine(text)], onPage), wanted).length;
+
+test("words in a scan are covered where they stand, also on a crooked page and one upside down", () => {
+  const before = "The tenant ", name = "Olive Park";
+  for (const lean of [0, .03, -.05, Math.PI, Math.PI / 2]) {
+    const line = seenLine(`${before}${name}, pays.`, { x: 500, y: 500, lean }), [[box], ...more] = findOn(lettersRead([line], onPage), { words: "olive park" }); assert.equal(more.length, 0);
+    // The four corners of the name on the picture all lie in the box, and the words beside it do not.
+    const cos = Math.cos(lean), sin = Math.sin(lean), spot = (letter, v) => [500 + letter * 20 * cos - v * sin, 1000 - (500 + letter * 20 * sin + v * cos)], turn = box.up * Math.PI / 180;
+    const inside = ([px, py]) => { const a = px - box.x, b = py - box.y; return Math.abs(a * Math.cos(turn) + b * Math.sin(turn)) <= box.w / 2 && Math.abs(b * Math.cos(turn) - a * Math.sin(turn)) <= box.h / 2; };
+    for (const corner of [spot(11, 0), spot(21, 0), spot(21, 48.8), spot(11, 48.8)]) assert.ok(inside(corner), `${lean}: ${corner} in ${JSON.stringify(box)}`);
+    assert.ok(!inside(spot(9.5, 24)) && !inside(spot(23.5, 24)), `${lean}: the words beside it stay`);
+  }
+  assert.deepEqual(lettersRead([{ spots: [], corners: [[0, 0], [0, 0], [0, 0], [0, 0]] }], onPage), []);
+});
+
+test("letters a reader of pictures mixes up, and a space it missed, do not hide a name", () => {
+  for (const [text, words, many] of [["for 0live Park now", "Olive Park", 1], ["Coll1ns", "Collins", 1], ["Mr. OlivePark, 12", "Olive Park", 1], ["to OlivePark", "Park", 1], ["the manner", "Ann", 0], ["Annabelle", "Anna", 0]]) assert.equal(seenHits(text, { words }), many, `${words} in ${text}`);
+  // Typed words are known exactly, so nothing is taken for another letter there.
+  assert.equal(hits("for 0live Park now", { words: "Olive Park" }), 0); assert.equal(hits("to OlivePark", { words: "Park" }), 0);
+  assert.equal(seenHits("call 555-O123 or 5S", { kind: "phone" }), 1); assert.equal(seenHits("DE89 3704 0044 0532 0130 00", { kind: "number" }), 1); assert.equal(seenHits("write to a.b@example.com", { kind: "email" }), 1);
+});
+
+test("what counts as a scan, and one place is not counted twice", async () => {
+  const made = await PDFDocument.create(), font = await made.embedFont(StandardFonts.Helvetica), picture = await made.embedJpg(JPEG);
+  const scan = made.addPage([600, 800]); scan.drawImage(picture, { x: 0, y: 40, width: 600, height: 760 }); scan.drawText("Scanned with a phone", { x: 20, y: 10, size: 9, font }); const logo = made.addPage([600, 800]); logo.drawImage(picture, { x: 20, y: 700, width: 80, height: 60 });
+  const loading = pdfjs.getDocument({ data: (await made.save()).slice(), verbosity: 0, useWasm: false, disableFontFace: true }), file = await loading.promise, share = async at => pictured(await (await file.getPage(at)).getOperatorList(), pdfjs.OPS, 600 * 800);
+  near(await share(1), .95, .01); near(await share(2), .01, .001); await loading.destroy();
+  assert.ok(fewWords("Scanned with a phone")); assert.ok(!fewWords("word ".repeat(70))); assert.ok(readable("José 12-3")); assert.ok(!readable("Ольга")); assert.ok(!readable("公园"));
+  const box = { x: 100, y: 100, w: 40, h: 12, up: 0 }; assert.ok(onOne({ ...box, x: 104, y: 98, w: 50 }, [box])); assert.ok(!onOne({ ...box, x: 130 }, [box])); assert.ok(!onOne(box, []));
 });

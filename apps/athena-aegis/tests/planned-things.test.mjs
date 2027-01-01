@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dressAnswer, paidThing, plannedThings, thingFor, toldThing } from "../ui/planned-things.mjs";
+import { foodThing, foodThings } from "../ui/food-things.mjs";
+import { dressAnswer, movedThing, paidThing, plannedThings, sortThing, spentThing, thingFor, todoThing, toldThing } from "../ui/planned-things.mjs";
 
 const at = path => new URL(`../ui/assets/${path}`, import.meta.url), thing = words => thingFor(words).replace(/^\.\/assets\/|\.webp$/g, "");
 
@@ -50,10 +51,29 @@ test("somebody of the family comes last, and never beside a sad line", () => {
 });
 test("her answer about the owner's day shows what each line is about, other answers stay plain", () => {
   const list = lines => ({ dataset: {}, children: lines.map(textContent => ({ textContent, dataset: {}, style: { setProperty(name, value) { this[name] = value; } } })) });
-  const dress = (source, lines) => { const ul = list(lines); dressAnswer({ querySelectorAll: () => [ul] }, source); return [ul.dataset.things, ...ul.children.map(item => item.style["--thing"]?.match(/assets\/(.+)\.webp/)[1] ?? "")]; };
+  const dress = (source, lines) => { const ul = Object.assign(list(lines), { querySelector: () => null }); dressAnswer({ querySelectorAll: () => [ul] }, source); return [ul.dataset.things, ...ul.children.map(item => item.style["--thing"]?.match(/assets\/(.+)\.webp/)[1] ?? "")]; };
   assert.deepEqual(dress("calendar", ["3 pm to 4 pm: Dentist", "all day: Blue"]), ["true", "plan/tooth", ""]);
   assert.deepEqual(dress("calendar", ["Today: until 3 pm and after 4 pm"]), [undefined, ""], "nothing known: the list stays as it is");
   assert.deepEqual(dress("bills", ["Rent: $1,200.00"]).slice(0, 1), ["true"]);
-  assert.deepEqual(dress("list", ["milk", "apples"]), ["true", "shelves/dairy", "shelves/produce"]);
+  assert.deepEqual(dress("list", ["milk", "apples"]), ["true", "food/milk", "toys/apple"]);
   assert.deepEqual(dress("now", ["Dentist"]), [undefined, ""]); assert.deepEqual(dress(undefined, ["Dentist"]), [undefined, ""]);
+  // What goes into a dish, in whatever she writes, and nothing beside a list about something else.
+  assert.deepEqual(dress(undefined, ["2 cups flour", "3 eggs", "1 tsp of love"]), ["true", "food/flour", "food/eggs", ""]);
+  assert.deepEqual(dress(undefined, ["Milk", "Eggs"]), [undefined, "", ""]); assert.deepEqual(dress(undefined, ["Call Sam", "Buy milk", "Read a book"]), [undefined, "", "", ""]);
+});
+
+test("FOOD-3D-1: an ingredient is known in six languages, by its longest words, and each has its picture", () => {
+  for (const thing of foodThings()) assert.ok(existsSync(new URL(`../ui/assets/${thing}.webp`, import.meta.url)), thing);
+  const want = { flour: ["2 cups all-purpose flour", "250 g Mehl", "200 g de farine", "harina de trigo", "100 g di farina", "1 xícara de farinha de trigo"], eggs: ["2 large eggs, beaten", "3 Eier", "2 œufs", "2 huevos", "2 uova", "3 ovos"], garlic: ["3 cloves garlic, minced", "2 Knoblauchzehen", "2 gousses d’ail", "2 dientes de ajo", "1 spicchio d'aglio", "2 dentes de alho"],
+    broth: ["1 1/2 cups chicken broth"], peanut_butter: ["2 tbsp peanut butter"], can: ["1 can (14 oz) diced tomatoes"], oil: ["1 EL Olivenöl", "2 tbsp olive oil"], bell: ["1 red bell pepper, diced"], salt: ["Salt and black pepper to taste", "sale q.b."], mince: ["1 lb ground beef"], eggplant: ["1 eggplant"], lemon: ["juice of 1 lemon"], butter: ["4 tbsp butter or oil"], roll: ["toilet paper", "Klopapier"], paper: ["paper towels"], wash: ["dish soap"], coffee: ["ground coffee"], tea: ["green tea bags"], wine: ["1/2 cup dry white wine"], vinegar: ["red wine vinegar"], petfood: ["dog food"], sugar: ["1 cup sugar"] };
+  for (const [thing, lines] of Object.entries(want)) for (const line of lines) assert.equal(foodThing(line), `./assets/food/${thing}.webp`, line);
+  for (const line of ["painkillers", "school shoes", "a cool jacket", "Dinner with Sam", "garage sale", ""]) assert.equal(foodThing(line), "", line);
+  assert.equal(foodThing("asparagus"), "./assets/shelves/produce.webp"); assert.equal(foodThing("asparagus", false), "");
+});
+
+test("SPENT-3D-1: what money went to, what was done and what is left to do have their thing", () => {
+  for (const [words, thing] of [["gas", "map/fuel"], ["lunch", "plan/plate"], ["eating out", "plan/plate"], ["coffee", "food/coffee"], ["electric bill", "house/power"], ["shoes", "toys/shoe"], ["groceries", "shelves/produce"], ["movie tickets", "plan/ticket"], ["pizza", "food/pizza"], ["Uber", "plan/car"], ["a thingamajig", "map/bag"]]) assert.match(spentThing(words), new RegExp(`/${thing}\\.webp$`), `${words}: ${spentThing(words)}`);
+  assert.equal(spentThing("funeral flowers"), ""); assert.match(movedThing("running"), /shoe/); assert.match(movedThing("yoga"), /exercise/);
+  for (const sort of ["Food", "Getting around", "Home and bills", "Health", "Fun and gifts", "Clothes", "Other"]) assert.ok(existsSync(new URL(`../ui/${sortThing(sort).slice(2)}`, import.meta.url)), sort);
+  assert.match(todoThing("call the plumber"), /remind-call/); assert.match(todoThing("buy milk"), /milk|produce/); assert.equal(todoThing("think about it"), "");
 });

@@ -45,7 +45,9 @@ async function read(picture, told) {
     if (!boxes.length) continue;
     const shrink = Math.min(1, t.CUT_SIDE / Math.max(piece.width, piece.height)), width = Math.max(2, Math.round(piece.width * shrink)), height = Math.max(2, Math.round(piece.height * shrink));
     const rgba = points(picture, piece, width, height), scale = [width / size.width, height / size.height];
-    const line = async box => { const cut = t.cutLine(rgba, width, height, box, scale), got = await t.read(cut.input, cut.height, cut.width); return { ...box, ...t.readLetters(got.data, got.dims[1], got.dims[2], t.letters) }; };
+    const line = async box => { const cut = t.cutLine(rgba, width, height, box, scale), got = await t.read(cut.input, cut.height, cut.width); const read = t.readLetters(got.data, got.dims[1], got.dims[2], t.letters);
+      // A short line is filled up with nothing at its end.
+      return { ...box, ...read, spots: read.spots.map(([sign, at]) => [sign, Math.min(1, at * cut.width / cut.wide)]) }; };
     let here = [];
     // The three largest lines are read from both ends. That tells a page that lies upside down.
     if (over === null) {
@@ -61,7 +63,7 @@ async function read(picture, told) {
   }
   if (!lines.length) return { text: "", lines: [] };
   const across = picture.width / wide, down = picture.height / high, { text, lines: order } = t.layOut(lines);
-  return { text, lines: order.map(each => ({ text: each.text, sure: each.sure, corners: t.cornersOf(each).map(([x, y]) => [x / across, y / down]) })) };
+  return { text, lines: order.map(each => ({ text: each.text, sure: each.sure, spots: each.spots, corners: t.cornersOf(each).map(([x, y]) => [x / across, y / down]) })) };
 }
 
 // One picture at a time, in the order they came.
