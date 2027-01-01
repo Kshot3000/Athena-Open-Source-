@@ -433,3 +433,19 @@ SECOND-WORDS-1 (`secondWords` in the same file): the owner answers that question
 for the talk comes by itself, without "what do I do". It asks `carriedAnswer`, so no list of talks is kept
 twice. Nobody who is "just venting" gets one, and nobody who tells of a death, blows or an illness. Asked for
 afterwards, the same advice isn't read out again: a yes-or-no question gets its first sentences.
+
+PLAIN-REPLY-1 (`ui/plain-reply.mjs`, phone and small model only): every other line that only tells something. The
+2B takes up the mood well and then asks for a yes or a no that makes no sense ("my team lost the final": "Did you
+win the trophy?"). Three other prompts and 40 more examples didn't change that. So those questions go, with the
+comfort by rote ("I'm here to listen"), at most two sentences stay, and a question follows that fits whatever it
+was ("How are you doing with it?"), never the same twice, and none after two in a row. Her own open questions stay.
+Nothing is touched when a question was asked in the last three lines, or when a hint went along.
+
+## A mishap that is over
+
+LONG-AGO-1 (`ui/long-ago.mjs`, both models): "last night I burned the rice", "my basement flooded last spring", "I
+broke my arm when I was 10" are stories. No steps come, from the app or from a hint; her model is told that it is
+over. What can still do harm days later keeps its answer (a bite, a tick, a blow to the head, something swallowed),
+and so does everything that is asked or goes on ("it's still red").
+STUCK-1 is the other side of it (`flightRights` and `missedFlight` in `ui/trip-sums.mjs`): "my flight got cancelled"
+and "I missed my flight" are only told too, but happen right now, so the help comes without being asked for.

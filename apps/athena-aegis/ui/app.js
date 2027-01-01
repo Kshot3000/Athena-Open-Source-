@@ -274,6 +274,8 @@ import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply }
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import {longAgo,withLongAgo} from "./long-ago.mjs";
+import {justTells,plainReply} from "./plain-reply.mjs";
 import { withAcheTalk } from "./aches.mjs";
 import { withAgain } from "./say-again.mjs";
 import { withFaith } from "./faith-note.mjs";
@@ -5077,7 +5079,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
+function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -7197,7 +7199,10 @@ async function sendMessage(options={}){
   // NOT-AGAIN-1: what she said in her last three answers, for plain talk.
   const lately=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
   // NAME-ONCE-1: and the owner's name, or somebody from the notes, brought up again and again.
-  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(lately?notAgain(text,lately,{done}):text,state.memory,baseMessages,question,{done}):null;
+  // PLAIN-REPLY-1: the phone's small brain asks the wrong thing of somebody who only tells something.
+  const tells=platform==="android"&&language==="en"&&mode==="athena"&&!photo&&!attached&&!lookUp&&!way&&!toList&&!reshape&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")&&(longAgo(content)||plan.messages.at(-1)?.content===content&&justTells(content,ownLines));
+  const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(text,done)=>tells?plainReply(text,content,heardBefore,{done}):text;
+  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
   const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;

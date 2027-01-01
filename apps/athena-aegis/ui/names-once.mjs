@@ -30,6 +30,10 @@ const speaksOf = (text, stem) => new RegExp(`(?<![\\p{L}])${escaped(stem)}(?:s|y
 // "especially since she loves horses but is now playing soccer": the half sentence goes, the rest stays.
 const HALF = /,? (?:especially |even |just |and )?(?:since|because|as|though|although|like (?:when|how)|just like|who|which|considering|given that|given how)\b[^.!?]*?(?=[.!?]|$)/gi;
 
+// "My first Christmas without my husband", "the kids are coming": only told, a word for family or a feast invites nobody
+// ("make sure to invite Lily and her horses", 2027-01-01). Food, gifts and trips do, and so does anything asked.
+const TOLD_TOO = /\b(?:dinner|lunch|breakfast|cook\w*|bak\w+|recipes?|meals?|food|eat|snacks?|gifts?|presents?|trip|vacation|travel\w*|visit\w*|party|plans?|ideas?)\b/i;
+const ASKED = /\?|\b(?:what|how|who|where|which|when should|should|could|can (?:you|we|i)|give|tell me|suggest|help|need|want|looking for|know about me|remember|told you|make (?:me|us)|write|plan)\b/i;
 /** What the owner is called, and who else is named in the notes about people: { owner, others }. */
 export function namesIn(notes = []) {
   const owner = ownerNameFromNotes(notes)?.split(" ")[0] ?? "", others = new Set(), kins = {};
@@ -55,20 +59,20 @@ const WRITTEN = /["“”«»]|^\s*(?:dear|hi|hello) \p{Lu}|\n\s*(?:[-*•\d#|]|
 export function namesOnce(text, notes, talk = [], said = "", { done = true } = {}) {
   const whole = String(text ?? ""); if (!whole || whole.length > 700 || WRITTEN.test(whole.replace(new RegExp(HOW_TO_KEEP.source, "gi"), ""))) return whole;
   const { owner, others, kins } = namesIn(notes), hers = talk.filter(m => m?.role === "assistant" && typeof m.content === "string").map(m => m.content), theirs = [...talk.filter(m => m?.role === "user").map(m => m.content), said].join("\n");
-  const known = owner && hers.slice(-3).some(line => holds(line, owner)), invited = INVITED.test(theirs);
+  const known = owner && hers.slice(-3).some(line => holds(line, owner)), open = TOLD_TOO.test(theirs) || ASKED.test(theirs), invited = open && INVITED.test(theirs);
   // A neighbor's noise got "explain that your daughter loves horses and needs rest too", a first date "mention Ana's dinner".
   const worn = others.filter(name => !holds(theirs, name) && !(kins[name] && holds(theirs, kins[name])) && (!invited || hers.some(line => holds(line, name))));
   const keeps = !OF_NOTES.test(theirs) && HOW_TO_KEEP.test(whole);
-  const things = LIKING_HELPS.test(theirs) ? [] : likedIn(notes).filter(stem => !speaksOf(theirs, stem)), liked = part => things.some(stem => speaksOf(part, stem));
+  const things = open && LIKING_HELPS.test(theirs) ? [] : likedIn(notes).filter(stem => !speaksOf(theirs, stem)), liked = part => things.some(stem => speaksOf(part, stem));
   if (!known && !worn.length && !keeps && !things.length) return whole;
   let out = whole;
   if (worn.length || keeps || things.length) {
-    const parts = sentences(out).map(part => liked(part) ? part.replace(HALF, half => liked(half) ? "" : half) : part), open = !done && parts.length && !/[.!?]["”')]*\s*$/.test(parts.at(-1)) ? parts.pop() : null;
+    const parts = sentences(out).map(part => liked(part) ? part.replace(HALF, half => liked(half) ? "" : half) : part), last = !done && parts.length && !/[.!?]["”')]*\s*$/.test(parts.at(-1)) ? parts.pop() : null;
     const gone = part => worn.some(name => holds(part, name)) || liked(part) || keeps && HOW_TO_KEEP.test(part);
     // "She loves horses", after the sentence that named her went, speaks of nobody.
     const kept = parts.filter((part, at) => !gone(part) && !(at && gone(parts[at - 1]) && /^\s*(?:she|he|they|her|his|their)\b/i.test(part)));
     if (done && !kept.length) return whole;
-    out = kept.join(""); if (open !== null && !done) return callsNobody(out, known && owner, false).replace(/^\s+/, "");
+    out = kept.join(""); if (last !== null && !done) return callsNobody(out, known && owner, false).replace(/^\s+/, "");
   }
   out = callsNobody(out, known && owner, done);
   return out === whole ? whole : done ? out.trim() : out.replace(/^\s+/, "");
