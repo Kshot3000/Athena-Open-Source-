@@ -55,7 +55,7 @@ dialog.pulse.scores .sc-key[aria-pressed=true] {background:#3a7cc9;border-color:
 dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:1.15;white-space:normal}
 .scores button:disabled:not(.sc-player) {opacity:.45}
 .sc-end {grid-column:1/-1;display:grid;justify-items:center;gap:calc(14*var(--a-px));text-align:center}
-.sc-title {font:500 calc(44*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold);overflow-wrap:anywhere}
+.sc-title {padding:calc(6*var(--a-px)) calc(44*var(--a-px));background:radial-gradient(closest-side,#061430e6 55%,#06143000);font:500 calc(44*var(--a-px))/1.1 var(--a-face-title);color:#ffd98a;overflow-wrap:anywhere}
 .sc-cup {height:min(24vh,calc(200*var(--a-px)));width:auto;margin-bottom:calc(-6*var(--a-px))}
 @media (max-height:620px) {.sc-cup {display:none}}
 .sc-end button {padding:0 calc(28*var(--a-px))}
