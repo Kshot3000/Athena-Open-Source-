@@ -10,6 +10,11 @@ device: the local model writes, the app draws and saves.
 - With a PDF or Word file attached to the chat, she writes from that file and
   says so. "This" with no file means her last answer. "Write a report on" a
   topic with nothing attached is a [long job](LONG_JOBS.md), which searches the web.
+- Slides and documents about a subject ("make 4 slides about volcanoes") are written
+  from its Wikipedia article: the one on this device, else the one on the internet
+  when Web access is on. The side and the last line name the article. Years and
+  sizes it does not give are left out (`ui/topic-source.mjs`). Plans, letters,
+  stories and anything of your own are written without it.
 - "Turn that into a Word document" takes her last answer word for word, without
   asking the model again. **Save or send** under any answer does the same with
   one press, and makes an Excel sheet of its longest table. Bold, links, boxes to

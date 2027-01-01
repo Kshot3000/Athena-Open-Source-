@@ -37,6 +37,9 @@ Italian and Portuguese aloud once her voices for other languages are downloaded.
 - "Teach me the basics of investing in five steps", "give me a lesson on the
   French Revolution", "tutor me in algebra". With a document attached, "teach
   me this document" teaches only from it.
+- A lesson on a subject (volcanoes, the French Revolution) is taught from its Wikipedia
+  article, which the last page names. From memory the 4B called the French Revolution a
+  quarrel about food. Mathematics, languages, code and "how to" are taught without it.
 - Each lesson is a small constellation. A step's star is blue when it is ready,
   white when you have worked through it, and gold when you got its question right.
   A finished lesson shows the whole figure, large. With six steps or more, a phone

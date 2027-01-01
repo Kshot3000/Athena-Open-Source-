@@ -3882,8 +3882,8 @@ const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
-  ask:(prompt,{level,long=false,onEvent=()=>{}})=>{
-    const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,onEvent,long?{long}:{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
+  ask:(prompt,{level,long=false,cool=false,onEvent=()=>{}})=>{
+    const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,onEvent,long?{long}:cool?{edit:true}:{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
     const settled=turn.catch(()=>{}).then(()=>{if(jobThinking===settled)jobThinking=null;});
     jobThinking=settled;
     return turn;
@@ -5040,6 +5040,7 @@ const studio=createStudio($("studio"),{
   screen:words=>screenInput(words).length>0,
   // An attached document, or her last answer when the owner says "this".
   source:brief=>briefMaterial(brief,Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief))),
+  about:(topic,title)=>readWholeFirst(topic,title),
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   copy:copyAnswer,save:saveMadeFile,pictures,scenes,
@@ -5217,7 +5218,7 @@ const lessons=createLessons($("lessons"),{
   // COURSES-1: a course opens the screen that shows its subject, runs its code in the Workshop and says its phrases.
   has:id=>!!$(id)&&!$(id).hidden,elsewhere:id=>$(id).click(),copy:copyText,run:runBlock,downloads:()=>openDownloads(),
   languages:()=>nativeAvailable()?nativeInvoke("athena_languages"):null,sayIn:sayInTongue,
-  model:{translated:()=>language!=="en",idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial},
+  model:{translated:()=>language!=="en",idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial,about:(topic,title)=>readWholeFirst(topic,title)},
 });
 $("nav-lessons").addEventListener("click",()=>{closeMenu();lessons.open();});
 /** An attached document, or her last answer when the owner says "this". */
@@ -5554,8 +5555,9 @@ $("nav-invoice").addEventListener("click",()=>{closeMenu();invoiceView.open();})
 // FLASH-CARDS-1: cards to learn from, and the day each one comes back. Her model writes them when asked to.
 const flash=createFlash({storage:deviceStorage()});
 /** READ-FIRST-1: what Wikipedia says about a subject, before her model writes about it. Not on the web in a child's profile, and only where the owner lets her search without asking. */
-const topicSource=(...asked)=>import("./topic-source.mjs").then(({createTopicSource})=>createTopicSource({invoke:nativeInvoke,allowed:url=>!childHere&&nativeAvailable()&&gateToolCall("web-fetch",{url},state.toolPermissions).decision==="allow",fetchText:jobHost.fetchText})(...asked));
-const flashView=pageLater(()=>import("./flash-view.mjs"),({createFlashView})=>createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,about:topicSource,
+const topicSource=()=>import("./topic-source.mjs").then(({createTopicSource})=>createTopicSource({invoke:nativeInvoke,allowed:url=>!childHere&&nativeAvailable()&&gateToolCall("web-fetch",{url},state.toolPermissions).decision==="allow",fetchText:jobHost.fetchText}));
+const readFirst=topic=>topicSource().then(source=>source.find(topic)),readWholeFirst=(topic,title)=>topicSource().then(source=>source.whole(topic,{title,budget:Math.min(2600,documentBudget(historyTokenBudget(state.model.context_tokens),topic||title))}));
+const flashView=pageLater(()=>import("./flash-view.mjs"),({createFlashView})=>createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,about:readFirst,
   speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:stopLanguage}),{forget:()=>flash.forget()});
 /** FLASH-TALK-1: what her last answer about flash cards was about. */
 const flashLately=new WeakMap();
