@@ -1347,6 +1347,19 @@ the focus, a press, the wheel or a key wakes them at once. Under a page that
 covers it the home screen's stars stand still (`data-covered`). A page that draws
 by itself remembers what it drew last, and leaves the same picture standing.
 
+A page that only stands open costs next to nothing (REST-2, 2027-01-01). Right now,
+Sports, Markets and Betting odds asked for a picture sixty times a second to glow
+with her voice, also while she was silent: `createGlow(root, {motion, voice, paint})`
+in `pace.mjs` asks five times a second until she speaks or `paint` has something to
+move. Music draws only while its stage is open. `pace.next` rests until shortly
+before the next picture is due, and after two minutes without a mouse, finger or key
+the 3D pages draw 30 pictures a second, as the home screen does. What people look at
+from across the room (workout, metronome, tuner, rep counter, Living water) says
+`createViewPace(undefined, { watched: true })` and never draws seldom. On a phone the
+orb waits while a window hides it whole. Work in a second on the phone window in the
+container, before and after: Right now 45 and 5 milliseconds, Markets 65 and 5 to 26,
+Sports 24 and 2, Music 21 and 2, What Athena remembers over the home screen 336 and 2.
+
 A page asked for again while it is open is closed and opened in one go, and the
 browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had
 just said "Here is your beat" was stopped by it. `frameViews` keeps that late word
