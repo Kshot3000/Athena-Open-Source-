@@ -154,6 +154,6 @@ dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:va
 /* High contrast: no paper under the step, white words on the dark. */
 :root[data-contrast=more] .cook:is([data-page=ready],[data-page=step]) .cook-stage {--a-ink:#fff;--a-ink-2:#fff;--a-ink-3:#fff;--a-light:#8ff0ff;--a-bad:#ffb3a8;--a-line-strong:#fff;border:1px solid #fff;background:#06101d;border-image:none}
 :root[data-contrast=more] .cook[data-page=step] .cook-uses li {background:#06101d;box-shadow:inset 0 0 0 1px #fff}
-:root[data-contrast=more] .cook .cook-stage:is(::before,::after) {display:none}
+:root[data-contrast=more] .cook .cook-stage::before,:root[data-contrast=more] .cook .cook-stage::after {display:none}
 :root[data-contrast=more] .cook .cook-stage .cook-need path {stroke:#8ff0ff}
 :root[data-contrast=more] dialog.pulse.cook .cook-stage :is(.cook-start,.cook-unsaid button) {border-color:#fff}
