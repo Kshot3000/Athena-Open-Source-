@@ -80,10 +80,13 @@ test("the figure of Workouts and the Rep counter stands on the one marble podium
   for (const view of ["ui/workout-view.mjs", "ui/reps-view.mjs"]) { assert.match(read(view), /drawPodium\(c, /, view); assert.match(read(view), /\/ LOW \* \.97/, `${view}: its lower edge stays on the picture`); }
 });
 
-test("every row of Settings has a small 3D thing of its own, and no other one lies about", () => {
-  const html = read("ui/index.html"), rows = html.slice(html.indexOf('id="settings-all"'), html.indexOf('id="page-search"') > 0 ? html.indexOf('id="page-search"') : undefined), scenes = read("release/abilities/scenes.py"), pack = read("release/abilities/pack.py");
-  const signs = [...rows.matchAll(/class="oly-sign" style="--icon:url\(\.\/assets\/signs\/([a-z]+)\.webp\)" aria-hidden="true"/g)].map(found => found[1]), buttons = [...rows.matchAll(/id="[\w-]+" class="ability"/g)].length;
-  assert.equal(new Set(signs).size, signs.length, "no two rows share one"); assert.ok(signs.length >= 27 && signs.length <= buttons);
-  assert.deepEqual(readdirSync(at("ui/assets/signs")).sort(), signs.map(name => `${name}.webp`).sort());
-  for (const name of signs) { assert.ok(scenes.includes(`\ndef set_${name}(`) || pack.includes(`"${name}": "`), name); assert.ok(statSync(at(`ui/assets/signs/${name}.webp`)).size < 9_000, name); }
+test("every row of Settings has a small 3D thing of its own, and every tool has one for the lists", async () => {
+  const { SIGNS, signUrl } = await import("../ui/signs.mjs"), { ORB_GROUPS } = await import("../ui/groups.mjs"), { SUBJECTS } = await import("../ui/lesson-courses.mjs"), { BUILTIN_SKILLS } = await import("../ui/skill-library.mjs"), { olympusMark } = await import("../ui/olympus-entities.mjs");
+  const html = read("ui/index.html"), rows = [...html.matchAll(/class="oly-sign" style="--icon:url\(\.\/assets\/signs\/([a-z]+)\.webp\)" aria-hidden="true"/g)].map(found => found[1]), scenes = read("release/abilities/scenes.py"), pack = read("release/abilities/pack.py");
+  assert.ok(rows.length >= 27); assert.equal(new Set(rows).size, rows.length, "no two rows of Settings share one");
+  assert.deepEqual(readdirSync(at("ui/assets/signs")).sort(), [...SIGNS].map(name => `${name}.webp`).sort());
+  for (const [, name] of html.matchAll(/assets\/signs\/([a-z]+)\.webp/g)) assert.ok(SIGNS.has(name), name);
+  for (const name of SIGNS) { assert.ok(scenes.includes(`\ndef set_${name}(`) || scenes.includes(`\ndef ${name}(`) || pack.includes(`"${name}": "`), name); assert.ok(statSync(at(`ui/assets/signs/${name}.webp`)).size < 9_000, name); }
+  for (const name of [...ORB_GROUPS.flatMap(({ abilities }) => abilities).map(target => olympusMark({ ref: { app: { target } } })).filter(Boolean), ...SUBJECTS.map(({ icon }) => icon), ...BUILTIN_SKILLS.map(({ sign }) => sign)]) assert.match(signUrl(name), /assets\/signs\//, name);
+  assert.equal(signUrl("unheard-of"), "url(./assets/olympus/app-unheard-of.svg)");
 });

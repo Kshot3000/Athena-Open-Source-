@@ -2,6 +2,7 @@
  * PROGRAMS-1: the page Creative programs. programs.rs knows what is on this PC,
  * has Windows install one, and opens it.
  */
+import { dressSign } from "./signs.mjs";
 import { PROGRAMS } from "./programs-source.mjs";
 import { sizeText } from "./packs.mjs";
 
@@ -17,7 +18,7 @@ export function createProgramsView(root, host) {
     const at = document.activeElement, focus = root.contains(at) && at.closest("[data-program]") ? [at.closest("[data-program]").dataset.program, at.dataset.do] : null;
     ui.list.replaceChildren(...PROGRAMS.map(one => {
       const row = make("li", "prg-one"), icon = make("span", "oly-glyph"), name = make("h3", "", one.name), found = here.get(one.id), working = busy?.id === one.id, acts = make("div", "prg-acts");
-      row.dataset.program = one.id; row.classList.toggle("prg-chosen", one.id === chosen); icon.style.setProperty("--icon", `url(./assets/olympus/app-${one.icon}.svg)`); icon.setAttribute("aria-hidden", "true"); name.translate = false;
+      row.dataset.program = one.id; row.classList.toggle("prg-chosen", one.id === chosen); dressSign(icon, one.icon); name.translate = false;
       const note = make("p", "prg-note", !read ? "Looking on this PC…" : found?.here ? "On this PC" : "Free to use"); if (found?.here) note.dataset.here = "";
       if (working) {
         const bar = make("progress"); bar.max = 1; if (busy.share !== null) bar.value = busy.share; bar.setAttribute("aria-label", `${one.name}: ${words(busy.text)}`); note.textContent = busy.text; delete note.dataset.here; row.append(icon, name, make("p", "", one.does), note, bar);

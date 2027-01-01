@@ -4,6 +4,7 @@
  * and its timer. It is worked with one finger, with Enter, or by voice: while
  * it is open, what she hears is about the cooking and nothing else.
  */
+import { dressSign } from "./signs.mjs";
 import { safeInside } from "./cooking-times.mjs";
 import { amountOf, clock, cookWords, dishSaid, fromRecipe, isForHer, resized, timerName } from "./cook.mjs";
 import { asksForSize } from "./recipe-scale.mjs";
@@ -281,7 +282,7 @@ export function createCookView(root, host) {
   // A dish to begin with: one press, and she writes it.
   ui.ideas.addEventListener("click", event => { const dish = event.target.closest(".start-idea")?.querySelector("strong").textContent; if (dish) void write(dish); });
   for (const [words, hint, sign] of AFTERWARDS) {
-    const glyph = make("span", "start-glyph"), both = make("span"); glyph.style.setProperty("--icon", `url(./assets/olympus/app-${sign}.svg)`); both.append(make("strong", "", words), make("small", "", hint));
+    const glyph = make("span", "start-glyph"), both = make("span"); dressSign(glyph, sign); both.append(make("strong", "", words), make("small", "", hint));
     // What the app knows is asked in English, the rest with the words on the button, so she answers in the owner's language.
     const node = button("", () => { const exact = kitchenLine(host.sure?.(words), true); if (exact) { asking++; host.leave(); host.hush(); tell(exact); } else void ask(both.firstChild.textContent); }, "start-idea"); node.append(glyph, both); ui.asks.append(node);
   }

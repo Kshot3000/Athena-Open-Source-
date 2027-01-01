@@ -45,7 +45,7 @@
 .privacy-kept li,.privacy-online summary {display:flex;align-items:center;gap:calc(14*var(--a-px));min-height:calc(64*var(--a-px));padding:calc(8*var(--a-px)) calc(10*var(--a-px)) calc(8*var(--a-px)) calc(16*var(--a-px))}
 .privacy-kept li[data-meant] {background:color-mix(in srgb,var(--a-gold) 14%,transparent);box-shadow:inset 3px 0 var(--a-gold)}
 .privacy-kept li+li {border-top:1px solid var(--a-line)}
-.privacy-list .oly-glyph {width:1.45em;height:1.45em;color:var(--a-light)}
+.privacy-list .oly-glyph {width:calc(38*var(--a-px));height:calc(38*var(--a-px))}
 .privacy-kept li>div,.privacy-online summary>span:not(.oly-glyph) {flex:1;min-width:0}
 .privacy-list strong {display:block;font-size:var(--a-type);font-weight:600;line-height:1.35;color:var(--a-ink);overflow-wrap:anywhere}
 .privacy-list small,.privacy-list time {font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-3);overflow-wrap:anywhere}
