@@ -46,5 +46,5 @@
  .hands-badge p{position:absolute;left:12px;top:12px;width:9px;height:18px;overflow:hidden}
  .hands-ghost::after{width:56px;height:56px;margin:-28px}
 }
-@media(max-width:620px){.hands-moves{grid-template-columns:1fr;gap:12px}}
+@media(max-width:620px){.hands-moves{grid-template-columns:1fr;gap:8px}.hands-moves li{grid-template-columns:52px minmax(0,1fr)}.hands-moves img{width:52px;height:52px}.hands-actions{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 20px;background:var(--a-slate)}}
 @media(prefers-reduced-motion:reduce){.hands-ghost::after{transition:none}}

@@ -26,6 +26,7 @@ const NUM = String.raw`(?:\d{1,3}(?:\.5)?|an?|half an|one|two|three|four|five|si
 const WORDS = { a: 1, an: 1, "half an": .5, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const count = word => WORDS[word.toLowerCase()] ?? Number(word);
 const DAY_NAMES = String.raw`(?:${DAYS.join("|")}|(?:sun|mon|tues?|weds?|thu(?:rs?)?|fri|sat)(?=\W|$))`;
+const ONLY_DAY = new RegExp(`^(?:(?:on|this|coming)\\s+)?${DAY_NAMES}$`, "i");
 const MONTH_NAMES = String.raw`(?:${MONTHS.map(m => `${m}|${m.slice(0, 3)}`).join("|")}|sept)\.?`;
 const PART = { morning: [6 * 60, 12 * 60, 9 * 60], afternoon: [12 * 60, 18 * 60, 14 * 60], evening: [17 * 60, 22 * 60, 19 * 60], night: [18 * 60, 24 * 60, 20 * 60] };
 
@@ -93,10 +94,10 @@ export function readWhen(text, now) {
   // "From January 12 to January 14" are whole days, the last one too. She took the first one only.
   const days = TWO_DAYS.exec(text), first = days && hasDay(days[1], now), until = first && hasDay(days[2], now);
   if (until) { const last = until < first ? new Date(until.getFullYear() + 1, until.getMonth(), until.getDate()) : until; if (last > first && last - first < 200 * DAY) return { start: first, end: dayStart(last, 1), allDay: true, day: first, rest: flat(`${text.slice(0, days.index)} ${text.slice(days.index + days[0].length)}`).replace(/[\s,]+(?:on|for)$/i, "") }; }
-  let rest = ` ${withColon(flat(text))} `, day = null, part = null, from = null, to = null, length = null, sure = false;
+  let rest = ` ${withColon(flat(text))} `, named = false, day = null, part = null, from = null, to = null, length = null, sure = false;
   const take = (pattern, use) => { const m = pattern.exec(rest); if (!m || use(m) === false) return; rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`; };
   take(LENGTH, m => { const hours = /^h/i.test(m[2]); length = Math.round((count(m[1]) + (m[3] ? .5 : 0)) * (hours ? 60 : 1)); });
-  for (const [pattern, use] of FINDERS) { if (day) break; take(pattern, m => { day = use(m, now); if (!day) return false; if (/tonight/i.test(m[0])) part = "night"; }); }
+  for (const [pattern, use] of FINDERS) { if (day) break; take(pattern, m => { day = use(m, now); if (!day) return false; named = ONLY_DAY.test(m[0]); if (/tonight/i.test(m[0])) part = "night"; }); }
   take(RANGE, m => {
     // "2 to 3" without a sign of a clock is not a time.
     // With a day it is one: "lunch with Amy friday 12 to 1", at the end of what is said.
@@ -131,6 +132,8 @@ export function readWhen(text, now) {
   const begun = now - at(day ?? dayStart(now), begin), office = !from.sure && !part && begin >= 420 && begin < 720 && begun >= 0 && begun < 72e5 && /\b(?:meeting|appointment|interview|stand-?up|dentist|doctor|conference|webinar|presentation|court|training)\b/i.test(String(text)); if (office) { day ??= dayStart(now, 1); return { start: at(day, begin), end: at(day, finish ?? begin + (length ?? 60)), allDay: false, day, part, exact: sure || length !== null, near: !to, rest }; }
   if (!day) { day = dayStart(now); if (at(day, begin) <= now) { if (!from.sure && !part && begin < 720 && at(day, begin + 720) > now) begin += 720; else day = dayStart(now, 1); } }
   else if (sameDay(day, now) && at(day, begin) <= now && !from.sure && begin < 720 && at(day, begin + 720) > now && !part) begin += 720;
+  // EARLIER-TODAY-1: "friday at 3", said on a Friday evening, is the next one.
+  if (named && sameDay(day, now) && at(day, finish ?? begin + (length ?? 60)) <= now) day = dayStart(now, 7);
   return { start: at(day, begin), end: at(day, finish ?? begin + (length ?? 60)), allDay: false, day, part, exact: sure || length !== null, near: !from.sure && !part && !to, rest };
 }
 
@@ -372,7 +375,9 @@ export function nextReply(events, now) { const next = events.filter(e => e.start
 export function findEvents(events, what, now, day = null) {
   const words = flat(what).toLowerCase().replace(/'s\b/g, "").split(/[^\p{L}\p{N}]+/u).filter(w => w && !["with", "the", "my", "a", "at", "for", "and", "appointment", "meeting", "event"].includes(w) && !(/^(?:next|upcoming|coming)$/.test(w) && /^(?:next|upcoming|coming) \S/.test(flat(what).toLowerCase())));
   if (!words.length && !day) return [];
-  return events.filter(e => e.end > now && (!day || sameDay(e.start, day)) && words.every(w => e.title.toLowerCase().includes(w) || w.length > 3 && w.endsWith("s") && e.title.toLowerCase().includes(w.slice(0, -1)))).sort((a, b) => a.start - b.start);
+  const called = events.filter(e => (!day || sameDay(e.start, day)) && words.every(w => e.title.toLowerCase().includes(w) || w.length > 3 && w.endsWith("s") && e.title.toLowerCase().includes(w.slice(0, -1)))).sort((a, b) => a.start - b.start), coming = called.filter(e => e.end > now);
+  // EARLIER-TODAY-1: what was earlier today is meant when nothing of that name is still to come.
+  return coming.length ? coming : called.filter(e => e.end > dayStart(now));
 }
 
 // ── Her own calendar ────────────────────────────────────────────
