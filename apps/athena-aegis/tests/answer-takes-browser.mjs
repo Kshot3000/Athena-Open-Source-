@@ -12,14 +12,14 @@ const LONG = `Blue light is **scattered** by the air far more than red light, so
 
 That is why the sky is blue at noon and red at sunset, and why it is black where there is no air at all.`;
 let said = [], heard = [], wait = 0, stopped = false;
-const app = await launch(process.argv[2] ?? "/tmp/takes", { bars: true, native: command => { if (command === "cancel_generation") { stopped = true; return null; } throw new Error("Not in this stand-in"); }, answer: async (words, request) => { heard.push(request); if (wait) await new Promise(done => setTimeout(done, wait)); const next = said.shift() ?? "Yes."; if (stopped) { stopped = false; throw new Error("Generation cancelled"); } if (next === "fail") throw new Error("The model runtime stopped responding"); return next; } });
+const app = await launch(process.argv[2] ?? "/tmp/takes", { bars: true, native: command => { if (command === "cancel_generation") { stopped = true; return null; } throw new Error("Not in this stand-in"); }, answer: async (words, request) => { heard.push(request); stopped = false; if (wait) await new Promise(done => setTimeout(done, wait)); const next = said.shift() ?? "Yes."; if (stopped) { stopped = false; throw new Error("Generation cancelled"); } if (next === "fail") throw new Error("The model runtime stopped responding"); return next; } });
 const last = page => page.locator("#messages .message").last(), again = page => last(page).locator(".message-action", { hasText: "Try again" });
 const ask = async (page, words, answer) => { said.push(answer); const before = await page.locator("#messages .message").count(); await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.waitForFunction(n => document.querySelectorAll("#messages .message:not(.message-pending)").length === n && !document.querySelector(".message-pending"), before + 2); await page.waitForTimeout(150); };
 const pick = async (page, way, answer) => { said.push(answer); await page.waitForTimeout(300); await again(page).click(); await page.click(`#again-ways [data-way=${way}]`); await page.waitForFunction(() => !document.querySelector(".message-pending") && document.querySelectorAll("#messages .message").length % 2 === 0); await page.waitForTimeout(250); };
 const words = page => last(page).locator(".message-content").innerText(), place = page => last(page).locator(".message-takes > span").textContent();
 try {
   const { page, errors, shot } = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, { storage: { "athena.keepConversations": "on" } });
-  await ask(page, "why is the sky blue", LONG);
+  await ask(page, "how does air scatter blue light", LONG);
   assert.equal(await page.locator(".message-takes").count(), 0, "one answer has no arrows");
   await again(page).click(); assert.deepEqual(await page.$$eval("#again-ways:popover-open strong", all => all.map(node => node.textContent)), ["Ask again", "Think longer", "Shorter", "More detail", "Simpler words"]); await shot("ways");
   const box = await page.locator("#again-ways").boundingBox(); assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1396 && box.y + box.height <= 889, "the list is whole in the window");
@@ -52,7 +52,7 @@ try {
   const first = page.locator("#messages .message").nth(1); assert.equal(await first.locator(".message-takes > span").textContent(), "2 of 3"); await first.hover(); await first.locator("[data-turn=next]").click(); assert.match(await first.innerText(), /ten times as much/); await shot("kept");
   assert.deepEqual(await tooWide(page, "#messages *"), []); assert.deepEqual(errors, []); await page.close();
 
-  const phone = await app.open({ ...PHONE, reducedMotion: "reduce" }, {}); await ask(phone.page, "why is the sky blue", LONG);
+  const phone = await app.open({ ...PHONE, reducedMotion: "reduce" }, {}); await ask(phone.page, "how does air scatter blue light", LONG);
   await again(phone.page).tap(); assert.deepEqual(await phone.page.$$eval("#again-ways:popover-open strong", all => all.map(node => node.textContent)), ["Ask again", "Shorter", "More detail", "Simpler words"], "a phone would think for minutes"); await phone.shot("phone-ways"); await phone.page.tap("#again-ways [data-way=again]"); await phone.page.waitForTimeout(700);
   assert.equal(await place(phone.page), "2 of 2"); await phone.shot("phone"); assert.deepEqual(await tooWide(phone.page, "#messages *"), []); const arrow = await last(phone.page).locator("[data-turn=back]").boundingBox(); assert.ok(arrow.width >= 44 && arrow.height >= 44, "a finger can press the arrow"); assert.deepEqual(phone.errors, []);
   console.log("Another answer: asked for in words, kept with the first, and turned to with a press");

@@ -82,7 +82,7 @@ try {
   assert.equal(ahead[0], NOTES[0], "her owner's name always goes");
 
   // Everyday questions: what was read ahead when she woke is what every one of them sends.
-  const first = await say("why is the sky blue");
+  const first = await say("how does a kite stay up");
   assert.deepEqual(first.memory, ahead, "the first question begins the way the read-ahead did");
   for (const ask of ["why do cats purr", "why is the sea salty", "why do leaves turn red in autumn"]) {
     assert.deepEqual((await say(ask)).memory, ahead, `"${ask}" sends the same notes`);
@@ -91,7 +91,7 @@ try {
 
   // A question about an old note that was not among them: it comes, one makes room, the rest stay.
   assert.ok(!ahead.some(t => /Denver/.test(t)));
-  const flight = await say("when does my sister land in Denver");
+  const flight = await say("what could my sister see in Denver after she lands");
   assert.ok(flight.memory.some(t => /Denver/.test(t)), "the note the question asks about is sent");
   assert.equal(flight.memory.filter(t => ahead.includes(t)).length, 7, "seven of the eight stay");
   // And from then on that set goes.

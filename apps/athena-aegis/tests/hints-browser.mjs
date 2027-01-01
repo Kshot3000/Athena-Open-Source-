@@ -41,7 +41,7 @@ try {
   await shot("magnifier");
   // The next one comes at once.
   await point(page, PLUS);
-  const started = Date.now(); await waitFor(page, "Add something"); assert.ok(Date.now() - started < 400, "the next hint does not wait again");
+  const started = Date.now(); await waitFor(page, "Add something"); const took = Date.now() - started; assert.ok(took < 400, `the next hint does not wait again: ${took} ms`);
   assert.equal(await page.$eval(FIND, node => node.getAttribute("title")), "Find a chat", "the title is back");
   // A press takes it away, and it does not come back on the same button.
   await page.mouse.down(); await page.mouse.up(); await waitFor(page, null);

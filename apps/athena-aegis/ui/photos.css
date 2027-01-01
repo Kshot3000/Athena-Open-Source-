@@ -44,6 +44,21 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
 #photo-palette i+i {margin-left:calc(-4*var(--a-px))}
 .photos-do {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 .photos .photos-why {flex-basis:100%;margin:0;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-3)}
+/* GALLERY-3D-1: a photo that is only looked at hangs on a wall in a carved gold frame, light from above, its name on a small plate below. While
+   something is done with it, it stands without the frame, because the places pressed on it are counted from its edge. */
+.photos[data-any=true]:not([data-cut],[data-hide],[data-fix],[data-text]) {background:radial-gradient(ellipse 84% 76% at 50% 34%,#2a5cb4,#143573 38%,#0a1c44 68%,var(--a-night))}
+.photos-stage {--hung:clamp(12px,3.4vmin,calc(30*var(--a-px)))}
+.photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage canvas {box-sizing:content-box;max-width:calc(100% - 2*var(--hung));max-height:calc(100% - 2*var(--hung));border:var(--hung) solid #0000;border-radius:0;border-image:url("./assets/make/frame.webp") 160/calc(var(--hung)*1.84) stretch;box-shadow:none;filter:drop-shadow(0 calc(16*var(--a-px)) calc(18*var(--a-px)) #000a)}
+/* The lamp stands on the frame, wherever the frame ends. */
+@supports (width:anchor-size(width)) {
+ .photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage:has(canvas:not([hidden])) {--lamp:clamp(104px,26vmin,calc(210*var(--a-px)))}
+ .photos-stage canvas {anchor-name:--photo;top:calc(var(--lamp,0px)*.2);max-height:calc(100% - var(--lamp,0px)*.2)}
+ .photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage canvas {max-height:calc(100% - var(--lamp,0px)*.2 - 2*var(--hung))}
+ .photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage:has(canvas:not([hidden]))::after {content:"";position:absolute;position-anchor:--photo;left:anchor(center);bottom:anchor(top);translate:-50% 2px;width:min(var(--lamp),calc(anchor-size(width)*.6));aspect-ratio:3/.62;background:url("./assets/make/lamp.webp") center/100% 100% no-repeat;filter:drop-shadow(0 calc(5*var(--a-px)) calc(13*var(--a-px)) #ffd98ab0);pointer-events:none}
+}
+.photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-about {flex:0 1 auto;max-width:100%;box-sizing:border-box;padding:calc(8*var(--a-px)) calc(18*var(--a-px)) calc(9*var(--a-px));border:1px solid #e9bd6280;border-radius:var(--a-round-s);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+dialog.pulse button.photos-small {border:calc(4*var(--a-px)) solid #0000;border-radius:0;border-image:url("./assets/make/frame.webp") 160/calc(7*var(--a-px)) stretch;background:#081a3e;background-clip:padding-box}
+dialog.pulse button.photos-small[aria-current] {box-shadow:none;outline:calc(2*var(--a-px)) solid var(--a-light);outline-offset:0}
 /* CUT-OUT-1: a tap on the photo lifts a thing off its background. The squares are what shows through where nothing is. */
 .photos:is([data-cut],[data-hide]) :is(.photos-strip,.photos-step),.photos:is([data-cut],[data-hide]) .photos-why {display:none!important}
 .photos[data-cut] .photos-stage canvas {cursor:crosshair;box-shadow:none}
@@ -129,8 +144,15 @@ dialog.pulse .photos-inks button[data-ink] {position:relative;flex:none;width:va
  .photos-line {flex-basis:100%}#photo-behind button {flex:1 1 40%}
  dialog.pulse button.photos-small {width:calc(54*var(--a-px));height:calc(54*var(--a-px))}
 }
+/* A small phone: what can be done stands in one row that slides, so the photo is not a stamp. */
+@media (max-width:420px) and (min-height:521px) and (max-height:660px) {
+ .photos:is([open],.leaving) {gap:calc(8*var(--a-px))}
+ #photo-actions.photos-do {flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none;margin-right:calc(-12*var(--a-px));padding-right:calc(12*var(--a-px))}
+ #photo-actions.photos-do button {flex:none}
+ .photos .photos-why {display:none}
+}
 /* A low window, such as a phone on its side: the photo comes first. */
-@media (max-height:520px) {.photos-strip,.photos .photos-why {display:none}}
+@media (max-height:520px) {.photos-strip,.photos .photos-why {display:none}.photos.photos .photos-stage.photos-stage {--lamp:0px}.photos .photos-stage::after {display:none}}
 /* LOW-1: see view-frame.css. The photo at the left has the whole height, what can be done with it stands at the right. */
 @media (min-width:600px) and (max-height:520px) {
  .photos[data-any=true]:is([open],.leaving) {grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,calc(330*var(--a-px)));gap:calc(10*var(--a-px)) calc(20*var(--a-px))}

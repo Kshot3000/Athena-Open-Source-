@@ -85,6 +85,8 @@ async function run(label, options) {
 
   // 5. By name in the chat, and a skill in full view.
   await say("Open the focus timer"); await inside().locator("#time").waitFor(); assert.equal(await page.evaluate(() => document.querySelector("#addons").open), true); await back();
+  // ADDON-NAME-1: its own name goes before the tool whose words are in it.
+  await shut(); await say("open quick flash cards"); await page.waitForFunction(() => document.querySelector("#addons").open); assert.equal(await page.evaluate(() => !!document.querySelector("#flash[open]")), false); await back();
   await page.locator(".start-idea", { hasText: "Plain words" }).click(); assert.match(await page.textContent("#addons .links-command"), /12-year-old/); await press("Add it"); await shot("skill"); await shut();
   await say("Use plain words on: Remittance of $40 is due May 3."); await page.waitForFunction(() => [...document.querySelectorAll("#messages .message-athena")].some(each => each.textContent.includes("You owe $40")));
   assert.match((await rig()).prompts.at(-1), /^Skill: Plain words\n[\s\S]*Remittance of \$40 is due May 3\.$/);

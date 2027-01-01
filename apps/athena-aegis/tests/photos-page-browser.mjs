@@ -27,7 +27,7 @@ async function draw(page) {
 const shown = page => page.waitForFunction(() => { const photo = document.getElementById("photo-preview"); return !photo.hidden && !("old" in photo.dataset); });
 const state = page => page.evaluate(() => {
   const box = id => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; }, photo = document.getElementById("photo-preview");
-  return { photo: { ...box("photo-preview"), pixels: [photo.width, photo.height] }, stage: box("photo-stage"), name: document.getElementById("photo-name").textContent, at: document.getElementById("photo-position").textContent, size: document.getElementById("photo-size").textContent,
+  return { photo: { ...box("photo-preview"), inside: [photo.clientWidth, photo.clientHeight], frame: photo.clientLeft, pixels: [photo.width, photo.height] }, stage: box("photo-stage"), lamp: parseFloat(getComputedStyle(photo).top), name: document.getElementById("photo-name").textContent, at: document.getElementById("photo-position").textContent, size: document.getElementById("photo-size").textContent,
     here: [...document.querySelectorAll("#photo-strip button")].findIndex(each => each.hasAttribute("aria-current")), colors: document.querySelectorAll("#photo-palette i").length };
 });
 try {
@@ -46,9 +46,9 @@ try {
     await picker.setFiles(photos); await shown(page);
     let now = await state(page);
     assert.deepEqual([now.name, now.at, now.size, now.here], ["Lake at dusk.jpg", "1 of 14", "2400 × 1600 px", 0]); assert.ok(now.colors > 1);
-    const fills = ({ photo, stage }) => Math.max(photo.w / stage.w, photo.h / stage.h);
+    const fills = ({ photo, stage, lamp }) => Math.max(photo.w / stage.w, (photo.h + lamp) / stage.h);
     assert.ok(fills(now) > .98 && fills(now) < 1.01, `${size}: the photo fills its place (${fills(now)})`);
-    assert.ok(Math.abs(now.photo.w / now.photo.h - 1.5) < .01, "and keeps its shape");
+    assert.ok(Math.abs(now.photo.inside[0] / now.photo.inside[1] - 1.5) < .02, "and keeps its shape"); assert.ok(now.lamp > 15, "room for the lamp over it"); assert.ok(now.photo.frame >= 11, `it hangs in a frame (${now.photo.frame})`);
     if (size !== "phone") assert.ok(now.photo.h > page.viewportSize().height * .6, `${now.photo.h} high`);
     await page.waitForFunction(() => document.querySelectorAll("#photo-strip canvas").length > 5);
     assert.deepEqual(await tooWide(page, "#photo-dialog, #photo-dialog :not(.photos-strip,#photo-name)"), []);
@@ -59,7 +59,7 @@ try {
     await page.keyboard.press("ArrowRight"); await page.waitForFunction(() => document.getElementById("photo-size").textContent.startsWith("1500")); await shown(page);
     now = await state(page); assert.deepEqual([now.name, now.here], ["Tall pines.jpg", 1]); assert.ok(now.photo.bottom <= now.stage.bottom + 1 && now.photo.y >= now.stage.y - 1); await shot(`${size}-tall`);
     await page.click("#photo-next"); await page.waitForFunction(() => document.getElementById("photo-size").textContent.startsWith("240 ")); await shown(page);
-    now = await state(page); assert.equal(Math.round(now.photo.w), 240, "a small photo is not blown up");
+    now = await state(page); assert.equal(now.photo.inside[0], 240, "a small photo is not blown up");
     // Turned stays turned when one comes back to it, and its small picture is turned too.
     await page.click("#photo-prev"); await page.waitForFunction(() => document.getElementById("photo-size").textContent.startsWith("1500")); await shown(page);
     await page.click("#photo-rotate"); assert.deepEqual((await state(page)).photo.pixels, [2400, 1500]);

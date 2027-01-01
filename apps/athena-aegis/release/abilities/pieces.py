@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code", "plan") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -909,6 +909,16 @@ def make_frame():
                 parts.append(group([ball(1, old, (long / 2 + .05, 0, 0), (long / 2, .055, .060))], (0, -.06, 0), (0, -a, 0)))
             group(parts, (x * 1.80, -.10, z * 1.05)).scale = (-x, 1, -z)
 
+@piece(3.0, 420)
+def make_lamp():
+    """The light over a picture: a brass shade on two bent arms, its foot behind the frame."""
+    warm = paint("#ffe9b0", .4, .2, 2.4)
+    for x in (-.52, .52): line([(x, .10, -.30), (x, .06, -.12), (x, 0, .06)], .034, GOLD); ring(.055, .020, GOLD, (x, .02, -.10), (0, 0, 0))
+    rod(.046, (-.70, .08, -.20), (.70, .08, -.20), GOLD)
+    rod(.125, (-1.28, -.04, .10), (1.28, -.04, .10), GOLD, bevel=.03); rod(.060, (-1.20, -.13, .012), (1.20, -.13, .012), warm)
+    for x in (-1, 1): ball(.128, GOLD, (x * 1.28, -.04, .10), (.55, 1, 1)); ring(.128, .020, GOLD, (x * 1.20, -.04, .10), (0, 90, 0)); ball(.05, paint("#1f6dff", .1, 1, .35), (x * 1.37, -.04, .10))
+
+
 @piece(1.0, 260)
 def make_curtain():
     """The left one, held by a cord; the page turns it round for the right side. 2.4 times as high as wide."""
@@ -1276,10 +1286,100 @@ def code_contact():
     """A card with somebody on it."""
     _turned([plate(1.80, 1.24, _w(), deep=.12, round_=.14, edge=.04), plate(.66, .86, _b(), (-.46, -.07, 0), deep=.08, round_=.08, edge=.02), ball(.17, _g(), (-.46, -.14, .16), (1, .6, 1)), shape([(-.72, -.36), (-.20, -.36), (-.24, -.16), (-.36, -.06), (-.56, -.06), (-.68, -.16)], .10, _g(), (0, -.14, 0), bevel=.04)] + [box((w, .05, .10), _b() if z > .2 else paint("#9fb4d8", .4, .6, .15), (.03 + w / 2, -.09, z), bevel=.02) for w, z in ((.68, .30), (.58, .06), (.44, -.18))])
 
+# ---- PLANNED-3D-1: what stands beside an entry of the Calendar and a reminder. ----
+def _pink(): return paint("#ff86ab", .26, .9, .26)
+def _silver(): return paint("#cfdcf0", .18, .9, .20, .55)
+
+@piece(2.0, 120)
+def plan_tooth():
+    w = paint("#f4f8ff", .12, 1, .34); out = smooth_([(-.62, .58), (-.26, .74), (0, .62), (.26, .74), (.62, .58), (.72, .14), (.56, -.28), (.46, -.78), (.26, -.84), (.12, -.34), (0, -.20), (-.12, -.34), (-.26, -.84), (-.46, -.78), (-.56, -.28), (-.72, .14)])
+    group([shape(out, .30, w, bevel=.16), ball(.07, paint("#ffffff", .05, 1, 1.4), (-.34, -.36, .42), (1, .4, 1.5))], (0, 0, .03), (-6, 0, 10), .84)
+
+@piece(2.0, 120)
+def plan_cake():
+    """Two tiers, icing that runs down, one candle."""
+    base = [lathe([(0, -.82), (.92, -.82), (.94, -.78), (.92, -.74), (0, -.74)], _g()), lathe([(0, -.74), (.76, -.74), (.80, -.70), (.80, -.28), (.76, -.22), (0, -.22)], _pink()), lathe([(0, -.22), (.46, -.22), (.50, -.18), (.50, .16), (.46, .22), (0, .22)], _w())]
+    for r, z, n, m, deep in ((.80, -.26, 13, _w(), .17), (.50, .18, 9, _b(), .13)):
+        base.append(ring(r - .03, .085, m, (0, 0, z), (0, 0, 0))); base += [rod(.072, (r * math.cos(a), r * math.sin(a), z), (r * math.cos(a), r * math.sin(a), z - deep * (1 if k % 2 else .55)), m) for k, a in enumerate(q * math.tau / n for q in range(n))] + [ball(.072, m, (r * math.cos(a), r * math.sin(a), z - deep * (1 if k % 2 else .55))) for k, a in enumerate(q * math.tau / n for q in range(n))]
+    group(base + [rod(.062, (0, 0, .22), (0, 0, .58), _g()), lathe([(0, .60), (.07, .66), (.085, .74), (.04, .88), (0, .98)], paint("#ffd667", .3, 0, 2.6))], (0, 0, -.05), (16, 0, 0), .86)
+
+@piece(2.0, 120)
+def plan_care():
+    """A stethoscope."""
+    d = paint("#1c4fb4", .2, 1, .24); s = _silver()
+    line([(-.50, 0, .84), (-.58, 0, .30), (-.34, 0, -.06), (-.14, 0, -.20)], .062, d); line([(.22, 0, .84), (.30, 0, .30), (.06, 0, -.06), (-.14, 0, -.20)], .062, d); line([(-.14, 0, -.18), (-.16, 0, -.58), (.12, 0, -.84), (.46, 0, -.66), (.52, 0, -.30)], .062, d)
+    for x, t in ((-.50, .14), (.22, -.14)): line([(x, 0, .74), (x, 0, .88), (x + t, 0, .93)], .050, s); ball(.085, _n(), (x + t, 0, .93))
+    group([disc(.34, .16, s, bevel=.05), disc(.24, .05, _w(), (0, -.09, 0), bevel=.02), ring(.27, .024, _g(), (0, -.09, 0))], (.52, -.08, -.10), (-10, 0, 12)); [setattr(o, "location", (o.location.x, o.location.y, o.location.z - .06)) for o in bpy.context.scene.objects if o.parent is None and o.type in ("MESH", "CURVE", "EMPTY")]
+
+@piece(2.0, 120)
+def plan_scissors():
+    for k in (1, -1): group([shape([(-.06, -.05), (.10, -.05), (.06, .92), (.0, .98), (-.06, .80)], .06, _silver(), (0, .04 * k, 0), bevel=.02), line([(0, .04 * k, -.05), (-.05 * k, .04 * k, -.26)], .075, _b()), ring(.235, .075, _b(), (-.12 * k, .04 * k, -.52))], (0, 0, -.06), (0, 19 * k, 0), 1)
+    ball(.085, _g(), (0, -.10, -.02), (1, .6, 1))
+
+@piece(2.0, 120)
+def plan_suitcase():
+    _turned([box((1.36, .52, 1.06), _b(), (0, 0, -.18), bevel=.14), *[box((.11, .56, 1.08), _n(), (x, 0, -.18), bevel=.04) for x in (-.40, .40)], *[box((.16, .06, .13), _g(), (x, -.29, .10), bevel=.02) for x in (-.40, .40)], line([(-.24, 0, .32), (-.24, 0, .60), (-.16, 0, .68), (.16, 0, .68), (.24, 0, .60), (.24, 0, .32)], .060, _g(), smooth=False), disc(.17, .03, _r(), (0, -.28, -.22), bevel=.01), *[ball(.09, _n(), (x, 0, -.76)) for x in (-.5, .5)]])
+
+@piece(2.0, 120)
+def plan_case():
+    """A leather case, for work."""
+    lea = paint("#d08a3e", .34, .7, .30); dark = paint("#a85f26", .34, .7, .26)
+    _turned([box((1.62, .44, 1.04), lea, (0, 0, -.20), bevel=.10), box((1.66, .48, .50), dark, (0, -.01, .10), bevel=.08), *[box((.15, .05, .26), _g(), (x, -.27, -.14), bevel=.03) for x in (-.44, .44)], line([(-.28, 0, .30), (-.28, 0, .52), (-.18, 0, .62), (.18, 0, .62), (.28, 0, .52), (.28, 0, .30)], .065, dark, smooth=False)])
+
+@piece(2.0, 120)
+def plan_cap():
+    """A graduate's cap."""
+    group([lathe([(.54, -.46), (.56, -.44), (.50, .06), (0, .06)], _n()), box((1.30, 1.30, .09), _b(), (0, 0, .12), (0, 0, 45), bevel=.03), ball(.07, _g(), (0, 0, .19)), line([(0, 0, .19), (.46, -.34, .18), (.70, -.50, .02), (.70, -.50, -.34)], .030, _g()), lathe([(.03, 0), (.09, -.30), (0, -.30)], _g(), (.70, -.50, -.32))], (-.04, 0, 0), (26, 0, 6), 1.0)
+
+@piece(2.0, 120)
+def plan_plate():
+    """A plate with fork and knife."""
+    s = _silver(); group([lathe([(0, -.02), (.34, -.02), (.40, .02), (.58, .10), (.60, .13), (.56, .13), (.38, .06), (0, .04)], _w(), turn=(90, 0, 0)), ring(.50, .018, _b(), (0, -.10, 0))], (0, 0, 0), (0, 0, 0), 1.04)
+    rod(.050, (-.80, 0, -.72), (-.80, 0, .16), s, r2=.035); box((.24, .05, .10), s, (-.80, 0, .22), bevel=.03); [rod(.024, (-.80 + x, 0, .24), (-.80 + x, 0, .66), s) for x in (-.095, 0, .095)]
+    rod(.055, (.80, 0, -.72), (.80, 0, -.06), s); shape([(-.07, -.10), (.09, -.10), (.10, .50), (.02, .72), (-.07, .74)], .05, s, (.80, 0, 0), bevel=.02)
+
+@piece(2.0, 120)
+def plan_party():
+    """Three balloons."""
+    for x, z, m, y in ((-.42, .34, _r(), .05), (.44, .26, _g(), .02), (.02, .50, _b(), -.22)):
+        ball(.37, m, (x, y, z), (1, 1, 1.16)); rod(.07, (x, y, z - .50), (x, y, z - .40), m, r2=.01); line([(x, y, z - .46), (x * .6, y * .5, -.36), (x * .1, 0, -.92)], .016, _w()); ball(.06, paint("#ffffff", .05, 1, 1.2), (x - .15, y - .31, z + .18), (1, .5, 1.5))
+
+@piece(2.0, 120)
+def plan_rings():
+    ring(.46, .085, _g(), (-.28, .02, -.20), (84, 0, 20)); ring(.46, .085, _g(), (.28, -.04, -.20), (84, 0, -24))
+    gem = paint("#bfe9ff", .04, 1, .8); group([lathe([(0, -.24), (.27, .04), (.27, .07), (.16, .16), (0, .16)], gem)], (.30, -.05, .52), (10, 0, 0)); ring(.17, .026, _g(), (.30, -.05, .44), (10, 0, 0))
+
+@piece(2.0, 120)
+def plan_ticket():
+    half = [(.13 * math.cos(math.radians(a)), .13 * math.sin(math.radians(a))) for a in range(-90, 91, 15)]; out = [(-.90, .46), (-.90, .13)] + [(-.90 + x, -z) for x, z in half] + [(-.90, -.46), (.90, -.46), (.90, -.13)] + [(.90 - x, z) for x, z in half] + [(.90, .46)]
+    star = [((.25 if k % 2 == 0 else .11) * math.sin(k * math.pi / 5) - .24, (.25 if k % 2 == 0 else .11) * math.cos(k * math.pi / 5)) for k in range(10)]
+    group([shape(out, .07, _g(), bevel=.02), shape(star, .05, _b(), (0, -.06, 0), bevel=.01), *[box((.035, .03, .10), _n(), (.38, -.06, z), bevel=.01) for z in (-.32, -.16, 0, .16, .32)], *[box((.20, .03, .06), _b(), (.64, -.06, z), bevel=.01) for z in (-.14, .02, .18)]], (0, 0, 0), (-8, -18, 8), .90)
+
+@piece(2.0, 120)
+def plan_toast():
+    """Two glasses that meet."""
+    for s, m in ((-1, paint("#ffc23c", .08, 1, .55)), (1, paint("#ff7d9c", .08, 1, .45))):
+        g = paint("#dbeaff", .05, 1, .20, .1); group([lathe([(0, .02), (.10, .06), (.24, .24), (.29, .62), (0, .62)], m), ring(.30, .028, g, (0, 0, .70), (0, 0, 0)), lathe([(.29, .62), (.30, .70), (.27, .70), (.27, .62)], g), rod(.035, (0, 0, -.52), (0, 0, .06), g), lathe([(0, -.56), (.27, -.56), (.28, -.53), (.05, -.49), (0, -.49)], g)], (s * .43, 0, -.06), (0, -s * 17, 0), 1.0)
+
+@piece(2.0, 120)
+def plan_broom():
+    straw = paint("#e9b755", .5, .3, .22); group([rod(.055, (0, 0, -.10), (0, 0, 1.02), _wood("#6b3a17", "#b97a3c", 7)), lathe([(.10, -.06), (.17, -.14), (.20, -.26), (.34, -.80), (0, -.80)], straw), ring(.185, .035, _b(), (0, 0, -.20), (0, 0, 0)), ring(.235, .030, _r(), (0, 0, -.38), (0, 0, 0)), *[rod(.012, (.17 * math.cos(a), .17 * math.sin(a), -.24), (.345 * math.cos(a), .345 * math.sin(a), -.82), paint("#b9812c", .5, .3, .12)) for a in (k * math.tau / 20 for k in range(20))]], (.02, 0, -.06), (0, 32, 0), 1.0)
+
+@piece(2.0, 120)
+def plan_wash():
+    """A washing machine."""
+    _turned([box((1.28, .86, 1.56), _w(), bevel=.10), box((1.16, .04, .24), _b(), (0, -.43, .58), bevel=.01), disc(.085, .07, _g(), (.40, -.46, .58), bevel=.02), disc(.50, .07, _silver(), (0, -.43, -.16), bevel=.03), disc(.39, .05, paint("#3aa7ff", .05, 1, .45), (0, -.47, -.16), bevel=.02), ball(.11, _w(), (-.13, -.50, -.06), (1, .3, 1)), ball(.07, _w(), (.08, -.50, .06), (1, .3, 1)), ball(.08, _w(), (.10, -.50, -.30), (1, .3, 1))])
+
+@piece(2.0, 120)
+def plan_wrench():
+    out = [(-.14, -.60), (.14, -.60), (.14, .36), (.36, .56), (.36, .90), (.15, .74), (.15, .56), (-.15, .56), (-.15, .74), (-.36, .90), (-.36, .56), (-.14, .36)]
+    group([shape(out, .14, _silver(), bevel=.05), disc(.25, .22, _silver(), (0, 0, -.72), bevel=.05), disc(.12, .24, _n(), (0, 0, -.72), bevel=.01), box((.20, .20, .62), _b(), (0, 0, -.20), bevel=.06)], (0, 0, 0), (0, 36, 0), .94)
+
+
 def render(folder, names):
     folder = Path(folder).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in names:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "draw_maple": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third") or name.startswith(("toy_paint", "toy_shape"))); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "draw_maple": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "make_lamp": .62 / 3, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third") or name.startswith(("toy_paint", "toy_shape"))); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
 
 
 if __name__ == "__main__": render(sys.argv[1], sys.argv[2:] or PIECES)

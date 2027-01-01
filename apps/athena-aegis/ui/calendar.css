@@ -54,6 +54,18 @@ dialog.pulse.calendar .cal-column button.cal-event[data-lanes] {box-shadow:0 0 0
 dialog.pulse.calendar .cal-column button.cal-event[aria-current] {z-index:1}
 /* CAL-SHARED-1: side by side there is little room, so less of it goes to the edges; the whole name stands above under the mouse. */
 dialog.pulse.calendar button.cal-event[data-lanes] {padding-left:calc(6*var(--a-px));padding-right:calc(3*var(--a-px))}
+/* PLANNED-3D-1: the thing it is about (planned-things.mjs): beside the name, or large in the corner of an entry that is long enough. */
+dialog.pulse.calendar button.cal-event[data-thing]::after {content:"";position:absolute;right:calc(4*var(--a-px));top:2px;width:calc(23*var(--a-px));height:calc(23*var(--a-px));background:var(--thing) center/contain no-repeat;pointer-events:none}
+dialog.pulse.calendar .cal-allday button.cal-event[data-thing] {position:relative}
+dialog.pulse.calendar button.cal-event:is([data-thing=true],[data-thing=small]) strong {padding-right:calc(20*var(--a-px))}
+dialog.pulse.calendar .cal-column button.cal-event[data-thing] {isolation:isolate}
+dialog.pulse.calendar button.cal-event[data-thing=middle]::after {z-index:-1;top:auto;bottom:calc(3*var(--a-px) + var(--under,0px));width:calc(29*var(--a-px));height:calc(29*var(--a-px))}
+dialog.pulse.calendar button.cal-event[data-thing=large]::after {top:auto;bottom:calc(6*var(--a-px) + var(--under,0px));right:calc(6*var(--a-px));width:min(calc(46*var(--a-px)),50%);height:calc(46*var(--a-px));background-position:right bottom}
+dialog.pulse.calendar button.cal-event[data-over]::after {opacity:.5}
+/* Beside an open panel the days are narrow, and a name is worth more than its picture. */
+dialog.pulse.calendar button.cal-event[data-thing=cut]::after {display:none}
+@media (min-width:761px) {dialog.pulse.calendar[data-panel] .cal-column button.cal-event[data-thing]:not([data-thing=large])::after {display:none}dialog.pulse.calendar[data-panel] .cal-column button.cal-event[data-thing] strong {padding-right:0}}
+.cal-sheet[data-thing]::before {content:"";display:block;width:calc(96*var(--a-px));height:calc(96*var(--a-px));margin-bottom:calc(10*var(--a-px));background:var(--thing) left center/contain no-repeat}
 .cal-tip {position:absolute;left:3px;right:3px;z-index:5;padding:calc(7*var(--a-px)) calc(10*var(--a-px));border:1px solid color-mix(in srgb,var(--of) 60%,transparent);border-left:4px solid var(--of);border-radius:calc(9*var(--a-px));background:#071321fa;color:#fff;font-size:var(--a-type);line-height:1.35;box-shadow:0 calc(8*var(--a-px)) calc(22*var(--a-px)) #000a;pointer-events:none;overflow-wrap:anywhere}
 .cal-tip strong {display:block;font-weight:600}.cal-tip span {display:block;font-size:var(--a-type-small);color:#dce8f0}
 .cal-event[data-short] span:not(.sr-only) {display:none}
@@ -119,11 +131,16 @@ dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:#6
  .cal-day strong,.cal-day[data-today] strong {display:grid;place-items:center;width:calc(28*var(--a-px));height:calc(28*var(--a-px));font-size:var(--a-type)}
  .cal-day i {display:block;width:5px;height:5px;border-radius:50%}.cal-day .cal-has {background:var(--energy)}
  .cal-allday,.cal-columns {grid-template-columns:minmax(0,1fr)}
+ dialog.pulse.calendar .cal-column button.cal-event[data-thing=middle] strong {padding-right:calc(44*var(--a-px))}
+ dialog.pulse.calendar .cal-column button.cal-event[data-thing=middle]::after {top:calc(5*var(--a-px));bottom:auto;width:calc(42*var(--a-px));height:calc(42*var(--a-px))}
+ dialog.pulse.calendar .cal-column button.cal-event[data-thing=large]::after {width:calc(62*var(--a-px));height:calc(62*var(--a-px))}
  .cal-allday .cal-event {grid-area:auto!important}
  .cal-allday .cal-event[data-chosen=false],.cal-column[data-chosen=false] {display:none}
  dialog.pulse.calendar button.cal-event {font-size:var(--a-type)}.cal-event span {font-size:var(--a-type-small)}
  .cal-panel {top:auto;left:0;right:0;bottom:0;width:auto;max-height:86dvh;border-radius:calc(20*var(--a-px)) calc(20*var(--a-px)) 0 0;padding-bottom:max(calc(20*var(--a-px)),env(safe-area-inset-bottom));z-index:3;background:var(--a-panel)}
 }
+/* The smallest phones: the title gives way, so that the bar stays one line and covers nothing below it. */
+@media (max-width:359px) {.calendar .pulse-bar h2 {font-size:var(--a-type-small)}dialog.pulse.calendar .pulse-bar [data-cal=links] {padding-inline:calc(9*var(--a-px));font-size:var(--a-type-small)}}
 :root[data-reduced-motion] .cal-week {transition:none}
 @media (prefers-reduced-motion:reduce) {.cal-week {transition:none}}
 .cal-event>* {flex:none}

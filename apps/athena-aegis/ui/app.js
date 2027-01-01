@@ -4248,7 +4248,7 @@ function handleAddonRequest(request,content,t,options={}){
   const addon=addons.find(request.id);
   if(request.action==="use"){el.prompt.value="";const refused=useAddonSkill(addon,request.text);if(refused)info(refused);return true;}
   addonsView.open(addon?.id);
-  const message={role:"assistant",content:addon?`${addon.name} is open.`:"Your add-ons are open.",mode:"athena",ts:new Date(),source:"addon"};
+  const message={role:"assistant",content:addon?`${addon.name} ${/[^s]s$/.test(addon.name)?"are":"is"} open.`:"Your add-ons are open.",mode:"athena",ts:new Date(),source:"addon"};
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4656,7 +4656,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
       setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
       // Answered. Reading a full Downloads folder takes a moment, and Windows asks nothing more.
-      setActivity("Working");
+      setActivity("Working");syncOlympus();
     }
     if(needs&&!state.pcFolders.length){reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";extra.askAgain={request,content};}
     else{
@@ -6696,6 +6696,9 @@ async function sendMessage(options={}){
   }
   // QR-CODE-1: read from the owner's own letters, for an address or a password has no typing mistakes.
   // The chat keeps the sentence without the password.
+  // ADDON-NAME-1: an add-on is opened by its own name before a tool takes the words ("open the focus timer", "open quick flash cards").
+  const addonNamed=!about&&said&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&addons.installed.length?parseAddonRequest(said,addons.installed):null;
+  if(addonNamed?.action==="open"&&said.toLowerCase().includes(addons.find(addonNamed.id).name.toLowerCase())&&current()&&handleAddonRequest(addonNamed,content,current(),options))return;
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   // A sentence such as "when does it set" comes back whole, for the readers below.
@@ -7011,8 +7014,7 @@ async function sendMessage(options={}){
     if(about&&rt.messages.at(-1)?.role==="assistant")calendarAbout.set(rt.messages.at(-1),about);
     return;
   }
-  // An add-on of that name is meant before a timer that lacks its time ("open the focus timer").
-  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!parseAddonRequest(said,addons.installed)?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
+  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately(),book:track}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
@@ -7456,6 +7458,14 @@ async function sendMessage(options={}){
       }
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
+      // LAST-WORD-1: no step is left, or the owner said no, and she still reaches for a tool. She is asked once more with none
+      // to call and answers from what she has read, instead of leaving the owner with an error.
+      if(!offer){
+        onStreamEvent(t,id,{kind:"reset"});
+        answer=await chatWithQwenStream(mode,work,"off",event=>onStreamEvent(t,id,event),{said:content,talk:true,tools:true,webTools,views,openTools,continuity});
+        if(id!==state.requestSeq)return;
+        if(!answer.tool_call)break;
+      }
       // "Let me look that up" is said to its end. The answer comes after it.
       dropEarly(reading,true);readThis();
       // A view covers the chat, so nothing may ask for approval behind it.
