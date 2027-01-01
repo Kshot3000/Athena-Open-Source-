@@ -142,7 +142,8 @@ function each(said) {
     return `**${one < other ? upper(first) : `${cash(other)} each`}** is cheaper. ${first} is ${near(one, 2)}${cash(one)} each, so for ${many} you save ${cash(saved)}.`;
   }
   m = whole(`(?:(?:unit )?(?:price|cost) (?:of|for|per (?:one|unit|item|piece) (?:of|for)) (?:an? )?)?${SET},? ?(?:(?:is )?how much (?:is (?:that|it|one) )?(?:each|apiece|per (?:one|piece|item)|for one|is one)|each|what(?:'?s| is) (?:that|it) each|how much is (?:just |only )?one|unit price|price each)?`).exec(said);
-  if (!m || !/\b(?:each|apiece|price|cost|one|per)\b/.test(said) || Number(m[1]) < 2) return null;
+  // "7 at 2.25 each" is the price of one already: seven of them are 15.75.
+  if (!m || !/\b(?:each|apiece|price|cost|one|per)\b/.test(said) || Number(m[1]) < 2 || / (?:at|@|x) [$€£]?[\d.,]+ (?:each|apiece)$/.test(said)) return null;
   const one = num(m[2]) / Number(m[1]);
   return `${upper(near(one, 2))}**${cash(one)} each**, at ${m[1]} for ${cash(num(m[2]))}.`;
 }

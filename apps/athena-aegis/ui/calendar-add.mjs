@@ -8,7 +8,8 @@
  * hour; a funeral or a treatment is never taken for an errand. Pure: every
  * function takes `now`.
  */
-import { addOften, dayStart, glue, hasDay, leftover, readSpan, readWhen, split } from "./calendar-source.mjs";
+import { addOften, dayStart, daysLong, glue, hasDay, leftover, lengthLast, readSpan, readWhen, split } from "./calendar-source.mjs";
+import { whenSaid } from "./reminder-times.mjs";
 import { AWAY, EVENT, MEAL, VISIT } from "./calendar-nouns.mjs";
 import { isGrocery } from "./list-aisles.mjs";
 import { splitItems } from "./list-words.mjs";
@@ -121,10 +122,12 @@ export function parseEntryAsk(content, now = new Date()) {
   // With the calendar named, the old sentences know best. They only lack the hour of a meal.
   const plain = flat(content).replace(ON_IT, "");
   if (plain === flat(content)) return entry(content, now);
-  const got = entry(plain, now); return got?.took || got && /^(?:block|save the date)\b/i.test(plain.replace(LEAD, "")) ? got : null;
+  const got = entry(plain, now); return got?.took || got?.when?.allDay && got.when.end - got.when.start > 1.5 * DAY || got && /^(?:block|save the date)\b/i.test(plain.replace(LEAD, ""))
+    // "Party saturday from 7 to midnight on my calendar", with no verb at all.
+    || got?.title && got.when && !got.when.allDay && /^(?!(?:add|put|schedule|is|are|what|who|when|do|does|did|can|could|how|show|move|change|cancel|delete|remove|find|open|i|we|write|enter|set|make)\b)\S.{4,80} (?:on|in|to) (?:my|our|the) calendar$/i.test(flat(content).replace(/[.!\s]+$/, "")) ? got : null;
 }
 function entry(content, now) {
-  const ask = glue(flat(content)).replace(LEAD, "").replace(/[.!\s]+$/, "").replace(TAIL, "")
+  const ask = lengthLast(daysLong(glue(whenSaid(flat(content), now)), now)).replace(LEAD, "").replace(/[.!\s]+$/, "").replace(TAIL, "")
     // "Friday, january 8" is one day.
     .replace(NAMED_DATE, "")
     // "Open house thursday 6 to 8", and "is coming thursday" is not "this coming Thursday".

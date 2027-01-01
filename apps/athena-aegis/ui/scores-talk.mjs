@@ -93,6 +93,12 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
     ?? is(`(?:(?:set|change|correct|fix) (?<a>${who}|my)(?:'s?)?(?: (?:score|total|points))?|make (?<b>${who}|my)(?:'s?)? (?:score|total|points))(?: to| at|,)? (?<n>-?${NUMBER})(?: points?)?`) ?? is(`(?:set|change|correct|fix|make) the (?:score|total) of (?<a>${who}) (?:to|at) (?<n>-?${NUMBER})`);
   const whose = set?.groups.a ?? set?.groups.b; if (set && one(whose) >= 0) { const { n } = set.groups; return done ? { do: "over" } : { do: "set", who: one(whose), total: numberOf(n.replace("-", "")) * (n.startsWith("-") ? -1 : 1) }; }
 
+  // "Double Ben's points", "halve my score".
+  const times = is(`(?<way>double|triple|halve) (?<a>${who}|my)(?:'s?)?(?: (?:score|total|points))?`) ?? is(`(?<a>${who})(?:'s?)? (?:score |total |points )?(?:gets? |is |are |has )?(?<way>doubled|doubles|tripled|triples|halved)`);
+  if (times && one(times.groups.a) >= 0) { const at = one(times.groups.a), has = scores.total(at), total = /^d/i.test(times.groups.way) ? has * 2 : /^t/i.test(times.groups.way) ? has * 3 : has / 2; if (has) return done ? { do: "over" } : Number.isInteger(total) ? { do: "set", who: at, total } : { do: "whole", who: at, near: [Math.floor(total), Math.ceil(total)], stand: true }; }
+  // Half a point: the sheet has whole ones only, which is better said than lost.
+  const half = is(`(?<a>${who}) (?:${GETS}) (?<n>${NUMBER}) ?(?:and a half|\\.5|½)${POINTS}`); if (half && !done) return { do: "whole", who: one(half.groups.a), near: [numberOf(half.groups.n), numberOf(half.groups.n) + 1] };
+
   // ---- how far the game goes ----
   const goal = GOAL_SAID.exec(plain); if (goal && !done && (lately || !/^(?:the )?(?:goal|target|limit)/i.test(plain))) return { do: "goal", to: numberOf(goal.slice(1).find(Boolean)) };
   if (scores.to && is("(?:what|how far|how high) (?:are we|do we|is the game) (?:playing|play|going)(?: up)?(?: to)?|what(?:'s| is) the (?:goal|target|limit)")) return { do: "goal" };

@@ -74,3 +74,8 @@ An answer of another tool can be gone on with: "at 3.50 a bag" after the mulch,
 entry in the calendar. Limits for weight, lead paint and layovers have their
 source at the top of the file.
 
+**A second step in the same breath** (SAID-RIGHT-1, `ui/sum-ways.mjs`): "half of
+250 plus 30", "15% of 64.50 rounded up", "150 minus a third", "3 dozen eggs at 4
+dollars a dozen", "6 months of a 14.99 subscription", "2 for 5 dollars if I buy
+7", "60 mph for 2 and a half hours". Each answer shows its steps. "7 at 2.25
+each" is $15.75: until 2027-01-01 it was taken for the price of seven.

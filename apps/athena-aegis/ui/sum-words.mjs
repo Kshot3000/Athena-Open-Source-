@@ -6,38 +6,7 @@
  * other sums, a message with a word that has no place goes on to Athena.
  */
 import { cashIn, cents, signOf } from "./money-read.mjs";
-
-const SMALL = Object.fromEntries("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ").map((word, n) => [word, n]));
-const TENS = Object.fromEntries("twenty thirty forty fifty sixty seventy eighty ninety".split(" ").map((word, n) => [word, (n + 2) * 10]));
-const BIG = { hundred: 100, thousand: 1e3, grand: 1e3, million: 1e6, billion: 1e9 };
-const isNumber = word => word in SMALL || word in TENS || word in BIG;
-const plainNumber = value => String(Number(value.toPrecision(15)));
-
-/** "One hundred and twenty five" as 125; two numbers that only stand side by side stay two. */
-function wordsToFigures(text) {
-  const words = text.replace(/\b([a-z]+)-(?=[a-z])/g, (all, first) => (first in TENS ? `${first} ` : all)).split(" "), out = [];
-  for (let i = 0; i < words.length;) {
-    const bareWord = word => /^([a-z]+)[,;:?!.]?$/.exec(word ?? "")?.[1] ?? "", start = i, digits = /^([$€£]?)(\d[\d,]*(?:\.\d+)?)$/.exec(words[i]);
-    let total = 0, part = 0, last = "", tail = "", sign = "";
-    if (digits && bareWord(words[i + 1]) in BIG) { sign = digits[1]; part = Number(digits[2].replaceAll(",", "")); last = "figure"; i++; }
-    else if (words[i] === "a" && bareWord(words[i + 1]) in BIG) { part = 1; last = "figure"; i++; }
-    else if (!isNumber(bareWord(words[i])) || bareWord(words[i]) in BIG) { out.push(words[i++]); continue; }
-    for (; !tail && i < words.length; i++) {
-      const word = bareWord(words[i]);
-      if (word === "and" && last in BIG && (bareWord(words[i + 1]) in SMALL || bareWord(words[i + 1]) in TENS)) continue;
-      if (word in BIG && last) { if (word === "hundred") part *= 100; else { total += part * BIG[word]; part = 0; } }
-      else if (word in TENS && (!last || last in BIG)) part += TENS[word];
-      else if (word in SMALL && (!last || last in BIG || last in TENS && SMALL[word] > 0 && SMALL[word] < 10)) part += SMALL[word];
-      else break;
-      last = word; tail = /[,;:?!.]$/.exec(words[i])?.[0] ?? "";
-    }
-    let value = plainNumber(total + part);
-    // "Two point five".
-    if (!tail && words[i] === "point" && SMALL[bareWord(words[i + 1])] < 10) { value += "."; for (i++; SMALL[bareWord(words[i])] < 10; i++) value += SMALL[bareWord(words[i])]; }
-    out.push(i > start ? `${sign}${value}${tail}` : words[i++]);
-  }
-  return out.join(" ");
-}
+import { SMALL, plainNumber, wordsToFigures } from "./reminder-times.mjs";
 
 const PARTS = { half: 2, third: 3, quarter: 4, fourth: 4, fifth: 5, sixth: 6, eighth: 8, tenth: 10 };
 const D = "(\\d[\\d,]*(?:\\.\\d+)?)";

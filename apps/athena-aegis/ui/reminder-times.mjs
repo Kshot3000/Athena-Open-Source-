@@ -341,3 +341,81 @@ function check(due, now) {
   if (lead > LEAD_MS.max) return { due: null, reason: "too_far" };
   return { due, reason: "ok" };
 }
+
+// ---- Days and hours in other words ----
+const WEEKDAY = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"], DAY_AHEAD = "(?:a|one|two|three|four|five|six|\\d{1,2})";
+const AFTER_DAY = new RegExp(`\\b(?:on |for )?(${DAY_AHEAD}) (week|month)s? (?:from|after) (?:(now|today|tomorrow)|(?:(next|this) )?(${WEEKDAY.join("|")}))\\b`, "gi");
+const HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)", WORD_HOURS = new RegExp(`\\bfrom ${HOUR_WORD}( thirty| fifteen| forty[- ]five)? (to|until|till) ${HOUR_WORD}( thirty| fifteen| forty[- ]five)?\\b(?! (?:past|minutes|hours|days|people|dollars|percent|months|weeks|years|thirty|fifteen|forty))`, "gi");
+const FROM_PAST = new RegExp(`\\b(from|to|until|till) (?=(?:half|a quarter|quarter|\\S+ past|\\S+ minutes)\\b)(${PAST})\\b`, "gi"), DAYS_AT = new RegExp(`\\b(${DAY_AHEAD}) days? from (?:now|today)\\b`, "gi"), IN_DAYS_AT = new RegExp(`\\bin (${DAY_AHEAD}) (day|week)s?(?=,? at (?:\\d|noon|midnight|half|quarter|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\b))`, "gi");
+const DAY_TO_DAY = /\b(?:from )?the (\d{1,2})(?:st|nd|rd|th) (?:to|through|thru|until|till|-|–) (?:the )?(\d{1,2})(?:st|nd|rd|th)\b(?! (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|floor|grade|street))/gi;
+const ENDS_HOUR = "(?=$|[,.]| (?:to|on|and|tomorrow|today|tonight|sharp|every|each|this|next|until|till|with|for|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\\b)";
+const SHIP_RANGE = /(?<![\d:/-])(?:from |at )?\b([01]\d|2[0-3])([0-5]\d) ?(?:to|-|–|until|till) ?([01]\d|2[0-3])([0-5]\d)\b(?![-/:]?\d)/gi, NEAR_DAY = new RegExp(`\\b(?:today|tomorrow|tonight|${WEEKDAY.join("|")})\\b`, "i");
+// "For 2026" and "until 1960" are years: only "at" and an alarm's "for" take an hour that looks like one.
+const SHIP_HOUR = new RegExp(`\\b(?:(at|for|from|until|till) (0\\d)([0-5]\\d)|(at|alarm for) (1\\d|2[0-3])([0-5]\\d))(?: ?(?:hours|hrs))?${ENDS_HOUR}`, "gi");
+/** SAID-RIGHT-1: "two weeks from monday", "the 10th to the 14th", "at 1430" and "at quarter to 10" as the days and hours the readers know. */
+export function whenSaid(text, now) {
+  const given = String(text ?? ""); if (given.length > 400) return given; const named = day => `${MONTH_LIST[day.getMonth()]} ${day.getDate()}`;
+  return digitClocks(given.replace(FROM_PAST, (all, word, words) => { const clock = parseClock(words); return clock ? `${word} ${clock.hour}:${String(clock.minute).padStart(2, "0")}` : all; }).replace(WORD_HOURS, (all, a, past, to, b, late) => { const on = word => (!word ? "" : /thirty/i.test(word) ? ":30" : /fifteen/i.test(word) ? ":15" : ":45"); return `from ${SMALL[a.toLowerCase()]}${on(past)} ${to} ${SMALL[b.toLowerCase()]}${on(late)}`; }).replace(/\bfrom (\d{1,2}(?::\d{2})?) (to|until|till) midnight\b/gi, "from $1 pm $2 midnight")
+    // "Two days from now at noon", "in two days at noon": that day, at noon.
+    .replace(DAYS_AT, "in $1 days").replace(IN_DAYS_AT, (all, many, unit) => { const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + numberOf(many) * (/^w/i.test(unit) ? 7 : 1)); return `on ${named(day)}, ${day.getFullYear()}`; }).replace(AFTER_DAY, (all, many, unit, from, which, weekday) => {
+    const count = numberOf(/^a$/i.test(many) ? "one" : many), day = new Date(now.getFullYear(), now.getMonth(), now.getDate()); if (!(count > 0)) return all;
+    if (/tomorrow/i.test(from ?? "")) day.setDate(day.getDate() + 1); if (weekday) day.setDate(day.getDate() + ((WEEKDAY.indexOf(weekday.toLowerCase()) - day.getDay() + 7) % 7 || 7));
+    if (/^w/i.test(unit)) day.setDate(day.getDate() + 7 * count); else { const date = day.getDate(); day.setMonth(day.getMonth() + count); if (day.getDate() !== date) day.setDate(0); }
+    return `on ${named(day)}, ${day.getFullYear()}`;
+  }).replace(DAY_TO_DAY, (all, first, last) => {
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate()); if (+first > 31 || +last > 31 || !+first || !+last) return all;
+    if (+first < from.getDate()) from.setMonth(from.getMonth() + 1, +first); else from.setDate(+first); const to = new Date(from.getFullYear(), from.getMonth() + (+last < +first ? 1 : 0), +last);
+    return from.getDate() === +first && to.getDate() === +last ? `from ${named(from)} to ${named(to)}` : all;
+  }).replace(SHIP_RANGE, (all, a, b, c, d) => a[0] === "0" || NEAR_DAY.test(given) ? `from ${a}:${b} to ${c}:${d}` : all).replace(SHIP_HOUR, (all, word, a, b, late, c, d) => `${word ?? late} ${a ?? c}:${b ?? d}`));
+}
+
+// ---- Number words ----
+export const SMALL = Object.fromEntries("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ").map((word, n) => [word, n]));
+const ROUND = Object.fromEntries("twenty thirty forty fifty sixty seventy eighty ninety".split(" ").map((word, n) => [word, (n + 2) * 10]));
+const BIG = { hundred: 100, thousand: 1e3, grand: 1e3, million: 1e6, billion: 1e9 };
+const isNumber = word => word in SMALL || word in ROUND || word in BIG;
+export const plainNumber = value => String(Number(value.toPrecision(15)));
+
+/** "One hundred and twenty five" as 125; two numbers that only stand side by side stay two. */
+export function wordsToFigures(text) {
+  const words = text.replace(/\b([a-z]+)-(?=[a-z])/g, (all, first) => (first in ROUND ? `${first} ` : all)).split(" "), out = [];
+  for (let i = 0; i < words.length;) {
+    const bareWord = word => /^([a-z]+)[,;:?!.]?$/.exec(word ?? "")?.[1] ?? "", start = i, digits = /^([$€£]?)(\d[\d,]*(?:\.\d+)?)$/.exec(words[i]);
+    let total = 0, part = 0, last = "", tail = "", sign = "";
+    if (digits && bareWord(words[i + 1]) in BIG) { sign = digits[1]; part = Number(digits[2].replaceAll(",", "")); last = "figure"; i++; }
+    else if (words[i] === "a" && bareWord(words[i + 1]) in BIG) { part = 1; last = "figure"; i++; }
+    else if (!isNumber(bareWord(words[i])) || bareWord(words[i]) in BIG) { out.push(words[i++]); continue; }
+    for (; !tail && i < words.length; i++) {
+      const word = bareWord(words[i]);
+      if (word === "and" && last in BIG && (bareWord(words[i + 1]) in SMALL || bareWord(words[i + 1]) in ROUND)) continue;
+      if (word in BIG && last) { if (word === "hundred") part *= 100; else { total += part * BIG[word]; part = 0; } }
+      else if (word in ROUND && (!last || last in BIG)) part += ROUND[word];
+      else if (word in SMALL && (!last || last in BIG || last in ROUND && SMALL[word] > 0 && SMALL[word] < 10)) part += SMALL[word];
+      else break;
+      last = word; tail = /[,;:?!.]$/.exec(words[i])?.[0] ?? "";
+    }
+    let value = plainNumber(total + part);
+    // "Two point five".
+    if (!tail && words[i] === "point" && SMALL[bareWord(words[i + 1])] < 10) { value += "."; for (i++; SMALL[bareWord(words[i])] < 10; i++) value += SMALL[bareWord(words[i])]; }
+    out.push(i > start ? `${sign}${value}${tail}` : words[i++]);
+  }
+  return out.join(" ");
+}
+
+const NUMBERS = new RegExp(`\\b(?:${[...Object.keys(SMALL), ...Object.keys(ROUND), ...Object.keys(BIG)].join("|")})\\b`, "gi");
+/**
+ * SAID-RIGHT-1: a sentence as it was said, with numbers of several words in figures: "twelve hundred" is 1200, "a hundred and
+ * twenty" 120, "7 and a half" 7.5. A word alone ("two", "the blue one") stays, the tools read that themselves.
+ */
+export function saidFigures(text) {
+  const given = String(text ?? ""); if (given.length > 500 || !/\b(?:hundred|thousand|grand|million|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|and (?:a|one|three) (?:half|quarters?)|[½¼¾])\b|[½¼¾]|\d ?k\b/i.test(given)) return given;
+  // Word by word, so that the letters of every other word stay as they are.
+  const run = /(?<![\p{L}\d.'-])(?:(?:an?|[$€£]?\d[\d,]*(?:\.\d+)?)(?= (?:hundred|thousand|grand|million)\b)|(?:NUM))(?:(?: and | |-)(?:NUM))*(?![\p{L}'-])/giu, form = new RegExp(run.source.replaceAll("NUM", NUMBERS.source.slice(5, -3)), "giu");
+  return given.replace(form, all => {
+    const words = all.toLowerCase().split(/[ -]/); if (words.length < 2 || words.every(word => word in SMALL)) return all;
+    // "Two and twenty" and "one or two" are no single number.
+    const figure = wordsToFigures(words.join(" ")); return /^[$€£]?[\d.]+$/.test(figure) ? figure : all;
+  }).replace(/(\d) ?([½¼¾])/g, (_, whole, part) => `${whole}.${{ "½": "5", "¼": "25", "¾": "75" }[part]}`)
+    .replace(/(?<![\d.,:/])(\d[\d,]{0,7}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) and (?:a half|1\/2)\b(?! past)/gi, (_, whole) => `${SMALL[whole.toLowerCase()] ?? whole}.5`)
+    .replace(/(?<![\d.,:/])(\d[\d,]{0,7}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) and (a|one|three) quarters?\b(?! (?:past|to|of))/gi, (_, whole, top) => `${SMALL[whole.toLowerCase()] ?? whole}.${/three/i.test(top) ? "75" : "25"}`);
+}
