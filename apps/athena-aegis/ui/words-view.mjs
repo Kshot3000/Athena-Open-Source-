@@ -112,7 +112,7 @@ export function createWordsView(root, host) {
   async function show(word, keep = true) {
     const mine = ++asked, was = now?.word; closeList(); saying++; host.hush(); word = word.trim(); if (!word) return;
     let found = null, close = [];
-    try { found = await host.book.find(word); if (!found) close = await host.book.near(word); } catch { if (mine === asked) say("The dictionary did not load. Close this page and open it again.", "error"); return; }
+    try { found = await host.book.find(word) ?? await host.book.find(word.normalize("NFD").replace(/\p{M}/gu, "")); if (!found) close = await host.book.near(word); } catch { if (mine === asked) say("The dictionary did not load. Close this page and open it again.", "error"); return; }
     if (mine !== asked || !root.open) return;
     if (!found) {
       const more = close.length ? [make("span", "", "Did you mean"), ...close.map(link)] : [];

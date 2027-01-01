@@ -55,6 +55,9 @@ export function splitItems(text, shop = false) {
   }).map(part => flat(part.replace(/\u0001(\d+)\u0001/g, (_, at) => kept[at])).replace(/^(?:and|also|plus|then) /i, "").replace(/[.!?]+$/, "")).filter(part => /[\p{L}\p{N}]/u.test(part));
 }
 
+/** A pasted list, one thing to a line: its dots, boxes, ticks and numbers stay behind, and so does a heading such as "Shopping:". */
+export const pastedLines = text => String(text ?? "").split(/\r?\n/).map(line => flat(line.replace(/^\s*(?:[-*•◦‣·–—]\s*)?(?:\[[ xX✓]?\]|[☐☑☒✓✔□])?\s*(?:\d{1,2}[.)]\s+)?/u, ""))).filter((line, at, all) => /[\p{L}\p{N}]/u.test(line) && !(line.endsWith(":") && all.length > 1));
+
 /** How a thing stands on its list: "some milk" is "milk", "to call mom" is "call mom". */
 export const tidyItem = (text, shop = false) => { const plain = flat(text).replace(/^["“'](.+)["”']$/, "$1").replace(shop ? /^(?:some(?: more)?|any|more|the|(?:an?|another)(?! (?:dozen|couple|few|pair|half|lot|pack|\p{L}+ of)\b)) (?=\S)/iu : /^to (?=\S)/i, ""); return plain || flat(text); };
 export const capital = text => text.replace(/^\p{Ll}/u, letter => letter.toUpperCase());

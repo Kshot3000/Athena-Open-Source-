@@ -22,8 +22,15 @@ export function createScoresView(root, host) {
   function addRow(name = "", from = -1) {
     const row = make("div", "sc-row"), input = make("input"), out = make("button", "sc-out", "×"); row.dataset.from = from; input.type = "text"; input.maxLength = 28; input.value = name; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("autocapitalize", "words"); input.enterKeyHint = "next";
     out.type = "button"; out.addEventListener("click", () => { const at = rows().indexOf(row); row.remove(); number(); (rows()[Math.min(at, rows().length - 1)]?.querySelector("input") ?? ui.more).focus(); });
+    // BY-HAND-1: "Anna, Ben and Cara" in one field are three players.
+    const share = text => {
+      const names = String(text).split(/\s*[,;\n]\s*(?:(?:and|&)\s+)?|\s+(?:and|&)\s+/i).map(each => each.trim()).filter(Boolean); if (names.length < 2) return false;
+      let here = rows().indexOf(row); for (const [at, each] of names.entries()) { if (at) while (rows()[here]?.querySelector("input").value.trim()) here++; const field = rows()[here]?.querySelector("input") ?? (rows().length < MOST ? addRow() : null); if (!field) break; field.value = each.slice(0, 28); if (!at) here++; }
+      number(); return true;
+    };
+    input.addEventListener("change", () => share(input.value)); input.addEventListener("paste", event => { if (!input.value && share(event.clipboardData?.getData("text/plain") ?? "")) event.preventDefault(); });
     // Enter goes on to the next name; after the last one it starts the game.
-    input.addEventListener("keydown", event => { if (event.key !== "Enter" || event.isComposing) return; const next = rows()[rows().indexOf(row) + 1]; if (next) { event.preventDefault(); next.querySelector("input").focus(); } });
+    input.addEventListener("keydown", event => { if (event.key !== "Enter" || event.isComposing) return; if (share(input.value)) { event.preventDefault(); ui.start.focus(); return; } const next = rows()[rows().indexOf(row) + 1]; if (next) { event.preventDefault(); next.querySelector("input").focus(); } });
     row.append(input, out); ui.names.append(row); return input;
   }
   function number() {

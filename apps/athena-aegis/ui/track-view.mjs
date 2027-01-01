@@ -54,7 +54,7 @@ export function createTrackView(root, host) {
     const long = kind === "journal", form = make("form", "track-write"), input = Object.assign(make(long ? "textarea" : "input"), { value: long ? item.text : kind === "money" ? `${amount(item)} ${item.text}`.trim() : line(item), maxLength: long ? 6000 : 120 }); let over = false;
     input.setAttribute("aria-label", "Change it"); form.append(input); if (long) { input.rows = Math.min(14, Math.max(4, Math.ceil(item.text.length / 60))); const done = make("button", "", "Done"); done.type = "submit"; form.append(done); }
     const finish = keep => {
-      if (over) return; const said = input.value.trim(), rows = keep && said ? readQuick(kind, said, now()) : null;
+      if (over) return; const said = input.value.trim(), read = keep && said ? readQuick(kind, said, now()) : null, rows = read?.length === 1 && read[0].kind === kind ? read : null;
       if (keep && said && !rows) { say(`She can't read that. Write it like “${TYPE[kind]}”.`, { tone: "error" }); return; } if (rows && refused(rows)) return;
       over = true; writing = null; if (rows && book().edit(item.id, { value: rows[0].value, text: rows[0].text, ...(rows[0].unit && { unit: rows[0].unit }), ...(kind === "pressure" && { low: rows[0].low, pulse: rows[0].pulse }) })) { say("Changed.", { undo: true }); kept(); } render(); focusOn(item.id);
     };

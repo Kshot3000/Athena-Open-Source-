@@ -88,8 +88,11 @@ export function byDay(reminders, now, locale = LOCALE) {
 /** What an empty window offers to press: the thing, and an English line her rules read the time from. */
 export const IDEAS = Object.freeze([["Take a break", "in 1 hour"], ["Call mom", "tomorrow at 9am"], ["Take my pills", "every day at 8am"]]);
 
+const UNREAD = /\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b\d{1,2}:\d{2}\b|(?<!\d )\b\d{1,2}\/\d{1,2}\b(?! ?(?:cups?|an?|of|inch|pill|mile|lb|pound)\b)|\bo'?clock\b|\b(?:tomorrow|tonight)\b/i;
+
 export function createReminders(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-remind]")].map(node => [node.dataset.remind, node]));
+  let chosen = false; // The day or the time was set by hand for the line that stands there.
   let cut = null; // What she read in the line: the words without their time.
   const own = ui.repeat.querySelector("[value=own]"); // "As I wrote it", for what the other choices can't say.
   let ticking = 0;
@@ -118,18 +121,20 @@ export function createReminders(root, host) {
     if (read.command) { const when = whenHere(read.command); say(`${when[0].toUpperCase()}${when.slice(1)}`); } else say("");
   });
   // Another day or time by hand: from here on the form counts.
-  for (const field of [ui.day, ui.time]) field.addEventListener("change", () => { if (ui.repeat.value === "own") { ui.repeat.value = ""; own.hidden = true; say(""); } });
+  for (const field of [ui.day, ui.time]) field.addEventListener("change", () => { chosen = true; if (ui.repeat.value === "own") { ui.repeat.value = ""; own.hidden = true; say(""); } });
   for (const field of [ui.day, ui.time, ui.repeat]) field.addEventListener("change", tellWhen);
   ui.add.addEventListener("submit", event => {
     event.preventDefault();
     const line = ui.what.value;
     const command = ui.repeat.value === "own" && cut?.command || commandOf({ text: cut?.line === line ? cut.text : line, day: ui.day.value, time: ui.time.value, repeat: ui.repeat.value }, host.now());
     if (!line.trim()) { say("Write what she should remind you of."); ui.what.focus(); return; }
+    // "Meds at 8am and 8pm" holds a time she can't read: the one the form offers by itself would be wrong.
+    if (cut?.line !== line && !chosen && !ui.repeat.value && UNREAD.test(line)) { chosen = true; unfold(true); say("I can't read when that is. Choose the day and the time here, then press Add.", "error"); ui.day.focus(); return; }
     if (command.action === "set" ? !command.due : !command.times.length) { unfold(true); say("Choose a day and a time."); return; }
     if (command.due && command.due <= host.now()) { say("That time has already passed. Give me a later one.", "error"); unfold(true); ui.time.focus(); return; }
     const { ok, reply } = host.add(command);
     say(reply, ok ? "" : "error");
-    if (ok) { ui.what.value = ""; offer(); unfold(false); rest(); }
+    if (ok) { ui.what.value = ""; chosen = false; offer(); unfold(false); rest(); }
   });
   ui.close.addEventListener("click", () => root.close());
 

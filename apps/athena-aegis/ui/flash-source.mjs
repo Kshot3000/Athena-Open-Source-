@@ -123,15 +123,32 @@ export function readCards(answer, { have = [], most = MOST } = {}) {
   const lines = String(answer ?? "").split("\n").map(trimmed).filter(line => line.includes("|") && !/^[\s|:-]+$/.test(line) && !/^(?:question|front|word|frage|pregunta|domanda|pergunta)\s*\|\s*(?:answer|back|meaning|antwort|réponse|respuesta|risposta|resposta)$/i.test(line));
   return tidy(lines.map(line => { const [front, back] = halves(line, MARKS[1]); return [front, back.split("|")[0]]; }), have).filter(({ front, back }) => key(front) !== key(back)).slice(0, most);
 }
+/** "Q: 2+2?" and "A: 4" on lines of their own, or question and answer with an empty line between two cards. */
+function questions(text) {
+  const LABEL = /^\s*(?:\d{1,3}[.)]\s*)?(?:\*\*)?(q(?:uestion)?|front|term|a(?:nswer)?|back|definition|frage|antwort|pregunta|respuesta|question|réponse|domanda|risposta|pergunta|resposta)(?:\*\*)?\s*\d{0,3}\s*[:.)]\s*(.*)$/i, cards = []; let side = -1;
+  const lines = text.split(/\r?\n/), named = lines.filter(line => LABEL.test(line)).length, full = lines.filter(line => line.trim()).length;
+  if (named >= 2 && named * 2 >= full) {
+    for (const line of lines) {
+      const hit = LABEL.exec(line); if (hit) { const back = /^(?:a|answer|back|definition|antwort|respuesta|réponse|risposta|resposta)$/i.test(hit[1]); if (!back) cards.push(["", ""]); side = back ? 1 : 0; if (cards.length) cards.at(-1)[side] = hit[2]; }
+      else if (line.trim() && cards.length) cards.at(-1)[side] += ` ${line.trim()}`;
+    }
+    return cards;
+  }
+  const blocks = text.trim().split(/\r?\n\s*\r?\n/).map(block => block.split(/\r?\n/).map(line => line.trim()).filter(Boolean));
+  return blocks.length > 1 && blocks.every(block => block.length === 2 && !MARKS.slice(0, 5).some(mark => mark.test(block[0]))) ? blocks : [];
+}
 /** A pasted list, one card on a line. The mark between the sides is the one that parts most lines, as Anki, Quizlet and spreadsheets write them. */
 export function readList(pasted, { have = [], most = LIMITS.cards } = {}) {
   const lines = String(pasted ?? "").slice(0, 200_000).split(/\r?\n/).filter(line => line.trim() && !/^#(?:separator|html|tags|deck|notetype|columns)\b/i.test(line)).map(line => line.includes("\t") ? line.trim() : trimmed(line));
   if (!lines.length) return [];
+  // BY-HAND-1: "Q: ... A: ..." on two lines is one card, and so are two lines and an empty one.
+  const asked = questions(String(pasted ?? "").slice(0, 200_000)); if (asked.length) return tidy(asked, have).slice(0, most);
   const parted = MARKS.map(mark => lines.map(line => halves(line, mark))), good = parted.map(pairs => pairs.filter(pair => pair?.every(side => side.trim())).length), best = Math.max(...good);
   if (!best) return [];
   // The surest mark wins: a comma inside a sentence parts lines too.
   const at = good.findIndex(count => count >= best * .8);
-  return tidy(parted[at].map(pair => pair && at === 0 ? [pair[0], pair[1].split("\t")[0]] : pair), have).slice(0, most);
+  // A line without that mark is parted by its own, as long as it is a clear one.
+  return tidy(parted[at].map((pair, n) => pair && at === 0 ? [pair[0], pair[1].split("\t")[0]] : pair ?? parted.slice(0, 6).map(pairs => pairs[n]).find(each => each?.every(side => side.trim()))), have).slice(0, most);
 }
 
 // ── What she says ─────────────────────────────────────────────
