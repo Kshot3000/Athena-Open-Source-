@@ -60,16 +60,31 @@ export function makeCrossword(size, random = Math.random, seen = []) {
 }
 
 /**
+ * CROSS-OWN-1: a crossword of these words and no others, as many of them as
+ * cross each other. The smallest sheet that holds them all is taken.
+ * @param words in large letters, each once  @returns {{laid, left: string[]}} `left` found no place
+ */
+export function weaveOwn(words, random = Math.random, { most = words.length, sides = [7, 9, 11, 13] } = {}) {
+  const longest = Math.max(...words.map(word => word.length)), want = Math.min(most, words.length); let best = null;
+  for (const side of sides.filter((side, at) => side >= longest || at === sides.length - 1)) {
+    for (let round = 0; round < TRIES; round++) { const next = weave(shuffled(words, random), { side, words: want }, random); if (!best || next.laid.length > best.laid.length || next.laid.length === best.laid.length && next.worth > best.worth) best = next; }
+    if (best.laid.length === want) break;
+  }
+  const there = new Set(best.laid.map(({ word }) => word)); return { laid: best.laid, left: words.filter(word => !there.has(word)) };
+}
+
+/**
  * Puts words on a board: its squares, and every word with its number, its
  * squares and its clue, in the order a newspaper has.
+ * @param clues the word's clues: the app's own, or those of a crossword somebody made  @param most squares to a side
  * @returns null when the words are not known, clash, or make words nobody has a clue for
  */
-export function readCrossword(laid) {
+export function readCrossword(laid, clues = CLUES, most = 11) {
   if (!Array.isArray(laid) || laid.length < 2 || laid.length > 40) return null;
-  const whole = value => Number.isInteger(value) && value >= 0 && value < 12;
-  if (!laid.every(each => each && CLUES.has(each.word) && whole(each.row) && whole(each.col) && typeof each.down === "boolean") || new Set(laid.map(({ word }) => word)).size !== laid.length) return null;
-  const rows = Math.max(...laid.map(({ word, row, down }) => row + (down ? word.length : 1))), cols = Math.max(...laid.map(({ word, col, down }) => col + (down ? 1 : word.length))); if (rows > 11 || cols > 11) return null;
-  const full = Array(rows * cols).fill(""), words = laid.map(({ word, row, col, down }) => ({ word, row, col, down, clue: CLUES.get(word), cells: [...word].map((_, at) => (row + (down ? at : 0)) * cols + col + (down ? 0 : at)) }));
+  const whole = value => Number.isInteger(value) && value >= 0 && value <= most;
+  if (!laid.every(each => each && clues.has(each.word) && whole(each.row) && whole(each.col) && typeof each.down === "boolean") || new Set(laid.map(({ word }) => word)).size !== laid.length) return null;
+  const rows = Math.max(...laid.map(({ word, row, down }) => row + (down ? word.length : 1))), cols = Math.max(...laid.map(({ word, col, down }) => col + (down ? 1 : word.length))); if (rows > most || cols > most) return null;
+  const full = Array(rows * cols).fill(""), words = laid.map(({ word, row, col, down }) => ({ word, row, col, down, clue: clues.get(word), cells: [...word].map((_, at) => (row + (down ? at : 0)) * cols + col + (down ? 0 : at)) }));
   for (const { word, cells } of words) for (const [at, cell] of cells.entries()) { if (full[cell] && full[cell] !== word[at]) return null; full[cell] = word[at]; }
   // Every run of two letters or more is one of the words, and every word is a whole run.
   let runs = 0; for (const [step, inLine] of [[1, at => at % cols > 0], [cols, at => at >= cols]]) for (let at = 0; at < full.length; at++) if (full[at] && !(inLine(at) && full[at - step])) { let length = 1; while (at + step * length < full.length && (step !== 1 || (at + length) % cols) && full[at + step * length]) length++; if (length > 1) { runs++; if (!words.some(({ cells, down }) => cells[0] === at && cells.length === length && down === (step !== 1))) return null; } }

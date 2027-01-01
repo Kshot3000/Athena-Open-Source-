@@ -5569,7 +5569,9 @@ $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 const sudokuView=pageLater(()=>import("./sudoku-view.mjs"),({createSudokuView})=>createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{level:undefined});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
 // CROSSWORD-1: crosswords made here from words and clues of her own, and the same one for everybody each day.
-const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{kind:"today"});
+const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name),own:language,translate:inLanguage,
+  // CROSS-OWN-1: about a subject her model writes the words; a child has no way from here into the book of words.
+  ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,about:readFirst,look:childHere?null:word=>wordBook.find(word),print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node))}),{kind:"today",about:""});
 $("nav-crossword").addEventListener("click",()=>{closeMenu();crosswordView.open();});
 // SCORES-1: the score of the game on the table, written by saying it or on the page.
 const scores=createScores({storage:deviceStorage()}),listedNames=names=>new Intl.ListFormat(LOCALE).format(names);
@@ -6428,7 +6430,7 @@ async function viewNext(asked,t,options,draft,meant=asked){
   if(last.source==="sky"){const whole=skyNext(content,skyAbout.get(last));if(whole)return whole;}
   if(last.source==="watch"){const said=watchSays(watchNext(content));return !!said&&tell(said,null,"watch");}
   if(last.source==="guess"){const wish=guessNext(content,guessView.letters);if(wish?.give)return tell(`The word is ${guessView.word.toUpperCase()}.`);if(wish){tell(wish.word?`I put ${wish.word.toUpperCase()} in for you.`:wish.skip?"Here is another word.":"Here is a word of that length.");guessView.open(wish);return true;}}
-  if(last.source==="crossword"){const wish=crosswordNext(content,crosswordView.kind);if(wish){tell(crosswordAnswer(wish));crosswordView.open(wish);return true;}}
+  if(last.source==="crossword"){const wish=crosswordNext(content,crosswordView.kind,crosswordView.about);if(wish?.print&&platform==="android")return tell("Printing works on the PC.");if(wish){tell(crosswordAnswer(wish));crosswordView.open(wish);if(wish.topic||wish.add||wish.drop)keepStep(t,()=>crosswordView.back());return true;}}
   if(last.source==="jigsaw"){const wish=jigsawNext(content,jigsawView.count,jigsawView.sizes);if(wish){tell(wish.count?`${wish.count} pieces. Now choose a picture.`:"Choose another picture, or a photo of your own.");jigsawView.open(wish);return true;}}
   if(last.source==="tuner"){const wish=tunerNext(content);if(wish?.string)return tell("Just play it. I hear by myself which string it is.",null,"tuner",true);if(wish&&"listen" in wish){if(wish.listen!==tunerView.listening){if(!tunerView.isOpen)tunerView.open();$("tuner").querySelector('[data-tuner="listen"]').click();}return tell(wish.listen?"I'm listening.":"I stopped listening.",null,"tuner",true);}if(wish){tell(tunerAnswer(wish.open),null,"tuner",true);tunerView.open(wish.open);return true;}}
   if(last.source==="reps"&&!childHere){const wish=repsNext(content,held);if(wish){tell(`${repsAnswer(wish.open)}${wish.sets?` That is one set. Say “again” for each of the other ${wish.sets-1}.`:""}`,wish.open);repsView.open(wish.open);return true;}}
@@ -6701,7 +6703,7 @@ async function sendMessage(options={}){
     }
   }
   const crosswordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCrosswordRequest(said)??parseCrosswordRequest(content):null;
-  if(crosswordWish){const ct=current();if(ct){answerLocally(ct,content,crosswordAnswer(crosswordWish),"crossword",options);crosswordView.open(crosswordWish);return;}}
+  if(crosswordWish){const ct=current();if(ct){if(crosswordWish.words)Object.assign(crosswordWish,parseCrosswordRequest(content));if(crosswordWish.print&&platform==="android"){delete crosswordWish.print;if(!Object.keys(crosswordWish).length){answerLocally(ct,content,"Printing works on the PC.","crossword",options);return;}}answerLocally(ct,content,crosswordAnswer(crosswordWish),"crossword",options);crosswordView.open(crosswordWish);if(crosswordWish.topic||crosswordWish.words)keepStep(ct,()=>crosswordView.back());return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
   const repsWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRepsRequest(said)??parseRepsRequest(content):null;

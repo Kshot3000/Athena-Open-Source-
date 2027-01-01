@@ -2601,7 +2601,16 @@
     <h2 id="crossword-title" tabindex="-1">Crossword</h2>
     <button type="button" class="pulse-close" data-cw="close" aria-label="Close Crossword">×</button>
   </header>
-  <div class="cw-kinds" role="group" aria-label="Which crossword"><button type="button" data-cw-kind="today" aria-pressed="true">Today's</button><button type="button" data-cw-kind="small" aria-pressed="false">Small</button><button type="button" data-cw-kind="medium" aria-pressed="false">Medium</button><button type="button" data-cw-kind="large" aria-pressed="false">Large</button></div>
+  <div class="cw-kinds" role="group" aria-label="Which crossword"><button type="button" data-cw-kind="today" aria-pressed="true">Today's</button><button type="button" data-cw-kind="small" aria-pressed="false">Small</button><button type="button" data-cw-kind="medium" aria-pressed="false">Medium</button><button type="button" data-cw-kind="large" aria-pressed="false">Large</button><button type="button" data-cw-kind="own" aria-pressed="false">Your own</button></div>
+  <form class="cw-own" data-cw="own" autocomplete="off" hidden>
+    <section><h3 id="cw-about">About a subject</h3>
+      <div class="cw-ask"><input data-cw="subject" maxlength="60" aria-labelledby="cw-about" placeholder="Dogs, the solar system…" enterkeyhint="go"><button type="submit" class="cw-gold" data-cw="write">Write it</button></div></section>
+    <section><h3 id="cw-words">From your own words</h3>
+      <p id="cw-how">One on each line. A clue goes after a dash. A word without one gets a clue from me.</p>
+      <textarea data-cw="list" maxlength="4000" rows="8" aria-labelledby="cw-words" aria-describedby="cw-how" placeholder="Rex - our dog&#10;Lisbon - where we met&#10;apple" translate="no"></textarea>
+      <button type="button" class="cw-gold" data-cw="lay">Make it</button></section>
+    <p class="cw-told" data-cw="told" role="status"></p>
+  </form>
   <div class="cw-stage" data-cw="stage"><div class="cw-board" data-cw="board" role="grid" aria-label="The board" tabindex="0"></div></div>
   <div class="cw-side">
     <div class="cw-now" data-cw="now">
@@ -2615,7 +2624,7 @@
     </div>
     <div class="cw-lists" data-cw="lists" tabindex="0" role="group" aria-label="Clues"><h3>Across</h3><div data-cw="across"></div><h3>Down</h3><div data-cw="down"></div></div>
     <div class="cw-keys" data-cw="keys" role="group" aria-label="Letters" translate="no"></div>
-    <div class="cw-tools" data-cw="tools"><button type="button" data-cw="letter">Show a letter</button><button type="button" data-cw="word">Show the word</button><button type="button" data-cw="check">Check letters</button><button type="button" data-cw="fresh">New crossword</button></div>
+    <div class="cw-tools" data-cw="tools"><button type="button" data-cw="letter">Show a letter</button><button type="button" data-cw="word">Show the word</button><button type="button" data-cw="check">Check letters</button><button type="button" data-cw="fresh">New crossword</button><button type="button" data-cw="change" hidden>Change the words</button><button type="button" data-cw="print" hidden>Print</button></div>
     <section class="cw-end" data-cw="end" aria-label="How it went" hidden>
       <p class="cw-title">Solved</p>
       <p data-cw="stats"></p>
