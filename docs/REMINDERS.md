@@ -119,6 +119,17 @@ The rules are in `ui/reminder-moves.mjs`. Her model has no part in it.
 
 English only. The rules are in `ui/reminder-mend.mjs`, the days off are kept with the [routine](ROUTINES.md) as `off`. Proofs: `tests/reminder-mend.test.mjs`, `tests/reminder-mend-browser.mjs` (PC and phone size). Not seen on a real PC or phone (PC_TEST 4.309).
 
+## The way people really say a time (TIMES-REAL-1, 2027-01-01)
+
+`ui/times-real.mjs` rewrites a sentence into words the older readers know, before it is taken apart. What she answers always names the day and the hour she understood.
+
+- **Days**: "this friday", "next month on the 10th", "the first week of february" (its first Monday), "the last week of march", "mid february" (the 15th), "in june" (the 1st), "the monday after next", "the last day of february", "at the end of the week" (Friday), "on easter", "the day before thanksgiving".
+- **Hours**: "later tonight" is 9 pm, "on my lunch break" is noon, "in a little while" is half an hour, "before 9" is half an hour earlier, "when its 6" is the next six o'clock.
+- **More than one**: "on the 15th and the 30th", "on jan 20, and again on jan 22", "tomorrow and friday" and "10 minutes before and at 1" are two reminders each.
+- **Said the other way round**: "trash day is every thursday, remind me the night before", "i need to take my pill every morning at 8, can you remind me", "dont let me forget to ...".
+
+A gift "for valentine's day" sets no day, because it only says what the gift is for. The examples are in `tests/times-real.test.mjs`.
+
 ## Timers and the stopwatch
 
 What counts stands above the Ask bar, on the main screen and in every chat: each timer with the time it has left, and the stopwatch. Two signs beside it pause it and stop it. The row is only there while something counts.

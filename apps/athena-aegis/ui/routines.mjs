@@ -279,7 +279,7 @@ export function parseRoutineCommand(content, now = new Date()) {
   // "What is the monthly payment on a loan at 6%" asks for a sum.
   if (/^(?:what|how|is|are|do|does|can|which|why|if)\b/i.test(text) && /\d ?(?:%|percent)|\b(?:payments?|pay|cost|loan|mortgage|budget|salary|rent|interest|fee|price|dollars|bill)\b|[$€£]/i.test(text)) return null;
   // An event that repeats belongs to the calendar, not here.
-  if (/^(?:add|put|schedule|pencil in)\b/i.test(text) && (/\b(?:to|on|in) my calendar$/i.test(text) || isEvent(text) && !/\b(?:reminder|alarm|timer|briefing|summary)\b/i.test(text))) return null;
+  if (/^(?:add|put|schedule|pencil in)\b/i.test(text) && (/\b(?:to|on|in) my calendar\b/i.test(text) || isEvent(text) && !/\b(?:reminder|alarm|timer|briefing|summary)\b/i.test(text))) return null;
   // "Add water the plants every monday at 6" is a chore to be reminded of. A list keeps its own.
   const [rest, end, tail] = splitEnd(momentClocks(endLast(plainDays(digitClocks(text.replace(CHORE, (all, at, whole) => /^\S+ (?:every|each|daily|weekly|monthly|yearly)\b/i.test(whole.slice(all.length)) ? "remind me about " : "remind me to "))))), now), other = readRepeat(rest, now);
   if (!other) { const made = parseNew(oftenADay(rest)); return made?.action === "add" && !made.reason ? { ...made, ...end } : made; }

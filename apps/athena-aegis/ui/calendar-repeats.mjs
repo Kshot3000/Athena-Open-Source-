@@ -108,10 +108,12 @@ export function readEvery(text, now) {
  * @param {{ day: Date|null, start: Date, end: Date, allDay: boolean }} when what the rest of the sentence says; `day` only when it names one
  */
 export function settleRule({ rule, lasts, until, from }, when, now) {
-  const first = dayOf(when.day ?? (from && from > now ? from : now)), filled = { ...rule };
+  let first = dayOf(when.day ?? (from && from > now ? from : now)); const filled = { ...rule };
   if (rule.unit === "week" && !rule.days) filled.days = [first.getDay()];
   if (rule.unit === "month" && !rule.nth && !rule.on) filled.on = first.getDate();
   const every = tidyRule(filled); if (!every) return null;
+  // "Every other monday" begins on the coming Monday, not a week after this week's, which is over.
+  if (every.step > 1 && every.unit !== "year" && !when.day && !(from && from > now) && (every.days || every.on)) { const clock = when.allDay ? [0, 0] : [when.start.getHours(), when.start.getMinutes()], [next] = nextOnes({ every: tidyRule({ ...every, step: 1 }), allDay: when.allDay, start: new Date(first.getFullYear(), first.getMonth(), first.getDate(), ...clock), end: when.allDay ? dayOf(first, 1) : new Date(first.getFullYear(), first.getMonth(), first.getDate(), clock[0], clock[1] + 1) }, now); if (next) first = dayOf(next.start); }
   const event = { every, allDay: when.allDay, start: when.allDay ? first : new Date(first.getFullYear(), first.getMonth(), first.getDate(), when.start.getHours(), when.start.getMinutes()) };
   event.end = when.allDay ? dayOf(first, Math.max(1, between(when.start, when.end))) : new Date(event.start.getTime() + (when.end - when.start));
   const [one] = nextOnes({ ...event, ...(until ? { every: tidyRule({ ...every, until }) } : {}) }, now); if (!one) return null;
