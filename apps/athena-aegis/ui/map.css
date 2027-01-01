@@ -124,3 +124,4 @@
  .streets:not([data-stage=get]) .streets-status {top:calc(68*var(--a-px));left:calc(50% + 156*var(--a-px));width:max-content;max-width:calc(100% - 430*var(--a-px))}
  .streets .streets-moves,.streets:has(.streets-card:not([hidden])) .streets-moves {bottom:max(calc(36*var(--a-px)),env(safe-area-inset-bottom));gap:calc(6*var(--a-px))}
 }
+:root[data-contrast=more] .map-pin:is(.map-end,[data-on]) span {color:#000!important}

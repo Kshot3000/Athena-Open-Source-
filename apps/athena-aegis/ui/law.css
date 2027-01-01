@@ -157,6 +157,6 @@ dialog.pulse.law .law-group~.law-group {color:var(--a-ink-2)}
 }
 :root[data-contrast=more] .law :is(.law-sheet,blockquote) {--a-ink:#fff;border:1px solid #fff;background:#06101d;color:#fff}
 :root[data-contrast=more] .law .law-pick {border-color:#fff;background:#06101d}
-:root[data-contrast=more] .law mark {background:#7a5b00}
+:root[data-contrast=more] .law mark:not(.law-mini *) {background:#7a5b00}
 :root[data-contrast=more] .law-hers {border-color:#fff;background:#06101d}
 @media (forced-colors:active) {.law-under {display:none}.law-letter {position:static;height:auto;min-height:60vh}}
