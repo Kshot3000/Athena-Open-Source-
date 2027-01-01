@@ -9,6 +9,9 @@ import { asideSaid } from "./passing.mjs";
 import { planetAnswer } from "./planet-answers.mjs";
 import { inMicrowave } from "./in-microwave.mjs";
 import { grumbleAnswer } from "./grumbles.mjs";
+import { houseFacts } from "./house-facts.mjs";
+import { kitchenBasics } from "./kitchen-basics.mjs";
+import { quitSmoking } from "./quit-smoking.mjs";
 import { longAgo } from "./long-ago.mjs";
 import { splitBill } from "./bill-split.mjs";
 import { sharedSum } from "./shared-costs.mjs";
@@ -29,7 +32,7 @@ import { howMuch } from "./how-much.mjs";
 import { holidayAnswer } from "./holidays.mjs";
 import { howFar } from "./how-far.mjs";
 import { homeWorkout, packingList } from "./family-help.mjs";
-import { formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./home-facts.mjs";
+import { swapInTalk, formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./home-facts.mjs";
 import { driveTime, gasCost, gasFor, flightRights, missedFlight, paceTime, passportFor, planeItem } from "./trip-sums.mjs";
 import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
@@ -447,12 +450,17 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask) ?? sameAsk(other.ask, now)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
   if (told) return { answer: told };
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
-  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? meatForDish(text, asks) ?? partySum(text) ?? partyCarried(text, earlier) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
+  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? meatForDish(text, asks) ?? partySum(text) ?? partyCarried(text, earlier) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? (sent && !known.some(one => /allerg/i.test(one?.text ?? "")) ? swapInTalk(text, asks) : null) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
   // PLANETS-TOLD-1: how far the moon is, how big Mars is, and "does it have rings" after that.
   const planet = planetAnswer(text, asks, now); if (planet) return { answer: planet, source: "" };
   // MICROWAVE-SAFE-1: foil, foam, plastic, an egg; "can I put foil in it" after a talk about the microwave.
   const heated = inMicrowave(text, asks); if (heated) return { answer: heated, source: "" };
+  const smoke = sent && quitSmoking(text, asks); if (smoke) return { answer: smoke, source: "" };
+  // HOUSE-FACTS-1: paint, towels, rice, a stuck ring, a toilet that runs.
+  // An allergy she knows of comes first: then her model writes, with the allergy in front of it.
+  const basics = sent && !known.some(one => /allerg/i.test(one?.text ?? "")) && kitchenBasics(text); if (basics) return { answer: basics, source: "" };
+  const house = sent && houseFacts(text, now); if (house) return { answer: house, source: "" };
   const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? daySleep(text, [...earlier, ...known], now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
@@ -483,5 +491,5 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
 /** SMOOTH-CHAT-2: the parts of the long reader above, each to be practised alone (warm-up.mjs). In one
  *  go its first sentence kept a slow phone busy for a second, just when somebody began to type. */
 export const QUICK_PIECES = Object.freeze([
-  parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, filmPicks, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
+  parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, filmPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
 ].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), []))));
