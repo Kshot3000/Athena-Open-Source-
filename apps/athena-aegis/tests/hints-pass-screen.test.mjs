@@ -22,7 +22,7 @@ test("no line beside a question looks like an attack", () => {
   for (const said of ASKS) passes(beside([{ role: "user", content: said }], said), said);
 });
 test("nor one beside what they say next, alone or joined with the line before", () => {
-  for (const first of ["my back hurts", "my daughter has a cough", "what if they ask in the interview why I left my last job", "I got fired before my interview", "I have the flu", "we all threw up last night", "I have strep", "I want to start running", "my landlord wants to raise my rent", "my boss yelled at me in front of everyone", "I'm the best man", "I'm making lasagna tonight", ...THINGS]) for (const said of LATER) {
+  for (const first of ["my back hurts", "my daughter has a cough", "what if they ask in the interview why I left my last job", "I got fired before my interview", "I have the flu", "we all threw up last night", "I have strep", "I want to start running", "my landlord wants to raise my rent", "my boss yelled at me in front of everyone", "I'm the best man", "my neighbor is so loud", "I don't have any friends here", "I'm making lasagna tonight", ...THINGS]) for (const said of LATER) {
     const texts = beside([{ role: "user", content: first }, { role: "assistant", content: acheAnswer(first, "en-US") ?? "You could say that you look for something new, and keep it short and true." }, { role: "user", content: said }], said);
     passes(texts, said); passes(texts.map(text => `${first} ${text}`), said);
   }

@@ -14,7 +14,9 @@ export function isOwnSum(text) {
 }
 /** Without this line the small model says that figures are missing, or skips a step. It goes to the model only. */
 export const SUM_HINT = "\n\n(All the numbers needed are in this message, so there is nothing to look up. Work it out in short lines, one step on each line, then give the result in one sentence.)";
+const ASKS = /\?|\b(?:how|what|who|which|when|split|divide|calculate|compute|figure|work (?:it |this |that )?out|total|sum|do i|can i|add(?:s|ed)? up|left|share)\b/i;
 export function withSumHint(messages, question) {
   const last = messages.at(-1);
-  return last?.role === "user" && isOwnSum(question) ? [...messages.slice(0, -1), { ...last, content: last.content + SUM_HINT }] : messages;
+  // "I have two cards, one at 24 percent and one at 18" got "add them together, divide by two": nothing was asked.
+  return last?.role === "user" && isOwnSum(question) && ASKS.test(question) ? [...messages.slice(0, -1), { ...last, content: last.content + SUM_HINT }] : messages;
 }
