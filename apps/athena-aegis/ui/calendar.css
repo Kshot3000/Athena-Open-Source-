@@ -127,3 +127,5 @@ dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:#6
 :root[data-reduced-motion] .cal-week {transition:none}
 @media (prefers-reduced-motion:reduce) {.cal-week {transition:none}}
 .cal-event>* {flex:none}
+/* TYPING-1: see view-frame.css. The days stay readable above the note that nothing is planned. */
+@media (max-width:599px) and (max-height:560px) {.cal-free {top:64%;padding:calc(8*var(--a-px)) calc(14*var(--a-px))}}

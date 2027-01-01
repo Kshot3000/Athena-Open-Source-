@@ -1,6 +1,7 @@
 // LOW-1: a phone held sideways, and a PC with its text at 150 and 200 %.
 // node tests/low-window-browser.mjs <folder for pictures>
-// ONLY=sideways, large or larger runs one of the three.
+// TYPING-1: then a phone with its keyboard open, each page's field in use.
+// ONLY=sideways, large, larger or typing runs one of the four.
 import assert from "node:assert/strict";
 import { launch } from "./view-harness.mjs";
 
@@ -52,5 +53,23 @@ for (const [name, options] of Object.entries(windows)) {
   }
   assert.deepEqual(errors, []);
   console.log(`${name}: ${pages.length} pages, everything in reach`);
+}
+if (!process.env.ONLY || process.env.ONLY === "typing") {
+  const { page, shot, errors } = await app.open({ viewport: { width: 390, height: 844 }, ...touch, reducedMotion: "reduce" });
+  await page.waitForTimeout(1500);
+  for (const [id, field] of [["sky", "#sky-find"], ["solar", "#solar .pulse-form input"], ["draw", "#whiteboard .pulse-form input"], ["calendar", "#calendar .pulse-form input"], ["wallcal", "#wallcal textarea"], ["chess", "#chess .pulse-form input"], ["markets", "#markets .pulse-form input"]]) {
+    await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(id => document.getElementById(`nav-${id}`).click(), id);
+    await page.waitForSelector("dialog[open]", { timeout: 20000 }); await page.waitForTimeout(600);
+    for (const height of [480, 410]) {
+      // The phone brings the field into sight when the keyboard comes.
+      await page.focus(field); await page.setViewportSize({ width: 390, height }); await page.waitForTimeout(300); await page.evaluate(() => document.activeElement.scrollIntoView({ block: "nearest" }));
+      assert.ok(await page.evaluate(() => { const at = document.activeElement.getBoundingClientRect(); return [.1, .5, .9].every(y => document.activeElement.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height * y))); }), `${id}, ${height}: the whole field is in sight`);
+      // The calendar maker's two buttons stay, and its page passes under them.
+      if (id !== "wallcal") assert.deepEqual(await page.evaluate(outOfReach), [], `${id}, ${height}: nothing lies over anything`);
+    }
+    await shot(`typing-${id}`); await page.setViewportSize({ width: 390, height: 844 });
+    for (let n = 0; n < 3 && await page.evaluate(() => Boolean(document.querySelector("dialog[open]"))); n++) { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press("Escape"); await page.waitForTimeout(80); }
+  }
+  assert.deepEqual(errors, []); console.log("typing: 7 pages, the field and what it finds in sight");
 }
 await app.close();

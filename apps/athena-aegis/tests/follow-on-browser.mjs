@@ -48,7 +48,8 @@ const TALKS = {
 const RECIPE = "# Pancakes\n\nServes 4\n\n## Ingredients\n- 2 cups flour\n- 2 eggs\n- 1 1/2 cups milk\n\n## Instructions\n1. Whisk the flour, eggs and milk in a bowl.\n2. Pour the batter into a hot pan and cook for 2 minutes.\n3. Flip and cook for 1 minute more. Serve warm.";
 const app = await launch(process.argv[2] ?? "/tmp/follow-on", { answer: asked => /full recipe/.test(JSON.stringify(asked)) ? RECIPE : "ASKED HER MODEL", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 try {
-  await Promise.all([["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "crossword", "songbook", "greeting", "qr", "graph", "sudoku", "book"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(async ([name, talk]) => {
+  // Three windows at a time: with all of them at once none was there within its fifteen seconds.
+  const talks = [["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "crossword", "songbook", "greeting", "qr", "graph", "sudoku", "book"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(([name, talk]) => async () => {
     const { context, errors, say, lastReply, shot, page } = await app.open({ ...options, timezoneId: "America/Chicago", reducedMotion: "reduce" });
     for (const [words, want, wait] of talk) {
       await page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });
@@ -58,6 +59,7 @@ try {
     }
     if (name === "qr") assert.equal(await page.evaluate(() => /sunny123|rainy456/.test(document.querySelector("#messages").textContent + JSON.stringify(localStorage))), false, "no wifi password in the chat or in storage");
     await shot(`${size}-${name}`); assert.deepEqual(errors, []); await context.close();
-  })));
+  }));
+  await Promise.all([1, 2, 3].map(async () => { for (let next; (next = talks.shift());) await next(); }));
   console.log(`Follow-on: passes, pictures in ${app.out}`);
 } finally { await app.close(); }

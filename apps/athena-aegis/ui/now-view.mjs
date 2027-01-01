@@ -7,7 +7,7 @@
  * filled in. Nothing here waits for the model.
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
-import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, dayShort, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
+import { NOW_PLACE_KEY, admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, dayShort, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
   placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
@@ -23,7 +23,7 @@ import { LOCALE } from "./language.mjs";
 import { bothWords, weatherAnswer } from "./weather-words.mjs";
 import { AIR_ASKS, AIR_SOURCE, airAnswer, airPicture, parseAir } from "./air.mjs";
 
-export const NOW_PLACE_KEY = "athena.now.place.v1";
+export { NOW_PLACE_KEY };
 const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
 const REFRESH = 60_000, MAIN_LEAGUES = ["nfl", "nba", "nhl", "mlb", "epl"];
 const SOURCES = "Google News, ESPN, Yahoo Finance, CoinGecko, Coinbase and Open-Meteo";

@@ -16,6 +16,7 @@ const read = (text, name) => { try { return JSON.parse(text); } catch { throw ne
 const list = (value, name) => { if (!Array.isArray(value)) throw new Error(`${name} changed its answer, so it cannot be read.`); return value; };
 const DAY = 86_400_000;
 
+export const NOW_PLACE_KEY = "athena.now.place.v1";
 // ---- Weather --------------------------------------------------------------
 const STATES = "AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,DC District of Columbia,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming"
   .split(",").map(row => [row.slice(0, 2).toLowerCase(), row.slice(3).toLowerCase()]);
