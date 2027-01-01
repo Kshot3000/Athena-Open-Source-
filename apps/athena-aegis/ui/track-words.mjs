@@ -7,6 +7,8 @@
  * talking to her, and stays a conversation.
  */
 import { kept } from "./kept-pattern.mjs";
+import { properName } from "./proper.mjs";
+
 const flat = text => String(text ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
 
 // ---- numbers ----
@@ -120,6 +122,9 @@ const TALK = /[?;]|\b(?:tomorrow|next|if|because|cause|that|which|who|whom|but|i
 export const tidyWhat = text => flat(text).replace(/^(?:my|our|some|a|an|the) /i, "").replace(/[.!,]+$/, "");
 export const fits = what => what.length > 0 && what.length <= 80 && /\p{L}/u.test(what) && !TALK.test(what);
 
+// "At walmart" is a shop with a name, and "at the store" and "at lunch" are not.
+const NO_NAME = /^(?:the|my|our|a|an|some) |\b(?:stores?|shops?|market|restaurant|lunch|dinner|breakfast|brunch|work|school|home|pharmacy|mall|gym|bar|cafe|caf\u00e9|zoo|station|movies?|doctor|dentist|vet|bank|airport|hotel|hospital|church|park|pump|counter|door|once|least|most|all)\b/i;
+const shopName = (what, [, , how, said]) => /^at$/i.test(how) && !NO_NAME.test(said) ? properName(what) : what;
 function money(text) {
   if (!COUNTS.test(text)) return null;
   const own = "(?:(?:i|we)(?:'ve| have)? )?(?:just |also |only )*", one = (paid, what = "") => { const got = moneyOf(paid); return got && { kind: "money", ...got, text: what }; };
@@ -128,9 +133,9 @@ function money(text) {
     // "12 on lunch and 5 on coffee"
     const rows = [], parts = `${hit[1]} ${hit[2]} ${hit[3]}`.split(kept(`,? (?:and|plus) (?=${PAID} (?:on|for|at|to) )`, "i"));
     for (const part of parts) {
-      const each = kept(`^(${PAID}) (on|for|at|to) (.+)$`, "i").exec(part), what = each && tidyWhat(each[3]), row = each && fits(what) && one(each[1], what); if (!row) return null;
-      // "I spent 2019 on the road" and "I paid 5 to 10" are no prices.
-      if (!row.unit && (/^(?:to|at)$/i.test(each[2]) || row.value >= 1900 && row.value < 2100)) return null;
+      const each = kept(`^(${PAID}) (on|for|at|to) (.+)$`, "i").exec(part), what = each && shopName(tidyWhat(each[3]), each), row = each && fits(what) && one(each[1], what); if (!row) return null;
+      // "I spent 2019 on the road", "I paid 5 to 10" and "I paid 5 at the door" are no prices for sure. "I spent 40 at Walmart" is one.
+      if (!row.unit && (/^to$/i.test(each[2]) || /^at$/i.test(each[2]) && !/\.\d\d$/.test(each[1]) && !(/ spent /i.test(` ${text}`) && row.value >= 10 && !/^\d/.test(what)) || row.value >= 1900 && row.value < 2100)) return null;
       rows.push(row);
     }
     return rows;

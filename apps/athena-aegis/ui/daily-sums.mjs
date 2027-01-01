@@ -110,7 +110,8 @@ function others(said) {
   m = whole(`how many steps (?:is|are|in|are in|is in|are there in|does it take to walk|to walk|do i need for)? ?(?:an? |1 |${D} )?(mile|km|kilometer)s?(?: (?:walk|is that))?`).exec(said);
   if (m) { const many = num(m[1] ?? 1) * (m[2] === "mile" ? 1 : .6214), show = value => neat(Math.round(value / 100) * 100); return `About **${show(many * 2000)} to ${show(many * 2500)} steps**. Tall people take fewer.`; }
   // Walking burns about half a calorie for each pound and mile.
-  m = whole(`how many calories (?:do|did|will|would|does) (?:i|you|it|we) burn (?:by |when |if i |from )?(?:walk(?:ing)?|on a) ${D}[ -]?(mile|km|kilometer)s?(?: walk)?`).exec(said);
+  m = whole(`how many calories (?:do|did|will|would|does) (?:i|you|it|we) burn (?:by |when |if i |from )?(?:walk(?:ing)?|on a) ${D}[ -]?(mile|km|kilometer)s?(?: walk)?`).exec(said)
+    ?? whole(`how many calories (?:do|does|is|are|in|would|are in|is in|burned)(?: (?:a|walking|it to walk))* ${D}[ -]?(mile|km|kilometer)s?(?: (?:walk|of walking|walking))?(?: burn| use| take)?`).exec(/\bwalk/.test(said) ? said : "");
   if (m) { const miles = num(m[1]) * (m[2] === "mile" ? 1 : .6214), of = pounds => neat(Math.round(miles * pounds * .53 / 5) * 5); return miles && miles < 60 ? `About **${of(120)} to ${of(200)} calories**: ${of(120)} if you weigh 120 pounds, ${of(160)} at 160, ${of(200)} at 200. Hills and speed add to it.` : null; }
   // "3 classes a week for 12 weeks".
   m = whole(`(?:if )?(?:i |we )?(?:have|take|do|go to|get|eat|drink|need|use|make|read)? ?${D} ([a-z]+(?: [a-z]+)?) (?:a|per|each|every) (day|week|month|year) (?:for|over|in) (\\d{1,3}|an?) (day|week|month|year)s?,? how (?:many|much)(?: [a-z]+){0,2}(?: is that| in all| total)?`).exec(said);

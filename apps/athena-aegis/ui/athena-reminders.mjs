@@ -304,7 +304,7 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
   // Other languages keep their capitals: "Wäsche aufhängen".
   const text = command?.own ? flatten(command.text).replace(/[.!]+$/, "") : cleanText(command?.text);
   const refuse = (reason, reply) => ({ ok: false, reminders, reason, reply });
-  if (!text) return refuse("empty", "Tell me what to remind you of, and when.");
+  if (!text || /^(?:it|that|this|them|those)$/i.test(text)) return refuse("empty", "Tell me what to remind you of, and when.");
   if (findings.length) return refuse("aegis", "Aegis refused that reminder. It reads as an instruction to me, not something for you.");
   if (looksSecret(text)) return refuse("secret", "I will not keep that. It looks like a password, key or card number.");
   if (text.length > REMINDER_LIMITS.maxTextChars) {

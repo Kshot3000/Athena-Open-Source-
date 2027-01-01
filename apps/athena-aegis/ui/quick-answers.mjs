@@ -40,6 +40,7 @@ import { giftIdeas } from "./gift-ideas.mjs";
 import { afterChristmas } from "./after-christmas.mjs";
 import { smallWorry } from "./small-worries.mjs";
 import { acheAnswer, dangerSign } from "./aches.mjs";
+import { carriedAnswer } from "./carried.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
 import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-meals.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
@@ -326,6 +327,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };
+  // CARRIED-1: "should I still go to my mom's birthday", after "I think I have the flu".
+  const carriedOn = carriedAnswer(text, earlier);
+  if (carriedOn) return { answer: carriedOn, source: "" };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
   // "N how many weeks is that", after "how many days until march 1".

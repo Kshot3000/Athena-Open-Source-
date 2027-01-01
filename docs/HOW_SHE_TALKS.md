@@ -174,6 +174,23 @@ in the file. Two lessons: give each line only the part it asks about, or the
 whole plan comes back three times; and never run a list of what is out into a
 list of what is good ("she won't eat meat, beans, lentils, eggs").
 
+The phone's 2B turned these facts around even with them beside the question
+("stay home until your mom feels better"). So `carriedAnswer` answers the risky
+ones without a model: ill and asking whether to go, and what to tell them then,
+on PC and phone; and on the phone only, where the 4B does well by itself, a rent
+going up, a boss who yelled and the first words of a wedding speech. When the
+small brain gets a fact wrong that stands right beside the question, don't word
+it again: let the app say it.
+
+## Names, once
+
+NAME-ONCE-1 (`ui/names-once.mjs`). The 2B said the owner's name in nearly every
+answer and told a family three times to pack snacks for Lily, who loves horses,
+because a note says so. In short answers the owner's name goes when one of her
+last three answers had it, and a sentence about somebody from the notes goes
+when she brought them up before and the owner never did. Letters, quotations,
+lists and recipes stay as written.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with

@@ -79,6 +79,7 @@ import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { notAgain } from "./not-again.mjs";
+import { namesOnce } from "./names-once.mjs";
 import { namedNote, outdatedNote, promisedNote } from "./note-truth.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
@@ -191,7 +192,7 @@ import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
 import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
-import { answerResumeTalk, parseResumeTalk, tellResume } from "./resume-talk.mjs";
+import { answerResumeTalk, parseResumeTalk, tellResume, tellsResume } from "./resume-talk.mjs";
 import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
 import { createFlash } from "./flash-store.mjs";
@@ -280,7 +281,8 @@ import { answersHerself, withEverydayHelp, withDiet, withFixTalk } from "./every
 import { withCarried } from "./carried.mjs";
 import { followOn } from "./follow-on.mjs";
 import { stems } from "./list-words.mjs";
-import { beforeBooked, beforeDue, beforeEvent, remindersAlong, thenSaid } from "./before-due.mjs";
+import { beforeBooked, beforeDate, beforeDue, beforeEvent, remindersAlong, thenSaid } from "./before-due.mjs";
+import { dayOf } from "./date-sums.mjs";
 import { beforeThing } from "./before-thing.mjs";
 import { remindAbout } from "./remind-about.mjs";
 import { createRecall, recallInto } from "./ask-again.mjs";
@@ -1207,7 +1209,7 @@ function onStreamEvent(thread,id,event){
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft=state.progress.raw="";dropEarly(early);beginEarly(early);}
   // SOUND-AMOUNTS-1: a recipe is shown, and read aloud, without salt or pepper by the cup from its first letter on.
-  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else if(state.progress.before){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=notAgain(state.progress.raw,state.progress.before,{done:false});}else state.progress.draft+=event.text;olympus.beat();readEarly();}
+  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else if(state.progress.smooth){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=state.progress.smooth(state.progress.raw,false);}else state.progress.draft+=event.text;olympus.beat();readEarly();}
   // No frame is drawn while this window is minimized; the bar needs none.
   quickAsk.sync();
   if(state.progressFrame)return;
@@ -6309,7 +6311,7 @@ async function viewNext(asked,t,options,draft){
   }
   if(last.source==="pdf"){
     const count=pdfView.pages.length,wish=pagesNext(content,{count,at:count===1?0:-1});if(wish)return tell(count||wish.do==="add"?pdfView.said(wish):(pdfView.open(),"There is no PDF open yet. Choose one first."));
-    const more=count?pdfFollow(content):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures)$/.test(more.task)?pdfPagesIn(content):[],on});return true;
+    const more=count?pdfFollow(content):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures|hide)$/.test(more.task)?pdfPagesIn(content):[],on});return true;
   }
   if(last.source==="scan"){const count=scanView.count,look=scanLook(content),more=scanExtra(content),wish=look?{look}:more?{do:more}:pagesNext(content,{count,at:scanView.at});return !!wish&&tell(scanView.said(wish));}
   if(last.source==="writer"){const wish=writerNext(content);return !!wish&&tell(await writer.said(wish));}
@@ -6514,9 +6516,10 @@ async function sendMessage(options={}){
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
   if(resumeWish){const rt=current();if(rt){const was=resume.begun,filled=resumeWish.facts?tellResume(resumeWish.facts,resume,{owner:ownerNameFromNotes(state.memory)??""}):null;answerLocally(rt,content,filled?.text??resumeAnswer(resumeWish,{begun:was}),"resume",options);resumeLately.set(rt.messages.at(-1),filled?.lately??{});resumeView.open(resumeWish);return;}}
   const resumeFree=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,resumeNow=resumeFree?resumeLately.get(current()?.messages.at(-1))??(resumeView.isOpen?{}:null):null;
-  const resumeTold=resumeFree?parseResumeTalk(content,resume.now,resumeNow):null;
+  // "My name is John and I worked at Home Depot for 5 years": more than one thing in a breath.
+  const resumeTold=resumeFree?parseResumeTalk(content,resume.now,resumeNow)??(resumeNow&&!/\?\s*$/.test(content)&&tellsResume(content)?{do:"facts"}:null):null;
   if(resumeTold){const rt=current();if(rt){
-    const told=answerResumeTalk(resumeTold,resume,{owner:ownerNameFromNotes(state.memory)??"",lately:resumeNow});
+    const owner=ownerNameFromNotes(state.memory)??"",told=resumeTold.do==="facts"?tellResume(content,resume,{owner}):answerResumeTalk(resumeTold,resume,{owner,lately:resumeNow});
     answerLocally(rt,content,told.text,"resume",options);resumeLately.set(rt.messages.at(-1),told.lately);
     if(resumeView.isOpen)resumeView.refresh();else if(told.open)resumeView.open();
     if(told.save)void resumeView.save(told.save);return;}}
@@ -6621,7 +6624,7 @@ async function sendMessage(options={}){
   const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
   if(lawRequest){const lt=current();if(lt&&await handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
-  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
+  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures|hide)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
   const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
   if(scanRequest){const st=current();if(st){const file=scanRequest.here?photoFile(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}
@@ -6719,7 +6722,7 @@ async function sendMessage(options={}){
   if(doneAsk&&current()&&handleDone(doneAsk,content,current(),options))return;
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
   const named=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeNamed(said):null;
-  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??(named?.open?null:named)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??(named?.open?null:named)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date(),askedUpTo(current()?.messages??[]).find(each=>!/^\W*how (?:many|long|far)\b.*\b(?:then|that|it)\W*$/i.test(each)))??beforeDate(said,new Date(),dayOf):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
   // REMIND-TONGUES-1: "recuérdame mañana a las 9 llamar al banco". Read from the owner's own letters, since `said` is tidied as English.
   const inTongue=!task&&said&&!filled&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?reminderInTongue(content,new Date(),language):null;
@@ -7065,7 +7068,9 @@ async function sendMessage(options={}){
   // BOXES-1: tick boxes that were asked for are there, also while she writes.
   state.progress.draft="";state.progress.recipe=recipeAsked;
   // NOT-AGAIN-1: what she said in her last three answers, for plain talk.
-  const lately=state.progress.before=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
+  const lately=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
+  // NAME-ONCE-1: and the owner's name, or somebody from the notes, brought up again and again.
+  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(lately?notAgain(text,lately,{done}):text,state.memory,baseMessages,question,{done}):null;
   const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
@@ -7218,7 +7223,7 @@ async function sendMessage(options={}){
         {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
       if(!answer||id!==state.requestSeq)return;
     }
-    if(chatty&&!answer.tool_call&&answer.content)answer={...answer,content:notAgain(answer.content,lately)};
+    if(smooth&&!answer.tool_call&&answer.content)answer={...answer,content:smooth(answer.content)};
     // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
     if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
       onStreamEvent(t,id,{kind:"reset"});

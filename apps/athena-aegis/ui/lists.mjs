@@ -12,6 +12,7 @@
  *   (lists-share.mjs).
  * - The last change can be taken back.
  */
+import { isFirstName } from "./proper.mjs";
 import { asksDevices } from "./app-asks.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { AISLES, aisleOf, apart, isGrocery } from "./list-aisles.mjs";
@@ -283,7 +284,8 @@ function plain(content) {
  */
 export function parseListRequest(content, book = createLists(), last = null, now = new Date(), named = null) {
   if (String(content ?? "").length > 2000) return null;
-  const text = plain(content); if (!text || asksDevices(text) || A_NOTE.test(text) && !/ lists?$/i.test(text)) return null;
+  // A guest list holds people: "who is on it", "how many guests are on my list".
+  const text = plain(content).replace(/^who(?:'s| is| are)(?: all)? (?=(?:on|in) (?:it\b|(?:my|the|our) .*list\b))/i, "what's ").replace(/^how many (?:people|guests|names|friends) (?=are (?:on|in) )/i, "how many "); if (!text || asksDevices(text) || A_NOTE.test(text) && !/ lists?$/i.test(text)) return null;
   const several = /^((?:add|put) .+? (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list),? (?:and|also|plus)(?: (?:add|put))? (.+ (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list)$/iu.exec(text);
   if (several) { const asks = [several[1], `add ${several[2]}`].map(each => parseListRequest(each, book, last, now, named)); return asks.every(ask => ask?.do === "add") ? { do: "several", asks } : null; }
 
@@ -322,7 +324,7 @@ export function parseListRequest(content, book = createLists(), last = null, now
   if (last && (REMOVE_IT.test(text) || undoes(content)) && (book.canUndo || named && undoes(content))) return { do: "undo", ...(book.canUndo ? {} : { list: last }) };
   // LIST-GIVEN-1: "make a to-do list: call the bank, mow the lawn". What is on it was said, so nothing is left for her model to make up.
   if (m = GIVEN.exec(text)) { const [, name = "", about = "", colon, said] = m, items = splitItems(said, true), own = /^(?:shopping|grocery|groceries)$/i.test(name) ? SHOPPING : /^(?:to-?do|to do|task)s?$/i.test(name) && (!about || /^(?:today|tonight|tomorrow|this (?:week|weekend|morning|afternoon)|the (?:day|week|weekend))$/i.test(about)) ? TODO : null;
-    if (items.length && (colon === ":" && (own || /[,;]/.test(said) && items.length > 1 && items.every(one => one.split(" ").length < 7) && !/\b(?:each|every|include|sentences?|words|per|only|short|details?|table|bullets?|no more|at least|at most)\b/i.test(said)) || items.length > 1 && (own === SHOPPING ? shopOf(items) : own === TODO))) return own ? { do: "add", list: own, items } : { do: "start", name: about ? nameFor(`a ${name ? `${name} ` : ""}list for ${about}`) : name, items }; }
+    if (items.length && (colon === ":" && (own || /[,;]/.test(said) && items.length > 1 && items.every(one => one.split(" ").length < 7) && !/\b(?:each|every|include|sentences?|words|per|only|short|details?|table|bullets?|no more|at least|at most)\b/i.test(said)) || items.length > 1 && (own === SHOPPING ? shopOf(items) : own === TODO || !own && items.every(one => one.split(" ").length < 4) && (/^(?:guest|invite|invitation|chore|errand|gift)s?$/i.test(name) || items.every(one => isFirstName(one.split(" ")[0])))))) return own ? { do: "add", list: own, items } : { do: "start", name: about ? nameFor(`a ${name ? `${name} ` : ""}list for ${about}`) : name, items }; }
   if (m = START_CALLED.exec(text)) return { do: "start", name: m[1] ?? m[3], items: m[2] ? splitItems(m[2], true) : [] };
   if (START_OWN.test(text)) return { do: "ready", list: book.find(START_OWN.exec(text)[1]) };
   if (m = START.exec(text)) return m[1] && NOT_OURS.test(m[1]) ? null : { do: "start", name: m[2] ? nameFor(`a ${m[1] ? `${m[1]} ` : ""}list for ${m[1] ? m[2].replace(/^(?:(?:my|our|the|a) )?(?:trip|vacation|holiday|visit) to /i, "") : m[2]}`) : m[1] ?? "", items: m[3] ? splitItems(m[3], true) : [] };
@@ -529,7 +531,7 @@ export function packedToo(content, messages) {
 const eachAlone = lines => lines.flatMap(line => { const parts = line.split(/,\s*(?:and\s+)?/).map(part => part.trim()).filter(Boolean); return parts.length > 1 && parts.every(part => part.split(" ").length < 6) ? parts.map(part => capital(part.replace(/^(?:an?|some) (?=\S)/i, ""))) : [line]; });
 /** A name for what was asked: "make me a packing list for Rome" is "Packing for Rome". */
 export function nameFor(question) {
-  const m = new RegExp(`\\b(?:an?|the|my|our) (?:(${NAME}) )?(?:check)?list(?: (?:of|for) (.{2,40}?))?[.?!]*$`, "iu").exec(flat(question)); if (!m) return "";
+  const m = new RegExp(`\\b(?:an?|the|my|our) (?:(${NAME}) )?(?:check)?list(?: (?:of|for) (.{2,40}?))?[.?!]*$`, "iu").exec(flat(question)); if (!m) { const pack = /\bpack(?:ing)?\b(?:.*? (?:for|to) (?:(?:the|my|our|an?) )?(.{2,40}?))?[.?!]*$/i.exec(flat(question)); return pack ? pack[1] && !/^\d/.test(pack[1]) ? `Packing for ${/trip|vacation|holiday|weekend|camp/i.test(pack[1]) && !/^(?:a|the) /i.test(pack[1]) ? `the ${pack[1]}` : pack[1]}`.slice(0, LIST_LIMITS.name).trim() : "Packing" : ""; }
   const what = m[1] && !/^(?:short|quick|simple|long|good|small|full|complete|new|nice)$/i.test(m[1]) ? m[1] : "", about = (m[2] ?? "").replace(/^(?:the|my|our|a|an) /i, "");
   return capital([what, about].filter(Boolean).join(what && about ? " for " : "")).slice(0, LIST_LIMITS.name).trim();
 }

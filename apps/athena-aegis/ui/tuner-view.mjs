@@ -29,7 +29,7 @@ export function createTunerView(root, host) {
     tuning = tuningById(id); follow = createFollower(tuning.strings); done.clear(); hush(); heard = null; swing = (tuning.strings ?? []).map(() => 0);
     for (const node of ui.kinds.children) node.setAttribute("aria-pressed", String(node.dataset.tuning === (tuning.of ?? tuning.id)));
     for (const node of ui.ways.children) node.setAttribute("aria-pressed", String(node.dataset.tuning === tuning.id));
-    ui.ways.hidden = (tuning.of ?? tuning.id) !== "guitar"; root.toggleAttribute("data-any", !tuning.strings);
+    ui.ways.hidden = (tuning.of ?? tuning.id) !== "guitar"; root.toggleAttribute("data-any", !tuning.strings); root.toggleAttribute("data-bowed", ["violin", "viola", "cello"].includes(tuning.id));
     ui.strings.replaceChildren(...(tuning.strings ?? []).map((pitch, nr) => { const node = button("", () => sound(nr)), name = document.createElement("b"); name.textContent = letter(pitch); name.translate = false; node.append(name); node.setAttribute("aria-label", `String ${tuning.strings.length - nr}: ${letter(pitch)}`); return node; }));
     mark(); say();
   }
@@ -122,13 +122,16 @@ export function createTunerView(root, host) {
     const thick = nr => { const low = Math.min(...tuning.strings), high = Math.max(...tuning.strings); return 1.3 + 3.2 * (high - tuning.strings[nr]) / (high - low || 1); };
     for (const [nr, place] of places.entries()) {
       const sx = ui.strings.offsetLeft + place.offsetLeft + place.offsetWidth / 2, active = nr === (sounding?.nr ?? heard?.at), golden = done.has(nr); swing[nr] = (swing[nr] ?? 0) * Math.exp(-gone * (active && !sounding ? .8 : 1.7)); const far = still ? 0 : swing[nr] * Math.min(11, place.offsetWidth * .16);
-      const tone = golden ? "241 204 116" : active ? "190 236 255" : "150 205 255", bright = golden || active ? .95 : .42;
+      const tone = golden ? "255 205 100" : active ? "170 226 255" : "222 226 236", bright = golden || active ? 1 : .86;
       if (active) { const g = c.createLinearGradient(sx - 26, 0, sx + 26, 0); g.addColorStop(0, `rgb(${tone}/0)`); g.addColorStop(.5, `rgb(${tone}/.22)`); g.addColorStop(1, `rgb(${tone}/0)`); c.fillStyle = g; c.fillRect(sx - 26, from, 52, long); }
       c.lineWidth = thick(nr); const bend = Math.sin(time / 1000 * (46 + nr * 7)) * far;
+      // Its shadow on the wood.
+      c.strokeStyle = "rgb(0 0 0/.5)"; c.beginPath(); c.moveTo(sx + 3, from); c.quadraticCurveTo(sx + 4 + bend * 2, from + long / 2, sx + 3, from + long); c.stroke();
       if (far > .6) { c.strokeStyle = `rgb(${tone}/.2)`; for (const side of [-far, far]) { c.beginPath(); c.moveTo(sx, from); c.quadraticCurveTo(sx + side * 2, from + long / 2, sx, from + long); c.stroke(); } }
       c.strokeStyle = `rgb(${tone}/${bright})`; c.beginPath(); c.moveTo(sx, from); c.quadraticCurveTo(sx + bend * 2, from + long / 2, sx, from + long); c.stroke();
     }
-    c.lineWidth = 3; c.strokeStyle = "rgb(150 205 255/.4)"; if (places.length) { const left = ui.strings.offsetLeft + places[0].offsetLeft, end = places.at(-1), right = ui.strings.offsetLeft + end.offsetLeft + end.offsetWidth; c.beginPath(); c.moveTo(left, from); c.lineTo(right, from); c.stroke(); }
+    // The bar of bone they run over.
+    const bone = c.createLinearGradient(0, from - 1, 0, from + 8); bone.addColorStop(0, "#fffaf0"); bone.addColorStop(.6, "#d9cdb8"); bone.addColorStop(1, "#8f8370"); c.fillStyle = bone; c.fillRect(ui.wires.offsetLeft, from - 1, ui.wires.offsetWidth, 9);
   }
   function loop() {
     if (!root.open) return; frame = window.requestAnimationFrame(loop); const time = now(); listen(time); if (!pace.due(time)) return; const gone = Math.min(.2, (time - last) / 1000 || 0); last = time; draw(gone, time);

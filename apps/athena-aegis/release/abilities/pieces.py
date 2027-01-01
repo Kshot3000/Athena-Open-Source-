@@ -18,7 +18,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else im.convert("RGB") if file.stem == "marble" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -107,7 +107,69 @@ def back():
         for z in (-.52, .52): ball(.02, PEARL, (x, -.012, z), (1, .5, 1)); ring(.034, .005, GOLD, (x, -.012, z))
 
 
+def _tile(m, light=None):
+    """A square tile that stands up, with a soft edge that takes the light."""
+    plate(1.92, 1.92, m, deep=.36, round_=.34, edge=.10)
+    if light: line([(x, -.19, z) for x, z in _corners(.84, .24)], .010, light, closed=True, smooth=False)
+
+def _corners(far, r):
+    return [(sx * (far - r) + r * math.cos(math.radians(a + k * 15)), sz * (far - r) + r * math.sin(math.radians(a + k * 15))) for sx, sz, a in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for k in range(7)]
+
+@piece(2.0, 160)
+def tile():
+    _tile(paint("#1d4fb8", .26, .8, .10))
+
+@piece(2.0, 160)
+def lit():
+    _tile(paint("#2f86ff", .20, .9, .26))
+
+@piece(2.0, 160)
+def brass():
+    _tile(paint("#ffc04d", .30, .8, .26, .40))
+
+@piece(2.0, 160)
+def well():
+    """A square that waits for its letter or number."""
+    shape(_corners(.96, .34), .10, paint("#123377", .4, .5, .04), (0, 0, 0), bevel=.03, holes=[_corners(.89, .27)]); plate(1.86, 1.86, paint("#071740", .6, .1, .02), (0, .22, 0), deep=.1, round_=.2)
+
+@piece(2.0, 320)
+def block():
+    """A toy block without a color of its own: the page lays one under it, so it is light, and only its edges are darker. 1.2 times as wide as tall."""
+    plate(1.99, 1.99 / 1.2, paint("#f4f4f4", .45, .3, .30), deep=.5, round_=.30, edge=.13)
+
+
+@piece(2.0, 640)
+def body():
+    """The metronome without its rod. The rod turns at the middle, .86 of the way down (metronome-view.mjs, BODY)."""
+    import bmesh
+    def block(w0, d0, w1, d1, z0, z1, m, bevel=.03):
+        me = bpy.data.meshes.new("block"); v = [(sx * w / 2, sy * d / 2, z) for w, d, z in ((w0, d0, z0), (w1, d1, z1)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7)] + [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)]); me.update(); return kit._put(bpy.data.objects.new("block", me), m, bevel=bevel)
+    block(1.36, 1.0, .58, .44, -.84, .78, MARBLE); block(1.50, 1.14, 1.46, 1.10, -.95, -.80, GOLD, .025); block(.66, .52, .62, .48, .76, .84, GOLD, .02); ball(.065, GOLD, (0, 0, .89))
+    for x in (-.60, .60): ball(.05, GOLD, (x, -.4, -.95))
+    for s in (-1, 1): rod(.016, (s * .655, -.47, -.78), (s * .275, -.21, .74), GOLD)
+    lean = -math.degrees(math.atan(.28 / 1.62)); parts = [plate(.34, 1.30, paint("#0c2a78", .7, 0, .05), (0, 0, 0), deep=.05, round_=.05)] + [plate(.25 if k % 3 == 0 else .15, .014, GOLD, (0, -.035, -.56 + k * .094), deep=.02, round_=.004, edge=.003) for k in range(13)]
+    parts.append(line([(x, -.03, z) for x, z in ((-.17, -.65), (.17, -.65), (.17, .65), (-.17, .65))], .008, GOLD, closed=True, smooth=False)); group(parts, (0, -.385, -.02), (lean, 0, 0)); disc(.085, .06, GOLD, (0, -.56, -.72))
+
+
+def _wood(dark, pale, size):
+    m, t, b = kit._principled("wood", Roughness=.34, Coat_Weight=.45, Coat_Roughness=.15); co = t.nodes.new("ShaderNodeTexCoord"); mp = t.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (size, 1, .55); n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 3.2; n.inputs["Detail"].default_value = 8; n.inputs["Distortion"].default_value = .5
+    ramp = t.nodes.new("ShaderNodeValToRGB"); e = ramp.color_ramp.elements; e[0].position, e[0].color = .34, rgb(dark); e[1].position, e[1].color = .68, rgb(pale)
+    t.links.new(co.outputs["Object"], mp.inputs[0]); t.links.new(mp.outputs[0], n.inputs["Vector"]); t.links.new(n.outputs[0], ramp.inputs[0]); t.links.new(ramp.outputs[0], b.inputs["Base Color"]); return m
+
+@piece(4.0, 860)
+def frets():
+    """A fingerboard with gold frets, strings running down. The page lets its edges fall away."""
+    plate(4.3, 2.3, _wood("#1d0d08", "#5a2c18", 9), deep=.1, round_=.01); [rod(.022, (-2.1, -.055, z), (2.1, -.055, z), GOLD) for z in (.62, .04, -.50)]
+    disc(.085, .012, MARBLE, (0, -.052, -.23))
+
+@piece(4.0, 860)
+def ebony():
+    """A fingerboard without frets, as a violin has."""
+    plate(4.3, 2.3, _wood("#0b0809", "#2b1d1c", 11), deep=.1, round_=.01)
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = 1.42 if name == "back" else 1; front(wide, name in ("gold", "blue", "dark", "glass", "dish")); make(); shoot(folder / f"{name}.png", size, 48, tall, lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block")); make(); shoot(folder / f"{name}.png", size, 48, tall, lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
