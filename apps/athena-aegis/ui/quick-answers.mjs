@@ -46,6 +46,7 @@ export { comeBack, olderQuestions } from "./come-back.mjs";
 export { madeAsk, madeReply } from "./made-before.mjs";
 export { logFigures } from "./log-figures.mjs";
 export { keptFigures } from "./kept-figures.mjs";
+export { answerRealBill, parseRealBill } from "./bills-real.mjs";
 export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 export { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";
@@ -220,7 +221,8 @@ const FIGURE = "[$€£]?(\\d[\\d,]*(?:\\.\\d+)?)", SPOKEN = [
 const inSigns = ask => { const bare = ask.replace(ASKS, ""), found = SPOKEN.find(([words]) => words.test(bare)); return found ? `what is ${bare.replace(...found)}` : ask; };
 
 function sums(asked) {
-  const ask = inSigns(asked), bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
+  // "How do I split 950 with my roommate" has two who pay.
+  const ask = inSigns(asked.replace(/^how (?:do|should|can|would|could) (?:i|we) (?=(?:split|divide) )/i, "").replace(/^((?:split|divide) .*\d.*?) with (?:my |a |an |the )?(?:(?:best |only |other )?(?:roommate|flatmate|housemate|friend|partner|wife|husband|spouse|girlfriend|boyfriend|brother|sister|mom|dad|co-?worker|neighbou?r|fianc[eé]e?)|him|her|someone|one other person)(?: evenly| equally)?(?=[?.! ]*$)/i, "$1 between 2 people")), bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
   // "45 minus 10%", "45 + 8% tax".
   const change = new RegExp(`^${NUMBER} ?(\\+|plus|-|minus|less) ?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (?:of )?(?:sales )?(?:tax|tip|off|discount))?$`, "i").exec(bare);
   if (change) {

@@ -967,6 +967,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - A note in her memory shows what it is about (TOLD-3D-1, `toldThing` in planned-things.mjs). Sad notes, faith and what no line knows are a plain sheet of paper.
 - A brain is a crystal cluster in a gold setting (BRAIN-3D-1, `brainThing` in packs.mjs): the bigger it is, the more crystals, and an uncensored one is red. Every download has its thing (`packThing`); on the first start the things wait in the dark and light up as they arrive.
 - An answer about the owner's own day (calendar, reminders, lists, bills, her memory) shows its list on one enamel card, each line with its thing (ANSWER-THINGS-1, `dressAnswer` in planned-things.mjs). Where no line of a list is known, it stays a plain list.
+- Letters in an answer are one enamel card with the seal of who wrote, and a letter she shows is a sheet of paper (MAIL-CHAT-1, `dressLetters` in mail-answer.mjs).
+  The text in the page stays word for word what she said. A subject made to look like the end of her line never passes for her summary.
 - In the Calendar's week nothing stands over an entry: what is earlier or later is told in the column of the hours, and a long entry keeps its name in sight while the day is scrolled.
 - A connection is her orb and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).

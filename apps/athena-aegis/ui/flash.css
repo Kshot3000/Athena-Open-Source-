@@ -48,9 +48,10 @@ dialog.pulse.flash .fl-ready .fl-idea:hover {background:var(--a-raised)}
 dialog.pulse.flash[data-any=true] .fl-ready .fl-idea {align-items:center;padding-block:calc(6*var(--a-px))}
 .fl-head {display:flex;align-items:center;justify-content:space-between;gap:var(--a-gap-3);min-height:var(--a-tap);margin-bottom:var(--a-gap-2)}
 .fl-head h3 {font:600 var(--a-type-lead)/1.2 var(--a-face);text-align:start}
-.fl-mine ul {display:grid;gap:var(--a-gap-2)}
-.fl-set {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--a-gap-2);padding:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(10*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#0e2447d9}
-.fl-names {min-width:0;display:flex;flex-wrap:wrap;gap:calc(2*var(--a-px)) calc(14*var(--a-px));color:var(--a-ink-3);font-size:var(--a-type-small);line-height:1.35}
+.fl-mine ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(0,calc(226*var(--a-px))));justify-content:center;gap:calc(26*var(--a-px)) calc(26*var(--a-px));padding-top:calc(10*var(--a-px))}
+.fl-set {display:grid;grid-template:auto 1fr auto/1fr 1fr;align-items:end;justify-items:center;gap:var(--a-gap-2);min-width:0;text-align:center}
+.fl-set > button {width:100%;min-width:0}
+.fl-names {grid-column:1/-1;align-self:start;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(2*var(--a-px)) calc(12*var(--a-px));color:var(--a-ink-3);font-size:var(--a-type-small);line-height:1.35}
 .fl-names strong {flex:1 0 100%;color:var(--a-ink);font-size:var(--a-type-lead);font-weight:600;overflow-wrap:anywhere}
 .fl-names small {font-size:inherit}
 .fl-names .fl-today {color:var(--a-gold)}
@@ -112,13 +113,19 @@ dialog.pulse.flash .fl-end button {padding:0 calc(24*var(--a-px))}
 .fl-once li:only-child {grid-column:1/-1}
 .fl-once li span {color:#4d3b20}
 .fl-once [data-went=hard],.fl-once [data-went=hard] span {color:#0b2347}
-/* In the list each set is a small pile: paper with today's number on it, or the blue back with a tick when it is done. */
-.fl-pile {position:relative;isolation:isolate;box-sizing:border-box;display:grid;place-items:center;width:calc(36*var(--a-px));height:calc(48*var(--a-px));margin-inline:0 calc(10*var(--a-px));border:1px solid #0000;border-radius:calc(6*var(--a-px));color:#2b2117;font:700 calc(17*var(--a-px))/1 var(--a-face)}
-.fl-pile:is([data-state=many],[data-state=one])::before,.fl-pile[data-state=many]::after {content:"";position:absolute;z-index:-1;inset:-1px;border:1px solid #fff8e6;border-radius:inherit;background:linear-gradient(155deg,#fdf7e8,#f5ecd7 60%,#e0d0ab)}
-.fl-pile[data-state=many]::after {z-index:-2;border-color:#cdbb92;background:#bfac80;rotate:9deg;translate:calc(3*var(--a-px)) calc(1*var(--a-px))}
-.fl-pile[data-state=done] {border-color:#f1cc74;background:linear-gradient(160deg,#2358ad,#103374 70%,#0b2459)}
-.fl-pile[data-state=done]::before {content:"";width:calc(8*var(--a-px));height:calc(15*var(--a-px));margin-top:calc(-5*var(--a-px));box-sizing:content-box;border:solid var(--a-gold);border-width:0 calc(3*var(--a-px)) calc(3*var(--a-px)) 0;rotate:42deg}
-.fl-pile[data-state=empty] {border:1px dashed var(--a-line-strong);background:none}
+/* DECK-3D-1: each set is a deck lying on the table. The blue back of the top card shows what it is about, paper edges show how thick it is, and a gold seal says how many are for today. */
+dialog.pulse.flash .fl-deck {
+ grid-column:1/-1;position:relative;isolation:isolate;display:block;width:min(100%,calc(186*var(--a-px)));min-width:0;min-height:0;aspect-ratio:5/6.4;margin-bottom:calc(6*var(--a-px));padding:0;border:0;border-radius:calc(13*var(--a-px));background:none;cursor:pointer;transition:translate .22s}
+.fl-deck::before,.fl-deck::after,.fl-deck b {content:"";position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;transition:rotate .25s,translate .25s}
+.fl-deck::before {z-index:-2;border:1px solid #cdbb92;background:linear-gradient(155deg,#e2d4b0,#bfac80);rotate:2.4deg;translate:calc(4*var(--a-px)) calc(3*var(--a-px))}
+.fl-deck::after {z-index:-1;translate:0 calc(2*var(--thick)*var(--a-px));border:1px solid #d8c79e;background:repeating-linear-gradient(0deg,#fbf3df 0 1.5px,#c9b688 1.5px 3px)}
+.fl-deck b {border:1px solid #f1cc74;background:url("./assets/deck/book.webp") 0 0 no-repeat;background-position:50% 52%,50% calc(100% - 9*var(--a-px)),50% calc(9*var(--a-px)),calc(9*var(--a-px)) 50%,calc(100% - 9*var(--a-px)) 50%,0 0,0 0,0 0;background-size:70% auto,calc(100% - 18*var(--a-px)) 1px,calc(100% - 18*var(--a-px)) 1px,1px calc(100% - 18*var(--a-px)),1px calc(100% - 18*var(--a-px)),auto,auto,auto;background-image:var(--thing),linear-gradient(#f1cc7499,#f1cc7499),linear-gradient(#f1cc7499,#f1cc7499),linear-gradient(90deg,#f1cc7499,#f1cc7499),linear-gradient(90deg,#f1cc7499,#f1cc7499),radial-gradient(ellipse at 30% 0,#6ba0f066,#0000 62%),radial-gradient(circle at 50% 54%,#4b8df055,#0000 52%),linear-gradient(160deg,#2459b4,#103274 66%,#0a2150)}
+.fl-seal {position:absolute;right:calc(-9*var(--a-px));top:calc(-9*var(--a-px));display:grid;place-items:center;box-sizing:border-box;min-width:calc(38*var(--a-px));height:calc(38*var(--a-px));padding:0 calc(6*var(--a-px));border:2px solid #fff0c4;border-radius:99px;background:radial-gradient(circle at 34% 26%,#ffe9ad,#f1c458 46%,#b67a1e);color:#2b1a02;font:700 calc(17*var(--a-px))/1 var(--a-face)}
+.fl-deck[data-state=done] .fl-seal {border-color:#f1cc74;background:radial-gradient(circle at 34% 26%,#4f8cec,#1b4ba3 60%,#0c2a68)}
+.fl-deck[data-state=done] .fl-seal::before {content:"";width:calc(7*var(--a-px));height:calc(13*var(--a-px));margin-top:calc(-4*var(--a-px));box-sizing:content-box;border:solid #ffe2a0;border-width:0 calc(3*var(--a-px)) calc(3*var(--a-px)) 0;rotate:42deg}
+.fl-deck[data-state=empty] .fl-seal {display:none}
+.fl-deck[data-state=empty] {opacity:.62}
+@media (hover:hover) {.fl-deck:hover b {rotate:-3deg;translate:calc(-3*var(--a-px)) calc(-7*var(--a-px))}.fl-deck:hover::before {rotate:4.5deg}}
 
 .fl-edit {display:grid;grid-template:auto auto minmax(0,auto) auto/minmax(0,1fr);align-content:start;gap:var(--a-gap-3);padding:3px}
 .fl-name {display:grid;gap:calc(5*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
@@ -127,6 +134,11 @@ dialog.pulse.flash .fl-end button {padding:0 calc(24*var(--a-px))}
 .fl-edit ol {position:relative;grid-row:3;min-height:0;overflow:auto;display:grid;align-content:start;gap:var(--a-gap-2);padding:3px}
 .fl-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--a-tap);gap:calc(6*var(--a-px))}
 .fl-row textarea {display:block;resize:none;field-sizing:content;max-height:calc(200*var(--a-px))}
+/* The two sides of a card, as they will be seen: the question on paper, the answer on the blue back. */
+.flash .fl-row textarea {padding:calc(11*var(--a-px)) calc(15*var(--a-px));border:1px solid #fff8e6;border-radius:calc(10*var(--a-px));background:linear-gradient(155deg,#fdf7e8,#f5ecd7 60%,#e8dabb);color:#2b2117;font-weight:600}
+.flash .fl-row textarea:nth-of-type(2) {border-color:#f1cc74b3;background:radial-gradient(ellipse at 20% 0,#5c92e855,#0000 60%),linear-gradient(160deg,#1f4f9e,#0e2c66 70%,#0a2150);color:#fff}
+.flash .fl-row textarea::placeholder {color:#6a5738;font-weight:400;opacity:1}
+.flash .fl-row textarea:nth-of-type(2)::placeholder {color:#b9cdea}
 dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;background:none;color:var(--a-ink-3);font-size:calc(22*var(--a-px))}
 .fl-tools {grid-row:4;display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 .fl-tools .fl-gold {margin-left:auto}
@@ -162,9 +174,11 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
  .fl-hand {--wide:calc(76*var(--a-px));height:calc(154*var(--a-px));margin-bottom:0}
  .flash .fl-end h3 {font-size:calc(31*var(--a-px))}
  dialog.pulse.flash .fl-on button {flex:1 1 calc(50% - var(--a-gap-2));padding:calc(4*var(--a-px)) calc(8*var(--a-px));white-space:normal;line-height:1.2}
- .fl-set {grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);padding:calc(12*var(--a-px)) calc(14*var(--a-px))}
- .fl-names {grid-column:2/-1}
- .fl-set button:first-of-type {grid-column:1/3}
+ .fl-mine ul {grid-template-columns:1fr 1fr;gap:calc(20*var(--a-px)) calc(14*var(--a-px))}
+ .fl-set {gap:calc(7*var(--a-px))}
+ .fl-names small {flex:1 0 100%}
+ dialog.pulse.flash .fl-set > button {padding-inline:calc(4*var(--a-px))}
+ dialog.pulse.flash .fl-deck {width:min(100%,calc(138*var(--a-px)))}
  dialog.pulse.flash .fl-card {height:100%}
  .fl-stage::before,.fl-stage::after {height:calc(100% - 2*var(--a-gap-2) - 6*var(--a-px))}
  .fl-face {padding:calc(20*var(--a-px))}
@@ -197,4 +211,7 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
 /* High contrast writes in white, so no card stays on light paper there. What kind it is stays on its rim. */
 :root[data-contrast=more] .flash :is(.fl-face,.fl-once li) {background:#06101d;color:#fff}
 :root[data-contrast=more] .flash .fl-once li {border-width:2px}
-:root[data-contrast=more] .fl-pile:is([data-state=many],[data-state=one])::before {background:#06101d}
+/* A card being written is as readable as one being learned. */
+:root[data-contrast=more] .flash .fl-row textarea {border:2px solid #fff;background:#06101d;color:#fff}
+:root[data-contrast=more] .flash .fl-row textarea::placeholder {color:#fff}
+:root[data-contrast=more] .fl-seal {border:2px solid #fff;background:#06101d;color:#fff}

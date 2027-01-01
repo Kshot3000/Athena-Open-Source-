@@ -40,7 +40,8 @@ export function openSpan(text, now) {
 export function spanIn(text, now) {
   const words = flat(text).replace(/^(?:for|on|over|during) (?=\S)/i, "").replace(/^the (?=(?:mon|tues|wednes|thurs|fri|satur|sun)day\b)/i, ""); if (!words) return null;
   const open = openSpan(words, now); if (open) return open;
-  if (/^(?:the )?next (?:few|couple(?: of)?|\d) days$/i.test(words)) { const n = Number(/\d/.exec(words)?.[0] ?? 3); return { from: dayStart(now), to: dayStart(now, n + 1), label: `in the next ${n} days` }; }
+  const ahead = /^(?:in |within )?(?:the )?next (few|couple(?: of)?|\d{1,2}|two|three|four|five|six|ten) (day|week)s$/i.exec(words); if (ahead) { const n = (Number(ahead[1]) || { two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10 }[ahead[1].toLowerCase()] || 3) * (/w/i.test(ahead[2]) ? 7 : 1); return { from: dayStart(now), to: dayStart(now, n + 1), label: `in the next ${n} days` }; }
+  const until = /^(?:between (?:now|today) and|from (?:now|today) (?:to|until|till)) (.+)$/i.exec(words), end = until && spanIn(until[1], now); if (end?.to > now) return { from: dayStart(now), to: end.to, label: `from now until ${end.label.replace(/^on /, "")}` };
   const span = readSpan(words, now); return span && !leftover(words, now) ? span : null;
 }
 const weekAhead = now => ({ from: dayStart(now), to: dayStart(now, 7), label: "in the next seven days" }), today = now => readSpan("today", now);

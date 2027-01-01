@@ -11,7 +11,7 @@
  * - Two currencies are never added up or compared.
  */
 import { nthWeekday } from "./named-days.mjs";
-import { amount, answerTrack, cash, clock, dayWords, hours, inUnit, isFor, line, listed, moveTotal, parseTrackRequest, says, total, waterTotal } from "./track.mjs";
+import { amount, answerTrack, cash, clock, dayWords, hours, inUnit, isFor, line, listed, moveTotal, parseTrackRequest, says, standing, total, waterTotal } from "./track.mjs";
 import { EXERCISE, LB, NUMBER, PERIOD, capital, dateWords, dayStart, fits, moveOf, numberOf, periodOf, plain, tidyWhat, toMl, weekStart } from "./track-words.mjs";
 
 const DAY = 86_400_000, rule = (source, flags = "i") => new RegExp(source, flags), cents = value => Math.round(value * 100) / 100, figure = value => (Math.round(value * 100) / 100).toLocaleString("en-US");
@@ -263,6 +263,30 @@ function pills(rest, period, { book, now }) {
   return { reply: `${many ? `You told me about ${name} ${times(rows.length)} ${p.words}` : `${sure ? "Yes, you" : "You"} told me you took ${name} ${p.words}`}: ${listed(seen)}.${many || !sure ? " I only know of the ones you told me about." : ""}`, lately: { kind: "medicine" } };
 }
 
+// ---- a budget (BILLS-REAL-1) ----
+const SPAN_LEFT = "(?: (?:for the rest of|until the end of|for the remainder of|through the end of) (?:the|this) (?:month|week)| (?:to stay|and stay|without going|if i want to stay) .{2,40}| from now on| this (?:month|week))?";
+const SPEND_LEFT = new RegExp(`^how much (?:money )?(?:(?:can|could|may|should) i (?:still )?|do i (?:still )?have (?:left )?to )spend(?: (?:a|per|each|every) (day|week))?(?: (?:on|for) (?!the (?:rest|remainder))(.+?))?(?: (?:a|per|each|every) (day|week))?${SPAN_LEFT}$`, "i");
+/** What a budget leaves by the day, whether it goes well, and by how much not. Null when it is no question about one that is there. */
+function budgeted(text, book, now, lately) {
+  const { limits } = book, about = limit => ({ kind: "money", limit: limit.what }), name = limit => limit.what ? ` for ${limit.what}` : "", ask = what => { const got = answerTrack({ do: "left", what, named: true }, book, { now }); return got?.reply ? got : null; }; let hit;
+  const which_ = said => { const what = said?.trim() ? tidyWhat(said) : ""; if (what) return book.limitFor(what); return (lately?.limit !== undefined && book.limitFor(lately.limit)) || (limits.length === 1 ? limits[0] : limits.find(limit => !limit.what) ?? null); };
+  const pace = limit => { const at = standing(limit, book, now), day = at => dayStart(at).getTime(), go = Math.round((day(at.to) - day(now)) / DAY), all = Math.round((at.to - at.from) / DAY); return { ...at, go, all, gone: all - go + 1 }; }, money = (value, limit) => cash(cents(value), limit.unit);
+  if (/^(?:what|which|how many) budgets? (?:do i have|have i(?: got| set)?|did i set|are there)$|^(?:(?:what|how) are|show me|list|what's in) (?:all )?my budgets(?: doing| looking)?$/i.test(text)) return ask("");
+  if ((hit = SPEND_LEFT.exec(text)) && (hit[1] || hit[3])) {
+    const limit = which_(hit[2]); if (!limit) return null; const at = pace(limit), week = /week/i.test(hit[1] ?? hit[3]); if (at.left <= 0) return { reply: `Nothing${name(limit)}: ${money(at.spent, limit)} of ${money(limit.value, limit)} is spent this ${limit.per}${at.left < 0 ? `, ${money(-at.left, limit)} over` : ""}.`, lately: about(limit) };
+    if (week && at.go < 8) return { reply: `${money(at.left, limit)}${name(limit)}: that is all that is left this ${limit.per}, with ${days(at.go)} to go.`, lately: about(limit) };
+    return { reply: `${money(at.left / (week ? at.go / 7 : at.go), limit)} a ${week ? "week" : "day"}${name(limit)}: ${money(at.left, limit)} of ${money(limit.value, limit)} is left this ${limit.per}, with ${days(at.go)} to go, today counted in.`, lately: about(limit) };
+  }
+  if ((hit = /^(?:am i|are we) (?:still )?(?:on track|doing (?:ok|okay|well|good|fine|all right|alright)|on target|on pace|keeping|sticking|staying)(?: (?:with|to|for|within|in|on|inside))?(?: (?:my|our|the))?(?: (.+?))??(?: ?budgets?)?(?: (?:for|on) (.+?))?(?: this (?:month|week))?$/i.exec(text)) && (/budget/i.test(text) || lately?.limit !== undefined || hit[1] && book.limitFor(tidyWhat(hit[1])))) {
+    const limit = which_(hit[1] ?? hit[2]); if (!limit) return limits.length > 1 && !hit[1] && !hit[2] ? ask("") : null; const at = pace(limit), even = limit.value * at.gone / at.all, done = `${money(at.spent, limit)} of ${money(limit.value, limit)}${name(limit)} is spent after ${at.gone} of ${at.all} days`;
+    if (!at.spent) return { reply: `Yes: nothing of your ${money(limit.value, limit)}${name(limit)} is written down as spent yet this ${limit.per}, after ${at.gone} of ${at.all} days.`, lately: about(limit) };
+    return { reply: at.left < 0 ? `No, you are ${money(-at.left, limit)} over: ${done}.` : at.spent <= even ? `Yes, ${done}, and evenly it would be ${money(even, limit)} by now.` : `Not quite: ${done}, and evenly it would be ${money(even, limit)} by now. ${at.left ? `${money(at.left, limit)} is left, which is ${money(at.left / at.go, limit)} a day.` : "Nothing is left."}`, lately: about(limit) };
+  }
+  if (/^(?:and )?(?:what(?:'s| is)|how much(?: is| do i have)?) left(?: (?:now|then|of it|over|in it|for it))*$/i.test(text) && lately?.limit !== undefined && book.limitFor(lately.limit)) return ask(lately.limit);
+  if (/^(?:by )?how much(?: over(?: am i)?)?$/i.test(text) && lately?.kind === "money") { const over = limits.map(limit => ({ limit, at: standing(limit, book, now) })).filter(({ at }) => at.left < 0); return over.length ? { reply: `${capital(listed(over.map(({ limit, at }) => `${money(-at.left, limit)} over your ${money(limit.value, limit)}${name(limit)} this ${limit.per}`)))}.`, lately: { kind: "money" } } : null; }
+  return null;
+}
+
 // ---- one time beside another ----
 function beside(rest, [a, b], { book, now }) {
   const text = rest.replace(/@0 (?:or|and|than|to|vs\.?|versus|against|compared (?:to|with)|with)(?: in| for)? @1/i, "@@").replace(/\s+/g, " ").trim(); if (!text.includes("@@")) return null;
@@ -284,6 +308,7 @@ function beside(rest, [a, b], { book, now }) {
  * @returns {null | {reply: string, lately?: object}}
  */
 export function logFigures(said, book, now = new Date(), { lately = null } = {}) {
+  if (typeof said === "string" && said.length < 161 && book?.limits?.length) { const got = budgeted(plain(said).replace(/[’]/g, "'").replace(/^whats /i, "what's "), book, now, lately); if (got) return got; }
   if (typeof said !== "string" || !book?.size || said.length > 160 || /[\n\r]/.test(said)) return null;
   const text = plain(said).replace(/[’]/g, "'").replace(/^whats /i, "what's ").replace(/^what'd i /i, "what did i ").replace(/^(?:(?:tell|show) me|(?:do|can) you (?:know|tell me)|i(?:'d| would) like to know|i want to know) (?=how|what|which|when|did)/i, "").replace(/\b(how much|any|more|less) (?:money|cash)\b/gi, "$1")
     .replace(/\b(?:have|had|did) (?:i|we) (?:already |just )?(?:spent|spend)\b/gi, "did i spend").replace(/\bi(?:'ve| have) spent\b/gi, "i spent").replace(/\b(?:we|our)\b/gi, word => /^we$/i.test(word) ? "i" : "my").replace(/\bhave i (run|walked|biked|hiked|slept|exercised)\b/gi, "did i $1").trim();

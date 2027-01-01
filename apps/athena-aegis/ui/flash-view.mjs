@@ -3,6 +3,7 @@
  * the cards of a set to read and change, and a list to paste.
  */
 import { factCards } from "./flash-facts.mjs";
+import { deckThing } from "./flash-things.mjs";
 import { FACTS, byHeart, readyFor, readyName, readySet, tonguesFor } from "./flash-ready.mjs";
 import { MOST, USUAL, bornOut, cardsPrompt, makesSense, readCards, readList, wantsFacts } from "./flash-source.mjs";
 import { GRADES, LIMITS, cleanCard, daysUntil, graded, loadPlanner, nextDay, practice, todays } from "./flash-store.mjs";
@@ -45,10 +46,11 @@ export function createFlashView(root, host) {
   function home() {
     stop(); open = ""; card = null; show("home"); const now = host.now(), sets = flash.sets;
     ui.sets.replaceChildren(...sets.map(one => {
-      const { due, fresh } = todays([one], now), today = due.length + fresh.length, row = make("li", "fl-set"), pile = own(make("span", "fl-pile"), today ? String(today) : ""), name = own(make("strong"), one.name), words = make("span", "fl-names"), size = own(make("small"), `${one.cards.length} ${translate(plural(one.cards.length, "card", "cards"))}`), learn = button("Learn", today ? "fl-gold" : "", () => begin([one.id])), look = button("Cards", "", () => edit(one.id));
+      const { due, fresh } = todays([one], now), today = due.length + fresh.length, row = make("li", "fl-set"), pile = own(make("div", "fl-deck"), ""), name = own(make("strong"), one.name), words = make("span", "fl-names"), size = own(make("small"), `${one.cards.length} ${translate(plural(one.cards.length, "card", "cards"))}`), learn = button("Learn", today ? "fl-gold" : "", () => begin([one.id])), look = button("Cards", "", () => edit(one.id));
       words.append(name, size, make("small", today ? "fl-today" : "", today ? `To learn today: ${today}` : one.cards.length ? "Done for today" : "Still empty"));
       learn.disabled = !one.cards.length; learn.setAttribute("aria-label", `${translate("Learn")}: ${one.name}`); look.setAttribute("aria-label", `${translate("Cards")}: ${one.name}`); learn.translate = look.translate = false; learn.textContent = translate("Learn"); look.textContent = translate("Cards");
-      pile.setAttribute("aria-hidden", "true"); pile.dataset.state = today ? today > 1 ? "many" : "one" : one.cards.some(card => card.front && card.back) ? "done" : "empty";
+      // DECK-3D-1: the set itself, as thick as it has cards, with its picture on the back of the top one. Pressing it is Learn, which has its own button for keys and readers.
+      const state = today ? "due" : one.cards.some(card => card.front && card.back) ? "done" : "empty", seal = own(make("i", "fl-seal"), today ? String(today) : ""); pile.setAttribute("aria-hidden", "true"); pile.dataset.state = state; pile.style.setProperty("--thing", `url("${deckThing(one.name)}")`); pile.style.setProperty("--thick", String(Math.min(4, Math.ceil(one.cards.length / 12)))); pile.append(make("b"), seal); pile.addEventListener("click", () => one.cards.length ? begin([one.id]) : edit(one.id));
       row.append(pile, words, look, learn); return row;
     }));
     const { due, fresh } = todays(sets, now); ui.mine.hidden = !sets.length; ui.every.hidden = sets.length < 2 || !(due.length + fresh.length);
