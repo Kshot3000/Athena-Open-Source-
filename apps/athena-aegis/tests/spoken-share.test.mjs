@@ -1,7 +1,8 @@
 // SPOKEN-SHARE-1: a long answer in a spoken conversation stops after its first part, and she asks.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GO_ON, goesOn, mayShare, sharePlan, shortPlan, spokenShort, wantsRest } from "../ui/spoken-share.mjs";
+import { GO_ON, goesOn, mayShare, sharePlan } from "../ui/spoken-share.mjs";
+import { shortPlan, spokenShort, wantsRest } from "../ui/spoken-short.mjs";
 import { createGrowingPlan, speechChunkPlan } from "../ui/speech-stream.mjs";
 
 const planOf = (text, from = 0) => speechChunkPlan({ text, gatePassed: true, from }), said = plan => plan.chunks.map(chunk => chunk.text).join(" ");

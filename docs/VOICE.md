@@ -886,7 +886,7 @@ into the list, each point as far as its bold part carries it, and her question.
 - Only an answer the app wrote, and only a list of three points or more that each
   begin in bold. A point that is two words alone ("**Batteries.**") keeps its
   first sentence, a quote is said to its end, and less than 18 percent saved is
-  not worth it (`spokenShort` in `ui/spoken-share.mjs`).
+  not worth it (`spokenShort` in `ui/spoken-short.mjs`).
 - Always whole: what `mayShare` keeps whole, and every answer with the number of
   a helpline in it.
 - Typed questions, Listen and Replay read the whole answer, as before.
