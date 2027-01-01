@@ -351,6 +351,8 @@ function asSaid(text, now, code) {
     const G = grammar(each), asked = about(G, own, low);
     if (!asked && kept(`(?:^|\\s)(?:${G.L.repeats})(?![\\p{L}])`, "u").test(low) && said(G.L, `${G.L.remind}|${G.L.noun}|${G.L.start}(?:${G.L.timer}|${G.L.alarm})|${G.L.wake}`).test(low)) return null;
     const found = asked ?? clockwork(G, own, low, now) ?? remind(G, own, low, now);
+    // "Lembre que minha chave está no vaso" names no time: that is a note to keep.
+    if (each === "pt" && (found?.open || found?.command?.reason === "no_time") && /^lembr[ae] que /.test(low)) return null;
     if (found && (found.command || found.open)) return found.open ? { code: each, open: { ...found.open, own: true, code: each } } : { code: each, command: { ...found.command, code: each } };
   }
   return null;

@@ -95,7 +95,7 @@ const SAY = {
     many: ["wie ?viele? (?<to>UNIT) (?:sind|hat|haben|ergeben|entsprechen)(?: in)? (?<a>N|ein|eine|einem) (?<from>UNIT)", "(?<a>N) (?<from>UNIT) in (?<to>UNIT)"], money: ["(?<a>N) (?<from>CASH) in (?<to>CASH)"],
     clock: ["(?:wie (?:spat|viel uhr)|wieviel uhr) ist es(?: (?:jetzt|gerade))?(?: in (?<town>.+))?", "uhrzeit(?: in (?<town2>.+))?"], date: ["(?:welcher tag|welches datum|der wievielte) (?:ist|haben wir)(?: heute)?", "welchen tag haben wir(?: heute)?", "was ist (?:heute )?(?:fur ein tag|das datum)(?: heute)?", "welches datum ist heute"],
     until: ["(?:wie ?viele tage|wie lange)(?: sind es| ist es| dauert es)?(?: noch)? bis(?: zu| zum| zur)? (?<day>.+)"], feast: ["(?:wann ist|wann sind|auf welchen tag fallt) (?<day>.+)"],
-    coin: ["(?:wirf|werfe) (?:mir )?(?:eine|mal eine) munze", "kopf oder zahl"], die: ["(?:wurfle|wurfel|wirf einen wurfel)(?: mal| fur mich)?", "(?:wirf|wurfle mit) (?<a>\\d+|zwei|drei) wurfeln?"],
+    coin: ["(?:wirf|werfe) (?:mir )?(?:eine|mal eine) munze", "kopf oder zahl"], die: ["(?:wurfle|wurfel|wirf einen wurfel)(?: mal| fur mich)?", "(?:wirf|wurfle|wurfel|rolle?)(?: mit)? (?<a>\\d+|zwei|drei) wurfeln?"],
     watch: ["(?:starte?|stelle?) (?:die |eine )?stoppuhr"], halt: ["(?:stoppe?|halte?) die stoppuhr(?: an)?"], music: ["(?:mache?|spiele?|starte?)(?: mir)?(?: bitte)?(?: etwas| ein bisschen| die)? musik(?: an| ab)?"], hush: ["(?:mach|stopp|stoppe|schalte?) die musik(?: aus)?", "musik (?:aus|stopp)"],
     news: ["was (?:gibt es neues|ist los|passiert)(?: gerade)? (?:in|auf) der welt", "(?:was sind die |zeig mir die |die )?nachrichten(?: von heute)?"], can: ["was kannst du(?: alles)?(?: tun| machen)?", "wie kannst du mir helfen", "wobei kannst du(?: mir)? helfen"],
     BOOK: "(?:den |dem |meinen |meinem |im |ins )?kalender", book: ["(?:trage?|setze?|schreibe?|mache?|stelle?)(?: mir)? (?<event>.+) in BOOK(?: ein)?", "(?:fuge?) (?<event>.+) (?:zu|zum)(?: meinem)? kalender hinzu", "(?<event>.+) in BOOK eintragen"], day: ["was (?:steht|habe ich|ist)(?<front>.*?) (?:in|im|auf) BOOK(?<when>.*)", "was (?:steht|habe ich)(?<when>.*?)(?: vor)?(?: an)?", "(?:zeige?)(?: mir)? BOOK(?: fur| von)?(?<when>.*)", "welche termine (?:habe ich|gibt es)(?<when>.*)"], next: ["(?:was|wann) ist mein nachster termin"],
@@ -202,6 +202,14 @@ function listName(code, g) {
 }
 const unit = text => UNITS.get(text), one = text => /^\d/.test(text) ? numberHere(text) : "1";
 
+/** "Dass mein Schlüssel unter dem Topf liegt" is kept as "mein Schlüssel liegt unter dem Topf". What is not sure stays as it was said. */
+const SAYER = /^(ich|du|er|sie|es|wir|ihr|(?:mein|dein|sein|ihr|unser|euer|eure|ein|der|die|das|meine|deine|seine|ihre|unsere|eine) (?:\p{Ll}+[ersn] )?\p{Lu}[\p{L}-]+|\p{Lu}[\p{L}-]+(?! \p{Lu})) ((?!(?:und|oder|der|des|von|vom|meine[rs]|deine[rs]|seine[rs]|ihre[rs]|unsere[rs]) )[^,;:]+) (\p{Ll}+)$/u;
+const SPLITS = /^(?:ab|an|auf|aus|bei|ein|fest|fort|her|hin|los|mit|nach|statt|teil|vor|weg|zu|zurück|weiter)\p{L}{3,}$/u;
+export function plainOrder(text) {
+  const hit = SAYER.exec(text.replace(/^(?:der|die|das|mein|ein|dein|unser)e? /i, all => all.toLowerCase())); if (!hit) return text;
+  const [, who, rest, verb] = hit; return SPLITS.test(verb) || !/(?:t|en|st|ß|e|mag|will|war|kann|muss|darf|soll|weiß|bin|sind|hat)$/.test(verb) ? text : `${who} ${verb} ${rest}`;
+}
+
 // "Zeig mir den Kalender", with no day, is for the page itself.
 const SHOW_IT = /^(?:zeig|montre|affiche|muestra|ensena|mostra|mostre|apri|fammi vedere)/;
 /** What is built from what was heard. `g` holds the groups in the owner's letters, `f` the same folded. */
@@ -212,7 +220,7 @@ const BUILD = {
   add: (g, f, code) => { const list = things(code, g.items); return list.length ? `add ${joined(list)} to ${listName(code, g) || "the list"}` : ""; },
   take: (g, f, code) => { const list = things(code, g.items); return list.length ? `take ${joined(list)} off ${listName(code, g) || "the list"}` : ""; },
   show: (g, f, code) => `what's on ${listName(code, g) || "the list"}`,
-  note: g => `remember that ${g.note}`, jot: g => `take a note: ${g.note}`, notes: () => "what are my notes",
+  note: (g, f, code) => `remember that ${code === "de" ? plainOrder(g.note) : g.note}`, jot: g => `take a note: ${g.note}`, notes: () => "what are my notes",
   rain: (g, f, code) => sky("will it rain", g, code), snow: (g, f, code) => sky("will it snow", g, code), umbrella: (g, f, code) => sky("do I need an umbrella", g, code), warm: (g, f, code) => sky("what's the temperature", g, code), weather: (g, f, code) => sky("what's the weather", g, code),
   percent: g => `what is ${numberHere(g.a)}% of ${numberHere(g.b)}`, root: g => `what is the square root of ${numberHere(g.a)}`,
   money: (g, f) => `how much is ${numberHere(g.a)} ${MONEY.get(f.from)} in ${MONEY.get(f.to)}`, many: (g, f) => f.to === f.from ? "" : `how many ${unit(f.to)} are in ${one(f.a)} ${unit(f.from)}`,

@@ -8434,7 +8434,7 @@ const settingsHost={
   },
   thinking:()=>({level:state.reasoning.level,name:REASONING_LABELS[state.reasoning.level]??"Automatic"}),
   graphics:()=>graphics,
-  voiceProblem:()=>voiceAvailable()?"":plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})),
+  voiceProblem:()=>voiceAvailable()?"":saidByHer(plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"}))),
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
   pace:()=>state.voice.rate,setPace,
   voiceNow:()=>state.voice.who,setVoice,voices(){voicesPage.open();},

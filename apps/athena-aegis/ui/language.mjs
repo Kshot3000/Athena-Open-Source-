@@ -7,7 +7,7 @@
  * about languages; a text without a translation stays in English.
  */
 import { deviceStorage } from "./device-storage.mjs";
-import { dueWords } from "./due-words.mjs";
+import { dayWords, dueWords, figureWords } from "./due-words.mjs";
 
 export const LANGUAGE_KEY = "athena.language.v1";
 /** How each of them says hello, on the Language page (HELLO-1). */
@@ -151,9 +151,11 @@ export const inLanguage = text => answers?.(text, language, translator) ?? trans
 /** FIND-OWN-1: the words people look for things with in this language, once they are read. */
 let found = null, asked = null;
 export const ownWords = () => found;
+/** DATES-1, FIGURES-1: a day, a clock or a number the page wrote the English way. */
+const local = words => dayWords(words, language) ?? figureWords(words, language);
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
-  try { translator = makeTranslator((await coming[0]).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); if (language === "fr") { const plain = translator; translator = text => french(plain(text)); } } catch { return; }
+  try { translator = makeTranslator((await coming[0]).default, words => dueWords(words, language) ?? local(words) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); const plain = translator, tidy = language === "fr" ? french : text => text; translator = text => tidy(plain(text) ?? local(flat(String(text ?? "")))); } catch { return; }
   try { answers = (await coming[1]).answerAbroad; } catch { /* The packs still say what they can. */ }
   document.documentElement.lang = language;
   translatePage(root, translator);

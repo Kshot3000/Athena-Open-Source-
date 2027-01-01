@@ -95,7 +95,7 @@ export function createCalendarView(root, host) {
     ui.days.replaceChildren(...days.map((day, at) => {
       const head = button("", () => { chosen = day; render(); scrollToHour(); ui.days.children[at].focus({ preventScroll: true }); }, "cal-day"), count = events.filter(e => e.start < dayStart(day, 1) && e.end > day).length;
       head.append(make("span", "", day.toLocaleDateString(LOCALE, { weekday: "short" })), make("strong", "", String(day.getDate())), make("i", count ? "cal-has" : ""));
-      head.append(make("span", "sr-only", `${month(day)}, ${count ? `${count} planned` : "nothing planned"}`)); head.setAttribute("aria-pressed", String(sameDay(day, chosen)));
+      head.append(make("span", "sr-only", `${month(day)}, `), make("span", "sr-only", count ? `${count} planned` : "Nothing planned")); head.setAttribute("aria-pressed", String(sameDay(day, chosen)));
       if (sameDay(day, here)) head.dataset.today = "true"; return head;
     }));
     // An entry over several days is one bar across them; on a phone it stands once on each of its days.
