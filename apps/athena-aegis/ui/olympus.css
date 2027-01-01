@@ -29,6 +29,13 @@
 /* Behind the words it steps back twice as far as beside them, round her and the orb. */
 @media (min-width:1121px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night,.olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{-webkit-mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17));mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17))}}
 @media (max-width:1120px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.28}}
+/* HALLS-3D-1: a tab of tools stands in its own hall, the one its pages open in (view-frame.css). It ends where she and the orb stand, in the night of Olympus. */
+.olympus>.oly-hall{position:absolute;inset:0 0 0 var(--a-rail-w);z-index:0;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(color-mix(in srgb,var(--a-night) 24%,transparent) 60%,color-mix(in srgb,var(--a-night) 78%,transparent)),var(--hall-back)}
+.olympus[data-view=group]:is([data-group=files],[data-group=world],[data-group=create],[data-group=learn],[data-group=play],[data-group=day])>.oly-hall{opacity:1}
+@media (min-width:1121px){.olympus>.oly-hall{-webkit-mask:linear-gradient(90deg,#000 calc(100% - var(--a-u)*27),transparent calc(100% - var(--a-u)*18));mask:linear-gradient(90deg,#000 calc(100% - var(--a-u)*27),transparent calc(100% - var(--a-u)*18))}}
+/* Nearer on a phone, so that its beam is above the heading and not behind it. */
+@media (max-width:820px){.olympus>.oly-hall{bottom:0;top:-34vh}}
+:root[data-contrast=more] .olympus>.oly-hall{display:none}
 /* On a phone the words cover the whole picture, so it steps back further. */
 @media (max-width:820px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.2}}
 
@@ -548,14 +555,14 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* One thing large at the top of Explore. */
 .oly-first{position:relative;display:grid;align-content:end;gap:var(--a-gap-1);min-height:calc(var(--a-u)*16);margin-top:var(--a-gap-5);padding:var(--a-gap-5);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:#040a1c;overflow:hidden;isolation:isolate}
 .oly-first[hidden]{display:none}
-.oly-first>img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:70% 50%;mask-image:linear-gradient(90deg,transparent 4%,#000 52%);animation:oly-in calc(var(--a-calm)*2)}
+.oly-first>img{position:absolute;inset:0 0 0 auto;z-index:-1;width:72%;height:100%;object-fit:cover;object-position:60% 50%;mask-image:linear-gradient(90deg,transparent,#000 46%);animation:oly-in calc(var(--a-calm)*2)}
 .oly-first h3{font:500 calc(var(--a-u)*2.3)/1.15 var(--a-face-title);letter-spacing:.02em;color:#fff}
 .oly-first p{max-width:min(24em,32%);color:var(--a-ink-2);font-size:var(--a-type-lead)}
 .oly-first>div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-4);margin-top:var(--a-gap-3)}
 .oly-first-try{min-height:var(--a-tap);padding:0;border:0;background:none;color:var(--a-light);font:500 var(--a-type)/1.3 var(--a-face);text-align:left;cursor:pointer}
 .oly-first-try:hover{color:#fff}
 @media(min-width:1900px){.oly-first{min-height:calc(var(--a-u)*20)}}
-@media(max-width:820px){.oly-first{min-height:calc(var(--a-u)*20)}.oly-first p{max-width:24em}.oly-first>img{height:68%;object-position:78% 50%;mask-image:linear-gradient(#000 38%,transparent)}}
+@media(max-width:820px){.oly-first{min-height:calc(var(--a-u)*23.5);padding:var(--a-gap-4)}.oly-first h3{font-size:calc(var(--a-u)*1.9)}.oly-first p{max-width:24em}.oly-first>img{width:100%;height:58%;object-position:66% 50%;mask-image:linear-gradient(#000 64%,transparent)}}
 .oly-abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*15)),1fr));gap:var(--a-gap-4);margin-top:var(--a-gap-4)}
 @media(min-width:1900px){.oly-abilities{grid-template-columns:repeat(auto-fill,minmax(calc(var(--a-u)*17),1fr))}}
 .oly-away{display:none!important}
@@ -636,9 +643,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* What a row does: it opens something, it goes to the next choice, or it is a switch. */
 .oly-set .ability::after{content:"";flex:none;width:.5em;height:.5em;border:solid var(--a-ink-3);border-width:2px 2px 0 0;rotate:45deg;margin-inline:.1em .3em}
 .oly-set :is(#drawer-graphics,#voice-pace)::after{width:.62em;height:1em;border:0;rotate:none;margin-inline:0 .2em;background:var(--a-ink-3);clip-path:polygon(50% 0,100% 38%,0 38%,0 62%,100% 62%,50% 100%,0 62%,0 38%)}
-.oly-set .ability[aria-pressed]::after,.oly-pref input[type=checkbox]{appearance:none;box-sizing:border-box;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*1.55);margin:0;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);rotate:none;cursor:pointer;
- background:radial-gradient(circle at calc(var(--a-u)*.76) 50%,var(--a-ink-2) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-panel);transition:background var(--a-quick)}
-.oly-set .ability[aria-pressed=true]::after,.oly-pref input[type=checkbox]:checked{border-color:var(--a-gold);background:radial-gradient(circle at calc(100% - var(--a-u)*.76) 50%,var(--a-gold-ink) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-gold)}
+.oly-set .ability[aria-pressed]::after,.oly-pref input[type=checkbox]{appearance:none;box-sizing:border-box;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*1.55);margin:0;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);rotate:none;cursor:pointer;background:var(--a-off);transition:border-color var(--a-quick)}
+.oly-set .ability[aria-pressed=true]::after,.oly-pref input[type=checkbox]:checked{border-color:var(--a-light);background:var(--a-on)}
 .oly-part>header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-4)}
 @media (max-width:820px){.oly-part>header h2{font-size:clamp(1.3rem,7vw,1.8rem);overflow-wrap:anywhere}}
 .oly-part>header h2:focus{outline:none!important}
