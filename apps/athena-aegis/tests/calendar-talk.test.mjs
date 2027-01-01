@@ -95,3 +95,11 @@ test("the stretches", () => {
   assert.equal(at("the next 3 days"), "23. 0:00 to 27. 0:00, in the next 3 days"); assert.equal(at("after the war"), null); assert.equal(openSpan("tomorrow", now), null);
   assert.equal(spanWords(90 * 60e3), "1 hour and 30 minutes"); assert.equal(spanWords(26 * 3600e3), "1 day and 2 hours"); assert.equal(spanWords(5 * 86400e3 + 3600e3), "5 days");
 });
+
+test("EARLIER-TODAY-1: a weekday whose hour is over is the next one, and what was earlier today is still found", () => {
+  const friday = new Date(2027, 0, 1, 19, 30), at = said => { const got = parseCalendarRequest(said, friday, []); return [got?.start ?? got?.when?.start].map(day => day && `${day.getMonth() + 1}/${day.getDate()} ${day.getHours()}`)[0]; };
+  assert.equal(at("put the dentist on my calendar friday at 3pm"), "1/8 15"); assert.equal(at("put the dentist on my calendar friday at 11pm"), "1/1 23"); assert.equal(at("put the dentist on my calendar today at 3pm"), "1/1 15");
+  const vet = { id: "a", source: "own", title: "Vet", start: new Date(2027, 0, 1, 9), end: new Date(2027, 0, 1, 10) }, next = { ...vet, id: "b", start: new Date(2027, 0, 5, 9), end: new Date(2027, 0, 5, 10) }, old = { ...vet, id: "c", start: new Date(2026, 11, 30, 9), end: new Date(2026, 11, 30, 10) };
+  assert.deepEqual(about([old, vet], "vet", friday).map(e => e.id), ["a"]); assert.deepEqual(about([old, vet, next], "vet", friday).map(e => e.id), ["b"]); assert.deepEqual(about([old], "vet", friday), []);
+  assert.match(aboutReply([vet], { tell: "until", what: "vet" }, friday), /^That is over: Vet/);
+});
