@@ -7624,6 +7624,8 @@ async function sendMessage(options={}){
   }
   stopSpeech();
   const id=++state.requestSeq;
+  // KILLED-ASK-1: if the app is closed while she answers, the question waits in the Ask box next time, also one that was spoken or sent at once.
+  if(!options.shown&&!task&&!about){const was=t.draft;t.draft=content;persistConversations();t.draft=was;}
   state.busy=true;syncHeroMotion();syncMotion();
   let recapAfter=null,tailReplaced=false;
   const ownAsk=options.shown??content,userMessage={role:"user",content:ownAsk,mode,ts:new Date()};
