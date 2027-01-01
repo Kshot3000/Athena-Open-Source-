@@ -20,7 +20,7 @@ export const OLYMPUS_TYPES = Object.freeze({
   file: Object.freeze({ plural: "Files", label: "File", color: "#62e5ff",
     empty: "No files yet. Choose files and they appear here. They stay on this device." }),
   session: Object.freeze({ plural: "Chats", label: "Chat", color: "#b398ff",
-    empty: "No conversations yet. Ask Athena something and the chat appears here." }),
+    empty: "No chats yet. Ask Athena something and the chat appears here." }),
   app: Object.freeze({ plural: "Apps", label: "App", color: "#e9b36b",
     empty: "No app screens are available." }),
   setting: Object.freeze({ plural: "Settings", label: "Setting", color: "#a9bfe0",

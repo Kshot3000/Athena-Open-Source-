@@ -3094,7 +3094,7 @@ function renderMemory(){
       :p==="unavailable"?"Saving paused. Saved chats could not be read this time."
       :"Saving paused. Some saved chats could not be read.";
     $("memory-keep-hint").textContent=p==="existing"
-      ?"Saving paused so this session cannot overwrite them. Reopen the app to load them. Turning this off erases saved chats."
+      ?"Saving is paused, so nothing is overwritten. Open Athena again to load your chats. Turning this off erases saved chats."
       :p==="unavailable"?"Saving paused to protect existing chats. Reopen the app to retry. Turning this off erases saved chats."
       :"Saving stays paused to protect existing chats; reopening cannot repair them. Turning this off erases saved chats and lets saving start again.";
     $("about-chat-storage").textContent="Saving paused";
@@ -3241,7 +3241,7 @@ function renderUnsavableChat(){
   hint.hidden=!chat&&!memoryOnly;
   hint.textContent=chat
     ?`Saving paused: “${chat.title}” is too large to save on this device. Previously saved chats are unchanged. Keep it in memory only to save the other chats; it will be cleared when the app closes.`
-    :memoryOnly?`${memoryOnly} chat${memoryOnly===1?" is":"s are"} kept in memory only for this session and will be cleared when the app closes.`:"";
+    :memoryOnly?memoryOnly===1?"One chat isn't saved and is gone when Athena closes.":`${memoryOnly} chats aren't saved and are gone when Athena closes.`:"";
 }
 function keepBlockingChatInMemoryOnly(){
   if(!state.keepConversations||state.historyProblem)return;
@@ -3252,7 +3252,7 @@ function keepBlockingChatInMemoryOnly(){
   // Resume saving the rest at once; a second unsavable chat re-refuses
   // and is named next, and a busy turn saves when it completes.
   const notice=state.busy?null:persistConversations();
-  if(!notice)info("That chat stays in memory only for this session and will be cleared when the app closes.");
+  if(!notice)info("That chat isn't saved and is gone when Athena closes.");
   renderMemory();
 }
 // A memory command is answered by the app's memory store, never sent to

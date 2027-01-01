@@ -51,6 +51,10 @@ test("every error says what failed and offers a next step", () => {
   assert.equal(stateOf({ ...cases[2], activity: "thinking" }), "thinking", "a new request replaces an old failure");
 });
 
+test("a brain that is not here yet has not stopped", () => {
+  for (const where of ["PC", "phone"]) { const shown = olympusState({ model: { state: "error", description: `Athena's brain is not on this ${where} yet. Download it first.` } }); assert.equal(shown.label, "Not set up yet"); assert.deepEqual(shown.actions, ["set-up"]); assert.doesNotMatch(shown.detail, /\bPC\b/); }
+});
+
 test("a model that is loading or not loaded is not called an error", () => {
   assert.equal(olympusState({ model: { state: "starting" } }).label, "Waking up");
   assert.deepEqual(olympusState({ model: { state: "disconnected" } }).actions, ["retry-model"]);
