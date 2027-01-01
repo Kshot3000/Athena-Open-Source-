@@ -642,7 +642,7 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .agent-steps ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--a-gap-3)}
 .agent-steps summary+ol{margin-top:var(--a-gap-3)}
 .agent-step{display:grid;grid-template-columns:auto 1fr auto;gap:2px var(--a-gap-3);align-items:center}
-.agent-step-thing{position:relative;display:grid;place-items:center;width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);border:1px solid #7fb4e840;border-radius:50%;background:linear-gradient(155deg,#1d4688,#102c60 45%,#081a3e)}
+.agent-step-thing{position:relative;display:grid;place-items:center;width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);border:1px solid #7fb4e840;border-radius:50%;background:var(--a-royal)}
 .agent-step-thing .oly-sign{width:78%;height:78%}
 .agent-step:not([data-state=ask]):has(.agent-step-note) .agent-step-thing{grid-row:1/3}
 .agent-step[data-state=done] .agent-step-thing{border-color:#e9bd6273}

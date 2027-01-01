@@ -82,7 +82,7 @@ dialog.pulse.calendar button.cal-more[hidden] {display:none}
 .cal-more[data-cal=above] {top:var(--over,0)}.cal-more[data-cal=below] {bottom:calc(10*var(--a-px))}
 .cal-more::before {content:"";width:calc(7*var(--a-px));height:calc(7*var(--a-px));border:solid currentColor;border-width:2px 0 0 2px;transform:translateY(25%) rotate(45deg)}
 .cal-more[data-cal=below]::before {transform:translateY(-25%) rotate(225deg)}
-.cal-more b {font-weight:600;color:#fff}.cal-more b::before {content:"";position:absolute;z-index:-1;inset:-1px;border:1px solid #e9bd6280;border-radius:99px;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.cal-more b {font-weight:600;color:#fff}.cal-more b::before {content:"";position:absolute;z-index:-1;inset:-1px;border:1px solid #e9bd6280;border-radius:99px;background:var(--a-royal)}
 /* They stand in the column of the hours, so that they never lie on an entry. A long entry keeps its name in sight while the day is scrolled. */
 dialog.pulse.calendar .cal-column button.cal-event[data-long] {overflow:clip}
 .cal-event[data-long]>:is(strong,span:not(.sr-only)) {position:sticky;top:calc(6*var(--a-px))}

@@ -34,10 +34,10 @@ dialog.pulse .jobs-top button {min-height:max(36px,calc(34*var(--a-px)));padding
 .jobs .pulse-note {font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf;margin:calc(12*var(--a-px)) 0 0}
 .jobs .jobs-main {background:var(--a-gilt);color:#101a26;border-color:#f3e3c0}
 .jobs-bar {height:4px;border-radius:4px;margin-top:calc(18*var(--a-px));background:linear-gradient(90deg,var(--energy),#f7dda4) 0/calc(var(--done)*100%) 100% no-repeat,#9cc8ff1f}
-.jobs-short {margin-top:calc(26*var(--a-px));padding:calc(20*var(--a-px)) calc(24*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #c5a66b66;background:linear-gradient(160deg,#2a2a2480,#0d2350c0)}
+.jobs-short {margin-top:calc(26*var(--a-px));padding:calc(20*var(--a-px)) calc(24*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #e9bd6280;background:var(--a-royal)}
 .jobs-short h4 {color:#f3e3c0}
 /* What a report lacks, said first. */
-.jobs-gap {margin-top:calc(24*var(--a-px));padding:calc(18*var(--a-px)) calc(22*var(--a-px)) calc(20*var(--a-px));border-radius:var(--a-round-m);border:1px solid #ffb86a70;background:linear-gradient(160deg,#4a331699,#0b1a34d9)}
+.jobs-gap {margin-top:calc(24*var(--a-px));padding:calc(18*var(--a-px)) calc(22*var(--a-px)) calc(20*var(--a-px));border-radius:var(--a-round-m);border:1px solid #ffb86a70;background:linear-gradient(160deg,#4b3a26,#15264a 46%,#0b1a3a)}
 .jobs-gap h4 {color:#ffe0b3}
 .jobs-gap p {margin:calc(7*var(--a-px)) 0 0;font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2);text-wrap:pretty}
 .jobs-gap .jobs-gap-later {color:var(--a-light)}
@@ -136,6 +136,17 @@ dialog.pulse .team-sheet ol button:disabled {opacity:1;color:var(--a-ink-3);curs
 .jobs-report .jobs-parts {gap:calc(34*var(--a-px))}
 .jobs-parts li {scroll-margin:calc(16*var(--a-px));outline:none}
 .jobs-helper .team-orb {width:calc(30*var(--a-px));height:calc(30*var(--a-px));align-self:center}
+/* REPORT-CARD-1: what each helper found is a card of its own, and her picture stands before it. Long reading never stands on the hall. */
+.jobs-parts:not(.jobs-plan)>li {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:calc(16*var(--a-px));padding:calc(20*var(--a-px)) calc(24*var(--a-px)) calc(22*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+.jobs-parts>li>* {grid-column:2;min-width:0}
+.jobs-parts>li>.jobs-helper {display:contents}
+.jobs-parts>li>.jobs-helper>* {grid-column:2}
+.jobs-parts>li>.jobs-helper>.team-orb {grid-area:1/1/4/2;align-self:start;width:calc(54*var(--a-px));height:calc(54*var(--a-px))}
+@container page (max-width:560px) {
+ .jobs-parts:not(.jobs-plan)>li {padding:calc(16*var(--a-px)) calc(16*var(--a-px)) calc(18*var(--a-px));column-gap:calc(12*var(--a-px))}
+ .jobs-parts>li>:not(h4,.jobs-helper) {grid-column:1/-1}
+}
+.jobs .jobs-report .jobs-parts,.jobs-parts {gap:calc(14*var(--a-px))}
 .jobs-check .team-orb {width:calc(34*var(--a-px));height:calc(34*var(--a-px))}
 .jobs-rail {margin-top:calc(36*var(--a-px))}
 @container page (min-width:790px) {
@@ -218,7 +229,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .links-more {margin-top:calc(18*var(--a-px));color:#a9c0cf;font-size:var(--a-type)}
 .links-more summary {cursor:pointer;min-height:calc(44*var(--a-px));display:flex;align-items:center}
 .links-place {margin:calc(6*var(--a-px)) 0 0;font-size:var(--a-type-small);color:#a9c0cf;overflow-wrap:anywhere}
-.links-task {margin-top:calc(24*var(--a-px));padding:calc(18*var(--a-px)) calc(20*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #9cc8ff30;background:#0a1c44b0}
+.links-task {margin-top:calc(24*var(--a-px));padding:calc(18*var(--a-px)) calc(20*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #9cc8ff30;background:var(--a-slate)}
 .links-task>h4 {font-size:var(--a-type);color:#fff;overflow-wrap:anywhere}
 .links-state {margin:4px 0 0;font-size:var(--a-type-small);color:#a9c0cf}
 .links-task>button {margin-top:calc(14*var(--a-px))}
@@ -247,7 +258,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .link-wire {--wire-h:calc(64*var(--a-px));display:flex;align-items:center;max-width:calc(600*var(--a-px));margin:0 0 calc(22*var(--a-px))}
 .link-wire :is(.link-her,.link-there) {flex:none;width:calc(84*var(--a-px));height:calc(84*var(--a-px));box-sizing:border-box;border:1px solid #e9bd6299}
 .link-wire .link-her {border:0;border-radius:50%;background:url("./assets/orb-small.webp") center/cover no-repeat}
-.link-wire .link-there {border-radius:calc(20*var(--a-px));background:var(--icon) center/68% no-repeat,linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.link-wire .link-there {border-radius:calc(20*var(--a-px));background:var(--icon) center/68% no-repeat,var(--a-royal)}
 .link-plug,.link-socket {flex:none;width:calc(var(--wire-h)*2);height:var(--wire-h);background:center/100% 100% no-repeat}
 .link-plug {background-image:url("./assets/link/plug.webp");margin-right:calc(var(--wire-h)*-1.19)}
 .link-socket {background-image:url("./assets/link/socket.webp")}
@@ -271,7 +282,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .jobs-pick[data-link=running] .link-sign::after {background:#8fe0ff}
 .jobs-pick:is([data-link=asking],[data-link="sign-in"],[data-link=problem]) .link-sign::after {background:#f0c464}
 .links-tools li:has(.link-hand) {grid-template-columns:auto minmax(0,1fr) auto}
-.links-task {border-color:#e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.links-task {border-color:#e9bd6266;background:var(--a-royal)}
 @media (max-width:760px) {.link-wire {--wire-h:calc(44*var(--a-px));margin-bottom:calc(14*var(--a-px))}.link-wire :is(.link-her,.link-there) {width:calc(62*var(--a-px));height:calc(62*var(--a-px))}.jobs-pick .link-sign,.links-tools .link-hand {width:calc(34*var(--a-px));height:calc(34*var(--a-px))}#links .jobs-side p:not(:empty) {padding:calc(8*var(--a-px)) calc(12*var(--a-px))}}
 @media (prefers-reduced-motion:reduce) {.link-wire[data-fresh] :is(.link-plug,.link-socket),.link-wire[data-busy=true] .link-cord::after {animation:none}}
 
@@ -301,7 +312,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .addon-use textarea:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
 /* "Find more" leads to the first page, so it is not on the first page. */
 #addons:is([data-any=false],:not([data-picked=true])) .sites-forget {display:none}
-.shop-share {display:grid;gap:0;margin-top:calc(18*var(--a-px));padding:calc(6*var(--a-px)) calc(20*var(--a-px)) calc(20*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #9cc8ff30;background:#0a1c44b0}
+.shop-share {display:grid;gap:0;margin-top:calc(18*var(--a-px));padding:calc(6*var(--a-px)) calc(20*var(--a-px)) calc(20*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #9cc8ff30;background:var(--a-slate)}
 @media (max-width:760px) {
  #addons[open]:not([data-picked=true]) {grid-template-rows:auto auto minmax(0,1fr)}
  #addons:not([data-picked=true]) .jobs-body {display:block}

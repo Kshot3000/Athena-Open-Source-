@@ -101,7 +101,10 @@ dialog.pulse :is(h3,.meeting-welcome p) {text-shadow:none}
 /* SIDE-CARD-1: beside a board, what is pressed and read stands on one card, as in every other tool, not loose before the
    columns of the hall. Under the board, on a narrow or low window, it has no card: the room belongs to the board. */
 @media (min-width:821px) and (min-height:521px) and (min-aspect-ratio:101/100) {
- dialog.pulse :is(.met-side,.sudoku-side,.sol-side,.cw-side,.tuner-side,.wc-side,.wh-side) {box-sizing:border-box;padding:calc(18*var(--a-px));margin-inline-start:calc(-18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+ dialog.pulse :is(.met-side,.sudoku-side,.sol-side,.cw-side,.tuner-side,.wc-side,.wh-side,.sc-side) {box-sizing:border-box;padding:calc(18*var(--a-px));margin-inline-start:calc(-18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+ /* A long side that scrolls: each part of it is a card. */
+ dialog.pulse :is(.ps-side,.rp-side,.bt-side) {gap:calc(12*var(--a-px))}
+ dialog.pulse :is(.ps-side,.rp-side,.bt-side) section {padding:calc(14*var(--a-px)) calc(16*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
  /* Nothing is kept empty on a card: what comes and goes there takes one place in turn. */
  dialog.pulse :is(.sudoku-words,.sol-words) {align-content:center}
  dialog.pulse.met .met-count[data-met=goal][hidden],.met-side:has([data-met=goal]:not([hidden])) .met-hint {display:none!important}

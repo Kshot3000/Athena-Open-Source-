@@ -70,7 +70,7 @@ dialog.pulse.mail .mail-digest button {display:flex;align-items:flex-start;gap:c
 .mail-warn {margin:calc(12*var(--a-px)) 0 0;padding:calc(10*var(--a-px)) calc(14*var(--a-px));border-left:3px solid #ffb86a;border-radius:calc(8*var(--a-px));background:#ffb86a1c;color:#ffd7a0;font-size:var(--a-type-small);line-height:1.5;overflow-wrap:anywhere}
 .mail-page .mail-warn {border-left-color:#b9541a;background:#ffb86a47;color:#6b2c05;font-weight:500}
 /* What she says of it: her orb, on her blue enamel. */
-.mail-said {position:relative;box-sizing:border-box;min-height:calc(64*var(--a-px));margin:0 0 calc(18*var(--a-px));padding:calc(18*var(--a-px)) calc(22*var(--a-px)) calc(18*var(--a-px)) calc(76*var(--a-px));border-radius:calc(14*var(--a-px));border:1px solid #e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);color:#f7ead0;font-size:var(--a-type);line-height:1.55}
+.mail-said {position:relative;box-sizing:border-box;min-height:calc(64*var(--a-px));margin:0 0 calc(18*var(--a-px));padding:calc(18*var(--a-px)) calc(22*var(--a-px)) calc(18*var(--a-px)) calc(76*var(--a-px));border-radius:calc(14*var(--a-px));border:1px solid #e9bd6266;background:var(--a-royal);color:#f7ead0;font-size:var(--a-type);line-height:1.55}
 .mail-said::before,.mail-brief::before {content:"";box-sizing:border-box;width:calc(42*var(--a-px));height:calc(42*var(--a-px));border-radius:50%;background:url("./assets/orb-small.webp") center/cover no-repeat}
 .mail-said::before {position:absolute;left:calc(18*var(--a-px));top:calc(11*var(--a-px))}
 .mail-said[data-busy],.mail-card textarea[data-busy] {animation:mail-glow 1.8s ease-in-out infinite;animation-play-state:var(--motion-play)}
@@ -114,7 +114,7 @@ dialog.pulse.mail :is(.mail-paper>.sites-field input,.mail-cc input,.mail-paper 
 .mail .mail-paper textarea {flex:1 0 auto;resize:none;field-sizing:content;min-height:calc(200*var(--a-px));padding:calc(16*var(--a-px)) calc(18*var(--a-px));line-height:1.6}
 .mail-paper textarea::placeholder,.mail-brief input::placeholder {color:var(--a-ink-3);opacity:1}
 /* Her help: say it in a few words, and she writes the letter below. */
-.mail-brief {--a-ink:#eef5ff;--a-ink-2:#cfe0f2;--a-ink-3:#a9c0d6;--a-light:#8fe0ff;display:flex;align-items:flex-end;gap:calc(12*var(--a-px));margin:calc(12*var(--a-px)) calc(12*var(--a-px)) 0;padding:calc(12*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px));border:1px solid #e9bd6266;border-radius:calc(12*var(--a-px));background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);color:var(--a-ink)}
+.mail-brief {--a-ink:#eef5ff;--a-ink-2:#cfe0f2;--a-ink-3:#a9c0d6;--a-light:#8fe0ff;display:flex;align-items:flex-end;gap:calc(12*var(--a-px));margin:calc(12*var(--a-px)) calc(12*var(--a-px)) 0;padding:calc(12*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px));border:1px solid #e9bd6266;border-radius:calc(12*var(--a-px));background:var(--a-royal);color:var(--a-ink)}
 .mail-brief .sites-field {flex:1}.mail-brief button {flex:none}
 .mail-people {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px));border-bottom:1px solid var(--a-line)}.mail-people p {flex-basis:100%;margin:0;font-size:var(--a-type-small);font-weight:600;color:#7a3206}.mail-people small {flex-basis:100%;font-size:var(--a-type-small);color:var(--a-ink-3)}
 .mail .cal-form .jobs-problem {margin:0}
