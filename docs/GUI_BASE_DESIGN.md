@@ -961,6 +961,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - A won game is a moment (WIN-3D-1, `win_*` to assets/win, win.mjs, win.css): in Solitaire all 52 cards whirl through the night and come down as a wreath with
   the cup in it; Sudoku and Crossword give a laurel wreath (`.win-prize`, first in the end section). `winRain(root, from)` bursts leaves, stars and ribbons from
   the prize once, also in Jigsaw, Guess the word and Score keeper, and is gone within five seconds. With reduced motion everything lies where it ends and nothing rains.
+- A timer above the Ask bar is a pocket watch (CLOCK-3D-1, `clock_*`): the dial is a picture, the blue left on it and the hand are drawn by clocks-view.mjs; the
+  stopwatch has two knobs, and a timer that is done is a bell that swings three times. In QR codes each kind is a thing (CODE-3D-1, `code_*`), the code a lit screen.
 
 ## The first minute (WELCOME-1)
 

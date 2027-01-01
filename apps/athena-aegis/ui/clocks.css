@@ -1,17 +1,25 @@
 /* CLOCKS-1: timers and the stopwatch above the Ask bar. */
 .clocks{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);min-width:0;margin:0 var(--a-gap-2) var(--a-gap-2)}
 .clocks[hidden]{display:none}
-.clock{display:flex;align-items:center;gap:var(--a-gap-2);min-width:0;max-width:100%;padding:0 var(--a-gap-1) 0 var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink-3);font-size:var(--a-type-small)}
+.clock{display:flex;align-items:center;gap:calc(var(--a-gap-2)*.75);min-width:0;max-width:100%;padding:0 0 0 calc(var(--a-gap-2)*.5);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .clock strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink-2);font-weight:500}
 .clock-time{color:var(--a-ink);font-size:var(--a-type-lead);font-weight:600;font-variant-numeric:tabular-nums}
-.clock-dial{flex:none;width:calc(var(--a-u)*1.35);height:calc(var(--a-u)*1.35);transform:rotate(-90deg);fill:none;stroke:var(--a-line-strong);stroke-width:2.2}
-.clock .clock-arc{stroke:var(--a-light);stroke-dasharray:1;stroke-linecap:round}
+/* CLOCK-3D-1: a pocket watch, two knobs on the stopwatch, and a bell once it has rung. The blue on the dial is the time that is left. */
+.clock-dial{position:relative;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*2.7);margin:calc(var(--a-u)*-.3) calc(var(--a-u)*-.15) calc(var(--a-u)*-.05) 0;background:url("./assets/clock/timer.webp") center/100% 100%}
+.clock[data-kind=watch] .clock-dial{background-image:url("./assets/clock/watch.webp")}
+.clock-dial svg{position:absolute;left:18%;top:26%;width:64%;height:64%}
+.clock-arc{fill:none;stroke:#4fb4ff8c;stroke-width:9;stroke-dasharray:1;transform:rotate(-90deg);transform-origin:12px 12px}
+.clock-hand{fill:none;stroke:#ffd77a;stroke-width:1.9;stroke-linecap:round;transform-origin:12px 12px}
+.clock-pin{fill:#ffd77a}
 .clock button{display:grid;flex:none;place-items:center;width:calc(var(--a-tap) - 8px);height:var(--a-tap);padding:0;border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink-3);cursor:pointer}
 .clock button[hidden]{display:none}
 .clock button:hover{color:var(--a-ink)}
 .clock button svg{width:calc(var(--a-u)*1.15);height:calc(var(--a-u)*1.15);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .clock[data-state=held] .clock-time{color:var(--a-ink-3)}
-.clock[data-state=held] .clock-arc{stroke:var(--a-ink-3)}
+.clock[data-state=held] .clock-arc{stroke:#8fa6bf73}
 .clock[data-state=done]{border-color:var(--a-gold)}
 .clock[data-state=done] :is(.clock-time,button){color:var(--a-gold)}
-.clock[data-state=done] .clock-dial{stroke:var(--a-gold)}
+.clock[data-state=done] .clock-dial{background-image:url("./assets/shelves/remind-bell.webp")}
+.clock[data-state=done] .clock-dial svg{display:none}
+@media (prefers-reduced-motion:no-preference){.clock[data-state=done] .clock-dial{transform-origin:50% 12%;animation:clock-ring 1s ease-in-out 3}}
+@keyframes clock-ring{15%{transform:rotate(15deg)}35%{transform:rotate(-13deg)}55%{transform:rotate(9deg)}75%{transform:rotate(-6deg)}}
